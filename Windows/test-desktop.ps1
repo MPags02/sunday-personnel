@@ -207,7 +207,8 @@ try {
     $veteran = (WaitControl FamilyName).Current.Name
     if ((WaitControl HeroPortrait).Current.Name -ne "$veteran portrait") { throw 'Roster card portrait did not match the selected player.' }
     ChooseBoardOption player-files 'Career history'
-    $null = WaitControl 'Season records appear after the first completed season.' -ByName
+    $priorSeason = (WaitControl player-file-note-0).Current.Name
+    if ($priorSeason -notmatch '^2025 · ') { throw "Unexpected opening-day career history for $veteran. $priorSeason" }
     ChooseBoardOption player-files 'Player profile'
     $owner = WindowRoot
     $beforeOffer = $owner.Current.BoundingRectangle

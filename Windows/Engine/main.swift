@@ -175,7 +175,7 @@ func respond(_ r: Request) throws -> Page {
         return desktopPage(game, "Office")
     }
     if r.action == "new" {
-        let game = Career(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
+        let game = try Career.firstAppointment(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
         try disk.save(game)
         current = game
         return desktopPage(game, "Office")

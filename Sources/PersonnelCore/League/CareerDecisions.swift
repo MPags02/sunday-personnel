@@ -105,11 +105,11 @@ public extension Career {
         self = next
     }
 
-    internal mutating func playRemainingExhibitions(for user: Int) throws {
+    internal mutating func playRemainingExhibitions(for user: Int?) throws {
         while remainingPreseasonGames > 0 { try playCampWeek(user) }
     }
 
-    private mutating func playCampWeek(_ user: Int) throws {
+    private mutating func playCampWeek(_ user: Int?) throws {
         let gameNumber = completedPreseasonGames + 1
         try settleCampRecruitment(before: gameNumber)
         func campTeam(_ id: Int) -> GameClub {

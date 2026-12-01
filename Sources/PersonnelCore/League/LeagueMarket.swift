@@ -585,13 +585,15 @@ public extension Career {
     }
 
     mutating func resolveMarketRound() throws {
+        guard userClub != nil else { throw DealError.wrongPhase }
         try resolveMarketRound(settlingWaivers: true)
     }
 
     internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false) throws {
-        guard userClub != nil, let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
+        guard let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
         if settlingWaivers { settleWaivers() }
-        guard let user = userClub, var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
+        let user = userClub
+        guard var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
             throw DealError.wrongPhase
         }
         let freeAgency = m.phase == .freeAgency
@@ -694,9 +696,12 @@ public extension Career {
         m.freeAgents.removeAll { signed.contains($0.id) }
         m.unsignedSpringMarket?.players.subtract(signed)
         if freeAgency {
-            m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
-                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs,
-                                                            earlierResponses: earlierResponses, personalResponses: personalResponses) { proScoutingReport(for: $0, observer: user).range }
+            if let user {
+                m.lastBiddingRound = SpringBiddingRound.capture(
+                    m, year: m.newsYear ?? year + 1, user: user, agents: agents, signed: signed, outcomes: outcomes,
+                    interestedClubs: interestedClubs, earlierResponses: earlierResponses, personalResponses: personalResponses
+                ) { proScoutingReport(for: $0, observer: user).range }
+            }
             m.round += 1
         }
         if !holdOffers { m.offers = [] }
@@ -726,7 +731,7 @@ public extension Career {
         return interestedClub
     }
 
-    private func assessMarketBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+    private func assessMarketBids(_ offers: [MarketOffer], for p: Athlete, user: Int?, filled: Set<Position>,
                                   ledger m: LeagueMarket) -> (funded: [AssessedMarketBid], userOutcome: BidOutcome?) {
         var assessed: [AssessedMarketBid] = []
         var userOutcome: BidOutcome?
@@ -757,7 +762,7 @@ public extension Career {
         return (assessed, userOutcome)
     }
 
-    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int?, filled: Set<Position>,
                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
                                      earlierBidders: Set<Int>, personalResponses: inout [Int: String],
                                      ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
@@ -822,9 +827,9 @@ public extension Career {
             let pay = String(format: "$%.2fM", Double(winner.deal.originalAnnual) / 1_000)
             let terms = winner.deal.partialSeasonPay ?? "\(years) at \(pay) per year"
             m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(terms). \(reason)", clubs: [winner.clubID], players: [p.id])
-        } else if filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
+        } else if let user, filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
-        } else if let declined = viable.first(where: { $0.clubID == user }) {
+        } else if let user, let declined = viable.first(where: { $0.clubID == user }) {
             let value = agentEvaluation(of: p, for: user, releasing: declined.releasing)
             if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
                                                 target: m.acceptanceTarget(for: value), cap: m.cap, signingWeek: regularSigningWeek) {
@@ -834,7 +839,7 @@ public extension Career {
                 userOutcome = .countered
                 m.appendNews("\(p.name)'s agent sent \(clubs[user].name) a counteroffer.")
             }
-        } else if userOutcome == .replacementUnavailable {
+        } else if let user, userOutcome == .replacementUnavailable {
             m.appendNews("\(clubs[user].name)'s offer for \(p.name) lapsed because its agreed roster move was unavailable.", clubs: [user], players: [p.id])
         } else if offers.contains(where: { $0.clubID == user }) {
             m.appendNews("\(p.name) kept his options open after reviewing the offers.")

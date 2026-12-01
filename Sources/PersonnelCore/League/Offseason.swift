@@ -358,19 +358,23 @@ public extension Career {
     }
 
     mutating func startNextSeason() throws {
+        guard userClub != nil else { throw DealError.wrongPhase }
         var next = self
         try next.rollCalendar()
         self = next
     }
 
-    private mutating func rollCalendar() throws {
-        guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
+    internal mutating func rollCalendar() throws {
+        guard market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
+        let user = userClub
         // Pending camp offers settle after the fixtures, just as they do when the GM plays them individually.
-        if market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
+        if let user, market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
         try playRemainingExhibitions(for: user)
         if market?.offers.isEmpty == false { try resolveMarketRound() }
-        guard clubs[user].players.count == 53 else { throw CampError.roster }
-        guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+        if let user {
+            guard clubs[user].players.count == 53 else { throw CampError.roster }
+            guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+        }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         if let board = draft {
             var archive = draftArchive ?? [:]

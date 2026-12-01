@@ -37,7 +37,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
             let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
-            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.condition, "\(job.patience) yr", room],
+            return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }

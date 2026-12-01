@@ -2,6 +2,48 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerDecisionTests: XCTestCase {
+    func testNewGMInheritsOnePlayedSeasonAndEveryClubMadeItsOwnOffseasonDecisions() throws {
+        let game = try Career.firstAppointment(seed: 826529)
+        let previous = try XCTUnwrap(game.history.first)
+        let market = try XCTUnwrap(game.market)
+        let tape = try XCTUnwrap(game.filmArchive)
+        XCTAssertEqual(previous.year, 2025)
+        XCTAssertEqual(game.history.count, 1)
+        XCTAssertNil(game.userClub)
+        XCTAssertEqual(game.staffOffice?.jobs, [])
+        XCTAssertEqual(game.gmHistory.tenures.count, 0)
+        XCTAssertEqual(game.year, 2026)
+        XCTAssertEqual(game.week, 1)
+        XCTAssertEqual(Set(game.openings).count, 3)
+        XCTAssertEqual(game.leagueGameSeasons?[2025]?.count, 272)
+        XCTAssertEqual(tape.count, 285)
+        XCTAssertEqual(Set(tape.map(\.fixture)).count, tape.count)
+        XCTAssertTrue(tape.allSatisfy { $0.year == previous.year && $0.gameBook != nil })
+        for club in game.clubs {
+            XCTAssertEqual(club.players.count, 53)
+            XCTAssertLessThanOrEqual(market.committed(club), market.cap)
+            XCTAssertEqual(tape.filter { $0.week <= 18 && ($0.home == club.id || $0.away == club.id) }.count, 17)
+            XCTAssertNotNil(game.openingDepthReports?[club.id])
+        }
+        var outsideOffice = game
+        XCTAssertThrowsError(try outsideOffice.advanceWeek())
+        XCTAssertThrowsError(try outsideOffice.resolveMarketRound())
+        for club in game.openings {
+            var accepted = game
+            try accepted.acceptJob(club)
+            let tenure = try XCTUnwrap(accepted.gmHistory.tenures.first)
+            XCTAssertEqual(tenure.firstYear, 2026)
+            XCTAssertEqual(tenure.regularSeason, "No games played")
+            XCTAssertEqual(accepted.clubFilmArchive.filter { $0.week <= 18 }.count, 17)
+            XCTAssertTrue(accepted.clubFilmArchive.contains { $0.week == 22 })
+            XCTAssertEqual(accepted.lastSeasonRecord(for: club), previous.standings.first { $0.id == club }?.label)
+            XCTAssertEqual(accepted.lastSeasonWins(for: club), previous.standings.first { $0.id == club }?.wins)
+            try accepted.advanceWeek()
+            XCTAssertEqual(accepted.week, 2)
+            XCTAssertEqual(accepted.history, game.history)
+        }
+    }
+
     func testInterviewDescribesTheInheritedRosterAndMostRecentFinish() throws {
         var game = Career(seed: 31)
         let group = game.clubs.map { game.interviewQuestions(for: $0.id) }

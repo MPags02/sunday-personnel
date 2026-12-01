@@ -236,6 +236,7 @@ public extension Career {
             let lastYear = market?.phase.preparesNextSeason == true ? year : year - 1
             line = lastYear == playedYear ? market?.lastSeason[id] : nil
         }
+        if let line, line.snaps == 0 { return period + " · 0 snaps" }
         guard let breakdown = line?.recordedTackles?.defensiveBreakdown else { return period }
         return period + " · Recorded tackles · " + breakdown
     }
