@@ -1,0 +1,81 @@
+{
+  "week": 18,
+  "fixture": 267,
+  "snap": 26,
+  "quarterback": 2201,
+  "down": 2,
+  "toGo": 2,
+  "spot": 73,
+  "yards": 6,
+  "rows": [
+    {
+      "screen": "Film",
+      "cells": [
+        "Q1 2:00",
+        "Big Bend Rooks",
+        "Clean-pocket scramble \u00b7 6 yards",
+        "6"
+      ],
+      "chart": [
+        "Deep safety: Victor Davenport",
+        "Pickup: Ronan Delgado vs. Nico Holland \u00b7 missed",
+        "First read: Avery Carroll \u00b7 Post",
+        "Blocker: Jack Emery",
+        "Second read: Benjamin Lewis \u00b7 Go \u00b7 Covered",
+        "Second defender: Blake Carter",
+        "QB decision: 3.52 s",
+        "First route ready: 2.57 s",
+        "Escape lane: Interior \u00b7 from 7.3 yd deep",
+        "Offense: Spread vertical",
+        "Coverage: Split safeties"
+      ],
+      "detail": "Q1 2:00 \u00b7 2 & 2 \u00b7 Opponent 27 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+    },
+    {
+      "screen": "Box/22/player/2201",
+      "cells": [
+        "Q1 2:00",
+        "Big Bend Rooks",
+        "Clean-pocket scramble \u00b7 6 yards",
+        "6"
+      ],
+      "chart": [
+        "Deep safety: Victor Davenport",
+        "Pickup: Ronan Delgado vs. Nico Holland \u00b7 missed",
+        "First read: Avery Carroll \u00b7 Post",
+        "Blocker: Jack Emery",
+        "Second read: Benjamin Lewis \u00b7 Go \u00b7 Covered",
+        "Second defender: Blake Carter",
+        "QB decision: 3.52 s",
+        "First route ready: 2.57 s",
+        "Escape lane: Interior \u00b7 from 7.3 yd deep",
+        "Offense: Spread vertical",
+        "Coverage: Split safeties"
+      ],
+      "detail": "Q1 2:00 \u00b7 2 & 2 \u00b7 Opponent 27 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+    },
+    {
+      "screen": "Box/22/stat/Rushing yards",
+      "cells": [
+        "Q1 2:00",
+        "Big Bend Rooks",
+        "Clean-pocket scramble \u00b7 6 yards",
+        "6"
+      ],
+      "chart": [
+        "Deep safety: Victor Davenport",
+        "Pickup: Ronan Delgado vs. Nico Holland \u00b7 missed",
+        "First read: Avery Carroll \u00b7 Post",
+        "Blocker: Jack Emery",
+        "Second read: Benjamin Lewis \u00b7 Go \u00b7 Covered",
+        "Second defender: Blake Carter",
+        "QB decision: 3.52 s",
+        "First route ready: 2.57 s",
+        "Escape lane: Interior \u00b7 from 7.3 yd deep",
+        "Offense: Spread vertical",
+        "Coverage: Split safeties"
+      ],
+      "detail": "Q1 2:00 \u00b7 2 & 2 \u00b7 Opponent 27 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+    }
+  ]
+}

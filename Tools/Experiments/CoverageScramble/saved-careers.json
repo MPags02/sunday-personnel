@@ -1,0 +1,1670 @@
+{
+  "released": {
+    "hart": [
+      {
+        "year": 2026,
+        "team": "Big Bend Rooks",
+        "name": "Eric Hart",
+        "age": 32,
+        "speed": 95.0,
+        "sacks": 56,
+        "attempts": 578,
+        "scrambles": {
+          "carries": 36,
+          "yards": 306,
+          "firstDowns": 17,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 77,
+          "yards": 352,
+          "firstDowns": 14,
+          "touchdowns": 1,
+          "contacts": 56
+        },
+        "scores": [
+          [
+            24,
+            41
+          ],
+          [
+            7,
+            34
+          ],
+          [
+            12,
+            38
+          ],
+          [
+            29,
+            10
+          ],
+          [
+            13,
+            20
+          ],
+          [
+            17,
+            14
+          ],
+          [
+            34,
+            16
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            31,
+            17
+          ],
+          [
+            24,
+            31
+          ],
+          [
+            14,
+            34
+          ],
+          [
+            24,
+            13
+          ],
+          [
+            26,
+            13
+          ],
+          [
+            34,
+            16
+          ],
+          [
+            19,
+            30
+          ],
+          [
+            31,
+            40
+          ],
+          [
+            24,
+            20
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1279,
+          "pressured": 288,
+          "pressuredRuns": 59,
+          "pressuredRunsYards": 488,
+          "trackedQBpressuredRuns": 36,
+          "sacks": 75,
+          "sackYards": 434,
+          "designedKeeps": 104
+        },
+        "example": null,
+        "injuries": []
+      },
+      {
+        "year": 2027,
+        "team": "Big Bend Rooks",
+        "name": "Eric Hart",
+        "age": 33,
+        "speed": 93.84886780480663,
+        "sacks": 60,
+        "attempts": 658,
+        "scrambles": {
+          "carries": 49,
+          "yards": 418,
+          "firstDowns": 20,
+          "touchdowns": 3,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 58,
+          "yards": 324,
+          "firstDowns": 18,
+          "touchdowns": 0,
+          "contacts": 49
+        },
+        "scores": [
+          [
+            14,
+            9
+          ],
+          [
+            26,
+            20
+          ],
+          [
+            45,
+            16
+          ],
+          [
+            7,
+            31
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            27,
+            3
+          ],
+          [
+            21,
+            38
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            20,
+            22
+          ],
+          [
+            22,
+            15
+          ],
+          [
+            24,
+            31
+          ],
+          [
+            31,
+            37
+          ],
+          [
+            20,
+            28
+          ],
+          [
+            24,
+            19
+          ],
+          [
+            20,
+            33
+          ],
+          [
+            28,
+            37
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1374,
+          "pressured": 320,
+          "sacks": 84,
+          "sackYards": 503,
+          "pressuredRuns": 65,
+          "pressuredRunsYards": 510,
+          "trackedQBpressuredRuns": 49,
+          "designedKeeps": 81
+        },
+        "example": null,
+        "injuries": []
+      }
+    ],
+    "chang": [
+      {
+        "year": 2026,
+        "team": "Cascade Ridge Stags",
+        "name": "Zachary Chang",
+        "age": 34,
+        "speed": 69.0,
+        "sacks": 34,
+        "attempts": 430,
+        "scrambles": {
+          "carries": 11,
+          "yards": 72,
+          "firstDowns": 5,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 8,
+          "yards": 37,
+          "firstDowns": 2,
+          "touchdowns": 1,
+          "contacts": 4
+        },
+        "scores": [
+          [
+            6,
+            23
+          ],
+          [
+            27,
+            7
+          ],
+          [
+            3,
+            27
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            20,
+            31
+          ],
+          [
+            12,
+            20
+          ],
+          [
+            23,
+            20
+          ],
+          [
+            22,
+            10
+          ],
+          [
+            24,
+            17
+          ],
+          [
+            9,
+            17
+          ],
+          [
+            27,
+            3
+          ],
+          [
+            9,
+            30
+          ],
+          [
+            17,
+            20
+          ],
+          [
+            20,
+            24
+          ],
+          [
+            7,
+            24
+          ],
+          [
+            19,
+            27
+          ],
+          [
+            33,
+            27
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1028,
+          "pressured": 268,
+          "sacks": 62,
+          "sackYards": 364,
+          "pressuredRuns": 25,
+          "pressuredRunsYards": 168,
+          "designedKeeps": 36,
+          "trackedQBpressuredRuns": 11
+        },
+        "example": null,
+        "injuries": []
+      },
+      {
+        "year": 2027,
+        "team": "Cascade Ridge Stags",
+        "name": "Zachary Chang",
+        "age": 35,
+        "speed": 68.0928030951833,
+        "sacks": 35,
+        "attempts": 439,
+        "scrambles": {
+          "carries": 14,
+          "yards": 135,
+          "firstDowns": 10,
+          "touchdowns": 1,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": null,
+        "scores": [
+          [
+            12,
+            13
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            13,
+            17
+          ],
+          [
+            21,
+            34
+          ],
+          [
+            29,
+            34
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            16,
+            23
+          ],
+          [
+            23,
+            20
+          ],
+          [
+            21,
+            15
+          ],
+          [
+            31,
+            23
+          ],
+          [
+            28,
+            21
+          ],
+          [
+            13,
+            15
+          ],
+          [
+            5,
+            20
+          ],
+          [
+            13,
+            17
+          ],
+          [
+            33,
+            15
+          ],
+          [
+            17,
+            29
+          ],
+          [
+            6,
+            38
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1120,
+          "pressured": 256,
+          "sacks": 64,
+          "sackYards": 390,
+          "pressuredRuns": 34,
+          "pressuredRunsYards": 280,
+          "trackedQBpressuredRuns": 14,
+          "designedKeeps": 20
+        },
+        "example": null,
+        "injuries": []
+      }
+    ],
+    "powell": [
+      {
+        "year": 2026,
+        "team": "Laurel City Swifts",
+        "name": "Edgar Powell",
+        "age": 23,
+        "speed": 94.0,
+        "sacks": 39,
+        "attempts": 650,
+        "scrambles": {
+          "carries": 43,
+          "yards": 349,
+          "firstDowns": 17,
+          "touchdowns": 2,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 84,
+          "yards": 539,
+          "firstDowns": 41,
+          "touchdowns": 3,
+          "contacts": 50
+        },
+        "scores": [
+          [
+            28,
+            42
+          ],
+          [
+            14,
+            27
+          ],
+          [
+            38,
+            12
+          ],
+          [
+            27,
+            17
+          ],
+          [
+            27,
+            41
+          ],
+          [
+            28,
+            31
+          ],
+          [
+            20,
+            31
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            28,
+            3
+          ],
+          [
+            21,
+            24
+          ],
+          [
+            13,
+            17
+          ],
+          [
+            33,
+            7
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            27,
+            34
+          ],
+          [
+            17,
+            23
+          ],
+          [
+            44,
+            23
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1345,
+          "pressured": 299,
+          "sacks": 72,
+          "sackYards": 454,
+          "designedKeeps": 104,
+          "pressuredRuns": 62,
+          "pressuredRunsYards": 514,
+          "trackedQBpressuredRuns": 43
+        },
+        "example": null,
+        "injuries": []
+      },
+      {
+        "year": 2027,
+        "team": "Laurel City Swifts",
+        "name": "Edgar Powell",
+        "age": 24,
+        "speed": 95.13075040874712,
+        "sacks": 28,
+        "attempts": 601,
+        "scrambles": {
+          "carries": 47,
+          "yards": 444,
+          "firstDowns": 18,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 76,
+          "yards": 489,
+          "firstDowns": 31,
+          "touchdowns": 3,
+          "contacts": 46
+        },
+        "scores": [
+          [
+            38,
+            36
+          ],
+          [
+            30,
+            27
+          ],
+          [
+            34,
+            32
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            13,
+            34
+          ],
+          [
+            9,
+            29
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            34,
+            31
+          ],
+          [
+            20,
+            30
+          ],
+          [
+            11,
+            19
+          ],
+          [
+            22,
+            24
+          ],
+          [
+            41,
+            41
+          ],
+          [
+            10,
+            31
+          ],
+          [
+            41,
+            39
+          ],
+          [
+            31,
+            42
+          ],
+          [
+            7,
+            35
+          ],
+          [
+            22,
+            38
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "designedKeeps": 106,
+          "dropbacks": 1275,
+          "pressured": 240,
+          "pressuredRuns": 56,
+          "pressuredRunsYards": 506,
+          "trackedQBpressuredRuns": 47,
+          "sacks": 49,
+          "sackYards": 290
+        },
+        "example": null,
+        "injuries": []
+      }
+    ]
+  },
+  "candidate": {
+    "hart": [
+      {
+        "year": 2026,
+        "team": "Big Bend Rooks",
+        "name": "Eric Hart",
+        "age": 32,
+        "speed": 95.0,
+        "sacks": 52,
+        "attempts": 572,
+        "scrambles": {
+          "carries": 49,
+          "yards": 404,
+          "firstDowns": 25,
+          "touchdowns": 2,
+          "contacts": 0
+        },
+        "cleanScrambles": {
+          "carries": 2,
+          "yards": 11,
+          "firstDowns": 1,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "keeps": {
+          "carries": 92,
+          "yards": 659,
+          "firstDowns": 36,
+          "touchdowns": 3,
+          "contacts": 61
+        },
+        "scores": [
+          [
+            24,
+            41
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            30,
+            10
+          ],
+          [
+            27,
+            15
+          ],
+          [
+            14,
+            28
+          ],
+          [
+            24,
+            27
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            33,
+            6
+          ],
+          [
+            13,
+            21
+          ],
+          [
+            26,
+            40
+          ],
+          [
+            10,
+            31
+          ],
+          [
+            10,
+            22
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            30,
+            27
+          ],
+          [
+            27,
+            30
+          ],
+          [
+            24,
+            14
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1337,
+          "pressured": 312,
+          "pressuredRuns": 68,
+          "pressuredRunsYards": 528,
+          "trackedQBpressuredRuns": 47,
+          "sacks": 83,
+          "sackYards": 485,
+          "designedKeeps": 127,
+          "cleanRuns": 2,
+          "cleanRunsYards": 11,
+          "trackedQBcleanRuns": 2
+        },
+        "example": {
+          "week": 2,
+          "fixture": 26,
+          "play": 40,
+          "down": 1,
+          "distance": 10,
+          "spot": 40,
+          "rows": [
+            {
+              "screen": "Film",
+              "cells": [
+                "Q2 13:40",
+                "Big Bend Rooks",
+                "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
+                "5"
+              ],
+              "chart": [
+                "Deep safety: Brennan Porter",
+                "First read: Quincy Murphy \u00b7 Post",
+                "Blocker: Jack Emery",
+                "Second read: Avery Carroll \u00b7 Covered",
+                "Second defender: Nolan Bernard",
+                "QB decision: 3.08 s",
+                "First route ready: 2.39 s",
+                "Escape lane: Interior \u00b7 from 6.4 yd deep",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ],
+              "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+            },
+            {
+              "screen": "Box/22/player/2201",
+              "cells": [
+                "Q2 13:40",
+                "Big Bend Rooks",
+                "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
+                "5"
+              ],
+              "chart": [
+                "Deep safety: Brennan Porter",
+                "First read: Quincy Murphy \u00b7 Post",
+                "Blocker: Jack Emery",
+                "Second read: Avery Carroll \u00b7 Covered",
+                "Second defender: Nolan Bernard",
+                "QB decision: 3.08 s",
+                "First route ready: 2.39 s",
+                "Escape lane: Interior \u00b7 from 6.4 yd deep",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ],
+              "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+            },
+            {
+              "screen": "Box/22/stat/Rushing yards",
+              "cells": [
+                "Q2 13:40",
+                "Big Bend Rooks",
+                "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
+                "5"
+              ],
+              "chart": [
+                "Deep safety: Brennan Porter",
+                "First read: Quincy Murphy \u00b7 Post",
+                "Blocker: Jack Emery",
+                "Second read: Avery Carroll \u00b7 Covered",
+                "Second defender: Nolan Bernard",
+                "QB decision: 3.08 s",
+                "First route ready: 2.39 s",
+                "Escape lane: Interior \u00b7 from 6.4 yd deep",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ],
+              "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+            }
+          ]
+        },
+        "injuries": [
+          {
+            "week": 10,
+            "club": 22,
+            "expectedWeeks": 0,
+            "exit": "Q1 12:04"
+          }
+        ]
+      },
+      {
+        "year": 2027,
+        "team": "Big Bend Rooks",
+        "name": "Eric Hart",
+        "age": 33,
+        "speed": 93.84886780480663,
+        "sacks": 47,
+        "attempts": 660,
+        "scrambles": {
+          "carries": 47,
+          "yards": 322,
+          "firstDowns": 18,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": {
+          "carries": 1,
+          "yards": 5,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "keeps": {
+          "carries": 62,
+          "yards": 253,
+          "firstDowns": 16,
+          "touchdowns": 2,
+          "contacts": 49
+        },
+        "scores": [
+          [
+            17,
+            23
+          ],
+          [
+            24,
+            20
+          ],
+          [
+            40,
+            17
+          ],
+          [
+            28,
+            35
+          ],
+          [
+            17,
+            21
+          ],
+          [
+            23,
+            16
+          ],
+          [
+            37,
+            16
+          ],
+          [
+            27,
+            24
+          ],
+          [
+            27,
+            23
+          ],
+          [
+            24,
+            20
+          ],
+          [
+            24,
+            31
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            23,
+            29
+          ],
+          [
+            27,
+            42
+          ],
+          [
+            13,
+            31
+          ],
+          [
+            27,
+            30
+          ],
+          [
+            20,
+            16
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1318,
+          "pressured": 271,
+          "sacks": 65,
+          "sackYards": 410,
+          "designedKeeps": 86,
+          "pressuredRuns": 56,
+          "pressuredRunsYards": 414,
+          "trackedQBpressuredRuns": 46,
+          "cleanRuns": 2,
+          "cleanRunsYards": 13,
+          "trackedQBcleanRuns": 1
+        },
+        "example": {
+          "week": 12,
+          "fixture": 171,
+          "play": 84,
+          "down": 3,
+          "distance": 6,
+          "spot": 94,
+          "rows": [
+            {
+              "screen": "Film",
+              "cells": [
+                "Q3 11:39",
+                "Big Bend Rooks",
+                "Clean-pocket scramble \u00b7 5 yards",
+                "5"
+              ],
+              "chart": [
+                "Pickup: Ronan Delgado vs. Troy Duarte \u00b7 contact",
+                "First read: Hayden Mitchell \u00b7 Break at 12 yd",
+                "Blocker: Wes Powell",
+                "Second read: David Malone \u00b7 Covered",
+                "Second defender: Ahmad Mercer",
+                "QB decision: 4.36 s",
+                "First route ready: 2.86 s",
+                "Escape lane: Interior \u00b7 from 2.8 yd deep",
+                "Tackle: Raymond Holmes",
+                "Offense: Spread vertical",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q3 11:39 \u00b7 3 & Goal \u00b7 Opponent 6 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+            },
+            {
+              "screen": "Box/22/player/2201",
+              "cells": [
+                "Q3 11:39",
+                "Big Bend Rooks",
+                "Clean-pocket scramble \u00b7 5 yards",
+                "5"
+              ],
+              "chart": [
+                "Pickup: Ronan Delgado vs. Troy Duarte \u00b7 contact",
+                "First read: Hayden Mitchell \u00b7 Break at 12 yd",
+                "Blocker: Wes Powell",
+                "Second read: David Malone \u00b7 Covered",
+                "Second defender: Ahmad Mercer",
+                "QB decision: 4.36 s",
+                "First route ready: 2.86 s",
+                "Escape lane: Interior \u00b7 from 2.8 yd deep",
+                "Tackle: Raymond Holmes",
+                "Offense: Spread vertical",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q3 11:39 \u00b7 3 & Goal \u00b7 Opponent 6 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+            },
+            {
+              "screen": "Box/22/stat/Rushing yards",
+              "cells": [
+                "Q3 11:39",
+                "Big Bend Rooks",
+                "Clean-pocket scramble \u00b7 5 yards",
+                "5"
+              ],
+              "chart": [
+                "Pickup: Ronan Delgado vs. Troy Duarte \u00b7 contact",
+                "First read: Hayden Mitchell \u00b7 Break at 12 yd",
+                "Blocker: Wes Powell",
+                "Second read: David Malone \u00b7 Covered",
+                "Second defender: Ahmad Mercer",
+                "QB decision: 4.36 s",
+                "First route ready: 2.86 s",
+                "Escape lane: Interior \u00b7 from 2.8 yd deep",
+                "Tackle: Raymond Holmes",
+                "Offense: Spread vertical",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q3 11:39 \u00b7 3 & Goal \u00b7 Opponent 6 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
+            }
+          ]
+        },
+        "injuries": []
+      }
+    ],
+    "chang": [
+      {
+        "year": 2026,
+        "team": "Cascade Ridge Stags",
+        "name": "Zachary Chang",
+        "age": 34,
+        "speed": 69.0,
+        "sacks": 36,
+        "attempts": 429,
+        "scrambles": {
+          "carries": 13,
+          "yards": 86,
+          "firstDowns": 6,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 11,
+          "yards": 55,
+          "firstDowns": 2,
+          "touchdowns": 0,
+          "contacts": 8
+        },
+        "scores": [
+          [
+            6,
+            23
+          ],
+          [
+            27,
+            7
+          ],
+          [
+            3,
+            27
+          ],
+          [
+            17,
+            13
+          ],
+          [
+            10,
+            27
+          ],
+          [
+            17,
+            24
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            24,
+            3
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            0,
+            17
+          ],
+          [
+            16,
+            13
+          ],
+          [
+            3,
+            14
+          ],
+          [
+            0,
+            17
+          ],
+          [
+            19,
+            12
+          ],
+          [
+            20,
+            23
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            34,
+            13
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1043,
+          "pressured": 272,
+          "sacks": 79,
+          "sackYards": 449,
+          "pressuredRuns": 28,
+          "pressuredRunsYards": 163,
+          "designedKeeps": 38,
+          "trackedQBpressuredRuns": 13
+        },
+        "example": null,
+        "injuries": []
+      },
+      {
+        "year": 2027,
+        "team": "Cascade Ridge Stags",
+        "name": "Zachary Chang",
+        "age": 35,
+        "speed": 68.0928030951833,
+        "sacks": 29,
+        "attempts": 453,
+        "scrambles": {
+          "carries": 13,
+          "yards": 67,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": {
+          "carries": 2,
+          "yards": 11,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "keeps": {
+          "carries": 8,
+          "yards": 41,
+          "firstDowns": 2,
+          "touchdowns": 1,
+          "contacts": 5
+        },
+        "scores": [
+          [
+            3,
+            24
+          ],
+          [
+            19,
+            13
+          ],
+          [
+            28,
+            34
+          ],
+          [
+            18,
+            26
+          ],
+          [
+            20,
+            24
+          ],
+          [
+            9,
+            21
+          ],
+          [
+            10,
+            20
+          ],
+          [
+            31,
+            13
+          ],
+          [
+            17,
+            20
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            13,
+            31
+          ],
+          [
+            18,
+            23
+          ],
+          [
+            23,
+            13
+          ],
+          [
+            21,
+            3
+          ],
+          [
+            27,
+            14
+          ],
+          [
+            20,
+            6
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1119,
+          "pressured": 267,
+          "sacks": 68,
+          "sackYards": 397,
+          "pressuredRuns": 31,
+          "pressuredRunsYards": 188,
+          "designedKeeps": 27,
+          "trackedQBpressuredRuns": 11,
+          "cleanRuns": 3,
+          "cleanRunsYards": 20,
+          "trackedQBcleanRuns": 2
+        },
+        "example": {
+          "week": 7,
+          "fixture": 106,
+          "play": 27,
+          "down": 2,
+          "distance": 6,
+          "spot": 59,
+          "rows": [
+            {
+              "screen": "Film",
+              "cells": [
+                "Q1 3:08",
+                "Cascade Ridge Stags",
+                "Clean-pocket scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Pickup: Joshua Rhodes-Smith vs. Jonathan Reese \u00b7 contact",
+                "First read: Connor Rhodes-Smith",
+                "Blocker: Russell McBride",
+                "Second read: Kwame Cook \u00b7 Covered",
+                "Second defender: Eli Hampton",
+                "QB decision: 3.46 s",
+                "First route ready: 2.11 s",
+                "Escape lane: Interior \u00b7 from 3.4 yd deep",
+                "Tackle: Dorian Delgado",
+                "Offense: Wide zone",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q1 3:08 \u00b7 2 & 6 \u00b7 Opponent 41 \u00b7 Cascade Ridge Stags\nQuarterback: Zachary Chang"
+            },
+            {
+              "screen": "Box/18/player/1803",
+              "cells": [
+                "Q1 3:08",
+                "Cascade Ridge Stags",
+                "Clean-pocket scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Pickup: Joshua Rhodes-Smith vs. Jonathan Reese \u00b7 contact",
+                "First read: Connor Rhodes-Smith",
+                "Blocker: Russell McBride",
+                "Second read: Kwame Cook \u00b7 Covered",
+                "Second defender: Eli Hampton",
+                "QB decision: 3.46 s",
+                "First route ready: 2.11 s",
+                "Escape lane: Interior \u00b7 from 3.4 yd deep",
+                "Tackle: Dorian Delgado",
+                "Offense: Wide zone",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q1 3:08 \u00b7 2 & 6 \u00b7 Opponent 41 \u00b7 Cascade Ridge Stags\nQuarterback: Zachary Chang"
+            },
+            {
+              "screen": "Box/18/stat/Rushing yards",
+              "cells": [
+                "Q1 3:08",
+                "Cascade Ridge Stags",
+                "Clean-pocket scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Pickup: Joshua Rhodes-Smith vs. Jonathan Reese \u00b7 contact",
+                "First read: Connor Rhodes-Smith",
+                "Blocker: Russell McBride",
+                "Second read: Kwame Cook \u00b7 Covered",
+                "Second defender: Eli Hampton",
+                "QB decision: 3.46 s",
+                "First route ready: 2.11 s",
+                "Escape lane: Interior \u00b7 from 3.4 yd deep",
+                "Tackle: Dorian Delgado",
+                "Offense: Wide zone",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q1 3:08 \u00b7 2 & 6 \u00b7 Opponent 41 \u00b7 Cascade Ridge Stags\nQuarterback: Zachary Chang"
+            }
+          ]
+        },
+        "injuries": []
+      }
+    ],
+    "powell": [
+      {
+        "year": 2026,
+        "team": "Laurel City Swifts",
+        "name": "Edgar Powell",
+        "age": 23,
+        "speed": 94.0,
+        "sacks": 9,
+        "attempts": 138,
+        "scrambles": {
+          "carries": 10,
+          "yards": 58,
+          "firstDowns": 1,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "cleanScrambles": null,
+        "keeps": {
+          "carries": 18,
+          "yards": 92,
+          "firstDowns": 8,
+          "touchdowns": 1,
+          "contacts": 10
+        },
+        "scores": [
+          [
+            28,
+            42
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            38,
+            19
+          ],
+          [
+            19,
+            17
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            20,
+            35
+          ],
+          [
+            13,
+            16
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            10,
+            34
+          ],
+          [
+            31,
+            21
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            30,
+            18
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            20,
+            13
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            15,
+            24
+          ],
+          [
+            27,
+            26
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1424,
+          "pressured": 271,
+          "sacks": 61,
+          "sackYards": 355,
+          "designedKeeps": 84,
+          "pressuredRuns": 55,
+          "pressuredRunsYards": 385,
+          "trackedQBpressuredRuns": 10,
+          "cleanRuns": 2,
+          "cleanRunsYards": 12
+        },
+        "example": null,
+        "injuries": [
+          {
+            "week": 4,
+            "club": 27,
+            "expectedWeeks": 49,
+            "exit": "Q4 6:12"
+          }
+        ]
+      },
+      {
+        "year": 2027,
+        "team": "Laurel City Swifts",
+        "name": "Edgar Powell",
+        "age": 24,
+        "speed": 94.39284153783889,
+        "sacks": 41,
+        "attempts": 599,
+        "scrambles": {
+          "carries": 39,
+          "yards": 298,
+          "firstDowns": 15,
+          "touchdowns": 1,
+          "contacts": 0
+        },
+        "cleanScrambles": {
+          "carries": 2,
+          "yards": 9,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "keeps": {
+          "carries": 48,
+          "yards": 268,
+          "firstDowns": 18,
+          "touchdowns": 0,
+          "contacts": 29
+        },
+        "scores": [
+          [
+            33,
+            17
+          ],
+          [
+            23,
+            28
+          ],
+          [
+            24,
+            23
+          ],
+          [
+            26,
+            13
+          ],
+          [
+            41,
+            44
+          ],
+          [
+            28,
+            7
+          ],
+          [
+            10,
+            30
+          ],
+          [
+            31,
+            9
+          ],
+          [
+            6,
+            23
+          ],
+          [
+            41,
+            34
+          ],
+          [
+            3,
+            26
+          ],
+          [
+            12,
+            10
+          ],
+          [
+            24,
+            34
+          ],
+          [
+            13,
+            33
+          ],
+          [
+            28,
+            29
+          ],
+          [
+            10,
+            30
+          ],
+          [
+            10,
+            27
+          ]
+        ],
+        "gamebooks": {
+          "games": 17,
+          "dropbacks": 1347,
+          "designedKeeps": 82,
+          "pressured": 318,
+          "sacks": 72,
+          "sackYards": 401,
+          "pressuredRuns": 52,
+          "pressuredRunsYards": 397,
+          "trackedQBpressuredRuns": 37,
+          "cleanRuns": 6,
+          "cleanRunsYards": 40,
+          "trackedQBcleanRuns": 2
+        },
+        "example": {
+          "week": 14,
+          "fixture": 207,
+          "play": 29,
+          "down": 3,
+          "distance": 5,
+          "spot": 21,
+          "rows": [
+            {
+              "screen": "Film",
+              "cells": [
+                "Q1 3:25",
+                "Laurel City Swifts",
+                "Clean-pocket scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Protection adjustment: Help inside",
+                "Line help: Kai Foster with Trevor Hern\u00e1ndez vs. Tomas Alexander",
+                "Pickup: Brandon Anderson vs. Beau Banks \u00b7 contact",
+                "First read: Grant Lee \u00b7 Break at 13 yd",
+                "Blocker: Charles Benton",
+                "Second read: Emmanuel Henderson \u00b7 Go \u00b7 Covered",
+                "Second defender: Hassan Adeyemi",
+                "QB decision: 4.42 s",
+                "First route ready: 2.14 s",
+                "Escape lane: Interior \u00b7 from 3.3 yd deep",
+                "Tackle: Alec Spencer",
+                "Offense: Spread vertical",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q1 3:25 \u00b7 3 & 5 \u00b7 Own 21 \u00b7 Laurel City Swifts\nQuarterback: Edgar Powell"
+            },
+            {
+              "screen": "Box/27/player/2702",
+              "cells": [
+                "Q1 3:25",
+                "Laurel City Swifts",
+                "Clean-pocket scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Protection adjustment: Help inside",
+                "Line help: Kai Foster with Trevor Hern\u00e1ndez vs. Tomas Alexander",
+                "Pickup: Brandon Anderson vs. Beau Banks \u00b7 contact",
+                "First read: Grant Lee \u00b7 Break at 13 yd",
+                "Blocker: Charles Benton",
+                "Second read: Emmanuel Henderson \u00b7 Go \u00b7 Covered",
+                "Second defender: Hassan Adeyemi",
+                "QB decision: 4.42 s",
+                "First route ready: 2.14 s",
+                "Escape lane: Interior \u00b7 from 3.3 yd deep",
+                "Tackle: Alec Spencer",
+                "Offense: Spread vertical",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q1 3:25 \u00b7 3 & 5 \u00b7 Own 21 \u00b7 Laurel City Swifts\nQuarterback: Edgar Powell"
+            },
+            {
+              "screen": "Box/27/stat/Rushing yards",
+              "cells": [
+                "Q1 3:25",
+                "Laurel City Swifts",
+                "Clean-pocket scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Protection adjustment: Help inside",
+                "Line help: Kai Foster with Trevor Hern\u00e1ndez vs. Tomas Alexander",
+                "Pickup: Brandon Anderson vs. Beau Banks \u00b7 contact",
+                "First read: Grant Lee \u00b7 Break at 13 yd",
+                "Blocker: Charles Benton",
+                "Second read: Emmanuel Henderson \u00b7 Go \u00b7 Covered",
+                "Second defender: Hassan Adeyemi",
+                "QB decision: 4.42 s",
+                "First route ready: 2.14 s",
+                "Escape lane: Interior \u00b7 from 3.3 yd deep",
+                "Tackle: Alec Spencer",
+                "Offense: Spread vertical",
+                "Coverage: Disguised zone"
+              ],
+              "detail": "Q1 3:25 \u00b7 3 & 5 \u00b7 Own 21 \u00b7 Laurel City Swifts\nQuarterback: Edgar Powell"
+            }
+          ]
+        },
+        "injuries": [
+          {
+            "week": 18,
+            "club": 27,
+            "expectedWeeks": 0,
+            "exit": "Q2 8:39"
+          }
+        ]
+      }
+    ]
+  }
+}
