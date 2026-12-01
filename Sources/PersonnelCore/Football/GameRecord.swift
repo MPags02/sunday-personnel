@@ -398,6 +398,8 @@ public struct PuntingLine: Codable, Equatable {
 
 public struct PlayerLine: Codable, Equatable {
     public var snaps = 0
+    /// Installed regular-season schemes observed on this player's scrimmage snaps.
+    var schemeSnaps: [String: Int]?
     /// Dropbacks played in one of the five offensive-line slots. Older boxes omit this count.
     public var linePassSnaps: Int?
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
