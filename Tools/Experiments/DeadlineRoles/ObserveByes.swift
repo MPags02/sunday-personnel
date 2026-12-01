@@ -5,10 +5,20 @@ import PersonnelCore
 var byClub = [Int: Set<Int>]()
 var byWeek = [Int: Int]()
 var annual = [Int: [Fixture]]()
-for year in 2026..<2058 {
-    let finish = (0..<32).map { index in
+let assorted = CommandLine.arguments.dropFirst(2).contains("--assorted")
+var random = RandomSource(seed: 40_107)
+for year in 2026..<(assorted ? 2154 : 2058) {
+    var finish = (0..<32).map { index in
         let division = index / 4
         return division * 4 + (index % 4 + division + year) % 4
+    }
+    if assorted {
+        for division in 0..<8 {
+            let base = division * 4
+            for slot in stride(from: 3, through: 1, by: -1) {
+                finish.swapAt(base + slot, base + random.integer(0...slot))
+            }
+        }
     }
     let games = CalendarMaker.regularSeason(year: year, finish: finish)
     annual[year] = games
@@ -27,6 +37,6 @@ print("Team-seasons by bye week", byWeek.sorted { $0.key < $1.key })
 for (club, weeks) in byClub.sorted(by: { $0.key < $1.key }) {
     print(club, weeks.sorted())
 }
-if CommandLine.arguments.count == 2 {
+if CommandLine.arguments.count >= 2 {
     try JSONEncoder().encode(annual).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 }

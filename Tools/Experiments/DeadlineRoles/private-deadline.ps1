@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
       [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
-      [switch]$WithOffer, [switch]$Injuries, [switch]$WithReturn, [switch]$OnPrivate)
+      [switch]$WithOffer, [switch]$Injuries, [switch]$WithReturn, [switch]$Finale, [switch]$OnPrivate)
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path $Executable).Path
 $fixture = (Resolve-Path $CareerFile).Path
@@ -13,6 +13,7 @@ if (!$OnPrivate) {
     if ($WithOffer) { $child += ' -WithOffer' }
     if ($Injuries) { $child += ' -Injuries' }
     if ($WithReturn) { $child += ' -WithReturn' }
+    if ($Finale) { $child += ' -Finale' }
     exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $child, $env:SUNDAY_DEADLINE_QA)
 }
 [PrivateQaDesktop]::Verify($env:SUNDAY_DEADLINE_QA)
@@ -29,6 +30,27 @@ try {
     Click load
     ResizeDesktop 760 545
     $dot = [char]0x00B7
+    if ($Finale) {
+        $area = (WindowRoot).Current.BoundingRectangle
+        Click room-Standings
+        $schedule = WaitControl 'Season schedule' -ByName
+        if (!$area.Contains($schedule.Current.BoundingRectangle)) { throw 'Season schedule requires scrolling.' }
+        $schedule.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $null = WaitControl 'Week 18' -ByName
+        $entries = WaitControl Entries
+        $grid = $entries.GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
+        if ($grid.Current.RowCount -ne 16) { throw 'Missing a division finale.' }
+        foreach ($column in 0..2) {
+            $cell = $grid.GetItem(0,$column).Current
+            if ($cell.IsOffscreen -or !$area.Contains($cell.BoundingRectangle)) { throw 'First matchup requires scrolling.' }
+            Write-Output ('First matchup cell ' + $column + ' at ' + $cell.BoundingRectangle + ' inside ' + $area)
+        }
+        $detail = (WaitControl Detail).Current.Name
+        if ($detail -notlike '*Flint Hills Copperheads at Prairie City Bison*') { throw "Wrong first matchup: $detail" }
+        Write-Output $detail
+        CloseDesktop
+        return
+    }
     if ($Injuries) {
         $label = if ($WithOffer) { '2 starters injured' } else { "RB Taylor Abbott $dot Out 7 weeks" }
         $area = (WindowRoot).Current.BoundingRectangle
