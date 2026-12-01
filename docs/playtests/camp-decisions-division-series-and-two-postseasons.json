@@ -1,0 +1,425 @@
+{
+  "source": "29ac61681bbe8053bd577f293c70bd5555816a04",
+  "priorSource": "7fc494b1a56b3098626f8a38eb69c897ae91b642",
+  "windowsZipSha256": "37728ecd263784d84be9fef1777c76ce3ea4b6bae67d082b771d858682932e24",
+  "verification": {
+    "nativeTestsPassed": [
+      "CampPlacekickingTests.testCampsAccumulateNamedKicksAndRecoverOnlyTheAvailableLegacyTape",
+      "CampPlacekickingTests.testDistanceAndActualKicksCanSeparateEquallyScoutedKickers",
+      "CampRosterTests.testCampWeekProducesLeagueEvidenceAndRecoversExistingInjuries",
+      "CampRosterTests.testClubHeadlinesIncludeCloseFilmDecisionsAndKeepTheOtherPlayerFiles",
+      "CampRosterTests.testComparableReservesCanWinASpotOnPuntCoverage",
+      "CampRosterTests.testCutdownComparesRealAgentTermsForTheSpecificReserveJob",
+      "CampRosterTests.testCutdownKeepsAProvenSpecialTeamerAgainstAnEqualYoungerBack",
+      "CampRosterTests.testCutdownShowsChargedCleanAndUnchartedProtectionForLinemen",
+      "CampRosterTests.testDraftReserveFollowsTheSeatThroughTradeAndSelection",
+      "CampRosterTests.testDraftSlotPayAcrossRoundsAndInAnAlreadyOpenHistoricalDraft",
+      "CampRosterTests.testOverlappingUnsignedClassesCarryFourSeasonsOfPayAndRosterSpots",
+      "CampRosterTests.testPositionFilmCanDecideAStartingJobWhilePuntCoverageCanEarnARosterPlace",
+      "CampRosterTests.testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction",
+      "CampRosterTests.testRivalOpeningQuarterbackDependsOnSchemeAndTheGMRetainsTheirOwnOrder",
+      "CampRosterTests.testSigningRoomFundsTheSameFlexibleFiftyThreeAsCutdown",
+      "CareerPlayerFileTests.testCareerProtectionSeparatesLegacyUnchartedBlocksAndSpecialTeamsOnlySnaps",
+      "CareerPlayerFileTests.testDefensiveLineRoleSeparatesKnownExposureUnchartedHistoryAndSpecialTeams",
+      "CompatibilityTests.testHistoricBinarySourceSaveResumesThroughNextSeason",
+      "CompatibilityTests.testOffseasonCalendarAndHistoricalCareerLabelsAgree",
+      "DefenseSpecialTeamsStatsTests.testGameTotalsTraceToNamedDefendersKickersAndReturners",
+      "DefenseSpecialTeamsStatsTests.testLegacyTotalsAndPassingInterceptionsCannotSupplyMissingCoverageOrReturnTypes",
+      "DevelopmentTests.testPracticeAndSpecialTeamsDoNotCountAsStartingOffensiveSnaps",
+      "LeagueLeaderTests.testPlayerFileIncludesCleanProtectionAndSpecialTeamsAppearancesOutsideTheLeaders",
+      "MedicalHistoryTests.testCoverOmitsEstablishedStartersSpecialTeamsWorkAndWeeksWithoutAGame",
+      "PlayedFixtureTests.testPreseasonUsesTheGameJustPlayedAndRestoresLegacyCamp",
+      "PlayerPlayoffRecordTests.testClubAndRivalAppearancesComeFromTheActualBooksAndSurviveReopening",
+      "PlayerPlayoffRecordTests.testKickedTryAloneAppearsInTheCorrectPlayoffBookAfterAPickSix",
+      "PlayerPlayoffRecordTests.testLegacyFeaturedBooksRemainPartialAlongsideLaterSeasonsAndClubChanges",
+      "PlayerPlayoffRecordTests.testRushBreakdownIdentifiesWhichTypeScored",
+      "PlayerSupportingFactsTests.testProtectionCoverageAndMixedSpecialTeamsRemainLegible",
+      "PlayoffPictureTests.testByeMissedFieldAndLaterLossAreDifferentAndHistoricallyDated",
+      "PlayoffPictureTests.testClinchBoundsSurviveEveryCombinationOfWinsLossesAndTiesInFourRemainingGames",
+      "PlayoffPictureTests.testDivisionClinchHonorsTheDecidedSeriesAndKeepsOpenTiebreaksProjected",
+      "PlayoffPictureTests.testHalfWinsAndAnUnplayedGameInHandChangeTheDivisionCeilingInEachConference",
+      "PlayoffPictureTests.testTieExplanationUsesTheActualComparablePool",
+      "PreseasonCalendarTests.testExpandedRosterCanFinishCampBeforeTheGMChoosesCuts",
+      "PreseasonCalendarTests.testFastAndIndividualExhibitionsReachTheSameOpeningDayFromEveryCheckpoint",
+      "PreseasonCalendarTests.testPendingOfferSettlesAfterTheSameRemainingGames",
+      "SpecialTeamsPersonnelTests.testBoxSnapsReconcileWithTheScoringTeamAndALegacyUnchartedTry",
+      "SpecialTeamsPersonnelTests.testTheKickOperationAndTravelingUnitsAssignDifferentJobs"
+    ],
+    "desktopClubPicks": 7,
+    "headlessClubPicks": 6,
+    "savedRelaunchAndRetirement": true,
+    "previouslyWrittenCareerResumed": true,
+    "appleSourcesParsed": 24,
+    "cutdownAt760by545": {
+      "evidenceBottom": 576,
+      "paneBottom": 595
+    }
+  },
+  "kickerDecisions": {
+    "93617-drafted-staff": {
+      "before": {
+        "3027193": {
+          "decision": "Release",
+          "evidence": "Sean Porter would be the last healthy K on the chart. Subject to waivers.\n\nLong-range kicker · Healthy · 13 snaps · 13 on special teams · 2/3 field goals\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.75M",
+          "opened_on_roster": false,
+          "week_one_club": null,
+          "field_goals": [
+            0,
+            0
+          ]
+        },
+        "1952": {
+          "decision": "Keep",
+          "evidence": "Projects as K1 on a depth chart carrying 1 at the position.\n\nLong-range kicker · Healthy · 11 snaps · 11 on special teams · 1/1 field goals\n\nOpening-year cap hit · $1.85M\nCap charge if released · $0.00M",
+          "opened_on_roster": true,
+          "week_one_club": "Columbia Narrows",
+          "field_goals": [
+            2,
+            2
+          ]
+        }
+      },
+      "after": {
+        "3027193": {
+          "decision": "Release",
+          "evidence": "2/3 FG · Made 27, 37 yd · Missed 50 yd · 3/3 XP · Healthy\n\nLong-range kicker · Sean Porter would be the last healthy K on the chart. Subject to waivers.\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.75M",
+          "opened_on_roster": false,
+          "week_one_club": null,
+          "field_goals": [
+            0,
+            0
+          ]
+        },
+        "1952": {
+          "decision": "Keep",
+          "evidence": "1/1 FG · Made 19 yd · 4/4 XP · Healthy\n\nLong-range kicker · Projects as K1 on a depth chart carrying 1 at the position.\n\nOpening-year cap hit · $1.85M\nCap charge if released · $0.00M",
+          "opened_on_roster": true,
+          "week_one_club": "Columbia Narrows",
+          "field_goals": [
+            2,
+            2
+          ]
+        }
+      }
+    },
+    "93629-drafted-staff": {
+      "before": {
+        "1152": {
+          "decision": "Keep",
+          "evidence": "Projects as K1 on a depth chart carrying 1 at the position.\n\nLong-range kicker · Healthy · 12 snaps · 12 on special teams · 5/5 field goals\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.25M",
+          "opened_on_roster": true,
+          "week_one_club": "Magnolia Forge",
+          "field_goals": [
+            0,
+            0
+          ]
+        }
+      },
+      "after": {
+        "1152": {
+          "decision": "Keep",
+          "evidence": "5/5 FG · 5/5 inside 48 yd · Healthy\n\nLong-range kicker · Projects as K1 on a depth chart carrying 1 at the position.\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.25M",
+          "opened_on_roster": true,
+          "week_one_club": "Magnolia Forge",
+          "field_goals": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "93617-proposed-staff": {
+      "before": {
+        "3027193": {
+          "decision": "Release",
+          "evidence": "Sean Porter would be the last healthy K on the chart. Subject to waivers.\n\nLong-range kicker · Healthy · 13 snaps · 13 on special teams · 2/3 field goals\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.75M",
+          "opened_on_roster": false,
+          "week_one_club": "Port Union Beacons",
+          "field_goals": [
+            1,
+            1
+          ]
+        },
+        "1952": {
+          "decision": "Keep",
+          "evidence": "Projects as K1 on a depth chart carrying 1 at the position.\n\nLong-range kicker · Healthy · 11 snaps · 11 on special teams · 1/1 field goals\n\nOpening-year cap hit · $1.85M\nCap charge if released · $0.00M",
+          "opened_on_roster": true,
+          "week_one_club": "Columbia Narrows",
+          "field_goals": [
+            1,
+            1
+          ]
+        }
+      },
+      "after": {
+        "3027193": {
+          "decision": "Release",
+          "evidence": "2/3 FG · Made 27, 37 yd · Missed 50 yd · 3/3 XP · Healthy\n\nLong-range kicker · Sean Porter would be the last healthy K on the chart. Subject to waivers.\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.75M",
+          "opened_on_roster": false,
+          "week_one_club": "Port Union Beacons",
+          "field_goals": [
+            1,
+            1
+          ]
+        },
+        "1952": {
+          "decision": "Keep",
+          "evidence": "1/1 FG · 19 yd long · 4/4 XP · Healthy\n\nLong-range kicker · Projects as K1 on a depth chart carrying 1 at the position.\n\nOpening-year cap hit · $1.85M\nCap charge if released · $0.00M",
+          "opened_on_roster": true,
+          "week_one_club": "Columbia Narrows",
+          "field_goals": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "93617-proposed-protected": {
+      "before": {
+        "3027193": {
+          "decision": "Release",
+          "evidence": "Sean Porter would be the last healthy K on the chart. Subject to waivers.\n\nLong-range kicker · Healthy · 13 snaps · 13 on special teams · 2/3 field goals\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.75M",
+          "opened_on_roster": true,
+          "week_one_club": "Columbia Narrows",
+          "field_goals": [
+            2,
+            4
+          ]
+        },
+        "1952": {
+          "decision": "Keep",
+          "evidence": "Projects as K1 on a depth chart carrying 1 at the position.\n\nLong-range kicker · Healthy · 11 snaps · 11 on special teams · 1/1 field goals\n\nOpening-year cap hit · $1.85M\nCap charge if released · $0.00M",
+          "opened_on_roster": false,
+          "week_one_club": "Silver Basin Comets",
+          "field_goals": [
+            1,
+            1
+          ]
+        }
+      },
+      "after": {
+        "3027193": {
+          "decision": "Release",
+          "evidence": "2/3 FG · Made 27, 37 yd · Missed 50 yd · 3/3 XP · Healthy\n\nLong-range kicker · Sean Porter would be the last healthy K on the chart. Subject to waivers.\n\nOpening-year cap hit · $0.75M\nCap charge if released · $0.75M",
+          "opened_on_roster": true,
+          "week_one_club": "Columbia Narrows",
+          "field_goals": [
+            2,
+            4
+          ]
+        },
+        "1952": {
+          "decision": "Keep",
+          "evidence": "1/1 FG · 19 yd long · 4/4 XP · Healthy\n\nLong-range kicker · Projects as K1 on a depth chart carrying 1 at the position.\n\nOpening-year cap hit · $1.85M\nCap charge if released · $0.00M",
+          "opened_on_roster": false,
+          "week_one_club": "Silver Basin Comets",
+          "field_goals": [
+            1,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "playoffFields": {
+    "career-31967-0": {
+      "week18Changes": [],
+      "playoffField": [
+        [
+          "Cypress City Kings",
+          "Lake City Herons",
+          "Sun Valley Kestrels",
+          "Atlantic Reach Sailors",
+          "Granite Coast Breakers",
+          "Magnolia Forge",
+          "Bayou Port Egrets"
+        ],
+        [
+          "Rain City Cedars",
+          "Laurel City Swifts",
+          "Pacific Point Terns",
+          "Mill Creek Foundry",
+          "Tidewater Ospreys",
+          "Blue Ridge Lanterns",
+          "Channel Bay Otters"
+        ]
+      ]
+    },
+    "career-38370-2": {
+      "week18Changes": [],
+      "playoffField": [
+        [
+          "Bayou Port Egrets",
+          "Sun Valley Kestrels",
+          "Eastgate Foxes",
+          "Iron Harbor Riveters",
+          "Gulf Landing Skippers",
+          "Lake City Herons",
+          "Fox River Pilots"
+        ],
+        [
+          "Golden Gate Seals",
+          "Columbia Narrows",
+          "Mill Creek Foundry",
+          "Laurel City Swifts",
+          "Pacific Point Terns",
+          "Flint Hills Copperheads",
+          "Tidewater Ospreys"
+        ]
+      ]
+    },
+    "career-40823-1": {
+      "week18Changes": [
+        {
+          "club": "Red Mesa Bighorns",
+          "before": "Clinched playoff berth · projected #3",
+          "after": "Clinched division · projected #3"
+        }
+      ],
+      "playoffField": [
+        [
+          "Gulf Landing Skippers",
+          "Lake City Herons",
+          "Red Mesa Bighorns",
+          "Port Union Beacons",
+          "Bayou Port Egrets",
+          "Granite Coast Breakers",
+          "Sun Valley Kestrels"
+        ],
+        [
+          "Redwood City Lynx",
+          "Big Bend Rooks",
+          "Laurel City Swifts",
+          "North Sound Orcas",
+          "Pacific Point Terns",
+          "Channel Bay Otters",
+          "Golden Gate Seals"
+        ]
+      ]
+    },
+    "career-45173-0": {
+      "week18Changes": [],
+      "playoffField": [
+        [
+          "Fox River Pilots",
+          "Sun Valley Kestrels",
+          "Atlantic Reach Sailors",
+          "Magnolia Forge",
+          "Iron Harbor Riveters",
+          "Silver Basin Comets",
+          "Cedar Falls Elk"
+        ],
+        [
+          "Cascade Ridge Stags",
+          "Redwood City Lynx",
+          "Flint Hills Copperheads",
+          "Laurel City Swifts",
+          "Channel Bay Otters",
+          "Big Bend Rooks",
+          "Rain City Cedars"
+        ]
+      ]
+    },
+    "career-51832-0": {
+      "week18Changes": [],
+      "playoffField": [
+        [
+          "Iron Harbor Riveters",
+          "Red Mesa Bighorns",
+          "Cypress City Kings",
+          "Port Union Beacons",
+          "Lake City Herons",
+          "Fox River Pilots",
+          "Bayou Port Egrets"
+        ],
+        [
+          "Prairie City Bison",
+          "Blue Ridge Lanterns",
+          "Columbia Narrows",
+          "Redwood City Lynx",
+          "Mill Creek Foundry",
+          "Big Bend Rooks",
+          "Laurel City Swifts"
+        ]
+      ]
+    },
+    "career-91327-0": {
+      "week18Changes": [
+        {
+          "club": "Redwood City Lynx",
+          "before": "Clinched playoff berth · projected #3",
+          "after": "Clinched division · projected #3"
+        }
+      ],
+      "playoffField": [
+        [
+          "Gulf Landing Skippers",
+          "Atlantic Reach Sailors",
+          "Red Mesa Bighorns",
+          "Iron Harbor Riveters",
+          "Cypress City Kings",
+          "Sun Valley Kestrels",
+          "Port Union Beacons"
+        ],
+        [
+          "Blue Ridge Lanterns",
+          "Columbia Narrows",
+          "Redwood City Lynx",
+          "Prairie City Bison",
+          "Golden Gate Seals",
+          "Big Bend Rooks",
+          "Mill Creek Foundry"
+        ]
+      ]
+    }
+  },
+  "openedAfterTwoDraftsAndCamps": {
+    "reopened": [
+      2028,
+      1
+    ],
+    "seasons": {
+      "2026": {
+        "label": "13 final results",
+        "filed": 13,
+        "boxes": 13,
+        "players": 1153,
+        "openingWildCard": {
+          "id": 2026272,
+          "matchup": "Port Union Beacons at Atlantic Reach Sailors",
+          "score": "8–20",
+          "passer": "Jackson Evans",
+          "passYards": 239
+        }
+      },
+      "2027": {
+        "label": "13 final results",
+        "filed": 13,
+        "boxes": 13,
+        "players": 1128,
+        "openingWildCard": {
+          "id": 2027272,
+          "matchup": "Silver Basin Comets at Iron Harbor Riveters",
+          "score": "23–34",
+          "passer": "Leon Farley",
+          "passYards": 320
+        }
+      }
+    }
+  },
+  "olderPartialSeason": {
+    "reopened": [
+      2026,
+      23
+    ],
+    "seasons": {
+      "2026": {
+        "label": "2 of 13 playoff results on file",
+        "filed": 2,
+        "boxes": 2,
+        "players": 152,
+        "openingWildCard": null
+      }
+    }
+  }
+}
