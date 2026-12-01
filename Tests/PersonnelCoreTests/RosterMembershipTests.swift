@@ -88,6 +88,50 @@ final class RosterMembershipTests: XCTestCase {
         XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: club))
     }
 
+    func testOlderSignedPracticeReceiptsRequireTheRightPlayerClubAndCompetitiveSeason() throws {
+        var game = Career(seed: 4812)
+        let club = game.openings[0], other = (club + 1) % game.clubs.count
+        try game.acceptJob(club)
+        let pool = try XCTUnwrap(game.market?.freeAgents)
+        let signed = pool[0], released = pool[1]
+        let team = game.clubs[club].name
+        func receipt(_ person: Athlete, clubID: Int? = nil, phase: LeaguePhase = .season, week: Int = 4,
+                     text: String? = nil) -> LeagueTransaction {
+            .init(phase: phase, week: week, summary: text ?? "\(person.name) joined the \(team) practice squad.",
+                  clubIDs: [clubID ?? club], playerIDs: [person.id])
+        }
+        var untagged = receipt(pool[2])
+        untagged.playerIDs = nil
+        let wrongID = receipt(pool[3], text: "\(pool[4].name) joined the \(team) practice squad.")
+        game.market?.transactionSeasons = [
+            game.year: [
+                receipt(signed),
+                receipt(released, text: "\(team) released \(released.name) from its practice squad."),
+                untagged, wrongID, receipt(pool[5], clubID: other), receipt(pool[6], week: 23),
+                receipt(pool[7], phase: .camp), receipt(pool[8], phase: .freeAgency),
+                receipt(pool[9], text: "\(team) withdrew its offer to sign \(pool[9].name) to its practice squad."),
+                receipt(pool[10], text: "\(pool[10].name) visited the \(team) practice squad."),
+                receipt(pool[11], text: "\(team) signed \(pool[11].name) to a future contract.")
+            ],
+            game.year + 1: [receipt(pool[12])]
+        ]
+        game.market?.phase = .freeAgency
+        game.market?.signedPracticeClubs = nil
+        game.market?.lastRosterSeason = .init(year: game.year, complete: true, playersByClub: [:])
+        game.prepareManagement()
+        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
+        for player in [signed, released] {
+            XCTAssertTrue(reopened.wasOnRosterLastSeason(player.id, club: club))
+            XCTAssertFalse(reopened.wasOnRosterLastSeason(player.id, club: other))
+        }
+        for player in pool[2...12] {
+            XCTAssertFalse(reopened.wasOnRosterLastSeason(player.id, club: club))
+            XCTAssertFalse(reopened.wasOnRosterLastSeason(player.id, club: other))
+        }
+        game.year += 1
+        XCTAssertFalse(game.wasOnRosterLastSeason(signed.id, club: club))
+    }
+
     func testPartialOldSaveUsesDatedClubFilmAndNeverUnverifiedRightsOrTags() throws {
         var game = Career(seed: 731)
         let home = game.openings[0], away = (home + 1) % game.clubs.count
