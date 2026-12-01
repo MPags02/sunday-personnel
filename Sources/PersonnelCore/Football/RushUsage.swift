@@ -30,9 +30,10 @@ public struct RushUsage: Codable, Equatable {
     public private(set) var contactYards: ContactYards?
     /// A subset of scrambles, recorded only when the progression and exit were charted.
     public private(set) var cleanPocketRuns: RushProduction?
+    public private(set) var receiverSweeps: RushProduction?
     public var runs: [RushingType: RushProduction] = [:]
     public var reads = 0, gives = 0, right = 0, late = 0
-    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns }
+    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns, receiverSweeps }
     public init() {}
 
     // Older clients can still open a career that contains sneaks. Keep the new
@@ -41,6 +42,7 @@ public struct RushUsage: Codable, Equatable {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         contactYards = try box.decodeIfPresent(ContactYards.self, forKey: .contactYards)
         cleanPocketRuns = try box.decodeIfPresent(RushProduction.self, forKey: .cleanPocketRuns)
+        receiverSweeps = try box.decodeIfPresent(RushProduction.self, forKey: .receiverSweeps)
         runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
         if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
         reads = try box.decode(Int.self, forKey: .reads)
@@ -53,6 +55,7 @@ public struct RushUsage: Codable, Equatable {
         var box = encoder.container(keyedBy: CodingKeys.self)
         try box.encodeIfPresent(contactYards, forKey: .contactYards)
         try box.encodeIfPresent(cleanPocketRuns, forKey: .cleanPocketRuns)
+        try box.encodeIfPresent(receiverSweeps, forKey: .receiverSweeps)
         var earlierTypes = runs
         try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
         try box.encode(earlierTypes, forKey: .runs)
@@ -69,7 +72,7 @@ public struct RushUsage: Codable, Equatable {
         if option.late { late += 1 }
     }
     mutating func recordCarry(_ type: RushingType, play: PlayEvent) {
-        if let before = play.runRead?.firstContact?.yardsFromLine {
+        if let before = play.runRead?.firstContact?.yardsFromLine ?? play.receiverMotion?.firstContact?.yardsFromLine {
             var split = contactYards ?? ContactYards()
             split.add(ContactYards(carries: 1, before: before, after: play.yards - before))
             contactYards = split
@@ -78,6 +81,11 @@ public struct RushUsage: Codable, Equatable {
         let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
                                     touchdowns: score ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
         runs[type, default: RushProduction()].add(result)
+        if play.receiverMotion?.handoff == true {
+            var sweeps = receiverSweeps ?? RushProduction()
+            sweeps.add(result)
+            receiverSweeps = sweeps
+        }
         if type == .scramble, play.pass?.ranFromCleanPocket == true {
             var work = cleanPocketRuns ?? RushProduction()
             work.add(result)
@@ -85,6 +93,11 @@ public struct RushUsage: Codable, Equatable {
         }
     }
     mutating func add(_ other: Self) {
+        if let incoming = other.receiverSweeps {
+            var sweeps = receiverSweeps ?? RushProduction()
+            sweeps.add(incoming)
+            receiverSweeps = sweeps
+        }
         if let recorded = other.cleanPocketRuns {
             var work = cleanPocketRuns ?? RushProduction()
             work.add(recorded)
@@ -137,6 +150,9 @@ extension PlayerLine {
     var rushUsageFacts: [String] {
         guard let usage = rushUsage else { return [] }
         var facts: [String] = []
+        if let sweeps = usage.receiverSweeps, sweeps.carries > 0 {
+            facts.append("Jet handoffs · \(sweeps.carries) · \(sweeps.firstDowns) first \(sweeps.firstDowns == 1 ? "down" : "downs")")
+        }
         if let split = usage.contactYards, split.carries > 0 {
             let count = Double(split.carries)
             let before = String(format: "%.1f", Double(split.before) / count)

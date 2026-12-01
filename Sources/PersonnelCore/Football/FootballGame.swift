@@ -275,7 +275,8 @@ public struct FootballGame {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
                 && !(event.kind == .run && event.tackle?.assistID != nil)
-            let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
+            let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
+                : (event.runRead?.openStop?.forcedOut ?? routineExit)
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
@@ -638,6 +639,28 @@ public struct FootballGame {
             event.readOption = option
         } else {
             event.chartedHandoff = true
+            var motion = RandomSource(seed: random.state ^ 0xeef1a34289d407c1)
+            if let sweep = JetSweep.call(in: group, plan: offense, down: down, toGo: lineToGain - spot,
+                                         wear: wear, random: &motion) {
+                event.receiverMotion = sweep.chart
+                if sweep.handoff {
+                    let under = event.personnel?.underCenter ?? (motion.unit() < (offense.offense == .zone ? 0.62 : 0.35))
+                    event.personnel?.underCenter = under
+                    let result = sweep.carry(underCenter: under, safetyDown: safetyDown,
+                        shell: rosters[1 - side].club.plan.defense, yardsToGoal: 100 - spot, random: &motion)
+                    event.handoffConcept = nil
+                    event.receiverMotion = result.chart
+                    event.carrierID = sweep.receiver.id
+                    event.yards = result.yards
+                    event.kind = .run
+                    event.detail = "\(sweep.receiver.name) took the jet handoff."
+                    if let id = result.chart.finisherID,
+                       let recoverer = group.defense.first(where: { $0.id == id }) {
+                        finishCarry(sweep.receiver, recoverer: recoverer, event: &event)
+                    }
+                    return
+                }
+            }
             event.shortYardage?.assign(in: group, zone: zone, option: nil, draw: track.unit())
         }
         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
@@ -722,7 +745,8 @@ public struct FootballGame {
                 assigned: event.shortYardage != nil || event.readOption != nil, seed: fitDraw.state)
             read.backsideBlock = backside?.block
             let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
-                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside)
+                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside,
+                                                  chasedMotion: event.receiverMotion?.edgeFollowed == true)
             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
                                         scraping: event.readOption?.scrapeID, draw: &fitDraw)
             func matchup(_ defender: Athlete) -> LinebackerRunFit {
@@ -863,6 +887,7 @@ public struct FootballGame {
         event.personnel?.underCenter = nil
         event.sneak = nil
         event.chartedHandoff = nil
+        event.receiverMotion = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
         spot += event.yards

@@ -47,6 +47,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var runRead: RunRead?
     var handoffConcept: HandoffConcept?
     public var readOption: ReadOption?
+    public var receiverMotion: ReceiverMotion?
     public var shortYardage: ShortYardageFront?
     public var sneak: QuarterbackSneak?
     public var chartedHandoff: Bool?
@@ -556,7 +557,8 @@ public struct GameRecord: Codable, Equatable {
                 players[id, default: PlayerLine()].specialSnaps = prior + 1
             }
         }
-        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil || event.sneak != nil {
+        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil
+            || event.sneak != nil || event.receiverMotion?.handoff == true {
             for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
                 players[id, default: PlayerLine()].coverageCharted = true
             }
@@ -634,8 +636,9 @@ public struct GameRecord: Codable, Equatable {
         }
         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
-            let wideZone = event.handoffConcept.map { $0 == .wideZone && event.readOption?.kept != true }
-                ?? (attack == .zone && event.sneak == nil)
+            let wideZone = event.receiverMotion?.handoff != true && (event.handoffConcept.map {
+                $0 == .wideZone && event.readOption?.kept != true
+            } ?? (attack == .zone && event.sneak == nil))
             let zone = wideZone ? 1 : 0
             chart(runner) { $0.carries += 1; $0.wideZone += zone }
             // Both tackles, both guards and the center occupy slots 2...6 in Formation.

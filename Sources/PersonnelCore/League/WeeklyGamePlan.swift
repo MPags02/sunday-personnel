@@ -29,6 +29,9 @@ public extension Career {
         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
+        if team.plan.receiverMotionPreference == nil {
+            team.plan.receiverMotionPreference = staffOffice?.offensiveCaller(at: id)?.receiverMotionPreference
+        }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
         let adjustment = team.plan.adaptation ?? 0.5
         let coordinator = staffMember(.defense, club: id)

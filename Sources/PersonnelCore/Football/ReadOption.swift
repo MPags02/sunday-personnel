@@ -79,5 +79,7 @@ public struct ReadOption: Codable, Equatable {
 }
 
 public extension PlayEvent {
-    var firstRunContact: RunRead.Contact? { sneak?.firstContact ?? runRead?.firstContact ?? readOption?.firstContact }
+    var firstRunContact: RunRead.Contact? {
+        sneak?.firstContact ?? runRead?.firstContact ?? readOption?.firstContact ?? receiverMotion?.firstContact
+    }
 }

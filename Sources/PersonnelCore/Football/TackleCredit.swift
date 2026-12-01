@@ -89,7 +89,7 @@ extension PlayEvent {
         case .completion:
             break // The actual receiving-run resolver provided the player who completed the stop.
         case .run:
-            let first = runRead?.openStop?.defenderID ?? firstRunTacklerID
+            let first = receiverMotion?.finisherID ?? runRead?.openStop?.defenderID ?? firstRunTacklerID
             if tackle?.playerID != first { tackle = first.map { TackleCredit(playerID: $0) } }
         case .scramble:
             if let id = pass?.scrambleTacklerID { tackle = TackleCredit(playerID: id) }
