@@ -162,6 +162,11 @@ public extension Career {
                 survivors.append(p)
             }
             clubs[id].players = survivors
+            for duty in ReturnDuty.allCases {
+                if let player = clubs[id].returnerID(for: duty), !survivors.contains(where: { $0.id == player }) {
+                    clubs[id].vacateReturns(player)
+                }
+            }
             if id == userClub, !retainedDepth.isEmpty {
                 let retained = Set(survivors.map(\.id))
                 for chart in retainedDepth {
@@ -271,6 +276,7 @@ public extension Career {
                 }
                 if !retained {
                     clubs[id].players.removeAll { $0.id == p.id }
+                    clubs[id].vacateReturns(p.id)
                     m.contracts[p.id] = nil
                     m.freeAgents.append(p)
                 }
@@ -301,6 +307,7 @@ public extension Career {
         for position in Position.allCases {
             for p in choices.order[position] ?? [] where !kept.contains(p.id) {
                 club.players.removeAll { $0.id == p.id }
+                club.vacateReturns(p.id)
                 m.recordRelease(p, from: club)
                 released.insert(p.id)
             }

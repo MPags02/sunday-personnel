@@ -9,7 +9,7 @@ struct AvailableRoster {
     let club: GameClub
     private(set) var healthy: [Athlete]
     private(set) var byPosition: [Position: [Athlete]]
-    private var rotationThresholds: [Int: Double]
+    private(set) var rotationThresholds: [Int: Double]
 
     init(_ club: GameClub) throws {
         self.club = club
