@@ -1,0 +1,1017 @@
+From 15e63a00daa73e96efca6c317c13198760382a2c Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:45:47 -0600
+Subject: [PATCH] Follow overlooked college receivers, a safety and a tight end
+ for three seasons
+
+---
+ Tools/inspect_overlooked_rookies.py           |  97 +++
+ Tools/replay_overlooked_rookies.py            | 283 +++++++++
+ .../overlooked-prospects-three-seasons.json   | 601 ++++++++++++++++++
+ 3 files changed, 981 insertions(+)
+ create mode 100644 Tools/inspect_overlooked_rookies.py
+ create mode 100644 Tools/replay_overlooked_rookies.py
+ create mode 100644 docs/playtests/overlooked-prospects-three-seasons.json
+
+diff --git a/Tools/inspect_overlooked_rookies.py b/Tools/inspect_overlooked_rookies.py
+new file mode 100644
+index 0000000..9d3df66
+--- /dev/null
++++ b/Tools/inspect_overlooked_rookies.py
+@@ -0,0 +1,97 @@
++"""Read copies of real saved career checkpoints and the actual roster or rival-club card."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++import tempfile
++
++from replay_tight_end_careers import read_career, session
++
++
++def locate(state, key):
++    for club in state["clubs"]:
++        for athlete in club["players"]:
++            if str(athlete["id"]) == key:
++                return (
++                    athlete,
++                    club["name"],
++                    (
++                        "Roster"
++                        if club["id"] == state["userClub"]
++                        else f"Club/{club['id']}"
++                    ),
++                )
++    market = state.get("market", {})
++    for athlete in market.get("freeAgents", []):
++        if str(athlete["id"]) == key:
++            return athlete, "Free agent", "Free agents"
++    for status in ("practice", "injured"):
++        for club, players in market.get("reserves", {}).get(status, {}).items():
++            for athlete in players:
++                if str(athlete["id"]) == key:
++                    return (
++                        athlete,
++                        state["clubs"][int(club)]["name"] + " " + status,
++                        "Reserves" if int(club) == state["userClub"] else None,
++                    )
++    return None, "Unattached or retired", None
++
++
++def checkpoint(engine, saved, cohort, probe):
++    state = read_career(saved, include_history=False)
++    key = state["id"]
++    result = {}
++    with tempfile.TemporaryDirectory(dir=saved.parent) as tmp:
++        folder = Path(tmp)
++        shutil.copyfile(saved, folder / (key + ".career"))
++        with session(engine, folder, key) as send:
++            rooms = {}
++            for player, college in cohort.items():
++                athlete, employer, room = locate(state, player)
++                if room and room not in rooms and probe:
++                    rooms[room] = send("view", screen=room)["rows"]
++                row = next((r for r in rooms.get(room, []) if r["key"] == player), {})
++                line = state["statistics"].get(player, {})
++                result[player] = {
++                    "name": college["report"]["name"],
++                    "club": employer,
++                    "surface": room,
++                    "athleteSkillsForOfflineCheck": athlete["skills"]
++                    if athlete
++                    else None,
++                    "line": {
++                        k: line.get(k, 0)
++                        for k in (
++                            "snaps",
++                            "specialSnaps",
++                            "targets",
++                            "catches",
++                            "receivingYards",
++                        )
++                    },
++                    "targetDepth": line.get("film", {}).get("receivingDepth"),
++                    "draftOverview": row.get("reports", {}).get("draftOverview"),
++                    "development": row.get("reports", {}).get("development"),
++                }
++    return result
++
++
++def run(engine, case, arm):
++    players = json.loads((case / "class.json").read_text(encoding="utf8"))["drafted"]
++    results = {"opening": checkpoint(engine, case / "opening.career", players, False)}
++    for season in range(1, 4):
++        path = case / arm / f"season-{season}.career"
++        results[str(season)] = checkpoint(engine, path, players, True)
++    (case / arm / "cards-and-attributes.json").write_text(
++        json.dumps(results, ensure_ascii=False, indent=2), encoding="utf8"
++    )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("case", type=Path)
++    cli.add_argument("arm")
++    args = cli.parse_args()
++    run(args.engine.resolve(), args.case.resolve(), args.arm)
+diff --git a/Tools/replay_overlooked_rookies.py b/Tools/replay_overlooked_rookies.py
+new file mode 100644
+index 0000000..c108a21
+--- /dev/null
++++ b/Tools/replay_overlooked_rookies.py
+@@ -0,0 +1,283 @@
++"""Follow late selections and their archived scout reports through three regular seasons."""
++
++import argparse
++import json
++from pathlib import Path
++import re
++import shutil
++
++from replay_tight_end_careers import advance_market, pickable, read_career, session
++
++
++def write(path, data):
++    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf8")
++
++
++def choices(board):
++    return {r["key"]: r for r in board["rows"] if r.get("scouting")}
++
++
++def prepare(engine, root, seed):
++    case = root / str(seed)
++    case.mkdir(parents=True)
++    draft = case / "draft"
++    draft.mkdir()
++    with session(engine, draft) as send:
++        jobs = send("new", seed=seed)
++        career = jobs["careerID"]
++        club = jobs["rows"][0]
++        send("job", key=club["key"])
++        board = send("view", screen="Scouting")
++        target = {}
++        for pos, role, rank in [
++            ("WR", "Field stretcher", 152),
++            ("S", "Zone coverage", 165),
++            ("TE", "Receiving tight end", 188),
++            ("WR", "Possession receiver", 206),
++        ]:
++            rooms = [
++                r
++                for r in choices(board).values()
++                if r["scouting"]["position"] == pos and r["key"] not in target
++            ]
++            study = min(rooms, key=lambda r: abs(r["scouting"]["rank"] - rank))
++            key = study["key"]
++            board = send("boardRole", screen="Scouting", key=key, option=role)
++            board = send("film", screen="Scouting", key=key, option=role)
++            board = send("pin", screen="Scouting", key=key)
++            send("week")
++            board = send("workout", screen="Scouting", key=key)
++            target[key] = choices(board)[key]["scouting"]
++        send("seasonEnd")
++        advance_market(send)
++        board = send("draft")
++        cohort = {}
++        while board.get("phase") == "Draft":
++            room = pickable(board)
++            round_no = int(re.search(r"Round (\d+)", board["subtitle"]).group(1))
++            chosen = None
++            if round_no >= 4:
++                viable = [r for r in room if r["key"] in target]
++                if viable:
++                    chosen = min(viable, key=lambda r: r["scouting"]["rank"])
++                    if seed == 90625:
++                        chosen = next(
++                            (r for r in viable if r["scouting"]["position"] == "S"),
++                            chosen,
++                        )
++                        role = target[chosen["key"]]["brief"]["role"]
++                        if not chosen["scouting"]["visits"]:
++                            board = send(
++                                "boardRole",
++                                key=chosen["key"],
++                                option=role,
++                                screen="Scouting",
++                            )
++                            board = send(
++                                "film",
++                                key=chosen["key"],
++                                option=role,
++                                screen="Scouting",
++                            )
++                            chosen = choices(board)[chosen["key"]]
++                    cohort[chosen["key"]] = {
++                        "clock": board["subtitle"],
++                        "report": chosen["scouting"],
++                    }
++            if chosen is None:
++                chosen = next(
++                    (
++                        r
++                        for r in room
++                        if r["scouting"]["position"] in ("LB", "CB", "EDGE", "OT")
++                        and r["key"] not in target
++                    ),
++                    room[0],
++                )
++            board = send("pick", key=chosen["key"], screen="Scouting")
++        write(
++            case / "class.json",
++            {
++                "career": career,
++                "club": club["cells"][0],
++                "studied": target,
++                "drafted": cohort,
++            },
++        )
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        shutil.copyfile(draft / (career + ".career"), case / "opening.career")
++        print(
++            seed,
++            club["cells"][0],
++            [(r["report"]["name"], r["report"]["rank"]) for r in cohort.values()],
++            flush=True,
++        )
++
++
++def follow(engine, root, seed, arm):
++    case = root / str(seed)
++    class_file = json.loads((case / "class.json").read_text(encoding="utf8"))
++    career, cohort = class_file["career"], class_file["drafted"]
++    dest = case / arm
++    dest.mkdir()
++    save = dest / (career + ".career")
++    shutil.copyfile(case / "opening.career", save)
++    for season in range(1, 4):
++        with session(engine, dest, career) as send:
++            if season > 1:
++                advance_market(send)
++                board = send("draft")
++                while board.get("phase") == "Draft":
++                    room = pickable(board)
++                    pick = next(
++                        (
++                            r
++                            for r in room
++                            if r["scouting"]["position"] in ("OG", "CB", "OT", "DT")
++                        ),
++                        room[0],
++                    )
++                    board = send("pick", key=pick["key"], screen="Scouting")
++                send("finishPreseason")
++                send("camp")
++                send("next")
++            roster = send("view", screen="Roster")
++            if arm == "opportunity" and season >= 2:
++                for key, player in cohort.items():
++                    if player["report"]["position"] != "WR":
++                        continue
++                    row = next((r for r in roster["rows"] if r["key"] == key), None)
++                    if row is None:
++                        continue
++                    while int(re.search(r"(\d+)", row["cells"][1]).group(1)) > 2:
++                        if not any(a["code"] == "raise" for a in row["actions"]):
++                            break
++                        roster = send("raise", key=key, screen="Roster")
++                        row = next(r for r in roster["rows"] if r["key"] == key)
++                    break
++            chart = [
++                r["cells"]
++                for r in roster["rows"]
++                if r["cells"][1].startswith(("WR", "TE", "S"))
++            ]
++            opening_units = []
++            for week in range(1, 19):
++                send("week")
++                state = read_career(save, include_history=False)
++                club = state["userClub"]
++                fixture = next(
++                    (
++                        g
++                        for g in state["schedule"]
++                        if g["week"] == week and club in (g["home"], g["away"])
++                    ),
++                    None,
++                )
++                if fixture is None:
++                    continue
++                box = state["latestGame"]
++                assert (box["homeID"], box["awayID"]) == (
++                    fixture["home"],
++                    fixture["away"],
++                )
++                snaps = [
++                    e
++                    for e in box["events"]
++                    if e["kind"]
++                    in (
++                        "run",
++                        "scramble",
++                        "sack",
++                        "completion",
++                        "incompletion",
++                        "interception",
++                        "fumble",
++                    )
++                ]
++                lineup = {}
++                for key, player in cohort.items():
++                    offense = player["report"]["position"] in ("WR", "TE")
++                    play = next(
++                        (e for e in snaps if (e["offenseID"] == club) == offense), None
++                    )
++                    if play is not None:
++                        lineup[key] = (
++                            int(key)
++                            in play["offensiveUnit" if offense else "defensiveUnit"]
++                        )
++                opening_units.append(
++                    {
++                        "week": week,
++                        "opponent": fixture["away"]
++                        if club == fixture["home"]
++                        else fixture["home"],
++                        "lineup": lineup,
++                    }
++                )
++            send("seasonEnd")
++            state = read_career(save)
++            file_page = send("view", screen="Roster")
++            result = {
++                "year": state["year"],
++                "employer": state["clubs"][state["userClub"]]["name"],
++                "chart": chart,
++                "firstScrimmageSnaps": opening_units,
++                "players": {},
++            }
++            club_rooms = {}
++            for key, player in cohort.items():
++                row = next((r for r in file_page["rows"] if r["key"] == key), {})
++                employer = next(
++                    (
++                        t
++                        for t in state["clubs"]
++                        if any(str(a["id"]) == key for a in t["players"])
++                    ),
++                    None,
++                )
++                if not row and employer:
++                    club_id = employer["id"]
++                    if club_id not in club_rooms:
++                        club_rooms[club_id] = send("view", screen=f"Club/{club_id}")
++                    row = next(
++                        (r for r in club_rooms[club_id]["rows"] if r["key"] == key), {}
++                    )
++                result["players"][key] = {
++                    "name": player["report"]["name"],
++                    "card": row.get("reports"),
++                    "careerNotes": row.get("careerNotes"),
++                    "club": employer["name"] if employer else None,
++                    "line": state["statistics"].get(key, {}),
++                    "archive": state.get("playerHistory", {}).get(key, []),
++                }
++            write(dest / f"season-{season}.json", result)
++            shutil.copyfile(save, dest / f"season-{season}.career")
++            print(
++                seed,
++                arm,
++                season,
++                [
++                    (
++                        r["name"],
++                        r["line"].get("snaps", 0),
++                        r["line"].get("specialSnaps", 0),
++                    )
++                    for r in result["players"].values()
++                ],
++                flush=True,
++            )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("root", type=Path)
++    cli.add_argument("seed", type=int)
++    cli.add_argument("--arm", choices=["staff", "opportunity"])
++    args = cli.parse_args()
++    if args.arm:
++        follow(args.engine.resolve(), args.root.resolve(), args.seed, args.arm)
++    else:
++        prepare(args.engine.resolve(), args.root.resolve(), args.seed)
+diff --git a/docs/playtests/overlooked-prospects-three-seasons.json b/docs/playtests/overlooked-prospects-three-seasons.json
+new file mode 100644
+index 0000000..3a38bd0
+--- /dev/null
++++ b/docs/playtests/overlooked-prospects-three-seasons.json
+@@ -0,0 +1,601 @@
++{
++  "90615": {
++    "firstJob": "Iron Harbor Riveters",
++    "players": {
++      "3027208": {
++        "name": "Xavier Cooper",
++        "role": "Field stretcher",
++        "takeaway": "No film study yet.",
++        "visits": 0,
++        "selection": "Round 4, pick 113 overall",
++        "originalSkills": {},
++        "staff": [
++          {
++            "year": 2027,
++            "snaps": 437,
++            "special": 61,
++            "targets": 45,
++            "catches": 32,
++            "receivingYards": 354,
++            "receivingDepth": {
++              "targets": 45,
++              "catches": 32,
++              "deepTargets": 4,
++              "deepCatches": 3
++            },
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · 4/45 charted targets at 20+ air yards"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 286,
++            "special": 69,
++            "targets": 28,
++            "catches": 20,
++            "receivingYards": 229,
++            "receivingDepth": {
++              "targets": 28,
++              "catches": 20,
++              "deepTargets": 4,
++              "deepCatches": 1
++            },
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · 4/45 charted targets at 20+ air yards"
++            ]
++          },
++          {
++            "year": 2029,
++            "snaps": 811,
++            "special": 225,
++            "targets": 68,
++            "catches": 38,
++            "receivingYards": 681,
++            "receivingDepth": {
++              "targets": 68,
++              "catches": 38,
++              "deepTargets": 29,
++              "deepCatches": 12
++            }
++          }
++        ],
++        "opportunity": [
++          {
++            "year": 2027,
++            "snaps": 437,
++            "special": 61,
++            "targets": 45,
++            "catches": 32,
++            "receivingYards": 354,
++            "receivingDepth": {
++              "targets": 45,
++              "catches": 32,
++              "deepTargets": 4,
++              "deepCatches": 3
++            },
++            "onGMClubsOpeningUnit": 1,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · 4/45 charted targets at 20+ air yards"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 668,
++            "special": 0,
++            "targets": 65,
++            "catches": 39,
++            "receivingYards": 510,
++            "receivingDepth": {
++              "targets": 65,
++              "catches": 39,
++              "deepTargets": 14,
++              "deepCatches": 6
++            },
++            "onGMClubsOpeningUnit": 15,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · 4/45 charted targets at 20+ air yards"
++            ]
++          },
++          {
++            "year": 2029,
++            "snaps": 809,
++            "special": 234,
++            "targets": 45,
++            "catches": 27,
++            "receivingYards": 351,
++            "receivingDepth": {
++              "targets": 45,
++              "catches": 27,
++              "deepTargets": 6,
++              "deepCatches": 1
++            },
++            "onGMClubsOpeningUnit": 0
++          }
++        ]
++      },
++      "3027008": {
++        "name": "Matthew Moore",
++        "role": "In-line blocker",
++        "takeaway": "No film study yet.",
++        "visits": 0,
++        "selection": "Round 5, pick 145 overall",
++        "originalSkills": {},
++        "staff": [
++          {
++            "year": 2027,
++            "snaps": 79,
++            "special": 79,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "draftCard": [
++              "2027 draft · In-line blocker",
++              "No film study yet.",
++              "2027 regular season · 0 offense · 79 special teams snaps"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 755,
++            "special": 68,
++            "targets": 48,
++            "catches": 25,
++            "receivingYards": 189,
++            "receivingDepth": {
++              "targets": 48,
++              "catches": 25,
++              "deepTargets": 2,
++              "deepCatches": 0
++            },
++            "draftCard": [
++              "2027 draft · In-line blocker",
++              "No film study yet.",
++              "2027 regular season · 0 offense · 79 special teams snaps"
++            ]
++          },
++          {
++            "year": 2029,
++            "snaps": 162,
++            "special": 161,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null
++          }
++        ],
++        "opportunity": [
++          {
++            "year": 2027,
++            "snaps": 79,
++            "special": 79,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0,
++            "draftCard": [
++              "2027 draft · In-line blocker",
++              "No film study yet.",
++              "2027 regular season · 0 offense · 79 special teams snaps"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 860,
++            "special": 110,
++            "targets": 41,
++            "catches": 20,
++            "receivingYards": 165,
++            "receivingDepth": {
++              "targets": 41,
++              "catches": 20,
++              "deepTargets": 5,
++              "deepCatches": 1
++            },
++            "onGMClubsOpeningUnit": 12,
++            "draftCard": [
++              "2027 draft · In-line blocker",
++              "No film study yet.",
++              "2027 regular season · 0 offense · 79 special teams snaps"
++            ]
++          },
++          {
++            "year": 2029,
++            "snaps": 0,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0
++          }
++        ]
++      },
++      "3027254": {
++        "name": "Marcel Alvarez",
++        "role": "Field stretcher",
++        "takeaway": "No film study yet.",
++        "visits": 0,
++        "selection": "Round 6, pick 177 overall",
++        "originalSkills": {},
++        "staff": [
++          {
++            "year": 2027,
++            "snaps": 41,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · Open on first read · 0/3"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 1,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · Open on first read · 0/3"
++            ]
++          },
++          {
++            "year": 2029,
++            "snaps": 62,
++            "special": 18,
++            "targets": 3,
++            "catches": 1,
++            "receivingYards": 9,
++            "receivingDepth": {
++              "targets": 3,
++              "catches": 1,
++              "deepTargets": 0,
++              "deepCatches": 0
++            }
++          }
++        ],
++        "opportunity": [
++          {
++            "year": 2027,
++            "snaps": 41,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · Open on first read · 0/3"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 9,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "No film study yet.",
++              "2027 regular season · Open on first read · 0/3"
++            ]
++          },
++          {
++            "year": 2029,
++            "snaps": 25,
++            "special": 23,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0
++          }
++        ]
++      }
++    }
++  },
++  "90619": {
++    "firstJob": "Rain City Cedars",
++    "players": {
++      "3027070": {
++        "name": "Lance Price",
++        "role": "Field stretcher",
++        "takeaway": "Can get held up at the line.",
++        "visits": 2,
++        "selection": "Round 4, pick 125 overall",
++        "originalSkills": {
++          "Speed": [
++            62,
++            74,
++            "+1 to +2"
++          ],
++          "Catching": [
++            42,
++            68,
++            "+1 to +3"
++          ],
++          "Route running": [
++            37,
++            55,
++            "+2 to +4"
++          ],
++          "Strength": [
++            51,
++            71,
++            "+1 to +2"
++          ],
++          "Stamina": [
++            60,
++            86,
++            "+1 to +2"
++          ]
++        },
++        "staff": [
++          {
++            "year": 2027,
++            "snaps": 31,
++            "special": 8,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "Can get held up at the line.",
++              "2027 regular season · 23 offense · 8 special teams snaps"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 80,
++            "special": 50,
++            "targets": 4,
++            "catches": 4,
++            "receivingYards": 42,
++            "receivingDepth": {
++              "targets": 4,
++              "catches": 4,
++              "deepTargets": 1,
++              "deepCatches": 1
++            }
++          },
++          {
++            "year": 2029,
++            "snaps": 0,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null
++          }
++        ],
++        "opportunity": [
++          {
++            "year": 2027,
++            "snaps": 31,
++            "special": 8,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "Can get held up at the line.",
++              "2027 regular season · 23 offense · 8 special teams snaps"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 80,
++            "special": 50,
++            "targets": 4,
++            "catches": 4,
++            "receivingYards": 42,
++            "receivingDepth": {
++              "targets": 4,
++              "catches": 4,
++              "deepTargets": 1,
++              "deepCatches": 1
++            },
++            "onGMClubsOpeningUnit": 0
++          },
++          {
++            "year": 2029,
++            "snaps": 0,
++            "special": 0,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0
++          }
++        ]
++      }
++    }
++  },
++  "90625": {
++    "firstJob": "North Sound Orcas",
++    "players": {
++      "3027032": {
++        "name": "Anton Bell",
++        "role": "Zone coverage",
++        "takeaway": "Can he recognize routes entering his zone?",
++        "visits": 2,
++        "selection": "Round 4, pick 109 overall",
++        "originalSkills": {
++          "Closing speed": [
++            62,
++            76,
++            "+1 to +2"
++          ],
++          "Coverage technique": [
++            47,
++            67,
++            "+2 to +7"
++          ],
++          "Play recognition": [
++            59,
++            77,
++            "+1 to +5"
++          ],
++          "Play strength": [
++            50,
++            64,
++            "+1 to +2"
++          ],
++          "Stamina": [
++            42,
++            60,
++            "+1 to +3"
++          ]
++        },
++        "staff": [
++          {
++            "year": 2027,
++            "snaps": 663,
++            "special": 298,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 4,
++            "draftCard": [
++              "2027 draft · Zone coverage",
++              "Can he recognize routes entering his zone?",
++              "2027 regular season · Zone first reads · 0 of 2 stayed covered"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 475,
++            "special": 294,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0
++          },
++          {
++            "year": 2029,
++            "snaps": 322,
++            "special": 310,
++            "targets": 0,
++            "catches": 0,
++            "receivingYards": 0,
++            "receivingDepth": null,
++            "onGMClubsOpeningUnit": 0
++          }
++        ]
++      },
++      "3027171": {
++        "name": "Hugo Walker",
++        "role": "Field stretcher",
++        "takeaway": "Can he separate downfield with speed?",
++        "visits": 2,
++        "selection": "Round 5, pick 141 overall",
++        "originalSkills": {
++          "Speed": [
++            60,
++            68,
++            "+1 to +2"
++          ],
++          "Catching": [
++            44,
++            68,
++            "+1 to +3"
++          ],
++          "Route running": [
++            61,
++            73,
++            "+2 to +4"
++          ],
++          "Strength": [
++            64,
++            84,
++            "+1 to +2"
++          ],
++          "Stamina": [
++            28,
++            52,
++            "+1 to +2"
++          ]
++        },
++        "staff": [
++          {
++            "year": 2027,
++            "snaps": 434,
++            "special": 68,
++            "targets": 25,
++            "catches": 10,
++            "receivingYards": 122,
++            "receivingDepth": {
++              "targets": 25,
++              "catches": 10,
++              "deepTargets": 1,
++              "deepCatches": 1
++            },
++            "onGMClubsOpeningUnit": 3,
++            "draftCard": [
++              "2027 draft · Field stretcher",
++              "Can he separate downfield with speed?",
++              "2027 regular season · 1/25 charted targets at 20+ air yards"
++            ]
++          },
++          {
++            "year": 2028,
++            "snaps": 120,
++            "special": 86,
++            "targets": 1,
++            "catches": 1,
++            "receivingYards": 6,
++            "receivingDepth": {
++              "targets": 1,
++              "catches": 1,
++              "deepTargets": 0,
++              "deepCatches": 0
++            },
++            "onGMClubsOpeningUnit": 0
++          },
++          {
++            "year": 2029,
++            "snaps": 50,
++            "special": 33,
++            "targets": 2,
++            "catches": 2,
++            "receivingYards": 16,
++            "receivingDepth": {
++              "targets": 2,
++              "catches": 2,
++              "deepTargets": 0,
++              "deepCatches": 0
++            },
++            "onGMClubsOpeningUnit": 0
++          }
++        ]
++      }
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+

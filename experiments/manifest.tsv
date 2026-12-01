@@ -21,6 +21,7 @@ draft-and-special-teams/0001-File-workout-and-interview-findings-from-the-coach-
 draft-and-special-teams/0001-Follow-contrasting-first-round-tight-ends-on-the-sam.patch	1ac3f06698334fd4259722d328ad0a9dd23da1556d5823a44dcd80d723194bb3	2
 draft-and-special-teams/0001-Follow-eight-specialist-draft-and-market-cohorts-thr.patch	3cdc3cd271f9677136bf3ae829e82d373abf35a28d8c4a4ab2a6baf4624cd51e	18
 draft-and-special-teams/0001-Follow-new-injuries-cleared-reserves-and-a-deadline-.patch	f1365787fc182bbcd179f7a09fe046b729d24fe6161a9f3d6eff3e7b67fee37d	4
+draft-and-special-teams/0001-Follow-overlooked-college-receivers-a-safety-and-a-t.patch	e59d236c0ba9172e883c370e37e2dc5bf2828cf18b8a5be792cff2028013cb9a	3
 draft-and-special-teams/0001-Follow-projected-return-pay-through-funded-calls-and.patch	028bfa205f3585816c7523c9f857ab74e0b7a2aeb303d15cd42904acb03a3e9b	9
 draft-and-special-teams/0001-Follow-the-four-drafted-tackles-through-their-second.patch	193548862bc921470087e07f5fbf31f10a53d409a4225984857539be360045dd	3
 draft-and-special-teams/0001-Follow-two-draftable-tackles-into-four-rookie-season.patch	d2136bf018852d1980596290aacab8ef7f84e097ab36499dcd5f14aedd9bccef	10
@@ -252,6 +253,7 @@ roster-and-market/0001-Replay-eleven-actual-retention-markets-and-two-pre-t.patc
 roster-and-market/0001-Replay-the-original-named-coach-interviews-on-their-.patch	ca42d7b41de2cdb2c5933cced80f303a78abd9848f5c8115e5fe652b22a785e1	2
 roster-and-market/0001-Replay-three-funded-player-development-hires-and-sub.patch	094bf6a883ac40b8a26f4e3cf0af0de9505b4d78cc2846bd9d08dc7838f76c08	1
 roster-and-market/0001-Replay-two-veteran-markets-and-regular-seasons.patch	7f6f9b47398d85ba557f6a6827c49fbe3c901f58bc2ff8e84c37c5da53573027	1
+roster-and-market/0001-Replay-voluntary-franchise-renewals-alongside-new-pu.patch	a5ce61823d56cf2ecb0078e6705b65a5f0e2354f07523e76435252e32b190553	1
 roster-and-market/0001-Show-recorded-coaching-moves-one-season-at-a-time-in.patch	412da900af0e303e65019d407c7630a0dc1e75bededd44f6099dbc46938a92bc	3
 roster-and-market/0001-Use-played-snaps-for-tackled-seasons-and-verify-a-tr.patch	4e2cc7081f240633da02d11ae87eff143004e84566f3e5a0b57359789be9ebea	1
 roster-and-market/0001-Verify-the-scout-s-filed-ranges-when-the-draft-close.patch	8f9d2de2e9276c8130354aaa891b64ffbee2094327d50d3cdd1c3a6dcdbd8411	1
@@ -488,6 +490,7 @@ season-and-defense/observe-the-original-fourth-down-hold.patch	260a404e4de49cedd
 season-and-defense/one-context.patch	5ad0815ce980728241621110c04a1f24ef257dc784013bba080e879aa8f12c17	6
 season-and-defense/only-current-spring-actions.patch	db7eceaa2373c5a1cc4ee27d5b34feb802997b92bc32ff3395114b31e03fa761	4
 season-and-defense/opposing-playoff-boxes-and-six-reopened-careers.patch	54516d6580e428ce97fcb19ded45a429686d6b3c62efbaf7cc1c7a9630a453a5	14
+season-and-defense/ordinary-receiver-stalk-block-evidence.patch	8fb2588cebfff07a4816f946bf9a6531d5f636e345a7e57b738a8cb89e391a67	6
 season-and-defense/overtime-clock.patch	590c9a6b9908e7d43bb36ae1983137e0bb3f754fbc91774bd782a6d5a778d06a	2
 season-and-defense/overtime-reply.patch	09faee574da8e65b21900949639288ae3dc4488fdc01ac976b491fb0156c6fa6	2
 season-and-defense/pat-book-participants.patch	3150eb3284934dc3790bce7aeecdae654a681ad7df6702d316a868dee4dd55f4	2
@@ -694,6 +697,7 @@ simulation/offense-and-return-workloads.patch	6f1f168409a4fbe565025ca4fc319d8057
 simulation/one-score-fourth-current.patch	211bb3962497b86c2a2827489f7c7300991f11ec258b1a251ea5130dd1003ff1	4
 simulation/opening-backs-final.patch	ffc704cacdac5f8c914a269f73935ac393dfb5335c8ab1b755a6e647d3410a0b	3
 simulation/opponent-context-for-regular-passers.patch	9f83ad496533f07e5d891dec1ecd5e52d0ed1155cee31ff9dc03e6cf36243f43	2
+simulation/ordinary-corner-blocks-and-the-original-field-replay.patch	860e1b77936a379d63e46f86b39cf9911ff377fb04bd2bfceb305abf2be645d3	7
 simulation/passer-quarter-windows-audit.patch	be602513058114c50a4c13ef520495fc54e74b28f0e17520be1958141521b206	3
 simulation/passing-depth-ledger-public.patch	9facf0938fb1e7abdd9173665733b5cb82ff5dcf61182143fbf0590462745c85	3
 simulation/passing-periods.patch	2b84a1c90d160b6bfd773e85eef142fefa1193b9a37eedf069862465b383181a	1
