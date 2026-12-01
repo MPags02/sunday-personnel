@@ -1,0 +1,164 @@
+From c439610845302033c0cf0d97b90075113342c915 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:37:10 -0600
+Subject: [PATCH] Trial observed specialist growth and an age-qualified spring
+ market comparison
+
+---
+ App/PersonnelRoom.swift                       |  3 ++
+ .../League/DraftGrowthOutlook.swift           | 13 ++++--
+ .../League/ProScoutingReport.swift            | 17 ++++++++
+ .../DraftGrowthOutlookTests.swift             | 41 ++++++++++++++++++-
+ Windows/Engine/Pages.swift                    |  3 ++
+ 5 files changed, 72 insertions(+), 5 deletions(-)
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 7744296..c5ee2fa 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -304,6 +304,9 @@ struct DealEditor: View {
+                                 if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
+                                 Text(career.proScoutingReport(for: player, observer: club).film)
+                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
++                                if let outlook = career.specialistMarketOutlook(for: player) {
++                                    LabeledContent("2-year outlook", value: outlook)
++                                }
+                             } label: {
+                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
+                             }.accessibilityIdentifier("free-agent-scout-report")
+diff --git a/Sources/PersonnelCore/League/DraftGrowthOutlook.swift b/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
+index 1749c51..23728cd 100644
+--- a/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
++++ b/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
+@@ -1,7 +1,7 @@
+ /// Whole rating-point changes from two seasons of comparable drafted players.
+ /// Scouting can limit headroom but never supplies the underlying player value.
+ struct DraftGrowthOutlook {
+-    let changes: [ClosedRange<Int>]
++    let changes: [ClosedRange<Int>?]
+ 
+     init?(position: Position, age: Int, publicRank: Int?) {
+         guard let publicRank, publicRank > 0, (20...24).contains(age) else { return nil }
+@@ -10,7 +10,12 @@ struct DraftGrowthOutlook {
+         case .c, .og, .ot: family = "OL"
+         case .dt, .edge: family = "DL"
+         case .cb, .s: family = "DB"
+-        case .k, .p: return nil
++        case .k, .p:
++            // Three independent classes of careers, including signed and unsigned
++            // specialists. Only leg strength and placement were tested on holdouts.
++            let placement = position == .k ? 1...6 : 0...5
++            changes = [0...3, nil, placement, nil, nil, nil]
++            return
+         default: family = position.rawValue
+         }
+         let rank = publicRank <= 64 ? "top64" : "later"
+@@ -21,8 +26,8 @@ struct DraftGrowthOutlook {
+     }
+ 
+     func estimate(for rating: ScoutedRating) -> String? {
+-        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id) else { return nil }
+-        let usual = changes[rating.id]
++        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id),
++              let usual = changes[rating.id] else { return nil }
+         let lower = min(usual.lowerBound, 99 - high)
+         let upper = min(usual.upperBound, 99 - low)
+         func signed(_ number: Int) -> String { number > 0 ? "+\(number)" : String(number) }
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index f4141af..568aa99 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -46,6 +46,23 @@ public struct ProScoutingReport {
+ }
+ 
+ public extension Career {
++    /// Spring market comparisons describe players who actually remained active
++    /// for two more seasons. No current individual skill grade is inferred here.
++    func specialistMarketOutlook(for player: Athlete) -> String? {
++        guard market?.phase == .freeAgency, player.age >= 25,
++              player.position == .k || player.position == .p else { return nil }
++        let previous = latestStatSeason(for: player.id)
++        let recent = previous?.year == personnelYear - 1 ? previous?.line : nil
++        let attempts = player.position == .k ? recent?.fieldGoalAttempts : recent?.punting?.punts
++        guard (attempts ?? 0) > 0 else {
++            return player.position == .k ? "No recent field-goal attempts to project from." : "No recent punts to project from."
++        }
++        if (34...38).contains(player.age) {
++            return "Specialists this age usually lose leg strength if they keep playing."
++        }
++        return "Individual skill growth remains uncertain."
++    }
++
+     /// Public exhibition results for a player who has not yet taken a known regular-season snap.
+     func exhibitionWorkIfOnlyGameFilm(for player: Athlete) -> String? {
+         exhibitionFile(for: player)?.headline
+diff --git a/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift b/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
+index 49596f2..c8ab245 100644
+--- a/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
++++ b/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
+@@ -24,8 +24,47 @@ final class DraftGrowthOutlookTests: XCTestCase {
+     }
+ 
+     func testAnUnsupportedComparisonLeavesTheCurrentReportAlone() {
+-        XCTAssertNil(DraftGrowthOutlook(position: .k, age: 22, publicRank: 185))
+         XCTAssertNil(DraftGrowthOutlook(position: .lb, age: 26, publicRank: 76))
+         XCTAssertNil(DraftGrowthOutlook(position: .qb, age: 22, publicRank: nil))
+     }
++
++    func testSpecialistOutlookUsesOnlyTheObservedKickSkills() throws {
++        for position in [Position.k, .p] {
++            let outlook = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 185))
++            func rating(_ skill: PersonnelSkill, low: Int? = 55, high: Int? = 85) -> ScoutedRating {
++                ScoutedRating(id: skill.rawValue, label: "Observed skill", low: low, high: high, evidence: "Film")
++            }
++            XCTAssertEqual(outlook.estimate(for: rating(.power)), "0 to +3")
++            XCTAssertEqual(outlook.estimate(for: rating(.technique)), position == .k ? "+1 to +6" : "0 to +5")
++            XCTAssertNil(outlook.estimate(for: rating(.awareness)))
++            XCTAssertNil(outlook.estimate(for: rating(.power, low: nil, high: nil)))
++            XCTAssertEqual(outlook.estimate(for: rating(.technique, low: 99, high: 99)), "Usually steady")
++        }
++    }
++
++    func testVeteranSpecialistFilmAndAgeNeverRevealHisHiddenRatings() throws {
++        var game = Career(seed: 38_719)
++        let club = game.clubs[0]
++        var kicker = try XCTUnwrap(club.depth(at: .k).first)
++        var punter = try XCTUnwrap(club.depth(at: .p).first)
++        kicker.age = 35
++        punter.age = 29
++        XCTAssertNil(game.specialistMarketOutlook(for: kicker))
++        game.market?.phase = .freeAgency
++        game.statistics = [:]
++        game.market?.lastSeason[kicker.id] = PlayerLine()
++        game.market?.lastSeason[punter.id] = PlayerLine()
++        game.playerHistory = nil
++        XCTAssertEqual(game.specialistMarketOutlook(for: kicker), "No recent field-goal attempts to project from.")
++        XCTAssertEqual(game.specialistMarketOutlook(for: punter), "No recent punts to project from.")
++        game.market?.lastSeason[kicker.id]?.fieldGoalAttempts = 27
++        game.market?.lastSeason[punter.id]?.punting = PuntingLine()
++        game.market?.lastSeason[punter.id]?.punting?.punts = 48
++        let outlook = try XCTUnwrap(game.specialistMarketOutlook(for: kicker))
++        XCTAssertTrue(outlook.contains("if they keep playing"))
++        kicker.skills.power = 95
++        XCTAssertEqual(game.specialistMarketOutlook(for: kicker), outlook)
++        XCTAssertEqual(game.specialistMarketOutlook(for: punter), "Individual skill growth remains uncertain.")
++        XCTAssertNil(game.specialistMarketOutlook(for: try XCTUnwrap(club.depth(at: .qb).first)))
++    }
+ }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index e314032..35a952b 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -730,6 +730,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         if market {
+             let scout = g.proScoutingReport(for: a, observer: t.id)
++            if let outlook = g.specialistMarketOutlook(for: a) {
++                reports.development = (reports.development ?? []) + ["2-year outlook · " + outlook]
++            }
+             let scouting = "\(v.roleIncludingReturns) · \(scout.film)"
+             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
+             let assignments = g.proAssignmentFacts(for: a)
+-- 
+2.51.0.windows.1
+

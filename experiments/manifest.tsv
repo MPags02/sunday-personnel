@@ -82,6 +82,7 @@ draft-and-special-teams/0001-Spread-annual-bye-weeks-while-preserving-opponents-
 draft-and-special-teams/0001-Trace-a-rebuilding-offense-from-its-53-man-roster-to.patch	37ff0193129225fb08e9a96819a456b419d0d07a5a728918943be3c4e3a2f77c	7
 draft-and-special-teams/0001-Trial-individual-tackle-techniques-against-the-backs.patch	c98cd4a22a3a2864c53f566f5013db988202b172e33cb2d2286d8b3e16eac465	11
 draft-and-special-teams/0001-Trial-measured-prices-for-pick-only-exchanges-on-the.patch	120754597340e301a745cf59b311e345936c6eb3be44277c7f492dbe89797c6f	3
+draft-and-special-teams/0001-Trial-observed-specialist-growth-and-an-age-qualifie.patch	0eb5454cac12e2f27893a34dc0dd5ad73a92ef7d9e522a4bf5646e3422ee9473	5
 draft-and-special-teams/0001-Trial-rival-offers-for-a-named-prospect-on-the-draft.patch	0d17432a10cefa2be15ec5d8ffe86c561a92f342e4426fd96166d20300d4b8dd	10
 draft-and-special-teams/0001-Trial-two-interior-rushes-with-a-timed-adjacent-line.patch	b4468836c074967ffea665bbe27cebf39c543f1b3ff024d10369a12632e1b37c	6
 draft-and-special-teams/0001-Try-a-bounded-first-step-recovery-in-the-interior-ru.patch	e768280b590e5c6a4250614922c642ba70335e2f4b0b4234cdd3ce00fcceea66	2
@@ -215,10 +216,13 @@ roster-and-market/0001-Follow-two-funded-coordinator-reunions-and-two-choic.patc
 roster-and-market/0001-Interview-available-coordinators-from-the-staff-that.patch	1cd05a98ef65fe92593d406f0e8c2bb3006241747642b27ff04acaffd51ecc3c	2
 roster-and-market/0001-Let-former-head-coaches-return-to-coordinator-jobs-t.patch	dd2b2e33c89c9a2cd5bc514c6bdec2e4e9bd3db1e44b67fb382465df47691dfc	9
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
+roster-and-market/0001-Open-the-available-former-coordinators-from-the-firs.patch	108748327ec23c81a6c718adaf901652c999f5c4bfa402ec4baea67d8635ee02	4
 roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
 roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patch	a2a6bc018bc4a570a70f3a51cdcb884cc3e795e6622f1b6cede985e4e17a456e	8
+roster-and-market/0001-Replay-the-original-named-coach-interviews-on-their-.patch	ca42d7b41de2cdb2c5933cced80f303a78abd9848f5c8115e5fe652b22a785e1	2
 roster-and-market/0001-Replay-three-funded-player-development-hires-and-sub.patch	094bf6a883ac40b8a26f4e3cf0af0de9505b4d78cc2846bd9d08dc7838f76c08	1
 roster-and-market/0001-Replay-two-veteran-markets-and-regular-seasons.patch	7f6f9b47398d85ba557f6a6827c49fbe3c901f58bc2ff8e84c37c5da53573027	1
+roster-and-market/0001-Use-played-snaps-for-tackled-seasons-and-verify-a-tr.patch	4e2cc7081f240633da02d11ae87eff143004e84566f3e5a0b57359789be9ebea	1
 roster-and-market/0001-Verify-the-scout-s-filed-ranges-when-the-draft-close.patch	8f9d2de2e9276c8130354aaa891b64ffbee2094327d50d3cdd1c3a6dcdbd8411	1
 roster-and-market/0002-Follow-a-benched-quarterback-through-a-change-of-off.patch	1c078513ae04916197b7a2b9adcac5d5aed2ff51b82460f274f52134cee307ec	1
 roster-and-market/0002-Follow-the-signed-receiver-into-his-next-market.patch	7624ef67484e28b0cb8c1daa66381623b6ed104a59aa3d4b84175a7d6c7a3863	3
@@ -668,6 +672,7 @@ simulation/rb-wr-te-game-season-and-repeat-audit.patch	aaf0482608d8c509ed163c4a8
 simulation/real-third-corner-and-linebacker-assignment-study.patch	dd79207a7ac8a468707c225bcb95c53c19b1f390b6fc7547df8da9b526e5460e	4
 simulation/rebuild-recorded-tackles-by-quarter.patch	bd76ce358373a0f92a21168d3d3a9cbd4d25168ef116c7c7fe1080946cd6c292	2
 simulation/receiver-assignments-qb-value-and-camp-evidence-on-coached-ground-game.patch	1dc5b7157e2ef5ee48b9c45d2cad392862caafd3ae653a64d50fd5c532b85db2	12
+simulation/receiver-careers-from-live-job-offers.patch	c938edefa7f1b9ef0c9d8148f32bd6c8b99156265add1e8f81279054e92e168b	3
 simulation/receiver-window-audit.patch	e529b478e1c79831db36eddb27075a0677a6dc5af848acef29e970485128eeba	3
 simulation/receiving-history-merged.patch	9aa0ff132293220675dd37f441fd38ddc7f2a527253e3934d62d44109675631d	5
 simulation/receiving-leaders-audit.patch	54e7fdbb7b09c342b69886f6042ac6481cbaa1141eb181b9cc04bec5ff417522	3

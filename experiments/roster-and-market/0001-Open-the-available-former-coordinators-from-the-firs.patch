@@ -1,0 +1,132 @@
+From eeca8577bcd3c2244d2726e6b95a7a4145b68d2b Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 01:45:09 -0600
+Subject: [PATCH] Open the available former coordinators from the first staff
+ screen
+
+---
+ Windows/Engine/CoordinatorOpeningPage.swift | 35 +++++++++++++--------
+ Windows/Engine/Pages.swift                  |  7 +++++
+ Windows/Engine/main.swift                   |  4 ++-
+ Windows/test-returning-coordinators.py      | 11 ++++++-
+ 4 files changed, 42 insertions(+), 15 deletions(-)
+
+diff --git a/Windows/Engine/CoordinatorOpeningPage.swift b/Windows/Engine/CoordinatorOpeningPage.swift
+index 4c2ea14..788ed35 100644
+--- a/Windows/Engine/CoordinatorOpeningPage.swift
++++ b/Windows/Engine/CoordinatorOpeningPage.swift
+@@ -4,21 +4,30 @@ func returningCoordinatorPage(_ game: Career, screen: String) -> Page {
+     var page = Page(screen: screen, title: "Coordinator return", subtitle: "",
+                     columns: ["Coach", "Returning job", "Salary"])
+     page.actions = [Choice("navigate", "Back to staff", option: "Staff")]
+-    guard let club = game.userClub, let office = game.staffOffice,
+-          let id = screen.split(separator: "/").last.flatMap({ Int($0) }),
+-          let person = office.candidates.first(where: { $0.id == id }),
+-          let role = office.returningRole(for: person, at: club),
+-          let incumbent = office.staffs[club].first(where: { $0.role == role }),
+-          let preview = game.previewStaffHire(.available(id, as: role)) else {
++    guard let club = game.userClub, let office = game.staffOffice else { return page }
++    let shortlist = screen == "Former coordinators"
++    let selected = screen.split(separator: "/").last.flatMap { Int($0) }
++    for person in office.candidates where shortlist || person.id == selected {
++        guard let role = office.returningRole(for: person, at: club),
++              let incumbent = office.staffs[club].first(where: { $0.role == role }),
++              let preview = game.previewStaffHire(.available(person.id, as: role)) else { continue }
++        let replacing = "Replaces \(incumbent.name)"
++        let action = Choice("hire", "Hire as \(role.rawValue.lowercased())", option: role.rawValue,
++                            confirm: "Replace \(incumbent.name) with \(person.name) as \(role.rawValue.lowercased())?")
++        let detail = (shortlist ? [replacing] : []) + preview.summary
++        page.rows.append(Entry(key: String(person.id), cells: [person.name, role.rawValue, money(preview.hire.salary)],
++                               detail: detail.joined(separator: "\n"), actions: preview.canHire ? [action] : []))
++        if !shortlist {
++            page.title = person.name
++            page.subtitle = "Previously held this job at \(game.clubs[club].name) · \(replacing)"
++        }
++    }
++    if shortlist {
++        page.title = "Former coordinators"
++        page.subtitle = "Available to return to \(game.clubs[club].name)"
++    } else if page.rows.isEmpty {
+         page.subtitle = "This appointment is unavailable."
+-        return page
+     }
+-    page.title = person.name
+-    page.subtitle = "Previously held this job at \(game.clubs[club].name) · Replaces \(incumbent.name)"
+-    let action = Choice("hire", "Hire as \(role.rawValue.lowercased())", option: role.rawValue,
+-                        confirm: "Replace \(incumbent.name) with \(person.name) as \(role.rawValue.lowercased())?")
+-    page.rows = [Entry(key: String(id), cells: [person.name, role.rawValue, money(preview.hire.salary)],
+-                       detail: preview.summary.joined(separator: "\n"), actions: preview.canHire ? [action] : [])]
+     return page
+ }
+ 
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index fc002b1..a8fb3bb 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -85,6 +85,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
+     case "Staff": p = staffPage(g, t, m)
+     case "Head coach interviews": p = availableHeadCoachPage(g)
++    case "Former coordinators": p = returningCoordinatorPage(g, screen: room)
+     case let route where route.hasPrefix("Return to staff/"): p = returningCoordinatorPage(g, screen: route)
+     case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
+     case "Trade calls": p = tradePage(g, t)
+@@ -756,6 +757,12 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     guard let office = g.staffOffice else { return p }
+     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
+     p.actions = [Choice("navigate", "Available head coaches", option: "Head coach interviews")]
++    let former = office.candidates.filter { office.returningRole(for: $0, at: t.id) != nil }
++    if former.count == 1, let coach = former.first {
++        p.actions.append(Choice("navigate", "Former coordinator", option: "Return to staff/\(coach.id)"))
++    } else if former.count > 1 {
++        p.actions.append(Choice("navigate", "Former coordinators (\(former.count))", option: "Former coordinators"))
++    }
+     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
+         let preview = route.flatMap { g.previewStaffHire($0) }
+         var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 645a758..274f846 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -387,7 +387,9 @@ func respond(_ r: Request) throws -> Page {
+     case "hire":
+         guard let role = StaffRole(rawValue: r.option ?? "") else { throw StaffError.unavailable }
+         try game.hire(id, for: role)
+-        if destination == "Head coach interviews" || destination.hasPrefix("Return to staff/") { destination = "Staff" }
++        if destination == "Head coach interviews" || destination == "Former coordinators" || destination.hasPrefix("Return to staff/") {
++            destination = "Staff"
++        }
+     case "headCoach":
+         guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
+         try game.appointHeadCoach(id, from: source)
+diff --git a/Windows/test-returning-coordinators.py b/Windows/test-returning-coordinators.py
+index d763839..c77c348 100644
+--- a/Windows/test-returning-coordinators.py
++++ b/Windows/test-returning-coordinators.py
+@@ -47,13 +47,22 @@ def test(executable, source, saves, coach_id, role, expected_salary):
+         staff = send("view", screen="Staff")
+         available = next(row for row in staff["rows"] if row["key"] == str(coach_id))
+         assert any(action.get("option") == route for action in available["actions"]), available
++        former = [row for row in staff["rows"] if any(action.get("option", "").startswith("Return to staff/")
++                                                    for action in row["actions"])]
++        shortcut, = (action for action in staff["actions"] if action["title"].startswith("Former coordinator"))
++        home = send("view", screen=shortcut["option"])
++        assert {row["key"] for row in home["rows"]} == {row["key"] for row in former}
++        entry = next(row for row in home["rows"] if row["key"] == str(coach_id))
++        assert original[role]["name"] in home["subtitle"] + entry["detail"]
++        assert entry["cells"][1:] == [role, expected_salary]
++        print("From Staff", shortcut["title"], "opened", len(home["rows"]), "candidate(s)")
+         preview = send("view", screen=route)
+         assert original[role]["name"] in preview["subtitle"]
+         offer = preview["rows"][0]
+         assert offer["cells"][1:] == [role, expected_salary], offer
+         assert any(action["code"] == "hire" and action["option"] == role for action in offer["actions"])
+         print("Review", preview["subtitle"], offer["cells"], offer["detail"], sep="\n")
+-        answer = send("hire", screen=route, key=str(coach_id), option=role)
++        answer = send("hire", screen=home["screen"], key=str(coach_id), option=role)
+         assert answer["screen"] == "Staff"
+     with engine(executable, saves) as send:
+         send("load", key=destination.stem)
+-- 
+2.51.0.windows.1
+
