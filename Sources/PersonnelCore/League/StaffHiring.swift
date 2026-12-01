@@ -82,7 +82,6 @@ extension StaffOffice {
             guard let i = candidates.firstIndex(where: { $0.id == id }) else { return nil }
             hire = candidates[i]
             guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
-            hire.role = role
             next.candidates.remove(at: i)
         case let .confirmActing(id, role):
             guard actingCoordinators?.contains(where: { $0.club == club && $0.role == role && $0.interim == id }) == true,
@@ -98,10 +97,13 @@ extension StaffOffice {
             next.staffs[source][i] = assistant
             next.candidates.removeAll { $0.id == assistant.id }
             replacement = assistant
-            hire.callsOffense = hire.role == .offense
-            hire.role = .head
             hire.mentor = head.name
         }
+        if route.role == .head, hire.role != .head, hire.role != .offense {
+            let coachedOffense = appointments?.contains { $0.person == hire.id && $0.role == .offense } == true
+            hire.callsOffense = hire.callsOffense && coachedOffense
+        }
+        hire.role = route.role
         guard let slot = staffs[club].firstIndex(where: { $0.role == hire.role }) else { return nil }
         next.actingCoordinators?.removeAll { $0.club == club && $0.role == hire.role }
         let outgoing = staffs[club][slot]
