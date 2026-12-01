@@ -35,12 +35,12 @@ final class RosterMembershipTests: XCTestCase {
         }
         XCTAssertTrue(game.wasOnRosterLastSeason(hurtID, club: seller))
         XCTAssertTrue(game.wasOnRosterLastSeason(reserve.id, club: seller))
-        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: seller))
+        XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: seller))
         XCTAssertFalse(game.wasOnRosterLastSeason(hurtID, club: buyer))
 
         try game.openRetention()
         XCTAssertTrue(game.wasOnRosterLastSeason(a.id, club: buyer))
-        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: seller))
+        XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: seller))
         // The new season's current holder is independent of the completed season's club.
         game.market?.phase = .freeAgency
         game.clubs[buyer].players.append(practice)
@@ -55,7 +55,40 @@ final class RosterMembershipTests: XCTestCase {
         XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: buyer))
     }
 
-    func testPartialOldSaveUsesDatedClubFilmAndNeverTagsOrPracticeAlone() throws {
+    func testSignedPracticeStintCountsBeforeFirstPracticeOnlyForTheActualEmployer() throws {
+        var game = Career(seed: 4812)
+        let club = game.openings[0], other = (club + 1) % 32
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.market?.freeAgents.first { game.considersPracticeJob($0, club: club) })
+        try game.signPracticePlayer(player.id)
+        XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: club))
+        try game.releasePracticePlayer(player.id)
+        XCTAssertNil(game.statistics[player.id])
+        XCTAssertNil(game.market?.trainingThisSeason)
+        game.fileCompetitiveRosters()
+        game.week = 23
+        game.market?.phase = .review
+        let copy = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
+        XCTAssertTrue(copy.wasOnRosterLastSeason(player.id, club: club))
+        XCTAssertFalse(copy.wasOnRosterLastSeason(player.id, club: other))
+    }
+
+    func testActiveOnlyArchiveRecoversOnlyDatedAttendanceForItsOwnClub() throws {
+        var game = Career(seed: 101)
+        let club = game.openings[0], other = (club + 1) % 32
+        let player = try XCTUnwrap(game.market?.freeAgents.first)
+        game.market?.phase = .freeAgency
+        game.market?.lastRosterSeason = .init(year: game.year, complete: true, playersByClub: [:])
+        var prior = TrainingAttendance(year: game.year)
+        prior.healthyWeeksByClub = [club: [player.id: 2]]
+        game.market?.lastTrainingSeason = prior
+        XCTAssertTrue(game.wasOnRosterLastSeason(player.id, club: club))
+        XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: other))
+        game.year += 1
+        XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: club))
+    }
+
+    func testPartialOldSaveUsesDatedClubFilmAndNeverUnverifiedRightsOrTags() throws {
         var game = Career(seed: 731)
         let home = game.openings[0], away = (home + 1) % game.clubs.count
         try game.acceptJob(home)
@@ -81,6 +114,6 @@ final class RosterMembershipTests: XCTestCase {
         try game.openRetention()
         XCTAssertTrue(game.wasOnRosterLastSeason(veteran.id, club: away))
         XCTAssertTrue(game.wasOnRosterLastSeason(injured.id, club: home))
-        XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: away))
+        XCTAssertTrue(game.wasOnRosterLastSeason(injured.id, club: away))
     }
 }
