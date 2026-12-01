@@ -1,0 +1,227 @@
+From d472c67eb2d83ff622ef3a5565b40fcc30a5de23 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:57:13 -0600
+Subject: [PATCH 3/3] Check the last trade week on both calendar paths and a
+ compact desktop
+
+---
+ Tools/Experiments/DeadlineRoles/README.md     |  2 +
+ .../DeadlineRoles/private-deadline.ps1        | 55 ++++++++++++++++
+ Tools/Experiments/DeadlineRoles/replay.py     | 43 ++++++++++++
+ .../ReturnDepth/PrivateQaDesktop.cs           | 65 +++++++++++++++++++
+ 4 files changed, 165 insertions(+)
+ create mode 100644 Tools/Experiments/DeadlineRoles/private-deadline.ps1
+ create mode 100644 Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+
+diff --git a/Tools/Experiments/DeadlineRoles/README.md b/Tools/Experiments/DeadlineRoles/README.md
+index ffd708e..2b0ca3b 100644
+--- a/Tools/Experiments/DeadlineRoles/README.md
++++ b/Tools/Experiments/DeadlineRoles/README.md
+@@ -23,3 +23,5 @@ The NFL moved the trade deadline to follow the Week 9 games in 2024. [NFL announ
+ ## Schedule observation
+ 
+ In all three normal 2026 careers every even-numbered franchise played in Week 9 and every odd-numbered franchise had its bye. `ObserveByes.swift` calls the production `CalendarMaker.regularSeason` for 2026–2057 with valid, changing standings within each division. All 8,704 games preserved 17 distinct weeks for every team. Each of the 16 even-numbered clubs had a Week 8 bye all 32 years. Each of the other 16 took Week 9 all 32 years. Of 1,024 team-seasons, exactly 512 took each week. The [official 2026 NFL bye list](https://www.nfl.com/news/2026-nfl-schedule-release-every-team-bye-week) spans nine weeks from Week 5 to Week 14. [The 2024 release](https://media.nfl.com/football-information/2024/news/2024-nfl-schedule-announced) used the same endpoints. Compile with the matching release PersonnelCore module and library and run without arguments.
++
++`verify` compares the repaired deadline notice against the actual live calls after a reload. Give it the Week 8 career and a new directory. With `--calendar`, it uses Advance several weeks to reach Week 9. Both paths must show exactly one deadline and the correct current offer count. The replay declines all live calls, checks the updated notice, advances once and reopens Week 10. Cedar Falls 26904, job 0, adds a Week 9 game against Tidewater to the two bye controls. `private-deadline.ps1` runs the actual WPF window on a separately verified nonvisible desktop at 760 × 545. Give the packaged executable, Week 9 save, its original career UUID, a log filename, and `-WithOffer` for the Magnolia fixture. Both links were visible without scrolling; the Magnolia link opened the actual Ibrahim/Smith terms. The trade decision and ability to advance remain independent.
+diff --git a/Tools/Experiments/DeadlineRoles/private-deadline.ps1 b/Tools/Experiments/DeadlineRoles/private-deadline.ps1
+new file mode 100644
+index 0000000..70b1d2e
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/private-deadline.ps1
+@@ -0,0 +1,55 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
++      [switch]$WithOffer, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++Add-Type -Path "$PSScriptRoot/../ReturnDepth/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_DEADLINE_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe + '" -CareerFile "' +
++             $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    if ($WithOffer) { $child += ' -WithOffer' }
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $child, $env:SUNDAY_DEADLINE_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_DEADLINE_QA)
++$repo = (Resolve-Path "$PSScriptRoot/../../..").Path
++$harness = [IO.File]::ReadAllText((Join-Path $repo 'Windows/test-desktop.ps1'))
++$split = [regex]::Match($harness, '(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'Windows QA helpers changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)', 'while ($timer.Elapsed.TotalSeconds -lt 25)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ($CareerID + '.career'))
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_DEADLINE_QA, $exe)
++    Click load
++    ResizeDesktop 760 545
++    $label = 'Trade deadline this week'
++    if ($WithOffer) { $label += ' · 1 offer' }
++    $control = WaitControl $label -ByName
++    $area = (WindowRoot).Current.BoundingRectangle
++    if (!$area.Contains($control.Current.BoundingRectangle)) { throw 'The deadline needs scrolling.' }
++    Write-Output ($label + ' at ' + $control.Current.BoundingRectangle + ' inside ' + $area)
++    $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++    if ((WaitControl Subtitle).Current.Name -ne $label) { throw 'The trade desk lost the deadline and current count.' }
++    if ($WithOffer) {
++        $null = WaitControl acceptTrade
++        $note = (WaitControl Detail).Current.Name
++        if ($note -notmatch 'Lorenzo Ibrahim' -or $note -notmatch 'Hunter Smith') { throw 'Wrong incoming call.' }
++        Write-Output $note
++    }
++    CloseDesktop
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try {
++    & ([scriptblock]::Create($header + $body)) -Executable $exe *> $Log
++    exit 0
++} catch {
++    ($_ | Out-String) | Add-Content $Log
++    exit 1
++}
+diff --git a/Tools/Experiments/DeadlineRoles/replay.py b/Tools/Experiments/DeadlineRoles/replay.py
+index fd34c86..cdc231b 100644
+--- a/Tools/Experiments/DeadlineRoles/replay.py
++++ b/Tools/Experiments/DeadlineRoles/replay.py
+@@ -62,6 +62,43 @@ def calendar(engine, source, destination):
+         write(destination / "calendar.json", {"rows": page["rows"][:5], "actions": page["actions"]})
+ 
+ 
++def verify(engine, source, destination, multiweek):
++    before, save = fork(source, destination)
++
++    def inspect(send):
++        office = send("view", screen="Office")
++        desk = send("view", screen="Trade calls")
++        titles = [a["title"] for a in office["actions"]] + [r["cells"][1] for r in office["rows"] if r["cells"][0] == "Calendar stopped"]
++        notices = [title for title in titles if "trade deadline" in title.lower()]
++        return notices, desk
++
++    with session(engine, destination, before["id"]) as send:
++        assert before["week"] == 8 and not inspect(send)[0]
++        if multiweek:
++            send("advanceCalendar", option="12")
++        else:
++            send("week")
++    with session(engine, destination, before["id"]) as send:
++        current = read_career(save, include_history=False)
++        assert current["week"] == 9
++        notices, desk = inspect(send)
++        offers = [r for r in desk["rows"] if r["cells"][0] == "Incoming call"]
++        expected = "Trade deadline this week"
++        if offers:
++            expected += f" · {len(offers)} offer" + ("s" if len(offers) != 1 else "")
++        assert notices == [expected] and expected == desk["subtitle"]
++        assert any(r["cells"][0] == "Trade partner" for r in desk["rows"])
++        print("calendar" if multiweek else "weekly", expected)
++        for offer in offers:
++            send("declineTrade", screen="Trade calls", key=offer["key"])
++        assert inspect(send)[0] == ["Trade deadline this week"]
++        send("week")
++    with session(engine, destination, before["id"]) as send:
++        notices, desk = inspect(send)
++        assert not notices and desk["subtitle"] == "The trade window is closed."
++        assert not any(r["cells"][0] in ("Incoming call", "Trade partner") for r in desk["rows"])
++
++
+ def call(page, code):
+     return next((a for a in page.get("actions", []) if a["code"] == code), None)
+ 
+@@ -151,6 +188,10 @@ if __name__ == "__main__":
+     gate = sub.add_parser("calendar")
+     gate.add_argument("source", type=Path)
+     gate.add_argument("destination", type=Path)
++    check = sub.add_parser("verify")
++    check.add_argument("source", type=Path)
++    check.add_argument("destination", type=Path)
++    check.add_argument("--calendar", action="store_true")
+     follow = sub.add_parser("play")
+     follow.add_argument("source", type=Path)
+     follow.add_argument("destination", type=Path)
+@@ -161,5 +202,7 @@ if __name__ == "__main__":
+         prepare(args.engine, args.destination.resolve(), args.seed, args.job)
+     elif args.action == "calendar":
+         calendar(args.engine, args.source.resolve(), args.destination.resolve())
++    elif args.action == "verify":
++        verify(args.engine, args.source.resolve(), args.destination.resolve(), args.calendar)
+     elif args.action == "play":
+         play(args.engine, args.source.resolve(), args.destination.resolve(), args.decision, args.seller)
+diff --git a/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs b/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,214 @@
+From 45498f65fa7d200cc5e6abdeddc9791e82c8bafe Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:50:02 -0600
+Subject: [PATCH 1/3] Play the midseason trade deadline and follow two real
+ club splits
+
+---
+ Tools/Experiments/DeadlineRoles/README.md |  21 +++
+ Tools/Experiments/DeadlineRoles/replay.py | 165 ++++++++++++++++++++++
+ 2 files changed, 186 insertions(+)
+ create mode 100644 Tools/Experiments/DeadlineRoles/README.md
+ create mode 100644 Tools/Experiments/DeadlineRoles/replay.py
+
+diff --git a/Tools/Experiments/DeadlineRoles/README.md b/Tools/Experiments/DeadlineRoles/README.md
+new file mode 100644
+index 0000000..e4b036c
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/README.md
+@@ -0,0 +1,21 @@
++# Midseason trade decisions and the deadline
++
++`replay.py` creates new normal Windows careers and visits Office, Trade calls and Roster for weeks five through ten. It writes ordinary save files without editing them. At a saved Week 9, compare waiting against actually accepting an incoming call, or launch a real Week 7 purchase and decide whether to place the new player on the chart. Each option continues until season review and reopens the career. The report retains named pre/post team production, the calendar and full player game logs.
++
++```powershell
++$script = 'Tools/Experiments/DeadlineRoles/replay.py'
++python $script $engine prepare magnolia --seed 26902 --job 2
++python $script $engine calendar magnolia/week-8.career automatic
++python $script $engine play magnolia/week-9.career keep --decision wait --seller
++python $script $engine play magnolia/week-9.career sell --decision accept --seller
++python $script $engine prepare flint --seed 26901 --job 0
++python $script $engine play flint/week-7.career wait --decision wait
++python $script $engine play flint/week-7.career keep-chart --decision accept
++python $script $engine play flint/week-7.career change-chart --decision place
++```
++
++On the public 5dc503b game Magnolia's Week 9 Office said the club had no game that week. Its first action advanced the calendar. The trade desk contained Pacific Point's live offer for 29-year-old DT Lorenzo Ibrahim, a $5.78M increase in Magnolia's current cap room in exchange for him for the Terns' 2029 second and S Hunter Smith. Advancing to Week 10 closed the window. The same Week 8 save advanced with the multiday calendar stopped at Week 9 and exposed the notice and live call. Flint Hills 26901 and Mill Creek 26903 (job 1) also lacked the deadline when advancing one week, including periods when no rival had called.
++
++Ibrahim's actual split after the sale was 176 defensive snaps, five pressures and 1.5 sacks at Magnolia, then 454 defensive snaps, 17 pressures and six sacks at Pacific Point. Hunter Smith entered the GM's S5 slot; he played two defensive and 128 special-teams snaps after arriving. The wait control produced 656 defensive snaps, 29 pressures and 5.5 sacks for Ibrahim at Magnolia. Week 7 buyer Flint Hills sent reserve WR Asa Knight and its 2027 third for Iron Harbor receiver Luis Young. Young had caught 16 balls for 176 yards before moving. Leaving him in the acquired WR6 slot produced 224 offensive snaps and 11 catches for 87 yards with Flint Hills. Taking the depth-placement action instead produced 649 offensive snaps and 39 catches for 408 yards. Each line comes from the actual club's regular-season record. The remaining schedule and subsequent opportunities can diverge between the alternatives.
++
++The NFL moved the trade deadline to follow the Week 9 games in 2024. [NFL announcement](https://www.nfl.com/news/nfl-owners-extend-trade-deadline-to-follow-week-9-games-of-2024-nfl-season)
+diff --git a/Tools/Experiments/DeadlineRoles/replay.py b/Tools/Experiments/DeadlineRoles/replay.py
+new file mode 100644
+index 0000000..fd34c86
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/replay.py
+@@ -0,0 +1,165 @@
++"""Exercise real midseason trade calls, chart decisions and deadlines via the Windows game."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import session, read_career
++
++
++def write(path, payload):
++    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf8")
++
++
++def prepare(engine, destination, seed, job):
++    destination.mkdir(parents=True, exist_ok=False)
++    saves = destination / "career"
++    saves.mkdir()
++    trace = {}
++    with session(engine, saves) as send:
++        offers = send("new", seed=seed)
++        selected = offers["rows"][job]
++        club = int(selected["key"])
++        save = saves / (offers["careerID"] + ".career")
++        send("job", key=selected["key"])
++        for week in range(1, 11):
++            if week >= 5:
++                office = send("view", screen="Office")
++                desk = send("view", screen="Trade calls")
++                roster = send("view", screen="Roster")
++                game = read_career(save, include_history=False)
++                assert game["week"] == week
++                copy = destination / f"week-{week}.career"
++                shutil.copyfile(save, copy)
++                trace[week] = {"club": selected["cells"][0], "id": club, "office": {k: office[k] for k in ("subtitle", "actions", "rows")},
++                    "desk": {"status": desk["subtitle"], "calls": [r for r in desk["rows"] if r["cells"][0] == "Incoming call"]},
++                    "roster": [{k: r.get(k) for k in ("cells", "key", "reports", "detail")} for r in roster["rows"]]}
++            if week < 10:
++                send("week")
++    write(destination / "weeks.json", trace)
++    for w, entry in trace.items():
++        calls = [(r['cells'][1:3],r['detail'].split('\n')[0]) for r in entry['desk']['calls']]
++        headlines = [r['cells'][:2] for r in entry['office']['rows'] if 'deadline' in ' '.join(r['cells']).lower()]
++        print(seed, entry['club'], w, entry['desk']['status'], calls, headlines, flush=True)
++
++
++def fork(source, destination):
++    destination.mkdir(parents=True, exist_ok=False)
++    game = read_career(source, include_history=False)
++    copy = destination / (game["id"] + ".career")
++    shutil.copyfile(source, copy)
++    return game, copy
++
++
++def calendar(engine, source, destination):
++    before, save = fork(source, destination)
++    with session(engine, destination, before["id"]) as send:
++        page = send("advanceCalendar", option="12")
++        assert read_career(save, include_history=False)["week"] == 9
++        print(page["subtitle"], [r["cells"] for r in page["rows"][:5]], flush=True)
++        write(destination / "calendar.json", {"rows": page["rows"][:5], "actions": page["actions"]})
++
++
++def call(page, code):
++    return next((a for a in page.get("actions", []) if a["code"] == code), None)
++
++
++def buy_receiver(send, team):
++    source = send("view", screen="Club/1")
++    target = next(r for r in source["rows"] if r["cells"][0] == "Luis Young")
++    own = send("view", screen="Roster")
++    outgoing = next(r for r in own["rows"] if r["cells"][1] == "WR6")
++    room = "Trade/1"
++    open_trade = call(target, "tradeTarget")
++    page = send(open_trade["code"], key=target["key"], option=open_trade["option"], screen=room)
++    page = send("addTradeAsset", key=f"{team}/player/{outgoing['key']}", screen=room)
++    if not call(page, "completeProposal"):
++        rights = [r for r in page["rows"] if r["key"].startswith(f"{team}/pick/") and r["cells"][0].startswith("2027 R")]
++        for right in reversed(rights):
++            page = send("addTradeAsset", key=right["key"], screen=room)
++            if call(page, "completeProposal"):
++                break
++            page = send("removeTradeAsset", key=right["key"], screen=room)
++    assert call(page, "completeProposal"), page["subtitle"]
++    return target["key"], outgoing["key"], room, page
++
++
++def weekly_work(state, people):
++    return {p: {t["name"]: line for t in state["clubs"] if (line := state.get("teamStatistics", {}).get(str(t["id"]), {}).get(str(p)))} for p in people}
++
++
++def play(engine, source, destination, decision, seller):
++    before, save = fork(source, destination)
++    team = before["userClub"]
++    with session(engine, destination, before["id"]) as send:
++        if seller:
++            desk = send("view", screen="Trade calls")
++            offer = next(r for r in desk["rows"] if r["cells"][0] == "Incoming call")
++            receipt = next(b for b in before["tradeInbox"] if str(b["id"]) == offer["key"])
++            incoming, outgoing = str(receipt["offered"]["players"][0]), str(receipt["wanted"]["players"][0])
++            quote = offer["detail"]
++            if decision != "wait":
++                desk = send("acceptTrade", screen="Trade calls", key=offer["key"])
++        else:
++            incoming, outgoing, room, page = buy_receiver(send, team)
++            response = next(r for r in page["rows"] if r["key"] == "response")
++            quote = response["detail"]
++            if decision != "wait":
++                desk = send("completeProposal", screen=room)
++        witness = {"choice": decision, "quote": quote, "club": team, "incoming": incoming, "outgoing": outgoing,
++                   "week": before["week"], "before": weekly_work(before, [incoming, outgoing])}
++        if decision != "wait":
++            arrival = next(r for r in desk["rows"] if r["key"] == incoming)
++            witness["arrival"] = {k: arrival[k] for k in ("cells", "actions")}
++            if decision == "place":
++                act = call(arrival, "placeTradeArrival")
++                assert act, arrival
++                send(act["code"], screen="Trade calls", key=incoming, option=act["option"])
++        trace = {}
++        for wk in range(before["week"], 14):
++            game = read_career(save, include_history=False)
++            assert game["week"] == wk
++            trace[wk] = weekly_work(game, [incoming, outgoing])
++            if wk == 10:
++                desk = send("view", screen="Trade calls")
++                assert not any(r["cells"][0] == "Incoming call" for r in desk["rows"])
++                witness["closed"] = desk["subtitle"]
++            send("week")
++        send("seasonEnd")
++    with session(engine, destination, before["id"]) as send:
++        final = read_career(save, include_history=False)
++        trace["final"] = weekly_work(final, [incoming, outgoing])
++        for p in (incoming, outgoing):
++            log = send("view", screen=f"Player games/{p}/{before['year']}")
++            witness.setdefault("game_logs", {})[p] = [{k: r[k] for k in ("cells", "detail")} for r in log["rows"]]
++        witness["stats"] = trace
++        write(destination / "outcome.json", witness)
++        print(decision, quote, witness.get("arrival"), {p: {club: (sum(line.get('schemeSnaps', {}).values()), line.get('specialSnaps', 0), line['pressures'], line['receivingYards']) for club, line in clubs.items()} for p, clubs in trace["final"].items()}, flush=True)
++
++
++if __name__ == "__main__":
++    sys.stdout.reconfigure(encoding="utf8")
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=lambda p: Path(p).resolve(strict=True))
++    sub = parser.add_subparsers(dest="action", required=True)
++    setup = sub.add_parser("prepare")
++    setup.add_argument("destination", type=Path)
++    setup.add_argument("--seed", type=int, required=True)
++    setup.add_argument("--job", type=int, default=0)
++    gate = sub.add_parser("calendar")
++    gate.add_argument("source", type=Path)
++    gate.add_argument("destination", type=Path)
++    follow = sub.add_parser("play")
++    follow.add_argument("source", type=Path)
++    follow.add_argument("destination", type=Path)
++    follow.add_argument("--decision", choices=("wait", "accept", "place"), required=True)
++    follow.add_argument("--seller", action="store_true")
++    args = parser.parse_args()
++    if args.action == "prepare":
++        prepare(args.engine, args.destination.resolve(), args.seed, args.job)
++    elif args.action == "calendar":
++        calendar(args.engine, args.source.resolve(), args.destination.resolve())
++    elif args.action == "play":
++        play(args.engine, args.source.resolve(), args.destination.resolve(), args.decision, args.seller)
+-- 
+2.51.0.windows.1
+

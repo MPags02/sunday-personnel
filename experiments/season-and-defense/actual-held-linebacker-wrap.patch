@@ -1,0 +1,204 @@
+diff --git a/Sources/PersonnelCore/Football/ClosingRunFit.swift b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+index 2723b1d2624bf9dac2e97d3ff14a822cb3012977..1a27286781a66d059601d011da63ff411e697c3b 100644
+--- a/Sources/PersonnelCore/Football/ClosingRunFit.swift
++++ b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+@@ -31,6 +31,37 @@ extension RunFitArrival {
+     private var slope: Double { trackWidth * (track == .outside ? 0.045 : 0.019) }
+     private var fitterSide: Double { fitWidth - trackWidth - slope * fitDepth }
+ 
++    /// A linebacker coming downhill can take speed out of a secured backfield wrap.
++    /// A fitter moving alongside the back has much less opposing momentum.
++    func travelThroughBackfieldWrap(at contact: Double, ordinary: Double, approach: HandoffApproach,
++                                   runner: Athlete, pressed: Bool, tired: Double, seed: UInt64) -> Double {
++        guard contact < 0, contact > -approach.depth, ordinary > 0, defender.position == .lb else { return ordinary }
++        let runnerForward = approach.upfield(pressed: pressed)
++        let timeAfterExchange = (approach.depth + contact) / runnerForward
++        let side = trackWidth < 0 ? -1.0 : 1.0
++        let widthAtExchange = (track == .cutback ? -side : side) * approach.meshWidth
++        let fraction = (approach.depth + contact) / approach.depth
++        let widthAtWrap = widthAtExchange + fraction * (trackWidth - widthAtExchange)
++        let runnerAcross = (trackWidth - widthAtExchange) / approach.depth * runnerForward
++
++        let downhill = fitDepth - contact, across = widthAtWrap - fitWidth
++        let distance = hypot(downhill, across)
++        let runnerSpeed = hypot(runnerForward, runnerAcross)
++        let opposition = max(0, (downhill * runnerForward - across * runnerAcross) / (distance * runnerSpeed))
++        let runningTime = approach.time + timeAfterExchange - (0.36 + (75 - defender.skills.awareness) * 0.005)
++        let topSpeed = max(3.8, 5.4 + (defender.skills.speed - 65) * 0.038)
++        guard runningTime > 0, distance - 0.65 <= topSpeed * runningTime else { return ordinary }
++        let defenderForward = min(topSpeed, distance / runningTime) * downhill / distance
++        var balance = RandomSource(seed: seed ^ 0x72a04136dce74b21)
++        let resistance = (defender.skills.technique + defender.skills.power) * 0.5
++        let leverage = max(0.55, min(1.4, 1 + (resistance - runner.skills.power) * 0.009 + tired * 0.07))
++        let pairForward = max(0, (runnerForward - defenderForward * opposition * leverage) * 0.5)
++        let timeToGround = 0.55 + (balance.unit() + balance.unit()) * 0.38
++        let fall = 0.45 + 0.55 * balance.unit() + 0.15 * runnerForward
++        let squareTravel = min(ordinary, fall + pairForward * timeToGround)
++        return ordinary + (squareTravel - ordinary) * opposition * min(1, -contact / 0.5)
++    }
++
+     /// A linebacker who catches the back beyond his original depth is running
+     /// downfield with him. Their motion at the wrap determines how far they carry.
+     func travelInPursuit(at contact: Double, ordinary: Double, runner: Athlete, tired: Double,
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 005c92cafd196dd6d2a8db26d963e96cc5e576b5..877fe8e30fc65c344abee32c3b1cc3defe01cbda 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -657,9 +657,11 @@ public struct FootballGame {
+         let unblockedTrack = read.lane == .open
+         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
+         var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
+-        let frontContact = event.shortYardage == nil ? RunFrontContact(in: group, zone: zone,
++        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+-            read: read, earlyRead: earlyRead, tired: tired, random: &frontDraw) : nil
++            tired: tired, random: &frontDraw) : nil
++        let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
++            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead, random: &frontDraw) }
+         if frontContact?.acrossAtExchange == true { read = earlyRead }
+         let timingGain = read.timingYards(zone: zone)
+         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
+@@ -751,7 +753,10 @@ public struct FootballGame {
+                         jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
+                     }
+                 } else if event.readOption == nil, event.shortYardage == nil {
+-                    if Int(fittedDepth.rounded()) < 100 - spot {
++                    if fittedDepth < 0, let approach {
++                        wrap.gained = arrival.travelThroughBackfieldWrap(at: fittedDepth, ordinary: wrap.gained,
++                            approach: approach, runner: back, pressed: read.pressed, tired: tired, seed: random.state)
++                    } else if Int(fittedDepth.rounded()) < 100 - spot {
+                         wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
+                                                             tired: tired, pressed: read.pressed, seed: random.state)
+                     }
+diff --git a/Sources/PersonnelCore/Football/RunFrontContact.swift b/Sources/PersonnelCore/Football/RunFrontContact.swift
+index d408fdb9bc5c85ea3714eddacdf4f407cd97c40a..ede7cf72c5703e187dd67e551e2865cbd60aa070 100644
+--- a/Sources/PersonnelCore/Football/RunFrontContact.swift
++++ b/Sources/PersonnelCore/Football/RunFrontContact.swift
+@@ -1,5 +1,30 @@
+ import Foundation
+ 
++/// The same exchange and initial approach feed the line battle and the runner's first fit.
++struct HandoffApproach {
++    let time, depth, stride, width, meshWidth, crossfield: Double
++
++    init(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, tired: Double,
++         random: inout RandomSource) {
++        let gun = optionGive || underCenter == false
++        let knownAlignment = gun || underCenter == true
++        let meshTime = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
++        time = meshTime + (random.unit() - 0.5) * 0.43
++        depth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
++        stride = max(2, (gun ? 3.85 : 4.75) + (group.back.skills.speed - 65) * 0.021
++                     + (random.unit() - 0.5) * 1.65 - tired * 0.4)
++        width = optionGive ? 0.9 + random.unit() * 1.4
++            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
++        let path = random.unit()
++        crossfield = width + path * (zone ? 5.8 : 4.1)
++        meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - path * (gun ? 2.7 : 3.6)
++    }
++
++    func upfield(pressed: Bool) -> Double {
++        (stride - (pressed ? 0.46 : 0)) * depth / hypot(depth, crossfield)
++    }
++}
++
+ /// The front can disrupt a handoff only when a defender clears his blocker and
+ /// reaches the runner's track before the runner gets beyond the line.
+ struct RunFrontContact {
+@@ -15,23 +40,19 @@ struct RunFrontContact {
+ 
+     init?(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, read: RunRead, earlyRead: RunRead? = nil,
+           tired: Double, random: inout RandomSource) {
++        let approach = HandoffApproach(in: group, zone: zone, optionGive: optionGive, underCenter: underCenter,
++                                      tired: tired, random: &random)
++        self.init(in: group, zone: zone, optionGive: optionGive, approach: approach, read: read,
++                  earlyRead: earlyRead, random: &random)
++    }
++
++    init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
++          earlyRead: RunRead?, random: inout RandomSource) {
+         let left = group.tackle.id == group.offense[2].id
+         let guardPlayer = group.offense[left ? 3 : 5]
+         let tackle = group.defense[left ? 2 : 1]
+-        // An ordinary uncharted snap uses a range of exchange depths. An option
+-        // give comes from the gun, with its earlier exchange and slower approach.
+-        let gun = optionGive || underCenter == false
+-        let knownAlignment = gun || underCenter == true
+-        let meshCenter = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
+-        exchangeTime = meshCenter + (random.unit() - 0.5) * 0.43
+-        let exchangeDepth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
+-        let runner = group.back.skills
+-        let stride = max(2, (gun ? 3.85 : 4.75) + (runner.speed - 65) * 0.021
+-                         + (random.unit() - 0.5) * 1.65 - tired * 0.4)
+-        let width = optionGive ? 0.9 + random.unit() * 1.4
+-            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
+-        let pathDraw = random.unit()
+-        let crossfield = width + pathDraw * (zone ? 5.8 : 4.1)
++        exchangeTime = approach.time
++        let exchangeDepth = approach.depth, width = approach.width
+         let shade = 0.7 + random.unit() * 2.0
+         var blockRead = RandomSource(seed: random.state ^ 0xb630f2a18d9749cd)
+ 
+@@ -64,13 +85,12 @@ struct RunFrontContact {
+         acrossAtExchange = frontAtExchange < -0.5 && gap <= 3
+         // A defender in the backfield at the exchange has to follow the carrier
+         // across his face. He cannot keep his full downhill speed while turning.
+-        let meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - pathDraw * (gun ? 2.7 : 3.6)
+-        let lateral = abs(width - meshWidth)
++        let lateral = abs(width - approach.meshWidth)
+         let turn = Self.turnAtExchange(downhill: downhill, lateralDistance: lateral)
+         cutAngle = acrossAtExchange ? turn.angle : 0
+         let contactSpeed = acrossAtExchange ? turn.downhill : downhill
+         let runnerRead = acrossAtExchange ? (earlyRead ?? read) : read
+-        upfieldSpeed = (stride - (runnerRead.pressed ? 0.46 : 0)) * exchangeDepth / hypot(exchangeDepth, crossfield)
++        upfieldSpeed = approach.upfield(pressed: runnerRead.pressed)
+         let pursuitStart = max(exchangeTime, first.arrival)
+         let backDepth = -exchangeDepth + (pursuitStart - exchangeTime) * upfieldSpeed
+         let defenderDepth = 0.5 - (pursuitStart - first.arrival) * downhill
+diff --git a/Tests/PersonnelCoreTests/BackfieldWrapTests.swift b/Tests/PersonnelCoreTests/BackfieldWrapTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..a154bff41c32f82368523571477d3621d0b2e3d5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/BackfieldWrapTests.swift
+@@ -0,0 +1,41 @@
++import XCTest
++@testable import PersonnelCore
++
++final class BackfieldWrapTests: XCTestCase {
++    func testAnOpposingLinebackerSlowsAnExistingWrapOnlyAfterTheExchange() throws {
++        let clubs = Career(seed: 10862).clubs
++        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),
++                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
++                              offensiveWear: [:], defensiveWear: [:])
++        var alignment = RandomSource(seed: 12)
++        let fit = RunFitArrival(in: group, track: .inside, space: 0.5, safetyDown: false, scraping: nil,
++                                draw: &alignment)
++        XCTAssertEqual(fit.defender.position, .lb)
++        var stronger = group.back, lighter = group.back
++        stronger.skills.power = 95
++        lighter.skills.power = 50
++        var strongYards = 0.0, lightYards = 0.0, losses = 0, clearances = 0
++        for seed in UInt64(0)..<200 {
++            var exchange = RandomSource(seed: seed)
++            let approach = HandoffApproach(in: group, zone: false, optionGive: false, underCenter: true,
++                                          tired: 0, random: &exchange)
++            func yards(_ runner: Athlete, at depth: Double, original: Double = 4) -> Double {
++                fit.travelThroughBackfieldWrap(at: depth, ordinary: original, approach: approach,
++                                              runner: runner, pressed: false, tired: 0, seed: seed)
++            }
++            XCTAssertEqual(yards(stronger, at: -approach.depth - 0.1), 4)
++            XCTAssertEqual(yards(stronger, at: 0.1), 4)
++            XCTAssertEqual(yards(lighter, at: -2, original: 0), 0)
++            let first = yards(stronger, at: -2), second = yards(lighter, at: -2)
++            XCTAssertGreaterThanOrEqual(first, second)
++            XCTAssertLessThanOrEqual(first, 4)
++            strongYards += first
++            lightYards += second
++            if Int((-3 + yards(lighter, at: -3)).rounded()) < 0 { losses += 1 }
++            if Int((-1 + yards(stronger, at: -1)).rounded()) >= 0 { clearances += 1 }
++        }
++        XCTAssertGreaterThan(strongYards, lightYards)
++        XCTAssertGreaterThan(losses, 0)
++        XCTAssertGreaterThan(clearances, 0)
++    }
++}

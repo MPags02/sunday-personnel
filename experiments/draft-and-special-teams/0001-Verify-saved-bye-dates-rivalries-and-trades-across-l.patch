@@ -1,0 +1,377 @@
+From 7f7d448bea46f47a33a18999d878330385b5b409 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:22:50 -0600
+Subject: [PATCH] Verify saved bye dates, rivalries and trades across league
+ seasons
+
+---
+ Tools/Experiments/DeadlineRoles/BYE_WEEKS.md  |  29 ++++
+ .../DeadlineRoles/ObserveByes.swift           |   5 +
+ .../DeadlineRoles/compare_schedules.py        |  74 +++++++++
+ .../DeadlineRoles/division_dates.py           |  47 ++++++
+ .../DeadlineRoles/replay_schedules.py         | 156 ++++++++++++++++++
+ 5 files changed, 311 insertions(+)
+ create mode 100644 Tools/Experiments/DeadlineRoles/BYE_WEEKS.md
+ create mode 100644 Tools/Experiments/DeadlineRoles/compare_schedules.py
+ create mode 100644 Tools/Experiments/DeadlineRoles/division_dates.py
+ create mode 100644 Tools/Experiments/DeadlineRoles/replay_schedules.py
+
+diff --git a/Tools/Experiments/DeadlineRoles/BYE_WEEKS.md b/Tools/Experiments/DeadlineRoles/BYE_WEEKS.md
+new file mode 100644
+index 0000000..8ddce5a
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/BYE_WEEKS.md
+@@ -0,0 +1,29 @@
++# Testing bye weeks across careers
++
++The 2021–2026 NFL regular seasons placed byes across eight or nine different weeks per season. Each active bye week rested two, four or six teams. The first bye fell in Week 5 or 6 and the last in Week 14. The canceled 2022 Buffalo–Cincinnati game in Week 17 does not count as a team bye. An actual shared rest week matters when assessing an opponent coming off its bye. The simulator records weeks; its calendar cannot establish hours of rest, weekday games or flight schedules. [2021 NFL byes](https://www.nfl.com/_amp/how-bye-weeks-break-down-in-nfl-s-17-game-2021-season) · [2024 NFL schedule](https://media.nfl.com/football-information/2024/news/2024-nfl-schedule-announced) · [2026 NFL byes](https://www.nfl.com/news/2026-nfl-schedule-release-every-team-bye-week) · [NFL schedule-making process](https://operations.nfl.com/gameday/nfl-schedule/creating-the-nfl-schedule).
++
++Compile `ObserveByes.swift` against PersonnelCore from each revision. Run the resulting programs with an output JSON filename. The programs generate the same 32 seasons and exact prior standings across both builds. Compare the two exports with the following command.
++
++```powershell
++python compare_schedules.py old-schedules.json candidate-schedules.json
++```
++
++The original `47fb7cb` had two bye weeks and one possible date for each franchise. The first trial `7a1bd98` moved the dates of disjoint pairs of clubs, exchanging complete chains of games when a direct move would double-book a club. It retained all 8,704 original fixture IDs, opponents and home fields and the entire last four rounds. It also created 13 team-seasons with a six-game home or road stand and two with seven. The longest in the original was five. The later candidate ranks 24 feasible calendars for each year's drawn bye distribution by the longest home/road stretch, then the most mismatches playing a rested opponent, then repeat home or road games after the third. This preserves the observed variation in bye dates while avoiding those six- and seven-game stretches across the same 1,024 team-seasons. A home stand counts consecutive games played, including those straddling a bye. NFL schedule makers also consider road and home stretches. [NFL's account of schedule-making criteria](https://www.nfl.com/news/nfl-schedule-from-500-000-possibilities-to-a-final-one-0ap1000000161953).
++
++`replay_schedules.py` uses the packaged Windows game. It starts a new Flint Hills career trading for a receiver during Week 9, plays through season review and the full offseason, then completes the next season. A second run starts from the archived Magnolia Week 8 created with `replay.py prepare`, verifies all 272 existing dates through year-end, makes the existing Week 9 trade, then generates and plays through the next season with its new dates. Both runs reopen a dated Week 8 or earlier game late in the following career. Bye-week clubs must add no game stats that week. Players who enter a bye with at least three rehab weeks left must recover one week under the existing medical rules.
++
++```powershell
++python replay_schedules.py $candidateEngine flint-two-seasons --seed 26901 --reference-engine $originalEngine
++python replay_schedules.py $candidateEngine magnolia-two-seasons --old-week-eight magnolia/week-8.career
++```
++
++## Verified outcomes
++
++The [candidate](https://github.com/MPags02/sunday-personnel/commit/36204f3bd4d40f9b26359aedc8eb13aeba53ff25) produced 32 distinct league bye distributions in 32 years. Every club experienced eight to ten different bye weeks. The longest consecutive home or road stretch was five in 119 of 1,024 club-seasons, compared with 128 originally. No club faced more than four opponents coming off byes in one season. Excluding games when both had rested reduced that maximum to three. No week double-booked a team. Each fixture retained its ID, both clubs and venue. Every game in Week 15 through Week 18 stayed on its original date.
++
++| Normal Windows career | Week 9 decision | Next-season checks |
++| --- | --- | --- |
++| Fresh Flint Hills, 26901 | Hosted Red Mesa and acquired WR Luis Young, initially WR6. Four clubs rested. Six tested injured players on those clubs recovered one week and none of the clubs added game stats. | Bye moved from Week 10 to 11. The Week 8 24–9 loss at Silver Basin reopened with its box score at `Archive/2026125`. |
++| Existing Magnolia, 26902 | Took its originally scheduled bye and traded DT Lorenzo Ibrahim for S Hunter Smith and a 2029 second. The existing 16 bye-week clubs added no game stats. All 22 tested active-roster injuries advanced one rehab week. | All 272 dates from the saved 2026 season remained intact. The new 2027 schedule gave Magnolia a Week 11 bye. The Week 8 22–17 win over Columbia Narrows reopened at `Archive/2026123`. |
++
++Across both careers and both years, all 1,088 regular-season games finished. The fresh Flint Hills opening retained all 32 prior job records, offered GM jobs, active rosters, the game's random state and all opponents/home fields from the old engine. The complete Windows offseason regression also passed its rookie picks and faces, IR return and depth decision, year two, retirement and reopened archive.
+diff --git a/Tools/Experiments/DeadlineRoles/ObserveByes.swift b/Tools/Experiments/DeadlineRoles/ObserveByes.swift
+index 0a71081..afcdebf 100644
+--- a/Tools/Experiments/DeadlineRoles/ObserveByes.swift
++++ b/Tools/Experiments/DeadlineRoles/ObserveByes.swift
+@@ -4,12 +4,14 @@ import PersonnelCore
+ // Use the production fixture generator with a different valid division finish each year.
+ var byClub = [Int: Set<Int>]()
+ var byWeek = [Int: Int]()
++var annual = [Int: [Fixture]]()
+ for year in 2026..<2058 {
+     let finish = (0..<32).map { index in
+         let division = index / 4
+         return division * 4 + (index % 4 + division + year) % 4
+     }
+     let games = CalendarMaker.regularSeason(year: year, finish: finish)
++    annual[year] = games
+     precondition(games.count == 272)
+     for team in 0..<32 {
+         let gamesPlayed = games.filter { $0.includes(team) }
+@@ -25,3 +27,6 @@ print("Team-seasons by bye week", byWeek.sorted { $0.key < $1.key })
+ for (club, weeks) in byClub.sorted(by: { $0.key < $1.key }) {
+     print(club, weeks.sorted())
+ }
++if CommandLine.arguments.count == 2 {
++    try JSONEncoder().encode(annual).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
++}
+diff --git a/Tools/Experiments/DeadlineRoles/compare_schedules.py b/Tools/Experiments/DeadlineRoles/compare_schedules.py
+new file mode 100644
+index 0000000..960d1fa
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/compare_schedules.py
+@@ -0,0 +1,74 @@
++"""Compare two complete calendar exports from ObserveByes.swift, year by year."""
++import argparse
++import collections
++import itertools
++import json
++from pathlib import Path
++
++
++def main(before, after):
++    assert before.keys() == after.keys()
++    summary = {}
++    for source, calendars in [('original', before), ('candidate', after)]:
++        idle = collections.Counter()
++        stretches = collections.Counter()
++        unavailable = collections.Counter()
++        after_bye = collections.Counter()
++        unequal_rest = collections.Counter()
++        club_weeks = collections.defaultdict(set)
++        profiles = set()
++        for year, games in sorted(calendars.items()):
++            by_week = collections.defaultdict(dict)
++            for g in games:
++                h, a, w = g['home'], g['away'], g['week']
++                assert h not in by_week[w] and a not in by_week[w]
++                by_week[w].update({h:a, a:h})
++                if w >= 16:
++                    assert h // 4 == a // 4
++            profile = tuple(32 - len(by_week[w]) for w in range(1, 19))
++            profiles.add(profile)
++            if source == 'candidate':
++                assert all(profile[w - 1] == 0 for w in (1,2,3,4,15,16,17,18))
++                assert 8 <= sum(n > 0 for n in profile) <= 9
++                assert all(n in (0,2,4,6) for n in profile)
++            for t in range(32):
++                rests = [w for w in range(1,19) if t not in by_week[w]]
++                assert len(rests) == 1
++                bye = rests[0]
++                idle[bye] += 1
++                club_weeks[t].add(bye)
++                upcoming = [by_week[w][t] for w in range(1,19) if w != bye]
++                assert len(upcoming) == 17 and len(set(upcoming)) == 14
++                # Opponents met twice are exactly the three division opponents.
++                assert {x for x,n in collections.Counter(upcoming).items() if n == 2} == {x for x in range(t//4*4, t//4*4+4) if x != t}
++                for w in range(1,19):
++                    if t in by_week[w] and w > 1 and by_week[w][t] not in by_week[w-1]:
++                        after_bye[(year,t)] += 1
++                        if t in by_week[w-1]:
++                            unequal_rest[(year,t)] += 1
++                group = sorted((g for g in games if t in (g['home'],g['away'])), key=lambda g:g['week'])
++                run = max(len(list(seq)) for _,seq in itertools.groupby(g['away'] == t for g in group))
++                stretches[run] += 1
++                # Calendar is resolved by week. No dates/kickoff slots imply no hour-level rest measure.
++                unavailable[sum(1 for a,b in zip(group, group[1:]) if b['week'] - a['week'] < 1)] += 1
++        print(source,'idle teams per week',sorted(idle.items()),'annual shapes',len(profiles),
++              'different byes per club',min(map(len,club_weeks.values())),max(map(len,club_weeks.values())),
++              'longest home or road stand by team-season',sorted(stretches.items()),
++              'club-seasons with zero overlapping fixtures',unavailable[0],
++              'times facing a team off its bye', max(after_bye.values(),default=0),
++              'max per team-season; asymmetric rest disadvantages',max(unequal_rest.values(),default=0))
++        summary[source] = (len(calendars),sum(map(len,calendars.values())))
++    for year in before:
++        freeze = lambda g: (g['id'],g['home'],g['away'])
++        assert sorted(map(freeze,before[year])) == sorted(map(freeze,after[year]))
++        final = lambda games: sorted((g['week'],*freeze(g)) for g in games if g['week'] >= 15)
++        assert final(before[year]) == final(after[year])
++    print('Identical game IDs, home fields, opponents and final four rounds:', summary['candidate'])
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('original',type=Path)
++    parser.add_argument('candidate',type=Path)
++    args = parser.parse_args()
++    main(*(json.loads(p.read_text(encoding='utf8')) for p in (args.original,args.candidate)))
+diff --git a/Tools/Experiments/DeadlineRoles/division_dates.py b/Tools/Experiments/DeadlineRoles/division_dates.py
+new file mode 100644
+index 0000000..1295433
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/division_dates.py
+@@ -0,0 +1,47 @@
++"""Count division games by week in a sim calendar export and the NFL schedule table."""
++import argparse
++from collections import Counter
++import csv
++from itertools import groupby
++import json
++from pathlib import Path
++
++
++def report(label, division_weeks, stretches):
++    middle = sum(division_weeks[week] for week in range(4, 16))
++    print(label, 'division games in Weeks 4–15 / total', middle, '/', sum(division_weeks.values()),
++          'Week 18', division_weeks[18], 'by week', sorted(division_weeks.items()))
++    print('Home/road stands of five or more by first/last week', sorted(stretches.items()))
++
++
++def count(games):
++    division_weeks, stretches = Counter(), Counter()
++    for year, fixtures in games.items():
++        for week, home, away, division in fixtures:
++            if division:
++                division_weeks[week] += 1
++        for team in {home for _, home, _, _ in fixtures}:
++            home_away = sorted((week, home == team) for week, home, away, _ in fixtures if team in (home, away))
++            for _, group in groupby(home_away, key=lambda g: g[1]):
++                stand = list(group)
++                if len(stand) >= 5:
++                    stretches[stand[0][0], stand[-1][0]] += 1
++    return division_weeks, stretches
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('calendars', type=Path, help='ObserveByes.swift JSON export')
++    parser.add_argument('nfl', type=Path, help='nflverse/nfldata data/games.csv')
++    args = parser.parse_args()
++    calendars = json.loads(args.calendars.read_text(encoding='utf8'))
++    fictional = {year: [(g['week'], g['home'], g['away'], g['home'] // 4 == g['away'] // 4) for g in games]
++                 for year, games in calendars.items()}
++    report('Sim', *count(fictional))
++    actual = {}
++    with args.nfl.open(encoding='utf-8-sig', newline='') as stream:
++        for row in csv.DictReader(stream):
++            year = int(row['season'])
++            if row['game_type'] == 'REG' and 2021 <= year <= 2026:
++                actual.setdefault(year, []).append((int(row['week']), row['home_team'], row['away_team'], row['div_game'] == '1'))
++    report('NFL', *count(actual))
+diff --git a/Tools/Experiments/DeadlineRoles/replay_schedules.py b/Tools/Experiments/DeadlineRoles/replay_schedules.py
+new file mode 100644
+index 0000000..31e62dd
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/replay_schedules.py
+@@ -0,0 +1,156 @@
++"""Play two complete seasons and a Week 9 trade; preserve published dates on old saves."""
++import argparse
++import collections
++from pathlib import Path
++import shutil
++import sys
++import tempfile
++
++from replay import buy_receiver, call, fork, read_career, session
++from replay_tight_end_careers import advance_market, pickable
++
++
++def dates(state):
++    return sorted((g['id'],g['week'],g['home'],g['away']) for g in state['schedule'] if g['week'] <= 18)
++
++
++def review(state, club):
++    regular = [g for g in state['schedule'] if g['week'] <= 18]
++    final = [g for g in regular if 'homeScore' in g and 'awayScore' in g]
++    assert len(regular) == len(final) == 272
++    rests = {}
++    for team in range(32):
++        weeks = [g['week'] for g in regular if team in (g['home'],g['away'])]
++        assert len(weeks) == len(set(weeks)) == 17
++        rests[team], = set(range(1,19)) - set(weeks)
++    print(state['year'],state['clubs'][club]['name'],'bye',rests[club], 'all team byes',sorted(collections.Counter(rests.values()).items()),
++          '272 final games',flush=True)
++    return rests
++
++
++def next_season(send):
++    advance_market(send)
++    board = send('draft')
++    while board.get('phase') == 'Draft':
++        pick = pickable(board)[0]
++        board = send('pick',key=pick['key'],screen='Scouting')
++    send('finishPreseason')
++    send('camp')
++    send('next')
++
++
++def verify_rest(before, after):
++    week = before['week']
++    playing = {g[side] for g in before['schedule'] if g['week'] == week for side in ('home','away')}
++    recoveries = []
++    for club in before['clubs']:
++        team = club['id']
++        if team in playing:
++            continue
++        key = str(team)
++        assert before['teamStatistics'].get(key) == after['teamStatistics'].get(key)
++        updated = {p['id']:p for p in after['clubs'][team]['players']}
++        for p in club['players']:
++            remaining = p.get('weeksOut',0)
++            if remaining > 2 and p['id'] in updated:
++                assert updated[p['id']]['weeksOut'] == remaining - 1
++                recoveries.append((club['name'],p['name'],remaining,remaining-1))
++    print('Week',week,'idle clubs with unchanged club game statistics',32-len(playing),
++          'active-roster recoveries with at least three weeks remaining',len(recoveries),recoveries[:3],flush=True)
++
++
++def run(engine, original, output, seed, reference):
++    if original:
++        before, save = fork(original, output)
++        club = before['userClub']
++        assert before['week'] == 8
++    else:
++        output.mkdir(parents=True,exist_ok=False)
++        with session(engine,output) as send:
++            jobs = send('new',seed=seed)
++            opened = jobs['rows'][0]
++            save = output / (jobs['careerID'] + '.career')
++            send('job',key=opened['key'])
++            before = read_career(save,include_history=False)
++            club = before['userClub']
++            print('accepted job',opened['cells'][:2],flush=True)
++    baseline = dates(before)
++    if reference and not original:
++        with tempfile.TemporaryDirectory() as temporary:
++            folder = Path(temporary)
++            with session(reference,folder) as send:
++                control = send('new',seed=seed)
++                send('job',key=control['rows'][0]['key'])
++                old = read_career(folder / (control['careerID'] + '.career'),include_history=False)
++            assert old['offices'] == before['offices'] and old['openings'] == before['openings']
++            assert old['random'] == before['random'] and old['clubs'] == before['clubs']
++            assert [(i,h,a) for i,_,h,a in dates(old)] == [(i,h,a) for i,_,h,a in baseline]
++            assert dates(old) != baseline
++            print('Original game and new calendar agree on the 32 job records, opening offers, roster, game random state and all home fields/opponents',flush=True)
++    with session(engine,output,before['id']) as send:
++        for _ in range(before['week'],9):
++            send('week')
++    with session(engine,output,before['id']) as send:
++        state = read_career(save,include_history=False)
++        assert state['week'] == 9 and dates(state) == baseline
++        office = send('view',screen='Office')
++        last = next(r for r in office['rows'] if r['key'] == 'last-game')
++        archive = next(a['option'] for a in last['actions'] if a['title'] == 'Open game')
++        first_open = send('view',screen=archive)
++        original_game = (first_open['title'],first_open['subtitle'])
++        assert any(a['title'] == 'Box score' for a in first_open['actions'])
++        if original:
++            desk = send('view',screen='Trade calls')
++            offer = next(r for r in desk['rows'] if r['cells'][0] == 'Incoming call' and 'Lorenzo Ibrahim' in r['detail'])
++            print('Week 9',office['subtitle'],offer['detail'].splitlines()[:5],flush=True)
++            desk = send('acceptTrade',key=offer['key'],screen='Trade calls')
++            assert any('Hunter Smith' in str(r['cells']) for r in desk['rows'])
++        else:
++            player, _, room, proposal = buy_receiver(send,club)
++            assert call(proposal,'completeProposal')
++            desk = send('completeProposal',screen=room)
++            arrival = next(r for r in desk['rows'] if r['key'] == player)
++            print('Week 9',office['subtitle'],'trade arrival',arrival['cells'],flush=True)
++        prior_to_games = read_career(save,include_history=False)
++        send('week')
++        verify_rest(prior_to_games,read_career(save,include_history=False))
++        assert 'closed' in send('view',screen='Trade calls')['subtitle'].lower()
++        send('seasonEnd')
++    with session(engine,output,before['id']) as send:
++        first = read_career(save,include_history=False)
++        assert dates(first) == baseline
++        old_byes = review(first,club)
++        if original:
++            assert set(old_byes.values()) == {8,9}
++        else:
++            assert 8 <= len(set(old_byes.values())) <= 9
++        shutil.copyfile(save,output/'first-review.career')
++        next_season(send)
++        opening = read_career(save,include_history=False)
++        second_schedule = dates(opening)
++        assert opening['year'] == first['year'] + 1
++        send('seasonEnd')
++    with session(engine,output,before['id']) as send:
++        second = read_career(save,include_history=False)
++        assert dates(second) == second_schedule
++        new_byes = review(second,second['userClub'])
++        assert 8 <= len(set(new_byes.values())) <= 9 and new_byes != old_byes
++        reopened = send('view',screen=archive)
++        assert (reopened['title'],reopened['subtitle']) == original_game
++        assert any(a['title'] == 'Box score' for a in reopened['actions'])
++        print('Reopened dated game',archive,*original_game,flush=True)
++        print('Moved bye for',sum(new_byes[t] != old_byes[t] for t in new_byes),'of 32 clubs on year transition',flush=True)
++
++
++if __name__ == '__main__':
++    if hasattr(sys.stdout,'reconfigure'):
++        sys.stdout.reconfigure(encoding='utf8')
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('engine',type=Path)
++    parser.add_argument('output',type=Path)
++    parser.add_argument('--seed',type=int,default=26901)
++    parser.add_argument('--old-week-eight',type=Path)
++    parser.add_argument('--reference-engine',type=Path)
++    args = parser.parse_args()
++    run(args.engine.resolve(),args.old_week_eight,args.output.resolve(),args.seed,
++        args.reference_engine.resolve() if args.reference_engine else None)
+-- 
+2.51.0.windows.1
+

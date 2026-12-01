@@ -1,0 +1,861 @@
+diff --git a/App/ArchivedGameRoom.swift b/App/ArchivedGameRoom.swift
+index a6dcf21..0abab9d 100644
+--- a/App/ArchivedGameRoom.swift
++++ b/App/ArchivedGameRoom.swift
+@@ -6,7 +6,7 @@ struct FilmIndex: View {
+     @State private var query = ""
+ 
+     var body: some View {
+-        let archive = game.filmArchive ?? []
++        let archive = game.clubFilmArchive
+         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+         let matches = archive.reversed().filter { entry in
+             guard season == nil || season == entry.year else { return false }
+diff --git a/App/SundayPersonnelApp.swift b/App/SundayPersonnelApp.swift
+index d087add..962a5a0 100644
+--- a/App/SundayPersonnelApp.swift
++++ b/App/SundayPersonnelApp.swift
+@@ -30,7 +30,7 @@ struct SundayPersonnelApp: App {
+     func newCareer() {
+         run { [disk] in
+             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
+-            let career = Career(seed: reproducible ?? UInt64.random(in: .min ... .max))
++            let career = try Career.firstAppointment(seed: reproducible ?? UInt64.random(in: .min ... .max))
+             try disk.save(career)
+             return (career, nil)
+         }
+@@ -130,7 +130,7 @@ struct JobBoard: View {
+                             VStack(alignment: .leading, spacing: 4) {
+                                 Text(team.name).font(.system(.headline, design: .serif))
+                                 Text(owner.condition).font(.subheadline)
+-                                Text("\(career.lastSeasonWins(for: id)) wins last year · \(owner.patience)-year review")
++                                Text("\(career.lastSeasonRecord(for: id)) last year · \(owner.patience)-year review")
+                                     .font(.footnote).foregroundStyle(.secondary)
+                                 if let market = career.market {
+                                     Text("\(money(market.cap - market.committed(team))) cap room").font(.footnote)
+@@ -159,7 +159,7 @@ private struct InterviewBrief: View {
+             Section("Owner") {
+                 Text(career.ownershipReport(for: club).target).font(.headline)
+                 LabeledContent("Review horizon", value: "\(owner.patience) season(s)")
+-                LabeledContent("Last season", value: "\(career.lastSeasonWins(for: club)) wins")
++                LabeledContent("Last season", value: career.lastSeasonRecord(for: club))
+                 Text(owner.reason)
+                 if let last = career.ownershipReport(for: club).priorReview { Text(last) }
+             }
+diff --git a/Sources/PersonnelCore/League/CampRecruitment.swift b/Sources/PersonnelCore/League/CampRecruitment.swift
+index 655f7ac..5f04432 100644
+--- a/Sources/PersonnelCore/League/CampRecruitment.swift
++++ b/Sources/PersonnelCore/League/CampRecruitment.swift
+@@ -65,7 +65,7 @@ extension Career {
+     }
+ 
+     /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the 53.
+-    func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int, limit: Int,
++    func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int?, limit: Int,
+                             exhibition: Int) -> [RivalMarketSearch] {
+         guard !players.isEmpty else { return [] }
+         let pool = Dictionary(grouping: players.filter { $0.weeksOut == 0 }, by: \.position)
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 6e1ac4b..368bf07 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -44,6 +44,7 @@ public struct SeasonFinish: Identifiable, Codable, Equatable {
+     public var id: Int { year }
+     public let year, champion, runnerUp: Int
+     public let standings: [TeamStanding]
++    var beforeFirstAppointment: Bool?
+ }
+ 
+ public struct Career: Codable, Equatable, Identifiable {
+@@ -149,6 +150,38 @@ public struct Career: Codable, Equatable, Identifiable {
+         (0..<8).flatMap { division in Standings.ranked(table.filter { $0.id / 4 == division }).map(\.id) }
+     }
+ 
++    /// Builds the league the GM will inherit. Clubs manage their own rosters through the preceding cutdown.
++    public static func firstAppointment(seed: UInt64, year: Int = 2026, id: UUID = UUID()) throws -> Career {
++        var league = Career(seed: seed, year: year - 1, id: id)
++        // These incumbents plan to leave after their final offseason, regardless of their team's finish.
++        let succession = zip(league.openings, [
++            "The previous GM retired after running the draft.",
++            "The previous GM finished the offseason and declined a new contract.",
++            "The incumbent accepted a senior advisory role after camp."
++        ])
++        while !league.seasonEnded { try league.playWeek() }
++        league.history[0].beforeFirstAppointment = true
++        try league.openRetention()
++        var vacancies = Set(league.openings)
++        for (club, reason) in succession where vacancies.insert(club).inserted {
++            league.offices[club].reason = reason
++        }
++        try league.openFreeAgency()
++        for _ in 0..<6 { try league.resolveMarketRound(settlingWaivers: true) }
++        try league.beginDraft()
++        try league.rollCalendar()
++        let ranked = vacancies.sorted { a, b in
++            let left = league.offices[a].targetWins, right = league.offices[b].targetWins
++            return left == right ? a < b : left < right
++        }
++        league.openings = (0..<3).map { tier in
++            let first = tier * ranked.count / 3
++            let last = (tier + 1) * ranked.count / 3 - 1
++            return ranked[league.random.integer(first...last)]
++        }
++        return league
++    }
++
+     public mutating func acceptJob(_ id: Int) throws {
+         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
+         changeScoutingOffice(to: id, previous: draft.flatMap { previousScoutingClub(for: $0.year) })
+@@ -183,13 +216,13 @@ public struct Career: Codable, Equatable, Identifiable {
+     }
+ 
+     public mutating func advanceWeek() throws {
++        guard userClub != nil, staffOffice?.retired != true else { throw CareerError.chooseJob }
+         var next = self
+         try next.playWeek()
+         self = next
+     }
+ 
+     private mutating func playWeek() throws {
+-        guard let userClub, staffOffice?.retired != true else { throw CareerError.chooseJob }
+         guard !seasonEnded else { throw CareerError.seasonFinished }
+         calendarNotice = nil
+         calendarEvents = nil
+@@ -224,7 +257,7 @@ public struct Career: Codable, Equatable, Identifiable {
+             }
+             schedule[index].homeScore = game.homePoints
+             schedule[index].awayScore = game.awayPoints
+-            if fixture.includes(userClub) { latestGame = game }
++            if let userClub, fixture.includes(userClub) { latestGame = game }
+             fileGame(game, fixture: fixture)
+             if week <= 18 {
+                 staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index 3976052..583bca2 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -105,11 +105,11 @@ public extension Career {
+         self = next
+     }
+ 
+-    internal mutating func playRemainingExhibitions(for user: Int) throws {
++    internal mutating func playRemainingExhibitions(for user: Int?) throws {
+         while remainingPreseasonGames > 0 { try playCampWeek(user) }
+     }
+ 
+-    private mutating func playCampWeek(_ user: Int) throws {
++    private mutating func playCampWeek(_ user: Int?) throws {
+         let gameNumber = completedPreseasonGames + 1
+         try settleCampRecruitment(before: gameNumber)
+         func campTeam(_ id: Int) -> GameClub {
+diff --git a/Sources/PersonnelCore/League/ClubReport.swift b/Sources/PersonnelCore/League/ClubReport.swift
+index dd26e8d..c4dde68 100644
+--- a/Sources/PersonnelCore/League/ClubReport.swift
++++ b/Sources/PersonnelCore/League/ClubReport.swift
+@@ -11,6 +11,12 @@ public extension Career {
+         history.last?.standings.first { $0.id == club }?.wins ?? offices[club].lastWins
+     }
+ 
++    func lastSeasonRecord(for club: Int) -> String {
++        if let finish = history.last?.standings.first(where: { $0.id == club }) { return finish.label }
++        let wins = offices[club].lastWins
++        return wins == 1 ? "1 win" : "\(wins) wins"
++    }
++
+     func interviewQuestions(for club: Int) -> [String] {
+         guard let m = market else { return [] }
+         let team = clubs[club]
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+index 135a5c9..fe44f4e 100644
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -180,7 +180,7 @@ extension Career {
+ 
+     /// At four regular-season checkpoints, a full club can pursue one clear upgrade.
+     /// Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
+-    func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int) throws -> [RivalMarketSearch] {
++    func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
+         let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
+         var searches: [RivalMarketSearch] = []
+         for club in clubs where club.id != user && club.players.count == 53 {
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+index eaa81ae..bb384c9 100644
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -51,6 +51,14 @@ private enum Matchup: Hashable {
+ }
+ 
+ public extension Career {
++    /// The film room starts with the hiring club's games. Other inherited boxes remain available from player logs.
++    var clubFilmArchive: [FilmEntry] {
++        let beforeHiring = Set(history.filter { $0.beforeFirstAppointment == true }.map(\.year))
++        return (filmArchive ?? []).filter { entry in
++            !beforeHiring.contains(entry.year) || entry.week == 22 || entry.home == userClub || entry.away == userClub
++        }
++    }
++
+     internal func gameResult(for club: Int, home: Int, away: Int, homePoints: Int, awayPoints: Int) -> String {
+         let hosting = club == home
+         let own = hosting ? homePoints : awayPoints, other = hosting ? awayPoints : homePoints
+@@ -67,7 +75,8 @@ public extension Career {
+     }
+ 
+     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
+-        let featured = fixture.includes(userClub ?? -1) || fixture.week == 22
++        // The season before a first appointment has no managed club. File the league's public gamebooks.
++        let featured = (userClub.map(fixture.includes) ?? true) || fixture.week == 22
+         guard featured || fixture.week > 18 else { return }
+         let book = GameBook(game: game, clubs: clubs)
+         let archive = ArchivedGameBook(book)
+diff --git a/Sources/PersonnelCore/League/LeaderGameLog.swift b/Sources/PersonnelCore/League/LeaderGameLog.swift
+index bde05f2..8a2cb93 100644
+--- a/Sources/PersonnelCore/League/LeaderGameLog.swift
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -236,6 +236,7 @@ public extension Career {
+             let lastYear = market?.phase.preparesNextSeason == true ? year : year - 1
+             line = lastYear == playedYear ? market?.lastSeason[id] : nil
+         }
++        if let line, line.snaps == 0 { return period + " · 0 snaps" }
+         guard let breakdown = line?.recordedTackles?.defensiveBreakdown else { return period }
+         return period + " · Recorded tackles · " + breakdown
+     }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 26f2e9c..0b4ac36 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -585,13 +585,15 @@ public extension Career {
+     }
+ 
+     mutating func resolveMarketRound() throws {
++        guard userClub != nil else { throw DealError.wrongPhase }
+         try resolveMarketRound(settlingWaivers: true)
+     }
+ 
+     internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false) throws {
+-        guard userClub != nil, let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
++        guard let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
+         if settlingWaivers { settleWaivers() }
+-        guard let user = userClub, var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
++        let user = userClub
++        guard var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
+             throw DealError.wrongPhase
+         }
+         let freeAgency = m.phase == .freeAgency
+@@ -694,9 +696,12 @@ public extension Career {
+         m.freeAgents.removeAll { signed.contains($0.id) }
+         m.unsignedSpringMarket?.players.subtract(signed)
+         if freeAgency {
+-            m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
+-                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs,
+-                                                            earlierResponses: earlierResponses, personalResponses: personalResponses) { proScoutingReport(for: $0, observer: user).range }
++            if let user {
++                m.lastBiddingRound = SpringBiddingRound.capture(
++                    m, year: m.newsYear ?? year + 1, user: user, agents: agents, signed: signed, outcomes: outcomes,
++                    interestedClubs: interestedClubs, earlierResponses: earlierResponses, personalResponses: personalResponses
++                ) { proScoutingReport(for: $0, observer: user).range }
++            }
+             m.round += 1
+         }
+         if !holdOffers { m.offers = [] }
+@@ -726,7 +731,7 @@ public extension Career {
+         return interestedClub
+     }
+ 
+-    private func assessMarketBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
++    private func assessMarketBids(_ offers: [MarketOffer], for p: Athlete, user: Int?, filled: Set<Position>,
+                                   ledger m: LeagueMarket) -> (funded: [AssessedMarketBid], userOutcome: BidOutcome?) {
+         var assessed: [AssessedMarketBid] = []
+         var userOutcome: BidOutcome?
+@@ -757,7 +762,7 @@ public extension Career {
+         return (assessed, userOutcome)
+     }
+ 
+-    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
++    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int?, filled: Set<Position>,
+                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+                                      earlierBidders: Set<Int>, personalResponses: inout [Int: String],
+                                      ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+@@ -822,9 +827,9 @@ public extension Career {
+             let pay = String(format: "$%.2fM", Double(winner.deal.originalAnnual) / 1_000)
+             let terms = winner.deal.partialSeasonPay ?? "\(years) at \(pay) per year"
+             m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(terms). \(reason)", clubs: [winner.clubID], players: [p.id])
+-        } else if filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
++        } else if let user, filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
+             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
+-        } else if let declined = viable.first(where: { $0.clubID == user }) {
++        } else if let user, let declined = viable.first(where: { $0.clubID == user }) {
+             let value = agentEvaluation(of: p, for: user, releasing: declined.releasing)
+             if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
+                                                 target: m.acceptanceTarget(for: value), cap: m.cap, signingWeek: regularSigningWeek) {
+@@ -834,7 +839,7 @@ public extension Career {
+                 userOutcome = .countered
+                 m.appendNews("\(p.name)'s agent sent \(clubs[user].name) a counteroffer.")
+             }
+-        } else if userOutcome == .replacementUnavailable {
++        } else if let user, userOutcome == .replacementUnavailable {
+             m.appendNews("\(clubs[user].name)'s offer for \(p.name) lapsed because its agreed roster move was unavailable.", clubs: [user], players: [p.id])
+         } else if offers.contains(where: { $0.clubID == user }) {
+             m.appendNews("\(p.name) kept his options open after reviewing the offers.")
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index c6f96a5..a2f5cb2 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -358,19 +358,23 @@ public extension Career {
+     }
+ 
+     mutating func startNextSeason() throws {
++        guard userClub != nil else { throw DealError.wrongPhase }
+         var next = self
+         try next.rollCalendar()
+         self = next
+     }
+ 
+-    private mutating func rollCalendar() throws {
+-        guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
++    internal mutating func rollCalendar() throws {
++        guard market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
++        let user = userClub
+         // Pending camp offers settle after the fixtures, just as they do when the GM plays them individually.
+-        if market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
++        if let user, market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
+         try playRemainingExhibitions(for: user)
+         if market?.offers.isEmpty == false { try resolveMarketRound() }
+-        guard clubs[user].players.count == 53 else { throw CampError.roster }
+-        guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
++        if let user {
++            guard clubs[user].players.count == 53 else { throw CampError.roster }
++            guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
++        }
+         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+         if let board = draft {
+             var archive = draftArchive ?? [:]
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+index 8841df9..41fb005 100644
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -288,7 +288,7 @@ public extension Career {
+     }
+ 
+     private func openingActiveOffers() throws -> [MarketOffer] {
+-        guard market?.phase == .season, week == 1, let userClub else { return [] }
++        guard market?.phase == .season, week == 1 else { return [] }
+         var buyer = self
+         buyer.settleWaivers()
+         let vacancy = try buyer.prepareRivalRosters()
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+index a943b1f..66169f3 100644
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -146,7 +146,7 @@ extension RivalMarketSearch {
+ }
+ 
+ extension Career {
+-    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
++    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
+         let spring = m.phase == .freeAgency
+         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
+         let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
+@@ -158,7 +158,7 @@ extension Career {
+             let id = club.id
+             // A pending trade call already commits this club to a particular vacancy and salary.
+             let call = m.phase == .season ? tradeInbox?.first { $0.buyer == id && $0.seller == user && $0.reason != nil } : nil
+-            let wanted = clubs[user].players.filter { call?.wanted.players.contains($0.id) == true }
++            let wanted = call.map { proposal in clubs[proposal.seller].players.filter { proposal.wanted.players.contains($0.id) } } ?? []
+             let sent = call?.offered.players ?? []
+             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
+             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 28ac663..c1d603b 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -309,7 +309,8 @@ public extension Career {
+ 
+     /// Owner decisions use the original mandate and patience. The GM's old league keeps running.
+     mutating func reviewOffices() {
+-        guard let user = userClub, var front = staffOffice, let finish = history.last else { return }
++        guard var front = staffOffice, let finish = history.last else { return }
++        let user = userClub
+         var vacancies: [Int] = []
+         for row in finish.standings {
+             let id = row.id
+@@ -321,10 +322,11 @@ public extension Career {
+             if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
+                 vacancies.append(id)
+                 front.pressure[id] = 0
+-                offices[id].reason = "Ownership opened the job after a \(row.label) season."
++                offices[id].reason = "Ownership opened the job after the club finished \(row.label)."
+             }
+         }
+-        if vacancies.contains(user) {
++        if user == nil { openings = vacancies }
++        if let user, vacancies.contains(user) {
+             front.takeOverActingAppointments(at: user, year: year)
+             front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
+             changeScoutingOffice(to: nil, previous: user)
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 5edbefa..a234762 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -421,7 +421,7 @@ public extension Career {
+         clubs[trade.seller].players.removeAll { trade.wanted.players.contains($0.id) }
+         clubs[trade.buyer].players.append(contentsOf: acquired)
+         clubs[trade.seller].players.append(contentsOf: sent)
+-        for (club, players) in [(trade.buyer, acquired), (trade.seller, sent)] where userClub != nil && club != userClub {
++        for (club, players) in [(trade.buyer, acquired), (trade.seller, sent)] where club != userClub {
+             for player in players {
+                 let rank = clubs[club].depth(at: player.position).filter { $0.id != player.id && $0.grade >= player.grade }.count
+                 clubs[club].move(player.id, to: rank)
+@@ -497,7 +497,8 @@ public extension Career {
+     }
+ 
+     mutating func runTradeDesk() {
+-        guard tradeWindowOpen, let user = userClub else { tradeInbox = []; return }
++        guard tradeWindowOpen else { tradeInbox = []; return }
++        let user = userClub
+         tradeInbox = []
+         let first = (year + week * 5) % clubs.count
+         let needs = clubs.indices.filter { $0 != user }.compactMap { rivalTradeNeed(for: $0) }
+diff --git a/Tests/PersonnelCoreTests/CareerDecisionTests.swift b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+index 1811834..2c3576a 100644
+--- a/Tests/PersonnelCoreTests/CareerDecisionTests.swift
++++ b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+@@ -2,6 +2,48 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class CareerDecisionTests: XCTestCase {
++    func testNewGMInheritsOnePlayedSeasonAndEveryClubMadeItsOwnOffseasonDecisions() throws {
++        let game = try Career.firstAppointment(seed: 826529)
++        let previous = try XCTUnwrap(game.history.first)
++        let market = try XCTUnwrap(game.market)
++        let tape = try XCTUnwrap(game.filmArchive)
++        XCTAssertEqual(previous.year, 2025)
++        XCTAssertEqual(game.history.count, 1)
++        XCTAssertNil(game.userClub)
++        XCTAssertEqual(game.staffOffice?.jobs, [])
++        XCTAssertEqual(game.gmHistory.tenures.count, 0)
++        XCTAssertEqual(game.year, 2026)
++        XCTAssertEqual(game.week, 1)
++        XCTAssertEqual(Set(game.openings).count, 3)
++        XCTAssertEqual(game.leagueGameSeasons?[2025]?.count, 272)
++        XCTAssertEqual(tape.count, 285)
++        XCTAssertEqual(Set(tape.map(\.fixture)).count, tape.count)
++        XCTAssertTrue(tape.allSatisfy { $0.year == previous.year && $0.gameBook != nil })
++        for club in game.clubs {
++            XCTAssertEqual(club.players.count, 53)
++            XCTAssertLessThanOrEqual(market.committed(club), market.cap)
++            XCTAssertEqual(tape.filter { $0.week <= 18 && ($0.home == club.id || $0.away == club.id) }.count, 17)
++            XCTAssertNotNil(game.openingDepthReports?[club.id])
++        }
++        var outsideOffice = game
++        XCTAssertThrowsError(try outsideOffice.advanceWeek())
++        XCTAssertThrowsError(try outsideOffice.resolveMarketRound())
++        for club in game.openings {
++            var accepted = game
++            try accepted.acceptJob(club)
++            let tenure = try XCTUnwrap(accepted.gmHistory.tenures.first)
++            XCTAssertEqual(tenure.firstYear, 2026)
++            XCTAssertEqual(tenure.regularSeason, "No games played")
++            XCTAssertEqual(accepted.clubFilmArchive.filter { $0.week <= 18 }.count, 17)
++            XCTAssertTrue(accepted.clubFilmArchive.contains { $0.week == 22 })
++            XCTAssertEqual(accepted.lastSeasonRecord(for: club), previous.standings.first { $0.id == club }?.label)
++            XCTAssertEqual(accepted.lastSeasonWins(for: club), previous.standings.first { $0.id == club }?.wins)
++            try accepted.advanceWeek()
++            XCTAssertEqual(accepted.week, 2)
++            XCTAssertEqual(accepted.history, game.history)
++        }
++    }
++
+     func testInterviewDescribesTheInheritedRosterAndMostRecentFinish() throws {
+         var game = Career(seed: 31)
+         let group = game.clubs.map { game.interviewQuestions(for: $0.id) }
+diff --git a/Tools/Experiments/FirstAppointment/MeasureLeagues.swift b/Tools/Experiments/FirstAppointment/MeasureLeagues.swift
+new file mode 100644
+index 0000000..a821536
+--- /dev/null
++++ b/Tools/Experiments/FirstAppointment/MeasureLeagues.swift
+@@ -0,0 +1,40 @@
++// Build against the release PersonnelCore module. Pass one or more unsigned seed numbers.
++import Foundation
++import PersonnelCore
++
++struct Opening: Encodable {
++    let team: String
++    let previousWins: Int
++    let mandate: String
++    let departure: String
++}
++
++struct Trial: Encodable {
++    let seed: UInt64
++    let seconds: Double
++    let regularGames: Int
++    let playoffGames: Int
++    let openings: [Opening]
++    let smallestCapRoom: Int
++}
++
++for argument in CommandLine.arguments.dropFirst() {
++    guard let seed = UInt64(argument) else { fatalError("Expected a numeric seed") }
++    let start = Date()
++    let league = try Career.firstAppointment(seed: seed)
++    let market = league.market!
++    let tape = league.filmArchive!
++    let regular = tape.filter { $0.week <= 18 }.count
++    let leastRoom = league.clubs.map { market.cap - market.committed($0) }.min()!
++    precondition(league.week == 1 && league.userClub == nil && league.gmHistory.tenures.isEmpty)
++    precondition(league.clubs.allSatisfy { $0.players.count == 53 } && leastRoom >= 0)
++    precondition(regular == 272 && tape.count == 285 && Set(league.openings).count == 3)
++    let openings = league.openings.map { id in
++        let job = league.offices[id]
++        return Opening(team: league.clubs[id].name, previousWins: league.lastSeasonWins(for: id),
++                       mandate: job.mandate, departure: job.reason)
++    }
++    let row = Trial(seed: seed, seconds: Date().timeIntervalSince(start), regularGames: regular,
++                    playoffGames: tape.count - regular, openings: openings, smallestCapRoom: leastRoom)
++    print(String(decoding: try JSONEncoder().encode(row), as: UTF8.self))
++}
+diff --git a/Tools/Experiments/FirstAppointment/capture_legacy_openings.py b/Tools/Experiments/FirstAppointment/capture_legacy_openings.py
+new file mode 100644
+index 0000000..09dea8e
+--- /dev/null
++++ b/Tools/Experiments/FirstAppointment/capture_legacy_openings.py
+@@ -0,0 +1,26 @@
++"""Capture the Windows opening scenarios from the published 50ee53d engine."""
++import argparse
++from pathlib import Path
++import runpy
++import tempfile
++from zipfile import ZipFile, ZIP_DEFLATED
++
++
++def capture(executable, destination):
++    root = Path(__file__).resolve().parents[3]
++    engine = runpy.run_path(str(root / "Windows/test-spring-bid-order.py"))["engine"]
++    with tempfile.TemporaryDirectory() as temp, ZipFile(destination, "x", ZIP_DEFLATED, compresslevel=9) as archive:
++        directory = Path(temp)
++        with engine(executable, directory) as send:
++            for seed in (31, 67304, 45173, 85391, *range(83801, 83807)):
++                page = send("new", seed=seed)
++                save = directory / (page["careerID"] + ".career")
++                archive.write(save, f"{seed}/{save.name}")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    capture(args.engine, args.output)
+diff --git a/Tools/Experiments/FirstAppointment/play_hiring_week.py b/Tools/Experiments/FirstAppointment/play_hiring_week.py
+new file mode 100644
+index 0000000..5b9254c
+--- /dev/null
++++ b/Tools/Experiments/FirstAppointment/play_hiring_week.py
+@@ -0,0 +1,135 @@
++"""Play a new league and check what every offered club inherits through the ordinary Windows game."""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++from time import perf_counter
++
++root = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(root / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(root / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def reconcile_season(state):
++    season, = state["history"]
++    tape = state["filmArchive"]
++    books = [entry for entry in tape if entry["year"] == season["year"]]
++    regular = [entry for entry in books if entry["week"] <= 18]
++    assert len(books) == 285 and len(regular) == 272
++    assert len({entry["fixture"] for entry in books}) == 285 and all(entry.get("gameBook") for entry in books)
++    for club in state["clubs"]:
++        team = club["id"]
++        scores = [(g["homePoints"], g["awayPoints"]) if g["home"] == team else (g["awayPoints"], g["homePoints"])
++                  for g in regular if team in (g["home"], g["away"])]
++        row = next(r for r in season["standings"] if r["id"] == team)
++        assert len(scores) == 17
++        assert (row["wins"], row["losses"], row["ties"]) == (
++            sum(a > b for a, b in scores), sum(a < b for a, b in scores), sum(a == b for a, b in scores))
++        assert (row["pointsFor"], row["pointsAgainst"]) == tuple(map(sum, zip(*scores)))
++        assert len(club["players"]) == 53 and str(team) in state["openingDepthReports"]
++    return season
++
++
++def inspect_club(send, state, team, season):
++    club = state["clubs"][team]
++    offer = send("view", screen=f"Interview/{team}")
++    offered = next(row for row in offer["rows"] if row["key"] == "offer")
++    send("job", key=str(team))
++    send("load", key=state["id"])
++    roster = send("view", screen="Roster")["rows"]
++    free_agents = send("view", screen="Free agents")["rows"]
++    membership = state["market"]["lastRosterSeason"]
++    assert membership["year"] == season["year"] and membership["complete"]
++    known = set(membership["playersByClub"][str(team)])
++    known.update(membership.get("practiceByClub", {}).get(str(team), []))
++    available = {int(r["key"]) for r in free_agents}
++    assert {int(r["key"]) for r in free_agents if r["cells"][2].isdigit()} == known & available
++    def has_stats(row):
++        return any(f"{season['year']} regular season" in s for s in row.get("reports", {}).get("seasonStats", []))
++    archive = send("view", screen="Archive")
++    own_film = [r for r in archive["rows"] if club["name"] in r["cells"][1]]
++    assert len(own_film) >= 17 and len(archive["rows"]) <= 21
++    first = next(r for r in own_film if "Week " in r["cells"][0])
++    book = send("view", screen="Archive/" + first["key"] + "/Book")
++    assert book["rows"]
++    playoffs = send("view", screen=f"History/{season['year']}/Playoffs")
++    assert len(playoffs["rows"]) == 13
++    own_games = {film["key"] for film in own_film}
++    def outside_appearances():
++        for player in free_agents:
++            log = player.get("reports", {}).get("gameLog")
++            if int(player["key"]) in known or not log or not has_stats(player):
++                continue
++            game_log = send("view", screen=log)
++            if any(note == f"{season['year']} regular season · 0 snaps" for note in player["reports"]["seasonStats"]):
++                assert not game_log["rows"] and "0 snaps" in game_log["subtitle"]
++            for row in game_log["rows"]:
++                if row["key"] not in own_games:
++                    yield player, row
++    outsider, opponent_game = next(outside_appearances())
++    box_action = next(a for a in opponent_game["actions"] if a["title"] == "Open player's box score")
++    box = send("view", screen=box_action["option"])
++    assert any(r["key"] == outsider["key"] for r in box["rows"])
++    return dict(club=club["name"], reason=offered["detail"].splitlines()[0], knownFreeAgents=len(known & available),
++                rosterWithLastSeason=sum(map(has_stats, roster)), roster=len(roster), market=len(free_agents),
++                freeAgentsWithLastSeason=sum(map(has_stats, free_agents)), archiveRows=len(archive["rows"]),
++                exampleBook=first["cells"], outsiderBox=dict(player=outsider["cells"][0], game=opponent_game["cells"]),
++                seasonCard=next(r["reports"]["seasonStats"][:2] for r in roster if has_stats(r)))
++
++
++def play(executable, output, seed, full_year):
++    directory = output / "interviews"
++    directory.mkdir(parents=True, exist_ok=False)
++    with engine(executable, directory) as send:
++        start = perf_counter()
++        jobs = send("new", seed=seed)
++        elapsed = perf_counter() - start
++    save = directory / (jobs["careerID"] + ".career")
++    before = read_career(save, include_history=False)
++    assert before.get("userClub") is None and not before["staffOffice"]["jobs"]
++    assert len(set(before["openings"])) == len(jobs["rows"]) == 3
++    season = reconcile_season(before)
++    for row in jobs["rows"]:
++        record = next(team for team in season["standings"] if team["id"] == int(row["key"]))
++        fields = [record["wins"], record["losses"]] + ([record["ties"]] if record["ties"] else [])
++        assert row["cells"][1] == "–".join(map(str, fields))
++    results = []
++    for index, club in enumerate(before["openings"]):
++        branch = output / str(club)
++        branch.mkdir()
++        copy = branch / save.name
++        shutil.copyfile(save, copy)
++        with engine(executable, branch) as send:
++            send("load", key=save.stem)
++            row = inspect_club(send, before, club, season)
++            send("week")
++            send("load", key=save.stem)
++            live = read_career(copy, include_history=False)
++            assert live["week"] == 2 and live["history"] == before["history"]
++            assert live["staffOffice"]["jobs"] == [f"{before['year']} · Hired by {row['club']}."]
++            if full_year and index == 0:
++                send("seasonEnd")
++                advance_offseason(send, save.stem, before["year"])
++                later = read_career(copy, include_history=False)
++                assert [s["year"] for s in later["history"]] == [season["year"], before["year"]]
++                row["secondOpeningDay"] = later["year"]
++                row["secondOpeningBytes"] = copy.stat().st_size
++        results.append(row)
++    report = dict(seed=seed, hiringYear=before["year"], previousYear=season["year"], priorGamebooks=285,
++                  openingSeconds=round(elapsed, 2), openingBytes=save.stat().st_size, jobs=results)
++    (output / "hiring-week.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
++    print(seed, report["openingSeconds"], report["openingBytes"], [(r["club"], r["rosterWithLastSeason"]) for r in results])
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("seed", type=int)
++    parser.add_argument("--full-year", action="store_true")
++    args = parser.parse_args()
++    play(args.engine.resolve(), args.output.resolve(), args.seed, args.full_year)
+diff --git a/Windows/Engine/FilmArchivePage.swift b/Windows/Engine/FilmArchivePage.swift
+index 11b755a..d3a70f5 100644
+--- a/Windows/Engine/FilmArchivePage.swift
++++ b/Windows/Engine/FilmArchivePage.swift
+@@ -35,7 +35,7 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
+     }
+     var page = Page(screen: "Archive", title: "Film archive", subtitle: "Your club's games and league championships.", columns: ["Season / week", "Matchup", "Final"])
+     page.actions = [Choice("navigate", "Latest game", option: "Film")]
+-    page.rows = archive.reversed().map { entry in
++    page.rows = game.clubFilmArchive.reversed().map { entry in
+         let matchup = game.clubs[entry.away].name + " at " + game.clubs[entry.home].name
+         return Entry(key: String(entry.id), cells: ["\(entry.year) · \(Career.weekName(entry.week))", matchup, "\(entry.awayPoints)–\(entry.homePoints)"],
+                      detail: entry.reviewNote ?? "\(entry.plays.count) archived plays.",
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 535fa6c..6f33524 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -37,7 +37,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         p.rows = g.openings.map { id in
+             let job = g.offices[id], team = g.clubs[id]
+             let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
+-            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.condition, "\(job.patience) yr", room],
++            return Entry(key: String(id), cells: [team.name, g.lastSeasonRecord(for: id), job.condition, "\(job.patience) yr", room],
+                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
+                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
+         }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 8bc5748..0c7d4ea 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -175,7 +175,7 @@ func respond(_ r: Request) throws -> Page {
+         return desktopPage(game, "Office")
+     }
+     if r.action == "new" {
+-        let game = Career(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
++        let game = try Career.firstAppointment(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
+         try disk.save(game)
+         current = game
+         return desktopPage(game, "Office")
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index da9d4a8..2afc129 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -207,7 +207,19 @@ try {
+     $veteran = (WaitControl FamilyName).Current.Name
+     if ((WaitControl HeroPortrait).Current.Name -ne "$veteran portrait") { throw 'Roster card portrait did not match the selected player.' }
+     ChooseBoardOption player-files 'Career history'
+-    $null = WaitControl 'Season records appear after the first completed season.' -ByName
++    $rosterGrid = WaitControl Entries
++    $rosterItem = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)
++    $foundSeason = $false
++    foreach ($athlete in $rosterGrid.FindAll($scope, $rosterItem)) {
++        $athlete.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
++        ChooseBoardOption player-files 'Career history'
++        $notes = (WaitControl ReportScroll).FindAll($scope, [System.Windows.Automation.Condition]::TrueCondition)
++        if ($notes | Where-Object { $_.Current.AutomationId -like 'player-file-note-*' -and $_.Current.Name -match '^2025 · [^\r\n]+\r?\n' }) {
++            $foundSeason = $true
++            break
++        }
++    }
++    if (!$foundSeason) { throw 'The opening roster showed no returning veteran with a dated 2025 season.' }
+     ChooseBoardOption player-files 'Player profile'
+     $owner = WindowRoot
+     $beforeOffer = $owner.Current.BoundingRectangle
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 2d3b443..12a4f61 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -3,9 +3,11 @@ import json
+ import os
+ import plistlib
+ from pathlib import Path
++import runpy
+ import subprocess
+ import sys
+ import tempfile
++from zipfile import ZipFile
+ 
+ 
+ def check_rival_receiving_history(rows, history, clubs):
+@@ -138,7 +140,7 @@ def check_linebacker_and_safety_profiles(rows, lines, year, *, preseason=None, p
+ 
+ 
+ def test_free_agent_grades_after_hiring_a_scout(send):
+-    career = send("new", seed=67304)
++    career = send("openingScenario", seed=67304)
+     send("job", key=career["rows"][0]["key"])
+ 
+     def displayed_grades():
+@@ -165,7 +167,7 @@ def test_free_agent_grades_after_hiring_a_scout(send):
+ 
+ 
+ def test_spring_offer_describes_the_coachs_actual_opening(send):
+-    jobs = send("new", seed=45173)
++    jobs = send("openingScenario", seed=45173)
+     send("job", key=jobs["rows"][0]["key"])
+     send("seasonEnd")
+     send("retention")
+@@ -208,7 +210,7 @@ def test_spring_offer_describes_the_coachs_actual_opening(send):
+ 
+ 
+ def test_role_confidence(send):
+-    jobs = send("new", seed=85391)
++    jobs = send("openingScenario", seed=85391)
+     send("job", key=jobs["rows"][0]["key"])
+     board = send("view", screen="Scouting")
+     prospect = next(r for r in board["rows"] if r["scouting"]["name"] == "Hassan Stokes")
+@@ -232,7 +234,7 @@ def test_role_confidence(send):
+ 
+ 
+ def test_injury_return(send, saves):
+-    page = send("new", seed=83801)
++    page = send("openingScenario", seed=83801)
+     save = page["careerID"]
+     send("job", key=page["rows"][0]["key"])
+     board = send("view", screen="Scouting")
+@@ -304,7 +306,7 @@ def test_injury_return(send, saves):
+     for seed in range(83802, 83807):
+         if eligible:
+             break
+-        page = send("new", seed=seed)
++        page = send("openingScenario", seed=seed)
+         save = page["careerID"]
+         send("job", key=page["rows"][0]["key"])
+         eligible = find_returning_starter()
+@@ -346,6 +348,15 @@ def test(engine, saves):
+                                 text=True, encoding="utf-8", env=env)
+ 
+     def send(action, **params):
++        if action == "openingScenario":
++            # These named bids, IR returns and scouting checks begin from saved pre-history leagues.
++            archive = Path(__file__).resolve().parents[1] / "Compatibility/WindowsOpeningScenarios.zip"
++            with ZipFile(archive) as stored:
++                prefix = str(params["seed"]) + "/"
++                name, = (entry for entry in stored.namelist() if entry.startswith(prefix))
++                career = saves / Path(name).name
++                career.write_bytes(stored.read(name))
++            return send("load", key=career.stem)
+         proc.stdin.write(json.dumps(dict(action=action, **params)) + "\n")
+         proc.stdin.flush()
+         page = json.loads(proc.stdout.readline())
+@@ -365,7 +376,7 @@ def test(engine, saves):
+     proc = launch()
+     try:
+         assert not send("shelf")["rows"]
+-        page = send("new", seed=31)
++        page = send("openingScenario", seed=31)
+         career = page["careerID"]
+         user = int(page["rows"][0]["key"])
+         interview = send("view", screen=f"Interview/{user}")
+@@ -1082,4 +1093,7 @@ def test(engine, saves):
+ 
+ if __name__ == "__main__":
+     with tempfile.TemporaryDirectory() as saves:
+-        test(Path(sys.argv[1]).resolve(), Path(saves))
++        engine = Path(sys.argv[1]).resolve()
++        hiring = Path(__file__).resolve().parents[1] / "Tools/Experiments/FirstAppointment/play_hiring_week.py"
++        runpy.run_path(str(hiring))["play"](engine, Path(saves) / "first-appointment", 826529, True)
++        test(engine, Path(saves))
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 3282551..3c9a794 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -12,6 +12,8 @@ Play the general manager of a fictional professional club, from the first interv
+ 
+ ### Where offers come from
+ 
++The first interview takes place in Week 1, after the league has played the preceding season, playoffs and offseason. All 32 front offices handle their own signings, draft, camp competition and cutdown. The applicant inherits the resulting contracts, injuries, player development, gamebooks and known former players. Their personal GM record begins when they accept an offer. Scheduled departures and performance reviews both create openings.
++
+ Build the league first. Give each club a recent record, roster age by position, contracts, pick ownership, coaching history and an owner with a reason to hire. A vacancy can follow a retirement, a poached executive, conflict over an extension or a firing. The owner forms a mandate from those circumstances and their own patience and ambition. An impatient owner can expect the playoffs from a thin team. The interview should make that mismatch visible.
+ 
+ Consider three owners who all expect a playoff berth. One just went 10–7 with a rookie quarterback and must replace the coordinator who developed him. Another narrowly missed with a strong secondary, a journeyman passer and two affordable years left on its defense. A third paid heavily for a veteran receiver, owes its next first-round pick and needs the existing offense to deliver. The shared mandate tells you how success will be judged. The club's history tells you what you can do about it.

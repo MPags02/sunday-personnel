@@ -1,0 +1,131 @@
+From 5b1c8805c6d98cb0cc5d6c9811556517de07cb4f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:57:26 -0600
+Subject: [PATCH] Show the last trade week and its live offers on the regular
+ office screen
+
+---
+ App/ClubTabs.swift                                 |  8 +++++++-
+ Sources/PersonnelCore/League/CareerDecisions.swift |  2 +-
+ Sources/PersonnelCore/League/Trades.swift          | 10 +++++++++-
+ Tests/PersonnelCoreTests/CareerDecisionTests.swift |  4 ++++
+ Windows/Engine/Pages.swift                         |  9 +++++++--
+ 5 files changed, 28 insertions(+), 5 deletions(-)
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 78fd8c1..afa8da8 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -73,7 +73,9 @@ struct ClubTabs: View {
+             }.listRowBackground(Ink.green)
+             if let events = career.calendarEvents, let first = events.first {
+                 Section("Calendar stopped") {
+-                    NavigationLink { calendarDestination(first) } label: { Text(first.detail) }
++                    NavigationLink { calendarDestination(first) } label: {
++                        Text(first.subject == .deadline ? career.tradeDeadlineNotice ?? first.detail : first.detail)
++                    }
+                     if events.count > 1 {
+                         DisclosureGroup("More updates · \(events.count - 1)") {
+                             ForEach(Array(events.dropFirst().enumerated()), id: \.offset) { _, event in
+@@ -95,6 +97,10 @@ struct ClubTabs: View {
+                             NavigationLink("\(cleared.count) cleared from IR") { ReserveRoom(club: club) }
+                         }
+                     }
++                    if let deadline = career.tradeDeadlineNotice, career.calendarEvents?.contains(where: { $0.subject == .deadline }) != true {
++                        NavigationLink(deadline) { TradeDesk(club: club) }
++                            .accessibilityIdentifier("week-trade-deadline")
++                    }
+                     if let fixture {
+                         let other = fixture.home == club ? fixture.away : fixture.home
+                         LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index 3976052..5368a93 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -33,7 +33,7 @@ public extension Career {
+             let calls = Set((tradeInbox ?? []).map(\.id))
+             try advanceWeek()
+             var events: [CalendarEvent] = []
+-            if week == 9 { events.append(CalendarEvent(.deadline, "The trade deadline falls at the end of this week.")) }
++            if let deadline = tradeDeadlineNotice { events.append(CalendarEvent(.deadline, deadline)) }
+             if week == 19 {
+                 let field = PlayoffPicture(schedule: schedule, conference: club / 16)
+                 let status = field.status(for: club, entering: week) { clubs[$0].name }
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 5edbefa..10ab353 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -132,9 +132,17 @@ public extension Career {
+         }
+     }
+ 
++    private static var lastTradeWeek: Int { 9 }
++
++    var tradeDeadlineNotice: String? {
++        guard market?.phase == .season, week == Self.lastTradeWeek, userClub != nil, staffOffice?.retired != true else { return nil }
++        let count = availableTradeCalls.count
++        return count == 0 ? "Trade deadline this week" : "Trade deadline this week · \(count) \(count == 1 ? "offer" : "offers")"
++    }
++
+     var tradeWindowOpen: Bool {
+         guard let phase = market?.phase else { return false }
+-        return (phase == .season && week <= 9) || [.retention,.freeAgency,.draft,.camp].contains(phase)
++        return (phase == .season && week <= Self.lastTradeWeek) || [.retention,.freeAgency,.draft,.camp].contains(phase)
+     }
+ 
+     func availablePicks(_ club: Int) -> [PickRight] {
+diff --git a/Tests/PersonnelCoreTests/CareerDecisionTests.swift b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+index 1811834..0c89d51 100644
+--- a/Tests/PersonnelCoreTests/CareerDecisionTests.swift
++++ b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+@@ -225,9 +225,13 @@ final class CareerDecisionTests: XCTestCase {
+         XCTAssertEqual(boundaries, Array(2...9))
+         XCTAssertTrue(game.calendarNotice?.contains("deadline") == true)
+         XCTAssertEqual(game.calendarEvents?.first?.subject, .deadline)
++        XCTAssertEqual(game.calendarEvents?.first?.detail, game.tradeDeadlineNotice)
++        XCTAssertTrue(game.tradeWindowOpen)
+         try game.advance(to: 23)
+         XCTAssertEqual(game.week, 19)
+         XCTAssertEqual(game.calendarEvents?.first?.subject, .playoffs)
++        XCTAssertNil(game.tradeDeadlineNotice)
++        XCTAssertFalse(game.tradeWindowOpen)
+     }
+ 
+     func testExistingCallDoesNotStopTwiceAndScoutingNamesAnUnresolvedProspect() throws {
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 8a99848..33b0d7f 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -306,6 +306,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         p.subtitle = g.matchup(for: t.id).map { "This week  ·  \(g.clubs[$0.away].name) at \(g.clubs[$0.home].name)" } ?? "Your club has no game this week."
+         p.actions = [Choice("week", "Advance one week"), Choice("navigate", "Advance several weeks", option: "Calendar"),
+                      Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
++        if let deadline = g.tradeDeadlineNotice, g.calendarEvents?.contains(where: { $0.subject == .deadline }) != true {
++            p.actions.insert(Choice("navigate", deadline, option: "Trade calls"), at: 0)
++        }
+         if g.week >= 15 {
+             let field = PlayoffPicture(schedule: g.schedule, conference: t.id / 16)
+             let status = field.status(for: t.id, entering: g.week) { g.clubs[$0].name }
+@@ -396,8 +399,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+             case .scouting: target = ("Scout prospect", "Scouting")
+             case .playoffs: target = ("View playoff games", "Schedule/19")
+             }
+-            return Entry(key: event.playerID.map(String.init) ?? "calendar/\(index)", cells: ["Calendar stopped", event.detail],
+-                         detail: event.detail, actions: [Choice(event.playerID == nil ? "navigate" : "focus", target.0, option: target.1)])
++            let summary = event.subject == .deadline ? g.tradeDeadlineNotice ?? event.detail : event.detail
++            return Entry(key: event.playerID.map(String.init) ?? "calendar/\(index)", cells: ["Calendar stopped", summary],
++                         detail: summary, actions: [Choice(event.playerID == nil ? "navigate" : "focus", target.0, option: target.1)])
+         } + p.rows
+     } else if let notice = g.calendarNotice {
+         p.rows.insert(Entry(key: "calendar", cells: ["Calendar stopped", notice], detail: notice), at: 0)
+@@ -815,6 +819,7 @@ private func availableHeadCoachPage(_ game: Career) -> Page {
+ 
+ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
+     var p = Page(screen: "Trade calls", title: "Trade calls", subtitle: g.tradeWindowOpen ? "Review incoming calls and your club's remaining draft capital." : "The trade window is closed.", columns: ["Desk", "Source", "Package"])
++    if let deadline = g.tradeDeadlineNotice { p.subtitle = deadline }
+     for player in g.recentTradeArrivals {
+         guard let depth = g.tradeDepth(for: player.id) else { continue }
+         let move = depth.placement.map { Choice("placeTradeArrival", $0.action, option: $0.key) }
+-- 
+2.51.0.windows.1
+

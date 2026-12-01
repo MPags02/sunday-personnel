@@ -4,9 +4,9 @@ This branch preserves the original code changes from the football, scouting, ros
 
 | Area | Source patches |
 | --- | ---: |
-| [Simulation](simulation/) | 215 |
-| [Draft and special teams](draft-and-special-teams/) | 199 |
-| [Season and defense](season-and-defense/) | 172 |
-| [Roster and market](roster-and-market/) | 118 |
+| [Simulation](simulation/) | 218 |
+| [Draft and special teams](draft-and-special-teams/) | 204 |
+| [Season and defense](season-and-defense/) | 175 |
+| [Roster and market](roster-and-market/) | 122 |
 
 The [manifest](manifest.tsv) lists every archived patch and its SHA-256 digest. Identical copies share a single entry. The collection includes shipped changes, superseded trials and candidates still undergoing integration. Earlier experiments can depend on other patches or an older source tree. Check the relevant issue for the current candidate branch and its verification.

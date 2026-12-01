@@ -1,0 +1,49 @@
+From 897f5141d3410a1501bdc4834f5d36f1cad4b908 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 00:16:43 -0600
+Subject: [PATCH] Verify the scout's filed ranges when the draft closes
+
+---
+ Tests/PersonnelCoreTests/OffseasonTests.swift | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/Tests/PersonnelCoreTests/OffseasonTests.swift b/Tests/PersonnelCoreTests/OffseasonTests.swift
+index 42a026a..f6a160f 100644
+--- a/Tests/PersonnelCoreTests/OffseasonTests.swift
++++ b/Tests/PersonnelCoreTests/OffseasonTests.swift
+@@ -149,15 +149,20 @@ final class OffseasonTests: XCTestCase {
+         XCTAssertEqual(picked.count, owned)
+         XCTAssertEqual(game.draft?.selected.count, 224)
+         let target = try XCTUnwrap(undraftedTarget)
++        let ratings = target.individualRatings(observer: club)
++        let measured = ratings.filter { $0.low != nil }
++        XCTAssertFalse(measured.isEmpty)
++        var closedFile = target
++        closedFile.filedSkillRatings = [club: measured]
+         let unsigned = try XCTUnwrap(game.undraftedRookies.first { $0.id == target.id })
+         XCTAssertTrue(unsigned.available)
+         XCTAssertEqual(unsigned.status, "Free agent")
+-        XCTAssertEqual(game.collegeFile(for: target.id), target)
++        XCTAssertEqual(game.collegeFile(for: target.id), closedFile)
+         XCTAssertEqual(game.collegeEntry(for: target), "Undrafted · " + target.school)
+         XCTAssertThrowsError(try game.scout(target.id, method: .interview))
+         XCTAssertThrowsError(try game.setBoardRole(nil, for: target.id))
+         game.pinProspect(target.id)
+-        XCTAssertEqual(game.collegeFile(for: target.id), target)
++        XCTAssertEqual(game.collegeFile(for: target.id), closedFile)
+         try game.completeCampRoster(for: club)
+         try game.startNextSeason()
+         XCTAssertEqual(game.year, firstYear + 1)
+@@ -167,8 +172,7 @@ final class OffseasonTests: XCTestCase {
+         XCTAssertNil(archived.teamID)
+         XCTAssertEqual(archived.collegeClassYear, game.year)
+         XCTAssertEqual(archived.originalScoutingNotes, target.originalScoutingNotes)
+-        let ratings = target.individualRatings(observer: club)
+-        XCTAssertTrue(ratings.contains { $0.low != nil })
++        XCTAssertEqual(archived.originalSkillRatings(observer: club), measured)
+         XCTAssertEqual(archived.individualRatings(observer: club).map(\.low), ratings.map(\.low))
+         XCTAssertEqual(archived.individualRatings(observer: club).map(\.high), ratings.map(\.high))
+         XCTAssertTrue(game.undraftedRookies.isEmpty)
+-- 
+2.51.0.windows.1
+

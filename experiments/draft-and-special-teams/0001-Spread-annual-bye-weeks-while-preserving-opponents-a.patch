@@ -1,0 +1,245 @@
+From 36204f3bd4d40f9b26359aedc8eb13aeba53ff25 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:19:55 -0600
+Subject: [PATCH] Spread annual bye weeks while preserving opponents and home
+ fields
+
+---
+ Sources/PersonnelCore/League/ByeWeeks.swift  | 122 +++++++++++++++++++
+ Sources/PersonnelCore/League/Career.swift    |   3 +-
+ Sources/PersonnelCore/League/Schedule.swift  |   9 +-
+ Tests/PersonnelCoreTests/ScheduleTests.swift |  52 ++++++++
+ 4 files changed, 180 insertions(+), 6 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/ByeWeeks.swift
+
+diff --git a/Sources/PersonnelCore/League/ByeWeeks.swift b/Sources/PersonnelCore/League/ByeWeeks.swift
+new file mode 100644
+index 0000000..e41cea6
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ByeWeeks.swift
+@@ -0,0 +1,122 @@
++import Foundation
++
++enum ByeWeeks {
++    private static let openWeek = 9
++
++    static func spread(in fixtures: [Fixture], year: Int, divisionFinish: [Int]) -> [Fixture] {
++        let seed = divisionFinish.reduce(UInt64(year)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
++        var random = RandomSource(seed: seed)
++        let firstWeek = random.integer(1...3) == 1 ? 6 : 5
++        var byeWeeks = Array(firstWeek...14)
++        if firstWeek == 5 || random.integer(0...1) == 1 {
++            let holiday = thanksgivingWeek(year)
++            byeWeeks.removeAll { $0 == holiday }
++        }
++        if firstWeek == 5 && random.integer(1...3) == 1 { byeWeeks.removeAll { $0 == 8 } }
++
++        // Each eligible week starts with two resting teams. Distribute the remaining
++        // pairs among them, with at most six clubs resting in any week.
++        var pairs = Dictionary(uniqueKeysWithValues: byeWeeks.map { ($0, 1) })
++        for _ in byeWeeks.count..<16 {
++            let available = byeWeeks.filter { pairs[$0, default: 0] < 3 }
++            pairs[available[random.integer(0...(available.count - 1))], default: 0] += 1
++        }
++
++        var best = [Fixture]()
++        var bestCost = (Int.max, Int.max, Int.max)
++        for _ in 0..<24 {
++            let proposal = moveGames(fixtures, byeWeeks: byeWeeks, pairs: pairs, random: &random)
++            let cost = travelAndRest(in: proposal)
++            if cost < bestCost {
++                best = proposal
++                bestCost = cost
++            }
++        }
++        return best
++    }
++
++    private static func moveGames(_ fixtures: [Fixture], byeWeeks: [Int], pairs: [Int: Int], random: inout RandomSource) -> [Fixture] {
++        var dates = fixtures.map(\.week)
++        let order = byeWeeks.filter { $0 != openWeek }.map { (week: $0, key: random.next()) }.sorted { $0.key < $1.key }
++        for (week, _) in order {
++            let paths = exchangePaths(in: fixtures, dates: dates, week: week)
++            // Prefer a direct move. When the teams already playing in Week 9 make that
++            // impossible, trade an alternating chain of games between the two dates.
++            let ranked = paths.map { (games: $0, tie: random.next()) }.sorted {
++                ($0.games.count, $0.tie) < ($1.games.count, $1.tie)
++            }
++            for path in ranked.prefix(pairs[week, default: 0]) {
++                for id in path.games { dates[id] = dates[id] == openWeek ? week : openWeek }
++            }
++        }
++        return fixtures.map { Fixture(id: $0.id, week: dates[$0.id], home: $0.home, away: $0.away) }
++            .sorted { ($0.week, $0.id) < ($1.week, $1.id) }
++    }
++
++    // Prefer shorter road trips and home stands, then fewer mismatched rest weeks
++    // for the most affected team. An opponent off its bye has no advantage if both rested.
++    private static func travelAndRest(in games: [Fixture]) -> (Int, Int, Int) {
++        var venueRun = Array(repeating: 0, count: 32)
++        var lastGame = Array(repeating: 0, count: 32)
++        var restedOpponents = Array(repeating: 0, count: 32)
++        var longest = 0, weeksPastThree = 0
++        for game in games {
++            let home = game.home, away = game.away
++            venueRun[home] = max(0, venueRun[home]) + 1
++            venueRun[away] = min(0, venueRun[away]) - 1
++            longest = max(longest, venueRun[home], -venueRun[away])
++            if venueRun[home] > 3 { weeksPastThree += 1 }
++            if venueRun[away] < -3 { weeksPastThree += 1 }
++            if lastGame[home] < lastGame[away] { restedOpponents[away] += 1 }
++            if lastGame[away] < lastGame[home] { restedOpponents[home] += 1 }
++            lastGame[home] = game.week
++            lastGame[away] = game.week
++        }
++        return (longest, restedOpponents.max() ?? 0, weeksPastThree)
++    }
++
++    // This week still contains all 16 games. Starting with any club idle in Week 9,
++    // alternate the games on the two dates until another idle club is reached.
++    // Swapping that entire path gives just its two ends a bye in the requested week.
++    private static func exchangePaths(in fixtures: [Fixture], dates: [Int], week: Int) -> [[Int]] {
++        var atWeek = [Int: (game: Int, rival: Int)]()
++        var atOpenWeek = [Int: (game: Int, rival: Int)]()
++        for game in fixtures where dates[game.id] == week || dates[game.id] == openWeek {
++            if dates[game.id] == week {
++                atWeek[game.home] = (game.id, game.away)
++                atWeek[game.away] = (game.id, game.home)
++            } else {
++                atOpenWeek[game.home] = (game.id, game.away)
++                atOpenWeek[game.away] = (game.id, game.home)
++            }
++        }
++        var paths = [[Int]]()
++        var visited = Set<Int>()
++        for start in 0..<32 where atOpenWeek[start] == nil && !visited.contains(start) {
++            var path = [Int]()
++            var team = start
++            while let (game, rival) = atWeek[team] {
++                path.append(game)
++                guard let (nextGame, nextTeam) = atOpenWeek[rival] else {
++                    visited.insert(rival)
++                    break
++                }
++                path.append(nextGame)
++                team = nextTeam
++            }
++            paths.append(path)
++        }
++        return paths
++    }
++
++    private static func thanksgivingWeek(_ year: Int) -> Int {
++        var calendar = Calendar(identifier: .gregorian)
++        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
++        // Use the modern equivalent year within the Gregorian 400-year cycle.
++        let calendarYear = 2000 + year % 400
++        let laborDay = calendar.date(from: DateComponents(year: calendarYear, month: 9, weekday: 2, weekdayOrdinal: 1))!
++        let thanksgiving = calendar.date(from: DateComponents(year: calendarYear, month: 11, weekday: 5, weekdayOrdinal: 4))!
++        let days = calendar.dateComponents([.day], from: laborDay, to: thanksgiving).day!
++        return 1 + (days - 3) / 7 // Opening Thursday follows Labor Day.
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 6e1ac4b..5fc9937 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -110,7 +110,8 @@ public struct Career: Codable, Equatable, Identifiable {
+         }
+         self.clubs = clubs
+         // Generate a prior league table for the job market before the new GM arrives.
+-        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32))
++        // Assign the historical results to the same matchups regardless of bye dates.
++        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32)).sorted { $0.id < $1.id }
+         let strength = clubs.map { club in
+             let leaders = Position.allCases.compactMap { club.depth(at: $0).first?.grade }
+             return leaders.reduce(0,+) / leaders.count
+diff --git a/Sources/PersonnelCore/League/Schedule.swift b/Sources/PersonnelCore/League/Schedule.swift
+index 64d7aea..bfde264 100644
+--- a/Sources/PersonnelCore/League/Schedule.swift
++++ b/Sources/PersonnelCore/League/Schedule.swift
+@@ -64,16 +64,15 @@ public enum CalendarMaker {
+                 rounds[13].append(year.isMultiple(of: 2) ? (first, second) : (second, first))
+             }
+         }
+-        // Stagger the midseason byes by splitting one round across two weeks.
+         var fixtures: [Fixture] = []
+         for (round, games) in rounds.enumerated() {
+-            for (index, game) in games.enumerated() {
+-                let extraWeek = round > 7 || (round == 7 && index.isMultiple(of: 2))
+-                let week = round + (extraWeek ? 2 : 1)
++            // Leave Week 9 open for games moved from other clubs' bye weeks.
++            let week = round + (round >= 8 ? 2 : 1)
++            for game in games {
+                 fixtures.append(Fixture(id: fixtures.count, week: week, home: game.0, away: game.1))
+             }
+         }
+-        return fixtures
++        return ByeWeeks.spread(in: fixtures, year: year, divisionFinish: finish)
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/ScheduleTests.swift b/Tests/PersonnelCoreTests/ScheduleTests.swift
+index 11eb0c0..dc03053 100644
+--- a/Tests/PersonnelCoreTests/ScheduleTests.swift
++++ b/Tests/PersonnelCoreTests/ScheduleTests.swift
+@@ -19,4 +19,56 @@ final class ScheduleTests: XCTestCase {
+             }
+         }
+     }
++
++    func testByesVaryAcrossSeasonsAndKeepFinalDivisionGames() {
++        var seenByClub = Array(repeating: Set<Int>(), count: 32)
++        var profiles = Set<[Int]>()
++        for year in 2026...2057 {
++            let finish = (0..<32).map { index in index / 4 * 4 + (index + index / 4 + year) % 4 }
++            let games = CalendarMaker.regularSeason(year: year, finish: finish)
++            XCTAssertEqual(games, CalendarMaker.regularSeason(year: year, finish: finish))
++            XCTAssertEqual(Set(games.map(\.id)), Set(0..<272))
++            XCTAssertEqual(games.map(\.week), games.map(\.week).sorted())
++            var idle = Array(repeating: 0, count: 18)
++            for team in 0..<32 {
++                let clubGames = games.filter { $0.includes(team) }
++                let dates = clubGames.map(\.week)
++                var venueRun = 0
++                for game in clubGames {
++                    venueRun = game.home == team ? max(0, venueRun) + 1 : min(0, venueRun) - 1
++                    XCTAssertLessThanOrEqual(abs(venueRun), 5)
++                }
++                let byes = Set(1...18).subtracting(dates)
++                XCTAssertEqual(dates.count, 17)
++                XCTAssertEqual(byes.count, 1)
++                guard let bye = byes.first else { continue }
++                XCTAssertTrue((5...14).contains(bye))
++                idle[bye - 1] += 1
++                seenByClub[team].insert(bye)
++            }
++            XCTAssertTrue((8...9).contains(idle.filter { $0 > 0 }.count))
++            XCTAssertTrue(idle.allSatisfy { [0, 2, 4, 6].contains($0) })
++            profiles.insert(idle)
++            for week in 16...18 {
++                let lateGames = games.filter { $0.week == week }
++                XCTAssertEqual(lateGames.count, 16)
++                XCTAssertTrue(lateGames.allSatisfy { $0.home / 4 == $0.away / 4 })
++            }
++        }
++        XCTAssertGreaterThan(profiles.count, 16)
++        XCTAssertTrue(seenByClub.allSatisfy { $0.count >= 5 })
++    }
++
++    func testDifferentDivisionFinishesCanProduceDifferentByeDatesInTheSameYear() {
++        let first = Array(0..<32)
++        let second = first.map { $0 / 4 * 4 + (3 - $0 % 4) }
++        func byes(_ finish: [Int]) -> [Int] {
++            let games = CalendarMaker.regularSeason(year: 2026, finish: finish)
++            return (0..<32).map { club in
++                let played = Set(games.filter { $0.includes(club) }.map(\.week))
++                return (1...18).first { !played.contains($0) }!
++            }
++        }
++        XCTAssertNotEqual(byes(first), byes(second))
++    }
+ }
+-- 
+2.51.0.windows.1
+
