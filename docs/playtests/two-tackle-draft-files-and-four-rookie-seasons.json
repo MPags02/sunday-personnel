@@ -1,0 +1,457 @@
+{
+  "reopenedDraftReports": {
+    "2 Dallas Fox": {
+      "previousTakeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "shownToday": {
+        "question": "How often did a lost set lead to a sack?",
+        "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+        "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 53–73",
+        "role": "Pass protector",
+        "source": "Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1"
+      },
+      "roleRange": [
+        65,
+        79
+      ],
+      "individual": [
+        {
+          "label": "Anchor strength",
+          "id": 0,
+          "high": 69,
+          "evidence": "Position workout",
+          "low": 49
+        },
+        {
+          "label": "Hand technique",
+          "id": 2,
+          "high": 88,
+          "evidence": "Pass protector film (122 reps)",
+          "low": 74
+        },
+        {
+          "id": 3,
+          "low": 66,
+          "high": 82,
+          "evidence": "Pass protector film (122 reps)",
+          "label": "Pressure recognition"
+        },
+        {
+          "label": "Movement speed",
+          "id": 1,
+          "high": 73,
+          "evidence": "Position workout",
+          "low": 53
+        },
+        {
+          "high": 80,
+          "id": 5,
+          "label": "Stamina",
+          "low": 56,
+          "evidence": "Position workout"
+        }
+      ],
+      "filedVisits": [
+        {
+          "source": "Landon Bishop",
+          "roleName": "Pass protector",
+          "method": "Game film",
+          "finding": "Unassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+          "filedOn": "2026 · Week 1"
+        },
+        {
+          "method": "Position workout",
+          "source": "Theo Fowler",
+          "finding": "Speed and strength are still uncertain.",
+          "filedOn": "2026 · Week 1"
+        }
+      ]
+    },
+    "2 Russell Dennis": {
+      "previousTakeaway": "Can he hold up alone in pass protection?",
+      "shownToday": {
+        "role": "Pass protector",
+        "question": "How often did a lost set lead to a sack?",
+        "source": "Game film · Landon Bishop · 2026 · Week 2\nPosition workout · Theo Fowler · 2026 · Week 2",
+        "takeaway": "Can hold his ground against a tight rush.",
+        "strength": "Can hold his ground against a tight rush. Workout · anchor strength 75–95"
+      },
+      "roleRange": [
+        63,
+        81
+      ],
+      "individual": [
+        {
+          "evidence": "Position workout",
+          "id": 0,
+          "high": 95,
+          "low": 75,
+          "label": "Anchor strength"
+        },
+        {
+          "evidence": "Pass protector film (42 reps)",
+          "id": 2,
+          "high": 75,
+          "low": 57,
+          "label": "Hand technique"
+        },
+        {
+          "evidence": "Pass protector film (42 reps)",
+          "id": 3,
+          "high": 79,
+          "low": 57,
+          "label": "Pressure recognition"
+        },
+        {
+          "evidence": "Position workout",
+          "id": 1,
+          "high": 63,
+          "low": 43,
+          "label": "Movement speed"
+        },
+        {
+          "label": "Stamina",
+          "low": 49,
+          "id": 5,
+          "high": 73,
+          "evidence": "Position workout"
+        }
+      ],
+      "filedVisits": [
+        {
+          "method": "Game film",
+          "roleName": "Pass protector",
+          "finding": "Unassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
+          "filedOn": "2026 · Week 2",
+          "source": "Landon Bishop"
+        },
+        {
+          "method": "Position workout",
+          "finding": "Anchor strength stood out more than speed.",
+          "source": "Theo Fowler",
+          "filedOn": "2026 · Week 2"
+        }
+      ]
+    },
+    "31 Dallas Fox": {
+      "previousTakeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "shownToday": {
+        "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 60–76",
+        "question": "How often did a lost set lead to a sack?",
+        "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+        "role": "Pass protector",
+        "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher."
+      },
+      "roleRange": [
+        67,
+        81
+      ],
+      "individual": [
+        {
+          "high": 78,
+          "id": 0,
+          "label": "Anchor strength",
+          "low": 62,
+          "evidence": "Position workout"
+        },
+        {
+          "label": "Hand technique",
+          "id": 2,
+          "low": 69,
+          "high": 83,
+          "evidence": "Pass protector film (122 reps)"
+        },
+        {
+          "high": 78,
+          "id": 3,
+          "label": "Pressure recognition",
+          "low": 62,
+          "evidence": "Pass protector film (122 reps)"
+        },
+        {
+          "label": "Movement speed",
+          "low": 60,
+          "high": 76,
+          "evidence": "Position workout",
+          "id": 1
+        },
+        {
+          "high": 82,
+          "id": 5,
+          "label": "Stamina",
+          "low": 62,
+          "evidence": "Position workout"
+        }
+      ],
+      "filedVisits": [
+        {
+          "roleName": "Pass protector",
+          "method": "Game film",
+          "source": "Diego Clay",
+          "finding": "Unassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+          "filedOn": "2027 · Draft"
+        },
+        {
+          "method": "Position workout",
+          "source": "Joel Allen",
+          "filedOn": "2027 · Draft",
+          "finding": "Speed and strength are still uncertain."
+        }
+      ]
+    },
+    "31 Russell Dennis": {
+      "previousTakeaway": "Can he hold up alone in pass protection?",
+      "shownToday": {
+        "strength": "Can hold his ground against a tight rush. Workout · anchor strength 83–99",
+        "question": "How often did a lost set lead to a sack?",
+        "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+        "takeaway": "Can hold his ground against a tight rush.",
+        "role": "Pass protector"
+      },
+      "roleRange": [
+        66,
+        82
+      ],
+      "individual": [
+        {
+          "id": 0,
+          "label": "Anchor strength",
+          "low": 83,
+          "high": 99,
+          "evidence": "Position workout"
+        },
+        {
+          "label": "Hand technique",
+          "high": 76,
+          "evidence": "Pass protector film (42 reps)",
+          "low": 58,
+          "id": 2
+        },
+        {
+          "high": 80,
+          "low": 60,
+          "id": 3,
+          "evidence": "Pass protector film (42 reps)",
+          "label": "Pressure recognition"
+        },
+        {
+          "label": "Movement speed",
+          "high": 65,
+          "evidence": "Position workout",
+          "low": 49,
+          "id": 1
+        },
+        {
+          "label": "Stamina",
+          "high": 68,
+          "evidence": "Position workout",
+          "low": 48,
+          "id": 5
+        }
+      ],
+      "filedVisits": [
+        {
+          "source": "Diego Clay",
+          "method": "Game film",
+          "roleName": "Pass protector",
+          "filedOn": "2027 · Draft",
+          "finding": "Unassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42"
+        },
+        {
+          "source": "Joel Allen",
+          "method": "Position workout",
+          "finding": "Anchor strength stood out more than speed.",
+          "filedOn": "2027 · Draft"
+        }
+      ]
+    }
+  },
+  "selectedTacklesThroughTheirFirstSeason": {
+    "2-3027129": {
+      "rookie": [
+        "Russell Dennis",
+        "OT2",
+        "73",
+        "23",
+        "4 yr · $1.17M/yr"
+      ],
+      "card": [
+        "2027 regular season · 9 sacks allowed · 401 charted pass blocks",
+        "1071 offense · 63 special teams · 721 recorded in pass protection",
+        "47 pressures allowed on 401 charted pass blocks · 47 first pressures vs 56.9 expected on 401 comparable snaps",
+        "323 run-blocking snaps (96 wide zone)",
+        "325/401 charted pass sets without chip contact · 34 missed chips"
+      ],
+      "club": "Cedar Falls Elk",
+      "scheme": "Spread vertical",
+      "regularGames": 17,
+      "team": {
+        "chartedDropbacks": 721,
+        "teamSacks": 43,
+        "teamPressures": 155
+      },
+      "quarterbacks": {
+        "Kareem Chapman": {
+          "attempts": 594,
+          "completions": 349,
+          "passYards": 3925,
+          "sacksTaken": 41,
+          "passTD": 25,
+          "interceptions": 14
+        },
+        "Louis Cooper": {
+          "attempts": 70,
+          "completions": 42,
+          "passYards": 408,
+          "sacksTaken": 2,
+          "passTD": 2,
+          "interceptions": 3
+        }
+      }
+    },
+    "2-3027260": {
+      "rookie": [
+        "Dallas Fox",
+        "OT2",
+        "71",
+        "23",
+        "4 yr · $1.17M/yr"
+      ],
+      "card": [
+        "2027 regular season · 1 sack allowed · 137 charted pass blocks",
+        "363 offense · 27 special teams · 232 recorded in pass protection",
+        "21 pressures allowed on 137 charted pass blocks · 21 first pressures vs 22.3 expected on 137 comparable snaps",
+        "119 run-blocking snaps (30 wide zone)",
+        "111/137 charted pass sets without chip contact · 11 missed chips"
+      ],
+      "club": "Cedar Falls Elk",
+      "scheme": "Spread vertical",
+      "regularGames": 17,
+      "team": {
+        "chartedDropbacks": 743,
+        "teamSacks": 39,
+        "teamPressures": 155
+      },
+      "quarterbacks": {
+        "Kareem Chapman": {
+          "attempts": 612,
+          "completions": 365,
+          "passYards": 4157,
+          "sacksTaken": 33,
+          "passTD": 20,
+          "interceptions": 20
+        },
+        "Louis Cooper": {
+          "attempts": 76,
+          "completions": 47,
+          "passYards": 447,
+          "sacksTaken": 6,
+          "passTD": 2,
+          "interceptions": 4
+        }
+      }
+    },
+    "31-3027129": {
+      "rookie": [
+        "Russell Dennis",
+        "OT2",
+        "73",
+        "23",
+        "4 yr · $1.70M/yr"
+      ],
+      "card": [
+        "2027 regular season · 1 sack allowed · 210 charted pass blocks",
+        "795 offense · 47 special teams · 404 recorded in pass protection",
+        "28 pressures allowed on 210 charted pass blocks · 3 after the first threat · 25 first pressures vs 27.2 expected on 210 comparable snaps",
+        "373 run-blocking snaps (89 wide zone)",
+        "169/210 charted pass sets without chip contact · 9 missed chips"
+      ],
+      "club": "Bayou Port Egrets",
+      "scheme": "Wide zone",
+      "regularGames": 17,
+      "team": {
+        "chartedDropbacks": 551,
+        "teamSacks": 24,
+        "teamPressures": 120
+      },
+      "quarterbacks": {
+        "Emerson Robinson": {
+          "attempts": 442,
+          "completions": 276,
+          "passYards": 2756,
+          "sacksTaken": 20,
+          "passTD": 17,
+          "interceptions": 12
+        },
+        "Lance Okafor": {
+          "attempts": 67,
+          "completions": 34,
+          "passYards": 314,
+          "sacksTaken": 4,
+          "passTD": 1,
+          "interceptions": 3
+        },
+        "Mario Clarke": {
+          "attempts": 0,
+          "completions": 0,
+          "passYards": 0,
+          "sacksTaken": 0,
+          "passTD": 0,
+          "interceptions": 0
+        }
+      }
+    },
+    "31-3027260": {
+      "rookie": [
+        "Dallas Fox",
+        "OT2",
+        "71",
+        "23",
+        "4 yr · $1.70M/yr"
+      ],
+      "card": [
+        "2027 regular season · 3 sacks allowed · 264 charted pass blocks",
+        "957 offense · 51 special teams · 487 recorded in pass protection",
+        "32 pressures allowed on 264 charted pass blocks · 4 after the first threat · 28 first pressures vs 32.3 expected on 264 comparable snaps",
+        "444 run-blocking snaps (126 wide zone)",
+        "212/264 charted pass sets without chip contact · 17 missed chips"
+      ],
+      "club": "Bayou Port Egrets",
+      "scheme": "Wide zone",
+      "regularGames": 17,
+      "team": {
+        "chartedDropbacks": 544,
+        "teamSacks": 28,
+        "teamPressures": 95
+      },
+      "quarterbacks": {
+        "Emerson Robinson": {
+          "attempts": 481,
+          "completions": 312,
+          "passYards": 3191,
+          "sacksTaken": 26,
+          "passTD": 23,
+          "interceptions": 18
+        },
+        "Lance Okafor": {
+          "attempts": 24,
+          "completions": 15,
+          "passYards": 146,
+          "sacksTaken": 2,
+          "passTD": 1,
+          "interceptions": 1
+        }
+      }
+    }
+  },
+  "windowsDesktop": "Windows desktop controls passed through 6 club picks, camp, a saved relaunch and retirement: Cedar Falls Elk   /   2027   /   Week 1   /   $71.96M cap room",
+  "smallestDesktop": [
+    "Dallas Fox / Uses his hands well. Has the feet to mirror a wide rusher. / takeaway bottom 720 of 836",
+    "Russell Dennis / Can hold his ground against a tight rush. / takeaway bottom 720 of 836"
+  ],
+  "smallestDesktopSize": "760 × 545; takeaway, draft action and individual ratings visible",
+  "scoutingAndFootballStudy": "https://github.com/MPags02/sunday-personnel/tree/d41c3c9/Tools/Experiments/OutsideTackleAnchor",
+  "focusedNativeChecks": 30,
+  "source": "c45a326f4cc4502b38666e5992d5c4d848616662",
+  "windowsZipSha256": "7c23dd90e3ef02b1e4ea904eb4475c5d4b8cdac5fa36575ec9e00810c7790684",
+  "previousWindowsZipSha256": "52d12d1bb00a64fd73c7bf34edde48cb8e62002292880fc0acc5588698af77db"
+}
