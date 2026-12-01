@@ -4,6 +4,17 @@ public struct InjuryRecord: Codable, Equatable {
     public let year, week, club, expectedWeeks: Int
     public let preseason: Bool
     var followUp: MedicalFollowUp?
+    var exit: MedicalExit?
+}
+
+struct MedicalExit: Codable, Equatable {
+    struct Cover: Codable, Equatable {
+        let job: String
+        let id: Int
+        let name: String
+    }
+    let clock: String
+    let next: Cover?
 }
 
 struct MedicalFollowUp: Codable, Equatable {
@@ -52,6 +63,51 @@ extension InjuryRecord {
 }
 
 private extension GameRecord {
+    /// The next player observed in the injured athlete's assignment on that unit.
+    func nextAssignment(after event: PlayEvent, player: Int, club: Int) -> (String, Int)? {
+        guard let index = events.firstIndex(where: { $0.id == event.id }) else { return nil }
+        let remaining = events.suffix(from: index + 1)
+        let attack = event.offenseID == club
+        if let slots = event.assignments(onOffense: attack) {
+            let lineup = Array(slots)
+            guard let slot = lineup.firstIndex(where: { $0.1 == player }) else { return nil }
+            let followingDown = remaining.first { play in
+                guard play.offenseID == event.offenseID else { return false }
+                switch play.kind {
+                case .kickoff, .punt, .fieldGoal, .missedKick: return false
+                default: return true
+                }
+            }
+            guard let next = followingDown?.assignments(onOffense: attack) else { return nil }
+            let replacement = Array(next)[slot]
+            guard replacement.0 == lineup[slot].0, replacement.1 != player else { return nil }
+            return (replacement.0.rawValue, replacement.1)
+        }
+
+        let fieldGoal = event.kind == .fieldGoal || event.kind == .missedKick
+        let next = remaining.first { play in
+            guard play.offenseID == event.offenseID else { return false }
+            if fieldGoal { return play.kind == .fieldGoal || play.kind == .missedKick }
+            if event.kind == .kickoff, (play.safetyKick == nil) != (event.safetyKick == nil) { return false }
+            return play.kind == event.kind
+        }
+        guard let next else { return nil }
+        switch event.kind {
+        case .punt where attack && event.carrierID == player:
+            return next.carrierID.map { ("punter", $0) }
+        case .fieldGoal, .missedKick:
+            guard attack && event.carrierID == player else { return nil }
+            return next.carrierID.map { ("placekicker", $0) }
+        case .kickoff where !attack && event.defensiveUnit.first == player:
+            return next.defensiveUnit.first.map { ("kickoff kicker", $0) }
+        case .punt, .kickoff:
+            guard event.returnerID == player else { return nil }
+            let nextFielder = next.returnerID ?? next.puntFairCatch?.receiverID
+            return nextFielder.map { (event.kind == .punt ? "punt returner" : "kick returner", $0) }
+        default: return nil
+        }
+    }
+
     func scrimmageWork(for club: Int) -> [Position: [Int: Int]]? {
         var counts: [Position: [Int: Int]] = [:]
         for play in events {
@@ -70,23 +126,32 @@ private extension GameRecord {
 }
 
 extension Career {
-    mutating func recordInjury(_ event: PlayEvent, home: Int, away: Int, preseason: Bool) {
-        guard let player = event.injuredID, let weeks = event.recoveryWeeks, weeks > 0 else { return }
+    mutating func recordInjury(_ event: PlayEvent, home: Int, away: Int, preseason: Bool, game: GameRecord? = nil) {
+        guard let player = event.injuredID, let weeks = event.recoveryWeeks, weeks >= 0 else { return }
         let club = clubs[home].players.contains { $0.id == player } ? home : away
         guard let athlete = clubs[club].players.first(where: { $0.id == player }) else { return }
+        let next = game?.nextAssignment(after: event, player: player, club: club).flatMap { job, id -> MedicalExit.Cover? in
+            guard id != player, let peer = clubs[club].players.first(where: { $0.id == id }) else { return nil }
+            return .init(job: job, id: id, name: peer.name)
+        }
+        let follow = weeks > 0 ? medicalFollowUp(for: athlete, club: club, incident: event.id) : nil
+        let report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
+                                  club: club, expectedWeeks: weeks, preseason: preseason, followUp: follow,
+                                  exit: MedicalExit(clock: event.filmClock, next: next))
+        if injuriesByPlayer == nil { injuriesByPlayer = [:] }
+        injuriesByPlayer?[player, default: []].append(report)
+    }
+
+    private func medicalFollowUp(for athlete: Athlete, club: Int, incident: Int) -> MedicalFollowUp {
         let depth = clubs[club].depth(at: athlete.position).filter { $0.weeksOut == 0 }
         let starters = depth.prefix(athlete.position.startingJobs(in: clubs[club].plan)).map(\.id)
         // Keep the medical review reproducible without taking a draw from another game or decision.
-        var review = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: player) ^ UInt64(event.id))
+        var review = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: athlete.id) ^ UInt64(incident))
         let response = review.unit()
         let early = 0.12 + (clubs[club].plan.recovery ?? 0.65) * 0.12
-        let follow = MedicalFollowUp(position: athlete.position,
-                                     otherStarters: starters.contains(player) ? starters.filter { $0 != player } : nil,
-                                     adjustment: response < early ? -1 : response > 0.86 ? 1 : 0)
-        let report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
-                                  club: club, expectedWeeks: weeks, preseason: preseason, followUp: follow)
-        if injuriesByPlayer == nil { injuriesByPlayer = [:] }
-        injuriesByPlayer?[player, default: []].append(report)
+        return MedicalFollowUp(position: athlete.position,
+                               otherStarters: starters.contains(athlete.id) ? starters.filter { $0 != athlete.id } : nil,
+                               adjustment: response < early ? -1 : response > 0.86 ? 1 : 0)
     }
 
     mutating func observeMedicalAbsences(in game: GameRecord) {
@@ -141,7 +206,15 @@ extension Career {
             let club = clubs.indices.contains(report.club) ? clubs[report.club].name : "Former club"
             let date = report.preseason ? "Preseason \(report.week)" : Self.weekName(report.week)
             let estimate = "\(report.expectedWeeks) \(report.expectedWeeks == 1 ? "week" : "weeks")"
-            var lines = ["\(report.year) · \(date) · \(club)", "Opening estimate · \(estimate) out"]
+            var lines = ["\(report.year) · \(date) · \(club)"]
+            if let exit = report.exit {
+                var status = "Exit play · " + exit.clock
+                if report.expectedWeeks == 0 { status += " · Out for this game only" }
+                lines.append(status)
+                if let next = exit.next { lines.append("Next at \(next.job) · \(next.name)") }
+                if report.expectedWeeks == 0 { return lines.joined(separator: "\n") }
+            }
+            lines.append("Opening estimate · \(estimate) out")
             guard let follow = report.followUp else { return (lines + ["Clearance date unrecorded."]).joined(separator: "\n") }
             if let clearance = follow.clearance {
                 lines.append("Cleared · \(clearance) · \(follow.elapsed) \(follow.elapsed == 1 ? "week" : "weeks") out")

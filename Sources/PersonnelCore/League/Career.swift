@@ -216,7 +216,7 @@ public struct Career: Codable, Equatable, Identifiable {
             for play in game.events {
                 if let id = play.injuredID {
                     injuries[id] = play.recoveryWeeks ?? 0
-                    recordInjury(play, home: fixture.home, away: fixture.away, preseason: false)
+                    recordInjury(play, home: fixture.home, away: fixture.away, preseason: false, game: game)
                 }
             }
             schedule[index].homeScore = game.homePoints

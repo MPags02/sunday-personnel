@@ -1,0 +1,125 @@
+{
+  "publicBase": "f6d11da4ee713580c096bc33813581f57eb949ac",
+  "careers": [
+    {
+      "seed": 31741,
+      "years": [
+        2026
+      ],
+      "clubGames": 17,
+      "exits": 28,
+      "gameOnly": 17,
+      "nextConfirmed": 27,
+      "newlyVisible": 17,
+      "leagueWidePositiveForecastsPreserved": 277,
+      "leagueWideGameOnlyExits": {
+        "regularSeason": 264,
+        "playoffs": 14
+      }
+    },
+    {
+      "seed": 41877,
+      "years": [
+        2026,
+        2027
+      ],
+      "clubGames": 34,
+      "exits": 49,
+      "nextConfirmed": 46,
+      "gameOnly": 18,
+      "newlyVisible": 18,
+      "leagueWidePositiveForecastsPreserved": 631,
+      "leagueWideGameOnlyExits": {
+        "regularSeason": 438,
+        "camp": 40,
+        "playoffs": 27
+      }
+    },
+    {
+      "seed": 73916,
+      "years": [
+        2026,
+        2027
+      ],
+      "clubGames": 37,
+      "exits": 50,
+      "gameOnly": 21,
+      "nextConfirmed": 41,
+      "newlyVisible": 21,
+      "leagueWidePositiveForecastsPreserved": 675,
+      "leagueWideGameOnlyExits": {
+        "regularSeason": 443,
+        "playoffs": 19,
+        "camp": 31
+      }
+    },
+    {
+      "seed": 91327,
+      "years": [
+        2026,
+        2027
+      ],
+      "clubGames": 34,
+      "exits": 60,
+      "gameOnly": 28,
+      "nextConfirmed": 54,
+      "newlyVisible": 28,
+      "leagueWidePositiveForecastsPreserved": 706,
+      "leagueWideGameOnlyExits": {
+        "regularSeason": 475,
+        "playoffs": 16,
+        "camp": 32
+      }
+    }
+  ],
+  "depthChoice": {
+    "club": "Gulf Landing Skippers",
+    "week3": [
+      "2026 \u00b7 Week 3 \u00b7 Gulf Landing Skippers\nExit play \u00b7 Q1 12:27 \u00b7 Out for this game only\nNext at TE \u00b7 Cyrus Acosta"
+    ],
+    "week4": {
+      "retain": {
+        "depthOrder": [
+          1015,
+          1016,
+          1014
+        ],
+        "work": {
+          "1015": {
+            "snaps": 69,
+            "atFirstTE": 66
+          },
+          "1016": {
+            "snaps": 39,
+            "atFirstTE": 1
+          }
+        },
+        "score": [
+          13,
+          27
+        ]
+      },
+      "promote": {
+        "depthOrder": [
+          1016,
+          1015,
+          1014
+        ],
+        "work": {
+          "1015": {
+            "snaps": 28,
+            "atFirstTE": 0
+          },
+          "1016": {
+            "snaps": 57,
+            "atFirstTE": 56
+          }
+        },
+        "score": [
+          3,
+          22
+        ]
+      }
+    }
+  }
+}
