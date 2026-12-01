@@ -1,0 +1,48 @@
+{
+  "seed": 507301,
+  "games": 17,
+  "aligned_corner_contacts": 2,
+  "receiver_named_in_film": 0,
+  "samples": [
+    {
+      "week": 2,
+      "play": 3,
+      "clock": 845,
+      "quarter": 1,
+      "offense": "Golden Gate Seals",
+      "defense": "Granite Coast Breakers",
+      "back": "Jackson Frost",
+      "receiver": "Landon Watson",
+      "corner": "Brandon Walden",
+      "gain": 3,
+      "track": "Outside",
+      "film": "Q1 14:05\nGolden Gate Seals\nRun · 3 yards\n3\nQ1 14:05 · 2 & 1 · Own 43 · Golden Gate Seals\nRunner: Jackson Frost\nBlocking: Wide zone · Crease open\nRunner's read: Pressed the block · Outside\nFirst contact: Brandon Walden · tackle made · 1 yd after\nOffensive scheme: Quick game",
+      "receiver_snap": [
+        "Blocking: Wide zone · Crease open",
+        "Runner's read: Pressed the block · Outside",
+        "First contact: Brandon Walden · tackle made · 1 yd after",
+        "Offensive scheme: Quick game"
+      ]
+    },
+    {
+      "week": 16,
+      "play": 104,
+      "clock": 434,
+      "quarter": 3,
+      "offense": "Port Union Beacons",
+      "defense": "Granite Coast Breakers",
+      "back": "Donovan Little",
+      "receiver": "Jalen Baldwin",
+      "corner": "Brandon Walden",
+      "gain": 20,
+      "track": null,
+      "film": "Q3 7:14\nPort Union Beacons\nRun · 20 yards\n20\nQ3 7:14 · 3 & 3 · Own 35 · Port Union Beacons\nRunner: Donovan Little\nBlocking: Downhill · Crease open\nRunner's read: Got downhill immediately\nFirst contact: Brandon Walden · tackle made · 1 yd after\nOffensive scheme: Quick game",
+      "receiver_snap": [
+        "Blocking: Downhill · Crease open",
+        "Runner's read: Got downhill immediately",
+        "First contact: Brandon Walden · tackle made · 1 yd after",
+        "Offensive scheme: Quick game"
+      ]
+    }
+  ]
+}

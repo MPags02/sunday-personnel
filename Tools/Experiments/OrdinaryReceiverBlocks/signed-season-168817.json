@@ -1,0 +1,128 @@
+{
+  "seed": 168817,
+  "games": 17,
+  "aligned_corner_contacts": 6,
+  "receiver_named_in_film": 0,
+  "samples": [
+    {
+      "week": 6,
+      "play": 36,
+      "clock": 40,
+      "quarter": 1,
+      "offense": "Pacific Point Terns",
+      "defense": "Mill Creek Foundry",
+      "back": "Gabriel Boyd",
+      "receiver": "Samir Buckley",
+      "corner": "Dallas Clarke",
+      "gain": 3,
+      "track": "Outside",
+      "film": "Q1 0:40\nPacific Point Terns\nRun · 3 yards\n3\nQ1 0:40 · 1 & 10 · Own 33 · Pacific Point Terns\nRunner: Gabriel Boyd\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Dallas Clarke · tackle made · 0 yd after",
+      "receiver_snap": [
+        "Blocking: Wide zone · Crease open",
+        "Runner's read: Got downhill immediately · Outside",
+        "First contact: Dallas Clarke · tackle made · 0 yd after"
+      ]
+    },
+    {
+      "week": 8,
+      "play": 30,
+      "clock": 74,
+      "quarter": 1,
+      "offense": "Mill Creek Foundry",
+      "defense": "Blue Ridge Lanterns",
+      "back": "Jonah Dixon",
+      "receiver": "Mason Lee",
+      "corner": "Joshua Garza",
+      "gain": 4,
+      "track": "Outside",
+      "film": "Q1 1:14\nMill Creek Foundry\nRun · 4 yards\n4\nQ1 1:14 · 3 & 3 · Opponent 49 · Mill Creek Foundry\nRunner: Jonah Dixon\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Joshua Garza · tackle made · 0 yd after\nOffensive scheme: Spread vertical",
+      "receiver_snap": [
+        "Blocking: Wide zone · Crease open",
+        "Runner's read: Got downhill immediately · Outside",
+        "First contact: Joshua Garza · tackle made · 0 yd after",
+        "Offensive scheme: Spread vertical"
+      ]
+    },
+    {
+      "week": 10,
+      "play": 138,
+      "clock": 48,
+      "quarter": 4,
+      "offense": "Redwood City Lynx",
+      "defense": "Mill Creek Foundry",
+      "back": "Alec Hale",
+      "receiver": "Joel Esparza",
+      "corner": "Dallas Clarke",
+      "gain": 4,
+      "track": "Outside",
+      "film": "Q4 0:48\nRedwood City Lynx\nRun · 4 yards\n4\nQ4 0:48 · 2 & 5 · Opponent 48 · Redwood City Lynx\nRunner: Alec Hale\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Dallas Clarke · contact before exit · 1 yd after",
+      "receiver_snap": [
+        "Blocking: Wide zone · Crease open",
+        "Runner's read: Got downhill immediately · Outside",
+        "First contact: Dallas Clarke · contact before exit · 1 yd after"
+      ]
+    },
+    {
+      "week": 13,
+      "play": 133,
+      "clock": 559,
+      "quarter": 4,
+      "offense": "Mill Creek Foundry",
+      "defense": "Rain City Cedars",
+      "back": "Jonah Dixon",
+      "receiver": "Jeremiah Andrade",
+      "corner": "Connor Guzmán",
+      "gain": 5,
+      "track": "Cutback",
+      "film": "Q4 9:19\nMill Creek Foundry\nRun · 5 yards\n5\nQ4 9:19 · 2 & 10 · Own 20 · Mill Creek Foundry\nRunner: Jonah Dixon\nBlocking: Wide zone · Block developing\nRunner's read: Pressed the block · Cutback\nBackside block: Edgar Myers stayed square vs Julian Gallagher · tackle held leverage\nFirst contact: Connor Guzmán · tackle made · 0 yd after\nOffensive scheme: Spread vertical",
+      "receiver_snap": [
+        "Blocking: Wide zone · Block developing",
+        "Runner's read: Pressed the block · Cutback",
+        "Backside block: Edgar Myers stayed square vs Julian Gallagher · tackle held leverage",
+        "First contact: Connor Guzmán · tackle made · 0 yd after",
+        "Offensive scheme: Spread vertical"
+      ]
+    },
+    {
+      "week": 15,
+      "play": 26,
+      "clock": 232,
+      "quarter": 1,
+      "offense": "Big Bend Rooks",
+      "defense": "Mill Creek Foundry",
+      "back": "Daniel Harlan",
+      "receiver": "Franklin Carroll",
+      "corner": "Dallas Clarke",
+      "gain": 15,
+      "track": "Outside",
+      "film": "Q1 3:52\nBig Bend Rooks\nRun · 15 yards\n15\nQ1 3:52 · 1 & 10 · Own 8 · Big Bend Rooks\nRunner: Daniel Harlan\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Dallas Clarke · tackle broken · 10 yd after\nOffensive scheme: Max protection",
+      "receiver_snap": [
+        "Blocking: Wide zone · Crease open",
+        "Runner's read: Got downhill immediately · Outside",
+        "First contact: Dallas Clarke · tackle broken · 10 yd after",
+        "Offensive scheme: Max protection"
+      ]
+    },
+    {
+      "week": 16,
+      "play": 147,
+      "clock": 227,
+      "quarter": 4,
+      "offense": "Mill Creek Foundry",
+      "defense": "Red Mesa Bighorns",
+      "back": "Jonah Dixon",
+      "receiver": "Adrian Howard",
+      "corner": "Chase Fields",
+      "gain": 3,
+      "track": "Cutback",
+      "film": "Q4 3:47\nMill Creek Foundry\nRun · 3 yards\n3\nQ4 3:47 · 2 & 3 · Own 49 · Mill Creek Foundry\nRunner: Jonah Dixon\nBlocking: Wide zone · Block developing\nRunner's read: Pressed the block · Cutback\nBackside block: Abel Pierce shot the gap vs Harold Archer · guard won leverage\nFirst contact: Chase Fields · tackle made · 0 yd after\nOffensive scheme: Spread vertical",
+      "receiver_snap": [
+        "Blocking: Wide zone · Block developing",
+        "Runner's read: Pressed the block · Cutback",
+        "Backside block: Abel Pierce shot the gap vs Harold Archer · guard won leverage",
+        "First contact: Chase Fields · tackle made · 0 yd after",
+        "Offensive scheme: Spread vertical"
+      ]
+    }
+  ]
+}
