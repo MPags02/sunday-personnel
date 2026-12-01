@@ -74,7 +74,7 @@ def check_corner_profiles(rows, lines, year):
     return displayed
 
 
-def check_linebacker_and_safety_profiles(rows, lines, year):
+def check_linebacker_and_safety_profiles(rows, lines, year, *, preseason=None, preseason_year=None):
     displayed = 0
     for row in rows:
         if row["card"]["position"] not in ("LB", "S"):
@@ -83,7 +83,9 @@ def check_linebacker_and_safety_profiles(rows, lines, year):
         report = row["reports"]
         headline = report.get("profileHeadline", "")
         if not stats.get("snaps"):
-            assert not headline
+            if headline:
+                assert preseason_year is not None and headline.startswith(f"{preseason_year} preseason · ")
+                assert (preseason or {}).get(row["key"], {}).get("snaps", 0) > 0
             continue
         assert headline.startswith(f"{year} regular season · ")
         assert report.get("contractEvidence") and report.get("seasonStats")
@@ -989,11 +991,13 @@ def test(engine, saves):
         page = send("load", key=career)
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
         assert page.get("notice") is None
-        prior = plistlib.loads(save_path.read_bytes())["career"]["market"]["lastSeason"]
+        reopened = plistlib.loads(save_path.read_bytes())["career"]
+        prior = reopened["market"]["lastSeason"]
         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
         reopened_roster = send("view", screen="Roster")["rows"]
         assert check_corner_profiles(reopened_roster, prior, year - 1) > 0
-        assert check_linebacker_and_safety_profiles(reopened_roster, prior, year - 1) > 0
+        assert check_linebacker_and_safety_profiles(reopened_roster, prior, year - 1,
+                                                   preseason=reopened["preseasonStatistics"], preseason_year=year) > 0
         check_skill_production(send("view", screen="Free agents")["rows"], prior, year - 1)
         assert send("view", screen=playoff_route)["rows"] == record["rows"]
         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
