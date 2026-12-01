@@ -806,16 +806,28 @@ struct DraftRoom: View {
 private struct ProspectRatings: View {
     let prospect: Prospect
     let observer: Int
+    @State private var showGrowth = false
 
     var body: some View {
         let ratings = prospect.individualRatings(observer: observer)
+        let hasGrowth = ratings.contains { $0.twoYearChange != nil }
         List {
             Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
+                if hasGrowth {
+                    Picker("Rating view", selection: $showGrowth) {
+                        Text("Today").tag(false)
+                        Text("2-year growth").tag(true)
+                    }.pickerStyle(.segmented)
+                }
                 ForEach(ratings) { rating in
                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
-                    LabeledContent(rating.label, value: estimate)
+                    LabeledContent(rating.label, value: showGrowth && hasGrowth ? rating.twoYearChange ?? "Unscouted" : estimate)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("skill-projection-\(rating.id)")
+                }
+                if showGrowth && hasGrowth {
+                    Text("Typical change in rating points. Reps, coaching and health affect growth.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             DisclosureGroup("Sources and next visits") {

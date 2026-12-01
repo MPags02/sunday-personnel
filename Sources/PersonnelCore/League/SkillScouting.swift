@@ -5,6 +5,7 @@ public struct ScoutedRating: Identifiable, Encodable {
     public let label: String
     public let low, high: Int?
     public let evidence: String
+    public internal(set) var twoYearChange: String? = nil
 }
 
 enum PersonnelSkill: Int, Codable {
@@ -105,7 +106,13 @@ public extension Prospect {
 
     /// Reconstruct the file using only visits already earned. Reading it never advances the career RNG.
     func individualRatings(observer: Int) -> [ScoutedRating] {
-        individualRatings(observer: observer, using: visits)
+        var ratings = individualRatings(observer: observer, using: visits)
+        if let outlook = DraftGrowthOutlook(position: athlete.position, age: athlete.age, publicRank: publicRank) {
+            for index in ratings.indices {
+                ratings[index].twoYearChange = outlook.estimate(for: ratings[index])
+            }
+        }
+        return ratings
     }
 }
 
