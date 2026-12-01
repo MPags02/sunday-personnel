@@ -160,8 +160,7 @@ enum DevelopmentWork {
         let ownReps = local.positionSnaps(at: pos)
         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
         func assignmentWork(_ line: PlayerLine) -> Double {
-            let snaps = Double(line.positionSnaps(at: pos))
-            return specialist ? snaps / 100 : snaps / 900 + Double(assignment(pos, line).count) / 180
+            CoachedRoleWork(line, at: pos).weight(at: pos)
         }
         let roleWork = min(1, assignmentWork(local))
         // Use each employer's film for the role that club actually taught.
@@ -212,10 +211,10 @@ enum DevelopmentWork {
             }
             let roleDrills: Double
             if totalSplitWork > 0 {
-                let weightedWork = splitWork.reduce(0) { $0 + $1.work * $1.teachers.average(roleStrength) }
+                let weightedWork = splitWork.reduce(0) { $0 + $1.work * $1.teachers.gameWorkAverage(at: pos, roleStrength) }
                 roleDrills = weightedWork / max(1, totalSplitWork) * practiceAccess
             } else {
-                let weightedRole = instruction?.average(roleStrength) ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
+                let weightedRole = instruction?.gameWorkAverage(at: pos, roleStrength) ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
                 roleDrills = weightedRole * roleWork * practiceAccess
             }
             let floor = skill == .speed ? 25.0 : 30.0
@@ -224,7 +223,7 @@ enum DevelopmentWork {
         if pos == .qb, plan != nil || instruction != nil {
             func preference(_ scheme: StaffPlan) -> Double { [.spread, .protected].contains(scheme.offense) ? 0.74 : 0.31 }
             let vertical = player.style.vertical
-            let direction = instruction?.average { staff in
+            let direction = instruction?.passingSnapAverage { staff in
                 staff.plan.map { (preference($0) - vertical) * strength(staff) } ?? 0
             } ?? plan.map { (preference($0) - vertical) * teaching } ?? 0
             player.style.vertical += direction * min(1, Double(ownReps) / 600) * 0.075
@@ -251,14 +250,15 @@ enum DevelopmentWork {
         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
                             recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, random: &random)
         let staff = instruction?.reportingStaff(at: club)
+        let teachingClub = staff?.club ?? club
         let observedPlan = staff == nil ? plan : staff?.plan
-        let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
+        let role = instruction?.onlyPlayedRole(at: pos, club: teachingClub)
+            ?? observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
         let teacher = (staff == nil ? coach?.name : staff?.name) ?? "Development staff"
         let tracked = PersonnelSkill.report(at: pos).map { skill, _ in (skill, player.skills[keyPath: skill.key] - before[keyPath: skill.key]) }
         let threshold = recovering || ownReps < 80 ? 1.75 : 1.0
         let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
         let loss = tracked.filter { $0.1 <= -threshold }.min { $0.1 < $1.1 }?.0
-        let teachingClub = staff?.club ?? club
         let teachingSummary: String?
         if let instruction, instruction.earlierWeeks > 0 {
             let observed = instruction.sample(at: teachingClub, position: pos) ?? "\(teacher) · \(role.lowercased())"

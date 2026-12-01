@@ -56,6 +56,7 @@ struct PlayerInstruction {
     struct Term {
         let staff: ClubInstruction
         let weeks: Int
+        var gameWork: CoachedRoleWork?
     }
     let terms: [Term]
     let earlierWeeks: Int
@@ -74,15 +75,19 @@ struct PlayerInstruction {
     func sample(at club: Int, position: Position) -> String? {
         let observed = terms.dropFirst(earlierWeeks > 0 ? 1 : 0)
         guard !observed.isEmpty, terms.count > 1 else { return nil }
-        var labels: [String] = [], weeks: [String: Int] = [:]
+        var labels: [String] = [], weeks: [String: Int] = [:], snaps: [String: Int] = [:]
         for term in observed {
             let role = term.staff.plan.map { PlayerRole.preferred(at: position, in: $0).name.lowercased() }
             let staff = term.staff.club == club ? [term.staff.name, role].compactMap { $0 }.joined(separator: " · ") : "Other club"
             if weeks[staff] == nil { labels.append(staff) }
             weeks[staff, default: 0] += term.weeks
+            if term.staff.club == club, let work = term.gameWork { snaps[staff, default: 0] += work.snaps }
         }
         guard labels.count > 1 || earlierWeeks > 0 else { return nil }
-        return labels.map { "\($0) · \(weeks[$0, default: 0]) \(weeks[$0] == 1 ? "week" : "weeks")" }.joined(separator: " / ")
+        return labels.map { name in
+            let term = "\(name) · \(weeks[name, default: 0]) \(weeks[name] == 1 ? "week" : "weeks")"
+            return term + (snaps[name].map { ", \($0) \($0 == 1 ? "snap" : "snaps")" } ?? "")
+        }.joined(separator: " / ")
     }
 }
 
@@ -94,21 +99,60 @@ struct SeasonInstruction: Codable, Equatable {
     var uncertainEarlierPlayers: Set<Int> = []
     private var profiles: [ClubInstruction] = []
     private var attendance: [Int: [Int: Int]] = [:]
+    // The season total supplies the original staff's work. Only a changed club's later
+    // profiles need separate game totals. A missing field means this save predates them.
+    private var changedRoleFilm: [Int: [Int: CoachedRoleWork]]?
 
-    init(year: Int) { self.year = year }
+    init(year: Int) { self.year = year; changedRoleFilm = [:] }
 
-    mutating func record(_ staff: ClubInstruction, active: [Athlete], practice: [Athlete], injured: [Athlete]) {
+    @discardableResult
+    mutating func record(_ staff: ClubInstruction, active: [Athlete], practice: [Athlete], injured: [Athlete]) -> Int? {
         let index: Int
         if let known = profiles.lastIndex(of: staff) { index = known }
         else { index = profiles.count; profiles.append(staff) }
         for group in [active, practice, injured] {
             for athlete in group { attendance[athlete.id, default: [:]][index, default: 0] += 1 }
         }
+        guard earlierWeeks == 0, changedRoleFilm != nil,
+              index != profiles.firstIndex(where: { $0.club == staff.club }) else { return nil }
+        if changedRoleFilm?[index] == nil { changedRoleFilm?[index] = [:] }
+        return index
     }
 
-    func instruction(for player: Int) -> PlayerInstruction? {
-        var terms = (attendance[player] ?? [:]).sorted { $0.key < $1.key }.map {
+    mutating func fileRoleWork(_ players: [Athlete], game: [Int: PlayerLine], profile: Int) {
+        for player in players {
+            guard let line = game[player.id], line.snaps > 0 else { continue }
+            let work = CoachedRoleWork(line, at: player.position)
+            if work.snaps + work.assignments > 0 {
+                changedRoleFilm?[profile, default: [:]][player.id, default: CoachedRoleWork()].add(work)
+            }
+        }
+    }
+
+    func instruction(for player: Int, at position: Position? = nil, clubLines: [Int: PlayerLine]? = nil) -> PlayerInstruction? {
+        let entries = (attendance[player] ?? [:]).sorted { $0.key < $1.key }
+        var terms = entries.map {
             PlayerInstruction.Term(staff: profiles[$0.key], weeks: $0.value)
+        }
+        if terms.count > 1, let position, let clubLines, let changedRoleFilm, !changedRoleFilm.isEmpty {
+            for (club, slots) in Dictionary(grouping: terms.indices, by: { terms[$0].staff.club }) where slots.count > 1 {
+                guard let line = clubLines[club], let original = profiles.firstIndex(where: { $0.club == club }) else { continue }
+                var rest = CoachedRoleWork(line, at: position)
+                var known: [Int: CoachedRoleWork] = [:]
+                for slot in slots where entries[slot].key != original {
+                    guard let film = changedRoleFilm[entries[slot].key] else { continue }
+                    let work = film[player] ?? CoachedRoleWork()
+                    known[slot] = work
+                    rest.snaps -= work.snaps
+                    rest.assignments -= work.assignments
+                }
+                guard rest.snaps >= 0, rest.assignments >= 0 else { continue }
+                if let slot = slots.first(where: { entries[$0].key == original }) { known[slot] = rest }
+                else if rest.snaps + rest.assignments != 0 { continue }
+                if known.count == slots.count {
+                    for (slot, work) in known { terms[slot].gameWork = work }
+                }
+            }
         }
         if earlierWeeks > 0, let earlierClub = earlierClubs[player], earlierStaff.indices.contains(earlierClub) {
             let prior = uncertainEarlierPlayers.contains(player) ? ClubInstruction(club: earlierClub, coach: nil, plan: nil)
@@ -152,12 +196,15 @@ extension Career {
         seasonInstruction = record
     }
 
-    mutating func recordInstructionWeek() {
+    @discardableResult
+    mutating func recordInstructionWeek() -> [Int: Int] {
         prepareSeasonInstruction()
+        var changed: [Int: Int] = [:]
         for team in clubs {
             let staff = ClubInstruction(club: team.id, coach: staffMember(.development, club: team.id), plan: team.plan)
-            seasonInstruction?.record(staff, active: team.players, practice: market?.reserves?.practice[team.id] ?? [],
-                                      injured: market?.reserves?.injured[team.id] ?? [])
+            changed[team.id] = seasonInstruction?.record(staff, active: team.players, practice: market?.reserves?.practice[team.id] ?? [],
+                                                         injured: market?.reserves?.injured[team.id] ?? [])
         }
+        return changed
     }
 }

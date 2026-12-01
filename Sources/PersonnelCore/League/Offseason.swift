@@ -142,16 +142,16 @@ public extension Career {
                     retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
                     continue
                 }
-                let instruction = seasonInstruction?.instruction(for: p.id)
+                let clubLines = archive[p.id]?.last?.workByClub(in: year, hasTeamLines: hasTeamLines)
+                let instruction = seasonInstruction?.instruction(for: p.id, at: p.position, clubLines: clubLines)
                 let teachingClub = instruction?.reportingStaff(at: id).club ?? id
                 let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
-                let season = archive[p.id]?.last
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
                                                         shareAway: away, fieldPractice: fieldPractice,
-                                                        clubLines: season?.workByClub(in: year, hasTeamLines: hasTeamLines), random: &preparation)
+                                                        clubLines: clubLines, random: &preparation)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 fileReview(review, for: p, at: id, line: line)
                 m.contracts[p.id]?.payYear()
@@ -184,12 +184,12 @@ public extension Career {
             let line = statistics[p.id] ?? PlayerLine()
             let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: false)
             let season = archive[p.id]?.last
-            let instruction = seasonInstruction?.instruction(for: p.id)
+            let clubLines = season?.workByClub(in: year, hasTeamLines: hasTeamLines)
+            let instruction = seasonInstruction?.instruction(for: p.id, at: p.position, clubLines: clubLines)
             let taughtAtDeparture = lastReleases[p.id].flatMap { releasedBy in
                 instruction?.terms.contains(where: { $0.staff.club == releasedBy }) == true ? releasedBy : nil
             }
             let formerClub = taughtAtDeparture ?? season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
-            let clubLines = season?.workByClub(in: year, hasTeamLines: hasTeamLines)
             let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {

@@ -200,9 +200,10 @@ public struct Career: Codable, Equatable, Identifiable {
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
         if week == 9 { reviewRivalQuarterbackRooms() }
+        var changedTeachers: [Int: Int] = [:]
         if week <= 18 {
             market?.recordTrainingWeek(year: year, clubs: clubs)
-            recordInstructionWeek()
+            changedTeachers = recordInstructionWeek()
         }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         var injuries: [Int: Int] = [:]
@@ -227,6 +228,11 @@ public struct Career: Codable, Equatable, Identifiable {
             if fixture.includes(userClub) { latestGame = game }
             fileGame(game, fixture: fixture)
             if week <= 18 {
+                for club in [fixture.home, fixture.away] {
+                    if let profile = changedTeachers[club] {
+                        seasonInstruction?.fileRoleWork(clubs[club].players, game: game.players, profile: profile)
+                    }
+                }
                 staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
                 let home = Set(clubs[fixture.home].players.map(\.id))
                 if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
