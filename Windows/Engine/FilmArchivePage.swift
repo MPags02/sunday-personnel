@@ -27,9 +27,9 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
         page.identity = ClubIdentity.all[entry.home]
         page.visiting = ClubIdentity.all[entry.away]
         let name = game.filmNameLookup()
-        page.rows = entry.plays.map { play in
+        page.rows = entry.keyPlays.map { play in
             let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
-            return gameFilmRow(play, in: game, name: name, staffReview: note)
+            return gameFilmRow(play, in: game, name: name, staffReview: note, finalChance: entry.finalChancePlayID == play.id)
         }
         return page
     }

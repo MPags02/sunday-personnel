@@ -61,9 +61,11 @@ struct ArchivedGameRoom: View {
                 }
             }
             Section("Key plays") {
-                ForEach(entry.plays) { play in
+                ForEach(entry.keyPlays) { play in
                     let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
-                    FilmRow(play: play, club: game.clubs[play.filmClubID].name, film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name }))
+                    FilmRow(play: play, club: game.clubs[play.filmClubID].name,
+                            film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name },
+                                            finalChance: entry.finalChancePlayID == play.id))
                 }
             }
         }.navigationTitle("Key plays")
