@@ -1,0 +1,647 @@
+{
+  "currentSeasons": {
+    "carroll": {
+      "public": {
+        "opening_sha256": "2f65fb3801a486d8eecbf43134eb18b8cdf066baf7a4bc1fa140f4de5dfdec31",
+        "ranks": {
+          "Diego Carroll": "LB1",
+          "Brett Joseph": "LB2"
+        },
+        "club": 4,
+        "results": {
+          "1": [
+            46,
+            7
+          ],
+          "2": [
+            31,
+            17
+          ],
+          "3": [
+            21,
+            27
+          ],
+          "4": [
+            22,
+            27
+          ],
+          "5": [
+            31,
+            19
+          ],
+          "6": [
+            39,
+            24
+          ],
+          "7": [
+            28,
+            32
+          ],
+          "9": [
+            16,
+            10
+          ],
+          "10": [
+            46,
+            24
+          ],
+          "11": [
+            3,
+            27
+          ],
+          "12": [
+            27,
+            16
+          ],
+          "13": [
+            24,
+            34
+          ],
+          "14": [
+            13,
+            9
+          ],
+          "15": [
+            31,
+            23
+          ],
+          "16": [
+            23,
+            12
+          ],
+          "17": [
+            7,
+            17
+          ],
+          "18": [
+            44,
+            17
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held first tackles": 112,
+            "broken first tackles": 35,
+            "rushing TFL": 2,
+            "scrimmage snaps": 1026
+          },
+          "Brett Joseph": {
+            "broken first tackles": 32,
+            "held first tackles": 103,
+            "rushing TFL": 1,
+            "scrimmage snaps": 1006
+          }
+        },
+        "reopened_film": {}
+      },
+      "candidate": {
+        "opening_sha256": "2f65fb3801a486d8eecbf43134eb18b8cdf066baf7a4bc1fa140f4de5dfdec31",
+        "ranks": {
+          "Diego Carroll": "LB1",
+          "Brett Joseph": "LB2"
+        },
+        "club": 4,
+        "results": {
+          "1": [
+            46,
+            7
+          ],
+          "2": [
+            31,
+            17
+          ],
+          "3": [
+            10,
+            30
+          ],
+          "4": [
+            31,
+            31
+          ],
+          "5": [
+            38,
+            16
+          ],
+          "6": [
+            44,
+            38
+          ],
+          "7": [
+            35,
+            31
+          ],
+          "9": [
+            24,
+            17
+          ],
+          "10": [
+            47,
+            17
+          ],
+          "11": [
+            28,
+            30
+          ],
+          "12": [
+            16,
+            20
+          ],
+          "13": [
+            31,
+            34
+          ],
+          "14": [
+            31,
+            17
+          ],
+          "15": [
+            30,
+            37
+          ],
+          "16": [
+            21,
+            17
+          ],
+          "17": [
+            21,
+            18
+          ],
+          "18": [
+            14,
+            25
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held first tackles": 115,
+            "sealed": 6,
+            "broken first tackles": 36,
+            "rushing TFL": 6,
+            "beat climb": 2,
+            "credited backfield stop": 2,
+            "scrimmage snaps": 1034
+          },
+          "Brett Joseph": {
+            "broken first tackles": 42,
+            "held first tackles": 130,
+            "rushing TFL": 1,
+            "sealed": 4,
+            "scrimmage snaps": 1118
+          },
+          "Heath Price": {
+            "sealed": 1
+          }
+        },
+        "reopened_film": {
+          "sealed": {
+            "week": 1,
+            "play": 38,
+            "runner": "Ahmad Fox",
+            "gain": 1,
+            "contact_yards": -2,
+            "primary": null,
+            "film": "Climbing block: Isaac Alexander sealed the gap vs Diego Carroll"
+          },
+          "credited backfield stop": {
+            "week": 4,
+            "play": 120,
+            "runner": "Mohamed Gray",
+            "gain": -1,
+            "contact_yards": -3,
+            "primary": "Diego Carroll",
+            "film": "Climbing block: Diego Carroll beat the climb vs Aidan Baldwin"
+          }
+        }
+      }
+    },
+    "joseph": {
+      "public": {
+        "opening_sha256": "2f65fb3801a486d8eecbf43134eb18b8cdf066baf7a4bc1fa140f4de5dfdec31",
+        "ranks": {
+          "Brett Joseph": "LB1",
+          "Diego Carroll": "LB2"
+        },
+        "club": 4,
+        "results": {
+          "1": [
+            38,
+            10
+          ],
+          "2": [
+            23,
+            27
+          ],
+          "3": [
+            7,
+            41
+          ],
+          "4": [
+            13,
+            31
+          ],
+          "5": [
+            43,
+            17
+          ],
+          "6": [
+            17,
+            33
+          ],
+          "7": [
+            21,
+            24
+          ],
+          "9": [
+            30,
+            27
+          ],
+          "10": [
+            24,
+            10
+          ],
+          "11": [
+            10,
+            13
+          ],
+          "12": [
+            31,
+            21
+          ],
+          "13": [
+            28,
+            49
+          ],
+          "14": [
+            31,
+            17
+          ],
+          "15": [
+            16,
+            34
+          ],
+          "16": [
+            31,
+            34
+          ],
+          "17": [
+            7,
+            27
+          ],
+          "18": [
+            40,
+            19
+          ]
+        },
+        "players": {
+          "Brett Joseph": {
+            "held first tackles": 95,
+            "broken first tackles": 28,
+            "rushing TFL": 4,
+            "scrimmage snaps": 944
+          },
+          "Diego Carroll": {
+            "broken first tackles": 40,
+            "held first tackles": 135,
+            "rushing TFL": 1,
+            "scrimmage snaps": 1091
+          }
+        },
+        "reopened_film": {}
+      },
+      "candidate": {
+        "opening_sha256": "2f65fb3801a486d8eecbf43134eb18b8cdf066baf7a4bc1fa140f4de5dfdec31",
+        "ranks": {
+          "Brett Joseph": "LB1",
+          "Diego Carroll": "LB2"
+        },
+        "club": 4,
+        "results": {
+          "1": [
+            38,
+            10
+          ],
+          "2": [
+            24,
+            23
+          ],
+          "3": [
+            7,
+            41
+          ],
+          "4": [
+            13,
+            31
+          ],
+          "5": [
+            43,
+            17
+          ],
+          "6": [
+            30,
+            13
+          ],
+          "7": [
+            38,
+            31
+          ],
+          "9": [
+            3,
+            17
+          ],
+          "10": [
+            38,
+            16
+          ],
+          "11": [
+            24,
+            32
+          ],
+          "12": [
+            23,
+            21
+          ],
+          "13": [
+            38,
+            17
+          ],
+          "14": [
+            37,
+            20
+          ],
+          "15": [
+            20,
+            27
+          ],
+          "16": [
+            16,
+            13
+          ],
+          "17": [
+            23,
+            19
+          ],
+          "18": [
+            31,
+            13
+          ]
+        },
+        "players": {
+          "Brett Joseph": {
+            "held first tackles": 110,
+            "broken first tackles": 31,
+            "rushing TFL": 5,
+            "sealed": 11,
+            "scrimmage snaps": 1080
+          },
+          "Diego Carroll": {
+            "broken first tackles": 38,
+            "held first tackles": 116,
+            "rushing TFL": 5,
+            "sealed": 14,
+            "beat climb": 1,
+            "credited backfield stop": 1,
+            "scrimmage snaps": 1047
+          },
+          "Jacob Mercer": {
+            "sealed": 1
+          }
+        },
+        "reopened_film": {
+          "sealed": {
+            "week": 2,
+            "play": 79,
+            "runner": "Ethan Armstrong",
+            "gain": 2,
+            "contact_yards": -1,
+            "primary": "Connor Greene",
+            "film": "Climbing block: Quincy Foster sealed the gap vs Diego Carroll"
+          },
+          "credited backfield stop": {
+            "week": 9,
+            "play": 7,
+            "runner": "Brandon Kim",
+            "gain": -1,
+            "contact_yards": -2,
+            "primary": "Diego Carroll",
+            "film": "Climbing block: Diego Carroll beat the climb vs Corey Berry"
+          }
+        }
+      }
+    }
+  },
+  "freshLeagueSeeds": [
+    138159,
+    298621,
+    661973
+  ],
+  "freshSchedules": {
+    "stock": {
+      "games": 816,
+      "points": 35041,
+      "yards_per_back_carry": 4.3971,
+      "ordinary_handoff_loss_finishers": {
+        "DT": 1182,
+        "EDGE": 647,
+        "LB": 232,
+        "S": 130
+      },
+      "lb_pct_of_named_ordinary_handoff_losses": 10.59,
+      "running_back_yardage_leader_by_seed": {
+        "138159": 2001,
+        "298621": 2068,
+        "661973": 1800
+      },
+      "counts": {
+        "20+": 834,
+        "40+": 128,
+        "back carries": 38363,
+        "back fumbles": 229,
+        "back touchdowns": 1078,
+        "back yards": 168686,
+        "early first contact DT": 4060,
+        "early first contact EDGE": 2609,
+        "early first contact S": 461,
+        "early loss DT": 1182,
+        "early loss EDGE": 647,
+        "early loss S": 130,
+        "early ordinary carries": 7281,
+        "early unassigned": 151,
+        "escaped ordinary first contact": 5299
+      }
+    },
+    "candidate": {
+      "games": 816,
+      "points": 35387,
+      "yards_per_back_carry": 4.3725,
+      "ordinary_handoff_loss_finishers": {
+        "DT": 1120,
+        "EDGE": 603,
+        "LB": 591,
+        "S": 137
+      },
+      "lb_pct_of_named_ordinary_handoff_losses": 24.11,
+      "running_back_yardage_leader_by_seed": {
+        "138159": 1985,
+        "298621": 2008,
+        "661973": 1747
+      },
+      "counts": {
+        "20+": 824,
+        "40+": 134,
+        "back carries": 38395,
+        "back fumbles": 229,
+        "back touchdowns": 1093,
+        "back yards": 167882,
+        "cleared": 480,
+        "cleared Inside": 427,
+        "cleared Outside": 53,
+        "cleared and credited loss": 354,
+        "cleared and missed": 49,
+        "early first contact DT": 3762,
+        "early first contact EDGE": 2377,
+        "early first contact LB": 480,
+        "early first contact S": 477,
+        "early loss DT": 1120,
+        "early loss EDGE": 603,
+        "early loss LB": 354,
+        "early loss S": 137,
+        "early ordinary carries": 7220,
+        "early unassigned": 124,
+        "escaped ordinary first contact": 5343,
+        "sealed": 1071
+      }
+    }
+  },
+  "priorStudy": {
+    "original": {
+      "games": 816,
+      "points": 34948,
+      "yards_per_back_carry": 4.3116,
+      "ordinary_handoff_loss_finishers": {
+        "DT": 1193,
+        "EDGE": 607,
+        "LB": 230,
+        "S": 191
+      },
+      "lb_pct_of_named_ordinary_handoff_losses": 10.36,
+      "running_back_yardage_leader_by_seed": {
+        "962003": 1758,
+        "405793": 2462,
+        "1127017": 2122
+      },
+      "counts": {
+        "20+": 768,
+        "40+": 127,
+        "back carries": 37020,
+        "back fumbles": 316,
+        "back touchdowns": 1042,
+        "back yards": 159614,
+        "early first contact DT": 3932,
+        "early first contact EDGE": 2529,
+        "early first contact S": 530,
+        "early loss DT": 1193,
+        "early loss EDGE": 607,
+        "early loss S": 191,
+        "early ordinary carries": 7167,
+        "early unassigned": 176,
+        "escaped ordinary first contact": 5082
+      }
+    },
+    "pilot": {
+      "games": 816,
+      "points": 35131,
+      "yards_per_back_carry": 4.3003,
+      "ordinary_handoff_loss_finishers": {
+        "DT": 1093,
+        "EDGE": 555,
+        "LB": 754,
+        "S": 196
+      },
+      "lb_pct_of_named_ordinary_handoff_losses": 29.02,
+      "running_back_yardage_leader_by_seed": {
+        "962003": 1723,
+        "405793": 2288,
+        "1127017": 2116
+      },
+      "counts": {
+        "20+": 788,
+        "40+": 127,
+        "back carries": 37027,
+        "back fumbles": 305,
+        "back touchdowns": 1056,
+        "back yards": 159228,
+        "cleared": 744,
+        "cleared Inside": 623,
+        "cleared Outside": 121,
+        "cleared and credited loss": 535,
+        "cleared and missed": 78,
+        "early first contact DT": 3518,
+        "early first contact EDGE": 2277,
+        "early first contact LB": 744,
+        "early first contact S": 534,
+        "early loss DT": 1093,
+        "early loss EDGE": 555,
+        "early loss LB": 535,
+        "early loss S": 196,
+        "early ordinary carries": 7231,
+        "early unassigned": 158,
+        "escaped ordinary first contact": 5105,
+        "sealed": 2005
+      }
+    },
+    "candidate": {
+      "games": 816,
+      "points": 34932,
+      "yards_per_back_carry": 4.303,
+      "ordinary_handoff_loss_finishers": {
+        "DT": 1133,
+        "EDGE": 599,
+        "LB": 566,
+        "S": 195
+      },
+      "lb_pct_of_named_ordinary_handoff_losses": 22.7,
+      "running_back_yardage_leader_by_seed": {
+        "962003": 1747,
+        "405793": 2319,
+        "1127017": 2132
+      },
+      "counts": {
+        "20+": 793,
+        "40+": 126,
+        "back carries": 37053,
+        "back fumbles": 310,
+        "back touchdowns": 1053,
+        "back yards": 159438,
+        "cleared": 472,
+        "cleared Inside": 408,
+        "cleared Outside": 64,
+        "cleared and credited loss": 340,
+        "cleared and missed": 51,
+        "early first contact DT": 3671,
+        "early first contact EDGE": 2383,
+        "early first contact LB": 472,
+        "early first contact S": 522,
+        "early loss DT": 1133,
+        "early loss EDGE": 599,
+        "early loss LB": 340,
+        "early loss S": 195,
+        "early ordinary carries": 7205,
+        "early unassigned": 157,
+        "escaped ordinary first contact": 5099,
+        "sealed": 1123
+      }
+    }
+  },
+  "sourceAndOriginalSeason": "https://github.com/MPags02/sunday-personnel/tree/f905b21ccdf641547fc633875c83712ae630ecc2/Tools/Experiments/LinebackerGap",
+  "appointments": [
+    "71 appointments, 10 season files; 0 acting",
+    "54 appointments, 7 season files; 1 acting"
+  ],
+  "noMoves": "The old career without any appointments had no hiring-history shortcut.",
+  "smallWindow": "Rows 5; grid scroll 0/0\nWindow 1024x680; History shortcut [22,175.843333333333 to 149.613333333333,206.843333333333]; opened History/Coaches; selected Bennett Banks; Head coach · Eastgate Foxes\nJoined from Cascade Ridge Stags\nPreviously on Bryce Gilbert’s staff; previous-season button bottom 206.843333333333; detail scroll 0 text bottom 324.25 viewport bottom 588.04",
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Magnolia Forge   /   2027   /   Week 1   /   $53.56M cap room",
+  "nativeChecks": 27,
+  "source": "b978dc312ead59f76bd067bc1a69d5ff8c701b15",
+  "windowsZipSha256": "b7c1f0b2c3f926dbda106bd69fbf427599605619eff3187d98f41bbe8c863f00",
+  "previousWindowsZipSha256": "db9d59f4837ccdf9b88935b06d23afcdd1f5d7fcde67cfc79a5ae2eeff67b718"
+}
