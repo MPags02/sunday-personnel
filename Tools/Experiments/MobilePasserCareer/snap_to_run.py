@@ -104,6 +104,39 @@ def analyze(tracking, pbp, roster):
     """)
     columns = sql.columns
     records = [dict(zip(columns,row)) for row in sql.fetchall()]
+    # A snapshot of a receiver's spacing is observable even when the quarterback's read order is unknown.
+    # Require the same receiver to keep his spacing on two frames, and exclude routes behind the line.
+    spacings = db.sql("""
+        WITH los AS (
+            SELECT m.gameId,m.playId,t.x AS spot FROM timeline m JOIN track t USING(gameId,playId)
+            WHERE t.id IS NULL AND t.frameId=coalesce(m.snap,m.autoSnap)
+        ), windows AS (
+            SELECT f.gameId,f.playId,f.frameId,f.run,a.id AS receiver,
+                   (r.x-l.spot)*(CASE WHEN f.playDirection='left' THEN -1 ELSE 1 END) AS depth,
+                   sqrt(pow(r.x-f.x,2)+pow(r.y-f.y,2)) AS throwDistance,
+                   min(sqrt(pow(d.x-r.x,2)+pow(d.y-r.y,2))) AS nearest,
+                   min(CASE WHEN (d.x-f.x)*(r.x-f.x)+(d.y-f.y)*(r.y-f.y)
+                               BETWEEN 0 AND pow(r.x-f.x,2)+pow(r.y-f.y,2)
+                       THEN abs((d.x-f.x)*(r.y-f.y)-(d.y-f.y)*(r.x-f.x)) /
+                            nullif(sqrt(pow(r.x-f.x,2)+pow(r.y-f.y,2)),0) END) AS lane
+            FROM film f JOIN los l USING(gameId,playId)
+            JOIN track r USING(gameId,playId,frameId) JOIN duties a ON
+                f.gameId=a.gameId AND f.playId=a.playId AND r.id=a.id AND a.role='Pass Route'
+            JOIN track d ON d.gameId=f.gameId AND d.playId=f.playId AND d.frameId=f.frameId
+            JOIN duties b ON d.gameId=b.gameId AND d.playId=b.playId AND d.id=b.id AND b.role IN ('Coverage','Pass Rush')
+            WHERE f.frameId IN (f.run, f.run-5)
+            GROUP BY ALL
+        ), nearby AS (
+            SELECT * FROM windows WHERE depth BETWEEN 0 AND 20 AND throwDistance<=30
+        )
+        SELECT a.gameId,a.playId,a.receiver,least(a.nearest,b.nearest) AS separation,
+               least(coalesce(a.lane,100),coalesce(b.lane,100)) AS lineWidth
+        FROM nearby a JOIN nearby b ON a.gameId=b.gameId AND a.playId=b.playId AND a.receiver=b.receiver
+        WHERE a.frameId=a.run AND b.frameId=b.run-5
+    """).fetchall()
+    by_play = {}
+    for game, play, receiver, separation, line_width in spacings:
+        by_play.setdefault((game,play), []).append((receiver,separation,line_width))
     counts["withSnapAndRun"] = len(records)
     counts["completeElevenAndEveryFrame"] = sum(r["defendersEveryFrame"] == 11 and
         r["observedFrames"] == r["run"]-r["snap"]+1 for r in records)
@@ -143,6 +176,24 @@ def analyze(tracking, pbp, roster):
             "timeBinsSeconds":dict(Counter("under 2.5" if (r["run"]-r["snap"])<25 else
                 "2.5 to <3.5" if (r["run"]-r["snap"])<35 else "3.5+" for r in group)),
             "examples":samples,
+        }
+        sample_space = [by_play.get((r["gameId"],r["playId"]), []) for r in group]
+        route_examples = []
+        for r, routes in zip(group, sample_space):
+            sights = [(receiver,gap,width) for receiver,gap,width in routes if gap>=4 and width>=2]
+            if sights and len(route_examples) < 5:
+                receiver, gap, width = max(sights, key=lambda choice: choice[1])
+                book = plays[(r["gameId"],r["playId"])]
+                route_examples.append({"game":r["gameId"], "play":r["playId"], "passer":names.get(r["id"]),
+                    "receiver":names.get(receiver), "quarter":int(book["qtr"]), "clock":book["time"],
+                    "rushingYards":int(book["yards_gained"]), "minimumSeparationOnBothFrames":round(gap,2),
+                    "minimumCorridorClearanceOnBothFrames":round(width,2)})
+        summary[label]["receiverSpaceAtRunAndHalfSecondEarlier"] = {
+            "atLeastOneEligibleRoute":sum(bool(routes) for routes in sample_space),
+            "receiverAtLeastThreeYardsAway":sum(any(gap>=3 for _,gap,_ in routes) for routes in sample_space),
+            "threeYardsAndTwoYardThrowCorridor":sum(any(gap>=3 and width>=2 for _,gap,width in routes) for routes in sample_space),
+            "fourYardsAndTwoYardThrowCorridor":sum(any(gap>=4 and width>=2 for _,gap,width in routes) for routes in sample_space),
+            "firstFiveExamples":route_examples,
         }
     return {"counts":dict(counts),"rushGrades":summary}
 

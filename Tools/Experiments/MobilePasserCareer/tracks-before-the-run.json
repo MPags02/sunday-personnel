@@ -140,7 +140,70 @@
           "depthAtRun": -7.05,
           "snapToRunSeconds": 2.9
         }
-      ]
+      ],
+      "receiverSpaceAtRunAndHalfSecondEarlier": {
+        "atLeastOneEligibleRoute": 180,
+        "receiverAtLeastThreeYardsAway": 110,
+        "threeYardsAndTwoYardThrowCorridor": 41,
+        "fourYardsAndTwoYardThrowCorridor": 32,
+        "firstFiveExamples": [
+          {
+            "game": 2021091201,
+            "play": 3756,
+            "passer": "Ben Roethlisberger",
+            "receiver": "Chase Claypool",
+            "quarter": 4,
+            "clock": "03:58",
+            "rushingYards": 8,
+            "minimumSeparationOnBothFrames": 4.69,
+            "minimumCorridorClearanceOnBothFrames": 4.27
+          },
+          {
+            "game": 2021091204,
+            "play": 2652,
+            "passer": "Jared Goff",
+            "receiver": "Kalif Raymond",
+            "quarter": 3,
+            "clock": "07:54",
+            "rushingYards": 3,
+            "minimumSeparationOnBothFrames": 6.08,
+            "minimumCorridorClearanceOnBothFrames": 3.36
+          },
+          {
+            "game": 2021091207,
+            "play": 1792,
+            "passer": "Kyler Murray",
+            "receiver": "Demetrius Harris",
+            "quarter": 2,
+            "clock": "05:13",
+            "rushingYards": 8,
+            "minimumSeparationOnBothFrames": 4.8,
+            "minimumCorridorClearanceOnBothFrames": 2.54
+          },
+          {
+            "game": 2021091208,
+            "play": 3874,
+            "passer": "Taylor Heinicke",
+            "receiver": "Logan Thomas",
+            "quarter": 4,
+            "clock": "07:53",
+            "rushingYards": 9,
+            "minimumSeparationOnBothFrames": 7.12,
+            "minimumCorridorClearanceOnBothFrames": 3.12
+          },
+          {
+            "game": 2021091209,
+            "play": 177,
+            "passer": "Baker Mayfield",
+            "receiver": "Nick Chubb",
+            "quarter": 1,
+            "clock": "12:20",
+            "rushingYards": 7,
+            "minimumSeparationOnBothFrames": 5.57,
+            "minimumCorridorClearanceOnBothFrames": 4.79
+          }
+        ]
+      }
     },
     "chartedPressure": {
       "count": 199,
@@ -275,7 +338,70 @@
           "depthAtRun": -3.55,
           "snapToRunSeconds": 3.4
         }
-      ]
+      ],
+      "receiverSpaceAtRunAndHalfSecondEarlier": {
+        "atLeastOneEligibleRoute": 197,
+        "receiverAtLeastThreeYardsAway": 112,
+        "threeYardsAndTwoYardThrowCorridor": 42,
+        "fourYardsAndTwoYardThrowCorridor": 27,
+        "firstFiveExamples": [
+          {
+            "game": 2021091200,
+            "play": 2063,
+            "passer": "Jalen Hurts",
+            "receiver": "DeVonta Smith",
+            "quarter": 2,
+            "clock": "01:14",
+            "rushingYards": 4,
+            "minimumSeparationOnBothFrames": 5.21,
+            "minimumCorridorClearanceOnBothFrames": 2.58
+          },
+          {
+            "game": 2021091206,
+            "play": 3761,
+            "passer": "Carson Wentz",
+            "receiver": "Mo Alie-Cox",
+            "quarter": 4,
+            "clock": "01:20",
+            "rushingYards": 7,
+            "minimumSeparationOnBothFrames": 8.85,
+            "minimumCorridorClearanceOnBothFrames": 2.07
+          },
+          {
+            "game": 2021091600,
+            "play": 3001,
+            "passer": "Taylor Heinicke",
+            "receiver": "Adam Humphries",
+            "quarter": 3,
+            "clock": "02:11",
+            "rushingYards": 1,
+            "minimumSeparationOnBothFrames": 4.27,
+            "minimumCorridorClearanceOnBothFrames": 2.87
+          },
+          {
+            "game": 2021091903,
+            "play": 1494,
+            "passer": "Carson Wentz",
+            "receiver": "Ashton Dulin",
+            "quarter": 2,
+            "clock": "00:46",
+            "rushingYards": 12,
+            "minimumSeparationOnBothFrames": 4.1,
+            "minimumCorridorClearanceOnBothFrames": 12.21
+          },
+          {
+            "game": 2021091903,
+            "play": 2050,
+            "passer": "Carson Wentz",
+            "receiver": "Zach Pascal",
+            "quarter": 3,
+            "clock": "09:21",
+            "rushingYards": 14,
+            "minimumSeparationOnBothFrames": 7.19,
+            "minimumCorridorClearanceOnBothFrames": 2.85
+          }
+        ]
+      }
     },
     "unknownPressure": {
       "count": 0
