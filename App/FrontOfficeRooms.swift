@@ -11,17 +11,36 @@ struct StaffRoom: View {
                     LabeledContent("Owner's budget", value: money(office.budgets[club]))
                 }
                 ForEach(office.staffs[club]) { member in
-                    NavigationLink {
-                        StaffSearch(club: club, role: member.role)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(member.name).font(.headline)
-                            Text(member.role.rawValue).foregroundStyle(.secondary)
+                    if let job = career.actingCoordinatorJobs.first(where: { $0.interim == member.id }) {
+                        CoordinatorOpeningLink(game: career, job: job)
+                    } else {
+                        NavigationLink {
+                            StaffSearch(club: club, role: member.role)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(member.name).font(.headline)
+                                Text(member.role.rawValue).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
             }
         }.navigationTitle("Staff")
+    }
+}
+
+struct CoordinatorOpeningLink: View {
+    let game: Career
+    let job: ActingCoordinator
+    var body: some View {
+        NavigationLink {
+            StaffSearch(club: job.club, role: job.role)
+        } label: {
+            VStack(alignment: .leading) {
+                Text("\(job.abbreviation) opening").font(.headline)
+                Text(job.departure(in: game)).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
@@ -33,8 +52,16 @@ private struct StaffSearch: View {
         List {
             if let career = store.career, let front = career.staffOffice,
                let incumbent = career.staffMember(role, club: club) {
-                Section("Under contract") {
-                    Text(incumbent.name).font(.title2.bold())
+                let job = career.actingCoordinatorJobs.first { $0.role == role }
+                Section(job == nil ? "Under contract" : "Interim appointment") {
+                    if let job, let acting = front.staffs[club].first(where: { $0.id == job.interim }) {
+                        Text(job.coverage(in: career))
+                        NavigationLink("Review permanent appointment") {
+                            StaffHireReview(person: acting, route: .confirmActing(acting.id, as: role))
+                        }
+                    } else {
+                        Text(incumbent.name).font(.title2.bold())
+                    }
                     Text(career.staffProfile(for: incumbent, at: club))
                     Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
                     LabeledContent("Salary", value: money(incumbent.salary))
@@ -50,7 +77,7 @@ private struct StaffSearch: View {
                         }
                     }
                     if [.retention,.freeAgency,.draft,.camp].contains(career.market?.phase ?? .season) {
-                        NavigationLink("Interview other clubs’ coordinators") {
+                        NavigationLink("Interview other clubsâ€™ coordinators") {
                             List {
                                 ForEach(career.clubs.filter { $0.id != club }) { other in
                                     Section(other.name) {
@@ -60,7 +87,7 @@ private struct StaffSearch: View {
                                             } label: {
                                                 VStack(alignment: .leading) {
                                                     Text(coach.name).font(.headline)
-                                                    Text("\(coach.role.rawValue) · \(coach.recordSummary)")
+                                                    Text("\(coach.role.rawValue) Â· \(coach.recordSummary)")
                                                 }
                                             }
                                         }
@@ -78,7 +105,7 @@ private struct StaffSearch: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(candidate.name).font(.headline)
                                 Text(candidate.jobProfile)
-                                Text("\(money(candidate.salary))/yr · \(candidate.recordSummary)")
+                                Text("\(money(candidate.salary))/yr Â· \(candidate.recordSummary)")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -97,6 +124,7 @@ private struct StaffHireReview: View {
     let route: StaffHireRoute
     private var appointed: Bool {
         guard let game = store.career, let club = game.userClub else { return false }
+        if case .confirmActing = route, game.actingCoordinatorJobs.contains(where: { $0.interim == person.id }) { return false }
         return game.staffMember(route.role, club: club)?.id == person.id
     }
 
@@ -110,8 +138,12 @@ private struct StaffHireReview: View {
                     }.disabled(!preview.canHire)
                 }
                 Section("Current job") {
-                    Text(person.role.rawValue)
-                    Text(person.jobProfile)
+                    if let job = game.actingCoordinatorJobs.first(where: { $0.interim == person.id }) {
+                        Text(job.coverage(in: game))
+                    } else {
+                        Text(person.role.rawValue)
+                        Text(person.jobProfile)
+                    }
                     Text(person.recordSummary)
                     DefensiveCallHistory(records: game.recordedDefense(for: person))
                 }
@@ -291,7 +323,7 @@ private struct AssetPicker: View {
                             else { assets.picks.append(p.id) }
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                LabeledContent(game.pickLabel(p) + " · " + game.clubs[p.original].name,
+                                LabeledContent(game.pickLabel(p) + " Â· " + game.clubs[p.original].name,
                                                value: assets.picks.contains(p.id) ? "Selected" : "")
                                 if let quote = game.knownDraftSlot(p) { Text(quote.terms).font(.caption).foregroundStyle(.secondary) }
                             }
@@ -357,7 +389,7 @@ struct LeagueHistoryRoom: View {
                                 } label: {
                                     VStack(alignment: .leading) {
                                         Text(game.clubs[tenure.club].name).font(.headline)
-                                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
+                                        Text("\(tenure.years) Â· Regular season \(tenure.regularSeason)").font(.subheadline)
                                         if let titles = tenure.championships { Text(titles).font(.caption) }
                                     }
                                 }
@@ -384,12 +416,12 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Coaching history") {
                         List(Array(changes.reversed().enumerated()), id: \.offset) { _, move in
                             VStack(alignment: .leading) {
-                                Text("\(move.name) · \(move.role.rawValue)").font(.headline)
-                                Text("\(String(move.year)) · \(game.clubs[move.club].name)")
+                                Text("\(move.name) Â· \(move.jobTitle)").font(.headline)
+                                Text("\(String(move.year)) Â· \(game.clubs[move.club].name)")
                                 if let source = move.previousClub, source != move.club {
                                     Text("Joined from \(game.clubs[source].name)").font(.caption)
                                 }
-                                if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
+                                if let mentor = move.mentor { Text("Previously on \(mentor)â€™s staff").font(.caption) }
                             }
                         }.navigationTitle("Coaching history")
                     }
@@ -426,7 +458,7 @@ private struct RetirementDirectoryRoom: View {
                 } label: {
                     VStack(alignment: .leading) {
                         Text(player.athlete.name).font(.headline)
-                        Text("\(player.athlete.position.rawValue) · \(game.retirementClub(player)) · \(String(player.year))")
+                        Text("\(player.athlete.position.rawValue) Â· \(game.retirementClub(player)) Â· \(String(player.year))")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
@@ -478,7 +510,7 @@ private struct SeasonHistoryLink: View {
                 ForEach(0..<8) { division in
                     let conference = division < 4 ? "Continental" : "Federation"
                     let region = ["North","East","South","West"][division % 4]
-                    Section(conference + " · " + region) {
+                    Section(conference + " Â· " + region) {
                         ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
                             LabeledContent(game.clubs[row.id].name, value: row.label)
                         }
@@ -487,8 +519,8 @@ private struct SeasonHistoryLink: View {
             }.navigationTitle("\(String(season.year)) season")
         } label: {
             VStack(alignment: .leading) {
-                Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
-                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+                Text("\(String(season.year)) Â· \(game.clubs[season.champion].name)").font(.headline)
+                Text("Runner-up Â· \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
             }
         }.accessibilityIdentifier("season-history-\(season.year)")
     }
@@ -575,7 +607,7 @@ private struct AwardSeasonFile: View {
                         }
                     }
                 } else {
-                    Text("\(String(year)) · Season statistics unavailable").foregroundStyle(.secondary)
+                    Text("\(String(year)) Â· Season statistics unavailable").foregroundStyle(.secondary)
                 }
             }
             if let player {

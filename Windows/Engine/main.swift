@@ -381,6 +381,12 @@ func respond(_ r: Request) throws -> Page {
     case "headCoach":
         guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
         try game.appointHeadCoach(id, from: source)
+    case "chooseCoordinator":
+        guard let interim = r.option.flatMap(Int.init), destination == "Coordinator opening/\(interim)",
+              let job = game.actingCoordinatorJobs.first(where: { $0.interim == interim }) else { throw StaffError.unavailable }
+        let route: StaffHireRoute = id == interim ? .confirmActing(interim, as: job.role) : .available(id, as: job.role)
+        try game.fillStaffJob(route)
+        destination = "Staff"
     case "acceptTrade", "declineTrade":
         guard let call = game.tradeInbox?.first(where: { String($0.id) == r.key && $0.seller == game.userClub }) else { throw TradeError.ownership }
         if r.action == "acceptTrade" { try game.submitTrade(call) }
