@@ -66,7 +66,7 @@ public extension PlayEvent {
             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
             case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
             case .sacked: film.result = "Sack · loss of \(distance)"
-            case .scrambled: film.result = "QB scramble · \(distance)"
+            case .scrambled: film.result = pass.scrambleSlide == true ? "QB scramble · \(distance) · slide" : "QB scramble · \(distance)"
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }

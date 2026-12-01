@@ -137,6 +137,8 @@ public struct PassEvidence: Codable, Equatable {
     public var releasedUnderPressure: Bool?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
+    /// Earlier gamebooks did not chart a scramble slide.
+    public var scrambleSlide: Bool?
     public var catchable: Bool?
     public var drop: Bool?
     public var matchupNote: String?
@@ -229,6 +231,7 @@ public struct PassMatchup {
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
     var scrambleSupport: (edge: Athlete, middle: Athlete)?
+    var scrambleSituation: ScrambleSituation?
     var highSafeties: [Athlete] = []
     var blitz: Blitz?
     var duties: CoverageDuties?
@@ -471,6 +474,7 @@ public enum Passing {
         var targetAirYards: Int?
         var scrambleLane: RushLane?
         var scrambleTackler: Int?
+        var slid = false
         var arrival: FieldCatchPoint.Arrival?
         var catchDefender: Athlete? { arrival?.defender }
         func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
@@ -500,6 +504,7 @@ public enum Passing {
             play.catchPointDefenderID = catchDefender?.id
             play.scrambleLane = scrambleLane
             play.scrambleTacklerID = scrambleTackler
+            if slid { play.scrambleSlide = true }
             play.backReadAlignment = matchup.backReadAlignment
             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
             if result == .sacked {
@@ -583,8 +588,10 @@ public enum Passing {
                 let high = matchup.highSafeties.first {
                     $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
                 }
-                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal, seed: seed, onFirstTackle: onTackle)
+                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell,
+                                    distanceToGoal: matchup.yardsToGoal, situation: matchup.scrambleSituation, seed: seed, onFirstTackle: onTackle)
                 scrambleTackler = run.tackler
+                slid = run.slid
                 return outcome(.scrambled, run.yards)
             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
                 if let read = next?.read {
