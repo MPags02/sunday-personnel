@@ -148,7 +148,7 @@ public extension Career {
             }
             for event in game.events {
                 guard let id = event.injuredID else { continue }
-                recordInjury(event, home: home.id, away: away.id, preseason: true)
+                recordInjury(event, home: home.id, away: away.id, preseason: true, game: game)
                 injuries[id] = event.recoveryWeeks ?? 0
             }
             if home.id == user || away.id == user {

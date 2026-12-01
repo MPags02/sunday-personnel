@@ -2,6 +2,88 @@ import XCTest
 @testable import PersonnelCore
 
 final class MedicalHistoryTests: XCTestCase {
+    func testSingleGameExitFilesTheNextActualAssignmentWithoutAContractPenalty() throws {
+        var career = Career(seed: 31741)
+        let club = career.openings[0], opponent = (club + 1) % 32
+        try career.acceptJob(club)
+        let tightEnds = career.clubs[club].depth(at: .te)
+        let starter = tightEnds[0], backup = tightEnds[1]
+        let before = career.evaluation(of: starter, for: club)
+        var event = PlayEvent(id: 4, quarter: 1, seconds: 747, offenseID: club, down: 1,
+                              toGo: 10, spot: 40, kind: .run, yards: 4)
+        event.injuredID = starter.id
+        event.recoveryWeeks = 0
+        event.personnel = .init(twoTightEnds: true, nickel: false)
+        event.offensiveUnit = Array(0..<10) + [starter.id]
+        var peer = event
+        peer.id = 5
+        peer.injuredID = nil
+        peer.offensiveUnit[10] = backup.id
+        var game = GameRecord(homeID: club, awayID: opponent)
+        game.events = [event, peer]
+        career.recordInjury(event, home: club, away: opponent, preseason: false, game: game)
+        let file = try XCTUnwrap(career.injuriesByPlayer?[starter.id]?.last)
+        XCTAssertEqual(file.exit?.next?.id, backup.id)
+        XCTAssertNil(file.followUp)
+        XCTAssertEqual(career.medicalHistory(for: starter.id).last?.components(separatedBy: "\n").suffix(2),
+                       ["Exit play · Q1 12:27 · Out for this game only", "Next at TE · " + backup.name])
+        // A single long absence plus a one-game exit still counts as just one multiweek absence.
+        let older = InjuryRecord(year: career.year, week: 1, club: club, expectedWeeks: 10, preseason: false)
+        career.injuriesByPlayer = [starter.id: [older]]
+        let withLongAbsence = career.evaluation(of: starter, for: club)
+        career.injuriesByPlayer?[starter.id]?.append(file)
+        XCTAssertEqual(career.evaluation(of: starter, for: club), withLongAbsence)
+        career.injuriesByPlayer = [starter.id: [file]]
+        XCTAssertEqual(career.evaluation(of: starter, for: club), before)
+        let saved = try PropertyListEncoder().encode(career)
+        let reopened = try PropertyListDecoder().decode(Career.self, from: saved)
+        XCTAssertEqual(reopened.medicalHistory(for: starter.id), career.medicalHistory(for: starter.id))
+
+        // The offense replaces the second tight end with a wideout on the next snap.
+        // A later heavy set is not evidence of an immediate replacement.
+        var otherPackage = peer
+        otherPackage.personnel = .init(twoTightEnds: false, nickel: false)
+        game.events = [event, otherPackage, peer]
+        career.recordInjury(event, home: club, away: opponent, preseason: true, game: game)
+        let camp = try XCTUnwrap(career.injuriesByPlayer?[starter.id]?.last)
+        XCTAssertTrue(camp.preseason)
+        XCTAssertNil(camp.exit?.next)
+        var uncharted = peer
+        uncharted.personnel = nil
+        game.events = [event, uncharted, peer]
+        career.recordInjury(event, home: club, away: opponent, preseason: false, game: game)
+        XCTAssertNil(career.injuriesByPlayer?[starter.id]?.last?.exit?.next)
+    }
+
+    func testInjuredPunterFilesTheNextKickFromHisClubAndNoImaginaryFinalSnap() throws {
+        var career = Career(seed: 1306)
+        let kickers = career.clubs[0].depth(at: .k), punters = career.clubs[0].depth(at: .p)
+        let punter = punters[0], emergency = kickers[0]
+        var event = PlayEvent(id: 12, quarter: 5, seconds: 370, offenseID: 0, down: 4,
+                              toGo: 8, spot: 30, kind: .punt, yards: 45)
+        event.carrierID = punter.id
+        event.injuredID = punter.id
+        event.recoveryWeeks = 1
+        var opposingPunt = event
+        opposingPunt.id = 13
+        opposingPunt.offenseID = 1
+        opposingPunt.carrierID = career.clubs[1].depth(at: .p)[0].id
+        var replacement = event
+        replacement.id = 14
+        replacement.injuredID = nil
+        replacement.carrierID = emergency.id
+        var game = GameRecord(homeID: 0, awayID: 1)
+        game.events = [event, opposingPunt, replacement]
+        career.recordInjury(event, home: 0, away: 1, preseason: false, game: game)
+        let file = try XCTUnwrap(career.injuriesByPlayer?[punter.id]?.last)
+        XCTAssertEqual(file.exit?.clock, "OT1 6:10")
+        XCTAssertEqual(file.exit?.next, .init(job: "punter", id: emergency.id, name: emergency.name))
+        XCTAssertNotNil(file.followUp)
+        game.events = [event, opposingPunt]
+        career.recordInjury(event, home: 0, away: 1, preseason: false, game: game)
+        XCTAssertNil(career.injuriesByPlayer?[punter.id]?.last?.exit?.next)
+    }
+
     func testLateReviewClearsEarlyOnTimeOrLateWithoutChangingTheInitialEstimate() throws {
         let team = Career(seed: 19).clubs[0]
         for adjustment in -1...1 {
