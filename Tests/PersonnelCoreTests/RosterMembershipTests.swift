@@ -103,7 +103,10 @@ final class RosterMembershipTests: XCTestCase {
         game.market?.tagged = [away]
         game.market?.taggedPlayers = [away: injured.id]
         game.market?.rights[injured.id] = away
-        game.market?.reserves?.practice[away] = [injured]
+        let practice = try XCTUnwrap(game.market?.freeAgents.first)
+        game.market?.freeAgents.removeAll { $0.id == practice.id }
+        game.market?.reserves = ReserveLists(practice: [away: [practice]])
+        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: away))
         game.playerHistory?[injured.id] = [.init(year: game.year - 1, club: away, line: PlayerLine())]
         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: away))
         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: -1))
@@ -114,6 +117,8 @@ final class RosterMembershipTests: XCTestCase {
         try game.openRetention()
         XCTAssertTrue(game.wasOnRosterLastSeason(veteran.id, club: away))
         XCTAssertTrue(game.wasOnRosterLastSeason(injured.id, club: home))
-        XCTAssertTrue(game.wasOnRosterLastSeason(injured.id, club: away))
+        XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: away))
+        XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: away))
+        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: home))
     }
 }
