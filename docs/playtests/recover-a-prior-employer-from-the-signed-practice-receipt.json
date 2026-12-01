@@ -1,0 +1,245 @@
+{
+  "source": "3a727a0cc8d24503eee1606e735e1f78dc059c0d",
+  "windowsZipSha256": "fcddf896d8e5e7810317bbe7b1c527f02567433a4f6e7a14d3febbce4db80782",
+  "previousWindowsZipSha256": "1ace97d5744b8d9443f3c1e9543eb05fba4ec30aae13500df71180a83c35672c",
+  "receiptRecovery": [
+    {
+      "careerYear": 2026,
+      "player": 4054,
+      "formerPracticeClub": 31,
+      "formerClubTrainingWeeks": 0,
+      "formerClubActiveSnaps": 0,
+      "otherClubActiveSnaps": 93,
+      "receipts": [
+        "Julian Garza joined the Channel Bay Otters practice squad.",
+        "Channel Bay Otters released Julian Garza from its practice squad."
+      ],
+      "previous": "74–82",
+      "candidate": "77"
+    },
+    {
+      "careerYear": 2026,
+      "player": 4054,
+      "formerPracticeClub": 31,
+      "formerClubTrainingWeeks": 0,
+      "formerClubActiveSnaps": 0,
+      "otherClubActiveSnaps": 93,
+      "receipts": [
+        "Julian Garza joined the Channel Bay Otters practice squad.",
+        "Channel Bay Otters released Julian Garza from its practice squad."
+      ],
+      "previous": "74–82",
+      "candidate": "77"
+    }
+  ],
+  "formerPlayersSeen": 32,
+  "freeAgentListings": 996,
+  "currentAndDatedGradesAcrossSixAdditionalSpringListings": {
+    "freeAgentListings": 2783,
+    "returningListings": 112,
+    "improved": 57,
+    "declined": 22,
+    "unchanged": 33,
+    "lookedAtAgainAfterYearAway": 17,
+    "archivedAssessmentDifferentFromCurrentAbility": 17,
+    "careers": [
+      {
+        "seed": 47931,
+        "bid": {
+          "id": 2112,
+          "name": "Francisco Akins",
+          "position": "WR",
+          "review": 60,
+          "live": 61,
+          "seenAtReview": 60,
+          "offered": {
+            "key": "2112",
+            "annual": 2000,
+            "years": 1,
+            "guaranteed": 2000,
+            "option": "Even"
+          },
+          "firstTitle": "2027 free agency · Round 1",
+          "firstCard": "61",
+          "outcome": "Signed with your club · Flint Hills Copperheads",
+          "laterTitle": "2027 free agency · Round 1",
+          "oldCard": "61",
+          "liveCard": "61",
+          "liveOverall": 61,
+          "priorClubs": [
+            21
+          ],
+          "currentOwner": null
+        },
+        "largestDecline": {
+          "id": 2921,
+          "name": "Kwame Burns",
+          "position": "OG",
+          "review": 74,
+          "live": 72,
+          "seenAtReview": 74
+        }
+      },
+      {
+        "seed": 65677,
+        "bid": {
+          "id": 33,
+          "name": "Noah Russell",
+          "position": "DT",
+          "review": 61,
+          "live": 62,
+          "seenAtReview": 61,
+          "offered": {
+            "key": "33",
+            "annual": 2550,
+            "years": 1,
+            "guaranteed": 2550,
+            "option": "Even"
+          },
+          "firstTitle": "2027 free agency · Round 1",
+          "firstCard": "62",
+          "outcome": "Signed with your club · Lake City Herons",
+          "laterTitle": "2027 free agency · Round 1",
+          "oldCard": "62",
+          "liveCard": "65",
+          "liveOverall": 65,
+          "priorClubs": [
+            0
+          ],
+          "currentOwner": null
+        },
+        "largestDecline": {
+          "id": 50,
+          "name": "Trevor Alvarez",
+          "position": "S",
+          "review": 77,
+          "live": 75,
+          "seenAtReview": 77
+        }
+      },
+      {
+        "seed": 86319,
+        "bid": {
+          "id": 1436,
+          "name": "Spencer Dixon",
+          "position": "LB",
+          "review": 58,
+          "live": 59,
+          "seenAtReview": 58,
+          "offered": {
+            "key": "1436",
+            "annual": 2000,
+            "years": 1,
+            "guaranteed": 2000,
+            "option": "Even"
+          },
+          "firstTitle": "2027 free agency · Round 1",
+          "firstCard": "59",
+          "outcome": "Signed with your club · Sun Valley Kestrels",
+          "laterTitle": "2027 free agency · Round 1",
+          "oldCard": "59",
+          "liveCard": "59",
+          "liveOverall": 59,
+          "priorClubs": [
+            14
+          ],
+          "currentOwner": null
+        },
+        "largestDecline": {
+          "id": 2129,
+          "name": "Julian Quinn",
+          "position": "EDGE",
+          "review": 68,
+          "live": 66,
+          "seenAtReview": 68
+        }
+      }
+    ],
+    "reproduce": "https://github.com/MPags02/sunday-personnel/tree/a10f61751a6d500b415e26cd46223dacbc8e246a/Tools/Experiments/MarketGradeProgression"
+  },
+  "threeSprings": [
+    {
+      "seed": 45173,
+      "club": "Lake City Herons",
+      "market": 346,
+      "known": 11,
+      "offered": {
+        "player": "Desmond Burgess",
+        "position": "LB",
+        "grade": 53,
+        "rival": "53–63",
+        "filedResult": "Signed with your club · Lake City Herons"
+      },
+      "familiarOutsider": {
+        "player": "Amari Jones",
+        "scout": "75–79",
+        "schemeSnaps": 287
+      }
+    },
+    {
+      "seed": 4812,
+      "club": "Channel Bay Otters",
+      "market": 321,
+      "known": 12,
+      "offered": {
+        "player": "Kai Harlan",
+        "position": "CB",
+        "grade": 45,
+        "rival": "41–55",
+        "filedResult": "Signed with your club · Channel Bay Otters"
+      },
+      "familiarOutsider": {
+        "player": "Walter Powell",
+        "scout": "83–86",
+        "schemeSnaps": 358
+      }
+    },
+    {
+      "seed": 81931,
+      "club": "Channel Bay Otters",
+      "market": 329,
+      "known": 9,
+      "offered": {
+        "player": "Damian Clemons",
+        "position": "OG",
+        "grade": 64,
+        "rival": "62–72",
+        "filedResult": "Signed elsewhere · Silver Basin Comets"
+      },
+      "familiarOutsider": {
+        "player": "Griffin Robinson",
+        "scout": "82–83",
+        "schemeSnaps": 918
+      }
+    }
+  ],
+  "samePlayerSchemeTests": {
+    "pairs": 424,
+    "narrower": 424,
+    "matching": "At least 150 scheme snaps vs zero with equal scouting quality."
+  },
+  "outsideClubRangeByRecentPositionSnaps": {
+    "0": {
+      "players": 240,
+      "medianWidth": 12.0
+    },
+    "1–99": {
+      "players": 271,
+      "medianWidth": 11
+    },
+    "100–349": {
+      "players": 184,
+      "medianWidth": 6.0
+    },
+    "350+": {
+      "players": 301,
+      "medianWidth": 2
+    }
+  },
+  "focusedNativeTests": 10,
+  "previousReleaseFullNativeTests": 560,
+  "exactFullNativeTests": null,
+  "reopenedHistoricalBinaryAndUnalteredModernSave": true,
+  "windowsOffseasonThroughRetirement": true,
+  "windowsDesktop": "Windows desktop controls passed through 8 club picks, camp, a saved relaunch and retirement: Rain City Cedars   /   2027   /   Week 1   /   $23.82M cap room"
+}
