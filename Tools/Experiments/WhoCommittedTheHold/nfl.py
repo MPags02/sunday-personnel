@@ -22,7 +22,7 @@ def study(root):
                 for first in [p["first_name"],p["football_name"]]:
                     if first and p["last_name"]:
                         name_ids[year,p["team"],name_key(first[0]+p["last_name"])].add(pid)
-    counts, positions, by_down, known_flags = Counter(), Counter(), defaultdict(Counter), {}
+    counts, positions, by_down, by_action, known_flags = Counter(), Counter(), defaultdict(Counter), defaultdict(Counter), {}
     seasons=set()
     for path in sorted(root.glob("play_by_play_202[1-5].csv.gz")):
         with gzip.open(path,"rt",encoding="utf-8-sig",newline="") as file:
@@ -42,11 +42,20 @@ def study(root):
                 counts[decision]+=1
                 positions[position]+=1
                 by_down[p["down"]][position]+=1
+                action=text[:match.start()].casefold()
+                if re.search(r"\bpass(?:es)?\b|\bsacked\b|\bscrambl(?:es|ed)\b",action):
+                    group="dropback"
+                elif re.search(r"\b(?:left|right) (?:guard|tackle|end)\b|\bup the middle\b|\bkneels\b",action):
+                    group="run"
+                else:
+                    group="unclassified"
+                by_action[group][position]+=1
                 if position not in known_flags:
                     known_flags[position]={"game":p["game_id"],"play":int(p["play_id"]),
                                             "flagged":match[2],"team":team,"role":position}
     assert len(seasons)==5 and sum(counts.values())==sum(positions.values())
-    return {"seasons":sorted(seasons),"denominator":sum(counts.values()),"decisions":counts,"roster_positions":positions,"by_down":by_down,"first_witness_by_role":known_flags}
+    return {"seasons":sorted(seasons),"denominator":sum(counts.values()),"decisions":counts,"roster_positions":positions,
+            "by_down":by_down,"by_action":by_action,"first_witness_by_role":known_flags}
 
 if __name__=="__main__":
     print(json.dumps(study(Path(sys.argv[1])),indent=2))

@@ -1,0 +1,94 @@
+{
+  "matched": {
+    "full_games": 816,
+    "offensive_holding": 1782,
+    "accepted": 1772,
+    "declined": 10
+  },
+  "positions": {
+    "OG": 854,
+    "C": 272,
+    "OT": 517,
+    "TE": 39,
+    "WR": 30,
+    "RB": 30,
+    "unassigned": 40
+  },
+  "duty": {
+    "Interior combination": 445,
+    "Pass protection": 909,
+    "Short-yardage front": 67,
+    "Screen block": 36,
+    "Cutback block": 22,
+    "Blitz pickup": 46,
+    "Protection help": 58,
+    "Entry block": 120,
+    "Sneak double team": 15,
+    "unassigned": 40,
+    "Perimeter lead": 10,
+    "Climbing block": 14
+  },
+  "by_action": {
+    "run": {
+      "OG": 458,
+      "C": 152,
+      "OT": 73,
+      "WR": 10
+    },
+    "dropback": {
+      "C": 120,
+      "OT": 444,
+      "OG": 396,
+      "TE": 39,
+      "WR": 20,
+      "RB": 30
+    },
+    "uncharted": {
+      "unassigned": 40
+    }
+  },
+  "seasons": [
+    {
+      "seed": 83190,
+      "games": 272,
+      "calls": 599,
+      "positions": {
+        "OG": 279,
+        "C": 89,
+        "OT": 190,
+        "TE": 8,
+        "WR": 12,
+        "RB": 5,
+        "unassigned": 16
+      }
+    },
+    {
+      "seed": 552317,
+      "games": 272,
+      "calls": 583,
+      "positions": {
+        "OG": 287,
+        "C": 85,
+        "OT": 159,
+        "TE": 16,
+        "WR": 9,
+        "unassigned": 10,
+        "RB": 17
+      }
+    },
+    {
+      "seed": 1926831,
+      "games": 272,
+      "calls": 600,
+      "positions": {
+        "OG": 288,
+        "C": 98,
+        "RB": 8,
+        "OT": 168,
+        "TE": 15,
+        "unassigned": 14,
+        "WR": 9
+      }
+    }
+  ]
+}

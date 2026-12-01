@@ -59,6 +59,28 @@
       "unmatched": 1
     }
   },
+  "by_action": {
+    "run": {
+      "WR": 167,
+      "G": 376,
+      "C": 197,
+      "TE": 276,
+      "T": 335,
+      "FB": 11,
+      "RB": 2,
+      "unmatched": 5
+    },
+    "dropback": {
+      "C": 169,
+      "G": 400,
+      "T": 664,
+      "TE": 91,
+      "WR": 60,
+      "unmatched": 13,
+      "RB": 40,
+      "FB": 2
+    }
+  },
   "first_witness_by_role": {
     "WR": {
       "game": "2021_01_ARI_TEN",

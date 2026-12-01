@@ -1,0 +1,516 @@
+{
+  "confirmed_unchanged_calls": 104,
+  "known_engagements": {
+    "run / no recorded block": 29,
+    "dropback / charged tackle among assignments": 56,
+    "run / other blockers charted": 15,
+    "run / charged tackle among assignments": 4
+  },
+  "assignments": {
+    "first rush / OG": 15,
+    "other line set / OT": 17,
+    "blitz assignment / OG": 10,
+    "line set behind blitz / OG": 4,
+    "first rush / OT": 39,
+    "other line set / OG": 28,
+    "help made contact / TE": 8,
+    "other line set / C": 11,
+    "screen block / WR": 4,
+    "backside zone block / OG": 3,
+    "block lost at entry / C": 3,
+    "help made contact / RB": 5,
+    "block lost at entry / OG": 6,
+    "climbing block / C": 2,
+    "short-yardage front / OT": 1,
+    "block lost at entry / OT": 3,
+    "jet lead / WR": 1,
+    "first rush / C": 2,
+    "short-yardage front / OG": 2,
+    "line set behind blitz / C": 1
+  },
+  "runs_with_other_named_blockers": [
+    {
+      "seed": 310967,
+      "week": 4,
+      "fixture": 15,
+      "quarter": 3,
+      "seconds": 524,
+      "play": 86,
+      "down": 2,
+      "offense": 30,
+      "club": "Redwood City Lynx",
+      "id": 3017,
+      "name": "Amir Cameron",
+      "position": "OT",
+      "flag": "Holding on Amir Cameron during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 3,
+        "assignments": [
+          {
+            "duty": "backside zone block",
+            "blocker_id": 3023,
+            "blocker": "Quincy L\u00f3pez",
+            "position": "OG",
+            "defender_id": 3133,
+            "defender": "Easton Clemons",
+            "result": "sealed"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 310967,
+      "week": 6,
+      "fixture": 93,
+      "quarter": 1,
+      "seconds": 743,
+      "play": 5,
+      "down": 1,
+      "offense": 31,
+      "club": "Channel Bay Otters",
+      "id": 1618,
+      "name": "Nolan Dunham",
+      "position": "OT",
+      "flag": "Holding on Nolan Dunham during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 3,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 3125,
+            "blocker": "Isaac Kelley",
+            "position": "C",
+            "defender_id": 2135,
+            "defender": "Adam Austin",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 310967,
+      "week": 9,
+      "fixture": 207,
+      "quarter": 4,
+      "seconds": 229,
+      "play": 130,
+      "down": 1,
+      "offense": 17,
+      "club": "Rain City Cedars",
+      "id": 1718,
+      "name": "Amir Bernard",
+      "position": "OT",
+      "flag": "Holding on Amir Bernard during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 3,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 1723,
+            "blocker": "Solomon Taylor",
+            "position": "OG",
+            "defender_id": 3135,
+            "defender": "Sebastian Alston",
+            "result": null
+          },
+          {
+            "duty": "climbing block",
+            "blocker_id": 1726,
+            "blocker": "Elijah Sanders",
+            "position": "C",
+            "defender_id": 3137,
+            "defender": "Levi Moore",
+            "result": "sealed"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 310967,
+      "week": 10,
+      "fixture": 191,
+      "quarter": 4,
+      "seconds": 46,
+      "play": 144,
+      "down": 3,
+      "offense": 26,
+      "club": "Tidewater Ospreys",
+      "id": 2620,
+      "name": "Simon Irving",
+      "position": "OT",
+      "flag": "Holding on Simon Irving during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": -3,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 3026221,
+            "blocker": "Brett Romero",
+            "position": "OG",
+            "defender_id": 3134,
+            "defender": "Reuben Diallo",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 310967,
+      "week": 13,
+      "fixture": 78,
+      "quarter": 1,
+      "seconds": 838,
+      "play": 5,
+      "down": 1,
+      "offense": 31,
+      "club": "Channel Bay Otters",
+      "id": 3120,
+      "name": "Kai O'Neill",
+      "position": "OT",
+      "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 5,
+        "assignments": [
+          {
+            "duty": "jet lead",
+            "blocker_id": 3026045,
+            "blocker": "Malcolm Ward",
+            "position": "WR",
+            "defender_id": 643,
+            "defender": "Kenneth Blair",
+            "result": "sealed"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 310967,
+      "week": 13,
+      "fixture": 78,
+      "quarter": 2,
+      "seconds": 80,
+      "play": 75,
+      "down": 2,
+      "offense": 31,
+      "club": "Channel Bay Otters",
+      "id": 3120,
+      "name": "Kai O'Neill",
+      "position": "OT",
+      "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 2,
+        "assignments": [
+          {
+            "duty": "backside zone block",
+            "blocker_id": 3122,
+            "blocker": "Tyler Greene",
+            "position": "OG",
+            "defender_id": 2235,
+            "defender": "Dominic Romero",
+            "result": "sealed"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 310967,
+      "week": 15,
+      "fixture": 31,
+      "quarter": 1,
+      "seconds": 234,
+      "play": 25,
+      "down": 3,
+      "offense": 31,
+      "club": "Channel Bay Otters",
+      "id": 3120,
+      "name": "Kai O'Neill",
+      "position": "OT",
+      "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 0,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 3125,
+            "blocker": "Isaac Kelley",
+            "position": "C",
+            "defender_id": 2933,
+            "defender": "Felix Grant",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 581201,
+      "week": 3,
+      "fixture": 168,
+      "quarter": 1,
+      "seconds": 228,
+      "play": 24,
+      "down": 3,
+      "offense": 8,
+      "club": "Bayou Port Egrets",
+      "id": 817,
+      "name": "Kofi Soto",
+      "position": "OT",
+      "flag": "Holding on Kofi Soto during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 0,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 826,
+            "blocker": "Kurt Gilbert",
+            "position": "C",
+            "defender_id": 1932,
+            "defender": "Finn Craig",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 581201,
+      "week": 3,
+      "fixture": 168,
+      "quarter": 4,
+      "seconds": 626,
+      "play": 126,
+      "down": 1,
+      "offense": 19,
+      "club": "Columbia Narrows",
+      "id": 1917,
+      "name": "Rashad Okafor",
+      "position": "OT",
+      "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 0,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 1924,
+            "blocker": "William Roberts",
+            "position": "OG",
+            "defender_id": 3026228,
+            "defender": "Christian Romero",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 581201,
+      "week": 4,
+      "fixture": 59,
+      "quarter": 1,
+      "seconds": 73,
+      "play": 31,
+      "down": 2,
+      "offense": 19,
+      "club": "Columbia Narrows",
+      "id": 1918,
+      "name": "Cecil Hayward",
+      "position": "OT",
+      "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 1,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 823,
+            "blocker": "Mason Flores",
+            "position": "OG",
+            "defender_id": 2732,
+            "defender": "Jeremy Freeman",
+            "result": null
+          },
+          {
+            "duty": "climbing block",
+            "blocker_id": 1925,
+            "blocker": "Oliver Salazar",
+            "position": "C",
+            "defender_id": 2737,
+            "defender": "Malik Bellamy",
+            "result": "sealed"
+          }
+        ]
+      }
+    },
+    {
+      "seed": 581201,
+      "week": 5,
+      "fixture": 123,
+      "quarter": 1,
+      "seconds": 117,
+      "play": 29,
+      "down": 1,
+      "offense": 11,
+      "club": "Magnolia Forge",
+      "id": 1118,
+      "name": "Asa Duncan",
+      "position": "OT",
+      "flag": "Holding on Asa Duncan during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 0,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 1724,
+            "blocker": "Anton Bradford",
+            "position": "OG",
+            "defender_id": 1932,
+            "defender": "Finn Craig",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 581201,
+      "week": 7,
+      "fixture": 40,
+      "quarter": 2,
+      "seconds": 310,
+      "play": 60,
+      "down": 2,
+      "offense": 16,
+      "club": "North Sound Orcas",
+      "id": 1620,
+      "name": "Drew Clarke",
+      "position": "OT",
+      "flag": "Holding on Drew Clarke during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 0,
+        "assignments": [
+          {
+            "duty": "block lost at entry",
+            "blocker_id": 4061,
+            "blocker": "Avery Gilbert",
+            "position": "OG",
+            "defender_id": 1932,
+            "defender": "Finn Craig",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 702351,
+      "week": 12,
+      "fixture": 33,
+      "quarter": 1,
+      "seconds": 210,
+      "play": 25,
+      "down": 4,
+      "offense": 1,
+      "club": "Iron Harbor Riveters",
+      "id": 3120,
+      "name": "Colby Fowler",
+      "position": "OT",
+      "flag": "Holding on Colby Fowler during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 3,
+        "assignments": [
+          {
+            "duty": "short-yardage front",
+            "blocker_id": 3026092,
+            "blocker": "Grant Banks",
+            "position": "OG",
+            "defender_id": 233,
+            "defender": "Taylor Albright",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 702351,
+      "week": 14,
+      "fixture": 199,
+      "quarter": 1,
+      "seconds": 378,
+      "play": 22,
+      "down": 2,
+      "offense": 13,
+      "club": "Silver Basin Comets",
+      "id": 1318,
+      "name": "Morgan Hale",
+      "position": "OT",
+      "flag": "Holding on Morgan Hale during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 5,
+        "assignments": [
+          {
+            "duty": "short-yardage front",
+            "blocker_id": 3026067,
+            "blocker": "Leon O'Neill",
+            "position": "OG",
+            "defender_id": 232,
+            "defender": "Everett Myers",
+            "result": null
+          }
+        ]
+      }
+    },
+    {
+      "seed": 702351,
+      "week": 14,
+      "fixture": 199,
+      "quarter": 5,
+      "seconds": 507,
+      "play": 156,
+      "down": 2,
+      "offense": 13,
+      "club": "Silver Basin Comets",
+      "id": 1318,
+      "name": "Morgan Hale",
+      "position": "OT",
+      "flag": "Holding on Morgan Hale during the block. The down is replayed.",
+      "accepted": true,
+      "before": {
+        "kind": "run",
+        "yards": 2,
+        "assignments": [
+          {
+            "duty": "backside zone block",
+            "blocker_id": 1321,
+            "blocker": "Nico Roberts",
+            "position": "OG",
+            "defender_id": 233,
+            "defender": "Taylor Albright",
+            "result": "sealed"
+          }
+        ]
+      }
+    }
+  ]
+}
