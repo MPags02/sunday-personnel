@@ -1,0 +1,124 @@
+{
+  "rivalPlayerCards": {
+    "Dallas Fox": {
+      "position": "OT1",
+      "seasonHistory": [
+        "2028 · Cedar Falls Elk\n6 sacks allowed · 373 charted pass blocks · 1022 offense · 57 special teams · 697 recorded in pass protection\n373 charted pass blocks on season film.\n57 of 1079 snaps came on special teams.\n295 run-blocking snaps (80 wide zone)\n316/373 charted pass sets without chip contact · 24 missed chips",
+        "2027 · Cedar Falls Elk\n5 sacks allowed · 385 charted pass blocks · 1062 offense · 64 special teams · 711 recorded in pass protection\n385 charted pass blocks on season film.\n64 of 1126 snaps came on special teams.\n325 run-blocking snaps (92 wide zone)\n309/385 charted pass sets without chip contact · 20 missed chips"
+      ]
+    },
+    "René Maxwell": {
+      "position": "OT",
+      "seasonHistory": [
+        "2027 · Cedar Falls Elk\n1 sack allowed · 43 charted pass blocks · 145 offense · 76 special teams · 90 recorded in pass protection"
+      ]
+    },
+    "Osman Richardson": {
+      "position": "WR2",
+      "seasonHistory": [
+        "2028 · Prairie City Bison\n68/118 rec/tgt · 811 rec yd · 3 rec TD · 929 snaps\n172 first- and second-read routes on season film.\nSecond read · open on 15/28 · 10/19 caught",
+        "2027 · Prairie City Bison\n81/137 rec/tgt · 891 rec yd · 3 rec TD · 874 offense · 14 special teams snaps\n212 first- and second-read routes on season film.\n14 of 888 snaps came on special teams.\nSecond read · open on 14/39 · 16/27 caught"
+      ]
+    },
+    "Logan Sanders": {
+      "position": "WR7",
+      "seasonHistory": [
+        "2028 · Flint Hills Copperheads\n0/1 rec/tgt · 0 rec yd · 0 rec TD · 15 offense · 43 special teams snaps\n2 first- and second-read routes on season film.\n43 of 58 snaps came on special teams.\nSecond read · open on 0/1 · no targets",
+        "2027 · Prairie City Bison\n1/2 rec/tgt · 5 rec yd · 0 rec TD · 47 snaps\n4 first-read routes on season film."
+      ]
+    },
+    "Tariq Andrade": {
+      "position": "WR1",
+      "seasonHistory": [
+        "2028 · Atlantic Reach Sailors\n79/143 rec/tgt · 944 rec yd · 4 rec TD · 771 snaps\nImproved · Route running\nEaston James · field stretcher\n195 first- and second-read routes on season film.\nSecond read · open on 7/15 · 5/12 caught",
+        "2027 · Atlantic Reach Sailors\n64/116 rec/tgt · 697 rec yd · 2 rec TD · 833 offense · 3 special teams snaps\nImproved · Route running\nEaston James · field stretcher\n174 first- and second-read routes on season film.\n3 of 836 snaps came on special teams.\nSecond read · open on 6/11 · 5/8 caught"
+      ]
+    },
+    "Roman Burns": {
+      "position": "WR1",
+      "seasonHistory": [
+        "2028 · Flint Hills Copperheads\n14/33 rec/tgt · 118 rec yd · 0 rec TD · 284 offense · 24 special teams snaps\n48 first- and second-read routes on season film.\n24 of 308 snaps came on special teams.\nSecond read · open on 0/2 · 0/1 caught",
+        "2027 · Atlantic Reach Sailors\n36/74 rec/tgt · 374 rec yd · 1 rec TD · 775 snaps\nImproved · Coverage reads\nDeclined · Strength\nEaston James · field stretcher\n117 first- and second-read routes on season film.\nSecond read · open on 5/13 · 5/12 caught"
+      ]
+    }
+  },
+  "draftOffers": {
+    "33194": {
+      "quote": "Next turn #60 · 6 picks before you\nSend · 2027 R2 · #54 · Magnolia Forge   /   Receive · 2027 R2 · #60 · Flint Hills Copperheads, 2027 R5 · #156 · Flint Hills Copperheads",
+      "return": "Next turn #60 · 6 picks before you\nSend · 2027 R2 · #54 · Magnolia Forge   /   Receive · 2027 R2 · #60 · Flint Hills Copperheads, 2027 R5 · #156 · Flint Hills Copperheads",
+      "players": [
+        [
+          "CB · Kwame Ortiz",
+          "Man coverage"
+        ],
+        [
+          "OT · Tomas Hamilton",
+          "Movement blocker"
+        ]
+      ]
+    },
+    "33195": {
+      "quote": "Next turn #23 · 10 picks before you\nSend · 2027 R1 · #13 · Blue Ridge Lanterns   /   Receive · 2027 R1 · #23 · Prairie City Bison, 2027 R3 · #87 · Prairie City Bison",
+      "return": "Next turn #23 · 10 picks before you\nSend · 2027 R1 · #13 · Blue Ridge Lanterns   /   Receive · 2027 R1 · #23 · Prairie City Bison, 2027 R3 · #87 · Prairie City Bison",
+      "players": [
+        [
+          "WR · Emmanuel Fields",
+          "Field stretcher"
+        ],
+        [
+          "EDGE · Pablo Turner",
+          "Run defender"
+        ]
+      ]
+    },
+    "33196": {
+      "quote": "Next turn #17 · 13 picks before you\nSend · 2027 R1 · #4 · Tidewater Ospreys   /   Receive · 2027 R1 · #17 · Magnolia Forge, 2027 R3 · #81 · Magnolia Forge",
+      "return": "Next turn #17 · 13 picks before you\nSend · 2027 R1 · #4 · Tidewater Ospreys   /   Receive · 2027 R1 · #17 · Magnolia Forge, 2027 R3 · #81 · Magnolia Forge",
+      "players": [
+        [
+          "OT · Samuel Curtis",
+          "Pass protector"
+        ],
+        [
+          "OT · Calvin Okoro",
+          "Pass protector"
+        ],
+        [
+          "CB · Gabriel Archer",
+          "Man coverage"
+        ],
+        [
+          "CB · Abel Lindsey",
+          "Man coverage"
+        ],
+        [
+          "OT · Heath Pierce",
+          "Pass protector"
+        ]
+      ]
+    }
+  },
+  "compactDesktop": [
+    "Trade this pick at 496,339,112,31",
+    "Next turn #17 · 13 picks before you",
+    "Send · 2027 R1 · #4 · Tidewater Ospreys   /   Receive · 2027 R1 · #17 · Magnolia Forge, 2027 R3 · #81 · Magnolia Forge",
+    "Pinned prospects (5) at 680,357,151,31",
+    "Can he carry a receiver in man coverage?",
+    "Limited evidence · 65–85",
+    "Closing speed · 61–83 · 2-year change +1 to +2",
+    "Coverage technique · 66–92 · 2-year change +3 to +7",
+    "Play recognition · Unscouted",
+    "Play strength · Unscouted",
+    "Stamina · Unscouted",
+    "Back to offer at 983,269,102,31",
+    "Returned to the complete offer with both picks."
+  ],
+  "normalDesktop": "Windows desktop controls passed through 6 club picks, camp, a saved relaunch and retirement: Cypress City Kings   /   2027   /   Week 1   /   $74.51M cap room",
+  "focusedNativeTests": 41,
+  "boardWithNoAvailablePins": "The optional shortcut was absent. Backing out to the full board abandons the proposal.",
+  "twoYearCareers": "https://github.com/MPags02/sunday-personnel/tree/e147d09d74d54f59d333016b92900071c067e3bf/Tools/Experiments/RivalCareerHistory",
+  "draftCases": "https://github.com/MPags02/sunday-personnel/tree/137ef3b3eecb962da7199e3896a6e8f7abafbe9c/Tools/Experiments/DraftTradeChoice",
+  "source": "cc5e121db5c1ea00ec727a84cb0a3a503066a921",
+  "windowsZipSha256": "a15c5ff2f65a13bbe60b0d100088e45c50c1822a7b2c2e78782c6eb6170feb4c",
+  "previousWindowsZipSha256": "b986006164c0f23c12f7dcb084df3f5bd05b2445d8f137d7b2b1466b35a0a00d"
+}
