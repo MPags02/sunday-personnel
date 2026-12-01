@@ -1,0 +1,495 @@
+{
+  "reunions": [
+    {
+      "terms": [
+        "Review",
+        "Previously held this job at Fox River Pilots · Replaces Leandro Turner",
+        "['Ellis Berry', 'Offensive coordinator', '$1.52M']",
+        "Offensive coordinator · $1.52M/yr",
+        "Staff payroll · $11.18M / $13.62M (−$0.11M)",
+        "Offense · Spread vertical (new scheme, 40% familiar) · OC Ellis Berry calls plays",
+        "Reopened Ellis Berry Offensive coordinator Spread vertical Disguised zone"
+      ],
+      "retained": {
+        "before": {
+          "year": 2030,
+          "week": 23,
+          "head": "Amari Romero",
+          "coordinator": "Leandro Turner",
+          "games": 34,
+          "wins": 11,
+          "team": "Fox River Pilots",
+          "offense": "Wide zone",
+          "defense": "Disguised zone",
+          "user": 3
+        },
+        "opening": {
+          "year": 2031,
+          "week": 1,
+          "head": "Amari Romero",
+          "coordinator": "Leandro Turner",
+          "games": 34,
+          "wins": 11,
+          "team": "Fox River Pilots",
+          "offense": "Wide zone",
+          "defense": "Disguised zone",
+          "user": 3
+        },
+        "end": {
+          "year": 2031,
+          "week": 23,
+          "head": "Amari Romero",
+          "coordinator": "Leandro Turner",
+          "games": 51,
+          "wins": 20,
+          "team": "Fox River Pilots",
+          "offense": "Wide zone",
+          "defense": "Disguised zone",
+          "user": 3
+        },
+        "record": {
+          "wins": 9,
+          "losses": 8,
+          "ties": 0,
+          "pointsFor": 277,
+          "pointsAgainst": 330
+        },
+        "players": [
+          {
+            "name": "Noah Fernández",
+            "position": "QB",
+            "metrics": [
+              "attempts",
+              "passYards",
+              "sacksTaken"
+            ],
+            "previous": [
+              0,
+              0,
+              0
+            ],
+            "next": [
+              463,
+              3169,
+              29
+            ]
+          },
+          {
+            "name": "Jamal Graham",
+            "position": "WR",
+            "metrics": [
+              "targets",
+              "receivingYards"
+            ],
+            "previous": [
+              0,
+              0
+            ],
+            "next": [
+              99,
+              683
+            ]
+          },
+          {
+            "name": "Joel Gibbs",
+            "position": "CB",
+            "metrics": [
+              "snaps",
+              "passBreakups"
+            ],
+            "previous": [
+              0,
+              0
+            ],
+            "next": [
+              1015,
+              2
+            ]
+          },
+          {
+            "name": "Quentin Evans",
+            "position": "EDGE",
+            "metrics": [
+              "snaps",
+              "pressures"
+            ],
+            "previous": [
+              0,
+              0
+            ],
+            "next": [
+              806,
+              15
+            ]
+          }
+        ]
+      },
+      "hired": {
+        "before": {
+          "year": 2030,
+          "week": 23,
+          "head": "Amari Romero",
+          "coordinator": "Leandro Turner",
+          "games": 34,
+          "wins": 11,
+          "team": "Fox River Pilots",
+          "offense": "Wide zone",
+          "defense": "Disguised zone",
+          "user": 3
+        },
+        "opening": {
+          "year": 2031,
+          "week": 1,
+          "head": "Amari Romero",
+          "coordinator": "Ellis Berry",
+          "games": 51,
+          "wins": 32,
+          "team": "Fox River Pilots",
+          "offense": "Spread vertical",
+          "defense": "Disguised zone",
+          "user": 3
+        },
+        "end": {
+          "year": 2031,
+          "week": 23,
+          "head": "Amari Romero",
+          "coordinator": "Ellis Berry",
+          "games": 68,
+          "wins": 43,
+          "team": "Fox River Pilots",
+          "offense": "Spread vertical",
+          "defense": "Disguised zone",
+          "user": 3
+        },
+        "record": {
+          "wins": 11,
+          "losses": 6,
+          "ties": 0,
+          "pointsFor": 426,
+          "pointsAgainst": 347
+        },
+        "players": [
+          {
+            "name": "Noah Fernández",
+            "position": "QB",
+            "metrics": [
+              "attempts",
+              "passYards",
+              "sacksTaken"
+            ],
+            "previous": [
+              0,
+              0,
+              0
+            ],
+            "next": [
+              621,
+              4527,
+              42
+            ]
+          },
+          {
+            "name": "Jamal Graham",
+            "position": "WR",
+            "metrics": [
+              "targets",
+              "receivingYards"
+            ],
+            "previous": [
+              0,
+              0
+            ],
+            "next": [
+              145,
+              1112
+            ]
+          },
+          {
+            "name": "Joel Gibbs",
+            "position": "CB",
+            "metrics": [
+              "snaps",
+              "passBreakups"
+            ],
+            "previous": [
+              0,
+              0
+            ],
+            "next": [
+              823,
+              2
+            ]
+          },
+          {
+            "name": "Quentin Evans",
+            "position": "EDGE",
+            "metrics": [
+              "snaps",
+              "pressures"
+            ],
+            "previous": [
+              0,
+              0
+            ],
+            "next": [
+              874,
+              15
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "terms": [
+        "Review",
+        "Previously held this job at Silver Basin Comets · Replaces Sterling Hampton",
+        "['Hayden Gaines', 'Defensive coordinator', '$1.92M']",
+        "Defensive coordinator · $1.92M/yr",
+        "Staff payroll · $12.18M / $15.13M (+$0.10M)",
+        "Defense · Split safeties (new scheme, 40% familiar) · DC Hayden Gaines",
+        "Reopened Hayden Gaines Defensive coordinator Spread vertical Split safeties"
+      ],
+      "retained": {
+        "before": {
+          "year": 2050,
+          "week": 23,
+          "head": "Jordan Morris",
+          "coordinator": "Sterling Hampton",
+          "games": 255,
+          "wins": 122,
+          "team": "Silver Basin Comets",
+          "offense": "Spread vertical",
+          "defense": "Disguised zone",
+          "user": 13
+        },
+        "opening": {
+          "year": 2051,
+          "week": 1,
+          "head": "Jordan Morris",
+          "coordinator": "Sterling Hampton",
+          "games": 255,
+          "wins": 122,
+          "team": "Silver Basin Comets",
+          "offense": "Spread vertical",
+          "defense": "Disguised zone",
+          "user": 13
+        },
+        "end": {
+          "year": 2051,
+          "week": 23,
+          "head": "Jordan Morris",
+          "coordinator": "Sterling Hampton",
+          "games": 272,
+          "wins": 127,
+          "team": "Silver Basin Comets",
+          "offense": "Spread vertical",
+          "defense": "Disguised zone",
+          "user": 13
+        },
+        "record": {
+          "wins": 5,
+          "losses": 12,
+          "ties": 0,
+          "pointsFor": 305,
+          "pointsAgainst": 391
+        },
+        "players": [
+          {
+            "name": "Darius Hampton",
+            "position": "QB",
+            "metrics": [
+              "attempts",
+              "passYards",
+              "sacksTaken"
+            ],
+            "previous": [
+              623,
+              4104,
+              84
+            ],
+            "next": [
+              519,
+              3492,
+              55
+            ]
+          },
+          {
+            "name": "Edwin Dixon",
+            "position": "WR",
+            "metrics": [
+              "targets",
+              "receivingYards"
+            ],
+            "previous": [
+              96,
+              551
+            ],
+            "next": [
+              79,
+              598
+            ]
+          },
+          {
+            "name": "Julián Ortiz",
+            "position": "CB",
+            "metrics": [
+              "snaps",
+              "passBreakups"
+            ],
+            "previous": [
+              1117,
+              9
+            ],
+            "next": [
+              877,
+              3
+            ]
+          },
+          {
+            "name": "Nolan Carey",
+            "position": "EDGE",
+            "metrics": [
+              "snaps",
+              "pressures"
+            ],
+            "previous": [
+              1024,
+              12
+            ],
+            "next": [
+              1027,
+              27
+            ]
+          }
+        ]
+      },
+      "hired": {
+        "before": {
+          "year": 2050,
+          "week": 23,
+          "head": "Jordan Morris",
+          "coordinator": "Sterling Hampton",
+          "games": 255,
+          "wins": 122,
+          "team": "Silver Basin Comets",
+          "offense": "Spread vertical",
+          "defense": "Disguised zone",
+          "user": 13
+        },
+        "opening": {
+          "year": 2051,
+          "week": 1,
+          "head": "Jordan Morris",
+          "coordinator": "Hayden Gaines",
+          "games": 85,
+          "wins": 53,
+          "team": "Silver Basin Comets",
+          "offense": "Spread vertical",
+          "defense": "Split safeties",
+          "user": 13
+        },
+        "end": {
+          "year": 2051,
+          "week": 23,
+          "head": "Jordan Morris",
+          "coordinator": "Hayden Gaines",
+          "games": 102,
+          "wins": 58,
+          "team": "Silver Basin Comets",
+          "offense": "Spread vertical",
+          "defense": "Split safeties",
+          "user": 13
+        },
+        "record": {
+          "wins": 5,
+          "losses": 12,
+          "ties": 0,
+          "pointsFor": 270,
+          "pointsAgainst": 368
+        },
+        "players": [
+          {
+            "name": "Darius Hampton",
+            "position": "QB",
+            "metrics": [
+              "attempts",
+              "passYards",
+              "sacksTaken"
+            ],
+            "previous": [
+              623,
+              4104,
+              84
+            ],
+            "next": [
+              625,
+              4231,
+              64
+            ]
+          },
+          {
+            "name": "Edwin Dixon",
+            "position": "WR",
+            "metrics": [
+              "targets",
+              "receivingYards"
+            ],
+            "previous": [
+              96,
+              551
+            ],
+            "next": [
+              85,
+              483
+            ]
+          },
+          {
+            "name": "Julián Ortiz",
+            "position": "CB",
+            "metrics": [
+              "snaps",
+              "passBreakups"
+            ],
+            "previous": [
+              1117,
+              9
+            ],
+            "next": [
+              1137,
+              3
+            ]
+          },
+          {
+            "name": "Nolan Carey",
+            "position": "EDGE",
+            "metrics": [
+              "snaps",
+              "pressures"
+            ],
+            "previous": [
+              1024,
+              12
+            ],
+            "next": [
+              980,
+              27
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "historicalHeadCoachAppointments": [
+    "Dominic Ingram $5.09M appointed, Joshua Dawson retained with Max protection",
+    "Micah Greene $4.55M appointed, Christian Chang retained with Max protection",
+    "Golden Gate kept its interview and withheld an appointment $39,000 over budget"
+  ],
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Prairie City Bison   /   2027   /   Week 1   /   $13.07M cap room",
+  "nativeChecks": [
+    26,
+    72
+  ],
+  "source": "d7d2ce3982e3db68e1ae962b20e250bf52fe0309",
+  "windowsZipSha256": "27b4ecfa77768714d3a942e64265abccd5f0869d54ae29ddee54d397a32ff5cb",
+  "previousWindowsZipSha256": "db75efa57e9f5b6656641dc85ee01fd5771e3221b7f19d6f7cde6546af3b9c43"
+}
