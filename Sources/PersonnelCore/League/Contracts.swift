@@ -299,8 +299,12 @@ public enum Evaluation {
     }
 
     static func scoutEstimate(_ baseline: Double, player: Int, observer: Int, margin: Double) -> Int {
+        Int(scoutReading(baseline, player: player, observer: observer, margin: margin).rounded())
+    }
+
+    static func scoutReading(_ baseline: Double, player: Int, observer: Int, margin: Double) -> Double {
         var random = RandomSource(seed: UInt64(player) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
-        return min(99, max(30, Int((baseline + (random.unit() * 2 - 1) * margin).rounded())))
+        return min(99, max(30, baseline + (random.unit() * 2 - 1) * margin))
     }
 
     static func observationMargin(evidence: Int, scoutQuality: Int) -> Double {

@@ -2,6 +2,40 @@ import XCTest
 @testable import PersonnelCore
 
 final class ProStaffGradeTests: XCTestCase {
+    func testAnOutsideClubNarrowsItsRangeWithCurrentSnapsAndRepeatedOlderFilm() throws {
+        var career = Career(seed: 41827)
+        let observer = career.openings[0]
+        try career.acceptJob(observer)
+        let player = try XCTUnwrap(career.market?.freeAgents.first { $0.position == .wr && (55...85).contains($0.grade) })
+        func width() -> Int {
+            let report = career.proScoutingReport(for: player, observer: observer, quality: 65)
+            XCTAssertEqual(report.gradeLabel, "Scout range")
+            return report.high - report.low
+        }
+        let widths = [0, 80, 300, 900].map { snaps in
+            var line = PlayerLine()
+            line.snaps = snaps
+            career.statistics[player.id] = line
+            return width()
+        }
+        XCTAssertEqual(widths, widths.sorted(by: >))
+        XCTAssertEqual(Set(widths).count, widths.count)
+        XCTAssertGreaterThan(widths.last!, 0)
+
+        career.statistics.removeValue(forKey: player.id)
+        var historic = PlayerLine()
+        historic.snaps = 900
+        let other = (observer + 1) % career.clubs.count
+        let archived = (2...7).map { age in
+            PlayerSeason(year: career.personnelYear - age, club: other, line: historic, position: .wr)
+        }
+        career.playerHistory = [player.id: [archived[0]]]
+        let oneSeason = width()
+        career.playerHistory = [player.id: Array(archived.reversed())]
+        XCTAssertLessThan(width(), oneSeason)
+        XCTAssertGreaterThan(width(), widths.last!)
+    }
+
     func testOnlyTheClubThatSawHealthyPracticeAddsItToItsFilmEstimate() throws {
         var game = Career(seed: 74123)
         let club = game.openings[0], rival = (club + 1) % game.clubs.count

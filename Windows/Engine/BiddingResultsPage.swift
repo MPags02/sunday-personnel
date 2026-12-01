@@ -47,8 +47,9 @@ func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarke
         actions.append(Choice("withdraw", "Withdraw offer"))
         let salary = String(format: "$%.2fM", Double(bid.deal.originalAnnual) / 1_000)
         let kind = bid.fallbackAtPosition == true ? "Fallback" : "Firm"
+        let grade = career.displayedProGrade(player, observer: club.id)
         let card = PlayerCardFace(player, career: career.id, affiliation: "Free agent", edition: "Contract offer",
-            grade: career.proScoutingReport(for: player, observer: club.id).range, gradeLabel: "Scout range", context: salary, contextLabel: "Offered per year")
+            grade: grade.grade, gradeLabel: grade.label, context: salary, contextLabel: "Offered per year")
         let release = bid.releasing.map { id in club.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable." }
         return Entry(key: String(player.id), cells: [player.name, String(index + 1), player.position.rawValue, kind, salary],
             detail: [bid.deal.marketSummary + " · " + bid.deal.shape.rawValue, release].compactMap { $0 }.joined(separator: "\n"), actions: actions, card: card)

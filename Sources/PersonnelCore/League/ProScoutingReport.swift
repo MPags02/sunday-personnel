@@ -14,8 +14,11 @@ public struct ProScoutingReport {
     let olderYear: Int?
     let practiceWeeks, priorPracticeWeeks: Int
     let exhibitionWork: String?
+    let lastSeasonTeammate: Bool
+    let matchingSnaps: Int
 
-    public var range: String { "\(low)–\(high)" }
+    public var range: String { lastSeasonTeammate ? String(assessment) : "\(low)–\(high)" }
+    public var gradeLabel: String { lastSeasonTeammate ? "Known OVR" : "Scout range" }
 
     public var privatePractice: String? {
         var periods: [String] = []
@@ -30,7 +33,9 @@ public struct ProScoutingReport {
 
     public var film: String {
         var parts: [String] = []
+        if lastSeasonTeammate { parts.append("On your roster last season") }
         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
+        if !lastSeasonTeammate && matchingSnaps > 0 { parts.append("\(matchingSnaps) snaps in your scheme") }
         if let exhibitionWork { parts.append(exhibitionWork) }
         else if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
@@ -115,7 +120,7 @@ public extension Career {
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
         let previousYear = personnelYear - 1
         var older: PlayerSeason?
-        var olderSnaps = 0, olderWeight = 0.0
+        var olderSnaps = 0, olderWeight = 0.0, totalOlderWeight = 0.0
         for season in priorSeasons(player.id) where season.year < previousYear {
             guard season.position == nil || season.position == player.position else { continue }
             let snaps = season.line.positionSnaps(at: player.position)
@@ -124,6 +129,7 @@ public extension Career {
             // Cap its influence by age; multiple years on the same role cannot erase the layoff.
             let age = Double(previousYear - season.year)
             let weight = Double(snaps) / (1 + Double(snaps) * age / 160)
+            totalOlderWeight += weight
             if weight > olderWeight {
                 older = season
                 olderSnaps = snaps
@@ -136,7 +142,10 @@ public extension Career {
         // Last year's practice predates the latest development review and receives half the weight.
         let privateWeight = min(96, practice * 8 + priorPractice * 4)
         let currentWeight = recent + preseason / 2 + privateWeight
-        let effective = currentWeight + Int(olderWeight.rounded())
+        // Several seasons corroborate the strongest old tape, with diminishing returns after a layoff.
+        let otherSeasons = totalOlderWeight - olderWeight
+        let corroboration = 96 * otherSeasons / (96 + otherSeasons)
+        let effective = currentWeight + Int((olderWeight + corroboration).rounded())
         let margin = Evaluation.observationMargin(evidence: effective, scoutQuality: quality)
         var baseline = Double(player.grade)
         var disagreement = 0.0
@@ -146,18 +155,29 @@ public extension Career {
             baseline += share * change
             disagreement = abs(share * change)
         }
-        let estimate = Evaluation.scoutEstimate(baseline, player: player.id, observer: observer, margin: margin)
+        let known = wasOnRosterLastSeason(player.id, club: observer)
+        let matching = known ? 0 : matchingSchemeSnaps(for: player, observer: observer)
+        // Film of the same assignments makes the estimate more precise without changing the player's talent.
+        let scale = 1 - 0.40 * Double(matching) / (96 + Double(matching))
+        let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer, margin: margin * scale)
+        let estimate = known ? player.grade : Int(reading.rounded())
         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
-        return ProScoutingReport(assessment: estimate, low: max(30, estimate - radius), high: min(99, estimate + radius),
+        let lower = max(30, estimate - radius), upper = min(99, estimate + radius)
+        let span = max(1, Int((Double(upper - lower) * scale).rounded()))
+        let below = span / 2 + (span % 2 == 1 && reading < Double(estimate) ? 1 : 0)
+        let low = known ? estimate : min(upper - span, max(lower, estimate - below))
+        return ProScoutingReport(assessment: estimate, low: low, high: known ? estimate : low + span,
                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
                                  practiceWeeks: practice, priorPracticeWeeks: priorPractice,
-                                 exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
+                                 exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player),
+                                 lastSeasonTeammate: known, matchingSnaps: matching)
     }
 
     /// The same evidence gives the same interval on every live professional player file.
     /// Existing callers may still pass their market state.
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
-        (proScoutingReport(for: player, observer: observer).range, "Scout range")
+        let report = proScoutingReport(for: player, observer: observer)
+        return (report.range, report.gradeLabel)
     }
 }
 
