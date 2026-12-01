@@ -1,0 +1,627 @@
+diff --git a/App/ArchivedGameRoom.swift b/App/ArchivedGameRoom.swift
+index acbdf10..a6dcf21 100644
+--- a/App/ArchivedGameRoom.swift
++++ b/App/ArchivedGameRoom.swift
+@@ -70,15 +70,15 @@ struct ArchivedGameRoom: View {
+     }
+ }
+ 
+-private struct ArchivedBoxRoom: View {
++struct ArchivedBoxRoom: View {
+     let game: Career
+-    let entry: FilmEntry
++    let entry: any GameBookFixture
+     let book: GameBook
+     @State private var away: Bool
+     @State private var showPlayers = false
+     @State private var position: Position?
+ 
+-    init(game: Career, entry: FilmEntry, book: GameBook) {
++    init(game: Career, entry: any GameBookFixture, book: GameBook) {
+         self.game = game
+         self.entry = entry
+         self.book = book
+@@ -89,7 +89,7 @@ private struct ArchivedBoxRoom: View {
+         let team = game.clubs[away ? entry.away : entry.home].name
+         let players = away ? book.away : book.home
+         List {
+-            ScoringSummaryLink(career: game, archive: entry)
++            if let film = entry as? FilmEntry { ScoringSummaryLink(career: game, archive: film) }
+             Picker("Club", selection: $away) {
+                 Text(game.clubs[entry.away].name).tag(true)
+                 Text(game.clubs[entry.home].name).tag(false)
+@@ -127,7 +127,7 @@ private struct ArchivedBoxRoom: View {
+ 
+ struct ArchivedPlayerGameRoom: View {
+     let game: Career
+-    let entry: FilmEntry
++    let entry: any GameBookFixture
+     let book: GameBook
+     let player: GameBook.Player
+     let away: Bool
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index cb94a92..1df927f 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -752,6 +752,15 @@ private struct SeasonScheduleRoom: View {
+                     LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
+                     if let film = career.archivedGame(for: fixture) {
+                         NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
++                    } else if fixture.week > 18, fixture.played,
++                              let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
++                        NavigationLink("Box score") {
++                            if let book = saved.book.read() {
++                                ArchivedBoxRoom(game: career, entry: saved, book: book)
++                            } else {
++                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
++                            }
++                        }
+                     }
+                 }
+             }
+diff --git a/Sources/PersonnelCore/Football/PlayerPortrait.swift b/Sources/PersonnelCore/Football/PlayerPortrait.swift
+index 31c0e8c..4b8ddb7 100644
+--- a/Sources/PersonnelCore/Football/PlayerPortrait.swift
++++ b/Sources/PersonnelCore/Football/PlayerPortrait.swift
+@@ -105,7 +105,7 @@ public struct PlayerCardFace: Encodable {
+         portrait = PlayerPortrait(career: career, player: id, affiliation: affiliation, away: away)
+     }
+ 
+-    public init?(archived player: GameBook.Player, career: UUID, club: String, entry: FilmEntry, away: Bool) {
++    public init?(archived player: GameBook.Player, career: UUID, club: String, entry: any GameBookFixture, away: Bool) {
+         guard let age = player.age, let position = player.position else { return nil }
+         self.init(id: player.id, name: player.name, position: position, age: age, career: career,
+                   affiliation: club, edition: "\(entry.year) game book", grade: String(player.line.snaps),
+diff --git a/Sources/PersonnelCore/League/ArchivedGameBook.swift b/Sources/PersonnelCore/League/ArchivedGameBook.swift
+index 41a1d2c..5d1da6a 100644
+--- a/Sources/PersonnelCore/League/ArchivedGameBook.swift
++++ b/Sources/PersonnelCore/League/ArchivedGameBook.swift
+@@ -1,5 +1,18 @@
+ import Foundation
+ 
++/// The result attached to a saved box, whether or not highlight film was retained.
++public protocol GameBookFixture {
++    var year: Int { get }
++    var week: Int { get }
++    var fixture: Int { get }
++    var home: Int { get }
++    var away: Int { get }
++    var homePoints: Int { get }
++    var awayPoints: Int { get }
++}
++
++extension FilmEntry: GameBookFixture {}
++
+ public struct GameBook: Codable, Equatable {
+     public struct Total: Codable, Equatable, Identifiable {
+         public let label: String
+diff --git a/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift b/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift
+index 7abf986..bf15097 100644
+--- a/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift
++++ b/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift
+@@ -1,10 +1,10 @@
+ import Foundation
+ 
+ /// Featured playoff games already have a book in the film archive.
+-struct PlayoffGameBook: Codable, Equatable {
+-    let year, week, fixture, home, away, homePoints, awayPoints: Int
++public struct PlayoffGameBook: Codable, Equatable, GameBookFixture {
++    public let year, week, fixture, home, away, homePoints, awayPoints: Int
+     let participants: Set<Int>
+-    let book: ArchivedGameBook
++    public let book: ArchivedGameBook
+ 
+     init(year: Int, fixture: Fixture, game: GameRecord, participants: Set<Int>, book: ArchivedGameBook) {
+         self.year = year
+@@ -43,6 +43,10 @@ public struct PlayerPlayoffRecord {
+ }
+ 
+ public extension Career {
++    func opposingPlayoffBook(year: Int, fixture: Int) -> PlayoffGameBook? {
++        otherPlayoffBooks?.last { $0.year == year && $0.fixture == fixture }
++    }
++
+     var hasPlayedPlayoffs: Bool { !history.isEmpty || schedule.contains { $0.week > 18 && $0.played } }
+ 
+     var playedPlayoffYears: [Int] {
+diff --git a/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift b/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift
+index cd5dd25..423db72 100644
+--- a/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift
++++ b/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift
+@@ -32,6 +32,13 @@ final class PlayerPlayoffRecordTests: XCTestCase {
+         let disk = CareerDisk(directory: folder)
+         try disk.save(career)
+         let reopened = try disk.load(career.id)
++        let opponent = try XCTUnwrap(reopened.opposingPlayoffBook(year: career.year, fixture: 278))
++        XCTAssertEqual([opponent.week, opponent.away, opponent.home], [20, 1, 2])
++        XCTAssertEqual([opponent.awayPoints, opponent.homePoints], [second.awayPoints, second.homePoints])
++        let box = try XCTUnwrap(opponent.book.read())
++        XCTAssertEqual(box, GameBook(game: second, clubs: career.clubs))
++        XCTAssertNil(reopened.opposingPlayoffBook(year: career.year - 1, fixture: 278))
++        XCTAssertNil(reopened.opposingPlayoffBook(year: career.year, fixture: 272))
+         let record = reopened.playoffRecord(for: runner.id, season: career.year)
+         XCTAssertEqual(record.total, expected)
+         XCTAssertEqual(record.games.map(\.week), [22, 20, 19])
+diff --git a/Tools/Experiments/FinalWeekDivisionRace/README.md b/Tools/Experiments/FinalWeekDivisionRace/README.md
+new file mode 100644
+index 0000000..8bc9f23
+--- /dev/null
++++ b/Tools/Experiments/FinalWeekDivisionRace/README.md
+@@ -0,0 +1,19 @@
++# From the wild-card race to the box score
++
++In seed 91327, the first job offer was Lake City. At 8–8 the Herons held the projected seventh seed on point differential over Port Union. Fox River beat Lake City 27–20 in Week 18. Port Union won the final wild card at 9–8 ahead of Fox River on the league's point-differential tiebreak. Lake City missed the playoffs at 8–9.
++
++Port Union then lost 8–20 to second-seeded Atlantic Reach. The schedule displayed the result, but selecting it offered only two club reports. The same save held 15 team totals and 90 individual lines, including visiting quarterback Jackson Evans' 22 completions on 35 attempts for 239 yards. An eliminated GM could follow the race but had to look up each player separately to inspect that game. [Original issue](https://github.com/MPags02/sunday-personnel/issues/107)
++
++The Windows study played six seasons into review and reloaded them. It checked each conference's wild-card pairings, the top seeds' byes, the divisional reseeding and home-field assignments, the conference champions and the league title matchup. It also followed the observable schedule actions into each available box, comparing all team totals and every listed player's name with both roster sides in the saved gamebook. The Apple schedule uses the same gamebook lookup. [NFL postseason format](https://media.nfl.com/football-information/2026/news/2026-nfl-schedule-announced) · [NFL reseeding and home field](https://static.clubs.nfl.com/image/upload/patriots/fvc6qgwyqlztq1muztpi.pdf#page=11)
++
++Run a season into a new directory, using the released or candidate engine. The last argument is the zero-based job offer. The six cases used seed/offer pairs 31967/0, 38370/2, 40823/1, 45173/0, 51832/0 and 91327/0.
++
++```text
++python season.py PersonnelEngine.exe STUDY_DIRECTORY/career-91327-0 91327 0
++python bracket.py STUDY_DIRECTORY
++python box.py PersonnelEngine.exe STUDY_DIRECTORY
++```
++
++The box check can reopen those same untouched saves with both builds. It uses the archived team totals and both sets of game-day player lines. Only games with archived highlights offer film.
++
++The release opened 14 of 78 playoff boxes. The candidate opened all 78, covering 1,181 team statistics and 6,891 player rows. An older actual season retained two featured boxes, and its eleven unrecorded games stayed score-only. Six upcoming wild-card games also stayed score-only. [Results by career and named Week 19 example](../../../docs/playtests/opposing-playoff-boxes-by-season.json)
+diff --git a/Tools/Experiments/FinalWeekDivisionRace/box.py b/Tools/Experiments/FinalWeekDivisionRace/box.py
+new file mode 100644
+index 0000000..22565a1
+--- /dev/null
++++ b/Tools/Experiments/FinalWeekDivisionRace/box.py
+@@ -0,0 +1,98 @@
++"""Compare final schedule navigation to the actual saved team totals and both player books."""
++import argparse
++import json
++from pathlib import Path
++import plistlib
++import shutil
++import tempfile
++
++from season import engine, read_career
++
++
++def check(exe, folder):
++    save, = folder.glob("*.career")
++    state = read_career(save, include_history=False)
++    year = state["year"]
++    source = {e["fixture"]: e for e in (state.get("otherPlayoffBooks") or []) if e["year"] == year}
++    source.update({e["fixture"]: e for e in state["filmArchive"] if e["year"] == year and e["week"] > 18})
++    results = []
++    with tempfile.TemporaryDirectory() as directory, engine(exe, Path(directory)) as send:
++        shutil.copyfile(save, Path(directory) / save.name)
++        send("load", key=state["id"])
++        for week in range(19,23):
++            schedule = send("view",screen=f"Schedule/{week}")
++            for row in schedule["rows"]:
++                saved = source[int(row["key"])]
++                assert row["cells"][2] == f'{saved["awayPoints"]}–{saved["homePoints"]} · Final'
++                book = plistlib.loads((saved.get("gameBook") or saved["book"])["data"])
++                actions = row["actions"]
++                opened = None
++                if link := next((a for a in actions if a["title"] in ["Open game film","Box score","Open box score"]),None):
++                    opened = send("view",screen=link["option"])
++                    if link["title"] == "Open game film":
++                        action = next(a for a in opened["actions"] if a["title"]=="Box score")
++                        opened = send("view",screen=action["option"])
++                    all_totals = {t["label"]: [str(t["away"]),str(t["home"])] for t in book["totals"]}
++                    assert {r["cells"][0]: r["cells"][1:] for r in opened["rows"]} == all_totals
++                    if link["title"] != "Open game film":
++                        actions_on_box = {a["title"]:a["option"] for a in opened["actions"]}
++                        assert actions_on_box["Back to round"] == f"Schedule/{week}"
++                        assert "Key plays" not in actions_on_box and "Scoring plays" not in actions_on_box
++                    for side in ["away","home"]:
++                        team_name = state["clubs"][saved[side]]["name"]
++                        action = next(a for a in opened["actions"] if a["title"] == team_name+" players")
++                        players = send("view",screen=action["option"])
++                        assert [r["cells"][0] for r in players["rows"]] == [p["name"] for p in book[side]]
++                        for row_on_page, player in zip(players["rows"], book[side]):
++                            line = player["line"]
++                            if player.get("position") == "QB" and line["attempts"]:
++                                actual = row_on_page["cells"][2]
++                                assert f'{line["completions"]}/{line["attempts"]} comp/att' in actual
++                                assert f'{line["passYards"]} pass yd' in actual
++                                assert f'{line["passTD"]} TD' in actual
++                                assert f'{line["interceptions"]} INT' in actual
++                results.append(dict(week=week, fixture=saved["fixture"], matchup=row["cells"], canOpen=opened is not None,
++                    actions=[a["title"] for a in actions], firstVisitor=book["away"][0]["name"],
++                    passerLine={k:book["away"][0]["line"][k] for k in ["attempts","completions","passYards","passTD"]},
++                    teamTotals=len(book["totals"]),playerLines=len(book["home"])+len(book["away"])))
++    assert len(results)==13
++    return results
++
++
++def unfiled(exe, fixture):
++    state = read_career(fixture, include_history=False)
++    known = {row["fixture"] for row in state.get("otherPlayoffBooks",[]) if row["year"] == state["year"]}
++    featured = {row["fixture"] for row in state.get("filmArchive",[]) if row["year"] == state["year"] and row["week"] > 18}
++    counts = dict(upcoming=0, unrecorded=0, featured=0)
++    with tempfile.TemporaryDirectory() as directory:
++        folder = Path(directory)
++        shutil.copyfile(fixture,folder/(state["id"]+".career"))
++        with engine(exe,folder) as send:
++            send("load",key=state["id"])
++            for week in range(19,23):
++                schedule = send("view",screen=f"Schedule/{week}")
++                for row in schedule["rows"]:
++                    game_id = int(row["key"])
++                    actions = {a["title"] for a in row["actions"]}
++                    if game_id in featured:
++                        assert "Open game film" in actions
++                        counts["featured"] += 1
++                    elif game_id not in known:
++                        assert not actions.intersection({"Open game film","Open box score","Box score"})
++                        counts["upcoming" if row["cells"][2] == "Upcoming" else "unrecorded"] += 1
++    return counts
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine",type=Path)
++    parser.add_argument("root",type=Path)
++    parser.add_argument("--unfiled",type=Path,help="Reopen a legacy or upcoming playoff schedule and check missing boxes.")
++    args=parser.parse_args()
++    if args.unfiled:
++        print(json.dumps(unfiled(args.engine,args.unfiled)))
++        raise SystemExit(0)
++    totals={}
++    for folder in sorted(args.root.glob("career-*")):
++        totals[folder.name]=check(args.engine,folder)
++    print(json.dumps(totals,indent=2,ensure_ascii=True))
+diff --git a/Tools/Experiments/FinalWeekDivisionRace/bracket.py b/Tools/Experiments/FinalWeekDivisionRace/bracket.py
+new file mode 100644
+index 0000000..24facee
+--- /dev/null
++++ b/Tools/Experiments/FinalWeekDivisionRace/bracket.py
+@@ -0,0 +1,32 @@
++"""Check the postseason fixtures, their score and the home team for each seeded pairing."""
++import json
++from pathlib import Path
++import sys
++
++
++def check(career):
++    weeks = career["weeks"]
++    seeded = [[row["club"] for row in group[:7]] for group in weeks["19"]["fields"]]
++    rounds = []
++    survivors = set()
++    for week in range(19,23):
++        filed = [f for f in weeks["23"]["postseason"] if f["week"] == week]
++        before = [f for f in weeks[str(week)]["postseason"] if f["week"] == week]
++        assert [(f["id"],f["home"],f["away"]) for f in before] == [(f["id"],f["home"],f["away"]) for f in filed]
++        assert len(filed) == [6,4,2,1][week-19] and all(f["homeScore"] != f["awayScore"] for f in filed)
++        if week < 22:
++            for field in seeded:
++                ordered = field[1:] if week==19 else [i for i in field if i in survivors or week==20 and i==field[0]]
++                expected = {(ordered[i],ordered[-1-i]) for i in range(len(ordered)//2)}
++                real = {(f["home"],f["away"]) for f in filed if f["home"] in field}
++                assert real == expected
++        else:
++            assert {filed[0]["home"],filed[0]["away"]} == survivors
++        survivors = {f["home"] if f["homeScore"] > f["awayScore"] else f["away"] for f in filed}
++        rounds.append(len(filed))
++    return dict(rounds=rounds, champion=weeks["23"]["names"][survivors.pop()])
++
++
++if __name__ == "__main__":
++    print(json.dumps({p.parent.name: check(json.loads(p.read_text(encoding="utf8")))
++                      for p in sorted(Path(sys.argv[1]).glob("career-*/study.json"))},indent=2))
+diff --git a/Tools/Experiments/FinalWeekDivisionRace/results.py b/Tools/Experiments/FinalWeekDivisionRace/results.py
+new file mode 100644
+index 0000000..e0c8749
+--- /dev/null
++++ b/Tools/Experiments/FinalWeekDivisionRace/results.py
+@@ -0,0 +1,29 @@
++import json
++from pathlib import Path
++import sys
++
++
++def load(path):
++    return json.loads(path.read_text(encoding="utf-8-sig"))
++
++
++def summarize(folder):
++    before = load(folder / "box-before-private.json")
++    after = load(folder / "box-after-private.json")
++    rounds = load(folder / "brackets-before.json")
++    seasons = {}
++    for name, books in after.items():
++        old = before[name]
++        assert len(books) == len(old) == 13
++        assert [(r["fixture"],r["matchup"]) for r in books] == [(r["fixture"],r["matchup"]) for r in old]
++        seasons[name] = dict(before=sum(r["canOpen"] for r in old), after=sum(r["canOpen"] for r in books),
++                             playerLines=sum(r["playerLines"] for r in books),
++                             teamStats=sum(r["teamTotals"] for r in books), **rounds[name])
++    case = "career-91327-0"
++    first = next(r for r in after[case] if r["fixture"] == 272)
++    return dict(seasons=seasons, PortUnion=dict(before=before[case][0],after=first),
++                legacy=load(folder/"boxes-legacy.json"), upcoming=load(folder/"boxes-upcoming.json"))
++
++
++if __name__ == "__main__":
++    print(json.dumps(summarize(Path(sys.argv[1])),indent=2))
+diff --git a/Tools/Experiments/FinalWeekDivisionRace/season.py b/Tools/Experiments/FinalWeekDivisionRace/season.py
+new file mode 100644
+index 0000000..3b884a3
+--- /dev/null
++++ b/Tools/Experiments/FinalWeekDivisionRace/season.py
+@@ -0,0 +1,64 @@
++"""Follow a headless Windows GM career from the final regular-season games into the postseason."""
++import argparse
++import json
++import runpy
++from pathlib import Path
++import shutil
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def snapshot(send, state):
++    fields = [send("view", screen=f"Playoff picture/{conference}") for conference in range(2)]
++    pages = {name: send("view", screen=name) for name in ["Office", "Schedule", "Archive", "History"]}
++    playoff = [f for f in state["schedule"] if f["week"] > 18]
++    return {
++        "fields": [[dict(club=int(row["key"]), cells=row["cells"], detail=row.get("detail"))
++                    for row in field["rows"]] for field in fields],
++        "regular": [f for f in state["schedule"] if f["week"] <= 18],
++        "postseason": playoff,
++        "names": [t["name"] for t in state["clubs"]],
++        "office": [pages["Office"]["subtitle"], pages["Office"]["rows"][0]],
++        "schedule": pages["Schedule"], "history": pages["History"], "archive": pages["Archive"],
++    }
++
++
++def run(exe, directory, seed, offer):
++    directory.mkdir(parents=True)
++    with engine(exe, directory) as send:
++        jobs = send("new", seed=seed)
++        key = jobs["careerID"]
++        club = int(jobs["rows"][offer]["key"])
++        send("job", key=str(club))
++        save = directory / (key+".career")
++        observation = {}
++        for week in range(1, 24):
++            if week >= 17:
++                state = read_career(save, include_history=False)
++                assert state["week"] == week
++                observation[week] = snapshot(send, state)
++                if week in (18,19):
++                    shutil.copyfile(save, directory / f"week-{week}.fixture")
++            if week < 23:
++                send("week")
++        send("load", key=key)
++        after = snapshot(send, read_career(save, include_history=False))
++        assert all(after[k] == observation[23][k] for k in
++                   ["fields","postseason","office","schedule","history","archive"])
++    (directory / "study.json").write_text(json.dumps(dict(seed=seed, offer=offer, club=club, weeks=observation)),
++                                          encoding="utf8")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("directory", type=Path)
++    parser.add_argument("seed", type=int)
++    parser.add_argument("offer", type=int, nargs="?", default=0)
++    args = parser.parse_args()
++    run(args.engine, args.directory, args.seed, args.offer)
+diff --git a/Windows/Engine/Calendar.swift b/Windows/Engine/Calendar.swift
+index 94e9c57..002524e 100644
+--- a/Windows/Engine/Calendar.swift
++++ b/Windows/Engine/Calendar.swift
+@@ -34,7 +34,12 @@ func schedulePage(_ game: Career, room: String, user: Int) -> Page {
+         if let a = fixture.awayScore, let h = fixture.homeScore { score = "\(a)–\(h) · Final" }
+         else { score = "Upcoming" }
+         var actions = [Choice("navigate", away.name, option: "Club/\(away.id)"), Choice("navigate", home.name, option: "Club/\(home.id)")]
+-        if let film = game.archivedGame(for: fixture) { actions.insert(Choice("navigate", "Open game film", option: "Archive/\(film.id)"), at: 0) }
++        if let film = game.archivedGame(for: fixture) {
++            actions.insert(Choice("navigate", "Open game film", option: "Archive/\(film.id)"), at: 0)
++        } else if fixture.week > 18, fixture.played,
++                  game.opposingPlayoffBook(year: game.year, fixture: fixture.id) != nil {
++            actions.insert(Choice("navigate", "Box score", option: "Archive/\(game.year * 1_000 + fixture.id)/Book"), at: 0)
++        }
+         page.rows.append(Entry(key: String(fixture.id), cells: [teamName(away.id), teamName(home.id), score], detail: "\(teamName(away.id)) at \(teamName(home.id))\n\n\(score)", actions: actions))
+     }
+     if fixtures.isEmpty { page.subtitle += " · Matchups will be set after the previous round." }
+diff --git a/Windows/Engine/FilmArchivePage.swift b/Windows/Engine/FilmArchivePage.swift
+index 1245677..bc3a8d1 100644
+--- a/Windows/Engine/FilmArchivePage.swift
++++ b/Windows/Engine/FilmArchivePage.swift
+@@ -3,6 +3,11 @@ import Foundation
+ func filmArchivePage(_ game: Career, room: String) -> Page {
+     let archive = game.filmArchive ?? []
+     let path = room.split(separator: "/")
++    if path.count >= 3, path[2] == "Book", let id = Int(path[1]),
++       let entry = game.opposingPlayoffBook(year: id / 1_000, fixture: id % 1_000),
++       let book = entry.book.read() {
++        return archivedBookPage(game, entry: entry, book: book, room: room)
++    }
+     if let value = path.dropFirst().first, let id = Int(value),
+        let entry = archive.last(where: { $0.id == id }) {
+         if path.count == 3, path[2] == "Scoring", let summary = entry.recordedScoringSummary {
+@@ -39,8 +44,8 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
+     return page
+ }
+ 
+-private func archivedBookPage(_ game: Career, entry: FilmEntry, book: GameBook, room: String) -> Page {
+-    let base = "Archive/\(entry.id)"
++private func archivedBookPage(_ game: Career, entry: any GameBookFixture, book: GameBook, room: String) -> Page {
++    let base = "Archive/\(entry.year * 1_000 + entry.fixture)"
+     let away = game.clubs[entry.away].name, home = game.clubs[entry.home].name
+     let score = "\(entry.year) · \(Career.weekName(entry.week)) · \(away) \(entry.awayPoints) at \(home) \(entry.homePoints)"
+     let path = room.split(separator: "/")
+@@ -74,9 +79,15 @@ private func archivedBookPage(_ game: Career, entry: FilmEntry, book: GameBook,
+     }
+     var page = Page(screen: room, title: "Box score", subtitle: score, columns: ["Team total", "Away", "Home"])
+     page.actions = [Choice("navigate", away + " players", option: base + "/Book/Away"),
+-                    Choice("navigate", home + " players", option: base + "/Book/Home"),
+-                    Choice("navigate", "Key plays", option: base)]
+-    if entry.recordedScoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: base + "/Scoring"), at: 0) }
++                    Choice("navigate", home + " players", option: base + "/Book/Home")]
++    if let film = entry as? FilmEntry {
++        page.actions.append(Choice("navigate", "Key plays", option: base))
++        if film.recordedScoringSummary != nil {
++            page.actions.insert(Choice("navigate", "Scoring plays", option: base + "/Scoring"), at: 0)
++        }
++    } else if entry.year == game.year {
++        page.actions.append(Choice("navigate", "Back to round", option: "Schedule/\(entry.week)"))
++    }
+     page.rows = book.totals.map { total in
+         Entry(key: total.label, cells: [total.label, String(total.away), String(total.home)],
+               detail: "\(away) · \(total.away)\n\(home) · \(total.home)")
+diff --git a/docs/playtests/opposing-playoff-boxes-by-season.json b/docs/playtests/opposing-playoff-boxes-by-season.json
+new file mode 100644
+index 0000000..6efa34e
+--- /dev/null
++++ b/docs/playtests/opposing-playoff-boxes-by-season.json
+@@ -0,0 +1,141 @@
++{
++  "seasons": {
++    "career-31967-0": {
++      "before": 3,
++      "after": 13,
++      "playerLines": 1163,
++      "teamStats": 197,
++      "rounds": [
++        6,
++        4,
++        2,
++        1
++      ],
++      "champion": "Cypress City Kings"
++    },
++    "career-38370-2": {
++      "before": 3,
++      "after": 13,
++      "playerLines": 1134,
++      "teamStats": 199,
++      "rounds": [
++        6,
++        4,
++        2,
++        1
++      ],
++      "champion": "Golden Gate Seals"
++    },
++    "career-40823-1": {
++      "before": 4,
++      "after": 13,
++      "playerLines": 1131,
++      "teamStats": 197,
++      "rounds": [
++        6,
++        4,
++        2,
++        1
++      ],
++      "champion": "Channel Bay Otters"
++    },
++    "career-45173-0": {
++      "before": 1,
++      "after": 13,
++      "playerLines": 1147,
++      "teamStats": 195,
++      "rounds": [
++        6,
++        4,
++        2,
++        1
++      ],
++      "champion": "Silver Basin Comets"
++    },
++    "career-51832-0": {
++      "before": 2,
++      "after": 13,
++      "playerLines": 1163,
++      "teamStats": 197,
++      "rounds": [
++        6,
++        4,
++        2,
++        1
++      ],
++      "champion": "Iron Harbor Riveters"
++    },
++    "career-91327-0": {
++      "before": 1,
++      "after": 13,
++      "playerLines": 1153,
++      "teamStats": 196,
++      "rounds": [
++        6,
++        4,
++        2,
++        1
++      ],
++      "champion": "Columbia Narrows"
++    }
++  },
++  "PortUnion": {
++    "before": {
++      "week": 19,
++      "fixture": 272,
++      "matchup": [
++        "#7 Port Union Beacons",
++        "#2 Atlantic Reach Sailors",
++        "8\u201320 \u00b7 Final"
++      ],
++      "canOpen": false,
++      "actions": [
++        "Port Union Beacons",
++        "Atlantic Reach Sailors"
++      ],
++      "firstVisitor": "Jackson Evans",
++      "passerLine": {
++        "attempts": 35,
++        "completions": 22,
++        "passYards": 239,
++        "passTD": 0
++      },
++      "teamTotals": 15,
++      "playerLines": 90
++    },
++    "after": {
++      "week": 19,
++      "fixture": 272,
++      "matchup": [
++        "#7 Port Union Beacons",
++        "#2 Atlantic Reach Sailors",
++        "8\u201320 \u00b7 Final"
++      ],
++      "canOpen": true,
++      "actions": [
++        "Box score",
++        "Port Union Beacons",
++        "Atlantic Reach Sailors"
++      ],
++      "firstVisitor": "Jackson Evans",
++      "passerLine": {
++        "attempts": 35,
++        "completions": 22,
++        "passYards": 239,
++        "passTD": 0
++      },
++      "teamTotals": 15,
++      "playerLines": 90
++    }
++  },
++  "legacy": {
++    "upcoming": 0,
++    "unrecorded": 11,
++    "featured": 2
++  },
++  "upcoming": {
++    "upcoming": 6,
++    "unrecorded": 0,
++    "featured": 0
++  }
++}

@@ -1,0 +1,649 @@
+From a25e6a80df4f20e4911e5fec12d192f1e42c774e Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 17:59:31 -0600
+Subject: [PATCH] Compare the second tight end on paired handoffs and ordinary
+ short-yardage film
+
+---
+ .../MatchedHandoffs/README.md                 |  22 +
+ .../MatchedHandoffs/main.swift                |  81 ++++
+ .../MatchedHandoffs/ordinary-gamebooks.json   |  42 ++
+ ...locking-power-with-different-handoffs.json | 458 ++++++++++++++++++
+ 4 files changed, 603 insertions(+)
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ordinary-gamebooks.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/released-blocking-power-with-different-handoffs.json
+
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+new file mode 100644
+index 0000000..dfde2ba
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+@@ -0,0 +1,22 @@
++# Can an attached tight end change an outside handoff?
++
++Blue Ridge faced third and two at the opponent’s 18 in Week 6. Griffin Patterson and Jonathan Ford were both on the field. The run gained five behind Mitchell Cameron against Mitchell Durán. In Week 7 Port Union gained five with Abraham Graham and Easton Myers both on the field. Its outside block was Christian Torres against Marcel Liu. The gamebooks track the tackle's matchup. Their presence alone cannot establish that either tight end made a block. [Two ordinary Windows games reopened through the current game](ordinary-gamebooks.json)
++
++The paired experiment changes only the second healthy tight end’s power on each club, from 50 to 90. Staff, other attributes, depth and game seed are held fixed. Play both games from the opening kick. Count the first differing event when the formation, on-field IDs and handoff agree. Stop the pair there, before the games acquire different histories.
++
++| Matched opportunities | Identical play events | Changed gain |
++| --- | ---: | ---: |
++| All 13,677 handoffs with two tight ends and the changed end on the field | 13,674 | 1 |
++| 1,735 with two yards to go or inside the five | 1,735 | 0 |
++| 540 marked outside handoffs in the short-yardage front | 540 | 0 |
++| 851 passes on which the changed end was assigned the pickup | 474 | 32 |
++
++Across 3,200 paired games the observer tracked 174,417 identical events before divergence. Brandon Gates and Kenneth Anderson each had one handoff with a changed tackle or run read but the same 13-yard gain. On Mason Stokes's handoff, the gain changed from 52 to 50. All three original event pairs are preserved. The 540 marked outside runs never credited the changed end with the outside block. The pass result is a positive control. [Events and counters](released-blocking-power-with-different-handoffs.json)
++
++The released short-yardage outside lane reads the tackle and defensive end. The goal for a coaching trial is to model the separate job of an attached end against a force defender when their paths meet. Keep the tackle’s edge assignment, the unblocked option read, inside plays and the choice to release on a pass. Baltimore’s coaches describe both front-side and backside jobs. Pittsburgh’s 2024 review describes two different tight ends playing together. Those accounts establish the role; they do not provide an effect size for the simulation. [Ravens coaches](https://www.baltimoreravens.com/news/transcripts-ravens-training-camp-availability-8-5) · [Steelers’ season review](https://www.steelers.com/news/steelers-position-reviews-tight-ends-relied-on-heavily-freiermuth-washington)
++
++Compile main.swift against a testing-enabled PersonnelCore, then run:
++
++```sh
++./matched-handoffs 3200 output.json
++```
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift
+new file mode 100644
+index 0000000..7bb048f
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift
+@@ -0,0 +1,81 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Comparison: Codable {
++    var opportunities = 0, identicalEvents = 0, changedYards = 0, changedCarrier = 0
++    var namedAsBlocker = 0
++}
++struct DifferentHandoff: Codable {
++    let home, away, tightEnd: String
++    let seed: UInt64
++    let lowerPower, higherPower: PlayEvent
++}
++struct Study: Codable {
++    var games = 0, commonSnaps = 0, divergentGames = 0
++    var groups = [String: Comparison]()
++    var differentHandoffs = [DifferentHandoff]()
++}
++let iterations = Int(CommandLine.arguments[1])!
++let clubs = Career(seed: 91_113).clubs
++var result = Study()
++for i in 0..<iterations {
++    let home = clubs[i % 32], away = clubs[(i % 32 + 1 + i / 32 % 31) % 32]
++    guard [home,away].allSatisfy({ $0.depth(at: .te).filter { $0.weeksOut == 0 }.count >= 2 }) else { continue }
++    var homeLow = home, homeHigh = home, awayLow = away, awayHigh = away
++    func varySecondEnd(_ low: inout GameClub, _ high: inout GameClub) -> Int {
++        let player = low.depth(at: .te).filter { $0.weeksOut == 0 }[1]
++        let index = low.players.firstIndex { $0.id == player.id }!
++        low.players[index].skills.power = 50
++        high.players[index].skills.power = 90
++        return player.id
++    }
++    let homeID = varySecondEnd(&homeLow, &homeHigh)
++    let awayID = varySecondEnd(&awayLow, &awayHigh)
++    let seed = UInt64(5_900_017 + i * 79)
++    var low = try FootballGame(home: homeLow, away: awayLow, seed: seed)
++    var high = try FootballGame(home: homeHigh, away: awayHigh, seed: seed)
++    result.games += 1
++    while let first = low.advance(), let second = high.advance() {
++        let player = first.offenseID == home.id ? homeID : awayID
++        let samePersonnel = first.offensiveUnit == second.offensiveUnit && first.defensiveUnit == second.defensiveUnit
++        let relevant = samePersonnel && first.personnel?.twoTightEnds == true && first.offensiveUnit.contains(player)
++        if relevant {
++            var groups = [String]()
++            if first.runRead != nil && second.runRead != nil && first.readOption?.kept != true && second.readOption?.kept != true {
++                groups.append("Handoffs")
++                if first != second && result.differentHandoffs.count < 12 {
++                    let offense = first.offenseID == home.id ? home : away
++                    let name = offense.players.first { $0.id == player }!.name
++                    result.differentHandoffs.append(DifferentHandoff(home: home.name, away: away.name,
++                        tightEnd: name, seed: seed, lowerPower: first, higherPower: second))
++                }
++                if first.handoffConcept == .wideZone { groups.append("Wide zone handoffs") }
++                if first.spot >= 95 || first.toGo <= 2 { groups.append("Short yardage or inside five handoffs") }
++                if first.shortYardage?.track == .outside { groups.append("Marked outside short-yardage handoffs") }
++            } else if first.pass != nil && second.pass != nil {
++                groups.append("Passes")
++                if first.pass?.pickup?.playerID == player { groups.append("Named pass protection by this end") }
++            }
++            for key in groups {
++                var count = result.groups[key] ?? Comparison()
++                count.opportunities += 1
++                if first == second { count.identicalEvents += 1 }
++                if first.yards != second.yards { count.changedYards += 1 }
++                if first.carrierID != second.carrierID { count.changedCarrier += 1 }
++                if first.blockerID == player || first.shortYardage?.blockerID == player || first.pass?.pickup?.playerID == player {
++                    count.namedAsBlocker += 1
++                }
++                result.groups[key] = count
++            }
++        }
++        // Do not count later snaps after either game has followed a different play.
++        if first != second {
++            result.divergentGames += 1
++            break
++        }
++        result.commonSnaps += 1
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(result).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ordinary-gamebooks.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ordinary-gamebooks.json
+new file mode 100644
+index 0000000..a391d36
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ordinary-gamebooks.json
+@@ -0,0 +1,42 @@
++[
++  {
++    "seed": 91113,
++    "interview": 2,
++    "club": "Blue Ridge Lanterns",
++    "week": 6,
++    "snap": 111,
++    "quarter": 3,
++    "down": 3,
++    "toGo": 2,
++    "spot": 82,
++    "tightEnds": [
++      "Griffin Patterson",
++      "Jonathan Ford"
++    ],
++    "outsideBlock": "Mitchell Cameron",
++    "defender": "Mitchell Durán",
++    "side": "right",
++    "detail": "Leon Carey got downhill immediately.",
++    "yards": 5
++  },
++  {
++    "seed": 91101,
++    "interview": 1,
++    "club": "Port Union Beacons",
++    "week": 7,
++    "snap": 63,
++    "quarter": 2,
++    "down": 3,
++    "toGo": 1,
++    "spot": 91,
++    "tightEnds": [
++      "Abraham Graham",
++      "Easton Myers"
++    ],
++    "outsideBlock": "Christian Torres",
++    "defender": "Marcel Liu",
++    "side": "left",
++    "detail": "Sterling Byrd got downhill immediately.",
++    "yards": 5
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/released-blocking-power-with-different-handoffs.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/released-blocking-power-with-different-handoffs.json
+new file mode 100644
+index 0000000..95a86c5
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/released-blocking-power-with-different-handoffs.json
+@@ -0,0 +1,458 @@
++{
++  "commonSnaps" : 174417,
++  "differentHandoffs" : [
++    {
++      "away" : "Gulf Landing Skippers",
++      "higherPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1005,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          131,
++          130,
++          135,
++          129,
++          138,
++          151,
++          143,
++          142,
++          144,
++          148,
++          149
++        ],
++        "detail" : "Carson O'Brien cleared Kenneth McBride's first pursuit angle.",
++        "down" : 3,
++        "firstDown" : true,
++        "handoffConcept" : "Wide zone",
++        "id" : 80,
++        "kind" : "run",
++        "offenseID" : 10,
++        "offensiveUnit" : [
++          1003,
++          1005,
++          1017,
++          1021,
++          1025,
++          1022,
++          1019,
++          1010,
++          1009,
++          1014,
++          1015
++        ],
++        "personnel" : {
++          "dimeBack" : "S",
++          "insideEdge" : "offensiveRight",
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 142,
++            "escaped" : false,
++            "yardsFromLine" : 12
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 142,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 10,
++        "spot" : 50,
++        "tackle" : {
++          "playerID" : 142
++        },
++        "toGo" : 6,
++        "yards" : 13
++      },
++      "home" : "Iron Harbor Riveters",
++      "lowerPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1005,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          131,
++          130,
++          135,
++          129,
++          138,
++          151,
++          143,
++          142,
++          144,
++          148,
++          149
++        ],
++        "detail" : "Carson O'Brien cleared Kenneth McBride's first pursuit angle.",
++        "down" : 3,
++        "firstDown" : true,
++        "handoffConcept" : "Wide zone",
++        "id" : 80,
++        "kind" : "run",
++        "offenseID" : 10,
++        "offensiveUnit" : [
++          1003,
++          1005,
++          1017,
++          1021,
++          1025,
++          1022,
++          1019,
++          1010,
++          1009,
++          1014,
++          1015
++        ],
++        "personnel" : {
++          "dimeBack" : "S",
++          "insideEdge" : "offensiveRight",
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 143,
++            "escaped" : false,
++            "yardsFromLine" : 10
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 143,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 10,
++        "spot" : 50,
++        "tackle" : {
++          "playerID" : 143
++        },
++        "toGo" : 6,
++        "yards" : 13
++      },
++      "seed" : 5920320,
++      "tightEnd" : "Brandon Gates"
++    },
++    {
++      "away" : "High Desert Owls",
++      "higherPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 3004,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          1527,
++          1535,
++          1533,
++          1529,
++          1537,
++          1538,
++          1545,
++          1543,
++          1544,
++          1549,
++          1548
++        ],
++        "detail" : "Edwin Palmer cleared Ethan Holt's first pursuit angle.",
++        "down" : 2,
++        "firstDown" : true,
++        "handoffConcept" : "Downhill",
++        "id" : 29,
++        "kind" : "run",
++        "offenseID" : 30,
++        "offensiveUnit" : [
++          3003,
++          3004,
++          3018,
++          3021,
++          3026,
++          3023,
++          3019,
++          3012,
++          3011,
++          3015,
++          3014
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 1548,
++            "escaped" : false,
++            "yardsFromLine" : 12
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 1548,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 131,
++        "spot" : 78,
++        "tackle" : {
++          "playerID" : 1548
++        },
++        "toGo" : 10,
++        "yards" : 13
++      },
++      "home" : "Redwood City Lynx",
++      "lowerPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 3004,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          1527,
++          1535,
++          1533,
++          1529,
++          1537,
++          1538,
++          1545,
++          1543,
++          1544,
++          1549,
++          1548
++        ],
++        "detail" : "Edwin Palmer cleared Ethan Holt's first pursuit angle.",
++        "down" : 2,
++        "firstDown" : true,
++        "handoffConcept" : "Downhill",
++        "id" : 29,
++        "kind" : "run",
++        "offenseID" : 30,
++        "offensiveUnit" : [
++          3003,
++          3004,
++          3018,
++          3021,
++          3026,
++          3023,
++          3019,
++          3012,
++          3011,
++          3015,
++          3014
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 1548,
++            "escaped" : false,
++            "yardsFromLine" : 12
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 1548,
++            "forcedOut" : false,
++            "redirectedBy" : 1545
++          },
++          "pressed" : false
++        },
++        "seconds" : 131,
++        "spot" : 78,
++        "tackle" : {
++          "playerID" : 1548
++        },
++        "toGo" : 10,
++        "yards" : 13
++      },
++      "seed" : 5942835,
++      "tightEnd" : "Kenneth Anderson"
++    },
++    {
++      "away" : "Red Mesa Bighorns",
++      "higherPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 1204,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          529,
++          532,
++          533,
++          527,
++          540,
++          539,
++          544,
++          543,
++          545,
++          548,
++          550
++        ],
++        "detail" : "Aaron Henderson cleared André Mack's first pursuit angle.",
++        "down" : 2,
++        "firstDown" : true,
++        "handoffConcept" : "Downhill",
++        "id" : 12,
++        "kind" : "run",
++        "offenseID" : 12,
++        "offensiveUnit" : [
++          1202,
++          1204,
++          1218,
++          1221,
++          1225,
++          1224,
++          1217,
++          1208,
++          1209,
++          1215,
++          1214
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 543,
++            "escaped" : true,
++            "yardsFromLine" : 10
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 545,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 690,
++        "spot" : 38,
++        "tackle" : {
++          "playerID" : 545
++        },
++        "toGo" : 6,
++        "yards" : 50
++      },
++      "home" : "Port Union Beacons",
++      "lowerPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 1204,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          529,
++          532,
++          533,
++          527,
++          540,
++          539,
++          544,
++          543,
++          545,
++          548,
++          550
++        ],
++        "detail" : "Aaron Henderson cleared André Mack's first pursuit angle.",
++        "down" : 2,
++        "firstDown" : true,
++        "handoffConcept" : "Downhill",
++        "id" : 12,
++        "kind" : "run",
++        "offenseID" : 12,
++        "offensiveUnit" : [
++          1202,
++          1204,
++          1218,
++          1221,
++          1225,
++          1224,
++          1217,
++          1208,
++          1209,
++          1215,
++          1214
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 543,
++            "escaped" : true,
++            "yardsFromLine" : 10
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 545,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 690,
++        "spot" : 38,
++        "tackle" : {
++          "playerID" : 545
++        },
++        "toGo" : 6,
++        "yards" : 52
++      },
++      "seed" : 6150684,
++      "tightEnd" : "Mason Stokes"
++    }
++  ],
++  "divergentGames" : 2652,
++  "games" : 3200,
++  "groups" : {
++    "Handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 1,
++      "identicalEvents" : 13674,
++      "namedAsBlocker" : 0,
++      "opportunities" : 13677
++    },
++    "Marked outside short-yardage handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 0,
++      "identicalEvents" : 540,
++      "namedAsBlocker" : 0,
++      "opportunities" : 540
++    },
++    "Named pass protection by this end" : {
++      "changedCarrier" : 18,
++      "changedYards" : 32,
++      "identicalEvents" : 474,
++      "namedAsBlocker" : 851,
++      "opportunities" : 851
++    },
++    "Passes" : {
++      "changedCarrier" : 48,
++      "changedYards" : 252,
++      "identicalEvents" : 18324,
++      "namedAsBlocker" : 851,
++      "opportunities" : 20524
++    },
++    "Short yardage or inside five handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 0,
++      "identicalEvents" : 1735,
++      "namedAsBlocker" : 0,
++      "opportunities" : 1735
++    },
++    "Wide zone handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 0,
++      "identicalEvents" : 3856,
++      "namedAsBlocker" : 0,
++      "opportunities" : 3857
++    }
++  }
++}
+\ No newline at end of file
+-- 
+2.51.0.windows.1
+

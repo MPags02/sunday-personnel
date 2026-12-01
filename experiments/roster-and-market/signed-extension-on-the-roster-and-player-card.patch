@@ -1,0 +1,177 @@
+From ee41225cbbcb517afc50403d31830786e57d011f Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 17:57:03 -0600
+Subject: [PATCH] Show signed extension years on roster and club cards
+
+Refs #109
+---
+ App/ClubTabs.swift                             |  6 ++++--
+ App/PersonnelRoom.swift                        |  6 +++---
+ App/SundayPersonnelApp.swift                   |  4 +++-
+ .../PersonnelCore/League/LeagueMarket.swift    |  5 +++++
+ .../TradeContractTests.swift                   | 18 ++++++++++++++++++
+ Windows/Desktop.cs                             |  1 +
+ Windows/Engine/Pages.swift                     |  7 ++++---
+ 7 files changed, 38 insertions(+), 9 deletions(-)
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index cb94a92..3684ddf 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -358,14 +358,16 @@ struct AthleteCard: View {
+             Section {
+                 if let career = store.career {
+                     let file = career.playerAffiliation(athlete.id)
+-                    let contract = career.market?.contracts[athlete.id]
++                    let contract = career.market.flatMap { market in
++                        market.contracts[athlete.id].map { market.contractLabel(for: athlete.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") }
++                    }
+                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
+                     let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
+                     let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
+                         : assessment.grade
+                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
+                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+-                        gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
++                        gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract ?? "Unsigned",
+                         contextLabel: file.status == nil ? "Contract" : "Status"))
+                     if let observer = career.userClub, file.club == observer,
+                        file.status == nil || file.status == "Practice squad" {
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index b17959a..68ff6aa 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -157,7 +157,7 @@ struct PlayerContract: View {
+                     let grade = career.displayedProGrade(p, observer: career.userClub ?? club)
+                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
+                         edition: "\(career.personnelYear) active roster", grade: grade.grade,
+-                        gradeLabel: grade.label, context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
++                        gradeLabel: grade.label, context: expiring ? "Expiring" : m.contractLabel(for: p.id, currentTerms: "\(deal.years) yr · \(money(deal.originalAnnual))/yr"), contextLabel: "Contract"))
+                     if m.canExtend(p.id) {
+                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+                     }
+@@ -178,7 +178,7 @@ struct PlayerContract: View {
+                     } else if m.phase == .retention && m.taggedPlayers?[club] == p.id {
+                         Text("Playing on franchise tag · \(FranchiseTagQuote.extensionDeadline)").font(.subheadline)
+                     }
+-                    LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
++                    LabeledContent(m.extensions[p.id] == nil ? "Guarantee remaining" : "Current deal guarantee remaining", value: money(deal.guaranteed))
+                     if let first = deal.salaries.first {
+                         LabeledContent(deal.activeSalary == nil ? "Year 1" : "Remaining this season", value: money(first))
+                     }
+@@ -190,7 +190,7 @@ struct PlayerContract: View {
+                         }
+                     }
+                     if let next = m.extensions[p.id] {
+-                        Text("Extension agreed · \(next.years) years at \(money(next.originalAnnual)) per year.")
++                        Text("Extension agreed · \(next.years) yr · \(money(next.originalAnnual))/yr · \(money(next.guaranteed)) guaranteed")
+                     }
+                 }
+                 if let report = m.signings?[p.id] {
+diff --git a/App/SundayPersonnelApp.swift b/App/SundayPersonnelApp.swift
+index e558207..d087add 100644
+--- a/App/SundayPersonnelApp.swift
++++ b/App/SundayPersonnelApp.swift
+@@ -186,7 +186,9 @@ private struct InterviewBrief: View {
+                     LabeledContent("Cap room", value: money(market.cap - market.committed(team)))
+                     let large = team.players.sorted { (market.contracts[$0.id]?.current ?? 0) > (market.contracts[$1.id]?.current ?? 0) }
+                     ForEach(large.prefix(3)) { p in
+-                        if let deal = market.contracts[p.id] { LabeledContent(p.name, value: "\(money(deal.current)) · \(deal.years) yr") }
++                        if let deal = market.contracts[p.id] {
++                            LabeledContent(p.name, value: market.contractLabel(for: p.id, currentTerms: "\(money(deal.current)) · \(deal.years) yr"))
++                        }
+                     }
+                 }
+             }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 90f24e7..9199e4e 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -184,6 +184,11 @@ public struct LeagueMarket: Codable, Equatable {
+         return RetentionReview(players: players, tagStatus: tag)
+     }
+ 
++    public func contractLabel(for player: Int, currentTerms: String) -> String {
++        guard let next = extensions[player] else { return currentTerms }
++        return currentTerms + "\n+ \(next.years) yr extension"
++    }
++
+     public func canExtend(_ playerID: Int) -> Bool {
+         guard [.season,.retention].contains(phase), let current = contracts[playerID],
+               current.years <= 1, extensions[playerID] == nil else { return false }
+diff --git a/Tests/PersonnelCoreTests/TradeContractTests.swift b/Tests/PersonnelCoreTests/TradeContractTests.swift
+index d39d2c0..dc6b664 100644
+--- a/Tests/PersonnelCoreTests/TradeContractTests.swift
++++ b/Tests/PersonnelCoreTests/TradeContractTests.swift
+@@ -19,6 +19,24 @@ final class TradeContractTests: XCTestCase {
+         XCTAssertLessThan(back.tradeSurplus(annualValue: 13_000, extension: nil), front.tradeSurplus(annualValue: 13_000, extension: nil))
+     }
+ 
++    func testContractLabelDistinguishesCurrentTermsFromASignedExtension() throws {
++        var game = Career(seed: 19674)
++        let club = game.openings[1]
++        try game.acceptJob(club)
++        let receiver = try XCTUnwrap(game.clubs[club].depth(at: .wr).first)
++        game.market?.contracts[receiver.id] = try Deal(annual: 20_000, years: 1, guaranteed: 20_000, shape: .even)
++        let current = "1 yr · $20.00M/yr"
++        XCTAssertEqual(game.market?.contractLabel(for: receiver.id, currentTerms: current), current)
++        let future = try Deal(annual: 14_500, years: 3, guaranteed: 31_000, shape: .back)
++        game.market?.extensions[receiver.id] = future
++        XCTAssertEqual(game.market?.contractLabel(for: receiver.id, currentTerms: current), current + "\n+ 3 yr extension")
++        let restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
++        XCTAssertEqual(restored.market?.contractLabel(for: receiver.id, currentTerms: "$12.22M"), "$12.22M\n+ 3 yr extension")
++        var ledger = try XCTUnwrap(restored.market)
++        ledger.contracts[receiver.id] = ledger.extensions.removeValue(forKey: receiver.id)
++        XCTAssertEqual(ledger.contractLabel(for: receiver.id, currentTerms: "3 yr · $14.50M/yr"), "3 yr · $14.50M/yr")
++    }
++
+     func testBothClubsPriceAnExtensionAndCheckItsLastSalary() throws {
+         var game = Career(seed: 114)
+         let home = game.openings[0], away = (home + 1) % game.clubs.count
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index ad843ae..cc23c6b 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -367,6 +367,7 @@ namespace SundayPersonnel {
+             if ((page.screen == "Roster" || page.screen == "Free agents") && records.Columns.Count == 5) {
+                 records.Columns[1].MinWidth = 52;
+                 records.Columns[2].MinWidth = 52;
++                if (page.screen == "Roster") records.Columns[4].MinWidth = 132;
+                 records.Columns[3].Visibility = records.ActualWidth > 0 && records.ActualWidth < 440 ? Visibility.Collapsed : Visibility.Visible;
+             }
+             if (records.Columns.Count != 4) return;
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index c31d3f2..8885480 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -269,7 +269,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
+             let grade = g.displayedProGrade(p, observer: observer)
+             let deal = m.contracts[p.id]
+             let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.personnelYear) club file",
+-                                      grade: grade.grade, gradeLabel: grade.label, context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
++                                      grade: grade.grade, gradeLabel: grade.label, context: deal.map { m.contractLabel(for: p.id, currentTerms: money($0.current)) } ?? "Unsigned", contextLabel: "Cap hit")
+             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
+             let role = PlayerRole.preferred(at: pos, in: club.plan)
+             let context: [String]
+@@ -278,7 +278,8 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
+             } else {
+                 context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
+             }
+-            let detail = g.openingDepthFile(for: p, club: club.id, with: context).joined(separator: "\n\n")
++            let inherited = m.extensions[p.id].map { [$0.tradeExtensionLabel] } ?? []
++            let detail = g.openingDepthFile(for: p, club: club.id, with: context + inherited).joined(separator: "\n\n")
+             let seasons = g.priorSeasons(p.id).reversed().map { season in
+                 (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
+             }
+@@ -568,7 +569,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         let v = market ? g.scoutedContractValue(of: a, for: t.id) :
+             g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
+         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
+-        var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
++        var contract = d.map { m.contractLabel(for: a.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") } ?? "Unsigned"
+         if m.rights[a.id] == t.id { contract = "Expiring" }
+         let role = PlayerRole.preferred(at: a.position, in: t.plan)
+         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"
+-- 
+2.51.0.windows.1
+

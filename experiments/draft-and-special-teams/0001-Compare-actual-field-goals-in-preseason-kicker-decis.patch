@@ -1,0 +1,473 @@
+From b5b0cabd1b643de0f2e659b45e0fa82a2083ed77 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:01:40 -0600
+Subject: [PATCH] Compare actual field goals in preseason kicker decisions
+
+---
+ App/CutdownRoom.swift                         |  14 ++-
+ .../PersonnelCore/Football/GameRecord.swift   |   1 +
+ .../League/CampPlacekicking.swift             | 107 ++++++++++++++++++
+ Sources/PersonnelCore/League/CampRoster.swift |   6 +-
+ .../League/CareerDecisions.swift              |   5 +
+ Sources/PersonnelCore/League/CareerDisk.swift |   1 +
+ .../PersonnelCore/League/OpeningDepth.swift   |   3 +-
+ .../CampPlacekickingTests.swift               |  77 +++++++++++++
+ Tools/replay_camp_kickers.py                  |  75 ++++++++++++
+ Windows/Engine/Pages.swift                    |   5 +-
+ docs/playtests/camp-placekicking.md           |  35 ++++++
+ 11 files changed, 323 insertions(+), 6 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/CampPlacekicking.swift
+ create mode 100644 Tests/PersonnelCoreTests/CampPlacekickingTests.swift
+ create mode 100644 Tools/replay_camp_kickers.py
+ create mode 100644 docs/playtests/camp-placekicking.md
+
+diff --git a/App/CutdownRoom.swift b/App/CutdownRoom.swift
+index d74303f8d1578fd503eee2dde258314922629d4e..ec87debe1e58cab72abd4c61f7b961d54aef93c3 100644
+--- a/App/CutdownRoom.swift
++++ b/App/CutdownRoom.swift
+@@ -22,9 +22,17 @@ struct CutdownRoom: View {
+                         if !players.isEmpty {
+                             Section("\(decision.rawValue) · \(players.count)") {
+                                 ForEach(players) { item in
++                                    let line = career.preseasonStatistics?[item.id]
++                                    let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
++                                        ? line?.headline(at: .k) : nil
+                                     DisclosureGroup {
+-                                        Text(item.rosterNote)
+-                                        Text(item.evidence)
++                                        if item.athlete.position == .k {
++                                            Text(item.evidence)
++                                            Text("\(item.role) · \(item.rosterNote)")
++                                        } else {
++                                            Text(item.rosterNote)
++                                            Text(item.evidence)
++                                        }
+                                         LabeledContent("Opening cap hit", value: money(item.capHit))
+                                         LabeledContent("Cap charge if released", value: money(item.releaseCharge))
+                                         if item.decision != .sign {
+@@ -37,7 +45,7 @@ struct CutdownRoom: View {
+                                             PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
+                                             VStack(alignment: .leading) {
+                                                 Text(item.athlete.name).font(.headline)
+-                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : item.role)").font(.caption)
++                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
+                                             }
+                                         }
+                                     }
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 2e242bcef4ed256b94edf5fcd26abbcb4e0f2a44..920f303586b5082a3689e618e8b24975e32b7d32 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -413,6 +413,7 @@ public struct PlayerLine: Codable, Equatable {
+     public var runContacts: RunContactLine?
+     public var recordedTackles: TackleLine?
+     public var kickScoring: KickScoringLine?
++    var campFieldGoals: CampFieldGoals?
+     public var defensiveTryReturns: Int?
+     public var returnBreakdown: ReturnBreakdown?
+     public var fieldGoals = 0, fieldGoalAttempts = 0
+diff --git a/Sources/PersonnelCore/League/CampPlacekicking.swift b/Sources/PersonnelCore/League/CampPlacekicking.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..b16bd1c484864b91458f2a9f3098c047d4b6db97
+--- /dev/null
++++ b/Sources/PersonnelCore/League/CampPlacekicking.swift
+@@ -0,0 +1,107 @@
++import Foundation
++
++/// Actual field-goal attempts in this preseason. Regular-season and historical totals
++/// retain their existing storage; old camps may have only a fraction of their distances.
++struct CampFieldGoals: Codable, Equatable {
++    var made: [Int] = []
++    var missed: [Int] = []
++
++    var attempts: Int { made.count + missed.count }
++
++    mutating func add(_ other: Self) {
++        made += other.made
++        missed += other.missed
++    }
++
++    // Made fractions by distance across 5,285 regulation FG attempts, NFL 2021–25.
++    // Pool the sparse extreme distances. An identical kick has the same comparison for either player.
++    private static func expectedMake(from yards: Int) -> Double {
++        switch yards {
++        case ..<25: return 0.992
++        case 25..<30: return 0.973
++        case 30..<35: return 0.966
++        case 35..<40: return 0.905
++        case 40..<45: return 0.832
++        case 45..<50: return 0.765
++        case 50..<55: return 0.733
++        case 55..<60: return 0.635
++        default: return 0.441
++        }
++    }
++
++    var makesAboveExpected: Double {
++        Double(made.count) - (made + missed).reduce(0) { $0 + Self.expectedMake(from: $1) }
++    }
++
++    var distanceFacts: [String] {
++        if attempts <= 4 {
++            func distances(_ verb: String, _ sample: [Int]) -> String? {
++                guard !sample.isEmpty else { return nil }
++                return verb + " " + sample.sorted().map(String.init).joined(separator: ", ") + " yd"
++            }
++            return [distances("Made", made), distances("Missed", missed)].compactMap { $0 }
++        }
++        // The two kicker scouting roles use 48 yards as the long-range assignment.
++        let longMade = made.filter { $0 >= 48 }.count
++        let longAttempts = longMade + missed.filter { $0 >= 48 }.count
++        var facts: [String] = []
++        if longAttempts < attempts { facts.append("\(made.count - longMade)/\(attempts - longAttempts) inside 48 yd") }
++        if longAttempts > 0 { facts.append("\(longMade)/\(longAttempts) from 48+ yd") }
++        return facts
++    }
++}
++
++extension GameRecord {
++    var fieldGoalsByKicker: [Int: CampFieldGoals] {
++        var results: [Int: CampFieldGoals] = [:]
++        for play in events where play.kind == .fieldGoal || play.kind == .missedKick {
++            guard let kicker = play.carrierID else { continue }
++            let yards = 117 - play.spot
++            if play.kind == .fieldGoal { results[kicker, default: CampFieldGoals()].made.append(yards) }
++            else { results[kicker, default: CampFieldGoals()].missed.append(yards) }
++        }
++        return results
++    }
++}
++
++extension Career {
++    /// Earlier saves retain the latest exhibition in full. Recover only those named
++    /// attempts and leave earlier, unrecorded distances unknown.
++    mutating func restoreCampFieldGoals() {
++        guard market?.phase == .camp, let tape = latestGame, tape.final,
++              case let .preseason(season, _) = tape.playedFixture, season == year + 1 else { return }
++        for (kicker, kicks) in tape.fieldGoalsByKicker {
++            guard let line = preseasonStatistics?[kicker], line.campFieldGoals == nil,
++                  kicks.made.count <= line.fieldGoals,
++                  kicks.missed.count <= line.fieldGoalAttempts - line.fieldGoals else { continue }
++            preseasonStatistics?[kicker]?.campFieldGoals = kicks
++        }
++    }
++}
++
++extension PlayerLine {
++    /// Twelve neutral attempts temper a three-exhibition sample. Kickoff and holding
++    /// appearances establish participation but say nothing about placement accuracy.
++    var campPlacekickAdjustment: Double {
++        let xpAttempts = kickScoring?.extraPointAttempts ?? 0
++        let xpAbove = Double(kickScoring?.extraPoints ?? 0) - Double(xpAttempts) * 0.95
++        let sample = Double(campFieldGoals?.attempts ?? 0) + 0.5 * Double(xpAttempts)
++        let above = (campFieldGoals?.makesAboveExpected ?? 0) + 0.5 * xpAbove
++        return max(-5, min(5, 16 * above / (12 + sample)))
++    }
++
++    var campPlacekickSummary: String {
++        var facts = [fieldGoalAttempts == 0 ? "No field-goal attempts" : "\(fieldGoals)/\(fieldGoalAttempts) FG"]
++        let charted = campFieldGoals?.attempts ?? 0
++        if charted > 0 {
++            if charted < fieldGoalAttempts { facts.append("Distances for \(charted) of \(fieldGoalAttempts)") }
++            facts += campFieldGoals?.distanceFacts ?? []
++        } else if fieldGoalAttempts > 0 {
++            if let longest = kickScoring?.longestFieldGoal {
++                facts.append("\(longest) yd " + (kickScoring?.chartedFieldGoals == fieldGoals ? "long" : "charted long"))
++            } else { facts.append("Distances unrecorded") }
++        }
++        if let xp = kickScoring, xp.extraPointAttempts > 0 { facts.append("\(xp.extraPoints)/\(xp.extraPointAttempts) XP") }
++        return facts.joined(separator: " · ")
++    }
++}
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index 13ccef37b04f93f59aba209719f5e2ad32ada712..f83e7e07e98d415fa5cb5cc19593833227b69ded 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -11,7 +11,8 @@ struct CampDepth {
+         let role = PlayerRole.preferred(at: p.position, in: club.plan)
+         let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
+         let youth = Double(max(0, 25 - p.age)) * 0.65
+-        return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + filmAdjustment(film)
++        let camp = p.position == .k ? film?.campPlacekickAdjustment ?? 0 : filmAdjustment(film)
++        return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + camp
+     }
+ 
+     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
+@@ -258,6 +259,9 @@ public extension Career {
+             }
+             return notes.joined(separator: " · ")
+         }
++        if player.position == .k {
++            return ([line.campPlacekickSummary] + notes).joined(separator: " · ")
++        }
+         if [.ot, .og, .c].contains(player.position), let headline = line.protectionHeadline {
+             return ([headline] + notes + line.supportingFacts(at: player.position)).joined(separator: " · ")
+         }
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index bc9015e7795e57ab8576e9687d99750277a16bfb..c9a32a8be282ef601206283b19c7d0f212f9db66 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -141,6 +141,11 @@ public extension Career {
+             var game = match.finish()
+             game.playedFixture = .preseason(year: year + 1, number: gameNumber)
+             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
++            for (kicker, kicks) in game.fieldGoalsByKicker {
++                var total = preseasonStatistics?[kicker]?.campFieldGoals ?? CampFieldGoals()
++                total.add(kicks)
++                preseasonStatistics?[kicker]?.campFieldGoals = total
++            }
+             for event in game.events {
+                 guard let id = event.injuredID else { continue }
+                 recordInjury(event, home: home.id, away: away.id, preseason: true)
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index 860cd5a782aa5aaeaff98eb4544a916a3c15d8f3..9f95fcc44225768d2e34b16dfaf1fe5c2c2605b8 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -331,6 +331,7 @@ public struct CareerDisk {
+         career.restorePublicDraftBoard()
+         career.restoreScoutingOffice()
+         career.restoreLatestFixture()
++        career.restoreCampFieldGoals()
+         career.restoreActivePayroll()
+         career.restoreInjuredDepthOrder()
+         career.restoreUnsignedSpringMarket()
+diff --git a/Sources/PersonnelCore/League/OpeningDepth.swift b/Sources/PersonnelCore/League/OpeningDepth.swift
+index 3ec958549cde2ad43189a9b6a0e9c60766d9a12f..a1d4870a6408a5ea1792e7de86ec700887adde8b 100644
+--- a/Sources/PersonnelCore/League/OpeningDepth.swift
++++ b/Sources/PersonnelCore/League/OpeningDepth.swift
+@@ -97,8 +97,9 @@ extension Career {
+             let last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
+             let evidence = positionReps(last, at: position) + positionReps(camp, at: position)
+             let baseline = Evaluation.grade(player, observer: team.id, evidence: evidence, scoutQuality: quality)
++            let campFilm = position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
+             return OpeningCandidate(player: player, previousRank: rank, fit: role.estimate(player, baseline: baseline),
+-                                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: CampDepth.positionFilm(camp) * 0.55)
++                                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: campFilm * 0.55)
+         }
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/CampPlacekickingTests.swift b/Tests/PersonnelCoreTests/CampPlacekickingTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d11bf245d7ce5a2787237784d94c13191d52cc5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CampPlacekickingTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CampPlacekickingTests: XCTestCase {
++    func testDistanceAndActualKicksCanSeparateEquallyScoutedKickers() throws {
++        let league = Career(seed: 93617)
++        let club = league.clubs[0], kicker = try XCTUnwrap(club.depth(at: .k).first)
++        func sample(made: [Int], missed: [Int], snaps: Int) -> PlayerLine {
++            var line = PlayerLine()
++            line.snaps = snaps
++            line.specialSnaps = snaps
++            line.fieldGoals = made.count
++            line.fieldGoalAttempts = made.count + missed.count
++            line.campFieldGoals = CampFieldGoals(made: made, missed: missed)
++            return line
++        }
++        let flat = CampDepth.score(kicker, club: club, film: nil)
++        let noKicks = sample(made: [], missed: [], snaps: 32)
++        XCTAssertEqual(CampDepth.score(kicker, club: club, film: noKicks), flat)
++        let longer = sample(made: [50, 53, 56], missed: [56], snaps: 8)
++        let shorter = sample(made: [20, 23, 26], missed: [26], snaps: 25)
++        XCTAssertLessThan(CampDepth.score(kicker, club: club, film: shorter), flat)
++        XCTAssertGreaterThan(CampDepth.score(kicker, club: club, film: longer), flat)
++        XCTAssertLessThan(abs(longer.campPlacekickAdjustment), 1)
++        var conversions = noKicks
++        var xp = KickScoringLine()
++        xp.extraPointAttempts = 3
++        xp.extraPoints = 2
++        conversions.kickScoring = xp
++        XCTAssertLessThan(conversions.campPlacekickAdjustment, 0)
++        XCTAssertEqual(conversions.campPlacekickSummary, "No field-goal attempts · 2/3 XP")
++        XCTAssertEqual(shorter.campPlacekickSummary, "3/4 FG · Made 20, 23, 26 yd · Missed 26 yd")
++        var legacy = PlayerLine()
++        legacy.fieldGoalAttempts = 2
++        XCTAssertEqual(legacy.campPlacekickSummary, "0/2 FG · Distances unrecorded")
++        XCTAssertEqual(legacy.campPlacekickAdjustment, 0)
++        let six = sample(made: [31, 33, 48, 50], missed: [45, 51], snaps: 6)
++        XCTAssertEqual(six.campPlacekickSummary, "4/6 FG · 2/3 inside 48 yd · 2/3 from 48+ yd")
++    }
++
++    func testCampsAccumulateNamedKicksAndRecoverOnlyTheAvailableLegacyTape() throws {
++        var career = Career(seed: 64)
++        try career.acceptJob(career.openings[0])
++        career.market?.phase = .camp
++        var tracked: [Int: CampFieldGoals] = [:]
++        for _ in 1...3 {
++            try career.playPreseason()
++            let tape = try XCTUnwrap(career.latestGame)
++            for (kicker, kicks) in tape.fieldGoalsByKicker {
++                tracked[kicker, default: CampFieldGoals()].add(kicks)
++                let line = try XCTUnwrap(career.preseasonStatistics?[kicker])
++                XCTAssertEqual(line.campFieldGoals?.attempts, line.fieldGoalAttempts)
++                XCTAssertEqual(line.campFieldGoals?.made.count, line.fieldGoals)
++                XCTAssertGreaterThanOrEqual(line.campFieldGoals?.attempts ?? 0, tracked[kicker]!.attempts)
++            }
++        }
++        let tape = try XCTUnwrap(career.latestGame)
++        let last = tape.fieldGoalsByKicker
++        let id = try XCTUnwrap(last.keys.first)
++        for player in tracked.keys { career.preseasonStatistics?[player]?.campFieldGoals = nil }
++        let missing = try XCTUnwrap(career.preseasonStatistics?[id])
++        XCTAssertFalse(missing.campPlacekickSummary.contains("Missed "))
++        career.restoreCampFieldGoals()
++        XCTAssertEqual(career.preseasonStatistics?[id]?.campFieldGoals, last[id])
++        let restored = career.preseasonStatistics?[id]
++        career.restoreCampFieldGoals()
++        XCTAssertEqual(career.preseasonStatistics?[id], restored)
++        if let line = restored, line.fieldGoalAttempts > (last[id]?.attempts ?? 0) {
++            XCTAssertTrue(line.campPlacekickSummary.contains("Distances for "))
++        }
++        for k in tracked.keys where last[k] == nil { XCTAssertNil(career.preseasonStatistics?[k]?.campFieldGoals) }
++        career.preseasonStatistics?[id]?.campFieldGoals = nil
++        career.latestGame?.playedFixture = .scheduled(year: career.year, week: 17, fixture: 1)
++        career.restoreCampFieldGoals()
++        XCTAssertNil(career.preseasonStatistics?[id]?.campFieldGoals)
++    }
++}
+diff --git a/Tools/replay_camp_kickers.py b/Tools/replay_camp_kickers.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..205ddb7fba5c6603f5896c012da111bc6a051808
+--- /dev/null
++++ b/Tools/replay_camp_kickers.py
+@@ -0,0 +1,75 @@
++"""Replay an existing training camp through the native Windows engine with staff and GM cut decisions."""
++import argparse
++from contextlib import contextmanager
++import json
++import os
++import shutil
++import subprocess
++from pathlib import Path
++from tempfile import TemporaryDirectory
++
++from audit_simulation import read_career
++
++
++@contextmanager
++def session(executable, directory, career_id):
++    with subprocess.Popen([str(executable)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf8",
++                          env={**os.environ, "SUNDAY_PERSONNEL_SAVES": str(directory)},
++                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as process:
++        def send(action, **fields):
++            process.stdin.write(json.dumps({"action": action, **fields}) + "\n")
++            process.stdin.flush()
++            reply = json.loads(process.stdout.readline())
++            if reply.get("error"):
++                raise ValueError(reply["error"])
++            return reply
++        try:
++            send("load", key=career_id)
++            yield send
++        finally:
++            process.stdin.close()
++
++
++def replay(engine, checkpoint, protect):
++    start = read_career(checkpoint, include_history=False)
++    if start["market"]["phase"] != "Training camp":
++        raise ValueError("Choose a saved training camp before the 53-man roster is approved.")
++    cid = start["id"]
++    with TemporaryDirectory() as temporary:
++        directory = Path(temporary)
++        save = directory / (cid + ".career")
++        shutil.copyfile(checkpoint, save)
++        with session(engine, directory, cid) as send:
++            # An older checkpoint can already contain one or more actual exhibitions.
++            page = send("finishPreseason")
++            rows = [r for r in page["rows"] if r["card"]["position"] == "K"]
++            comparison = {r["key"]: {"decision": r["cells"][2], "evidence": r["detail"]} for r in rows}
++            if protect is not None:
++                row = next(r for r in rows if r["key"] == str(protect))
++                assert any(a["code"] == "protect" for a in row["actions"])
++                page = send("protect", key=str(protect), screen="Cutdown")
++                assert next(r for r in page["rows"] if r["key"] == str(protect))["cells"][2] == "Protected"
++            send("camp")
++            send("next")
++        with session(engine, directory, cid) as send:
++            opening = send("view", screen="Roster")
++            retained = [r["key"] for r in opening["rows"] if r["key"] in comparison]
++            if protect is not None:
++                assert str(protect) in retained
++            send("week")
++        g = read_career(save, include_history=False)
++        for key, row in comparison.items():
++            owner = next((c["name"] for c in g["clubs"] if any(str(p["id"]) == key for p in c["players"])), None)
++            line = g["statistics"].get(key, {})
++            row.update(opened_on_roster=key in retained, week_one_club=owner,
++                       field_goals=[line.get("fieldGoals", 0), line.get("fieldGoalAttempts", 0)])
++        return comparison
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("camp", type=Path)
++    parser.add_argument("--protect", type=int)
++    args = parser.parse_args()
++    print(json.dumps(replay(args.engine.resolve(), args.camp, args.protect), indent=2, ensure_ascii=False))
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 025c85d546e878221006eaf6bb6e2df107d45754..1b39a8e7172876859f2c558e720fe7250d336caa 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -405,8 +405,11 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+                                       grade: grade.grade, gradeLabel: grade.label,
+                                       context: status, contextLabel: "Proposed 53")
+             let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
++            let football = p.position == .k
++                ? "\(item.evidence)\n\n\(item.role) · \(item.rosterNote)"
++                : "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
+             return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
+-                         detail: "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
++                         detail: "\(football)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
+                          actions: actions, card: face)
+         }
+     } catch {
+diff --git a/docs/playtests/camp-placekicking.md b/docs/playtests/camp-placekicking.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d758bf5b64c686698a461144ab9af049dc4cd61
+--- /dev/null
++++ b/docs/playtests/camp-placekicking.md
+@@ -0,0 +1,35 @@
++# Choosing a camp kicker
++
++A camp roster decision should show the attempts the kicker actually faced. A 50-yard miss, a 19-yard make and ten kickoff appearances give the staff different information. The two exhibition kickers still compete on scouting, health and contract constraints. The GM can protect either player.
++
++## Two ordinary 2027 draft classes
++
++Start seed 93617 with Columbia Narrows. Complete 2026 and hold the remaining 2027 picks. Draft Warren O'Neill at 55, Samuel Lane at 87, Theo James at 119, Benjamin Carter at 151, Liam Holt at 183 and kicker Nolan Irving at 215. Play each exhibition. On the original game, the cutdown file showed Irving 2/3 and incumbent Sean Porter 1/1, both under the same long-range role label.
++
++| Kicker | Actual preseason attempts | Staff decision | Original rookie-season outcome |
++| --- | --- | --- | --- |
++| Nolan Irving | Made 27 and 37, missed 50. Three extra points on three tries. | Release | Port Union claimed him. He made 21 of 24 field goals. |
++| Sean Porter | Made 19. Four extra points on four tries. | Keep | Made 23 of 25 for Columbia. |
++
++Protecting Irving on the same original cutdown file put him on Columbia's active roster instead. Holt went to another club's practice squad. Carter stayed in Columbia and played 20 snaps. In a second initial career, seed 93629 with Magnolia Forge, seventh-round punter Julián O'Brien went unsigned all year after 14 preseason punts. Late selections CB Keane Williams and OT Noel Ellington recorded 331 and zero regular-season snaps respectively. Fourteen of the two classes' sixteen drafted specialists attempted an NFL-style kick or punt as rookies.
++
++The two camps illustrate how uncertain three exhibitions are. Rafael Campbell made all three camp attempts and all 35 in his first season. Mohamed Jennings made all four camp attempts and 18 of 28 in his first season.
++
++## What changes
++
++The cutdown file leads with actual made and missed field-goal distances for up to four attempts; longer samples use the same inside-48 and 48-plus assignments as college scouting. A previous camp can restore the last saved exhibition's attempts. Earlier distances stay unknown when only old totals survive. The season gamebook's aggregate storage is unchanged.
++
++The staff compares each field goal to makes from its distance across 5,285 regulation field goals in the 2021–25 NFL regular seasons. In five-yard bands, the observed made fractions went from 99.2% inside 25 to 73.3% at 50–54, 63.5% at 55–59 and 44.1% at 60-plus. Extra points receive half weight. Twelve neutral attempts limit how much a small sample influences a close competition. Kickoffs and holding appearances add zero to the kicker's camp placement grade. [Play-by-play data](https://github.com/nflverse/nflverse-data/releases/tag/pbp) · [Packers' distance-by-distance camp competition](https://www.packers.com/news/5-takeaways-from-packers-family-night-practice-aug-3-2024) · [Packers' post-cutdown rookie waiver claim](https://www.packers.com/news/arrival-in-green-bay-is-homecoming-of-sorts-for-brayden-narveson-2024)
++
++Both archived post-draft rosters were replayed on the runtime of `6c2a674` and the candidate. The original game and candidate produced identical existing individual preseason statistics, including 313 makes on 368 attempts. The candidate recorded all 368 distances. One of the 64 opening kicker choices changed. North Sound gave Jordan Burke and James Castillo the same 68 scouting score. Burke made from 50 and went 3/3 on extra points. Castillo made all six inside 48 and went 6/7 on extra points. Their old appearance bonuses were 1.125 and 3.0 points. The new camp kicking evidence provided 0.377 and 0.211 points, so Burke narrowly won the job.
++
++At the Windows minimum of 760 × 545, the selected Irving file showed the full kicking line and the protection button without scrolling. On the recovered old camp, accepting the recommendation sent him to Port Union, where he made his only Week 1 attempt. Protecting him instead kept him in Columbia, where he made two of four in Week 1. Both outcomes survived reopening.
++
++## Replaying an exported camp
++
++Start from a copy taken after the draft or during training camp. Each command uses a temporary copy, approves the proposed roster, reopens the save and plays Week 1.
++
++```text
++python Tools/replay_camp_kickers.py path/to/PersonnelEngine.exe exported.career
++python Tools/replay_camp_kickers.py path/to/PersonnelEngine.exe exported.career --protect 3027193
++```
+-- 
+2.51.0.windows.1
+

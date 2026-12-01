@@ -1,0 +1,207 @@
+From 12219d3a6771482495dbb632f62c74a79e935543 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:05:43 -0600
+Subject: [PATCH] Trial the attached end against the force defender on a short
+ outside handoff
+
+---
+ Sources/PersonnelCore/Football/PlayFilm.swift |  3 ++
+ .../Football/ShortYardageFront.swift          | 23 ++++++++
+ .../ShortYardageTests.swift                   | 29 ++++++++++
+ .../MatchedHandoffs/ClubSeasons/main.swift    | 53 +++++++++++++++++++
+ .../MatchedHandoffs/README.md                 |  6 +++
+ 5 files changed, 114 insertions(+)
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/main.swift
+
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index c3827ab..109473e 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -204,6 +204,9 @@ public extension PlayEvent {
+                         let blocking = sneak.map { "\(name(blocker)) + \(name($0.guardID))" } ?? name(blocker)
+                         film.chart.append(FilmFact(label: "\(track.rawValue) block", value: "\(blocking) vs \(name(defender))"))
+                     }
++                    if let block = front.perimeterBlock {
++                        film.chart.append(FilmFact(label: "Perimeter block", value: "\(name(block.blockerID)) vs \(name(block.defenderID))"))
++                    }
+                 }
+                 if let read = runRead {
+                     let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
+diff --git a/Sources/PersonnelCore/Football/ShortYardageFront.swift b/Sources/PersonnelCore/Football/ShortYardageFront.swift
+index 3dbf889..626ad2c 100644
+--- a/Sources/PersonnelCore/Football/ShortYardageFront.swift
++++ b/Sources/PersonnelCore/Football/ShortYardageFront.swift
+@@ -9,6 +9,11 @@ public struct ShortYardageFront: Codable, Equatable {
+     public var goalLine: Bool { yardsToGoal <= 10 }
+     public private(set) var track: Track?
+     public private(set) var blockerID, defenderID: Int?
++    public struct PerimeterBlock: Codable, Equatable {
++        public let blockerID, defenderID: Int
++        let leverage: Double
++    }
++    public private(set) var perimeterBlock: PerimeterBlock?
+ 
+     static func applies(down: Int, distance: Int, spot: Int) -> Bool {
+         (down >= 3 && (1...2).contains(distance)) || spot >= 90
+@@ -37,6 +42,9 @@ public struct ShortYardageFront: Codable, Equatable {
+     }
+ 
+     mutating func assign(in group: Formation, zone: Bool, option: ReadOption?, draw: Double) {
++        perimeterBlock = nil
++        blockerID = nil
++        defenderID = nil
+         let back = group.back.skills, end = group.edge
+         let width = end.style.vertical
+         let outsideShare = (zone ? 0.45 : 0.25) + (pinched ? 0.10 : 0)
+@@ -47,6 +55,19 @@ public struct ShortYardageFront: Codable, Equatable {
+         if outside {
+             blockerID = group.tackle.id
+             defenderID = end.id
++            if option == nil && group.personnel.twoTightEnds {
++                let left = group.tackle.id == group.offense[2].id
++                let attached = group.offense[left ? 9 : 10]
++                // Use the same playside shoulder as the second-level run fit.
++                let shoulder = left ? 5 : (group.personnel.nickel ? 4 : 6)
++                let force = group.defense[shoulder]
++                if attached.position == .te, [.lb, .s, .cb].contains(force.position) {
++                    let seal = attached.skills.power * 0.45 + attached.skills.technique * 0.35 + attached.skills.speed * 0.20
++                    let shed = force.skills.power * 0.45 + force.skills.awareness * 0.35 + force.skills.speed * 0.20
++                    perimeterBlock = PerimeterBlock(blockerID: attached.id, defenderID: force.id,
++                                                    leverage: min(0.16, max(-0.16, (seal - shed) * 0.005)))
++                }
++            }
+         } else {
+             let left = end.id == group.defense[3].id
+             blockerID = group.offense[left ? 3 : 5].id
+@@ -55,6 +76,7 @@ public struct ShortYardageFront: Codable, Equatable {
+     }
+ 
+     mutating func assignSneak(_ gap: QuarterbackSneak.Gap) {
++        perimeterBlock = nil
+         track = .inside
+         blockerID = gap.center.id
+         defenderID = gap.tackle.id
+@@ -68,6 +90,7 @@ public struct ShortYardageFront: Codable, Equatable {
+             let contain = end.power * 0.55 + end.speed * 0.45
+             return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002
+                 - 0.09 - proximity * 0.11 - (group.edge.style.vertical - 0.5) * 0.34 + (pinched ? 0.05 : 0)
++                + (perimeterBlock?.leverage ?? 0)
+         }
+         let left = group.edge.id == group.defense[3].id
+         let guardSkills = group.offense[left ? 3 : 5].skills, center = group.offense[4].skills
+diff --git a/Tests/PersonnelCoreTests/ShortYardageTests.swift b/Tests/PersonnelCoreTests/ShortYardageTests.swift
+index edee3dd..75813d2 100644
+--- a/Tests/PersonnelCoreTests/ShortYardageTests.swift
++++ b/Tests/PersonnelCoreTests/ShortYardageTests.swift
+@@ -2,6 +2,35 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ShortYardageTests: XCTestCase {
++    func testOutsideRunKeepsTheTackleAndUsesTheAttachedEndAgainstTheForcePlayer() throws {
++        let clubs = Career(seed: 91_113).clubs
++        let offense = clubs[7], defense = clubs[19]
++        func group(power: Double, heavy: Bool) throws -> Formation {
++            var club = offense
++            let second = club.depth(at: .te)[1].id
++            let i = try XCTUnwrap(club.players.firstIndex { $0.id == second })
++            club.players[i].skills.power = power
++            return Formation(attackers: try AvailableRoster(club), defenders: try AvailableRoster(defense),
++                nickel: false, heavy: heavy, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
++        }
++        func outside(_ group: Formation) -> ShortYardageFront {
++            var front = ShortYardageFront(yardsToGoal: 4, shortDown: true, group: group, plan: defense.plan,
++                                           recent: [], offenseID: offense.id, draw: 0.5)
++            front.assign(in: group, zone: false, option: nil, draw: 0)
++            return front
++        }
++        let high = try group(power: 90, heavy: true), low = try group(power: 50, heavy: true)
++        var front = outside(high)
++        XCTAssertEqual(front.blockerID, high.tackle.id)
++        XCTAssertEqual(front.defenderID, high.edge.id)
++        XCTAssertEqual(front.perimeterBlock?.blockerID, high.offense[10].id)
++        XCTAssertEqual(front.perimeterBlock?.defenderID, high.defense[6].id)
++        XCTAssertGreaterThan(front.lane(in: high), outside(low).lane(in: low))
++        XCTAssertEqual(try JSONDecoder().decode(ShortYardageFront.self, from: JSONEncoder().encode(front)), front)
++        XCTAssertNil(outside(try group(power: 90, heavy: false)).perimeterBlock)
++        front.assign(in: high, zone: false, option: nil, draw: 1)
++        XCTAssertNil(front.perimeterBlock)
++    }
+     func testFieldSpaceAndPinchedGapsAreIndependent() throws {
+         let clubs = Career(seed: 78340).clubs
+         let off = clubs[7], def = clubs[19]
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/main.swift b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/main.swift
+new file mode 100644
+index 0000000..a0945ed
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/main.swift
+@@ -0,0 +1,53 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Job: Codable { let club: String, seed: UInt64, interview: Int }
++struct RecordedBlock: Decodable { let blockerID, defenderID: Int }
++struct RecordedFront: Decodable { let perimeterBlock: RecordedBlock? }
++struct Season: Codable {
++    let job: Job
++    var games = 0, carries = 0, yards = 0, firstDowns = 0, touchdowns = 0
++    var otherCarries = 0, otherYards = 0, pointsFor = 0, pointsAgainst = 0
++    var namedBlocks = [String:Int]()
++}
++let jobs = try JSONDecoder().decode([Job].self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
++var seasons = [Season]()
++for job in jobs {
++    var career = Career(seed: job.seed)
++    let home = career.openings[job.interview - 1]
++    try career.acceptJob(home)
++    precondition(career.clubs[home].name == job.club)
++    var result = Season(job: job)
++    while career.week <= 18 {
++        let scheduled = career.schedule.contains { $0.week == career.week && $0.includes(home) }
++        try career.advanceWeek()
++        guard scheduled, let game = career.latestGame else { continue }
++        let names = Dictionary(uniqueKeysWithValues: career.clubs.flatMap { $0.players }.map { ($0.id,$0.name) })
++        result.games += 1
++        result.pointsFor += game.homeID == home ? game.homePoints : game.awayPoints
++        result.pointsAgainst += game.homeID == home ? game.awayPoints : game.homePoints
++        for play in game.events where play.offenseID == home && play.quarter <= 4 && play.runRead != nil && play.readOption?.kept != true {
++            guard play.personnel?.twoTightEnds == true, let front = play.shortYardage, front.track == .outside, play.readOption == nil else {
++                result.otherCarries += 1
++                result.otherYards += play.yards
++                continue
++            }
++            result.carries += 1
++            result.yards += play.yards
++            if play.yards >= play.toGo { result.firstDowns += 1 }
++            if play.scoringTeam == home && play.points == 6 { result.touchdowns += 1 }
++            let saved = try JSONDecoder().decode(RecordedFront.self, from: JSONEncoder().encode(front))
++            if let block = saved.perimeterBlock {
++                precondition(play.offensiveUnit.contains(block.blockerID) && play.defensiveUnit.contains(block.defenderID))
++                precondition(block.blockerID != front.blockerID && block.defenderID != front.defenderID)
++                let name = names[block.blockerID] ?? String(block.blockerID)
++                result.namedBlocks[name,default:0] += 1
++            }
++        }
++    }
++    precondition(result.games == 17)
++    seasons.append(result)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(seasons).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+index dfde2ba..ad518dd 100644
+--- a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+@@ -20,3 +20,9 @@ Compile main.swift against a testing-enabled PersonnelCore, then run:
+ ```sh
+ ./matched-handoffs 3200 output.json
+ ```
++
++## Candidate for the outside run
++
++On an ordinary short-yardage handoff to the outside from two-tight-end personnel, the playside attached end can be assigned the playside shoulder defender. The tackle still handles the defensive end. The additional matchup weighs whether the tight end can establish outside leverage, using his strength, technique and speed against the force defender. The resulting adjustment to the lane is signed and bounded. The relative influence is an experimental tuning choice. The optional film item names both players. An older gamebook without the assignment keeps its original chart.
++
++The candidate uses the existing two-tight-end lineup. Test the effect of the block on the field before judging a separate personnel substitution. The ClubSeasons observer uses the same ordinary interview offers as the availability study. It measures gains and conversions on charted outside runs, checks all named players were on the proper units, and records the rest of the carries and team scoring. [Open playtest](https://github.com/MPags02/sunday-personnel/issues/111)
+-- 
+2.51.0.windows.1
+

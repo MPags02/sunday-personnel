@@ -1,0 +1,28 @@
+From db1197ff1e85717bcc951503858284bcf4cd4c58 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:02:52 -0600
+Subject: [PATCH] Check a recovered onside kick from its actual starting yard
+ line
+
+---
+ Tests/PersonnelCoreTests/EndgameTests.swift | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Tests/PersonnelCoreTests/EndgameTests.swift b/Tests/PersonnelCoreTests/EndgameTests.swift
+index 5d87069..a348da2 100644
+--- a/Tests/PersonnelCoreTests/EndgameTests.swift
++++ b/Tests/PersonnelCoreTests/EndgameTests.swift
+@@ -62,7 +62,9 @@ final class EndgameTests: XCTestCase {
+                         if index + 1 < result.events.count, result.events[index + 1].quarter == 4 {
+                             let next = result.events[index + 1]
+                             XCTAssertEqual(next.offenseID, kick.recoveringClub)
+-                            XCTAssertEqual(next.spot, ours ? 35 + kick.distance : 65 - kick.distance)
++                            let kickFrom = play.safetyKick == nil ? 35 : 20
++                            let recoverySpot = kickFrom + kick.distance
++                            XCTAssertEqual(next.spot, ours ? recoverySpot : 100 - recoverySpot)
+                             XCTAssertEqual(next.down, 1)
+                             XCTAssertTrue((1...3).contains(play.seconds - next.seconds))
+                         }
+-- 
+2.51.0.windows.1
+

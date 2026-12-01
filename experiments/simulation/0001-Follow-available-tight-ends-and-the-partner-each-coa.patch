@@ -1,0 +1,1152 @@
+From cd4298753cede3e5072978f6be2fb131c4092a1a Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 17:48:47 -0600
+Subject: [PATCH] Follow available tight ends and the partner each coach
+ actually fields
+
+---
+ .../TightEndReserveChoices/README.md          |  23 +
+ .../TightEndReserveChoices/all-schemes.json   | 518 ++++++++++++++++++
+ .../jobs-all-schemes.json                     |  62 +++
+ .../TightEndReserveChoices/jobs-openings.json |  42 ++
+ .../TightEndReserveChoices/main.swift         | 103 ++++
+ .../TightEndReserveChoices/openings.json      | 342 ++++++++++++
+ 6 files changed, 1090 insertions(+)
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/README.md
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/all-schemes.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/jobs-all-schemes.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/jobs-openings.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/main.swift
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/openings.json
+
+diff --git a/Tools/Experiments/TightEndReserveChoices/README.md b/Tools/Experiments/TightEndReserveChoices/README.md
+new file mode 100644
+index 0000000..21aaa69
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/README.md
+@@ -0,0 +1,23 @@
++# Who could have played the second tight-end spot?
++
++Twenty GM careers played 340 regular-season games on the game source recorded in the [shipped franchise-tag verification](https://github.com/MPags02/sunday-personnel/blob/42b0863/docs/playtests/franchise-tag-before-and-after-two-extensions.json). Eight took the first offer for the seed. Twelve chose three actual offers in each of four offensive schemes. Each snap contributes once to its team's totals.
++
++| Actual offensive personnel | First eight offers | Twelve offers across schemes |
++| --- | ---: | ---: |
++| Scrimmage snaps with two known healthy pregame tight ends on the field | 4,037 | 3,739 |
++| Starter playing and a third tight end eligible | 3,141 | 3,402 |
++| Reserve scored at least 5 points better as an in-line blocker than the starter's partner | 632 | 1,602 |
++| Same gain, and at most 3 points lost as a receiving tight end | 3 | 785 |
++
++Those 785 snaps all came from two clubs. Port Union's third tight end Carlos Nelson scored 5 points higher than Easton Myers for blocking and 4 higher for receiving. Blue Ridge's third tight end Silas Finch was 9.6 points ahead of Jonathan Ford for blocking and 2.4 points behind for receiving. Both pairings were available in their opening game. For most of the other clubs a stronger blocker cost meaningful receiving skill. These are repeated opportunities with particular rosters, not independent players.
++
++The observer keeps the lead healthy tight end on the field. It compares his actual partner to a pregame teammate who remained on the club and had no recorded injury before the snap. It uses the game's existing in-line and receiving execution grades. The gamebook does not record fatigue for players on the sideline. A player qualifying here can still need rest. The five- and three-point bands are descriptive thresholds, not coach instructions.
++
++The failed protection trial and this study answer different questions. Reserving the protector before the primary read reduced the simulated frequency of two-tight-end formations with a seldom-targeted end. This lineup study finds some teams can use another blocker at little cost, while others must give up a valuable receiver. A coaching trial should preserve the first tight end, account for fatigue and the down, and measure individual jobs plus subsequent team outcomes. [Playtest discussion and twenty paired seasons](https://github.com/MPags02/sunday-personnel/issues/104#issuecomment-7295281516)
++
++Compile main.swift against a testing-enabled PersonnelCore library and pass an included job list and an output filename. Both job files use ordinary career interview indices. Results include the game situation, named players and offensive depth order.
++
++```sh
++./tight-end-reserves jobs-openings.json new-openings.json
++./tight-end-reserves jobs-all-schemes.json new-all-schemes.json
++```
+diff --git a/Tools/Experiments/TightEndReserveChoices/all-schemes.json b/Tools/Experiments/TightEndReserveChoices/all-schemes.json
+new file mode 100644
+index 0000000..d99288a
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/all-schemes.json
+@@ -0,0 +1,518 @@
++[
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 3,
++        "extraProtection" : 14,
++        "healthyThird" : 159,
++        "keptStarter" : 159,
++        "largerReceivingCost" : 159,
++        "smallReceivingCost" : 0,
++        "snaps" : 159,
++        "strongerReserve" : 159
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 2,
++        "healthyThird" : 20,
++        "keptStarter" : 18,
++        "largerReceivingCost" : 18,
++        "smallReceivingCost" : 0,
++        "snaps" : 20,
++        "strongerReserve" : 18
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 3,
++        "healthyThird" : 31,
++        "keptStarter" : 31,
++        "largerReceivingCost" : 31,
++        "smallReceivingCost" : 0,
++        "snaps" : 31,
++        "strongerReserve" : 31
++      }
++    },
++    "club" : "Big Bend Rooks",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91100
++  },
++  {
++    "bestExamples" : [
++      {
++        "blockGain" : 5,
++        "down" : 1,
++        "otherEnd" : "Abraham Graham",
++        "play" : 6,
++        "receivingCost" : -4,
++        "reserve" : "Carlos Nelson",
++        "reserveDepth" : 3,
++        "selected" : "Easton Myers",
++        "selectedDepth" : 2,
++        "toGo" : 10,
++        "week" : 1
++      }
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 4,
++        "healthyThird" : 99,
++        "keptStarter" : 98,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 98,
++        "snaps" : 152,
++        "strongerReserve" : 98
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 0,
++        "healthyThird" : 12,
++        "keptStarter" : 12,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 12,
++        "snaps" : 20,
++        "strongerReserve" : 12
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 0,
++        "healthyThird" : 11,
++        "keptStarter" : 11,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 11,
++        "snaps" : 25,
++        "strongerReserve" : 11
++      }
++    },
++    "club" : "Port Union Beacons",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91101
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 4,
++        "extraProtection" : 27,
++        "healthyThird" : 133,
++        "keptStarter" : 131,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 162,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 3,
++        "healthyThird" : 20,
++        "keptStarter" : 19,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 21,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 8,
++        "healthyThird" : 19,
++        "keptStarter" : 19,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 20,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Rain City Cedars",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91102
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 5,
++        "healthyThird" : 137,
++        "keptStarter" : 137,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 173,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 1,
++        "healthyThird" : 31,
++        "keptStarter" : 31,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 36,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 4,
++        "healthyThird" : 26,
++        "keptStarter" : 26,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 35,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Pacific Point Terns",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91103
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 115,
++        "extraProtection" : 156,
++        "healthyThird" : 427,
++        "keptStarter" : 425,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 451,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 7,
++        "extraProtection" : 10,
++        "healthyThird" : 45,
++        "keptStarter" : 42,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 49,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 33,
++        "extraProtection" : 49,
++        "healthyThird" : 95,
++        "keptStarter" : 94,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 98,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "High Desert Owls",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91104
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 21,
++        "healthyThird" : 130,
++        "keptStarter" : 128,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 130,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 1,
++        "healthyThird" : 14,
++        "keptStarter" : 14,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 14,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 4,
++        "healthyThird" : 23,
++        "keptStarter" : 23,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 23,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Cascade Ridge Stags",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91105
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 11,
++        "healthyThird" : 150,
++        "keptStarter" : 150,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 169,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 2,
++        "healthyThird" : 16,
++        "keptStarter" : 16,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 18,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 2,
++        "healthyThird" : 18,
++        "keptStarter" : 18,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 23,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Gulf Landing Skippers",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91106
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 3,
++        "extraProtection" : 6,
++        "healthyThird" : 133,
++        "keptStarter" : 127,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 155,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 1,
++        "healthyThird" : 8,
++        "keptStarter" : 6,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 9,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 4,
++        "healthyThird" : 14,
++        "keptStarter" : 13,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 17,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Eastgate Foxes",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91107
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 5,
++        "healthyThird" : 129,
++        "keptStarter" : 129,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 156,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 0,
++        "healthyThird" : 13,
++        "keptStarter" : 13,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 17,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 1,
++        "healthyThird" : 28,
++        "keptStarter" : 28,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 33,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Flint Hills Copperheads",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91108
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 14,
++        "extraProtection" : 18,
++        "healthyThird" : 160,
++        "keptStarter" : 157,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 160,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 0,
++        "healthyThird" : 19,
++        "keptStarter" : 19,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 19,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 1,
++        "healthyThird" : 31,
++        "keptStarter" : 31,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 31,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Golden Gate Seals",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 91110
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 15,
++        "extraProtection" : 167,
++        "healthyThird" : 475,
++        "keptStarter" : 465,
++        "largerReceivingCost" : 463,
++        "smallReceivingCost" : 0,
++        "snaps" : 475,
++        "strongerReserve" : 463
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 13,
++        "healthyThird" : 63,
++        "keptStarter" : 55,
++        "largerReceivingCost" : 54,
++        "smallReceivingCost" : 0,
++        "snaps" : 63,
++        "strongerReserve" : 54
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 37,
++        "healthyThird" : 99,
++        "keptStarter" : 93,
++        "largerReceivingCost" : 92,
++        "smallReceivingCost" : 0,
++        "snaps" : 99,
++        "strongerReserve" : 92
++      }
++    },
++    "club" : "Port Union Beacons",
++    "games" : 17,
++    "interview" : 3,
++    "seed" : 91111
++  },
++  {
++    "bestExamples" : [
++      {
++        "blockGain" : 9.599999999999994,
++        "down" : 1,
++        "otherEnd" : "Griffin Patterson",
++        "play" : 1,
++        "receivingCost" : 2.3999999999999986,
++        "reserve" : "Silas Finch",
++        "reserveDepth" : 3,
++        "selected" : "Jonathan Ford",
++        "selectedDepth" : 2,
++        "toGo" : 10,
++        "week" : 1
++      }
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 21,
++        "extraProtection" : 173,
++        "healthyThird" : 534,
++        "keptStarter" : 528,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 528,
++        "snaps" : 534,
++        "strongerReserve" : 528
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 14,
++        "healthyThird" : 59,
++        "keptStarter" : 56,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 56,
++        "snaps" : 59,
++        "strongerReserve" : 56
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 36,
++        "healthyThird" : 83,
++        "keptStarter" : 80,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 80,
++        "snaps" : 83,
++        "strongerReserve" : 80
++      }
++    },
++    "club" : "Blue Ridge Lanterns",
++    "games" : 17,
++    "interview" : 2,
++    "seed" : 91113
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/jobs-all-schemes.json b/Tools/Experiments/TightEndReserveChoices/jobs-all-schemes.json
+new file mode 100644
+index 0000000..c5888d6
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/jobs-all-schemes.json
+@@ -0,0 +1,62 @@
++[
++  {
++    "seed": 91100,
++    "interview": 1,
++    "club": "Big Bend Rooks"
++  },
++  {
++    "seed": 91101,
++    "interview": 1,
++    "club": "Port Union Beacons"
++  },
++  {
++    "seed": 91102,
++    "interview": 1,
++    "club": "Rain City Cedars"
++  },
++  {
++    "seed": 91103,
++    "interview": 1,
++    "club": "Pacific Point Terns"
++  },
++  {
++    "seed": 91104,
++    "interview": 1,
++    "club": "High Desert Owls"
++  },
++  {
++    "seed": 91105,
++    "interview": 1,
++    "club": "Cascade Ridge Stags"
++  },
++  {
++    "seed": 91106,
++    "interview": 1,
++    "club": "Gulf Landing Skippers"
++  },
++  {
++    "seed": 91107,
++    "interview": 1,
++    "club": "Eastgate Foxes"
++  },
++  {
++    "seed": 91108,
++    "interview": 1,
++    "club": "Flint Hills Copperheads"
++  },
++  {
++    "seed": 91110,
++    "interview": 1,
++    "club": "Golden Gate Seals"
++  },
++  {
++    "seed": 91111,
++    "interview": 3,
++    "club": "Port Union Beacons"
++  },
++  {
++    "seed": 91113,
++    "interview": 2,
++    "club": "Blue Ridge Lanterns"
++  }
++]
+diff --git a/Tools/Experiments/TightEndReserveChoices/jobs-openings.json b/Tools/Experiments/TightEndReserveChoices/jobs-openings.json
+new file mode 100644
+index 0000000..ac625a2
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/jobs-openings.json
+@@ -0,0 +1,42 @@
++[
++  {
++    "seed": 76214,
++    "interview": 1,
++    "club": "Golden Gate Seals"
++  },
++  {
++    "seed": 80856,
++    "interview": 1,
++    "club": "Magnolia Forge"
++  },
++  {
++    "seed": 68112,
++    "interview": 1,
++    "club": "Port Union Beacons"
++  },
++  {
++    "seed": 95179,
++    "interview": 1,
++    "club": "Golden Gate Seals"
++  },
++  {
++    "seed": 44851,
++    "interview": 1,
++    "club": "Channel Bay Otters"
++  },
++  {
++    "seed": 51902,
++    "interview": 1,
++    "club": "Port Union Beacons"
++  },
++  {
++    "seed": 83610,
++    "interview": 1,
++    "club": "Redwood City Lynx"
++  },
++  {
++    "seed": 71264,
++    "interview": 1,
++    "club": "Prairie City Bison"
++  }
++]
+diff --git a/Tools/Experiments/TightEndReserveChoices/main.swift b/Tools/Experiments/TightEndReserveChoices/main.swift
+new file mode 100644
+index 0000000..90dd5d6
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/main.swift
+@@ -0,0 +1,103 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Opening: Decodable {
++    let seed: UInt64
++    let interview: Int
++    let club: String
++}
++
++struct Witness: Codable {
++    let week, play, down, toGo: Int
++    let otherEnd, selected, reserve: String
++    let selectedDepth, reserveDepth: Int
++    let blockGain, receivingCost: Double
++}
++
++struct Counts: Codable {
++    var snaps = 0, healthyThird = 0, keptStarter = 0, strongerReserve = 0
++    var smallReceivingCost = 0, largerReceivingCost = 0
++    var extraProtection = 0, chosenEndActuallyProtected = 0
++}
++
++struct Season: Codable {
++    let seed: UInt64, interview: Int, club: String
++    var games = 0, categories = [String: Counts]()
++    var bestExamples = [Witness]()
++}
++
++let source = URL(fileURLWithPath: CommandLine.arguments[1])
++let openings = try JSONDecoder().decode([Opening].self, from: Data(contentsOf: source))
++let jobs = PlayerRole.options(at: .te)
++let block = jobs.first { $0.name == "In-line blocker" }!
++let receive = jobs.first { $0.name == "Receiving tight end" }!
++var results = [Season]()
++
++for opening in openings {
++    var career = Career(seed: opening.seed)
++    let club = career.openings[opening.interview - 1]
++    try career.acceptJob(club)
++    precondition(career.clubs[club].name == opening.club)
++    var season = Season(seed: opening.seed, interview: opening.interview, club: opening.club)
++    while career.week <= 18 {
++        let week = career.week
++        guard let fixture = career.schedule.first(where: { $0.week == week && $0.includes(club) }) else {
++            try career.advanceWeek()
++            continue
++        }
++        let opponent = fixture.home == club ? fixture.away : fixture.home
++        let team = career.weeklyPlan(for: club, against: opponent).team
++        let ends = team.players.filter { $0.position == .te && $0.weeksOut == 0 }
++        try career.advanceWeek()
++        let game = career.latestGame!
++        let stillOnClub = Set(career.clubs[club].players.map(\.id))
++        var injured = Set<Int>()
++        season.games += 1
++        for snap in game.events {
++            defer { if let id = snap.injuredID { injured.insert(id) } }
++            guard snap.offenseID == club, snap.quarter <= 4, snap.spike != true,
++                  snap.personnel?.twoTightEnds == true, snap.offensiveUnit.count == 11,
++                  [.run,.completion,.incompletion,.scramble,.interception,.fumble,.sack].contains(snap.kind) else { continue }
++            let onField = Set(snap.offensiveUnit)
++            let selected = ends.filter { onField.contains($0.id) }
++            guard selected.count == 2 else { continue }
++            let situation = snap.spot >= 95 || snap.toGo <= 2 ? "Short yardage or inside five" :
++                (snap.down >= 3 && snap.toGo >= 6 ? "Third or fourth and six-plus" : "Other downs")
++            var c = season.categories[situation] ?? Counts()
++            defer { season.categories[situation] = c }
++            c.snaps += 1
++            let eligible = ends.filter { stillOnClub.contains($0.id) && !injured.contains($0.id) }
++            let reserves = eligible.filter { !onField.contains($0.id) }
++            guard !reserves.isEmpty else { continue }
++            c.healthyThird += 1
++            guard let lead = eligible.first, selected.contains(where: { $0.id == lead.id }),
++                  let partner = selected.first(where: { $0.id != lead.id }) else { continue }
++            c.keptStarter += 1
++            if let pickup = snap.pass?.pickup {
++                c.extraProtection += 1
++                if pickup.playerID == partner.id { c.chosenEndActuallyProtected += 1 }
++            }
++            let options = reserves.sorted { block.execution(on: $0) > block.execution(on: $1) }
++            guard let reserve = options.first else { continue }
++            let gain = block.execution(on: reserve) - block.execution(on: partner)
++            let cost = receive.execution(on: partner) - receive.execution(on: reserve)
++            guard gain >= 5 else { continue }
++            c.strongerReserve += 1
++            if cost <= 3 { c.smallReceivingCost += 1 } else { c.largerReceivingCost += 1 }
++            guard cost <= 3 else { continue }
++            let item = Witness(week: week, play: snap.id, down: snap.down, toGo: snap.toGo,
++                otherEnd: lead.name, selected: partner.name, reserve: reserve.name,
++                selectedDepth: ends.firstIndex(where: { $0.id == partner.id })! + 1,
++                reserveDepth: ends.firstIndex(where: { $0.id == reserve.id })! + 1,
++                blockGain: gain, receivingCost: cost)
++            if !season.bestExamples.contains(where: { $0.selected == item.selected && $0.reserve == item.reserve }) {
++                season.bestExamples.append(item)
++            }
++        }
++    }
++    precondition(season.games == 17)
++    results.append(season)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(results).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/TightEndReserveChoices/openings.json b/Tools/Experiments/TightEndReserveChoices/openings.json
+new file mode 100644
+index 0000000..92773db
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/openings.json
+@@ -0,0 +1,342 @@
++[
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 14,
++        "healthyThird" : 159,
++        "keptStarter" : 158,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 159,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 0,
++        "healthyThird" : 12,
++        "keptStarter" : 10,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 12,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 3,
++        "healthyThird" : 32,
++        "keptStarter" : 29,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 32,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Golden Gate Seals",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 76214
++  },
++  {
++    "bestExamples" : [
++      {
++        "blockGain" : 17.4,
++        "down" : 2,
++        "otherEnd" : "Daniel Morgan",
++        "play" : 138,
++        "receivingCost" : 2.4000000000000057,
++        "reserve" : "Walter Duarte",
++        "reserveDepth" : 2,
++        "selected" : "Brandon Khan",
++        "selectedDepth" : 3,
++        "toGo" : 6,
++        "week" : 3
++      }
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 16,
++        "extraProtection" : 164,
++        "healthyThird" : 553,
++        "keptStarter" : 543,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 1,
++        "snaps" : 553,
++        "strongerReserve" : 1
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 3,
++        "extraProtection" : 25,
++        "healthyThird" : 100,
++        "keptStarter" : 93,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 1,
++        "snaps" : 100,
++        "strongerReserve" : 1
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 8,
++        "extraProtection" : 34,
++        "healthyThird" : 73,
++        "keptStarter" : 71,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 1,
++        "snaps" : 73,
++        "strongerReserve" : 1
++      }
++    },
++    "club" : "Magnolia Forge",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 80856
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 5,
++        "extraProtection" : 26,
++        "healthyThird" : 158,
++        "keptStarter" : 155,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 158,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 1,
++        "healthyThird" : 23,
++        "keptStarter" : 22,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 23,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 4,
++        "healthyThird" : 31,
++        "keptStarter" : 31,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 31,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Port Union Beacons",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 68112
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 10,
++        "extraProtection" : 84,
++        "healthyThird" : 212,
++        "keptStarter" : 210,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 503,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 8,
++        "healthyThird" : 31,
++        "keptStarter" : 27,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 61,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 17,
++        "healthyThird" : 36,
++        "keptStarter" : 35,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 86,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Golden Gate Seals",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 95179
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 7,
++        "extraProtection" : 35,
++        "healthyThird" : 154,
++        "keptStarter" : 148,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 165,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 0,
++        "extraProtection" : 2,
++        "healthyThird" : 15,
++        "keptStarter" : 13,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 15,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 1,
++        "extraProtection" : 7,
++        "healthyThird" : 20,
++        "keptStarter" : 20,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 22,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Channel Bay Otters",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 44851
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 18,
++        "extraProtection" : 163,
++        "healthyThird" : 483,
++        "keptStarter" : 482,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 483,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 3,
++        "extraProtection" : 18,
++        "healthyThird" : 53,
++        "keptStarter" : 53,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 53,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 8,
++        "extraProtection" : 50,
++        "healthyThird" : 102,
++        "keptStarter" : 102,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 102,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Port Union Beacons",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 51902
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 17,
++        "extraProtection" : 80,
++        "healthyThird" : 244,
++        "keptStarter" : 239,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 585,
++        "strongerReserve" : 0
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 8,
++        "healthyThird" : 31,
++        "keptStarter" : 30,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 81,
++        "strongerReserve" : 0
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 7,
++        "extraProtection" : 25,
++        "healthyThird" : 42,
++        "keptStarter" : 40,
++        "largerReceivingCost" : 0,
++        "smallReceivingCost" : 0,
++        "snaps" : 103,
++        "strongerReserve" : 0
++      }
++    },
++    "club" : "Redwood City Lynx",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 83610
++  },
++  {
++    "bestExamples" : [
++
++    ],
++    "categories" : {
++      "Other downs" : {
++        "chosenEndActuallyProtected" : 15,
++        "extraProtection" : 182,
++        "healthyThird" : 495,
++        "keptStarter" : 492,
++        "largerReceivingCost" : 492,
++        "smallReceivingCost" : 0,
++        "snaps" : 495,
++        "strongerReserve" : 492
++      },
++      "Short yardage or inside five" : {
++        "chosenEndActuallyProtected" : 3,
++        "extraProtection" : 16,
++        "healthyThird" : 88,
++        "keptStarter" : 84,
++        "largerReceivingCost" : 83,
++        "smallReceivingCost" : 0,
++        "snaps" : 88,
++        "strongerReserve" : 83
++      },
++      "Third or fourth and six-plus" : {
++        "chosenEndActuallyProtected" : 2,
++        "extraProtection" : 28,
++        "healthyThird" : 54,
++        "keptStarter" : 54,
++        "largerReceivingCost" : 54,
++        "smallReceivingCost" : 0,
++        "snaps" : 54,
++        "strongerReserve" : 54
++      }
++    },
++    "club" : "Prairie City Bison",
++    "games" : 17,
++    "interview" : 1,
++    "seed" : 71264
++  }
++]
+\ No newline at end of file
+-- 
+2.51.0.windows.1
+

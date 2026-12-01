@@ -1,0 +1,528 @@
+diff --git a/Sources/PersonnelCore/League/PlayoffPicture.swift b/Sources/PersonnelCore/League/PlayoffPicture.swift
+index 21b0480..6b9fa2a 100644
+--- a/Sources/PersonnelCore/League/PlayoffPicture.swift
++++ b/Sources/PersonnelCore/League/PlayoffPicture.swift
+@@ -9,6 +9,7 @@ public struct PlayoffPicture {
+     private let regularFinished: Bool
+     private let postseason: [Fixture]
+     private let remaining: [Int: Int]
++    private let unplayed: [Fixture]
+ 
+     public init(schedule: [Fixture], conference: Int) {
+         self.conference = conference
+@@ -21,8 +22,9 @@ public struct PlayoffPicture {
+         order = Array(seeds.prefix(4)) + Standings.ranked(rest).map(\.id)
+         let regular = schedule.filter { $0.week <= 18 }
+         regularFinished = !regular.isEmpty && regular.allSatisfy(\.played)
++        unplayed = regular.filter { !$0.played }
+         var remaining: [Int: Int] = [:]
+-        for game in regular where !game.played {
++        for game in unplayed {
+             remaining[game.home, default: 0] += 1
+             remaining[game.away, default: 0] += 1
+         }
+@@ -49,8 +51,8 @@ public struct PlayoffPicture {
+         return "#\(seed) \(name(club))"
+     }
+ 
+-    /// Bounds deliberately treat a tied rival as able to finish ahead. Games between rivals
+-    /// can only narrow these bounds. Do not announce a berth or elimination on a projection.
++    /// A possible tie can still affect a seed, unless the remaining games cannot reverse
++    /// an applicable tiebreak. An unknown final scoring margin never establishes a clinch.
+     enum Guarantee: String {
+         case bye = "Clinched #1 seed and bye"
+         case division = "Clinched division"
+@@ -65,7 +67,15 @@ public struct PlayoffPicture {
+         let couldCatch = rivals.filter { $0.recordPoints + 2 * remaining[$0.id, default: 0] >= points }
+         let cannotCatch = rivals.filter { $0.recordPoints > ceiling }
+         if couldCatch.isEmpty { return .bye }
+-        if !couldCatch.contains(where: { $0.id / 4 == club / 4 }) { return .division }
++        let divisionRivals = couldCatch.filter { $0.id / 4 == club / 4 }
++        if divisionRivals.isEmpty { return .division }
++        if divisionRivals.count == 1, let rival = divisionRivals.first,
++           rival.recordPoints + 2 * remaining[rival.id, default: 0] == points,
++           let series = table[club].against?[rival.id] {
++            let rematches = unplayed.filter { $0.includes(club) && $0.includes(rival.id) }.count
++            // In a two-club series, points minus games is wins minus losses.
++            if series.points - series.games > rematches { return .division }
++        }
+         // Each division removes one champion before awarding the three wild cards. If the
+         // user's club does not win its division, that division also removes a rival champion.
+         func wildCards(_ group: [TeamStanding]) -> Int {
+diff --git a/Tests/PersonnelCoreTests/PlayoffPictureTests.swift b/Tests/PersonnelCoreTests/PlayoffPictureTests.swift
+index d4625ae..1cb65f7 100644
+--- a/Tests/PersonnelCoreTests/PlayoffPictureTests.swift
++++ b/Tests/PersonnelCoreTests/PlayoffPictureTests.swift
+@@ -2,6 +2,60 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class PlayoffPictureTests: XCTestCase {
++    func testDivisionClinchHonorsTheDecidedSeriesAndKeepsOpenTiebreaksProjected() {
++        func picture(series: [Int], rematch: Bool = false, third: Bool = false) -> PlayoffPicture {
++            var games: [Fixture] = []
++            func game(_ home: Int, _ away: Int, _ homePoints: Int?, _ awayPoints: Int?) {
++                games.append(Fixture(id: games.count, week: homePoints == nil ? 18 : 17,
++                                     home: home, away: away, homeScore: homePoints, awayScore: awayPoints))
++            }
++            // Make each arm enter the last week with three wins for 0 and two for 1.
++            for winner in series { game(0, 1, winner == 0 ? 24 : 10, winner == 0 ? 10 : 24) }
++            for _ in 0..<(3 - series.filter { $0 == 0 }.count) { game(0, 4, 17, 7) }
++            for _ in 0..<(2 - series.filter { $0 == 1 }.count) { game(1, 5, 20, 3) }
++            if third {
++                game(2, 6, 20, 7)
++                game(2, 7, 24, 7)
++            }
++            if rematch {
++                game(0, 1, nil, nil)
++                game(2, 3, nil, nil)
++            } else {
++                game(0, 3, nil, nil)
++                game(1, 2, nil, nil)
++            }
++            return PlayoffPicture(schedule: games, conference: 0)
++        }
++        XCTAssertEqual(picture(series: [0, 0]).guaranteed(0), .division)
++        XCTAssertNotEqual(picture(series: [0, 1]).guaranteed(0), .division)
++        XCTAssertNotEqual(picture(series: [0], rematch: true).guaranteed(0), .division)
++        XCTAssertNotEqual(picture(series: [0, 0], third: true).guaranteed(0), .division)
++    }
++
++    func testHalfWinsAndAnUnplayedGameInHandChangeTheDivisionCeilingInEachConference() {
++        for offset in [0,16] {
++            func game(_ home: Int, _ away: Int, _ h: Int?, _ a: Int?, week: Int = 17) -> Fixture {
++                Fixture(id: week * 100 + home * 8 + away, week: week, home: offset + home, away: offset + away,
++                        homeScore: h, awayScore: a)
++            }
++            // A win and a tie decide the completed head-to-head series. The rivals are
++            // 2-1-1 and 1-2-1, with one game left apiece and a one-win standings gap.
++            let complete = [game(0,1,13,13,week:1), game(1,0,13,14,week:2),
++                            game(0,4,27,17,week:3), game(0,5,7,21,week:4),
++                            game(1,6,14,13,week:3), game(1,7,13,20,week:4)]
++            let finale = [game(0,3,nil,nil,week:18), game(1,2,nil,nil,week:18)]
++            let field = PlayoffPicture(schedule: complete + finale, conference: offset / 16)
++            XCTAssertEqual(field.guaranteed(offset), .division)
++            // After a staggered bye, the second club has one extra unplayed game. It can
++            // go one win clear without using head-to-head, even with the series settled.
++            let extra = game(1,7,nil,nil,week:16)
++            let beforeMakeup = PlayoffPicture(schedule: Array(complete.dropLast()) + [extra] + finale,
++                                              conference: offset / 16)
++            XCTAssertNotEqual(beforeMakeup.guaranteed(offset), .division)
++            XCTAssertNotEqual(beforeMakeup.guaranteed(offset), .bye)
++        }
++    }
++
+     private func completedSchedule() -> [Fixture] {
+         var games = CalendarMaker.regularSeason(year: 2026, finish: Array(0..<32))
+         var rng = RandomSource(seed: 415)
+diff --git a/Tools/Experiments/DecidedDivisionTiebreak/README.md b/Tools/Experiments/DecidedDivisionTiebreak/README.md
+new file mode 100644
+index 0000000..8040b44
+--- /dev/null
++++ b/Tools/Experiments/DecidedDivisionTiebreak/README.md
+@@ -0,0 +1,16 @@
++# A division settled before the finale
++
++Entering Week 18 of 2026, the Redwood City Lynx were 12–4. Golden Gate, their only pursuer, was 11–5. Redwood City had already won their meetings 41–30 and 21–16. Even a Redwood City loss combined with a Golden Gate win would crown the Lynx on head-to-head. The race still said “Clinched playoff berth · projected #3.” In a second league, 10–6 Red Mesa had swept 9–7 Sun Valley 25–17 and 30–24. They also had only a berth recognized. [Original issue](https://github.com/MPags02/sunday-personnel/issues/108)
++
++The candidate applies the league's existing two-team head-to-head tiebreak to a clinch only if a single division rival can still tie the leader's current record. The series must be settled even after accounting for all scheduled rematches. A possible third participant, an undecided series or a chance of finishing outright ahead keeps the race open. Division titles confer a top-four seed, but the relative seed can still change. [NFL's division tiebreak](https://www.nfl.com/standings/tie-breaking-procedures)
++
++To reproduce, play the first job from seed 91327 or the second from seed 40823. The observer independently enumerates every remaining win, loss and tie for the four division clubs. If a tie would reach an unknown points margin, all eligible leaders stay in contention. It checks the race language, plays Week 18 and reopens the actual seeded field. Six complete ordinary careers used the seed/zero-based offer pairs 31967/0, 38370/2, 40823/1, 45173/0, 51832/0 and 91327/0.
++
++```text
++python week.py PersonnelEngine.exe --seed 91327
++python week.py PersonnelEngine.exe --seed 40823 --offer 1
++python week.py PersonnelEngine.exe --fixture week-18.fixture
++python weekly.py PersonnelEngine.exe 91327 0
++```
++
++Across six matched seasons, the field, byes and elimination outcomes stayed the same. Only the two decided Week 18 division labels changed. The weekly observer checked 379 clinch or elimination statements against the final seeded fields. In Weeks 16–18 it evaluated 39,312 division outcome combinations in both conferences. Of those, 1,088 allowed a tie still dependent on an unknown points margin. There were 32 division-weeks with at least three possible champions, six weeks with unequal games played around the bye, and 15 tied games in the underlying regular seasons. [Counts and exact status changes by seed](../../../docs/playtests/clinched-divisions-and-live-tiebreaks.json)
+diff --git a/Tools/Experiments/DecidedDivisionTiebreak/division.py b/Tools/Experiments/DecidedDivisionTiebreak/division.py
+new file mode 100644
+index 0000000..476ec7b
+--- /dev/null
++++ b/Tools/Experiments/DecidedDivisionTiebreak/division.py
+@@ -0,0 +1,69 @@
++"""Check every possible last-week W/L/T for the division, without assuming a scoring margin."""
++from collections import Counter, defaultdict
++from itertools import product
++import json
++from pathlib import Path
++import sys
++
++
++def outcomes(games, members):
++    points = Counter()
++    meetings = defaultdict(list)
++    remaining = []
++    for f in games:
++        home, away = f["home"], f["away"]
++        if home not in members and away not in members:
++            continue
++        if "homeScore" not in f:
++            remaining.append((home, away))
++            continue
++        hs, aws = f["homeScore"], f["awayScore"]
++        hp = 2 if hs > aws else 0 if hs < aws else 1
++        points[home] += hp
++        points[away] += 2 - hp
++        meetings[home, away].append(hp)
++        meetings[away, home].append(2 - hp)
++    results = []
++    for remaining_home_points in product((0,1,2), repeat=len(remaining)):
++        totals = points.copy()
++        record = {key: list(games) for key, games in meetings.items()}
++        for (home,away), hp in zip(remaining, remaining_home_points):
++            totals[home] += hp
++            totals[away] += 2 - hp
++            record.setdefault((home,away), []).append(hp)
++            record.setdefault((away,home), []).append(2-hp)
++        best = max(totals[i] for i in members)
++        tied = [i for i in members if totals[i] == best]
++        mini = {i: [value for j in tied if i != j for value in record.get((i,j), [])] for i in tied}
++        if len(tied) > 1 and len({len(v) for v in mini.values()}) == 1 and all(mini.values()):
++            best_head = max(sum(v) for v in mini.values())
++            tied = [i for i in tied if sum(mini[i]) == best_head]
++        # A tied mini-table may reach point differential. Carry everyone still eligible
++        # through the proof because remaining margins cannot yet be known.
++        results.append(tied)
++    return results
++
++
++def evaluate(path):
++    career = json.loads(path.read_text(encoding="utf8"))
++    week = career["weeks"]["18"]
++    field = career["weeks"]["19"]["fields"]
++    guaranteed = []
++    for start in range(0,32,4):
++        possibilities = outcomes(week["regular"], list(range(start,start+4)))
++        eligible = set().union(*possibilities)
++        if len(eligible) != 1:
++            continue
++        club, = eligible
++        status = next(r["cells"][2] for r in week["fields"][club//16] if r["club"] == club)
++        assert club in [r["club"] for r in field[club//16][:4]]
++        guaranteed.append(dict(club=club, name=week["names"][club], current=status,
++                               user=career["club"] == club, possibleBranches=len(possibilities)))
++    return guaranteed
++
++
++if __name__ == "__main__":
++    for path in sorted(Path(sys.argv[1]).glob("career-*/study.json")):
++        rows = evaluate(path)
++        missed = [r for r in rows if not any(x in r["current"] for x in ("Clinched division","Clinched #1"))]
++        print(path.parent.name, len(rows), missed)
+diff --git a/Tools/Experiments/DecidedDivisionTiebreak/results.py b/Tools/Experiments/DecidedDivisionTiebreak/results.py
+new file mode 100644
+index 0000000..6bc5ce9
+--- /dev/null
++++ b/Tools/Experiments/DecidedDivisionTiebreak/results.py
+@@ -0,0 +1,45 @@
++"""Collect the weekly labels and late W/L/T controls on the paired real schedules."""
++from collections import Counter
++import json
++from pathlib import Path
++import sys
++
++
++def load(path):
++    return json.loads(path.read_text(encoding="utf-8-sig"))
++
++
++def compare(folder):
++    totals = Counter()
++    seasons = {}
++    for case in sorted(folder.glob("career-*/study.json")):
++        schedule = load(case)
++        seed = schedule["seed"]
++        before = load(folder/f"weeks-original-{seed}.json")
++        after = load(folder/f"weeks-candidate-{seed}.json")
++        names = schedule["weeks"]["19"]["names"]
++        diffs = []
++        for week, rows in before["weeks"].items():
++            for club, old in rows.items():
++                new = after["weeks"][week][club]
++                if old != new:
++                    assert new.startswith("Clinched division") and not old.startswith("Clinched #1")
++                    diffs.append(dict(week=int(week),club=names[int(club)],before=old,after=new))
++        assert after["weeks"]["19"] == before["weeks"]["19"]
++        actual = schedule["weeks"]["19"]["regular"]
++        tied = sum(g["homeScore"] == g["awayScore"] for g in actual)
++        counts = after["counts"]
++        totals.update(counts)
++        totals["actualTiedRegularSeasonGames"] += tied
++        cases = load(folder/f"division-after-{case.parent.name}.json")
++        assert all(row["credited"] for row in cases)
++        totals["decidedFinalWeekDivisions"] += len(cases)
++        totals["weeklyLabelsChanged"] += len(diffs)
++        seasons[str(seed)] = dict(offer=schedule["offer"],changed=diffs,checks=counts,
++                                  tiedRegularSeasonGames=tied, settledDivisionsEnteringWeek18=len(cases))
++    assert len(seasons) == 6
++    return dict(totals=totals, seasons=seasons)
++
++
++if __name__ == "__main__":
++    print(json.dumps(compare(Path(sys.argv[1])),indent=2))
+diff --git a/Tools/Experiments/DecidedDivisionTiebreak/week.py b/Tools/Experiments/DecidedDivisionTiebreak/week.py
+new file mode 100644
+index 0000000..092d442
+--- /dev/null
++++ b/Tools/Experiments/DecidedDivisionTiebreak/week.py
+@@ -0,0 +1,70 @@
++"""Open an ordinary Week 18, prove decided divisions, then play to the seeded field and reload."""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++import tempfile
++
++from division import outcomes
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def check(args, directory):
++    with engine(args.engine, directory) as send:
++        if args.fixture:
++            state = read_career(args.fixture, include_history=False)
++            key = state["id"]
++            save = directory / (key+".career")
++            shutil.copyfile(args.fixture, save)
++            send("load", key=key)
++        else:
++            jobs = send("new",seed=args.seed)
++            key = jobs["careerID"]
++            save = directory / (key+".career")
++            send("job",key=jobs["rows"][args.offer]["key"])
++            for _ in range(17):
++                send("week")
++            state = read_career(save, include_history=False)
++        assert state["week"] == 18
++        def field():
++            return [send("view",screen=f"Playoff picture/{conference}")["rows"] for conference in range(2)]
++        before = field()
++        send("week")
++        seeded = field()
++        send("load",key=key)
++        assert field() == seeded
++        results = []
++        for start in range(0,32,4):
++            possible = set().union(*outcomes(state["schedule"],list(range(start,start+4))))
++            actual = next(r for r in seeded[start//16][:4] if int(r["key"])//4 == start//4)
++            assert int(actual["key"]) in possible
++            for r in before[start//16]:
++                club = int(r["key"])
++                if club//4 != start//4:
++                    continue
++                status = r["cells"][2]
++                clinched = status.startswith(("Clinched division","Clinched #1"))
++                if clinched: assert possible == {club}, (status,possible)
++                if possible == {club}:
++                    results.append(dict(club=club,team=r["cells"][0],record=r["cells"][1],
++                                        status=status,credited=clinched,seed=actual["cells"][2]))
++        return results
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine",type=Path)
++    group = parser.add_mutually_exclusive_group(required=True)
++    group.add_argument("--seed",type=int)
++    group.add_argument("--fixture",type=Path)
++    parser.add_argument("--offer",type=int,default=0)
++    args = parser.parse_args()
++    with tempfile.TemporaryDirectory() as folder:
++        print(json.dumps(check(args, Path(folder)),indent=2,ensure_ascii=True))
+diff --git a/Tools/Experiments/DecidedDivisionTiebreak/weekly.py b/Tools/Experiments/DecidedDivisionTiebreak/weekly.py
+new file mode 100644
+index 0000000..8489017
+--- /dev/null
++++ b/Tools/Experiments/DecidedDivisionTiebreak/weekly.py
+@@ -0,0 +1,63 @@
++"""Audit both conferences from opening day through the field. Enumerate every late division outcome."""
++from collections import Counter
++import argparse
++import json
++from pathlib import Path
++import tempfile
++
++from division import outcomes
++from week import engine, read_career
++
++
++def run(exe, seed, offer):
++    record = Counter()
++    announced = []
++    with tempfile.TemporaryDirectory() as directory, engine(exe,Path(directory)) as send:
++        jobs = send("new",seed=seed)
++        key = jobs["careerID"]
++        send("job",key=jobs["rows"][offer]["key"])
++        save = Path(directory) / (key+".career")
++        weekly = {}
++        for week in range(1,20):
++            rows = [r for conf in range(2) for r in send("view",screen=f"Playoff picture/{conf}")["rows"]]
++            weekly[week] = {r["key"]:r["cells"][2] for r in rows}
++            if week == 19:
++                break
++            state = read_career(save,include_history=False)
++            counts = Counter(t for f in state["schedule"] if "homeScore" in f for t in [f["away"],f["home"]])
++            if len({counts[t] for t in range(32)}) > 1: record["weeksWithGamesInHand"] += 1
++            by_division = {}
++            if week >= 16:
++                for start in range(0,32,4):
++                    paths = outcomes(state["schedule"],list(range(start,start+4)))
++                    by_division[start//4] = set().union(*paths)
++                    record["divisionOutcomeBranches"] += len(paths)
++                    if len(by_division[start//4]) >= 3: record["divisionsWithAtLeastThreePossibleChampions"] += 1
++                    record["unresolvedTiesWithUnknownMargins"] += sum(len(choices)>1 for choices in paths)
++            for row in rows:
++                club = int(row["key"])
++                status = row["cells"][2]
++                if status.startswith(("Clinched","Eliminated")):
++                    announced.append((week, club, status))
++                if week>=16 and status.startswith(("Clinched division","Clinched #1")):
++                    assert by_division[club//4] == {club}, (seed,week,club,by_division[club//4])
++                    record["provedDivisionOrByeStatuses"] += 1
++            send("week")
++        seeds = {int(r["key"]):i+1 for c in range(2) for i,r in enumerate(send("view",screen=f"Playoff picture/{c}")["rows"][:7])}
++        for week, club, status in announced:
++            eventual = seeds.get(club,99)
++            if status.startswith("Clinched #1"): assert eventual==1
++            elif status.startswith("Clinched division"): assert eventual<=4
++            elif status.startswith("Eliminated"): assert eventual==99
++            else: assert eventual<=7
++        record["clinchOrEliminationStatusesCheckedAgainstFinalField"] = len(announced)
++        return dict(counts=record, weeks=weekly)
++
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("engine",type=Path)
++    p.add_argument("seed",type=int)
++    p.add_argument("offer",type=int,nargs="?",default=0)
++    a=p.parse_args()
++    print(json.dumps(run(a.engine,a.seed,a.offer)))
+diff --git a/docs/playtests/clinched-divisions-and-live-tiebreaks.json b/docs/playtests/clinched-divisions-and-live-tiebreaks.json
+new file mode 100644
+index 0000000..13024f6
+--- /dev/null
++++ b/docs/playtests/clinched-divisions-and-live-tiebreaks.json
+@@ -0,0 +1,113 @@
++{
++  "totals": {
++    "weeksWithGamesInHand": 6,
++    "divisionOutcomeBranches": 39312,
++    "unresolvedTiesWithUnknownMargins": 1088,
++    "divisionsWithAtLeastThreePossibleChampions": 32,
++    "provedDivisionOrByeStatuses": 67,
++    "clinchOrEliminationStatusesCheckedAgainstFinalField": 379,
++    "actualTiedRegularSeasonGames": 15,
++    "decidedFinalWeekDivisions": 31,
++    "weeklyLabelsChanged": 2
++  },
++  "seasons": {
++    "31967": {
++      "offer": 0,
++      "changed": [],
++      "checks": {
++        "weeksWithGamesInHand": 1,
++        "divisionOutcomeBranches": 6552,
++        "unresolvedTiesWithUnknownMargins": 175,
++        "divisionsWithAtLeastThreePossibleChampions": 4,
++        "provedDivisionOrByeStatuses": 14,
++        "clinchOrEliminationStatusesCheckedAgainstFinalField": 54
++      },
++      "tiedRegularSeasonGames": 0,
++      "settledDivisionsEnteringWeek18": 6
++    },
++    "38370": {
++      "offer": 2,
++      "changed": [],
++      "checks": {
++        "weeksWithGamesInHand": 1,
++        "divisionOutcomeBranches": 6552,
++        "divisionsWithAtLeastThreePossibleChampions": 5,
++        "unresolvedTiesWithUnknownMargins": 90,
++        "provedDivisionOrByeStatuses": 14,
++        "clinchOrEliminationStatusesCheckedAgainstFinalField": 62
++      },
++      "tiedRegularSeasonGames": 5,
++      "settledDivisionsEnteringWeek18": 6
++    },
++    "40823": {
++      "offer": 1,
++      "changed": [
++        {
++          "week": 18,
++          "club": "Red Mesa Bighorns",
++          "before": "Clinched playoff berth \u00b7 projected #3",
++          "after": "Clinched division \u00b7 projected #3"
++        }
++      ],
++      "checks": {
++        "weeksWithGamesInHand": 1,
++        "divisionOutcomeBranches": 6552,
++        "unresolvedTiesWithUnknownMargins": 233,
++        "divisionsWithAtLeastThreePossibleChampions": 5,
++        "provedDivisionOrByeStatuses": 11,
++        "clinchOrEliminationStatusesCheckedAgainstFinalField": 63
++      },
++      "tiedRegularSeasonGames": 5,
++      "settledDivisionsEnteringWeek18": 5
++    },
++    "45173": {
++      "offer": 0,
++      "changed": [],
++      "checks": {
++        "weeksWithGamesInHand": 1,
++        "divisionOutcomeBranches": 6552,
++        "divisionsWithAtLeastThreePossibleChampions": 2,
++        "unresolvedTiesWithUnknownMargins": 201,
++        "provedDivisionOrByeStatuses": 8,
++        "clinchOrEliminationStatusesCheckedAgainstFinalField": 80
++      },
++      "tiedRegularSeasonGames": 2,
++      "settledDivisionsEnteringWeek18": 5
++    },
++    "51832": {
++      "offer": 0,
++      "changed": [],
++      "checks": {
++        "weeksWithGamesInHand": 1,
++        "divisionOutcomeBranches": 6552,
++        "divisionsWithAtLeastThreePossibleChampions": 12,
++        "unresolvedTiesWithUnknownMargins": 202,
++        "provedDivisionOrByeStatuses": 6,
++        "clinchOrEliminationStatusesCheckedAgainstFinalField": 64
++      },
++      "tiedRegularSeasonGames": 1,
++      "settledDivisionsEnteringWeek18": 3
++    },
++    "91327": {
++      "offer": 0,
++      "changed": [
++        {
++          "week": 18,
++          "club": "Redwood City Lynx",
++          "before": "Clinched playoff berth \u00b7 projected #3",
++          "after": "Clinched division \u00b7 projected #3"
++        }
++      ],
++      "checks": {
++        "weeksWithGamesInHand": 1,
++        "divisionOutcomeBranches": 6552,
++        "divisionsWithAtLeastThreePossibleChampions": 4,
++        "unresolvedTiesWithUnknownMargins": 187,
++        "provedDivisionOrByeStatuses": 14,
++        "clinchOrEliminationStatusesCheckedAgainstFinalField": 56
++      },
++      "tiedRegularSeasonGames": 2,
++      "settledDivisionsEnteringWeek18": 6
++    }
++  }
++}

@@ -1,0 +1,1446 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9eb0ed6..5be096c 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -14,7 +14,8 @@ public struct FootballGame {
+     private var lineToGain = 35
+     private var timeouts = [3, 3]
+     private var overtimePossessions: Set<Int> = []
+-    private var pendingKickoff = true
++    private enum Restart { case kickoff, safety }
++    private var pendingKickoff: Restart? = .kickoff
+     private var openingDriveSnap = true
+     private var quarterbacks: [QuarterbackRotation]
+     private var clockRunning = false
+@@ -53,7 +54,7 @@ public struct FootballGame {
+         side = 0
+         timeouts = [homeTimeouts, awayTimeouts]
+         record.awayPoints = homeDeficit
+-        pendingKickoff = false
++        pendingKickoff = nil
+         resetSeries(at: yard)
+         down = homeDown
+         if let yardsToGo { lineToGain = min(100, yard + yardsToGo) }
+@@ -66,7 +67,7 @@ public struct FootballGame {
+ 
+     @discardableResult public mutating func advance() -> PlayEvent? {
+         guard !record.final else { return nil }
+-        if pendingKickoff { return kickOff() }
++        if let pendingKickoff { return kickOff(afterSafety: pendingKickoff == .safety) }
+         let attackers = rosters[side]
+         let defenders = rosters[1 - side]
+         let originalSide = side
+@@ -138,7 +139,7 @@ public struct FootballGame {
+                 event.detail = "\(kicker.name) made a \(kickDistance)-yard field goal."
+                 score(3, for: side, event: &event)
+                 changePossession(at: 25)
+-                pendingKickoff = true
++                pendingKickoff = .kickoff
+             } else {
+                 event.kind = .missedKick
+                 event.detail = "\(kicker.name) missed from \(kickDistance) yards."
+@@ -800,7 +801,8 @@ public struct FootballGame {
+         } else if spot <= 0 {
+             score(2, for: 1 - side, event: &event)
+             event.detail += " Safety."
+-            changePossession(at: 35)
++            changePossession()
++            pendingKickoff = .safety
+         } else if spot >= lineToGain {
+             firstDown(&event)
+         } else if down == 4 {
+@@ -978,7 +980,7 @@ public struct FootballGame {
+             overtimeDefensiveScore = scoringSide != side
+         }
+         side = 1 - scoringSide
+-        pendingKickoff = true
++        pendingKickoff = .kickoff
+         resetSeries(at: 25)
+     }
+ 
+@@ -1016,29 +1018,43 @@ public struct FootballGame {
+         }
+     }
+ 
+-    private mutating func kickOff() -> PlayEvent {
++    private mutating func kickOff(afterSafety: Bool) -> PlayEvent {
+         clockRunning = false
+-        pendingKickoff = false
++        pendingKickoff = nil
+         let kickingSide = 1 - side
+-        let kicker = rosters[kickingSide].specialist(.k)
++        let kicker = afterSafety ? SafetyKick.specialist(on: rosters[kickingSide]) : rosters[kickingSide].specialist(.k)
+         let deep = rosters[side].kickoffReceivers(wear: wear, kicker: kicker, seed: random.state)
+         let specialist = deep.fielding
+         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+-                              offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
++                              offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: afterSafety ? 35 : 25,
+                               kind: .kickoff, yards: 0)
+         let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner, wear: wear)
+         let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker, wear: wear)
+         event.offensiveUnit = returning.map(\.id)
+         event.defensiveUnit = coverage.map(\.id)
+-        if OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead, timeouts: timeouts[1 - side],
+-                                    aggression: rosters[1 - side].club.plan.aggression) {
+-            resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, event: &event)
+-        } else if random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25) {
+-            event.detail = "\(kicker.name) kicked a touchback."
+-            resetSeries(at: 25)
++        if afterSafety { event.safetyKick = SafetyKick(kickingClub: rosters[kickingSide].club.id, kickerID: kicker.id) }
++        let declared = OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead,
++                                               timeouts: timeouts[kickingSide], aggression: rosters[kickingSide].club.plan.aggression)
++        var safetyLanding: Int?
++        if afterSafety && !declared {
++            let distance = SafetyKick.flight(with: kicker, random: &random)
++            event.safetyKick?.distance = distance
++            safetyLanding = 80 - distance
++        }
++        if declared {
++            resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, from: afterSafety ? 20 : 35, event: &event)
++        } else if let safetyLanding, safetyLanding > 20 {
++            event.safetyKick?.shortOfZone = true
++            event.spot = safetyLanding
++            event.detail = "\(kicker.name)'s safety kick landed short of the receiving zone."
++            resetSeries(at: max(50, safetyLanding))
++        } else if safetyLanding.map({ $0 <= 0 }) ??
++                    (random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25)) {
++            event.detail = afterSafety ? "\(kicker.name)'s safety kick landed in the end zone for a touchback." : "\(kicker.name) kicked a touchback."
++            resetSeries(at: event.spot)
+         } else {
+-            let start = random.integer(1...8)
++            let start = safetyLanding ?? random.integer(1...8)
+             let blocking = random.unit()
+             let big = blocking > 0.985 && specialist.skills.speed > 70
+             let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
+@@ -1048,7 +1064,8 @@ public struct FootballGame {
+             event.returnYards = gain
+             event.yards = gain
+             event.spot = start
+-            event.detail = "\(specialist.name) returned the kickoff \(gain) yards."
++            let kick = afterSafety ? "safety kick" : "kickoff"
++            event.detail = "\(specialist.name) returned the \(kick) \(gain) yards."
+             if start + gain == 100 { touchdown(for: side, event: &event) }
+             else { resetSeries(at: start + gain) }
+             seconds = max(0, seconds - random.integer(5...12))
+@@ -1091,7 +1108,7 @@ public struct FootballGame {
+         }
+     }
+ 
+-    private mutating func resolveOnside(kicker: Athlete, coverage: [Athlete], deficit: Int, event: inout PlayEvent) {
++    private mutating func resolveOnside(kicker: Athlete, coverage: [Athlete], deficit: Int, from origin: Int, event: inout PlayEvent) {
+         let kickingSide = 1 - side, team = rosters[kickingSide].club
+         let timeLeft = timeouts[kickingSide]
+         let hands = rosters[side].handsTeam
+@@ -1107,7 +1124,7 @@ public struct FootballGame {
+         let won = !short && random.unit() < OnsideKick.recoveryChance(kicker: kicker, chaser: chaser, receiver: receiver)
+         let recoverer = won ? chaser : receiver
+         if won { side = kickingSide }
+-        let landing = 35 + distance
++        let landing = origin + distance
+         resetSeries(at: won ? landing : 100 - landing)
+         event.spot = 100 - landing // PlayEvent uses the receiving side's field coordinates on kickoffs.
+         event.onside = OnsideKick(kickingClub: team.id, kickerID: kicker.id, recovererID: recoverer.id,
+@@ -1126,10 +1143,10 @@ public struct FootballGame {
+         lineToGain = min(100, spot + 10)
+     }
+ 
+-    private mutating func changePossession(at yard: Int) {
++    private mutating func changePossession(at yard: Int? = nil) {
+         if quarter >= 5 { overtimePossessions.insert(side) }
+         side = 1 - side
+-        resetSeries(at: yard)
++        if let yard { resetSeries(at: yard) }
+     }
+ 
+     private mutating func endPeriod() {
+@@ -1146,7 +1163,7 @@ public struct FootballGame {
+         seconds = quarter >= 5 ? (playoff ? 900 : 600) : 900
+         if quarter == 3 || quarter == 5 {
+             side = quarter == 3 ? 1 - openingReceiver : random.integer(0...1)
+-            pendingKickoff = true
++            pendingKickoff = .kickoff
+             resetSeries(at: 25)
+             timeouts = quarter == 3 ? [3, 3] : [2, 2]
+             wear = [:]
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 2e242bc..7738973 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -27,6 +27,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var puntFairCatch: PuntFairCatch?
+     public var puntChart: PuntChart?
+     public var onside: OnsideKick?
++    public var safetyKick: SafetyKick?
+     public var attack: Attack?
+     public var coverage: Coverage?
+     var personnel: ScrimmagePersonnel?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 2690dc3..763e41d 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -172,12 +172,14 @@ public extension PlayEvent {
+             if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
+             if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
+         } else if let kick = onside {
+-            film.result = "Onside kick · \(kick.distance) yards"
++            let restart = safetyKick == nil ? "Onside kick" : "Onside safety kick"
++            film.result = "\(restart) · \(kick.distance) yards"
+             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
+             let ball = kick.recoveringClub == kick.kickingClub ? 100 - spot : spot
+             film.chart = [FilmFact(label: "Next series", value: yardLine(ball)),
+                           FilmFact(label: "Deficit at kick", value: "\(kick.deficit)"),
+                           FilmFact(label: "Timeouts", value: "\(kick.timeouts)")]
++            if safetyKick != nil { film.chart.append(FilmFact(label: "Kicked from", value: "Own 20")) }
+         } else {
+             switch kind {
+             case .run, .kneel, .fumble:
+@@ -246,14 +248,15 @@ public extension PlayEvent {
+                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
+                 }
+             case .punt, .kickoff:
+-                let kick = kind == .punt ? "Punt" : "Kickoff"
++                let kick = kind == .punt ? "Punt" : (safetyKick == nil ? "Kickoff" : "Safety kick")
+                 if kind == .punt {
+                     if let target = puntChart?.targetFromGoal {
+                         film.chart.append(FilmFact(label: "Punt target", value: "Receiving team’s \(target)-yard line"))
+                     }
+                     if let fact = player("Punter", carrierID) { film.chart.append(fact) }
+                 }
+-                if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
++                if safetyKick?.shortOfZone == true { film.result = "Safety kick · short of landing zone" }
++                else if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
+                 else if puntChart?.placement?.outOfBounds == true { film.result = "Punt · out of bounds" }
+                 else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+@@ -261,6 +264,16 @@ public extension PlayEvent {
+                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
+                 else { film.result = kick }
+                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
++                if let restart = safetyKick {
++                    if let specialist = player("Kicker", restart.kickerID) { film.credits.append(specialist) }
++                    if let distance = restart.distance {
++                        let mark = restart.shortOfZone == true ? max(50, spot) : returnerID == nil ? 35 : spot + yards
++                        film.chart.append(FilmFact(label: "Kick", value: "\(distance) yards from own 20"))
++                        if points < 6 {
++                            film.chart.append(FilmFact(label: "Receiving spot", value: yardLine(mark)))
++                        }
++                    }
++                }
+                 if let muff = puntChart?.muff {
+                     film.credits = [player("Muffed by", returnerID), player("Recovered by", muff.recovererID)].compactMap { $0 }
+                     let touch = yardLine(muff.firstTouch) + (muff.fairSignal ? " · signaled fair catch" : "")
+diff --git a/Sources/PersonnelCore/Football/SafetyKick.swift b/Sources/PersonnelCore/Football/SafetyKick.swift
+new file mode 100644
+index 0000000..db833f8
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/SafetyKick.swift
+@@ -0,0 +1,24 @@
++import Foundation
++
++/// Newly charted free kicks after a safety. Older books have no restart record.
++public struct SafetyKick: Codable, Equatable {
++    public let kickingClub, kickerID: Int
++    public var distance: Int?
++    public var shortOfZone: Bool?
++
++    static func specialist(on roster: AvailableRoster) -> Athlete {
++        let kicker = roster.specialist(.k), punter = roster.specialist(.p)
++        guard punter.position == .p && kicker.id != punter.id else { return kicker }
++        guard kicker.position == .k else { return punter }
++        func leg(_ player: Athlete) -> Double { player.skills.power * 0.72 + player.skills.technique * 0.28 }
++        return leg(punter) > leg(kicker) + 4 ? punter : kicker
++    }
++
++    static func flight(with kicker: Athlete, random: inout RandomSource) -> Int {
++        // A safety kick starts 15 yards farther from the receiving goal than a regular kickoff.
++        let specialist = kicker.position == .k || kicker.position == .p
++        let carry = (specialist ? 71.0 : 53.0) + (kicker.skills.power - 70) * 0.24
++        let scatter = max(5, 17 - (kicker.skills.technique - 70) * 0.13)
++        return max(20, Int((carry + (random.unit() + random.unit() - 1) * scatter).rounded()))
++    }
++}
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+index 488fec4..eaa81ae 100644
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -100,6 +100,10 @@ public extension Career {
+         }
+         let limit = fixture.week > 18 ? 5 : 2
+         var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
++        for (score, kick) in zip(game.events, game.events.dropFirst()) where kick.safetyKick != nil && score.points == 2 {
++            if !selected.contains(where: { $0.id == score.id }) { selected.append(score) }
++            if !selected.contains(where: { $0.id == kick.id }) { selected.append(kick) }
++        }
+         if let lastKick = game.events.last(where: { $0.onside != nil }), !selected.contains(where: { $0.id == lastKick.id }) {
+             selected.append(lastKick)
+         }
+diff --git a/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift b/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
+new file mode 100644
+index 0000000..7194771
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
+@@ -0,0 +1,50 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SafetyKickAtQuarterTests: XCTestCase {
++    func testTheActiveSpecialistsCompeteForTheSafetyKick() throws {
++        var club = Career(seed: 81802).clubs[0]
++        let kicker = try XCTUnwrap(club.players.firstIndex { $0.position == .k })
++        let punter = try XCTUnwrap(club.players.firstIndex { $0.position == .p })
++        club.players[kicker].skills.power = 90
++        club.players[kicker].skills.technique = 90
++        club.players[punter].skills.power = 65
++        club.players[punter].skills.technique = 70
++        var roster = try AvailableRoster(club)
++        let first = SafetyKick.specialist(on: roster)
++        XCTAssertEqual(first.id, club.players[kicker].id)
++        XCTAssertTrue(roster.withdraw(first))
++        XCTAssertEqual(SafetyKick.specialist(on: roster).id, club.players[punter].id)
++        club.players[punter].skills.power = 98
++        club.players[punter].skills.technique = 98
++        XCTAssertEqual(SafetyKick.specialist(on: try AvailableRoster(club)).id, club.players[punter].id)
++        var a = RandomSource(seed: 106), b = a
++        let powerful = SafetyKick.flight(with: club.players[punter], random: &a)
++        let weaker = SafetyKick.flight(with: roster.specialist(.p), random: &b)
++        XCTAssertGreaterThan(powerful, weaker)
++    }
++
++    func testLiveGamebookPreservesQuarterRestartAndNormalHalftimeKick() throws {
++        let universe: UInt64 = 31628
++        let league = Career(seed: universe)
++        for (id, period) in [(47, 3), (178, 2)] {
++            let fixture = try XCTUnwrap(league.schedule.first { $0.id == id })
++            let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(id)
++            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: seed)
++            let book = game.finish()
++            let index = try XCTUnwrap(book.events.firstIndex { $0.quarter == period && $0.points == 2 && $0.scoringSeconds == 0 })
++            let score = book.events[index], restart = book.events[index + 1]
++            XCTAssertEqual(score.kind, .sack)
++            XCTAssertEqual(restart.kind, .kickoff)
++            XCTAssertEqual(restart.quarter, period + 1)
++            XCTAssertEqual(restart.seconds, 900)
++            if period == 3 {
++                XCTAssertEqual(restart.safetyKick?.kickingClub, score.offenseID)
++                XCTAssertEqual(restart.offenseID, score.scoringTeam)
++            } else {
++                XCTAssertNil(restart.safetyKick)
++                XCTAssertNil(restart.onside)
++            }
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SafetyKickTests.swift b/Tests/PersonnelCoreTests/SafetyKickTests.swift
+new file mode 100644
+index 0000000..39e75f9
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SafetyKickTests.swift
+@@ -0,0 +1,69 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class SafetyKickTests: XCTestCase {
++    func testSafetyKickUsesTheScoredOnClubAndFilesTheReceivingSpot() throws {
++        let league = Career(seed: 81802)
++        let home = league.clubs[0], away = league.clubs[1]
++        var returned = false, dead = false, onside = false
++        for seed in 1...1600 {
++            if returned && dead && onside { break }
++            let late = seed.isMultiple(of: 2)
++            var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
++                fourthQuarterSeconds: late ? 60 : 480, homeDriveAt: 1, homeTimeouts: late ? 0 : 3, homeDeficit: 1)
++            guard let score = game.advance(), score.kind == .sack, score.points == 2 else { continue }
++            XCTAssertEqual(score.scoringTeam, away.id)
++            XCTAssertEqual(game.record.awayPoints, 3)
++            let kick = try XCTUnwrap(game.advance())
++            let restart = try XCTUnwrap(kick.safetyKick)
++            XCTAssertEqual(kick.kind, .kickoff)
++            XCTAssertEqual(restart.kickingClub, home.id)
++            XCTAssertTrue(kick.defensiveUnit.contains(restart.kickerID))
++            XCTAssertEqual(kick.offenseID, away.id)
++            XCTAssertEqual(kick.offensiveUnit.count, 11)
++            XCTAssertEqual(kick.defensiveUnit.count, 11)
++            XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(kick)), kick)
++            guard kick.points == 0, !game.record.final, let next = game.advance() else { continue }
++            if let attempt = kick.onside {
++                onside = true
++                XCTAssertEqual(attempt.kickerID, restart.kickerID)
++                XCTAssertEqual(kick.spot, 100 - 20 - attempt.distance)
++                XCTAssertEqual(next.offenseID, attempt.recoveringClub)
++            } else if let returner = kick.returnerID, let gain = kick.returnYards {
++                returned = true
++                XCTAssertTrue(kick.offensiveUnit.contains(returner))
++                XCTAssertEqual(kick.spot, 80 - (restart.distance ?? 0))
++                XCTAssertEqual(next.spot, kick.spot + gain)
++                XCTAssertEqual(next.offenseID, away.id)
++                XCTAssertGreaterThan(kick.seconds, next.seconds)
++                XCTAssertEqual(game.record.players[returner]?.returnBreakdown?.kickoffs.yards, gain)
++            } else {
++                dead = true
++                XCTAssertEqual(next.spot, restart.shortOfZone == true ? max(50, kick.spot) : 35)
++                if restart.shortOfZone != true { XCTAssertEqual(kick.spot, next.spot) }
++                XCTAssertEqual(next.seconds, kick.seconds)
++            }
++        }
++        XCTAssertTrue(returned)
++        XCTAssertTrue(dead)
++        XCTAssertTrue(onside)
++    }
++
++    func testOrdinarySackSafetyOnTheLastDownEndsRegulation() throws {
++        let league = Career(seed: 81802)
++        var witnessed = false
++        for seed in 1...180 {
++            var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: UInt64(seed),
++                fourthQuarterSeconds: 1, homeDriveAt: 1, homeTimeouts: 0, homeDeficit: 1)
++            guard let score = game.advance(), score.kind == .sack, score.points == 2 else { continue }
++            XCTAssertEqual(score.scoringSeconds, 0)
++            XCTAssertEqual(game.record.awayPoints, 3)
++            XCTAssertTrue(game.record.final)
++            XCTAssertNil(game.advance())
++            witnessed = true
++            break
++        }
++        XCTAssertTrue(witnessed)
++    }
++}
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/README.md b/Tools/Experiments/SafetyKickAfterScoring/README.md
+new file mode 100644
+index 0000000..262375c
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/README.md
+@@ -0,0 +1,28 @@
++# The kick after a safety
++
++The 4883104 Windows release went straight to the scoring team's next offensive snap at its own 35 after all four safeties in 34 ordinary 2028 and 2026 gamebooks. On the eight additional fixed 272-game regular-season schedules, 192 safeties produced 186 immediate plays from scrimmage, five finals and a single halftime kickoff. The quarter boundary matters. Schedule zero, fixture 47, ended the third quarter with Charles Aguilar sacking Gregory Jackson. The fourth quarter opened with Mohamed Little running from the 35. In fixture 178, Damian Buckley sacked Emilio Berry as the half expired and the scheduled third-quarter opening kickoff followed. [Reproduction and expected rules](https://github.com/MPags02/sunday-personnel/issues/102)
++
++After an ordinary safety, the scored-on club must free kick from its 20 if a restart is due. On a final-play safety from a foul, the receivers have a separate half-extension option. The ordinary tackle and sack cases here have no such foul. The 2026 free-kick rules also distinguish a kick landing short of the receiving zone, a direct end-zone touchback and a kick that lands in the zone and then goes into the end zone. [NFL Rules 4-8-2, 6-1, 6-2-4 and 11-5-2](https://static.www.nfl.com/image/upload/fl_attachment/league/tqivdkzt9mu6wdgsh1ku.pdf)
++
++There were 58 tagged regular-season safety restarts in 2021–25. Of 55 identifiable subsequent receiving scrimmage spots, five were the 35. Among the 15 ordinary kicks with a distance recorded from the 20 in the 2024–25 dynamic-kickoff sample, eleven came from listed kickers and four from listed punters. The previous three seasons had 35 measured kicks, all by punters. The modern cohort is small. Jason Myers' kick from Seattle's 20 and Marvin Mims' return gave Denver the ball at its 36. Chris Boswell and Derius Davis combined for a Los Angeles start at its 34. [Denver at Seattle, 2024](https://static.www.nfl.com/image/upload/v1725883318/gamecenter/7d4037fc-1312-11ef-afd1-646009f18b2e.pdf#page=12) · [Pittsburgh at Los Angeles, 2025](https://static.www.nfl.com/image/upload/v1762790748/gamecenter/f7d5339e-311e-11f0-b670-ae1250fadad1.pdf#page=8)
++
++Compile `main.swift` against a testable PersonnelCore build, then supply the number of complete schedules. The same observer runs on the public and experimental engines. It preserves each scoring clock, starting spot, scoring and kicking clubs, return and ensuing possession. It also checks every non-scoring kick whose next snap is in the same period against its legal field spot. Starting players come from a fresh league for each calendar. The separate Windows careers carry injuries and development forward through all 18 weeks.
++
++## What changed on the field
++
++The eight-calendar comparison again produced 192 safeties. This time 140 led to regular returns, 32 to direct end-zone touchbacks, 11 to declared onside kicks and three to kicks short of the landing zone. Five games ended at the safety. One ordinary sack safety at the end of the first half led to the scheduled second-half kickoff. On the third-quarter Aguilar sack, Raymond Spencer fielded the safety kick in the fourth quarter and returned it 19 yards. The receiving club took its first snap at its 25. In the Windows 2028 save, Levi Craig kicked 63 yards from the 20 after Cedric Craig's safety. Liam Castillo returned 19 from his own 17 to his 36. The eight-calendar median return was 21 yards with the next offense at its 29. For the 11 recent penalty-free returns identified in the 2024–25 sample, the medians were 22 yards and the 33.
++
++In a separate live fourth-quarter series, Louis Berry beat Tariq Henderson to the running lane and Nico Bennett's run ended in a safety with 7:51 left. Parker Mensah kicked to Marcel Monroe, who scored on a 92-yard return at 7:41. The team was ahead 10–0 after the extra point, and Corey Turner's ensuing kickoff went to the other club. This was the first return touchdown in 93 recorded returns in a deliberately backed-up series search. It does not estimate the rate of touchdowns over a season. [Results, play clocks and reopened film](../../../docs/playtests/safety-kicks-after-reset.json)
++
++```text
++SafetyKickAfterScoring 8
++python nfl.py NFLVERSE_DATA_DIRECTORY
++python career.py DIRECTORY_WITH_17_GAMEBOOKS
++python career.py NEW_2026_POSITIVE_DIRECTORY --engine PersonnelEngine.exe --seed 31967
++python career.py NEW_2026_DIRECTORY --engine PersonnelEngine.exe --seed 91327
++python career.py NEW_2028_DIRECTORY --engine PersonnelEngine.exe --career opening.career
++python film.py PersonnelEngine.exe opening.career NEW_DIRECTORY
++python film.py PersonnelEngine.exe earlier_filed_game.career SECOND_NEW_DIRECTORY --existing-game
++```
++
++Seed 31967 reproduces the first-week contrast on both Windows builds with the first job offer. Francisco Hansen sacks Morgan Owens for a safety. The public build starts a scrimmage play at the 35. In the candidate, Alexander Quinn returns the kick 27 yards and his offense takes the field at its 39. That season also produces a short kick awarded at midfield in Week 7 and a direct touchback at the 35 in Week 14. Two further fresh careers used seeds 31628 and 31741. Seed 91327 completed the season without a safety in the GM's own games.
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/career.py b/Tools/Experiments/SafetyKickAfterScoring/career.py
+new file mode 100644
+index 0000000..434e11b
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/career.py
+@@ -0,0 +1,83 @@
++"""Read the safety, restart and first subsequent down in an ordinary season's Windows books."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++
++from film import engine, read_career
++
++
++def read(folder):
++    books = json.loads((folder/"books.json").read_text(encoding="utf8"))
++    found=[]
++    for week in books:
++        events=week["game"]["events"]
++        for index,s in enumerate(events):
++            if s["points"] != 2 or s.get("scoringTeam") == s["offenseID"]: continue
++            kick = events[index+1] if index+1<len(events) else None
++            following = events[index+2] if index+2<len(events) else None
++            restart = kick.get("safetyKick") if kick else None
++            if restart:
++                assert kick["kind"]=="kickoff" and restart["kickingClub"]==s["offenseID"]
++                assert restart["kickerID"] in kick["defensiveUnit"] and len(kick["defensiveUnit"])==11
++                assert kick["offenseID"]==s["scoringTeam"] and len(kick["offensiveUnit"])==11
++                if kick.get("returnerID") is not None:
++                    assert kick["returnerID"] in kick["offensiveUnit"]
++                if following and not kick.get("onside") and kick["points"]==0 and kick["quarter"]==following["quarter"]:
++                    if kick.get("returnerID") is not None: expected=kick["spot"]+kick["returnYards"]
++                    elif restart.get("shortOfZone"): expected=max(50,kick["spot"])
++                    else:
++                        expected=35
++                        assert kick["spot"]==expected
++                    assert following["spot"]==expected and following["offenseID"]==s["scoringTeam"]
++            found.append(dict(week=week["week"],snap=s["id"],score=s["detail"],quarter=s["quarter"],
++                 clock=s.get("scoringSeconds", s["seconds"]), points=s["points"],scoringClub=s["scoringTeam"],
++                 next=kick["detail"] if kick else None, nextQuarter=kick["quarter"] if kick else None,
++                 nextKind=kick["kind"] if kick else None, nextSpot=kick["spot"] if kick else None,
++                 returned=kick.get("returnYards") if kick else None, freeKick=restart,
++                 subsequentSpot=following["spot"] if following else None,
++                 subsequentClub=following["offenseID"] if following else None))
++    return found
++
++
++def play(args):
++    folder=args.directory.resolve()
++    folder.mkdir(parents=True,exist_ok=False)
++    with engine(args.engine, folder) as send:
++        if args.career:
++            state=read_career(args.career,include_history=False)
++            assert state["week"]==1
++            key=state["id"]
++            save=folder/(key+".career")
++            shutil.copyfile(args.career,save)
++            send("load",key=key)
++        else:
++            jobs=send("new",seed=args.seed)
++            key=jobs["careerID"]
++            save=folder/(key+".career")
++            send("job",key=jobs["rows"][0]["key"])
++        games=[]
++        for week in range(1,19):
++            send("week")
++            state=read_career(save,include_history=False)
++            book=state.get("latestGame") or {}
++            fixture=(book.get("playedFixture") or {}).get("scheduled") or {}
++            if fixture.get("week")==week: games.append(dict(week=week,game=book))
++        assert state["week"]==19 and len(games)==17
++        (folder/"books.json").write_text(json.dumps(games),encoding="utf8")
++        send("load",key=key)
++        assert read_career(save,include_history=False)["statistics"]==state["statistics"]
++
++
++if __name__ == "__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("directory",type=Path)
++    parser.add_argument("--engine",type=Path,help="Play a new season in an empty directory before inspecting the gamebooks.")
++    start=parser.add_mutually_exclusive_group()
++    start.add_argument("--career",type=Path,help="Existing week-one career.")
++    start.add_argument("--seed",type=int,help="New 2026 league using the first ordinary job offer.")
++    args=parser.parse_args()
++    if args.engine:
++        if not args.career and args.seed is None: parser.error("--engine requires --career or --seed")
++        play(args)
++    print(json.dumps(read(args.directory),indent=2))
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/film.py b/Tools/Experiments/SafetyKickAfterScoring/film.py
+new file mode 100644
+index 0000000..a26064f
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/film.py
+@@ -0,0 +1,59 @@
++"""Follow a scored safety into film in the Windows UI protocol, then reopen the same save."""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++
++ROOT=Path(__file__).resolve().parents[3]
++sys.path.insert(0,str(ROOT/"Tools"))
++from audit_simulation import read_career
++
++engine=runpy.run_path(str(ROOT/"Windows/test-spring-bid-order.py"))["engine"]
++
++
++def film(args):
++    directory=args.directory.resolve()
++    directory.mkdir(parents=True,exist_ok=False)
++    key=read_career(args.career,include_history=False)["id"]
++    save=directory/(key+".career")
++    shutil.copyfile(args.career,save)
++    with engine(args.engine,directory) as act:
++        act("load",key=key)
++        for _ in range(1 if args.existing_game else 18):
++            if not args.existing_game:
++                act("week")
++            state=read_career(save,include_history=False)
++            book=state.get("latestGame") or {}
++            events=book.get("events",[])
++            pair=next(((s,k) for s,k in zip(events,events[1:]) if s["points"]==2
++                       and s["scoringTeam"]!=s["offenseID"] and s["quarter"]==k["quarter"]),None)
++            if pair: break
++        else: raise ValueError("The career did not produce a same-period safety and next play.")
++        score,kick=pair
++        wanted={str(score["id"]),str(kick["id"])}
++        def rows():
++            return [r for r in act("view",screen="Film")["rows"] if r["key"] in wanted]
++        before=rows()
++        act("load",key=key)
++        after=rows()
++        assert len(before)==2 and before==after
++        if kick.get("safetyKick"):
++            assert "Safety kick" in after[-1]["cells"][2] or "safety kick" in after[-1]["cells"][2]
++        archive=act("view",screen="Archive")
++        last=archive["rows"][0]
++        entry=act("view", screen=last["actions"][0]["option"])
++        return dict(week=book["playedFixture"]["scheduled"]["week"],scoreboard=[book["homePoints"],book["awayPoints"]],
++                    rows=[dict(cells=r["cells"],details=r.get("detail"),chart=r.get("snapChart")) for r in after],
++                    archiveHasScore=any(r["key"]==str(score["id"]) for r in entry["rows"]),
++                    archiveHasNextPlay=any(r["key"]==str(kick["id"]) for r in entry["rows"]))
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine",type=Path)
++    parser.add_argument("career",type=Path)
++    parser.add_argument("directory",type=Path)
++    parser.add_argument("--existing-game",action="store_true",help="Open the previously filed game without advancing a week.")
++    print(json.dumps(film(parser.parse_args()),indent=2))
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/main.swift b/Tools/Experiments/SafetyKickAfterScoring/main.swift
+new file mode 100644
+index 0000000..311a1d8
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/main.swift
+@@ -0,0 +1,56 @@
++import Foundation
++@testable import PersonnelCore
++
++// The same observer compiles against the shipped module, which predates SafetyKick.
++struct Restart: Decodable { let kickingClub, kickerID: Int; let distance: Int?; let shortOfZone: Bool? }
++struct Observation: Decodable { let safetyKick: Restart? }
++struct Summary: Encodable {
++    let schedule, fixture, play, quarter, scoringSeconds, offense, scoringClub: Int
++    let score, next, outcome: String
++    let nextQuarter, start, returnYards, afterSpot, afterClub: Int?
++    let specialist, specialistPosition, returner: String?
++}
++
++let seasons = Int(CommandLine.arguments[1])!
++var results: [Summary] = []
++var total = 0
++for calendar in 0..<seasons {
++    let universe = UInt64(31628 + calendar * 113)
++    let league = Career(seed: universe)
++    let names = Dictionary(uniqueKeysWithValues: league.clubs.flatMap(\.players).map { ($0.id,$0.name) })
++    let positions = Dictionary(uniqueKeysWithValues: league.clubs.flatMap(\.players).map { ($0.id,$0.position.rawValue) })
++    for f in league.schedule {
++        let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(f.id)
++        var game = try FootballGame(home: league.clubs[f.home], away: league.clubs[f.away], seed: seed)
++        let book = game.finish()
++        total += 1
++        for (i,s) in book.events.enumerated() where s.points == 2 && s.scoringTeam != s.offenseID && s.kind != .fieldGoal {
++            let kick = book.events.indices.contains(i+1) ? book.events[i+1] : nil
++            let next = book.events.indices.contains(i+2) ? book.events[i+2] : nil
++            let chart = try kick.flatMap { try JSONDecoder().decode(Observation.self, from: JSONEncoder().encode($0)).safetyKick }
++            let name = chart.flatMap { names[$0.kickerID] }
++            let outcome: String
++            if let kick, chart != nil {
++                if kick.onside != nil { outcome = "Onside" }
++                else if chart?.shortOfZone == true { outcome = "Short" }
++                else if kick.returnerID == nil { outcome = "Touchback" }
++                else { outcome = kick.points >= 6 ? "Return touchdown" : "Return" }
++                precondition(kick.kind == .kickoff && chart?.kickingClub == s.offenseID)
++                if kick.onside == nil && kick.points == 0, let next, next.quarter == kick.quarter {
++                    let at = kick.returnerID == nil ? (chart?.shortOfZone == true ? max(50,kick.spot) : 35) : kick.spot + kick.yards
++                    precondition(next.spot == at && next.offenseID == s.scoringTeam)
++                }
++            } else {
++                outcome = kick == nil ? "Final" : kick?.kind == .kickoff ? "Period kickoff" : "Scrimmage"
++            }
++            results.append(Summary(schedule: calendar, fixture: f.id, play: s.id, quarter: s.quarter,
++                scoringSeconds: s.scoringSeconds ?? s.seconds, offense: s.offenseID, scoringClub: s.scoringTeam ?? -1,
++                score: s.detail, next: kick?.detail ?? "Final", outcome: outcome, nextQuarter: kick?.quarter,
++                start: kick?.spot, returnYards: kick?.returnYards, afterSpot: next?.spot, afterClub: next?.offenseID,
++                specialist: name, specialistPosition: chart.flatMap { positions[$0.kickerID] },
++                returner: kick?.returnerID.flatMap { names[$0] }))
++        }
++    }
++}
++struct Study: Encodable { let games: Int; let scores: [Summary] }
++FileHandle.standardOutput.write(try JSONEncoder().encode(Study(games: total, scores:results)))
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/nfl.py b/Tools/Experiments/SafetyKickAfterScoring/nfl.py
+new file mode 100644
+index 0000000..b8dd2ee
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/nfl.py
+@@ -0,0 +1,58 @@
++"""Trace the next live play and the receiving team's next snap after NFL safeties."""
++import argparse
++import csv
++import gzip
++import json
++import re
++from collections import Counter
++from itertools import groupby
++from pathlib import Path
++from statistics import median
++
++
++def records(path):
++    opener=gzip.open if path.suffix == ".gz" else open
++    with opener(path,"rt",encoding="utf-8-sig",newline="") as file:
++        yield from csv.DictReader(file)
++
++
++def compare(directory):
++    result={}
++    modern_returns=[]
++    for year in range(2021,2026):
++        jobs={r["gsis_id"]:r["position"] for r in records(directory/f"roster_{year}.csv")}
++        kicks=[]
++        for game_id, raw in groupby(records(directory/f"play_by_play_{year}.csv.gz"), key=lambda r:r["game_id"]):
++            game=list(raw)
++            if game[0]["season_type"] != "REG":
++                continue
++            for i,score in enumerate(game):
++                if score["safety"] != "1" or score["play_type"]=="no_play" or score["two_point_attempt"]=="1":
++                    continue
++                live=[r for r in game[i+1:] if r["play_type"] not in ("no_play", "", "NA")][:3]
++                if not live or live[0]["play_type"] != "kickoff":
++                    continue
++                kick=live[0]
++                following=next((r for r in live[1:] if r["yardline_100"] not in ("NA","","0")
++                                and r["posteam"]==kick["posteam"]),None)
++                from20=re.search(r'kicks (\d+) yards from [A-Z]+ 20',kick["desc"])
++                if year>=2024 and from20 and kick["penalty"]!="1" and kick["return_yards"] not in ("NA","","0"):
++                    gained=int(kick["return_yards"])
++                    modern_returns.append((gained,80-int(from20[1])+gained))
++                kicks.append(dict(game=game_id, play=kick["play_id"], description=kick["desc"],
++                    flight=int(from20[1]) if from20 else None,
++                    position=jobs.get(kick["kicker_player_id"]),
++                    nextSpot=100-int(float(following["yardline_100"])) if following else None))
++        result[year]=dict(kicks=len(kicks), observedNext=sum(k["nextSpot"] is not None for k in kicks),
++            at35=sum(k["nextSpot"]==35 for k in kicks),
++            directSpecialists=Counter(k["position"] for k in kicks if k["flight"] is not None),
++            flights=sorted(k["flight"] for k in kicks if k["flight"] is not None))
++    result["cleanModernReturns"]=dict(count=len(modern_returns),
++        medianReturn=median(r[0] for r in modern_returns),medianStart=median(r[1] for r in modern_returns))
++    return result
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("directory",type=Path)
++    print(json.dumps(compare(parser.parse_args().directory),indent=2))
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/scoring-return.swift.txt b/Tools/Experiments/SafetyKickAfterScoring/scoring-return.swift.txt
+new file mode 100644
+index 0000000..b5debd8
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/scoring-return.swift.txt
+@@ -0,0 +1,25 @@
++import Foundation
++@testable import PersonnelCore
++
++let league = Career(seed: 81802)
++var safeties = 0, returns = 0
++for trial in UInt64(1)...80_000 {
++    let home = league.clubs[Int(trial % 32)], away = league.clubs[Int((trial + 1) % 32)]
++    var game = try FootballGame(home: home, away: away, seed: trial, fourthQuarterSeconds: 480,
++                               homeDriveAt: 1, homeTimeouts: 3, homeDeficit: 1)
++    guard let score = game.advance(), score.points == 2, let kick = game.advance(), let restart = kick.safetyKick else { continue }
++    safeties += 1
++    if kick.returnerID != nil { returns += 1 }
++    guard kick.points >= 6 else { continue }
++    let before = game.record.awayPoints
++    let next = game.advance()!
++    let names = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id,$0.name) })
++    precondition(kick.scoringTeam == away.id && next.kind == .kickoff && next.safetyKick == nil)
++    precondition(game.record.players[kick.returnerID!]?.returnBreakdown?.kickoffs.touchdowns == 1)
++    let report:[String:Any] = ["seed":trial,"safeties":safeties,"returned":returns,"safety":score.detail,
++        "atSafety":score.scoringSeconds!,"kick":kick.detail,"restartClock":kick.seconds,"returnScoredAt":kick.scoringSeconds!,
++        "kicker":names[restart.kickerID]!,"returner":names[kick.returnerID!]!,"returnYards":kick.returnYards!,"scoreAfterReturn":before,
++        "nextKick":next.detail,"nextReceivingClub":next.offenseID,"nextKickQuarter":next.quarter]
++    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys]))
++    break
++}
+diff --git a/Tools/Experiments/SafetyKickAfterScoring/summarize.py b/Tools/Experiments/SafetyKickAfterScoring/summarize.py
+new file mode 100644
+index 0000000..2369a75
+--- /dev/null
++++ b/Tools/Experiments/SafetyKickAfterScoring/summarize.py
+@@ -0,0 +1,56 @@
++"""Combine the observed restart distributions and the saved, reopened score sequences."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++from statistics import median
++
++
++def read(folder, name):
++    return json.loads((folder/name).read_text(encoding="utf-8-sig"))
++
++
++def totals(study):
++    scores=study["scores"]
++    returned=[s for s in scores if s["outcome"]=="Return"]
++    return dict(games=study["games"],safeties=len(scores),
++        nextPlay=Counter(s["outcome"] for s in scores),
++        specialists=Counter(s["specialistPosition"] for s in scores if s.get("specialistPosition")),
++        medianReturn=median(s["returnYards"] for s in returned) if returned else None,
++        medianStartAfterReturn=median(s["afterSpot"] for s in returned) if returned else None,
++        periodEnd=[s for s in scores if s["scoringSeconds"]==0])
++
++
++def run(folder):
++    public=read(folder,"safety-restarts-public.json")
++    fixed=read(folder,"safety-restarts-official-final.json")
++    original=read(folder,"safety-film-current.json")
++    saved=read(folder,"official-safety-film-final.json")
++    older=read(folder,"official-safety-film-prior.json")
++    assert saved["archiveHasScore"] and saved["archiveHasNextPlay"]
++    assert original==older
++    careers={}
++    for name in ["Bayou","New"]:
++        reopened=read(folder,f"official-safety-reopen-{name}.json")
++        restarts=read(folder,f"official-safety-restarts-{name}.json")
++        careers[name]=dict(year=reopened["year"], reopenedAtWeek=reopened["week"], restarts=restarts)
++    fresh = {str(seed): read(folder, f"fresh-script-{seed}.json") for seed in [31628, 31741, 31967]}
++    released = read(folder, "released-script-31967.json")
++    new_first = fresh["31967"][0]
++    old_first = released[0]
++    assert (new_first["week"], new_first["snap"], new_first["score"]) == (
++        old_first["week"], old_first["snap"], old_first["score"]
++    )
++    assert old_first["nextSpot"] == 35 and new_first["subsequentSpot"] == 39
++    return dict(public=totals(public), candidate=totals(fixed), nfl=read(folder,"official-safety-kick-cohorts.json"),
++                freshSeasons=fresh, releasedFreshSeason31967=released,
++                scoringReturn=read(folder,"safety-kick-scoring-return.json"),
++                originalFilm=original,reopenedNewFilm=saved,oldRowsUnchanged=True,careers=careers)
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("folder",type=Path)
++    parser.add_argument("output",type=Path)
++    args=parser.parse_args()
++    args.output.write_text(json.dumps(run(args.folder),indent=2,ensure_ascii=False)+"\n",encoding="utf8")
+diff --git a/docs/playtests/safety-kicks-after-reset.json b/docs/playtests/safety-kicks-after-reset.json
+new file mode 100644
+index 0000000..d32e759
+--- /dev/null
++++ b/docs/playtests/safety-kicks-after-reset.json
+@@ -0,0 +1,625 @@
++{
++  "public": {
++    "games": 2176,
++    "safeties": 192,
++    "nextPlay": {
++      "Scrimmage": 186,
++      "Period kickoff": 1,
++      "Final": 5
++    },
++    "specialists": {},
++    "medianReturn": null,
++    "medianStartAfterReturn": null,
++    "periodEnd": [
++      {
++        "nextQuarter": 4,
++        "outcome": "Scrimmage",
++        "play": 117,
++        "scoringSeconds": 0,
++        "quarter": 3,
++        "next": "Mohamed Little got downhill immediately.",
++        "fixture": 47,
++        "score": "Charles Aguilar sacked Gregory Jackson. The rush beat the release on the short concept. Safety.",
++        "scoringClub": 29,
++        "offense": 30,
++        "afterSpot": 37,
++        "afterClub": 29,
++        "start": 35,
++        "schedule": 0
++      },
++      {
++        "nextQuarter": 3,
++        "outcome": "Period kickoff",
++        "play": 80,
++        "scoringSeconds": 0,
++        "quarter": 2,
++        "next": "Jamal Ross kicked a touchback.",
++        "fixture": 178,
++        "score": "Damian Buckley sacked Emilio Berry. The rush beat the release on the short concept. Safety.",
++        "scoringClub": 4,
++        "offense": 1,
++        "afterSpot": 25,
++        "afterClub": 1,
++        "start": 25,
++        "schedule": 0
++      },
++      {
++        "scoringSeconds": 0,
++        "offense": 19,
++        "quarter": 4,
++        "next": "Final",
++        "outcome": "Final",
++        "fixture": 249,
++        "play": 146,
++        "score": "Chris Hayes sacked Asher Cortez. The rush got home while the quarterback waited on the deep route. Safety.",
++        "schedule": 6,
++        "scoringClub": 17
++      },
++      {
++        "quarter": 4,
++        "play": 157,
++        "score": "Diego Vega kept the read option against Jack Romero. Safety. Ezra Ferguson left the game injured.",
++        "offense": 27,
++        "scoringClub": 24,
++        "fixture": 268,
++        "next": "Final",
++        "outcome": "Final",
++        "schedule": 6,
++        "scoringSeconds": 0
++      }
++    ]
++  },
++  "candidate": {
++    "games": 2176,
++    "safeties": 192,
++    "nextPlay": {
++      "Return": 140,
++      "Touchback": 32,
++      "Onside": 11,
++      "Short": 3,
++      "Period kickoff": 1,
++      "Final": 5
++    },
++    "specialists": {
++      "K": 116,
++      "P": 70
++    },
++    "medianReturn": 21.0,
++    "medianStartAfterReturn": 29.0,
++    "periodEnd": [
++      {
++        "offense": 30,
++        "schedule": 0,
++        "scoringSeconds": 0,
++        "score": "Charles Aguilar sacked Gregory Jackson. The rush beat the release on the short concept. Safety.",
++        "start": 6,
++        "scoringClub": 29,
++        "returnYards": 19,
++        "fixture": 47,
++        "quarter": 3,
++        "afterClub": 29,
++        "nextQuarter": 4,
++        "specialist": "Carson Johnson",
++        "afterSpot": 25,
++        "next": "Raymond Spencer returned the safety kick 19 yards.",
++        "specialistPosition": "P",
++        "returner": "Raymond Spencer",
++        "outcome": "Return",
++        "play": 117
++      },
++      {
++        "next": "Jamal Ross kicked a touchback.",
++        "nextQuarter": 3,
++        "schedule": 0,
++        "quarter": 2,
++        "outcome": "Period kickoff",
++        "start": 25,
++        "scoringClub": 4,
++        "scoringSeconds": 0,
++        "score": "Damian Buckley sacked Emilio Berry. The rush beat the release on the short concept. Safety.",
++        "afterSpot": 25,
++        "fixture": 178,
++        "play": 80,
++        "offense": 1,
++        "afterClub": 1
++      },
++      {
++        "scoringClub": 17,
++        "scoringSeconds": 0,
++        "next": "Final",
++        "schedule": 6,
++        "quarter": 4,
++        "play": 146,
++        "offense": 19,
++        "score": "Chris Hayes sacked Asher Cortez. The rush got home while the quarterback waited on the deep route. Safety.",
++        "outcome": "Final",
++        "fixture": 249
++      },
++      {
++        "scoringClub": 24,
++        "scoringSeconds": 0,
++        "next": "Final",
++        "schedule": 6,
++        "quarter": 4,
++        "play": 157,
++        "offense": 27,
++        "score": "Diego Vega kept the read option against Jack Romero. Safety. Ezra Ferguson left the game injured.",
++        "outcome": "Final",
++        "fixture": 268
++      }
++    ]
++  },
++  "nfl": {
++    "2021": {
++      "kicks": 8,
++      "observedNext": 8,
++      "at35": 2,
++      "directSpecialists": {
++        "P": 8
++      },
++      "flights": [
++        51,
++        53,
++        55,
++        58,
++        58,
++        64,
++        66,
++        69
++      ]
++    },
++    "2022": {
++      "kicks": 12,
++      "observedNext": 12,
++      "at35": 1,
++      "directSpecialists": {
++        "P": 12
++      },
++      "flights": [
++        43,
++        56,
++        57,
++        63,
++        63,
++        65,
++        65,
++        70,
++        71,
++        73,
++        74,
++        79
++      ]
++    },
++    "2023": {
++      "kicks": 16,
++      "observedNext": 15,
++      "at35": 0,
++      "directSpecialists": {
++        "P": 15
++      },
++      "flights": [
++        21,
++        47,
++        56,
++        60,
++        60,
++        61,
++        62,
++        64,
++        67,
++        67,
++        72,
++        73,
++        75,
++        75,
++        78
++      ]
++    },
++    "2024": {
++      "kicks": 13,
++      "observedNext": 13,
++      "at35": 1,
++      "directSpecialists": {
++        "K": 6,
++        "P": 4
++      },
++      "flights": [
++        22,
++        64,
++        68,
++        70,
++        73,
++        73,
++        74,
++        76,
++        76,
++        82
++      ]
++    },
++    "2025": {
++      "kicks": 9,
++      "observedNext": 7,
++      "at35": 1,
++      "directSpecialists": {
++        "K": 5
++      },
++      "flights": [
++        65,
++        69,
++        71,
++        79,
++        80
++      ]
++    },
++    "cleanModernReturns": {
++      "count": 11,
++      "medianReturn": 22,
++      "medianStart": 33
++    }
++  },
++  "freshSeasons": {
++    "31628": [
++      {
++        "week": 3,
++        "snap": 31,
++        "score": "Eric Monroe beat Noel Hansen to Rafael Esparza's track. Kenneth Reynolds stepped forward after repeated gains on the ground. Safety.",
++        "quarter": 1,
++        "clock": 83,
++        "points": 2,
++        "scoringClub": 4,
++        "next": "Aidan O'Neill's safety kick landed in the end zone for a touchback.",
++        "nextQuarter": 1,
++        "nextKind": "kickoff",
++        "nextSpot": 35,
++        "returned": null,
++        "freeKick": {
++          "kickingClub": 7,
++          "kickerID": 753,
++          "distance": 92
++        },
++        "subsequentSpot": 35,
++        "subsequentClub": 4
++      },
++      {
++        "week": 4,
++        "snap": 161,
++        "score": "Isaiah Russell sacked Silas Grant. The rush beat the release on the short concept. Safety.",
++        "quarter": 4,
++        "clock": 69,
++        "points": 2,
++        "scoringClub": 12,
++        "next": "Trailing by 18 with 3 timeouts, Atlantic Reach Sailors declared an onside kick. Jamal Ross kicked and Lance Clemons secured the bounce after 11 yards. Red Mesa Bighorns took over at the opponent's 31-yard line.",
++        "nextQuarter": 4,
++        "nextKind": "kickoff",
++        "nextSpot": 69,
++        "returned": null,
++        "freeKick": {
++          "kickingClub": 4,
++          "kickerID": 452
++        },
++        "subsequentSpot": 69,
++        "subsequentClub": 12
++      },
++      {
++        "week": 12,
++        "snap": 45,
++        "score": "Eric Monroe sacked Luis Chen. The rush interrupted the move to the second receiver. Kenneth Reynolds stepped forward after repeated gains on the ground. Safety.",
++        "quarter": 2,
++        "clock": 682,
++        "points": 2,
++        "scoringClub": 4,
++        "next": "Darnell Rivera returned the safety kick 21 yards.",
++        "nextQuarter": 2,
++        "nextKind": "kickoff",
++        "nextSpot": 10,
++        "returned": 21,
++        "freeKick": {
++          "kickingClub": 31,
++          "kickerID": 3153,
++          "distance": 70
++        },
++        "subsequentSpot": 31,
++        "subsequentClub": 4
++      }
++    ],
++    "31741": [
++      {
++        "week": 9,
++        "snap": 116,
++        "score": "Amari Cooper beat Russell Fields to Kareem Ibrahim's track. Safety.",
++        "quarter": 3,
++        "clock": 134,
++        "points": 2,
++        "scoringClub": 10,
++        "next": "David Bell's safety kick landed in the end zone for a touchback.",
++        "nextQuarter": 3,
++        "nextKind": "kickoff",
++        "nextSpot": 35,
++        "returned": null,
++        "freeKick": {
++          "kickingClub": 18,
++          "kickerID": 1852,
++          "distance": 80
++        },
++        "subsequentSpot": 35,
++        "subsequentClub": 10
++      }
++    ],
++    "31967": [
++      {
++        "week": 1,
++        "snap": 73,
++        "score": "Francisco Hansen sacked Morgan Owens. The rush beat the release on the short concept. Safety.",
++        "quarter": 2,
++        "clock": 39,
++        "points": 2,
++        "scoringClub": 1,
++        "next": "Alexander Quinn returned the safety kick 27 yards.",
++        "nextQuarter": 2,
++        "nextKind": "kickoff",
++        "nextSpot": 12,
++        "returned": 27,
++        "freeKick": {
++          "kickingClub": 0,
++          "kickerID": 52,
++          "distance": 68
++        },
++        "subsequentSpot": 39,
++        "subsequentClub": 1
++      },
++      {
++        "week": 7,
++        "snap": 29,
++        "score": "Clayton Benton sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Christian Evans took the deep assignment on Darius Mercer. Chase Conley stepped forward after repeated gains on the ground. Safety.",
++        "quarter": 1,
++        "clock": 235,
++        "points": 2,
++        "scoringClub": 11,
++        "next": "Orlando Hayward's safety kick landed short of the receiving zone.",
++        "nextQuarter": 1,
++        "nextKind": "kickoff",
++        "nextSpot": 24,
++        "returned": null,
++        "freeKick": {
++          "kickingClub": 0,
++          "kickerID": 52,
++          "distance": 56,
++          "shortOfZone": true
++        },
++        "subsequentSpot": 50,
++        "subsequentClub": 11
++      },
++      {
++        "week": 14,
++        "snap": 31,
++        "score": "Micah Owusu sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Safety.",
++        "quarter": 1,
++        "clock": 185,
++        "points": 2,
++        "scoringClub": 13,
++        "next": "Orlando Hayward's safety kick landed in the end zone for a touchback.",
++        "nextQuarter": 1,
++        "nextKind": "kickoff",
++        "nextSpot": 35,
++        "returned": null,
++        "freeKick": {
++          "kickingClub": 0,
++          "kickerID": 52,
++          "distance": 81
++        },
++        "subsequentSpot": 35,
++        "subsequentClub": 13
++      }
++    ]
++  },
++  "releasedFreshSeason31967": [
++    {
++      "week": 1,
++      "snap": 73,
++      "score": "Francisco Hansen sacked Morgan Owens. The rush beat the release on the short concept. Safety.",
++      "quarter": 2,
++      "clock": 39,
++      "points": 2,
++      "scoringClub": 1,
++      "next": "Brennan Reese beat Ian Avery to Desmond Myers's track.",
++      "nextQuarter": 2,
++      "nextKind": "run",
++      "nextSpot": 35,
++      "returned": null,
++      "freeKick": null,
++      "subsequentSpot": 37,
++      "subsequentClub": 1
++    },
++    {
++      "week": 13,
++      "snap": 63,
++      "score": "Casey Aguilar sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Safety.",
++      "quarter": 2,
++      "clock": 269,
++      "points": 2,
++      "scoringClub": 4,
++      "next": "Cole Flores found Remy Nelson. The receiver won early and gave the quarterback a clean window. Jabari Tran stayed in and got a hand on Keane Reese.",
++      "nextQuarter": 2,
++      "nextKind": "completion",
++      "nextSpot": 35,
++      "returned": null,
++      "freeKick": null,
++      "subsequentSpot": 44,
++      "subsequentClub": 4
++    }
++  ],
++  "scoringReturn": {
++    "atSafety": 471,
++    "kick": "Marcel Monroe returned the safety kick 92 yards. Touchdown and extra point.",
++    "kicker": "Parker Mensah",
++    "nextKick": "Corey Turner kicked a touchback.",
++    "nextKickQuarter": 4,
++    "nextReceivingClub": 6,
++    "restartClock": 471,
++    "returned": 93,
++    "returner": "Marcel Monroe",
++    "returnScoredAt": 461,
++    "returnYards": 92,
++    "safeties": 121,
++    "safety": "Louis Berry beat Tariq Henderson to Nico Bennett's track. Safety.",
++    "scoreAfterReturn": 10,
++    "seed": 1830
++  },
++  "originalFilm": {
++    "week": 1,
++    "scoreboard": [
++      10,
++      26
++    ],
++    "rows": [
++      {
++        "cells": [
++          "Q3 0:49",
++          "Iron Harbor Riveters",
++          "Sack · loss of 3 yards · safety",
++          "-3"
++        ],
++        "details": "Q3 0:49 · Iron Harbor Riveters\nQuarterback: Tyler Williams\nPressure: Cedric Craig\nSack allowed: Calvin Guzmán",
++        "chart": [
++          "Protection adjustment: Quicker throw with an outlet",
++          "Also pressured: Hassan Perry",
++          "Blitz: Jason Emery · Interior",
++          "Blitz protection: Curtis Chang",
++          "First read: Tomas Corbett",
++          "QB decision: 1.95 s",
++          "Route ready: 2.07 s",
++          "Rush lane: Interior",
++          "Pressure arrival: 1.95 s",
++          "Offense: Quick game",
++          "Coverage: Pressure man"
++        ]
++      },
++      {
++        "cells": [
++          "Q3 0:43",
++          "Iron Harbor Riveters",
++          "Complete · 40 yards · deep target",
++          "40"
++        ],
++        "details": "Q3 0:43 · 1 & 10 · Own 35 · Iron Harbor Riveters\nTarget: Raymond Abbott\nIn coverage: Damon Brooks",
++        "chart": [
++          "Target depth: 35 air yd",
++          "After catch: 5 yd",
++          "Pickup: Kurt Robinson vs. Curtis Tanner · contact",
++          "Quarterback: Tristan Logan",
++          "First read: Raymond Abbott · Go",
++          "Blocker: Hassan Hughes",
++          "QB decision: 3.47 s",
++          "Route ready: 3.30 s",
++          "Tackle: Damon Brooks",
++          "Offense: Max protection",
++          "Coverage: Split safeties"
++        ]
++      }
++    ],
++    "archiveHasScore": false,
++    "archiveHasNextPlay": false
++  },
++  "reopenedNewFilm": {
++    "week": 1,
++    "scoreboard": [
++      11,
++      22
++    ],
++    "rows": [
++      {
++        "cells": [
++          "Q3 0:49",
++          "Iron Harbor Riveters",
++          "Sack · loss of 3 yards · safety",
++          "-3"
++        ],
++        "details": "Q3 0:49 · Iron Harbor Riveters\nQuarterback: Tyler Williams\nPressure: Cedric Craig\nSack allowed: Calvin Guzmán",
++        "chart": [
++          "Protection adjustment: Quicker throw with an outlet",
++          "Also pressured: Hassan Perry",
++          "Blitz: Jason Emery · Interior",
++          "Blitz protection: Curtis Chang",
++          "First read: Tomas Corbett",
++          "QB decision: 1.95 s",
++          "Route ready: 2.07 s",
++          "Rush lane: Interior",
++          "Pressure arrival: 1.95 s",
++          "Offense: Quick game",
++          "Coverage: Pressure man"
++        ]
++      },
++      {
++        "cells": [
++          "Q3 0:43",
++          "Iron Harbor Riveters",
++          "Safety kick · 19-yard return",
++          "19"
++        ],
++        "details": "Q3 0:43 · Iron Harbor Riveters\nReturner: Liam Castillo\nKicker: Levi Craig",
++        "chart": [
++          "Kick: 63 yards from own 20",
++          "Receiving spot: Own 36"
++        ]
++      }
++    ],
++    "archiveHasScore": true,
++    "archiveHasNextPlay": true
++  },
++  "oldRowsUnchanged": true,
++  "careers": {
++    "Bayou": {
++      "year": 2028,
++      "reopenedAtWeek": 19,
++      "restarts": [
++        {
++          "week": 1,
++          "snap": 115,
++          "score": "Cedric Craig sacked Tyler Williams. The rush beat the release on the short concept. Safety.",
++          "quarter": 3,
++          "clock": 43,
++          "points": 2,
++          "scoringClub": 1,
++          "next": "Liam Castillo returned the safety kick 19 yards.",
++          "nextQuarter": 3,
++          "nextKind": "kickoff",
++          "nextSpot": 17,
++          "returned": 19,
++          "freeKick": {
++            "kickingClub": 0,
++            "kickerID": 3028034,
++            "distance": 63
++          },
++          "subsequentSpot": 36,
++          "subsequentClub": 1
++        },
++        {
++          "week": 15,
++          "snap": 16,
++          "score": "Everett Acosta sacked Tyler Williams. The rush got home while the quarterback waited on the deep route. Safety.",
++          "quarter": 1,
++          "clock": 365,
++          "points": 2,
++          "scoringClub": 22,
++          "next": "Levi Craig's safety kick landed in the end zone for a touchback.",
++          "nextQuarter": 1,
++          "nextKind": "kickoff",
++          "nextSpot": 35,
++          "returned": null,
++          "freeKick": {
++            "kickingClub": 0,
++            "kickerID": 3028034,
++            "distance": 86
++          },
++          "subsequentSpot": 35,
++          "subsequentClub": 22
++        }
++      ]
++    },
++    "New": {
++      "year": 2026,
++      "reopenedAtWeek": 19,
++      "restarts": []
++    }
++  }
++}

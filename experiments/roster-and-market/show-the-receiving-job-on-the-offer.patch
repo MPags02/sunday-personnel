@@ -1,0 +1,141 @@
+From 7100cc0233d31ba5a730f33b0420c0e33676bb92 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 17:41:48 -0600
+Subject: [PATCH] Name the coach and receiving role behind a contract forecast
+
+Refs #105
+---
+ App/PersonnelRoom.swift                       |  5 ++--
+ .../PersonnelCore/League/ReceivingJob.swift   | 11 ++++++++
+ .../StaffHirePreviewTests.swift               | 28 +++++++++++++++++++
+ Windows/Engine/ContractPreview.swift          | 10 ++++---
+ Windows/test-offseason.py                     |  4 +++
+ 5 files changed, 52 insertions(+), 6 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/ReceivingJob.swift
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index ebde15c..9fad5c6 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -364,13 +364,14 @@ struct DealEditor: View {
+                     Section("Agent’s view") {
+                         if extending { LabeledContent("Projected job", value: value.job) }
+                         else { LabeledContent("Agent priority", value: value.agentFocus(for: player)) }
+-                        if let outlook = value.receiving {
++                        if let outlook = value.receiving, let job = career.receivingJob(for: player.position, at: club) {
+                             LabeledContent("Projected QB", value: outlook.quarterbacks)
+                                 .accessibilityElement(children: .ignore)
+                                 .accessibilityLabel("Projected quarterback")
+                                 .accessibilityValue(outlook.quarterbacks)
+                                 .accessibilityIdentifier("receiving-qb")
+-                            DisclosureGroup(outlook.work) {
++                            DisclosureGroup("Projected role · \(job.role)") {
++                                Text(job.offense)
+                                 Text(outlook.practice).font(.headline)
+                                 Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                             }
+diff --git a/Sources/PersonnelCore/League/ReceivingJob.swift b/Sources/PersonnelCore/League/ReceivingJob.swift
+new file mode 100644
+index 0000000..7bc7876
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ReceivingJob.swift
+@@ -0,0 +1,11 @@
++public extension Career {
++    func receivingJob(for position: Position, at club: Int) -> (role: String, offense: String)? {
++        guard position == .wr || position == .te, clubs.indices.contains(club) else { return nil }
++        let plan = clubs[club].plan
++        let role = PlayerRole.preferred(at: position, in: plan).name
++        guard let staff = staffOffice, staff.staffs.indices.contains(club),
++              let caller = staff.offensiveCaller(at: club) else { return (role, plan.offense.rawValue) }
++        let title = caller.role == .head ? "HC" : "OC"
++        return (role, "\(plan.offense.rawValue) · \(title) \(caller.name)")
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift b/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift
+index bea137d..5e3085a 100644
+--- a/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift
++++ b/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift
+@@ -2,6 +2,34 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class StaffHirePreviewTests: XCTestCase {
++    func testReceivingJobUsesTheInstalledRoleAndNamesTheStaffMemberWhoCallsPlays() throws {
++        var game = Career(seed: 19674)
++        let club = game.openings[1]
++        try game.acceptJob(club)
++        let staff = try XCTUnwrap(game.staffOffice?.staffs[club])
++        let head = try XCTUnwrap(staff.firstIndex { $0.role == .head })
++        let coordinator = try XCTUnwrap(staff.first { $0.role == .offense })
++        game.staffOffice?.staffs[club][head].callsOffense = false
++        game.clubs[club].plan.offense = .spread
++        let spread = try XCTUnwrap(game.receivingJob(for: .wr, at: club))
++        XCTAssertEqual(spread.role, "Field stretcher")
++        XCTAssertEqual(spread.offense, "Spread vertical · OC " + coordinator.name)
++
++        game.staffOffice?.staffs[club][head].callsOffense = true
++        game.clubs[club].plan.offense = .quick
++        let quick = try XCTUnwrap(game.receivingJob(for: .wr, at: club))
++        XCTAssertEqual(quick.role, "Possession receiver")
++        XCTAssertEqual(quick.offense, "Quick game · HC " + staff[head].name)
++        game.clubs[club].plan.offense = .protected
++        game.clubs[club].plan.extraProtection = 0.85
++        game.staffOffice = nil
++        let old = try XCTUnwrap(game.receivingJob(for: .te, at: club))
++        XCTAssertEqual(old.role, "In-line blocker")
++        XCTAssertEqual(old.offense, "Max protection")
++        XCTAssertNil(game.receivingJob(for: .qb, at: club))
++        XCTAssertNil(game.receivingJob(for: .wr, at: game.clubs.endIndex))
++    }
++
+     func testDefensiveHireShowsTheActualInstallAndBaseCallsThroughReload() throws {
+         var original = Career(seed: 76_121)
+         let club = original.openings[2]
+diff --git a/Windows/Engine/ContractPreview.swift b/Windows/Engine/ContractPreview.swift
+index 1ed1fb9..2a4bd77 100644
+--- a/Windows/Engine/ContractPreview.swift
++++ b/Windows/Engine/ContractPreview.swift
+@@ -1,13 +1,14 @@
+ import Foundation
+ 
+-func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = false) -> String {
++func agentView(_ player: Athlete, value: Valuation, receivingJob: (role: String, offense: String)? = nil) -> String {
+     var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
+     if let incumbent = value.coachPrefers { lines.append("Coach leans toward " + incumbent) }
+     if let note = value.unsignedMarketNote { lines.append(note) }
+     if let room = value.receiving {
+         lines.append("Projected QB · " + room.quarterbacks)
+-        if includePractice {
+-            lines.append(room.work + " · " + room.practice)
++        if let job = receivingJob {
++            lines.append("Projected role · " + job.role)
++            lines.append(job.offense + " · " + room.practice)
+             lines.append(ReceivingOutlook.method)
+         }
+     }
+@@ -50,6 +51,7 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
+     page.subtitle = over.isEmpty ? "These terms fit the club's signing budget in every season." :
+         "The offer exceeds the club's signing budget in " + over.joined(separator: ", ") + "."
+     if outlook.needsRosterSpot { page.subtitle += " Choose a player to release if the offer wins." }
+-    page.context = agentView(player, value: game.scoutedContractValue(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil), includePractice: true)
++    page.context = agentView(player, value: game.scoutedContractValue(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil),
++                             receivingJob: game.receivingJob(for: player.position, at: id))
+     return page
+ }
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 90fc36e..b12c3d6 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -377,6 +377,10 @@ def test(engine, saves):
+         assert not no_exit["offerCheck"]["canSubmit"] and "Choose a player to release" in no_exit["offerCheck"]["summary"]
+         assert preview["offerCheck"]["canSubmit"] and "Choose a player" not in preview["offerCheck"]["summary"]
+         assert "Projected QB · " + backup_name in preview["context"]
++        assignment = next(line.removeprefix("Projected assignment · ") for line in receiver["detail"].splitlines()
++                          if line.startswith("Projected assignment · "))
++        assert "Projected role · " + assignment in preview["context"].splitlines()
++        assert any(" · HC " in line or " · OC " in line for line in preview["context"].splitlines())
+         for term in ("Per 100 base plays", "first read on every pass", "open route", "five blockers vs. four rushers", "Agent priority"):
+             assert term in preview["context"], (term, preview["context"])
+         reserve = options["rows"][1]
+-- 
+2.51.0.windows.1
+
