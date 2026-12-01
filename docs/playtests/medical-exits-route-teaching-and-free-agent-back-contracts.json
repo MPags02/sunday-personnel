@@ -1,0 +1,963 @@
+{
+  "source": "0c9d070b1ad92d0d31f4a9f6c0755a6ce5e6721c",
+  "priorRelease": "d520db864644bb95140dbe25f88835f2881db640",
+  "windowsZipSha256": "1ace97d5744b8d9443f3c1e9543eb05fba4ec30aae13500df71180a83c35672c",
+  "nativeTestsPassed": 560,
+  "focusedNativeTestsPassed": 81,
+  "appleSourcesParsed": 24,
+  "compactWindows": {
+    "viewport": [
+      760,
+      545
+    ],
+    "draftedTightEnd": "2027 regular season · Open in time on 76/106 charted reads · No outlet targets · bottom 684 viewport bottom 775",
+    "receivingContracts": [
+      "Simon Wynn $17.50M",
+      "Isaiah Davenport $10.70M"
+    ]
+  },
+  "completeWindowsOffseason": true,
+  "completeWindowsDesktop": "Windows desktop controls passed through 6 club picks, camp, a saved relaunch and retirement: Lake City Herons   /   2027   /   Week 1   /   $57.97M cap room",
+  "injuryFiles": [
+    {
+      "seed": 31741,
+      "clubGames": 17,
+      "injuryExits": 38,
+      "gameOnly": 25,
+      "replacementConfirmedOnLaterPlay": 34,
+      "gameOutcomesMatch": true,
+      "leagueChecks": {
+        "seed": 31741,
+        "years": [
+          2026
+        ],
+        "clubGames": 17,
+        "exits": 38,
+        "gameOnly": 25,
+        "nextConfirmed": 34,
+        "newlyVisible": 25,
+        "leagueWidePositiveForecastsPreserved": 272,
+        "leagueWideGameOnlyExits": {
+          "regularSeason": 235,
+          "playoffs": 10
+        }
+      }
+    },
+    {
+      "seed": 41877,
+      "clubGames": 17,
+      "injuryExits": 23,
+      "gameOnly": 7,
+      "replacementConfirmedOnLaterPlay": 21,
+      "gameOutcomesMatch": false,
+      "firstLeagueRostersToDiffer": {
+        "week": 5,
+        "leagueScoresDiffer": 2,
+        "differentRandomState": false,
+        "activeMoves": [
+          [
+            1720,
+            [
+              "Rain City Cedars",
+              "Ezra Barnes"
+            ],
+            null
+          ],
+          [
+            1730,
+            null,
+            [
+              "Rain City Cedars",
+              "Alexander Williams"
+            ]
+          ],
+          [
+            2631,
+            [
+              "Tidewater Ospreys",
+              "Devon Barnes"
+            ],
+            null
+          ],
+          [
+            2720,
+            null,
+            [
+              "Laurel City Swifts",
+              "Owen Reynolds"
+            ]
+          ],
+          [
+            4021,
+            [
+              "Rain City Cedars",
+              "Jack Clay"
+            ],
+            [
+              "Tidewater Ospreys",
+              "Jack Clay"
+            ]
+          ],
+          [
+            4046,
+            [
+              "Laurel City Swifts",
+              "Cedric Chapman"
+            ],
+            [
+              "Rain City Cedars",
+              "Cedric Chapman"
+            ]
+          ]
+        ],
+        "differentSignedDeals": [
+          "4021",
+          "4030",
+          "4046",
+          "4050",
+          "4051",
+          "4052",
+          "4056",
+          "4060"
+        ]
+      },
+      "firstDifferentClubGame": 9
+    },
+    {
+      "seed": 73916,
+      "clubGames": 21,
+      "injuryExits": 31,
+      "gameOnly": 15,
+      "replacementConfirmedOnLaterPlay": 26,
+      "gameOutcomesMatch": true,
+      "leagueChecks": {
+        "seed": 73916,
+        "years": [
+          2026
+        ],
+        "clubGames": 21,
+        "exits": 31,
+        "gameOnly": 15,
+        "nextConfirmed": 26,
+        "newlyVisible": 15,
+        "leagueWidePositiveForecastsPreserved": 344,
+        "leagueWideGameOnlyExits": {
+          "regularSeason": 222,
+          "playoffs": 5
+        }
+      }
+    },
+    {
+      "seed": 91327,
+      "clubGames": 17,
+      "injuryExits": 28,
+      "gameOnly": 13,
+      "replacementConfirmedOnLaterPlay": 27,
+      "gameOutcomesMatch": true,
+      "leagueChecks": {
+        "seed": 91327,
+        "years": [
+          2026
+        ],
+        "clubGames": 17,
+        "exits": 28,
+        "gameOnly": 13,
+        "nextConfirmed": 27,
+        "newlyVisible": 13,
+        "leagueWidePositiveForecastsPreserved": 335,
+        "leagueWideGameOnlyExits": {
+          "regularSeason": 243,
+          "playoffs": 7
+        }
+      }
+    }
+  ],
+  "decisionAfterGameOnlyExit": {
+    "club": "Gulf Landing Skippers",
+    "week3": [
+      "2026 · Week 3 · Gulf Landing Skippers\nExit play · Q1 12:27 · Out for this game only\nNext at TE · Cyrus Acosta"
+    ],
+    "week4": {
+      "retain": {
+        "depthOrder": [
+          1015,
+          1016,
+          1014
+        ],
+        "work": {
+          "1015": {
+            "snaps": 69,
+            "atFirstTE": 66
+          },
+          "1016": {
+            "snaps": 39,
+            "atFirstTE": 1
+          }
+        },
+        "score": [
+          13,
+          27
+        ]
+      },
+      "promote": {
+        "depthOrder": [
+          1016,
+          1015,
+          1014
+        ],
+        "work": {
+          "1015": {
+            "snaps": 28,
+            "atFirstTE": 0
+          },
+          "1016": {
+            "snaps": 57,
+            "atFirstTE": 56
+          }
+        },
+        "score": [
+          3,
+          22
+        ]
+      }
+    }
+  },
+  "tightEndTeaching": [
+    {
+      "seed": 94211,
+      "choice": "rookie",
+      "version": "released",
+      "name": "Ezra Mensah",
+      "draft": [
+        "2027 draft · In-line blocker",
+        "Can he hold the edge on a chip?",
+        "2027 regular season · 69/99 pass-protection pickups made"
+      ],
+      "film": [
+        "234 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "rookie",
+      "version": "released",
+      "name": "Samuel Walker",
+      "draft": [],
+      "film": [
+        "37 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "rookie",
+      "version": "candidate",
+      "name": "Ezra Mensah",
+      "draft": [
+        "2027 draft · In-line blocker",
+        "Can he hold the edge on a chip?",
+        "2027 regular season · 69/99 pass-protection pickups made"
+      ],
+      "film": [
+        "250 first- and second-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "rookie",
+      "version": "candidate",
+      "name": "Samuel Walker",
+      "draft": [],
+      "film": [
+        "39 first- and second-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "veteran",
+      "version": "released",
+      "name": "Samuel Walker",
+      "draft": [],
+      "film": [
+        "190 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "veteran",
+      "version": "released",
+      "name": "Ezra Mensah",
+      "draft": [
+        "2027 draft · In-line blocker",
+        "Can he hold the edge on a chip?",
+        "2027 regular season · 1/6 pass-protection pickups made"
+      ],
+      "film": [
+        "14 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "veteran",
+      "version": "candidate",
+      "name": "Samuel Walker",
+      "draft": [],
+      "film": [
+        "216 first- and second-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94211,
+      "choice": "veteran",
+      "version": "candidate",
+      "name": "Ezra Mensah",
+      "draft": [
+        "2027 draft · In-line blocker",
+        "Can he hold the edge on a chip?",
+        "2027 regular season · 1/6 pass-protection pickups made"
+      ],
+      "film": [
+        "14 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94223,
+      "choice": "veteran",
+      "version": "released",
+      "name": "Asher Andrade",
+      "draft": [],
+      "film": [
+        "223 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94223,
+      "choice": "veteran",
+      "version": "released",
+      "name": "Brian Chang",
+      "draft": [
+        "2027 draft · Receiving tight end",
+        "Gets open against linebackers.",
+        "2027 regular season · No outlet targets"
+      ],
+      "film": [
+        "162 first-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94223,
+      "choice": "veteran",
+      "version": "candidate",
+      "name": "Asher Andrade",
+      "draft": [],
+      "film": [
+        "224 first- and second-read routes and protection pickups on season film."
+      ]
+    },
+    {
+      "seed": 94223,
+      "choice": "veteran",
+      "version": "candidate",
+      "name": "Brian Chang",
+      "draft": [
+        "2027 draft · Receiving tight end",
+        "Gets open against linebackers.",
+        "2027 regular season · Open in time on 76/106 charted reads · No outlet targets"
+      ],
+      "film": [
+        "164 first- and second-read routes and protection pickups on season film."
+      ]
+    }
+  ],
+  "training": {
+    "playerSeasons": 11353,
+    "nonzeroTechniqueChanges": 1334,
+    "medianNonzeroTechniqueChange": -0.034,
+    "awarenessChanged": 0,
+    "individuals": [
+      {
+        "player": "Jackson Martin",
+        "year": 2026,
+        "position": "OT",
+        "healthyWeeks": 3,
+        "weeksWithClub": 18,
+        "techniqueDifference": -0.29,
+        "played": 95
+      },
+      {
+        "player": "Asher Romero",
+        "year": 2027,
+        "position": "RB",
+        "healthyWeeks": 3,
+        "weeksWithClub": 18,
+        "techniqueDifference": -0.361,
+        "played": 134
+      }
+    ],
+    "completeVsIncompleteAttendance": "Missing and partial club ledgers both reproduced the full-attendance fallback on Asher Romero."
+  },
+  "receivingProduction": {
+    "units": "Thousands of dollars per year",
+    "examples": [
+      {
+        "name": "Simon Wynn",
+        "old": {
+          "actual": 16200,
+          "halfRushingYards": 14000,
+          "halfReceivingYards": 16200
+        },
+        "new": {
+          "actual": 17500,
+          "halfRushingYards": 15800,
+          "halfReceivingYards": 16050
+        }
+      },
+      {
+        "name": "Isaiah Davenport",
+        "old": {
+          "actual": 10150,
+          "halfRushingYards": 8850,
+          "halfReceivingYards": 10150
+        },
+        "new": {
+          "actual": 10700,
+          "halfRushingYards": 9000,
+          "halfReceivingYards": 9550
+        }
+      }
+    ]
+  },
+  "nearbySignedContracts": {
+    "player": "Jackson Emery",
+    "rushYardsChecked": [
+      860,
+      910
+    ],
+    "attempts": 183,
+    "crossingGrade96": {
+      "old": {
+        "Cypress City Kings": {
+          "yards": [
+            876,
+            877
+          ],
+          "estimatedAnnualInThousands": [
+            12400,
+            11250
+          ],
+          "largestOneYardDecrease": 1150
+        },
+        "Laurel City Swifts": {
+          "yards": [
+            878,
+            879
+          ],
+          "estimatedAnnualInThousands": [
+            13050,
+            12000
+          ],
+          "largestOneYardDecrease": 1050
+        }
+      },
+      "new": {
+        "Cypress City Kings": {
+          "yards": [
+            880,
+            881
+          ],
+          "estimatedAnnualInThousands": [
+            11650,
+            11650
+          ],
+          "largestOneYardDecrease": 0
+        },
+        "Laurel City Swifts": {
+          "yards": [
+            883,
+            884
+          ],
+          "estimatedAnnualInThousands": [
+            12450,
+            12450
+          ],
+          "largestOneYardDecrease": 0
+        }
+      }
+    }
+  },
+  "marketReplays": [
+    {
+      "seed": 19674,
+      "arm": "candidate",
+      "offer": false,
+      "club": "Prairie City Bison",
+      "freeAgents": 350,
+      "watch": [],
+      "signingsByRound": [
+        87,
+        77,
+        59,
+        32,
+        5,
+        0
+      ],
+      "watchedSignings": []
+    },
+    {
+      "seed": 19674,
+      "arm": "released",
+      "offer": false,
+      "club": "Prairie City Bison",
+      "freeAgents": 350,
+      "watch": [],
+      "signingsByRound": [
+        84,
+        74,
+        58,
+        32,
+        11,
+        3
+      ],
+      "watchedSignings": []
+    },
+    {
+      "seed": 67304,
+      "arm": "candidate",
+      "offer": true,
+      "club": "Fox River Pilots",
+      "freeAgents": 1122,
+      "watch": [
+        {
+          "key": "7",
+          "cells": [
+            "Jackson Emery",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$17.45M"
+          ]
+        },
+        {
+          "key": "1106",
+          "cells": [
+            "Simon Wynn",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$17.50M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Charles Jordan",
+            "RB",
+            "70–76",
+            "Reserve workload",
+            "$1.80M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        34,
+        91,
+        94,
+        62,
+        28,
+        3
+      ],
+      "watchedSignings": [
+        {
+          "name": "Jackson Emery",
+          "round": 1,
+          "team": "Golden Gate Seals",
+          "annualInThousands": 17759,
+          "guaranteeInThousands": 49725,
+          "years": 4
+        }
+      ],
+      "offered": {
+        "name": "Jackson Emery",
+        "annualInThousands": 17100,
+        "years": 2,
+        "guaranteeInThousands": 17100
+      }
+    },
+    {
+      "seed": 67304,
+      "arm": "candidate",
+      "offer": false,
+      "club": "Fox River Pilots",
+      "freeAgents": 1122,
+      "watch": [
+        {
+          "key": "7",
+          "cells": [
+            "Jackson Emery",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$17.45M"
+          ]
+        },
+        {
+          "key": "1106",
+          "cells": [
+            "Simon Wynn",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$17.50M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Charles Jordan",
+            "RB",
+            "70–76",
+            "Reserve workload",
+            "$1.80M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        34,
+        91,
+        94,
+        62,
+        28,
+        3
+      ],
+      "watchedSignings": [
+        {
+          "name": "Jackson Emery",
+          "round": 1,
+          "team": "Golden Gate Seals",
+          "annualInThousands": 17759,
+          "guaranteeInThousands": 49725,
+          "years": 4
+        }
+      ]
+    },
+    {
+      "seed": 67304,
+      "arm": "released",
+      "offer": true,
+      "club": "Fox River Pilots",
+      "freeAgents": 1122,
+      "watch": [
+        {
+          "key": "7",
+          "cells": [
+            "Jackson Emery",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$17.10M"
+          ]
+        },
+        {
+          "key": "1106",
+          "cells": [
+            "Simon Wynn",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$16.20M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Charles Jordan",
+            "RB",
+            "70–76",
+            "Reserve workload",
+            "$1.80M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        34,
+        96,
+        97,
+        62,
+        15,
+        4
+      ],
+      "watchedSignings": [
+        {
+          "name": "Jackson Emery",
+          "round": 1,
+          "team": "Golden Gate Seals",
+          "annualInThousands": 17368,
+          "guaranteeInThousands": 48630,
+          "years": 4
+        }
+      ],
+      "offered": {
+        "name": "Jackson Emery",
+        "annualInThousands": 17100,
+        "years": 2,
+        "guaranteeInThousands": 17100
+      }
+    },
+    {
+      "seed": 67304,
+      "arm": "released",
+      "offer": false,
+      "club": "Fox River Pilots",
+      "freeAgents": 1122,
+      "watch": [
+        {
+          "key": "7",
+          "cells": [
+            "Jackson Emery",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$17.10M"
+          ]
+        },
+        {
+          "key": "1106",
+          "cells": [
+            "Simon Wynn",
+            "RB",
+            "92–94",
+            "Starter workload",
+            "$16.20M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Charles Jordan",
+            "RB",
+            "70–76",
+            "Reserve workload",
+            "$1.80M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        34,
+        96,
+        97,
+        62,
+        15,
+        4
+      ],
+      "watchedSignings": [
+        {
+          "name": "Jackson Emery",
+          "round": 1,
+          "team": "Golden Gate Seals",
+          "annualInThousands": 17368,
+          "guaranteeInThousands": 48630,
+          "years": 4
+        }
+      ]
+    },
+    {
+      "seed": 84217,
+      "arm": "candidate",
+      "offer": true,
+      "club": "Silver Basin Comets",
+      "freeAgents": 1114,
+      "watch": [
+        {
+          "key": "304",
+          "cells": [
+            "Sean Hansen",
+            "RB",
+            "86–88",
+            "Starter workload",
+            "$14.15M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Isaiah Davenport",
+            "RB",
+            "82",
+            "Starter workload",
+            "$10.70M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        39,
+        84,
+        97,
+        64,
+        18,
+        3
+      ],
+      "watchedSignings": [
+        {
+          "name": "Sean Hansen",
+          "round": 1,
+          "team": "Silver Basin Comets",
+          "annualInThousands": 14250,
+          "guaranteeInThousands": 14250,
+          "years": 2
+        }
+      ],
+      "offered": {
+        "name": "Sean Hansen",
+        "annualInThousands": 14250,
+        "years": 2,
+        "guaranteeInThousands": 14250
+      }
+    },
+    {
+      "seed": 84217,
+      "arm": "candidate",
+      "offer": false,
+      "club": "Silver Basin Comets",
+      "freeAgents": 1114,
+      "watch": [
+        {
+          "key": "304",
+          "cells": [
+            "Sean Hansen",
+            "RB",
+            "86–88",
+            "Starter workload",
+            "$14.15M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Isaiah Davenport",
+            "RB",
+            "82",
+            "Starter workload",
+            "$10.70M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        39,
+        85,
+        99,
+        58,
+        12,
+        7
+      ],
+      "watchedSignings": [
+        {
+          "name": "Sean Hansen",
+          "round": 1,
+          "team": "Redwood City Lynx",
+          "annualInThousands": 12832,
+          "guaranteeInThousands": 16681,
+          "years": 2
+        }
+      ]
+    },
+    {
+      "seed": 84217,
+      "arm": "released",
+      "offer": true,
+      "club": "Silver Basin Comets",
+      "freeAgents": 1114,
+      "watch": [
+        {
+          "key": "304",
+          "cells": [
+            "Sean Hansen",
+            "RB",
+            "86–88",
+            "Starter workload",
+            "$14.25M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Isaiah Davenport",
+            "RB",
+            "82",
+            "Starter workload",
+            "$10.15M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        39,
+        88,
+        102,
+        50,
+        17,
+        2
+      ],
+      "watchedSignings": [
+        {
+          "name": "Sean Hansen",
+          "round": 1,
+          "team": "Silver Basin Comets",
+          "annualInThousands": 14250,
+          "guaranteeInThousands": 14250,
+          "years": 2
+        }
+      ],
+      "offered": {
+        "name": "Sean Hansen",
+        "annualInThousands": 14250,
+        "years": 2,
+        "guaranteeInThousands": 14250
+      }
+    },
+    {
+      "seed": 84217,
+      "arm": "released",
+      "offer": false,
+      "club": "Silver Basin Comets",
+      "freeAgents": 1114,
+      "watch": [
+        {
+          "key": "304",
+          "cells": [
+            "Sean Hansen",
+            "RB",
+            "86–88",
+            "Starter workload",
+            "$14.25M"
+          ]
+        },
+        {
+          "key": "2005",
+          "cells": [
+            "Isaiah Davenport",
+            "RB",
+            "82",
+            "Starter workload",
+            "$10.15M"
+          ]
+        }
+      ],
+      "signingsByRound": [
+        39,
+        85,
+        99,
+        58,
+        14,
+        1
+      ],
+      "watchedSignings": [
+        {
+          "name": "Sean Hansen",
+          "round": 1,
+          "team": "Redwood City Lynx",
+          "annualInThousands": 12930,
+          "guaranteeInThousands": 16809,
+          "years": 2
+        }
+      ]
+    }
+  ]
+}
