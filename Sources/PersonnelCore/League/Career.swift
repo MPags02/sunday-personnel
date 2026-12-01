@@ -247,6 +247,7 @@ public struct Career: Codable, Equatable, Identifiable {
             market?.payDevelopmentalWeek(week, clubs: clubs)
             market?.recordActiveWeek(week, clubs: clubs)
         }
+        practiceInstalledSchemes(for: clubsPreparingThisWeek)
         updateAvailability(injuries)
         draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }
@@ -279,13 +280,29 @@ public struct Career: Codable, Equatable, Identifiable {
         injuriesByPlayer = reports
     }
 
+    private var clubsPreparingThisWeek: [Int] {
+        if week <= 18 { return Array(clubs.indices) }
+        if week == 19 {
+            // Both conference top seeds are preparing on their wild-card bye.
+            let table = Standings.table(schedule)
+            return (0..<2).flatMap { Standings.seeds(table, conference: $0) }
+        }
+        return schedule.filter { $0.week == week }.flatMap { [$0.home, $0.away] }
+    }
+
+    mutating func practiceInstalledSchemes(for participants: [Int]) {
+        for club in participants {
+            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
+            staffOffice?.lastPracticeBeforeInstall?.removeValue(forKey: club)
+        }
+        if staffOffice?.lastPracticeBeforeInstall?.isEmpty == true { staffOffice?.lastPracticeBeforeInstall = nil }
+    }
+
     mutating func updateAvailability(_ injuries: [Int: Int]) {
         let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
         recoverMedicalTime(ending: date)
-        staffOffice?.lastPracticeBeforeInstall = nil
         for club in clubs.indices {
-            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
-            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
             for index in clubs[club].players.indices {
                 if let weeks = injuries[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
             }

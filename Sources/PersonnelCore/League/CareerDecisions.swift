@@ -156,6 +156,7 @@ public extension Career {
                 market?.appendNews("Preseason \(gameNumber) · \(home.name) \(game.homePoints), \(away.name) \(game.awayPoints).")
             }
         }
+        practiceInstalledSchemes(for: Array(clubs.indices))
         updateAvailability(injuries)
     }
 
