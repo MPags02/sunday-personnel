@@ -15,6 +15,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var kind: PlayKind
     public var yards: Int
     public var spike: Bool?
+    public var traceHoldingKind: PlayKind?
+    public var traceHoldingGain: Int?
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
     public var coverID: Int?
