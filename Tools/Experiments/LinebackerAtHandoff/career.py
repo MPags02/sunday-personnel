@@ -3,6 +3,7 @@
 import argparse
 import json
 import runpy
+import shutil
 import sys
 from collections import Counter
 from pathlib import Path
@@ -15,13 +16,20 @@ engine = runpy.run_path(str(REPO / "Windows/test-spring-bid-order.py"))["engine"
 NAMES = {436: "Diego Carroll", 437: "Brett Joseph"}
 
 
-def campaign(executable, folder, raise_joseph):
+def campaign(executable, folder, raise_joseph, opening=None):
     folder.mkdir(parents=True)
     receipts = []
     with engine(executable, folder) as send:
-        start = send("new", seed=28501)
-        save = folder / (start["careerID"] + ".career")
-        send("job", key="4")
+        if opening:
+            original = read_career(opening, include_history=False)
+            assert original["userClub"] == 4 and original["year"] == 2026 and original["week"] == 1
+            save = folder / (original["id"] + ".career")
+            shutil.copyfile(opening, save)
+            send("load", key=save.stem)
+        else:
+            start = send("new", seed=28501)
+            save = folder / (start["careerID"] + ".career")
+            send("job", key="4")
         if raise_joseph:
             send("raise", screen="Roster", key="437")
         rank = send("view", screen="Roster")
@@ -126,5 +134,6 @@ if __name__ == "__main__":
     cli.add_argument("executable", type=Path)
     cli.add_argument("new_save_folder", type=Path)
     cli.add_argument("--raise-joseph", action="store_true")
+    cli.add_argument("--opening", type=Path, help="Saved first week with Carroll and Joseph on Atlantic Reach")
     a = cli.parse_args()
-    campaign(a.executable.resolve(), a.new_save_folder.resolve(), a.raise_joseph)
+    campaign(a.executable.resolve(), a.new_save_folder.resolve(), a.raise_joseph, a.opening)
