@@ -1,0 +1,114 @@
+{
+  "before": {
+    "year": 2030,
+    "week": 23,
+    "head": "Amari Romero",
+    "coordinator": "Leandro Turner",
+    "games": 34,
+    "wins": 11,
+    "team": "Fox River Pilots",
+    "offense": "Wide zone",
+    "defense": "Disguised zone",
+    "user": 3
+  },
+  "opening": {
+    "year": 2031,
+    "week": 1,
+    "head": "Amari Romero",
+    "coordinator": "Leandro Turner",
+    "games": 34,
+    "wins": 11,
+    "team": "Fox River Pilots",
+    "offense": "Wide zone",
+    "defense": "Disguised zone",
+    "user": 3
+  },
+  "end": {
+    "year": 2031,
+    "week": 23,
+    "head": "Amari Romero",
+    "coordinator": "Leandro Turner",
+    "games": 51,
+    "wins": 22,
+    "team": "Fox River Pilots",
+    "offense": "Wide zone",
+    "defense": "Disguised zone",
+    "user": 3
+  },
+  "record": {
+    "wins": 11,
+    "losses": 6,
+    "ties": 0,
+    "pointsFor": 396,
+    "pointsAgainst": 373
+  },
+  "players": [
+    {
+      "name": "Noah Fern\u00e1ndez",
+      "position": "QB",
+      "metrics": [
+        "attempts",
+        "passYards",
+        "sacksTaken"
+      ],
+      "previous": [
+        0,
+        0,
+        0
+      ],
+      "next": [
+        423,
+        2632,
+        23
+      ]
+    },
+    {
+      "name": "Jamal Graham",
+      "position": "WR",
+      "metrics": [
+        "targets",
+        "receivingYards"
+      ],
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        99,
+        707
+      ]
+    },
+    {
+      "name": "Joel Gibbs",
+      "position": "CB",
+      "metrics": [
+        "snaps",
+        "passBreakups"
+      ],
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        1077,
+        0
+      ]
+    },
+    {
+      "name": "Quentin Evans",
+      "position": "EDGE",
+      "metrics": [
+        "snaps",
+        "pressures"
+      ],
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        794,
+        14
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "before": {
+    "year": 2050,
+    "week": 23,
+    "head": "Jordan Morris",
+    "coordinator": "Sterling Hampton",
+    "games": 255,
+    "wins": 122,
+    "team": "Silver Basin Comets",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "user": 13
+  },
+  "opening": {
+    "year": 2051,
+    "week": 1,
+    "head": "Jordan Morris",
+    "coordinator": "Sterling Hampton",
+    "games": 255,
+    "wins": 122,
+    "team": "Silver Basin Comets",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "user": 13
+  },
+  "end": {
+    "year": 2051,
+    "week": 23,
+    "head": "Jordan Morris",
+    "coordinator": "Sterling Hampton",
+    "games": 272,
+    "wins": 128,
+    "team": "Silver Basin Comets",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "user": 13
+  },
+  "record": {
+    "wins": 6,
+    "losses": 10,
+    "ties": 1,
+    "pointsFor": 274,
+    "pointsAgainst": 370
+  },
+  "players": [
+    {
+      "name": "Darius Hampton",
+      "position": "QB",
+      "metrics": [
+        "attempts",
+        "passYards",
+        "sacksTaken"
+      ],
+      "previous": [
+        623,
+        4104,
+        84
+      ],
+      "next": [
+        574,
+        3767,
+        70
+      ]
+    },
+    {
+      "name": "Edwin Dixon",
+      "position": "WR",
+      "metrics": [
+        "targets",
+        "receivingYards"
+      ],
+      "previous": [
+        96,
+        551
+      ],
+      "next": [
+        75,
+        489
+      ]
+    },
+    {
+      "name": "Juli\u00e1n Ortiz",
+      "position": "CB",
+      "metrics": [
+        "snaps",
+        "passBreakups"
+      ],
+      "previous": [
+        1117,
+        9
+      ],
+      "next": [
+        1109,
+        3
+      ]
+    },
+    {
+      "name": "Nolan Carey",
+      "position": "EDGE",
+      "metrics": [
+        "snaps",
+        "pressures"
+      ],
+      "previous": [
+        1024,
+        12
+      ],
+      "next": [
+        836,
+        13
+      ]
+    }
+  ]
+}
