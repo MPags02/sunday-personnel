@@ -1,0 +1,70 @@
+{
+  "616121" : {
+    "actualDecision" : {
+      "caught" : 155,
+      "incomplete" : 200,
+      "intercepted" : 25,
+      "thrownAway" : 129
+    },
+    "clean" : 14853,
+    "drops" : 19916,
+    "games" : 272,
+    "heldIn" : 284,
+    "lateDownMustThrow" : 264,
+    "namedClosedOutlet" : 225,
+    "openFirst" : 8808,
+    "openOutlet" : 544,
+    "openSecond" : 982,
+    "pressured" : 5063,
+    "pressuredRuns" : 808,
+    "remaining" : {
+      "all" : 509,
+      "at least 0.25 seconds" : 426,
+      "at least 0.4 seconds" : 383,
+      "at least 0.6 seconds" : 334
+    },
+    "screens" : 1880,
+    "secondUnresolved" : 1866,
+    "shells" : {
+      "Disguised zone" : 291,
+      "Pressure man" : 100,
+      "Split safeties" : 118
+    },
+    "unchartedOutlet" : 0,
+    "unpressuredRuns" : 0
+  },
+  "84217" : {
+    "actualDecision" : {
+      "caught" : 141,
+      "incomplete" : 139,
+      "intercepted" : 20,
+      "thrownAway" : 132
+    },
+    "clean" : 14877,
+    "drops" : 20314,
+    "games" : 272,
+    "heldIn" : 257,
+    "lateDownMustThrow" : 215,
+    "namedClosedOutlet" : 175,
+    "openFirst" : 9070,
+    "openOutlet" : 385,
+    "openSecond" : 815,
+    "pressured" : 5437,
+    "pressuredRuns" : 673,
+    "remaining" : {
+      "all" : 432,
+      "at least 0.25 seconds" : 376,
+      "at least 0.4 seconds" : 330,
+      "at least 0.6 seconds" : 275
+    },
+    "screens" : 1883,
+    "secondUnresolved" : 2077,
+    "shells" : {
+      "Disguised zone" : 218,
+      "Pressure man" : 122,
+      "Split safeties" : 92
+    },
+    "unchartedOutlet" : 0,
+    "unpressuredRuns" : 0
+  }
+}
