@@ -1,0 +1,62 @@
+From 8b7dea09ae968cba7e37e3327435252f204766f2 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 03:27:54 -0600
+Subject: [PATCH] Trial a position-specific starting point for movement
+ evidence
+
+---
+ Sources/PersonnelCore/Football/Personnel.swift     | 7 +++++++
+ Sources/PersonnelCore/Football/RosterFactory.swift | 3 +--
+ Sources/PersonnelCore/League/SkillScouting.swift   | 4 +++-
+ 3 files changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 2cf5207..c0ed0df 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -5,6 +5,13 @@ public enum Position: String, CaseIterable, Codable, Identifiable {
+     case edge = "EDGE", dt = "DT", lb = "LB", cb = "CB", s = "S", k = "K", p = "P"
+     public var id: Self { self }
+ 
++    var typicalSpeedAdjustment: Double {
++        switch self {
++        case .ot, .og, .c, .dt: return -Skills.lineMovementOffset
++        default: return 0
++        }
++    }
++
+     public var rosterSize: Int {
+         switch self {
+         case .qb: return 3
+diff --git a/Sources/PersonnelCore/Football/RosterFactory.swift b/Sources/PersonnelCore/Football/RosterFactory.swift
+index d7ad848..b703d28 100644
+--- a/Sources/PersonnelCore/Football/RosterFactory.swift
++++ b/Sources/PersonnelCore/Football/RosterFactory.swift
+@@ -66,8 +66,7 @@ public enum RosterFactory {
+         func rating(_ draw: Double, offset: Double = 0) -> Double {
+             min(99, max(30, (level + (draw - 0.5) * 32 + offset).rounded()))
+         }
+-        let speedOffset: Double = [.ot, .og, .c, .dt].contains(position) ? -Skills.lineMovementOffset : 0
+-        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: speedOffset),
++        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: position.typicalSpeedAdjustment),
+                             technique: rating(random.unit()), awareness: rating(random.unit()),
+                             hands: rating(random.unit()), stamina: rating(random.unit()))
+         var style = Tendencies(vertical: random.unit(), risk: random.unit(), patience: random.unit())
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index bd8e018..ed99fa0 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -211,7 +211,9 @@ extension Prospect {
+             // Workouts and legacy reports retain their original standalone estimates.
+             if let tapeObserver {
+                 let priorWeight = 10_000.0 / (15 * 15)
+-                weighted += Double(Evaluation.grade(athlete, observer: tapeObserver)) * priorWeight
++                let broad = Double(Evaluation.grade(athlete, observer: tapeObserver))
++                let prior = rating == .speed ? max(30, broad + athlete.position.typicalSpeedAdjustment) : broad
++                weighted += prior * priorWeight
+                 total += priorWeight
+             }
+             let center = min(99, max(25, Int((weighted / total).rounded())))
+-- 
+2.51.0.windows.1
+

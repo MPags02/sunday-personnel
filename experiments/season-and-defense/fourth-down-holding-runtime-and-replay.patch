@@ -1,0 +1,4751 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9bc542b..9ec2780 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -875,6 +875,11 @@ public struct FootballGame {
+         let interfered = event.pass?.target != nil && targetOpen == true
+             && [.incompletion,.interception].contains(originalKind)
+         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
++            if down == 4 && spot + event.yards < lineToGain {
++                event.declinedHoldingOn = group.tackle.id
++                event.detail += " Offensive holding on \(group.tackle.name), declined."
++                return false
++            }
+             event.kind = .offensivePenalty
+             event.yards = -min(10, spot / 2)
+             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index dcbf371..6ab54d9 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -15,6 +15,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var kind: PlayKind
+     public var yards: Int
+     public var spike: Bool?
++    /// A live holding call the defense declined to keep the outcome of fourth down.
++    public var declinedHoldingOn: Int?
+     public var passerID, carrierID, targetID, defenderID: Int?
+     public var firstReadID, blockerID, rusherID: Int?
+     public var coverID: Int?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 58877b3..9913b8d 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -381,6 +381,9 @@ public extension PlayEvent {
+                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
+             }
+         }
++        if let blocker = declinedHoldingOn {
++            film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
++        }
+         if points >= 6 {
+             film.result += " · touchdown"
+             if let call = tryCall, let purpose = call.purpose {
+diff --git a/Tests/PersonnelCoreTests/FourthDownHoldingTests.swift b/Tests/PersonnelCoreTests/FourthDownHoldingTests.swift
+new file mode 100644
+index 0000000..3993260
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/FourthDownHoldingTests.swift
+@@ -0,0 +1,61 @@
++import XCTest
++@testable import PersonnelCore
++
++final class FourthDownHoldingTests: XCTestCase {
++    func testDefenseKeepsTheFourthDownStopOrAcceptsToEraseTheConversion() throws {
++        let clubs = Career(seed: 75211).clubs
++        let home = clubs[3], away = clubs[4]
++        var passes = 0, otherStops = 0, accepted = 0, deadBall = 0
++        for n in 0..<1_200 {
++            var game = try FootballGame(home: home, away: away, seed: UInt64(72000 + n),
++                fourthQuarterSeconds: 66, homeDriveAt: 66, homeTimeouts: 1,
++                homeDeficit: 7, homeDown: 4, yardsToGo: n.isMultiple(of: 2) ? 2 : 9)
++            let play = try XCTUnwrap(game.advance())
++            if let blocker = play.declinedHoldingOn {
++                XCTAssertTrue(play.offensiveUnit.contains(blocker))
++                XCTAssertLessThan(play.yards, play.toGo)
++                XCTAssertNil(BoxStat.penalties.contribution(play, for: home.id))
++                XCTAssertNil(BoxStat.turnovers.contribution(play, for: home.id))
++                XCTAssertTrue(play.detail.contains("Turnover on downs"))
++                XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "Penalty declined" && $0.value.contains(String(blocker)) })
++                let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
++                XCTAssertEqual(restored, play)
++                if play.kind == .incompletion || play.kind == .completion {
++                    let passer = try XCTUnwrap(play.passerID)
++                    XCTAssertEqual(game.record.players[passer]?.attempts, 1)
++                    passes += 1
++                } else {
++                    XCTAssertTrue([.run, .sack, .scramble].contains(play.kind))
++                    otherStops += 1
++                }
++                let next = try XCTUnwrap(game.advance())
++                XCTAssertEqual(next.offenseID, away.id)
++                XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
++                XCTAssertEqual(next.down, 1)
++            } else if play.kind == .offensivePenalty {
++                let next = try XCTUnwrap(game.advance())
++                XCTAssertEqual(next.offenseID, home.id)
++                XCTAssertEqual(next.down, 4)
++                XCTAssertEqual(next.toGo, play.toGo - play.yards)
++                XCTAssertEqual(BoxStat.penalties.contribution(play, for: home.id), 1)
++                XCTAssertNil(play.passerID)
++                XCTAssertNil(play.carrierID)
++                if play.detail.hasPrefix("Holding") { accepted += 1 } else { deadBall += 1 }
++            }
++        }
++        XCTAssertGreaterThan(passes, 0)
++        XCTAssertGreaterThan(otherStops, 0)
++        XCTAssertGreaterThan(accepted, 0)
++        XCTAssertGreaterThan(deadBall, 0)
++    }
++
++    func testUnchartedOlderIncompletePassKeepsItsResultAndFilm() throws {
++        let play = PlayEvent(id: 7, quarter: 4, seconds: 28, offenseID: 3, down: 4,
++                             toGo: 4, spot: 71, kind: .incompletion, yards: 0)
++        let data = try JSONEncoder().encode(play)
++        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("declinedHoldingOn"))
++        let restored = try JSONDecoder().decode(PlayEvent.self, from: data)
++        XCTAssertNil(restored.declinedHoldingOn)
++        XCTAssertFalse(restored.film(name: String.init).chart.contains { $0.label == "Penalty declined" })
++    }
++}
+diff --git a/Tools/Experiments/FourthDownHolding/README.md b/Tools/Experiments/FourthDownHolding/README.md
+new file mode 100644
+index 0000000..3a452b2
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/README.md
+@@ -0,0 +1,61 @@
++# Declining offensive holding after a fourth-down stop
++
++On fourth-and-one at the opponent’s 22, Blue Ridge QB Damian Diallo missed Adam Cameron. The original defense accepted holding on Walter Dixon. That let Blue Ridge kick a field goal on the replay. The updated defense took the football at its own 22. This happened in a normal signed Windows career, seed 28571, Week 8, play 75. [Issue #165](https://github.com/MPags02/sunday-personnel/issues/165)
++
++## NFL comparison
++
++Rule 14 gives the offended team the choice to decline. Houston made both choices against Dallas in the same game. The Texans kept a fourth-down incompletion despite tight end Luke Schoonmaker’s hold, then erased a later 20-yard completion by accepting a hold on tackle Asim Richards. Green Bay likewise kept Quay Walker’s fourth-down sack against Miami. [NFL rulebook](https://operations.nfl.com/the-rules/nfl-rulebook/) · [Houston–Dallas, third quarter](https://static.www.nfl.com/image/upload/v1732015858/gamecenter/ae9d82c3-1312-11ef-afd1-646009f18b2e.pdf#page=12) · [Houston–Dallas, fourth quarter](https://static.www.nfl.com/image/upload/v1732015858/gamecenter/ae9d82c3-1312-11ef-afd1-646009f18b2e.pdf#page=14) · [Miami–Green Bay](https://static.www.nfl.com/image/upload/v1732880092/gamecenter/45c0e9ec-1313-11ef-afd1-646009f18b2e.pdf#page=15)
++
++Five NFL regular seasons, 2021–25, yielded 40 fourth-down scrimmage plays with one explicit offensive-holding call and a recoverable result. Defenses declined all 22 stops and accepted all 18 conversions. Kicks and multiple or offsetting fouls were excluded. The rows, player matches and source filters are included. [Recorded plays](nfl-results.json) · [nflverse play-by-play and rosters](https://github.com/nflverse/nflverse-data/releases)
++
++## Matched league schedules
++
++The same six opening rosters and calendars played all 272 regular-season fixtures per calendar and version. These games hold personnel constant across weeks. Each fixture used the same initial seed, plans and depth chart on both sides of the comparison. A diagnostic copy of the original engine recorded the underlying result before enforcement. All 56 flags matched by fixture, snap, possession, clock, field position, distance and named player. [Original diagnostic source](https://github.com/MPags02/sunday-personnel/commit/7b278dd2f1f32414ce7f016f16a6266280ebb4de)
++
++| Fourth-down result | Original | Updated |
++| --- | ---: | ---: |
++| Defense stopped the offense | 20 accepted | 20 declined |
++| Offense reached the line to gain | 36 accepted | 36 accepted |
++| Total points in 1,632 games | 67,561 | 67,473 |
++
++The 20 stops included eight incomplete passes, seven running plays, two short completions, two sacks and a QB scramble. One of the affected games changed winner. In seed 405793, Week 10, play 117, the home team originally replayed the down and punted after Francisco Dunham’s hold. Declining put the visitors on their own 48 with 9:51 left, and they went on to win 17–10. Later plays can also change when the next possession changes. [Paired outcomes](matched-calendars.json) · [Original game data](original-calendars.json) · [Updated game data](candidate-calendars.json)
++
++## Signed Windows careers
++
++These jobs use the playable Windows career opener, sign the first offered job and advance through ordinary weeks. All three engines loaded the same pregame save in a fresh folder for each case. The replay reopens the filed game and checks the Film and Box screens, team accepted penalties, and every player’s attempts, sacks taken, carries and rushing yards against the actual snaps. [Gamebooks and results](windows-careers.json)
++
++| Seed, week, play | Actual fourth-down result | Defense’s choice |
++| --- | --- | --- |
++| 28571, 8, 75 | Blue Ridge missed on fourth-and-one at the opponent’s 22. | Takes possession. Previously Blue Ridge scored three points before giving up the ball. |
++| 418937, 11, 163 | Mill Creek’s William Moore scrambled five on fourth-and-six with 34 seconds left. | Ball goes to the opposition. Moore’s filed line includes the run, three carries for nine yards. |
++| 405793, 7, 105 | Flint Hills gained six on fourth-and-one. | Accepts Seth Barker’s hold. Both engines replayed fourth-and-11 from the 27 and Flint Hills punted. |
++
++Opening the already-filed Week 8 game with the candidate preserves its 23–13 final, accepted penalty and entire save file byte for byte. Older saves do not record the result erased by an accepted hold. The change acts when the play occurs.
++
++## Replay
++
++The runtime and focused tests are [eef52a8](https://github.com/MPags02/sunday-personnel/commit/eef52a84b15d0b2e6f4d649c7c8c1a6e247e4976), based on [44a750b](https://github.com/MPags02/sunday-personnel/commit/44a750b4f1681d856af3788bb999cd9c92c0554f). Build the original and candidate with their respective `Windows/build.ps1`. Set `$before` and `$after` to the two packaged PersonnelEngine.exe paths. Use fresh output folders.
++
++```powershell
++$study = 'Tools/Experiments/FourthDownHolding'
++python -X utf8 "$study/replay.py" $before before-week --seed 28571 --week 8
++$save = (Get-ChildItem before-week/*.career).FullName
++python -X utf8 "$study/replay.py" $before original-game --checkpoint $save --play 75
++python -X utf8 "$study/replay.py" $after updated-game --checkpoint $save --play 75
++$oldGame = (Get-ChildItem original-game/*.career).FullName
++python -X utf8 "$study/replay.py" $after reopened-game --filed $oldGame --play 75
++```
++
++To repeat the six calendars on Windows, build the diagnostic-original and candidate cores with `swift build -c release --build-system swiftbuild --scratch-path .build` in each checkout. Run the included observer against each compiled library. Set `$originalTree` and `$candidateTree` to their absolute directories.
++
++```powershell
++& "$study/build-observer.ps1" $originalTree "$study/main.swift" "$PWD/original.exe"
++& "$study/build-observer.ps1" $candidateTree "$study/main.swift" "$PWD/candidate.exe"
++$seeds = 28501, 91837, 71318, 962003, 405793, 1127017
++./original.exe @seeds > original.json
++./candidate.exe @seeds > candidate.json
++python -X utf8 "$study/compare.py" original.json candidate.json
++python -X utf8 "$study/nfl.py" path/to/season-csv-files
++```
++
++`career_search.swift` finds additional signed-career witnesses when linked against the diagnostic-original core. The runtime changes one decision after a live holding flag that the game already called. Earlier downs, other fouls and uncalled contact remain outside this comparison.
+diff --git a/Tools/Experiments/FourthDownHolding/build-observer.ps1 b/Tools/Experiments/FourthDownHolding/build-observer.ps1
+new file mode 100644
+index 0000000..3ae6120
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/build-observer.ps1
+@@ -0,0 +1,12 @@
++param([string]$SourceRoot,[string]$Script,[string]$OutputPath)
++$ErrorActionPreference='Stop'
++$vssearch=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio/Installer/vswhere.exe'
++$devpath=& $vssearch -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
++Import-Module (Join-Path $devpath 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
++Enter-VsDevShell -VsInstallPath $devpath -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
++$env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User')
++if (!$env:SDKROOT) {$env:SDKROOT=[Environment]::GetEnvironmentVariable('SDKROOT','User')}
++$module="$SourceRoot/.build/out/Intermediates.noindex/PersonnelCore.build/Release-windows-x86_64/PersonnelCore-t.build/Objects-normal/x86_64/Modules"
++$library="$SourceRoot/.build/out/Products/Release-windows-x86_64/PersonnelCore.lib"
++& swiftc -Onone -I $module $Script $library -o $OutputPath
++exit $LASTEXITCODE
+diff --git a/Tools/Experiments/FourthDownHolding/candidate-calendars.json b/Tools/Experiments/FourthDownHolding/candidate-calendars.json
+new file mode 100644
+index 0000000..c83c616
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/candidate-calendars.json
+@@ -0,0 +1,1408 @@
++[
++  {
++    "fourth" : [
++      {
++        "away" : 5,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 165,
++        "home" : 28,
++        "homeScore" : 10,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Theo Finch",
++        "needed" : 6,
++        "nextClub" : 5,
++        "nextDown" : 4,
++        "nextResult" : "incompletion",
++        "nextSpot" : 72,
++        "offense" : 5,
++        "play" : 140,
++        "quarter" : 4,
++        "seconds" : 112,
++        "spot" : 82,
++        "week" : 1
++      },
++      {
++        "away" : 17,
++        "awayScore" : 24,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 105,
++        "home" : 24,
++        "homeScore" : 13,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Damon Beasley",
++        "needed" : 2,
++        "nextClub" : 24,
++        "nextDown" : 1,
++        "nextResult" : "incompletion",
++        "nextSpot" : 34,
++        "offense" : 17,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 134,
++        "quarter" : 4,
++        "seconds" : 51,
++        "spot" : 65,
++        "week" : 2
++      },
++      {
++        "away" : 8,
++        "awayScore" : 31,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 244,
++        "home" : 10,
++        "homeScore" : 0,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Kai O'Neill",
++        "needed" : 1,
++        "nextClub" : 10,
++        "nextDown" : 1,
++        "nextResult" : "incompletion",
++        "nextSpot" : 12,
++        "offense" : 8,
++        "originalKind" : "run",
++        "originalYards" : 0,
++        "play" : 23,
++        "quarter" : 1,
++        "seconds" : 214,
++        "spot" : 88,
++        "week" : 5
++      },
++      {
++        "away" : 18,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 74,
++        "home" : 27,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Avery Dixon",
++        "needed" : 2,
++        "nextClub" : 18,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 57,
++        "offense" : 18,
++        "play" : 114,
++        "quarter" : 4,
++        "seconds" : 599,
++        "spot" : 67,
++        "week" : 9
++      },
++      {
++        "away" : 31,
++        "awayScore" : 7,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 15,
++        "home" : 30,
++        "homeScore" : 13,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Easton Reed",
++        "needed" : 1,
++        "nextClub" : 30,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 80,
++        "offense" : 30,
++        "play" : 12,
++        "quarter" : 1,
++        "seconds" : 484,
++        "spot" : 90,
++        "week" : 11
++      },
++      {
++        "away" : 31,
++        "awayScore" : 7,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 15,
++        "home" : 30,
++        "homeScore" : 13,
++        "kind" : "scramble",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Jackson Knight",
++        "needed" : 9,
++        "nextClub" : 30,
++        "nextDown" : 1,
++        "nextResult" : "run",
++        "nextSpot" : 30,
++        "offense" : 31,
++        "originalKind" : "scramble",
++        "originalYards" : 5,
++        "play" : 133,
++        "quarter" : 4,
++        "seconds" : 78,
++        "spot" : 65,
++        "week" : 11
++      },
++      {
++        "away" : 19,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 153,
++        "home" : 9,
++        "homeScore" : 38,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Damian Dalton",
++        "needed" : 1,
++        "nextClub" : 19,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 49,
++        "offense" : 19,
++        "play" : 119,
++        "quarter" : 4,
++        "seconds" : 865,
++        "spot" : 59,
++        "week" : 11
++      },
++      {
++        "away" : 1,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 257,
++        "home" : 2,
++        "homeScore" : 33,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Drew Evans",
++        "needed" : 1,
++        "nextClub" : 2,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 89,
++        "offense" : 2,
++        "play" : 39,
++        "quarter" : 2,
++        "seconds" : 740,
++        "spot" : 99,
++        "week" : 12
++      },
++      {
++        "away" : 9,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 49,
++        "home" : 1,
++        "homeScore" : 11,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Sean Hayward",
++        "needed" : 1,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 31,
++        "offense" : 1,
++        "play" : 85,
++        "quarter" : 3,
++        "seconds" : 529,
++        "spot" : 41,
++        "week" : 14
++      },
++      {
++        "away" : 10,
++        "awayScore" : 5,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 20,
++        "home" : 8,
++        "homeScore" : 19,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Darius Salazar",
++        "needed" : 1,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 46,
++        "offense" : 10,
++        "play" : 33,
++        "quarter" : 1,
++        "seconds" : 31,
++        "spot" : 56,
++        "week" : 17
++      },
++      {
++        "away" : 4,
++        "awayScore" : 31,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 226,
++        "home" : 5,
++        "homeScore" : 21,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Corey Diallo",
++        "needed" : 4,
++        "nextClub" : 5,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 8,
++        "offense" : 5,
++        "play" : 160,
++        "quarter" : 4,
++        "seconds" : 15,
++        "spot" : 16,
++        "week" : 18
++      },
++      {
++        "away" : 9,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 261,
++        "home" : 10,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Ethan Beck",
++        "needed" : 12,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "scramble",
++        "nextSpot" : 37,
++        "offense" : 10,
++        "play" : 160,
++        "quarter" : 4,
++        "seconds" : 32,
++        "spot" : 47,
++        "week" : 18
++      },
++      {
++        "away" : 21,
++        "awayScore" : 19,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 267,
++        "home" : 22,
++        "homeScore" : 24,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Paul Graham",
++        "needed" : 6,
++        "nextClub" : 22,
++        "nextDown" : 1,
++        "nextResult" : "kneel",
++        "nextSpot" : 46,
++        "offense" : 21,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 163,
++        "quarter" : 4,
++        "seconds" : 55,
++        "spot" : 54,
++        "week" : 18
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 592,
++    "offensivePenalties" : 1299,
++    "points" : 10735,
++    "results" : {
++      "stopped \/ declined" : 4,
++      "unobserved \/ accepted" : 9
++    },
++    "seed" : 28501
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 23,
++        "awayScore" : 27,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 216,
++        "home" : 11,
++        "homeScore" : 7,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Darnell Hayward",
++        "needed" : 11,
++        "nextClub" : 23,
++        "nextDown" : 1,
++        "nextResult" : "kneel",
++        "nextSpot" : 13,
++        "offense" : 11,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 141,
++        "quarter" : 4,
++        "seconds" : 55,
++        "spot" : 87,
++        "week" : 3
++      },
++      {
++        "away" : 19,
++        "awayScore" : 14,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 9,
++        "home" : 18,
++        "homeScore" : 6,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Arthur Rhodes",
++        "needed" : 2,
++        "nextClub" : 18,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 20,
++        "offense" : 19,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 130,
++        "quarter" : 4,
++        "seconds" : 364,
++        "spot" : 79,
++        "week" : 4
++      },
++      {
++        "away" : 25,
++        "awayScore" : 0,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 113,
++        "home" : 1,
++        "homeScore" : 3,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Dallas Holland",
++        "needed" : 1,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 21,
++        "offense" : 1,
++        "play" : 4,
++        "quarter" : 1,
++        "seconds" : 789,
++        "spot" : 31,
++        "week" : 7
++      },
++      {
++        "away" : 25,
++        "awayScore" : 0,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 113,
++        "home" : 1,
++        "homeScore" : 3,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tomas Myers",
++        "needed" : 4,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 58,
++        "offense" : 1,
++        "play" : 107,
++        "quarter" : 4,
++        "seconds" : 688,
++        "spot" : 68,
++        "week" : 7
++      },
++      {
++        "away" : 13,
++        "awayScore" : 15,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 87,
++        "home" : 7,
++        "homeScore" : 10,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Carter Malone",
++        "needed" : 1,
++        "nextClub" : 7,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 27,
++        "offense" : 7,
++        "play" : 12,
++        "quarter" : 1,
++        "seconds" : 625,
++        "spot" : 37,
++        "week" : 9
++      },
++      {
++        "away" : 1,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 97,
++        "home" : 8,
++        "homeScore" : 9,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tomas Myers",
++        "needed" : 2,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 52,
++        "offense" : 1,
++        "play" : 15,
++        "quarter" : 1,
++        "seconds" : 454,
++        "spot" : 62,
++        "week" : 9
++      },
++      {
++        "away" : 24,
++        "awayScore" : 14,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 236,
++        "home" : 25,
++        "homeScore" : 7,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Marcel Hernández",
++        "needed" : 1,
++        "nextClub" : 24,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 50,
++        "offense" : 24,
++        "play" : 35,
++        "quarter" : 2,
++        "seconds" : 857,
++        "spot" : 60,
++        "week" : 10
++      },
++      {
++        "away" : 12,
++        "awayScore" : 23,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 230,
++        "home" : 13,
++        "homeScore" : 17,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Damon Dunham",
++        "needed" : 2,
++        "nextClub" : 13,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 52,
++        "offense" : 12,
++        "originalKind" : "run",
++        "originalYards" : -1,
++        "play" : 120,
++        "quarter" : 4,
++        "seconds" : 366,
++        "spot" : 49,
++        "week" : 11
++      },
++      {
++        "away" : 4,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 226,
++        "home" : 5,
++        "homeScore" : 33,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "René Chang",
++        "needed" : 1,
++        "nextClub" : 5,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 82,
++        "offense" : 5,
++        "play" : 126,
++        "quarter" : 4,
++        "seconds" : 512,
++        "spot" : 92,
++        "week" : 12
++      },
++      {
++        "away" : 26,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 200,
++        "home" : 23,
++        "homeScore" : 0,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Jalen Marshall",
++        "needed" : 1,
++        "nextClub" : 23,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 57,
++        "offense" : 23,
++        "play" : 144,
++        "quarter" : 4,
++        "seconds" : 35,
++        "spot" : 67,
++        "week" : 14
++      },
++      {
++        "away" : 24,
++        "awayScore" : 20,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 252,
++        "home" : 26,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Kofi Flores",
++        "needed" : 2,
++        "nextClub" : 24,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 82,
++        "offense" : 24,
++        "play" : 50,
++        "quarter" : 2,
++        "seconds" : 595,
++        "spot" : 92,
++        "week" : 16
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 512,
++    "offensivePenalties" : 1206,
++    "points" : 10571,
++    "results" : {
++      "stopped \/ declined" : 3,
++      "unobserved \/ accepted" : 8
++    },
++    "seed" : 91837
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 29,
++        "awayScore" : 38,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 117,
++        "home" : 5,
++        "homeScore" : 0,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tariq Davenport",
++        "needed" : 2,
++        "nextClub" : 5,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 2,
++        "offense" : 29,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 59,
++        "quarter" : 2,
++        "seconds" : 281,
++        "spot" : 97,
++        "week" : 2
++      },
++      {
++        "away" : 18,
++        "awayScore" : 33,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 24,
++        "home" : 16,
++        "homeScore" : 27,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Quentin Hernández",
++        "needed" : 16,
++        "nextClub" : 18,
++        "nextDown" : 1,
++        "nextResult" : "run",
++        "nextSpot" : 75,
++        "offense" : 16,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 144,
++        "quarter" : 4,
++        "seconds" : 117,
++        "spot" : 25,
++        "week" : 3
++      },
++      {
++        "away" : 25,
++        "awayScore" : 13,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 91,
++        "home" : 19,
++        "homeScore" : 17,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Harold Gordon",
++        "needed" : 1,
++        "nextClub" : 19,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 25,
++        "offense" : 19,
++        "play" : 73,
++        "quarter" : 2,
++        "seconds" : 14,
++        "spot" : 35,
++        "week" : 7
++      },
++      {
++        "away" : 29,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 255,
++        "home" : 31,
++        "homeScore" : 13,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tariq Davenport",
++        "needed" : 1,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 57,
++        "offense" : 29,
++        "play" : 132,
++        "quarter" : 4,
++        "seconds" : 433,
++        "spot" : 67,
++        "week" : 7
++      },
++      {
++        "away" : 10,
++        "awayScore" : 24,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 37,
++        "home" : 9,
++        "homeScore" : 26,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Dallas Armstrong",
++        "needed" : 2,
++        "nextClub" : 9,
++        "nextDown" : 1,
++        "nextResult" : "run",
++        "nextSpot" : 43,
++        "offense" : 10,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 151,
++        "quarter" : 4,
++        "seconds" : 91,
++        "spot" : 57,
++        "week" : 8
++      },
++      {
++        "away" : 28,
++        "awayScore" : 24,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 208,
++        "home" : 0,
++        "homeScore" : 14,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Nico Akins",
++        "needed" : 1,
++        "nextClub" : 28,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 37,
++        "offense" : 0,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 27,
++        "quarter" : 1,
++        "seconds" : 170,
++        "spot" : 63,
++        "week" : 9
++      },
++      {
++        "away" : 10,
++        "awayScore" : 14,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 80,
++        "home" : 0,
++        "homeScore" : 0,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Seth Bellamy",
++        "needed" : 2,
++        "nextClub" : 0,
++        "nextDown" : 1,
++        "nextResult" : "run",
++        "nextSpot" : 37,
++        "offense" : 10,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 64,
++        "quarter" : 2,
++        "seconds" : 54,
++        "spot" : 63,
++        "week" : 11
++      },
++      {
++        "away" : 0,
++        "awayScore" : 20,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 256,
++        "home" : 3,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Liam Castillo",
++        "needed" : 1,
++        "nextClub" : 3,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 44,
++        "offense" : 3,
++        "play" : 104,
++        "quarter" : 3,
++        "seconds" : 186,
++        "spot" : 54,
++        "week" : 17
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 523,
++    "offensivePenalties" : 1255,
++    "points" : 11235,
++    "results" : {
++      "stopped \/ declined" : 5,
++      "unobserved \/ accepted" : 3
++    },
++    "seed" : 71318
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 0,
++        "awayScore" : 40,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 240,
++        "home" : 2,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Arjun Serrano",
++        "needed" : 3,
++        "nextClub" : 0,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 52,
++        "offense" : 0,
++        "play" : 130,
++        "quarter" : 4,
++        "seconds" : 381,
++        "spot" : 62,
++        "week" : 3
++      },
++      {
++        "away" : 4,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 100,
++        "home" : 15,
++        "homeScore" : 20,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Devin Armstrong",
++        "needed" : 2,
++        "nextClub" : 4,
++        "nextDown" : 4,
++        "nextResult" : "incompletion",
++        "nextSpot" : 52,
++        "offense" : 4,
++        "play" : 129,
++        "quarter" : 4,
++        "seconds" : 76,
++        "spot" : 62,
++        "week" : 6
++      },
++      {
++        "away" : 12,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 52,
++        "home" : 4,
++        "homeScore" : 22,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Arthur Frost",
++        "needed" : 1,
++        "nextClub" : 12,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 34,
++        "offense" : 12,
++        "play" : 17,
++        "quarter" : 1,
++        "seconds" : 493,
++        "spot" : 44,
++        "week" : 7
++      },
++      {
++        "away" : 24,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 146,
++        "home" : 2,
++        "homeScore" : 22,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Noel Lowe",
++        "needed" : 2,
++        "nextClub" : 2,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 88,
++        "offense" : 2,
++        "play" : 147,
++        "quarter" : 4,
++        "seconds" : 62,
++        "spot" : 98,
++        "week" : 11
++      },
++      {
++        "away" : 30,
++        "awayScore" : 21,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 148,
++        "home" : 4,
++        "homeScore" : 24,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Mason Mason",
++        "needed" : 11,
++        "nextClub" : 30,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 44,
++        "offense" : 30,
++        "play" : 142,
++        "quarter" : 4,
++        "seconds" : 64,
++        "spot" : 54,
++        "week" : 11
++      },
++      {
++        "away" : 23,
++        "awayScore" : 24,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 42,
++        "home" : 20,
++        "homeScore" : 15,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Remy Perry",
++        "needed" : 10,
++        "nextClub" : 20,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 25,
++        "offense" : 20,
++        "play" : 143,
++        "quarter" : 4,
++        "seconds" : 41,
++        "spot" : 35,
++        "week" : 17
++      },
++      {
++        "away" : 7,
++        "awayScore" : 16,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 19,
++        "home" : 5,
++        "homeScore" : 17,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Eli Castillo",
++        "needed" : 2,
++        "nextClub" : 5,
++        "nextDown" : 1,
++        "nextResult" : "incompletion",
++        "nextSpot" : 19,
++        "offense" : 7,
++        "originalKind" : "run",
++        "originalYards" : -2,
++        "play" : 82,
++        "quarter" : 3,
++        "seconds" : 566,
++        "spot" : 83,
++        "week" : 18
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 523,
++    "offensivePenalties" : 1223,
++    "points" : 11462,
++    "results" : {
++      "stopped \/ declined" : 1,
++      "unobserved \/ accepted" : 6
++    },
++    "seed" : 962003
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 20,
++        "awayScore" : 34,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 185,
++        "home" : 16,
++        "homeScore" : 23,
++        "kind" : "run",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Nolan Okoro",
++        "needed" : 1,
++        "nextClub" : 16,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 47,
++        "offense" : 20,
++        "originalKind" : "run",
++        "originalYards" : 0,
++        "play" : 150,
++        "quarter" : 4,
++        "seconds" : 212,
++        "spot" : 53,
++        "week" : 2
++      },
++      {
++        "away" : 21,
++        "awayScore" : 30,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 109,
++        "home" : 28,
++        "homeScore" : 14,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Carter Marín",
++        "needed" : 2,
++        "nextClub" : 21,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 81,
++        "offense" : 21,
++        "play" : 140,
++        "quarter" : 4,
++        "seconds" : 156,
++        "spot" : 91,
++        "week" : 4
++      },
++      {
++        "away" : 26,
++        "awayScore" : 31,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 200,
++        "home" : 23,
++        "homeScore" : 34,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Hunter Morales",
++        "needed" : 1,
++        "nextClub" : 26,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 63,
++        "offense" : 26,
++        "play" : 123,
++        "quarter" : 4,
++        "seconds" : 515,
++        "spot" : 73,
++        "week" : 4
++      },
++      {
++        "away" : 18,
++        "awayScore" : 38,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 122,
++        "home" : 10,
++        "homeScore" : 25,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Jamal Owusu",
++        "needed" : 2,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 88,
++        "offense" : 10,
++        "play" : 136,
++        "quarter" : 4,
++        "seconds" : 149,
++        "spot" : 98,
++        "week" : 8
++      },
++      {
++        "away" : 17,
++        "awayScore" : 12,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 105,
++        "home" : 24,
++        "homeScore" : 26,
++        "kind" : "completion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Mateo Baldwin",
++        "needed" : 2,
++        "nextClub" : 17,
++        "nextDown" : 1,
++        "nextResult" : "incompletion",
++        "nextSpot" : 33,
++        "offense" : 24,
++        "originalKind" : "completion",
++        "originalYards" : 1,
++        "play" : 124,
++        "quarter" : 4,
++        "seconds" : 900,
++        "spot" : 66,
++        "week" : 9
++      },
++      {
++        "away" : 1,
++        "awayScore" : 17,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 129,
++        "home" : 26,
++        "homeScore" : 10,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Francisco Dunham",
++        "needed" : 1,
++        "nextClub" : 1,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 48,
++        "offense" : 26,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 117,
++        "quarter" : 4,
++        "seconds" : 591,
++        "spot" : 52,
++        "week" : 10
++      },
++      {
++        "away" : 2,
++        "awayScore" : 29,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 130,
++        "home" : 27,
++        "homeScore" : 24,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Manuel Griffin",
++        "needed" : 1,
++        "nextClub" : 27,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 83,
++        "offense" : 27,
++        "play" : 27,
++        "quarter" : 1,
++        "seconds" : 138,
++        "spot" : 93,
++        "week" : 10
++      },
++      {
++        "away" : 12,
++        "awayScore" : 13,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 52,
++        "home" : 4,
++        "homeScore" : 68,
++        "kind" : "sack",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Bradley Duarte",
++        "needed" : 1,
++        "nextClub" : 4,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 63,
++        "offense" : 12,
++        "originalKind" : "sack",
++        "originalYards" : -7,
++        "play" : 114,
++        "quarter" : 4,
++        "seconds" : 900,
++        "spot" : 44,
++        "week" : 12
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 545,
++    "offensivePenalties" : 1207,
++    "points" : 11192,
++    "results" : {
++      "stopped \/ declined" : 4,
++      "unobserved \/ accepted" : 4
++    },
++    "seed" : 405793
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 17,
++        "awayScore" : 30,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 212,
++        "home" : 5,
++        "homeScore" : 20,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Cecil McCall",
++        "needed" : 1,
++        "nextClub" : 17,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 33,
++        "offense" : 17,
++        "play" : 109,
++        "quarter" : 3,
++        "seconds" : 16,
++        "spot" : 43,
++        "week" : 3
++      },
++      {
++        "away" : 2,
++        "awayScore" : 41,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 66,
++        "home" : 11,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Carter Hawkins",
++        "needed" : 8,
++        "nextClub" : 11,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 36,
++        "offense" : 11,
++        "play" : 153,
++        "quarter" : 4,
++        "seconds" : 104,
++        "spot" : 46,
++        "week" : 5
++      },
++      {
++        "away" : 12,
++        "awayScore" : 27,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 262,
++        "home" : 15,
++        "homeScore" : 0,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tyler McBride",
++        "needed" : 2,
++        "nextClub" : 12,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 43,
++        "offense" : 12,
++        "play" : 131,
++        "quarter" : 4,
++        "seconds" : 532,
++        "spot" : 53,
++        "week" : 6
++      },
++      {
++        "away" : 21,
++        "awayScore" : 16,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 125,
++        "home" : 13,
++        "homeScore" : 24,
++        "kind" : "completion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Thomas Thompson",
++        "needed" : 10,
++        "nextClub" : 13,
++        "nextDown" : 1,
++        "nextResult" : "kneel",
++        "nextSpot" : 62,
++        "offense" : 21,
++        "originalKind" : "completion",
++        "originalYards" : 1,
++        "play" : 149,
++        "quarter" : 4,
++        "seconds" : 9,
++        "spot" : 37,
++        "week" : 11
++      },
++      {
++        "away" : 29,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 61,
++        "home" : 21,
++        "homeScore" : 27,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Walter Clay",
++        "needed" : 1,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "offensivePenalty",
++        "nextSpot" : 56,
++        "offense" : 29,
++        "play" : 156,
++        "quarter" : 4,
++        "seconds" : 67,
++        "spot" : 66,
++        "week" : 12
++      },
++      {
++        "away" : 29,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 61,
++        "home" : 21,
++        "homeScore" : 27,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Walter Clay",
++        "needed" : 11,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 46,
++        "offense" : 29,
++        "play" : 157,
++        "quarter" : 4,
++        "seconds" : 58,
++        "spot" : 56,
++        "week" : 12
++      },
++      {
++        "away" : 31,
++        "awayScore" : 31,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 46,
++        "home" : 28,
++        "homeScore" : 49,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Troy Hale",
++        "needed" : 1,
++        "nextClub" : 31,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 47,
++        "offense" : 31,
++        "play" : 52,
++        "quarter" : 2,
++        "seconds" : 499,
++        "spot" : 57,
++        "week" : 13
++      },
++      {
++        "away" : 25,
++        "awayScore" : 10,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 223,
++        "home" : 14,
++        "homeScore" : 30,
++        "kind" : "incompletion",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Alec Jefferson",
++        "needed" : 8,
++        "nextClub" : 14,
++        "nextDown" : 1,
++        "nextResult" : "sack",
++        "nextSpot" : 30,
++        "offense" : 25,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 144,
++        "quarter" : 4,
++        "seconds" : 71,
++        "spot" : 70,
++        "week" : 16
++      },
++      {
++        "away" : 9,
++        "awayScore" : 10,
++        "decision" : "declined",
++        "down" : 4,
++        "fixture" : 245,
++        "home" : 11,
++        "homeScore" : 17,
++        "kind" : "sack",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Darnell Garza",
++        "needed" : 2,
++        "nextClub" : 11,
++        "nextDown" : 1,
++        "nextResult" : "completion",
++        "nextSpot" : 7,
++        "offense" : 9,
++        "originalKind" : "sack",
++        "originalYards" : -5,
++        "play" : 131,
++        "quarter" : 4,
++        "seconds" : 476,
++        "spot" : 98,
++        "week" : 16
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 492,
++    "offensivePenalties" : 1205,
++    "points" : 12278,
++    "results" : {
++      "stopped \/ declined" : 3,
++      "unobserved \/ accepted" : 6
++    },
++    "seed" : 1127017
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/FourthDownHolding/career_search.swift b/Tools/Experiments/FourthDownHolding/career_search.swift
+new file mode 100644
+index 0000000..2c19cea
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/career_search.swift
+@@ -0,0 +1,36 @@
++import Foundation
++import PersonnelCore
++
++struct Holding: Decodable { let traceHoldingKind: PlayKind?; let traceHoldingGain: Int? }
++struct Witness: Codable {
++    let seed: UInt64
++    let club, week, play, offense, down, toGo, spot, originalGain: Int
++    let originalKind, flag: String
++    let outcome, nextPlay: String?
++}
++let enc = JSONEncoder(), dec = JSONDecoder()
++var saved = [Witness]()
++for arg in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(arg)!
++    var league = try Career.firstAppointment(seed: seed)
++    try league.acceptJob(league.openings[0])
++    var weeks = Set<Int>()
++    while !league.seasonEnded {
++        try league.advanceWeek()
++        guard let book = league.latestGame, case let .scheduled(_, week, _) = book.playedFixture,
++              weeks.insert(week).inserted else { continue }
++        for (index,p) in book.events.enumerated() where p.down == 4 && p.kind == .offensivePenalty && p.detail.hasPrefix("Holding") {
++            let call = try dec.decode(Holding.self, from: enc.encode(p))
++            guard let kind = call.traceHoldingKind, let gain = call.traceHoldingGain else { continue }
++            let next = index + 1 < book.events.count ? book.events[index + 1] : nil
++            let drive = book.events[(index + 1)...].prefix { $0.offenseID == p.offenseID }
++            let score = drive.first { $0.points > 0 }
++            saved.append(Witness(seed: seed, club: league.userClub!, week: week, play: p.id, offense: p.offenseID,
++                down: p.down, toGo: p.toGo, spot: p.spot, originalGain: gain, originalKind: kind.rawValue,
++                flag: p.detail, outcome: score.map { "\($0.kind.rawValue) for \($0.points) points" },
++                nextPlay: next?.kind.rawValue))
++        }
++    }
++}
++enc.outputFormatting = [.prettyPrinted,.sortedKeys]
++FileHandle.standardOutput.write(try enc.encode(saved))
+diff --git a/Tools/Experiments/FourthDownHolding/compare.py b/Tools/Experiments/FourthDownHolding/compare.py
+new file mode 100644
+index 0000000..e9fa905
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/compare.py
+@@ -0,0 +1,42 @@
++"""Pair every recorded fourth-down hold on the same fixture, snap, field position and possession."""
++
++from collections import Counter
++import json
++from pathlib import Path
++import sys
++
++
++def compare(before, after):
++    def rows(calendars):
++        return {(c["seed"], f["fixture"], f["play"]): f for c in calendars for f in c["fourth"]}
++    original, candidate = rows(before), rows(after)
++    assert {c["seed"] for c in before} == {c["seed"] for c in after}
++    counts, restored, positions, flips = Counter(), Counter(), Counter(), []
++    for key in sorted(original):
++        a, b = original[key], candidate[key]
++        for field in ("week","quarter","seconds","offense","spot","needed","namedBlocker"):
++            assert a[field] == b[field], (key,field,a,b)
++        failed = a["originalYards"] < a["needed"]
++        assert a["decision"] == "accepted"
++        positions[a["listedPosition"]] += 1
++        if failed:
++            assert b["decision"] == "declined"
++            assert a["originalKind"] == b["kind"] and a["originalYards"] == b["originalYards"]
++            restored[b["kind"]] += 1
++            counts["stopped / now declined"] += 1
++        else:
++            assert b["decision"] == "accepted" and a["kind"] == b["kind"]
++            counts["converted / still accepted"] += 1
++        def winner(f):
++            return (f["homeScore"]>f["awayScore"])-(f["homeScore"]<f["awayScore"])
++        if winner(a) != winner(b):
++            flips.append({"seed":key[0],"original":a,"candidate":b})
++    assert original.keys() == candidate.keys()
++    return {"seeds":[s["seed"] for s in before],"games_per_version":sum(s["games"] for s in before),
++            "original_points":sum(s["points"] for s in before),"candidate_points":sum(s["points"] for s in after),
++            "paired_fourth_down":counts,"retained_result":restored,"flagged_positions":positions,"changed_winners":flips}
++
++
++if __name__ == "__main__":
++    a,b = [json.loads(Path(f).read_text(encoding="utf8")) for f in sys.argv[1:]]
++    print(json.dumps(compare(a,b),indent=2,ensure_ascii=False))
+diff --git a/Tools/Experiments/FourthDownHolding/main.swift b/Tools/Experiments/FourthDownHolding/main.swift
+new file mode 100644
+index 0000000..8e4c5ef
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/main.swift
+@@ -0,0 +1,68 @@
++import Foundation
++import PersonnelCore
++
++// The optional diagnostic fields exist only on the instrumented copy of the original engine.
++struct Trace: Decodable { let traceHoldingKind: PlayKind?; let traceHoldingGain, declinedHoldingOn: Int? }
++struct Flag: Codable {
++    let fixture, week, home, away, play, quarter, seconds, down, spot, needed: Int
++    let offense: Int
++    let kind: String, originalKind: String?, originalYards: Int?
++    let decision, namedBlocker, listedPosition: String
++    let nextClub, nextSpot, nextDown: Int?
++    let homeScore, awayScore: Int
++    let nextResult: String?
++}
++struct Calendar: Codable {
++    let seed: UInt64
++    var games = 0, points = 0, offensivePenalties = 0, liveAcceptedHolds = 0
++    var results = [String:Int](), fourth = [Flag]()
++}
++var calendars = [Calendar]()
++let encoder = JSONEncoder(), decoder = JSONDecoder()
++for arg in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(arg)!
++    var league = Career(seed: seed), report = Calendar(seed: seed)
++    try league.acceptJob(league.openings[0])
++    for f in league.schedule where f.week <= 18 {
++        let home = league.weeklyPlan(for: f.home, against: f.away).team
++        let away = league.weeklyPlan(for: f.away, against: f.home).team
++        let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++        var sim = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(f.id))
++        let book = sim.finish()
++        report.games += 1
++        report.points += book.homePoints + book.awayPoints
++        for (index, p) in book.events.enumerated() {
++            if p.kind == .offensivePenalty { report.offensivePenalties += 1 }
++            guard p.detail.localizedCaseInsensitiveContains("holding on") else { continue }
++            let trace = try decoder.decode(Trace.self, from: encoder.encode(p))
++            let accepted = p.kind == .offensivePenalty
++            if accepted { report.liveAcceptedHolds += 1 }
++            guard p.down == 4 else { continue }
++            let k = accepted ? trace.traceHoldingKind : p.kind
++            let yards = accepted ? trace.traceHoldingGain : p.yards
++            let result = yards.map { $0 < p.toGo ? "stopped" : "converted" } ?? "unobserved"
++            let decision = accepted ? "accepted" : "declined"
++            report.results[result + " / " + decision, default: 0] += 1
++            let next = index + 1 < book.events.count ? book.events[index + 1] : nil
++            if !accepted {
++                guard let id = trace.declinedHoldingOn else { preconditionFailure("No flagged blocker") }
++                precondition(p.offensiveUnit.contains(id) && p.yards < p.toGo)
++                if let next, next.quarter == p.quarter, p.points == 0 {
++                    precondition(next.offenseID != p.offenseID && next.down == 1 && next.spot == 100 - p.spot - p.yards)
++                }
++            }
++            let named = trace.declinedHoldingOn.flatMap { people[$0] } ?? p.offensiveUnit.compactMap { people[$0] }
++                .first { p.detail.hasPrefix("Holding on \($0.name) during the block.") }
++            let witness = Flag(fixture: f.id, week: f.week, home: f.home, away: f.away, play: p.id,
++                quarter: p.quarter, seconds: p.seconds, down: p.down, spot: p.spot, needed: p.toGo, offense: p.offenseID,
++                kind: p.kind.rawValue, originalKind: k?.rawValue, originalYards: yards, decision: decision,
++                namedBlocker: named?.name ?? p.detail, listedPosition: named?.position.rawValue ?? "unknown",
++                nextClub: next?.offenseID, nextSpot: next?.spot, nextDown: next?.down, homeScore: book.homePoints,
++                awayScore: book.awayPoints, nextResult: next?.kind.rawValue)
++            report.fourth.append(witness)
++        }
++    }
++    calendars.append(report)
++}
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++FileHandle.standardOutput.write(try encoder.encode(calendars))
+diff --git a/Tools/Experiments/FourthDownHolding/matched-calendars.json b/Tools/Experiments/FourthDownHolding/matched-calendars.json
+new file mode 100644
+index 0000000..1c72e1f
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/matched-calendars.json
+@@ -0,0 +1,82 @@
++{
++  "seeds": [
++    28501,
++    91837,
++    71318,
++    962003,
++    405793,
++    1127017
++  ],
++  "games_per_version": 1632,
++  "original_points": 67561,
++  "candidate_points": 67473,
++  "paired_fourth_down": {
++    "converted / still accepted": 36,
++    "stopped / now declined": 20
++  },
++  "retained_result": {
++    "scramble": 1,
++    "run": 7,
++    "incompletion": 8,
++    "sack": 2,
++    "completion": 2
++  },
++  "flagged_positions": {
++    "OT": 56
++  },
++  "changed_winners": [
++    {
++      "seed": 405793,
++      "original": {
++        "away": 1,
++        "awayScore": 10,
++        "decision": "accepted",
++        "down": 4,
++        "fixture": 129,
++        "home": 26,
++        "homeScore": 17,
++        "kind": "offensivePenalty",
++        "listedPosition": "OT",
++        "namedBlocker": "Francisco Dunham",
++        "needed": 1,
++        "nextClub": 26,
++        "nextDown": 4,
++        "nextResult": "punt",
++        "nextSpot": 42,
++        "offense": 26,
++        "originalKind": "incompletion",
++        "originalYards": 0,
++        "play": 117,
++        "quarter": 4,
++        "seconds": 591,
++        "spot": 52,
++        "week": 10
++      },
++      "candidate": {
++        "away": 1,
++        "awayScore": 17,
++        "decision": "declined",
++        "down": 4,
++        "fixture": 129,
++        "home": 26,
++        "homeScore": 10,
++        "kind": "incompletion",
++        "listedPosition": "OT",
++        "namedBlocker": "Francisco Dunham",
++        "needed": 1,
++        "nextClub": 1,
++        "nextDown": 1,
++        "nextResult": "completion",
++        "nextSpot": 48,
++        "offense": 26,
++        "originalKind": "incompletion",
++        "originalYards": 0,
++        "play": 117,
++        "quarter": 4,
++        "seconds": 591,
++        "spot": 52,
++        "week": 10
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/FourthDownHolding/nfl-results.json b/Tools/Experiments/FourthDownHolding/nfl-results.json
+new file mode 100644
+index 0000000..a0e32e7
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/nfl-results.json
+@@ -0,0 +1,580 @@
++{
++  "counts": {
++    "stopped / declined": 22,
++    "converted / accepted": 18
++  },
++  "positions": {
++    "OL": 34,
++    "TE": 5,
++    "unknown": 1
++  },
++  "roster_roles": {
++    "T": 19,
++    "G": 10,
++    "C": 5,
++    "TE": 5,
++    "unknown": 1
++  },
++  "plays": [
++    {
++      "game": "2021_03_PHI_DAL",
++      "play": 3544,
++      "quarter": "4",
++      "time": "08:26",
++      "offense": "PHI",
++      "defense": "DAL",
++      "to_go": 10,
++      "flagged": "A.Dillard",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2021_05_GB_CIN",
++      "play": 2474,
++      "quarter": "3",
++      "time": "00:58",
++      "offense": "CIN",
++      "defense": "GB",
++      "to_go": 2,
++      "flagged": "Q.Spain",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2021_06_CIN_DET",
++      "play": 1210,
++      "quarter": "2",
++      "time": "10:49",
++      "offense": "DET",
++      "defense": "CIN",
++      "to_go": 4,
++      "flagged": "P.Sewell",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2021_06_GB_CHI",
++      "play": 3809,
++      "quarter": "4",
++      "time": "02:26",
++      "offense": "CHI",
++      "defense": "GB",
++      "to_go": 26,
++      "flagged": "E.Wilkinson",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2021_10_CLE_NE",
++      "play": 2683,
++      "quarter": "3",
++      "time": "01:37",
++      "offense": "CLE",
++      "defense": "NE",
++      "to_go": 19,
++      "flagged": "B.Hance",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2021_11_BAL_CHI",
++      "play": 3372,
++      "quarter": "4",
++      "time": "12:30",
++      "offense": "CHI",
++      "defense": "BAL",
++      "to_go": 1,
++      "flagged": "J.Daniels",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2021_12_SEA_WAS",
++      "play": 3021,
++      "quarter": "4",
++      "time": "13:09",
++      "offense": "WAS",
++      "defense": "SEA",
++      "to_go": 1,
++      "flagged": "B.Scherff",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2021_14_SEA_HOU",
++      "play": 3815,
++      "quarter": "4",
++      "time": "04:19",
++      "offense": "HOU",
++      "defense": "SEA",
++      "to_go": 6,
++      "flagged": "L.Taylor",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2021_15_WAS_PHI",
++      "play": 1004,
++      "quarter": "2",
++      "time": "13:35",
++      "offense": "PHI",
++      "defense": "WAS",
++      "to_go": 1,
++      "flagged": "J.Mailata",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2022_01_NE_MIA",
++      "play": 2902,
++      "quarter": "4",
++      "time": "09:46",
++      "offense": "NE",
++      "defense": "MIA",
++      "to_go": 3,
++      "flagged": "T.Brown",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2022_07_SEA_LAC",
++      "play": 3768,
++      "quarter": "4",
++      "time": "07:20",
++      "offense": "LAC",
++      "defense": "SEA",
++      "to_go": 13,
++      "flagged": "C.Linsley",
++      "position": "OL",
++      "roster_role": "C",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2022_18_BAL_CIN",
++      "play": 3812,
++      "quarter": "4",
++      "time": "06:03",
++      "offense": "BAL",
++      "defense": "CIN",
++      "to_go": 9,
++      "flagged": "M.Moses",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2022_18_TB_ATL",
++      "play": 1199,
++      "quarter": "2",
++      "time": "08:46",
++      "offense": "TB",
++      "defense": "ATL",
++      "to_go": 1,
++      "flagged": "L.Goedeke",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2023_01_DAL_NYG",
++      "play": 3047,
++      "quarter": "3",
++      "time": "00:02",
++      "offense": "NYG",
++      "defense": "DAL",
++      "to_go": 8,
++      "flagged": "A.Thomas",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2023_01_GB_CHI",
++      "play": 4396,
++      "quarter": "4",
++      "time": "01:10",
++      "offense": "GB",
++      "defense": "CHI",
++      "to_go": 6,
++      "flagged": "J.Deguara",
++      "position": "TE",
++      "roster_role": "TE",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2023_05_CIN_ARI",
++      "play": 4175,
++      "quarter": "4",
++      "time": "02:16",
++      "offense": "ARI",
++      "defense": "CIN",
++      "to_go": 10,
++      "flagged": "T.Colon",
++      "position": "OL",
++      "roster_role": "C",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2023_07_DET_BAL",
++      "play": 2093,
++      "quarter": "2",
++      "time": "00:21",
++      "offense": "DET",
++      "defense": "BAL",
++      "to_go": 15,
++      "flagged": "P.Sewell",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2023_08_CHI_LAC",
++      "play": 3520,
++      "quarter": "4",
++      "time": "11:44",
++      "offense": "LAC",
++      "defense": "CHI",
++      "to_go": 1,
++      "flagged": "T.McKitty",
++      "position": "unknown",
++      "roster_role": "unknown",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2023_13_ATL_NYJ",
++      "play": 4578,
++      "quarter": "4",
++      "time": "00:51",
++      "offense": "NYJ",
++      "defense": "ATL",
++      "to_go": 17,
++      "flagged": "J.Tippmann",
++      "position": "OL",
++      "roster_role": "C",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2023_13_SEA_DAL",
++      "play": 2116,
++      "quarter": "2",
++      "time": "01:40",
++      "offense": "DAL",
++      "defense": "SEA",
++      "to_go": 3,
++      "flagged": "T.Steele",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_04_KC_LAC",
++      "play": 3089,
++      "quarter": "4",
++      "time": "13:37",
++      "offense": "LAC",
++      "defense": "KC",
++      "to_go": 1,
++      "flagged": "S.Mustipher",
++      "position": "OL",
++      "roster_role": "C",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2024_08_TEN_DET",
++      "play": 2301,
++      "quarter": "2",
++      "time": "00:23",
++      "offense": "TEN",
++      "defense": "DET",
++      "to_go": 1,
++      "flagged": "J.Ojukwu",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2024_11_CLE_NO",
++      "play": 828,
++      "quarter": "1",
++      "time": "02:37",
++      "offense": "NO",
++      "defense": "CLE",
++      "to_go": 1,
++      "flagged": "J.Johnson",
++      "position": "TE",
++      "roster_role": "TE",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_11_HOU_DAL",
++      "play": 3452,
++      "quarter": "3",
++      "time": "02:18",
++      "offense": "DAL",
++      "defense": "HOU",
++      "to_go": 2,
++      "flagged": "L.Schoonmaker",
++      "position": "TE",
++      "roster_role": "TE",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2024_11_HOU_DAL",
++      "play": 3971,
++      "quarter": "4",
++      "time": "11:56",
++      "offense": "DAL",
++      "defense": "HOU",
++      "to_go": 10,
++      "flagged": "A.Richards",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_11_KC_BUF",
++      "play": 4417,
++      "quarter": "4",
++      "time": "01:24",
++      "offense": "KC",
++      "defense": "BUF",
++      "to_go": 3,
++      "flagged": "J.Taylor",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_12_DET_IND",
++      "play": 2930,
++      "quarter": "3",
++      "time": "00:38",
++      "offense": "IND",
++      "defense": "DET",
++      "to_go": 8,
++      "flagged": "B.Smith",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_13_MIA_GB",
++      "play": 3421,
++      "quarter": "4",
++      "time": "09:39",
++      "offense": "MIA",
++      "defense": "GB",
++      "to_go": 1,
++      "flagged": "L.Eichenberg",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2024_14_SEA_ARI",
++      "play": 2450,
++      "quarter": "3",
++      "time": "11:24",
++      "offense": "ARI",
++      "defense": "SEA",
++      "to_go": 1,
++      "flagged": "P.Johnson",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_16_ARI_CAR",
++      "play": 1000,
++      "quarter": "2",
++      "time": "15:00",
++      "offense": "ARI",
++      "defense": "CAR",
++      "to_go": 1,
++      "flagged": "H.Froholdt",
++      "position": "OL",
++      "roster_role": "C",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_16_JAX_LV",
++      "play": 4383,
++      "quarter": "4",
++      "time": "01:05",
++      "offense": "JAX",
++      "defense": "LV",
++      "to_go": 1,
++      "flagged": "C.Van Lanen",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2024_17_KC_PIT",
++      "play": 1591,
++      "quarter": "2",
++      "time": "06:35",
++      "offense": "KC",
++      "defense": "PIT",
++      "to_go": 1,
++      "flagged": "J.Taylor",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2025_04_CAR_NE",
++      "play": 3441,
++      "quarter": "4",
++      "time": "10:22",
++      "offense": "CAR",
++      "defense": "NE",
++      "to_go": 2,
++      "flagged": "I.Ekwonu",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2025_07_PHI_MIN",
++      "play": 1400,
++      "quarter": "2",
++      "time": "06:42",
++      "offense": "MIN",
++      "defense": "PHI",
++      "to_go": 1,
++      "flagged": "B.Brandel",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2025_07_WAS_DAL",
++      "play": 1610,
++      "quarter": "2",
++      "time": "10:59",
++      "offense": "WAS",
++      "defense": "DAL",
++      "to_go": 5,
++      "flagged": "J.Conerly",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2025_09_CAR_GB",
++      "play": 158,
++      "quarter": "1",
++      "time": "12:51",
++      "offense": "CAR",
++      "defense": "GB",
++      "to_go": 1,
++      "flagged": "T.Tremble",
++      "position": "TE",
++      "roster_role": "TE",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2025_11_SF_ARI",
++      "play": 2530,
++      "quarter": "3",
++      "time": "12:56",
++      "offense": "ARI",
++      "defense": "SF",
++      "to_go": 1,
++      "flagged": "P.Brown",
++      "position": "TE",
++      "roster_role": "TE",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2025_15_CAR_NO",
++      "play": 3427,
++      "quarter": "4",
++      "time": "06:59",
++      "offense": "NO",
++      "defense": "CAR",
++      "to_go": 1,
++      "flagged": "D.Radunz",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "stopped",
++      "decision": "declined"
++    },
++    {
++      "game": "2025_17_NYG_LV",
++      "play": 3736,
++      "quarter": "4",
++      "time": "01:56",
++      "offense": "LV",
++      "defense": "NYG",
++      "to_go": 6,
++      "flagged": "A.Mafi",
++      "position": "OL",
++      "roster_role": "G",
++      "result": "converted",
++      "decision": "accepted"
++    },
++    {
++      "game": "2025_18_DAL_NYG",
++      "play": 1687,
++      "quarter": "2",
++      "time": "02:54",
++      "offense": "DAL",
++      "defense": "NYG",
++      "to_go": 2,
++      "flagged": "T.Steele",
++      "position": "OL",
++      "roster_role": "T",
++      "result": "stopped",
++      "decision": "declined"
++    }
++  ]
++}
+diff --git a/Tools/Experiments/FourthDownHolding/nfl.py b/Tools/Experiments/FourthDownHolding/nfl.py
+new file mode 100644
+index 0000000..a618f96
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/nfl.py
+@@ -0,0 +1,111 @@
++"""Fourth-down scrimmage holds by result and offender position in public NFL regular-season records."""
++
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import re
++
++HOLD = re.compile(
++    r"penalty on ([A-Z]+)-(?:\d+-)?([\w.' -]+), offensive holding, (declined|\d+ yards?)",
++    re.I,
++)
++
++
++def norm(name):
++    return re.sub(r"[^a-z]", "", name.lower())
++
++
++def original_result(play, description):
++    if "TOUCHDOWN" in description.upper():
++        return "converted"
++    if "pass incomplete" in description.lower():
++        return "stopped"
++    gains = re.findall(r"\bfor (-?\d+) yards?\b", description, re.I)
++    if gains:
++        return "converted" if int(gains[-1]) >= int(play["ydstogo"]) else "stopped"
++    if "no gain" in description.lower():
++        return "stopped"
++    return "unclassified"
++
++
++def study(root):
++    by_name, by_id = defaultdict(set), {}
++    for path in root.glob("roster_202*.csv"):
++        for p in csv.DictReader(path.open(encoding="utf-8-sig")):
++            year = int(p["season"])
++            if not p["gsis_id"]:
++                continue
++            by_id[year, p["gsis_id"]] = (
++                p["position"],
++                p["depth_chart_position"] or p["position"],
++            )
++            for first in [p["first_name"], p["football_name"]]:
++                if first and p["last_name"]:
++                    by_name[year, p["team"], norm(first[0] + p["last_name"])].add(
++                        p["gsis_id"]
++                    )
++    counts, positions, roster_roles, samples = Counter(), Counter(), Counter(), []
++    for path in sorted(root.glob("play_by_play_202*.csv.gz")):
++        with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as data:
++            for p in csv.DictReader(data):
++                year, text = int(p["season"]), p["desc"]
++                if (
++                    not 2021 <= year <= 2025
++                    or p["season_type"] != "REG"
++                    or p["down"] != "4"
++                ):
++                    continue
++                flag = HOLD.search(text)
++                if (
++                    not flag
++                    or flag[1].upper() != p["posteam"]
++                    or len(re.findall(r"penalty on ", text, re.I)) != 1
++                ):
++                    continue
++                if re.search(r"punt|field goal|extra point|offset", text, re.I):
++                    continue
++                decision = "declined" if flag[3].lower() == "declined" else "accepted"
++                result = original_result(p, text[: flag.start()])
++                if p["fourth_down_failed"] == "1" and decision == "declined":
++                    assert result != "converted"
++                    result = "stopped"
++                id = p["penalty_player_id"] if decision == "accepted" else None
++                if not id:
++                    candidates = by_name[year, p["posteam"], norm(flag[2])]
++                    if len(candidates) == 1:
++                        id = next(iter(candidates))
++                position, role = by_id.get((year, id), ("unknown", "unknown"))
++                counts[f"{result} / {decision}"] += 1
++                positions[position] += 1
++                roster_roles[role] += 1
++                samples.append(
++                    {
++                        "game": p["game_id"],
++                        "play": int(p["play_id"]),
++                        "quarter": p["qtr"],
++                        "time": p["time"],
++                        "offense": p["posteam"],
++                        "defense": p["defteam"],
++                        "to_go": int(p["ydstogo"]),
++                        "flagged": flag[2],
++                        "position": position,
++                        "roster_role": role,
++                        "result": result,
++                        "decision": decision,
++                    }
++                )
++    return {
++        "counts": counts,
++        "positions": positions,
++        "roster_roles": roster_roles,
++        "plays": samples,
++    }
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("csv_folder", type=Path)
++    print(json.dumps(study(cli.parse_args().csv_folder), ensure_ascii=False, indent=2))
+diff --git a/Tools/Experiments/FourthDownHolding/original-calendars.json b/Tools/Experiments/FourthDownHolding/original-calendars.json
+new file mode 100644
+index 0000000..5a95085
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/original-calendars.json
+@@ -0,0 +1,1480 @@
++[
++  {
++    "fourth" : [
++      {
++        "away" : 5,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 165,
++        "home" : 28,
++        "homeScore" : 10,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Theo Finch",
++        "needed" : 6,
++        "nextClub" : 5,
++        "nextDown" : 4,
++        "nextResult" : "incompletion",
++        "nextSpot" : 72,
++        "offense" : 5,
++        "originalKind" : "completion",
++        "originalYards" : 18,
++        "play" : 140,
++        "quarter" : 4,
++        "seconds" : 112,
++        "spot" : 82,
++        "week" : 1
++      },
++      {
++        "away" : 17,
++        "awayScore" : 24,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 105,
++        "home" : 24,
++        "homeScore" : 13,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Damon Beasley",
++        "needed" : 2,
++        "nextClub" : 17,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 55,
++        "offense" : 17,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 134,
++        "quarter" : 4,
++        "seconds" : 51,
++        "spot" : 65,
++        "week" : 2
++      },
++      {
++        "away" : 8,
++        "awayScore" : 40,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 244,
++        "home" : 10,
++        "homeScore" : 7,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Kai O'Neill",
++        "needed" : 1,
++        "nextClub" : 8,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 78,
++        "offense" : 8,
++        "originalKind" : "run",
++        "originalYards" : 0,
++        "play" : 23,
++        "quarter" : 1,
++        "seconds" : 214,
++        "spot" : 88,
++        "week" : 5
++      },
++      {
++        "away" : 18,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 74,
++        "home" : 27,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Avery Dixon",
++        "needed" : 2,
++        "nextClub" : 18,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 57,
++        "offense" : 18,
++        "originalKind" : "completion",
++        "originalYards" : 5,
++        "play" : 114,
++        "quarter" : 4,
++        "seconds" : 599,
++        "spot" : 67,
++        "week" : 9
++      },
++      {
++        "away" : 31,
++        "awayScore" : 7,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 15,
++        "home" : 30,
++        "homeScore" : 13,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Easton Reed",
++        "needed" : 1,
++        "nextClub" : 30,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 80,
++        "offense" : 30,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 12,
++        "quarter" : 1,
++        "seconds" : 484,
++        "spot" : 90,
++        "week" : 11
++      },
++      {
++        "away" : 31,
++        "awayScore" : 7,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 15,
++        "home" : 30,
++        "homeScore" : 13,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Jackson Knight",
++        "needed" : 9,
++        "nextClub" : 31,
++        "nextDown" : 4,
++        "nextResult" : "interception",
++        "nextSpot" : 55,
++        "offense" : 31,
++        "originalKind" : "scramble",
++        "originalYards" : 5,
++        "play" : 133,
++        "quarter" : 4,
++        "seconds" : 78,
++        "spot" : 65,
++        "week" : 11
++      },
++      {
++        "away" : 19,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 153,
++        "home" : 9,
++        "homeScore" : 38,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Damian Dalton",
++        "needed" : 1,
++        "nextClub" : 19,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 49,
++        "offense" : 19,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 119,
++        "quarter" : 4,
++        "seconds" : 865,
++        "spot" : 59,
++        "week" : 11
++      },
++      {
++        "away" : 1,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 257,
++        "home" : 2,
++        "homeScore" : 33,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Drew Evans",
++        "needed" : 1,
++        "nextClub" : 2,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 89,
++        "offense" : 2,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 39,
++        "quarter" : 2,
++        "seconds" : 740,
++        "spot" : 99,
++        "week" : 12
++      },
++      {
++        "away" : 9,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 49,
++        "home" : 1,
++        "homeScore" : 11,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Sean Hayward",
++        "needed" : 1,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 31,
++        "offense" : 1,
++        "originalKind" : "completion",
++        "originalYards" : 7,
++        "play" : 85,
++        "quarter" : 3,
++        "seconds" : 529,
++        "spot" : 41,
++        "week" : 14
++      },
++      {
++        "away" : 10,
++        "awayScore" : 5,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 20,
++        "home" : 8,
++        "homeScore" : 19,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Darius Salazar",
++        "needed" : 1,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 46,
++        "offense" : 10,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 33,
++        "quarter" : 1,
++        "seconds" : 31,
++        "spot" : 56,
++        "week" : 17
++      },
++      {
++        "away" : 4,
++        "awayScore" : 31,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 226,
++        "home" : 5,
++        "homeScore" : 21,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Corey Diallo",
++        "needed" : 4,
++        "nextClub" : 5,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 8,
++        "offense" : 5,
++        "originalKind" : "completion",
++        "originalYards" : 11,
++        "play" : 160,
++        "quarter" : 4,
++        "seconds" : 15,
++        "spot" : 16,
++        "week" : 18
++      },
++      {
++        "away" : 9,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 261,
++        "home" : 10,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Ethan Beck",
++        "needed" : 12,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "scramble",
++        "nextSpot" : 37,
++        "offense" : 10,
++        "originalKind" : "completion",
++        "originalYards" : 16,
++        "play" : 160,
++        "quarter" : 4,
++        "seconds" : 32,
++        "spot" : 47,
++        "week" : 18
++      },
++      {
++        "away" : 21,
++        "awayScore" : 19,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 267,
++        "home" : 22,
++        "homeScore" : 24,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Paul Graham",
++        "needed" : 6,
++        "nextClub" : 21,
++        "nextDown" : 4,
++        "nextResult" : "incompletion",
++        "nextSpot" : 44,
++        "offense" : 21,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 163,
++        "quarter" : 4,
++        "seconds" : 55,
++        "spot" : 54,
++        "week" : 18
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 599,
++    "offensivePenalties" : 1305,
++    "points" : 10751,
++    "results" : {
++      "converted \/ accepted" : 9,
++      "stopped \/ accepted" : 4
++    },
++    "seed" : 28501
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 23,
++        "awayScore" : 27,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 216,
++        "home" : 11,
++        "homeScore" : 7,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Darnell Hayward",
++        "needed" : 11,
++        "nextClub" : 11,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 77,
++        "offense" : 11,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 141,
++        "quarter" : 4,
++        "seconds" : 55,
++        "spot" : 87,
++        "week" : 3
++      },
++      {
++        "away" : 19,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 9,
++        "home" : 18,
++        "homeScore" : 12,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Arthur Rhodes",
++        "needed" : 2,
++        "nextClub" : 19,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 69,
++        "offense" : 19,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 130,
++        "quarter" : 4,
++        "seconds" : 364,
++        "spot" : 79,
++        "week" : 4
++      },
++      {
++        "away" : 25,
++        "awayScore" : 0,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 113,
++        "home" : 1,
++        "homeScore" : 3,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Dallas Holland",
++        "needed" : 1,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 21,
++        "offense" : 1,
++        "originalKind" : "completion",
++        "originalYards" : 8,
++        "play" : 4,
++        "quarter" : 1,
++        "seconds" : 789,
++        "spot" : 31,
++        "week" : 7
++      },
++      {
++        "away" : 25,
++        "awayScore" : 0,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 113,
++        "home" : 1,
++        "homeScore" : 3,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tomas Myers",
++        "needed" : 4,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 58,
++        "offense" : 1,
++        "originalKind" : "completion",
++        "originalYards" : 10,
++        "play" : 107,
++        "quarter" : 4,
++        "seconds" : 688,
++        "spot" : 68,
++        "week" : 7
++      },
++      {
++        "away" : 13,
++        "awayScore" : 15,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 87,
++        "home" : 7,
++        "homeScore" : 10,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Carter Malone",
++        "needed" : 1,
++        "nextClub" : 7,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 27,
++        "offense" : 7,
++        "originalKind" : "run",
++        "originalYards" : 4,
++        "play" : 12,
++        "quarter" : 1,
++        "seconds" : 625,
++        "spot" : 37,
++        "week" : 9
++      },
++      {
++        "away" : 1,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 97,
++        "home" : 8,
++        "homeScore" : 9,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tomas Myers",
++        "needed" : 2,
++        "nextClub" : 1,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 52,
++        "offense" : 1,
++        "originalKind" : "run",
++        "originalYards" : 20,
++        "play" : 15,
++        "quarter" : 1,
++        "seconds" : 454,
++        "spot" : 62,
++        "week" : 9
++      },
++      {
++        "away" : 24,
++        "awayScore" : 14,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 236,
++        "home" : 25,
++        "homeScore" : 7,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Marcel Hernández",
++        "needed" : 1,
++        "nextClub" : 24,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 50,
++        "offense" : 24,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 35,
++        "quarter" : 2,
++        "seconds" : 857,
++        "spot" : 60,
++        "week" : 10
++      },
++      {
++        "away" : 12,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 230,
++        "home" : 13,
++        "homeScore" : 10,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Damon Dunham",
++        "needed" : 2,
++        "nextClub" : 12,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 39,
++        "offense" : 12,
++        "originalKind" : "run",
++        "originalYards" : -1,
++        "play" : 120,
++        "quarter" : 4,
++        "seconds" : 366,
++        "spot" : 49,
++        "week" : 11
++      },
++      {
++        "away" : 4,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 226,
++        "home" : 5,
++        "homeScore" : 33,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "René Chang",
++        "needed" : 1,
++        "nextClub" : 5,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 82,
++        "offense" : 5,
++        "originalKind" : "run",
++        "originalYards" : 4,
++        "play" : 126,
++        "quarter" : 4,
++        "seconds" : 512,
++        "spot" : 92,
++        "week" : 12
++      },
++      {
++        "away" : 26,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 200,
++        "home" : 23,
++        "homeScore" : 0,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Jalen Marshall",
++        "needed" : 1,
++        "nextClub" : 23,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 57,
++        "offense" : 23,
++        "originalKind" : "completion",
++        "originalYards" : 10,
++        "play" : 144,
++        "quarter" : 4,
++        "seconds" : 35,
++        "spot" : 67,
++        "week" : 14
++      },
++      {
++        "away" : 24,
++        "awayScore" : 20,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 252,
++        "home" : 26,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Kofi Flores",
++        "needed" : 2,
++        "nextClub" : 24,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 82,
++        "offense" : 24,
++        "originalKind" : "run",
++        "originalYards" : 3,
++        "play" : 50,
++        "quarter" : 2,
++        "seconds" : 595,
++        "spot" : 92,
++        "week" : 16
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 513,
++    "offensivePenalties" : 1207,
++    "points" : 10573,
++    "results" : {
++      "converted \/ accepted" : 8,
++      "stopped \/ accepted" : 3
++    },
++    "seed" : 91837
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 29,
++        "awayScore" : 47,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 117,
++        "home" : 5,
++        "homeScore" : 0,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tariq Davenport",
++        "needed" : 2,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 87,
++        "offense" : 29,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 59,
++        "quarter" : 2,
++        "seconds" : 281,
++        "spot" : 97,
++        "week" : 2
++      },
++      {
++        "away" : 18,
++        "awayScore" : 37,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 24,
++        "home" : 16,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Quentin Hernández",
++        "needed" : 16,
++        "nextClub" : 16,
++        "nextDown" : 4,
++        "nextResult" : "defensivePenalty",
++        "nextSpot" : 15,
++        "offense" : 16,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 144,
++        "quarter" : 4,
++        "seconds" : 117,
++        "spot" : 25,
++        "week" : 3
++      },
++      {
++        "away" : 25,
++        "awayScore" : 13,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 91,
++        "home" : 19,
++        "homeScore" : 17,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Harold Gordon",
++        "needed" : 1,
++        "nextClub" : 19,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 25,
++        "offense" : 19,
++        "originalKind" : "run",
++        "originalYards" : 5,
++        "play" : 73,
++        "quarter" : 2,
++        "seconds" : 14,
++        "spot" : 35,
++        "week" : 7
++      },
++      {
++        "away" : 29,
++        "awayScore" : 23,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 255,
++        "home" : 31,
++        "homeScore" : 13,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tariq Davenport",
++        "needed" : 1,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 57,
++        "offense" : 29,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 132,
++        "quarter" : 4,
++        "seconds" : 433,
++        "spot" : 67,
++        "week" : 7
++      },
++      {
++        "away" : 10,
++        "awayScore" : 24,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 37,
++        "home" : 9,
++        "homeScore" : 26,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Dallas Armstrong",
++        "needed" : 2,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "sack",
++        "nextSpot" : 47,
++        "offense" : 10,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 151,
++        "quarter" : 4,
++        "seconds" : 91,
++        "spot" : 57,
++        "week" : 8
++      },
++      {
++        "away" : 28,
++        "awayScore" : 37,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 208,
++        "home" : 0,
++        "homeScore" : 31,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Nico Akins",
++        "needed" : 1,
++        "nextClub" : 0,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 53,
++        "offense" : 0,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 27,
++        "quarter" : 1,
++        "seconds" : 170,
++        "spot" : 63,
++        "week" : 9
++      },
++      {
++        "away" : 10,
++        "awayScore" : 19,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 80,
++        "home" : 0,
++        "homeScore" : 3,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Seth Bellamy",
++        "needed" : 2,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 53,
++        "offense" : 10,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 64,
++        "quarter" : 2,
++        "seconds" : 54,
++        "spot" : 63,
++        "week" : 11
++      },
++      {
++        "away" : 0,
++        "awayScore" : 20,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 256,
++        "home" : 3,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Liam Castillo",
++        "needed" : 1,
++        "nextClub" : 3,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 44,
++        "offense" : 3,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 104,
++        "quarter" : 3,
++        "seconds" : 186,
++        "spot" : 54,
++        "week" : 17
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 534,
++    "offensivePenalties" : 1263,
++    "points" : 11289,
++    "results" : {
++      "converted \/ accepted" : 3,
++      "stopped \/ accepted" : 5
++    },
++    "seed" : 71318
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 0,
++        "awayScore" : 40,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 240,
++        "home" : 2,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Arjun Serrano",
++        "needed" : 3,
++        "nextClub" : 0,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 52,
++        "offense" : 0,
++        "originalKind" : "run",
++        "originalYards" : 65,
++        "play" : 130,
++        "quarter" : 4,
++        "seconds" : 381,
++        "spot" : 62,
++        "week" : 3
++      },
++      {
++        "away" : 4,
++        "awayScore" : 3,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 100,
++        "home" : 15,
++        "homeScore" : 20,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Devin Armstrong",
++        "needed" : 2,
++        "nextClub" : 4,
++        "nextDown" : 4,
++        "nextResult" : "incompletion",
++        "nextSpot" : 52,
++        "offense" : 4,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 129,
++        "quarter" : 4,
++        "seconds" : 76,
++        "spot" : 62,
++        "week" : 6
++      },
++      {
++        "away" : 12,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 52,
++        "home" : 4,
++        "homeScore" : 22,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Arthur Frost",
++        "needed" : 1,
++        "nextClub" : 12,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 34,
++        "offense" : 12,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 17,
++        "quarter" : 1,
++        "seconds" : 493,
++        "spot" : 44,
++        "week" : 7
++      },
++      {
++        "away" : 24,
++        "awayScore" : 17,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 146,
++        "home" : 2,
++        "homeScore" : 22,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Noel Lowe",
++        "needed" : 2,
++        "nextClub" : 2,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 88,
++        "offense" : 2,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 147,
++        "quarter" : 4,
++        "seconds" : 62,
++        "spot" : 98,
++        "week" : 11
++      },
++      {
++        "away" : 30,
++        "awayScore" : 21,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 148,
++        "home" : 4,
++        "homeScore" : 24,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Mason Mason",
++        "needed" : 11,
++        "nextClub" : 30,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 44,
++        "offense" : 30,
++        "originalKind" : "completion",
++        "originalYards" : 26,
++        "play" : 142,
++        "quarter" : 4,
++        "seconds" : 64,
++        "spot" : 54,
++        "week" : 11
++      },
++      {
++        "away" : 23,
++        "awayScore" : 24,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 42,
++        "home" : 20,
++        "homeScore" : 15,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Remy Perry",
++        "needed" : 10,
++        "nextClub" : 20,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 25,
++        "offense" : 20,
++        "originalKind" : "completion",
++        "originalYards" : 10,
++        "play" : 143,
++        "quarter" : 4,
++        "seconds" : 41,
++        "spot" : 35,
++        "week" : 17
++      },
++      {
++        "away" : 7,
++        "awayScore" : 22,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 19,
++        "home" : 5,
++        "homeScore" : 25,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Eli Castillo",
++        "needed" : 2,
++        "nextClub" : 7,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 73,
++        "offense" : 7,
++        "originalKind" : "run",
++        "originalYards" : -2,
++        "play" : 82,
++        "quarter" : 3,
++        "seconds" : 566,
++        "spot" : 83,
++        "week" : 18
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 524,
++    "offensivePenalties" : 1226,
++    "points" : 11476,
++    "results" : {
++      "converted \/ accepted" : 6,
++      "stopped \/ accepted" : 1
++    },
++    "seed" : 962003
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 20,
++        "awayScore" : 34,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 185,
++        "home" : 16,
++        "homeScore" : 23,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Nolan Okoro",
++        "needed" : 1,
++        "nextClub" : 20,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 43,
++        "offense" : 20,
++        "originalKind" : "run",
++        "originalYards" : 0,
++        "play" : 150,
++        "quarter" : 4,
++        "seconds" : 212,
++        "spot" : 53,
++        "week" : 2
++      },
++      {
++        "away" : 21,
++        "awayScore" : 30,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 109,
++        "home" : 28,
++        "homeScore" : 14,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Carter Marín",
++        "needed" : 2,
++        "nextClub" : 21,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 81,
++        "offense" : 21,
++        "originalKind" : "run",
++        "originalYards" : 3,
++        "play" : 140,
++        "quarter" : 4,
++        "seconds" : 156,
++        "spot" : 91,
++        "week" : 4
++      },
++      {
++        "away" : 26,
++        "awayScore" : 31,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 200,
++        "home" : 23,
++        "homeScore" : 34,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Hunter Morales",
++        "needed" : 1,
++        "nextClub" : 26,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 63,
++        "offense" : 26,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 123,
++        "quarter" : 4,
++        "seconds" : 515,
++        "spot" : 73,
++        "week" : 4
++      },
++      {
++        "away" : 18,
++        "awayScore" : 38,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 122,
++        "home" : 10,
++        "homeScore" : 25,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Jamal Owusu",
++        "needed" : 2,
++        "nextClub" : 10,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 88,
++        "offense" : 10,
++        "originalKind" : "completion",
++        "originalYards" : 2,
++        "play" : 136,
++        "quarter" : 4,
++        "seconds" : 149,
++        "spot" : 98,
++        "week" : 8
++      },
++      {
++        "away" : 17,
++        "awayScore" : 16,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 105,
++        "home" : 24,
++        "homeScore" : 19,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Mateo Baldwin",
++        "needed" : 2,
++        "nextClub" : 24,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 56,
++        "offense" : 24,
++        "originalKind" : "completion",
++        "originalYards" : 1,
++        "play" : 124,
++        "quarter" : 4,
++        "seconds" : 900,
++        "spot" : 66,
++        "week" : 9
++      },
++      {
++        "away" : 1,
++        "awayScore" : 10,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 129,
++        "home" : 26,
++        "homeScore" : 17,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Francisco Dunham",
++        "needed" : 1,
++        "nextClub" : 26,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 42,
++        "offense" : 26,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 117,
++        "quarter" : 4,
++        "seconds" : 591,
++        "spot" : 52,
++        "week" : 10
++      },
++      {
++        "away" : 2,
++        "awayScore" : 29,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 130,
++        "home" : 27,
++        "homeScore" : 24,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Manuel Griffin",
++        "needed" : 1,
++        "nextClub" : 27,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 83,
++        "offense" : 27,
++        "originalKind" : "run",
++        "originalYards" : 2,
++        "play" : 27,
++        "quarter" : 1,
++        "seconds" : 138,
++        "spot" : 93,
++        "week" : 10
++      },
++      {
++        "away" : 12,
++        "awayScore" : 20,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 52,
++        "home" : 4,
++        "homeScore" : 62,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Bradley Duarte",
++        "needed" : 1,
++        "nextClub" : 12,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 34,
++        "offense" : 12,
++        "originalKind" : "sack",
++        "originalYards" : -7,
++        "play" : 114,
++        "quarter" : 4,
++        "seconds" : 900,
++        "spot" : 44,
++        "week" : 12
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 546,
++    "offensivePenalties" : 1211,
++    "points" : 11190,
++    "results" : {
++      "converted \/ accepted" : 4,
++      "stopped \/ accepted" : 4
++    },
++    "seed" : 405793
++  },
++  {
++    "fourth" : [
++      {
++        "away" : 17,
++        "awayScore" : 30,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 212,
++        "home" : 5,
++        "homeScore" : 20,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Cecil McCall",
++        "needed" : 1,
++        "nextClub" : 17,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 33,
++        "offense" : 17,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 109,
++        "quarter" : 3,
++        "seconds" : 16,
++        "spot" : 43,
++        "week" : 3
++      },
++      {
++        "away" : 2,
++        "awayScore" : 41,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 66,
++        "home" : 11,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Carter Hawkins",
++        "needed" : 8,
++        "nextClub" : 11,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 36,
++        "offense" : 11,
++        "originalKind" : "completion",
++        "originalYards" : 29,
++        "play" : 153,
++        "quarter" : 4,
++        "seconds" : 104,
++        "spot" : 46,
++        "week" : 5
++      },
++      {
++        "away" : 12,
++        "awayScore" : 27,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 262,
++        "home" : 15,
++        "homeScore" : 0,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Tyler McBride",
++        "needed" : 2,
++        "nextClub" : 12,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 43,
++        "offense" : 12,
++        "originalKind" : "run",
++        "originalYards" : 12,
++        "play" : 131,
++        "quarter" : 4,
++        "seconds" : 532,
++        "spot" : 53,
++        "week" : 6
++      },
++      {
++        "away" : 21,
++        "awayScore" : 16,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 125,
++        "home" : 13,
++        "homeScore" : 24,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Thomas Thompson",
++        "needed" : 10,
++        "nextClub" : 21,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 27,
++        "offense" : 21,
++        "originalKind" : "completion",
++        "originalYards" : 1,
++        "play" : 149,
++        "quarter" : 4,
++        "seconds" : 9,
++        "spot" : 37,
++        "week" : 11
++      },
++      {
++        "away" : 29,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 61,
++        "home" : 21,
++        "homeScore" : 27,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Walter Clay",
++        "needed" : 1,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "offensivePenalty",
++        "nextSpot" : 56,
++        "offense" : 29,
++        "originalKind" : "run",
++        "originalYards" : 3,
++        "play" : 156,
++        "quarter" : 4,
++        "seconds" : 67,
++        "spot" : 66,
++        "week" : 12
++      },
++      {
++        "away" : 29,
++        "awayScore" : 26,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 61,
++        "home" : 21,
++        "homeScore" : 27,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Walter Clay",
++        "needed" : 11,
++        "nextClub" : 29,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 46,
++        "offense" : 29,
++        "originalKind" : "completion",
++        "originalYards" : 16,
++        "play" : 157,
++        "quarter" : 4,
++        "seconds" : 58,
++        "spot" : 56,
++        "week" : 12
++      },
++      {
++        "away" : 31,
++        "awayScore" : 31,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 46,
++        "home" : 28,
++        "homeScore" : 49,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Troy Hale",
++        "needed" : 1,
++        "nextClub" : 31,
++        "nextDown" : 4,
++        "nextResult" : "punt",
++        "nextSpot" : 47,
++        "offense" : 31,
++        "originalKind" : "run",
++        "originalYards" : 1,
++        "play" : 52,
++        "quarter" : 2,
++        "seconds" : 499,
++        "spot" : 57,
++        "week" : 13
++      },
++      {
++        "away" : 25,
++        "awayScore" : 10,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 223,
++        "home" : 14,
++        "homeScore" : 30,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Alec Jefferson",
++        "needed" : 8,
++        "nextClub" : 25,
++        "nextDown" : 4,
++        "nextResult" : "completion",
++        "nextSpot" : 60,
++        "offense" : 25,
++        "originalKind" : "incompletion",
++        "originalYards" : 0,
++        "play" : 144,
++        "quarter" : 4,
++        "seconds" : 71,
++        "spot" : 70,
++        "week" : 16
++      },
++      {
++        "away" : 9,
++        "awayScore" : 10,
++        "decision" : "accepted",
++        "down" : 4,
++        "fixture" : 245,
++        "home" : 11,
++        "homeScore" : 21,
++        "kind" : "offensivePenalty",
++        "listedPosition" : "OT",
++        "namedBlocker" : "Darnell Garza",
++        "needed" : 2,
++        "nextClub" : 9,
++        "nextDown" : 4,
++        "nextResult" : "fieldGoal",
++        "nextSpot" : 88,
++        "offense" : 9,
++        "originalKind" : "sack",
++        "originalYards" : -5,
++        "play" : 131,
++        "quarter" : 4,
++        "seconds" : 476,
++        "spot" : 98,
++        "week" : 16
++      }
++    ],
++    "games" : 272,
++    "liveAcceptedHolds" : 495,
++    "offensivePenalties" : 1207,
++    "points" : 12282,
++    "results" : {
++      "converted \/ accepted" : 6,
++      "stopped \/ accepted" : 3
++    },
++    "seed" : 1127017
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/FourthDownHolding/replay.py b/Tools/Experiments/FourthDownHolding/replay.py
+new file mode 100644
+index 0000000..5260157
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/replay.py
+@@ -0,0 +1,182 @@
++"""Create a signed GM week, replay it with another Windows build and verify the reopened gamebook."""
++
++import argparse
++from collections import Counter
++import hashlib
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def checkpoint(binary, folder, seed, week):
++    folder.mkdir(parents=True)
++    with engine(binary.resolve(), folder.resolve()) as send:
++        market = send("new", seed=seed)
++        path = folder / (market["careerID"] + ".career")
++        send("job", key=market["rows"][0]["key"])
++        for _ in range(1, week):
++            send("week")
++        state = read_career(path, include_history=False)
++        assert state["week"] == week and state["year"] == 2026
++        print(path)
++
++
++def game(binary, folder, original, number, advance=True):
++    folder.mkdir(parents=True)
++    save = folder / original.name
++    shutil.copyfile(original, save)
++    with engine(binary.resolve(), folder.resolve()) as send:
++        send("load", key=save.stem)
++        if advance:
++            send("week")
++            send("load", key=save.stem)
++        state = read_career(save, include_history=False)
++        book = state["latestGame"]
++        events = book["events"]
++        index = next(i for i, p in enumerate(events) if p["id"] == number)
++        p = events[index]
++        next_play = events[index + 1] if index + 1 < len(events) else {}
++        name = {p["id"]: p["name"] for t in state["clubs"] for p in t["players"]}
++        offense = p["offenseID"]
++        assert p["down"] == 4 and "holding on" in p["detail"].lower()
++        accepted = p["kind"] == "offensivePenalty"
++        film_page = send("view", screen="Film")
++        row = next(r for r in film_page["rows"] if r["key"] == str(number))
++        box = send("view", screen=f"Box/{offense}")
++        accepted_total = int(
++            next(r for r in box["rows"] if r["key"] == "stat-Accepted penalties")[
++                "cells"
++            ][1]
++        )
++        charged = send("view", screen=f"Box/{offense}/stat/Accepted penalties")
++        assert (str(number) in {r["key"] for r in charged["rows"]}) == accepted
++        counted = sum(
++            (e["kind"] == "offensivePenalty" and e["offenseID"] == offense)
++            or (e["kind"] == "defensivePenalty" and e["offenseID"] != offense)
++            for e in events
++        )
++        assert accepted_total == counted
++        attempts = Counter(
++            e["passerID"]
++            for e in events
++            if e["kind"] in ("completion", "incompletion", "interception")
++            and e.get("passerID") is not None
++        )
++        carries, rushing_yards, sacks_taken = Counter(), Counter(), Counter()
++        for snap in events:
++            runner = snap.get("carrierID")
++            if runner is not None and snap["kind"] in ("run", "scramble", "fumble", "kneel"):
++                carries[runner] += 1
++                rushing_yards[runner] += snap["yards"]
++            if snap["kind"] == "sack" and snap.get("passerID") is not None:
++                sacks_taken[snap["passerID"]] += 1
++        for id, line in book["players"].items():
++            assert line["attempts"] == attempts[int(id)]
++            assert line["rushes"] == carries[int(id)]
++            assert line["rushYards"] == rushing_yards[int(id)]
++            assert line["sacksTaken"] == sacks_taken[int(id)]
++        if accepted:
++            assert p.get("passerID") is None and p.get("carrierID") is None
++        else:
++            blocker = p["declinedHoldingOn"]
++            assert blocker in p["offensiveUnit"] and p["yards"] < p["toGo"]
++            assert any(
++                "Penalty declined" in line and name[blocker] in line
++                for line in row["snapChart"]
++            )
++            snaps = send("view", screen=f"Box/{offense}/player/{blocker}")
++            assert str(number) in {r["key"] for r in snaps["rows"]}
++            if p["quarter"] == next_play.get("quarter") and not p["points"]:
++                assert next_play["offenseID"] != offense and next_play["down"] == 1
++                assert next_play["spot"] == 100 - p["spot"] - p["yards"]
++        stop = next((e for e in events[index + 1 :] if e["offenseID"] != offense), None)
++        extra_points = sum(
++            e["points"]
++            for e in events[index + 1 :]
++            if e["id"] < (stop or {"id": 10**6})["id"]
++            and e.get("scoringTeam") == offense
++        )
++        if not advance:
++            assert save.read_bytes() == original.read_bytes()
++        return {
++            "input_sha256": hashlib.sha256(original.read_bytes()).hexdigest(),
++            "user_club": state["userClub"],
++            "home": book["homeID"],
++            "away": book["awayID"],
++            "fixture": book["playedFixture"]["scheduled"],
++            "final": [book["homePoints"], book["awayPoints"]],
++            "quarter": p["quarter"],
++            "seconds": p["seconds"],
++            "offense": offense,
++            "spot": p["spot"],
++            "needed": p["toGo"],
++            "play": number,
++            "kind": p["kind"],
++            "yards": p["yards"],
++            "original_kind": p.get("traceHoldingKind"),
++            "original_gain": p.get("traceHoldingGain"),
++            "passer": name.get(p.get("passerID")),
++            "runner": name.get(p.get("carrierID")),
++            "runner_game_totals": (
++                {"carries": carries[p["carrierID"]], "yards": rushing_yards[p["carrierID"]]}
++                if p.get("carrierID") is not None else None
++            ),
++            "target": name.get(p.get("targetID")),
++            "quarterback_hit": name.get(p.get("rusherID")),
++            "detail": p["detail"],
++            "accepted_team_penalties": accepted_total,
++            "film_result": row["cells"],
++            "flag_on_snap_chart": [
++                line
++                for line in (row.get("snapChart") or [])
++                if "Penalty declined" in line
++            ],
++            "next": {
++                k: next_play.get(k)
++                for k in ("quarter", "offenseID", "spot", "down", "toGo", "kind")
++            },
++            "points_before_next_possession": extra_points,
++        }
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("binary", type=Path)
++    cli.add_argument("fresh", type=Path)
++    source = cli.add_mutually_exclusive_group(required=True)
++    source.add_argument("--seed", type=int)
++    source.add_argument("--checkpoint", type=Path)
++    source.add_argument(
++        "--filed", type=Path, help="Reopen an already filed game without advancing."
++    )
++    cli.add_argument("--week", type=int)
++    cli.add_argument("--play", type=int)
++    args = cli.parse_args()
++    if args.seed is not None:
++        if not args.week:
++            cli.error("--seed needs --week")
++        checkpoint(args.binary, args.fresh, args.seed, args.week)
++    else:
++        if args.play is None:
++            cli.error("--checkpoint or --filed needs --play")
++        print(
++            json.dumps(
++                game(
++                    args.binary,
++                    args.fresh,
++                    args.checkpoint or args.filed,
++                    args.play,
++                    advance=args.filed is None,
++                ),
++                ensure_ascii=False,
++                indent=2,
++            )
++        )
+diff --git a/Tools/Experiments/FourthDownHolding/windows-careers.json b/Tools/Experiments/FourthDownHolding/windows-careers.json
+new file mode 100644
+index 0000000..658d67c
+--- /dev/null
++++ b/Tools/Experiments/FourthDownHolding/windows-careers.json
+@@ -0,0 +1,505 @@
++{
++  "careers": [
++    {
++      "seed": 28571,
++      "week": 8,
++      "play": 75,
++      "public": {
++        "input_sha256": "599fd48f88a18a596edb1ae02387314d5bb031aa135d943acac6b1773d30a7d3",
++        "user_club": 0,
++        "home": 0,
++        "away": 24,
++        "fixture": {
++          "year": 2026,
++          "week": 8,
++          "fixture": 112
++        },
++        "final": [
++          23,
++          13
++        ],
++        "quarter": 3,
++        "seconds": 759,
++        "offense": 24,
++        "spot": 78,
++        "needed": 1,
++        "play": 75,
++        "kind": "offensivePenalty",
++        "yards": -10,
++        "original_kind": null,
++        "original_gain": null,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Walter Dixon during the block. The down is replayed.",
++        "accepted_team_penalties": 5,
++        "film_result": [
++          "Q3 12:39",
++          "Blue Ridge Lanterns",
++          "Holding on Walter Dixon during the block",
++          "-10"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 3,
++          "offenseID": 24,
++          "spot": 68,
++          "down": 4,
++          "toGo": 11,
++          "kind": "fieldGoal"
++        },
++        "points_before_next_possession": 3
++      },
++      "original_with_observer": {
++        "input_sha256": "599fd48f88a18a596edb1ae02387314d5bb031aa135d943acac6b1773d30a7d3",
++        "user_club": 0,
++        "home": 0,
++        "away": 24,
++        "fixture": {
++          "year": 2026,
++          "week": 8,
++          "fixture": 112
++        },
++        "final": [
++          23,
++          13
++        ],
++        "quarter": 3,
++        "seconds": 759,
++        "offense": 24,
++        "spot": 78,
++        "needed": 1,
++        "play": 75,
++        "kind": "offensivePenalty",
++        "yards": -10,
++        "original_kind": "incompletion",
++        "original_gain": 0,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Walter Dixon during the block. The down is replayed.",
++        "accepted_team_penalties": 5,
++        "film_result": [
++          "Q3 12:39",
++          "Blue Ridge Lanterns",
++          "Holding on Walter Dixon during the block",
++          "-10"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 3,
++          "offenseID": 24,
++          "spot": 68,
++          "down": 4,
++          "toGo": 11,
++          "kind": "fieldGoal"
++        },
++        "points_before_next_possession": 3
++      },
++      "candidate": {
++        "input_sha256": "599fd48f88a18a596edb1ae02387314d5bb031aa135d943acac6b1773d30a7d3",
++        "user_club": 0,
++        "home": 0,
++        "away": 24,
++        "fixture": {
++          "year": 2026,
++          "week": 8,
++          "fixture": 112
++        },
++        "final": [
++          20,
++          13
++        ],
++        "quarter": 3,
++        "seconds": 759,
++        "offense": 24,
++        "spot": 78,
++        "needed": 1,
++        "play": 75,
++        "kind": "incompletion",
++        "yards": 0,
++        "original_kind": null,
++        "original_gain": null,
++        "passer": "Damian Diallo",
++        "runner": null,
++        "runner_game_totals": null,
++        "target": "Adam Cameron",
++        "quarterback_hit": "Silas Patel",
++        "detail": "The pass to Adam Cameron fell incomplete. The receiver won early and gave the quarterback a clean window. Levi Wilder stayed in and got a hand on Emmanuel Lindsey. Offensive holding on Walter Dixon, declined. Turnover on downs.",
++        "accepted_team_penalties": 3,
++        "film_result": [
++          "Q3 12:39",
++          "Blue Ridge Lanterns",
++          "Incomplete · turnover on downs",
++          "0"
++        ],
++        "flag_on_snap_chart": [
++          "Penalty declined: Offensive holding · Walter Dixon"
++        ],
++        "next": {
++          "quarter": 3,
++          "offenseID": 0,
++          "spot": 22,
++          "down": 1,
++          "toGo": 10,
++          "kind": "completion"
++        },
++        "points_before_next_possession": 0
++      }
++    },
++    {
++      "seed": 418937,
++      "week": 11,
++      "play": 163,
++      "public": {
++        "input_sha256": "fbdfee06d5f2cce9aa4f19bf2fbe8b0aad9041aa2d88eca801276f81bff76865",
++        "user_club": 23,
++        "home": 23,
++        "away": 12,
++        "fixture": {
++          "year": 2026,
++          "week": 11,
++          "fixture": 172
++        },
++        "final": [
++          14,
++          21
++        ],
++        "quarter": 4,
++        "seconds": 34,
++        "offense": 23,
++        "spot": 15,
++        "needed": 6,
++        "play": 163,
++        "kind": "offensivePenalty",
++        "yards": -7,
++        "original_kind": null,
++        "original_gain": null,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Rafael Phillips during the block. The down is replayed.",
++        "accepted_team_penalties": 8,
++        "film_result": [
++          "Q4 0:34",
++          "Mill Creek Foundry",
++          "Holding on Rafael Phillips during the block",
++          "-7"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 4,
++          "offenseID": 23,
++          "spot": 8,
++          "down": 4,
++          "toGo": 13,
++          "kind": "completion"
++        },
++        "points_before_next_possession": 0
++      },
++      "original_with_observer": {
++        "input_sha256": "fbdfee06d5f2cce9aa4f19bf2fbe8b0aad9041aa2d88eca801276f81bff76865",
++        "user_club": 23,
++        "home": 23,
++        "away": 12,
++        "fixture": {
++          "year": 2026,
++          "week": 11,
++          "fixture": 172
++        },
++        "final": [
++          14,
++          21
++        ],
++        "quarter": 4,
++        "seconds": 34,
++        "offense": 23,
++        "spot": 15,
++        "needed": 6,
++        "play": 163,
++        "kind": "offensivePenalty",
++        "yards": -7,
++        "original_kind": "scramble",
++        "original_gain": 5,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Rafael Phillips during the block. The down is replayed.",
++        "accepted_team_penalties": 8,
++        "film_result": [
++          "Q4 0:34",
++          "Mill Creek Foundry",
++          "Holding on Rafael Phillips during the block",
++          "-7"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 4,
++          "offenseID": 23,
++          "spot": 8,
++          "down": 4,
++          "toGo": 13,
++          "kind": "completion"
++        },
++        "points_before_next_possession": 0
++      },
++      "candidate": {
++        "input_sha256": "fbdfee06d5f2cce9aa4f19bf2fbe8b0aad9041aa2d88eca801276f81bff76865",
++        "user_club": 23,
++        "home": 23,
++        "away": 12,
++        "fixture": {
++          "year": 2026,
++          "week": 11,
++          "fixture": 172
++        },
++        "final": [
++          14,
++          21
++        ],
++        "quarter": 4,
++        "seconds": 34,
++        "offense": 23,
++        "spot": 15,
++        "needed": 6,
++        "play": 163,
++        "kind": "scramble",
++        "yards": 5,
++        "original_kind": null,
++        "original_gain": null,
++        "passer": "William Moore",
++        "runner": "William Moore",
++        "runner_game_totals": {
++          "carries": 3,
++          "yards": 9
++        },
++        "target": null,
++        "quarterback_hit": "Tomas Hernández",
++        "detail": "William Moore scrambled. The quarterback escaped the rush and ran. The corner drove downhill and closed the early window. Offensive holding on Rafael Phillips, declined. Turnover on downs.",
++        "accepted_team_penalties": 7,
++        "film_result": [
++          "Q4 0:34",
++          "Mill Creek Foundry",
++          "QB scramble · 5 yards · turnover on downs",
++          "5"
++        ],
++        "flag_on_snap_chart": [
++          "Penalty declined: Offensive holding · Rafael Phillips"
++        ],
++        "next": {
++          "quarter": 4,
++          "offenseID": 12,
++          "spot": 80,
++          "down": 1,
++          "toGo": 10,
++          "kind": "kneel"
++        },
++        "points_before_next_possession": 0
++      }
++    },
++    {
++      "seed": 405793,
++      "week": 7,
++      "play": 105,
++      "public": {
++        "input_sha256": "a122ede5fb1ff8efae09617ce77de37e9bdc82de7db7ba1210a6cd94e6dbbaa1",
++        "user_club": 21,
++        "home": 20,
++        "away": 21,
++        "fixture": {
++          "year": 2026,
++          "week": 7,
++          "fixture": 10
++        },
++        "final": [
++          16,
++          15
++        ],
++        "quarter": 3,
++        "seconds": 4,
++        "offense": 21,
++        "spot": 37,
++        "needed": 1,
++        "play": 105,
++        "kind": "offensivePenalty",
++        "yards": -10,
++        "original_kind": null,
++        "original_gain": null,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Seth Barker during the block. The down is replayed.",
++        "accepted_team_penalties": 5,
++        "film_result": [
++          "Q3 0:04",
++          "Flint Hills Copperheads",
++          "Holding on Seth Barker during the block",
++          "-10"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 4,
++          "offenseID": 21,
++          "spot": 27,
++          "down": 4,
++          "toGo": 11,
++          "kind": "punt"
++        },
++        "points_before_next_possession": 0
++      },
++      "original_with_observer": {
++        "input_sha256": "a122ede5fb1ff8efae09617ce77de37e9bdc82de7db7ba1210a6cd94e6dbbaa1",
++        "user_club": 21,
++        "home": 20,
++        "away": 21,
++        "fixture": {
++          "year": 2026,
++          "week": 7,
++          "fixture": 10
++        },
++        "final": [
++          16,
++          15
++        ],
++        "quarter": 3,
++        "seconds": 4,
++        "offense": 21,
++        "spot": 37,
++        "needed": 1,
++        "play": 105,
++        "kind": "offensivePenalty",
++        "yards": -10,
++        "original_kind": "run",
++        "original_gain": 6,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Seth Barker during the block. The down is replayed.",
++        "accepted_team_penalties": 5,
++        "film_result": [
++          "Q3 0:04",
++          "Flint Hills Copperheads",
++          "Holding on Seth Barker during the block",
++          "-10"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 4,
++          "offenseID": 21,
++          "spot": 27,
++          "down": 4,
++          "toGo": 11,
++          "kind": "punt"
++        },
++        "points_before_next_possession": 0
++      },
++      "candidate": {
++        "input_sha256": "a122ede5fb1ff8efae09617ce77de37e9bdc82de7db7ba1210a6cd94e6dbbaa1",
++        "user_club": 21,
++        "home": 20,
++        "away": 21,
++        "fixture": {
++          "year": 2026,
++          "week": 7,
++          "fixture": 10
++        },
++        "final": [
++          16,
++          15
++        ],
++        "quarter": 3,
++        "seconds": 4,
++        "offense": 21,
++        "spot": 37,
++        "needed": 1,
++        "play": 105,
++        "kind": "offensivePenalty",
++        "yards": -10,
++        "original_kind": null,
++        "original_gain": null,
++        "passer": null,
++        "runner": null,
++        "runner_game_totals": null,
++        "target": null,
++        "quarterback_hit": null,
++        "detail": "Holding on Seth Barker during the block. The down is replayed.",
++        "accepted_team_penalties": 5,
++        "film_result": [
++          "Q3 0:04",
++          "Flint Hills Copperheads",
++          "Holding on Seth Barker during the block",
++          "-10"
++        ],
++        "flag_on_snap_chart": [],
++        "next": {
++          "quarter": 4,
++          "offenseID": 21,
++          "spot": 27,
++          "down": 4,
++          "toGo": 11,
++          "kind": "punt"
++        },
++        "points_before_next_possession": 0
++      }
++    }
++  ],
++  "candidate_reopening_original_filed_game": {
++    "input_sha256": "1230798f916f819d48232c6633b714e945eb84d1be12555d3742b10449ad7dce",
++    "user_club": 0,
++    "home": 0,
++    "away": 24,
++    "fixture": {
++      "year": 2026,
++      "week": 8,
++      "fixture": 112
++    },
++    "final": [
++      23,
++      13
++    ],
++    "quarter": 3,
++    "seconds": 759,
++    "offense": 24,
++    "spot": 78,
++    "needed": 1,
++    "play": 75,
++    "kind": "offensivePenalty",
++    "yards": -10,
++    "original_kind": null,
++    "original_gain": null,
++    "passer": null,
++    "runner": null,
++    "target": null,
++    "quarterback_hit": null,
++    "detail": "Holding on Walter Dixon during the block. The down is replayed.",
++    "accepted_team_penalties": 5,
++    "film_result": [
++      "Q3 12:39",
++      "Blue Ridge Lanterns",
++      "Holding on Walter Dixon during the block",
++      "-10"
++    ],
++    "flag_on_snap_chart": [],
++    "next": {
++      "quarter": 3,
++      "offenseID": 24,
++      "spot": 68,
++      "down": 4,
++      "toGo": 11,
++      "kind": "fieldGoal"
++    },
++    "points_before_next_possession": 3
++  }
++}

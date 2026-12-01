@@ -1,0 +1,110 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9bc542b..9ec2780 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -875,6 +875,11 @@ public struct FootballGame {
+         let interfered = event.pass?.target != nil && targetOpen == true
+             && [.incompletion,.interception].contains(originalKind)
+         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
++            if down == 4 && spot + event.yards < lineToGain {
++                event.declinedHoldingOn = group.tackle.id
++                event.detail += " Offensive holding on \(group.tackle.name), declined."
++                return false
++            }
+             event.kind = .offensivePenalty
+             event.yards = -min(10, spot / 2)
+             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index dcbf371..6ab54d9 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -15,6 +15,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var kind: PlayKind
+     public var yards: Int
+     public var spike: Bool?
++    /// A live holding call the defense declined to keep the outcome of fourth down.
++    public var declinedHoldingOn: Int?
+     public var passerID, carrierID, targetID, defenderID: Int?
+     public var firstReadID, blockerID, rusherID: Int?
+     public var coverID: Int?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 58877b3..9913b8d 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -381,6 +381,9 @@ public extension PlayEvent {
+                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
+             }
+         }
++        if let blocker = declinedHoldingOn {
++            film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
++        }
+         if points >= 6 {
+             film.result += " · touchdown"
+             if let call = tryCall, let purpose = call.purpose {
+diff --git a/Tests/PersonnelCoreTests/FourthDownHoldingTests.swift b/Tests/PersonnelCoreTests/FourthDownHoldingTests.swift
+new file mode 100644
+index 0000000..3993260
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/FourthDownHoldingTests.swift
+@@ -0,0 +1,61 @@
++import XCTest
++@testable import PersonnelCore
++
++final class FourthDownHoldingTests: XCTestCase {
++    func testDefenseKeepsTheFourthDownStopOrAcceptsToEraseTheConversion() throws {
++        let clubs = Career(seed: 75211).clubs
++        let home = clubs[3], away = clubs[4]
++        var passes = 0, otherStops = 0, accepted = 0, deadBall = 0
++        for n in 0..<1_200 {
++            var game = try FootballGame(home: home, away: away, seed: UInt64(72000 + n),
++                fourthQuarterSeconds: 66, homeDriveAt: 66, homeTimeouts: 1,
++                homeDeficit: 7, homeDown: 4, yardsToGo: n.isMultiple(of: 2) ? 2 : 9)
++            let play = try XCTUnwrap(game.advance())
++            if let blocker = play.declinedHoldingOn {
++                XCTAssertTrue(play.offensiveUnit.contains(blocker))
++                XCTAssertLessThan(play.yards, play.toGo)
++                XCTAssertNil(BoxStat.penalties.contribution(play, for: home.id))
++                XCTAssertNil(BoxStat.turnovers.contribution(play, for: home.id))
++                XCTAssertTrue(play.detail.contains("Turnover on downs"))
++                XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "Penalty declined" && $0.value.contains(String(blocker)) })
++                let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
++                XCTAssertEqual(restored, play)
++                if play.kind == .incompletion || play.kind == .completion {
++                    let passer = try XCTUnwrap(play.passerID)
++                    XCTAssertEqual(game.record.players[passer]?.attempts, 1)
++                    passes += 1
++                } else {
++                    XCTAssertTrue([.run, .sack, .scramble].contains(play.kind))
++                    otherStops += 1
++                }
++                let next = try XCTUnwrap(game.advance())
++                XCTAssertEqual(next.offenseID, away.id)
++                XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
++                XCTAssertEqual(next.down, 1)
++            } else if play.kind == .offensivePenalty {
++                let next = try XCTUnwrap(game.advance())
++                XCTAssertEqual(next.offenseID, home.id)
++                XCTAssertEqual(next.down, 4)
++                XCTAssertEqual(next.toGo, play.toGo - play.yards)
++                XCTAssertEqual(BoxStat.penalties.contribution(play, for: home.id), 1)
++                XCTAssertNil(play.passerID)
++                XCTAssertNil(play.carrierID)
++                if play.detail.hasPrefix("Holding") { accepted += 1 } else { deadBall += 1 }
++            }
++        }
++        XCTAssertGreaterThan(passes, 0)
++        XCTAssertGreaterThan(otherStops, 0)
++        XCTAssertGreaterThan(accepted, 0)
++        XCTAssertGreaterThan(deadBall, 0)
++    }
++
++    func testUnchartedOlderIncompletePassKeepsItsResultAndFilm() throws {
++        let play = PlayEvent(id: 7, quarter: 4, seconds: 28, offenseID: 3, down: 4,
++                             toGo: 4, spot: 71, kind: .incompletion, yards: 0)
++        let data = try JSONEncoder().encode(play)
++        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("declinedHoldingOn"))
++        let restored = try JSONDecoder().decode(PlayEvent.self, from: data)
++        XCTAssertNil(restored.declinedHoldingOn)
++        XCTAssertFalse(restored.film(name: String.init).chart.contains { $0.label == "Penalty declined" })
++    }
++}
