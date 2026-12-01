@@ -367,6 +367,8 @@ struct AthleteCard: View {
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
                         gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
+                    let exhibition = career.exhibitionWorkIfOnlyGameFilm(for: athlete)
+                    if let exhibition { Text(exhibition).font(.subheadline.weight(.semibold)) }
                     if let observer = career.userClub, file.club == observer,
                        file.status == nil || file.status == "Practice squad" {
                         let report = career.proScoutingReport(for: athlete, observer: observer)
@@ -382,7 +384,7 @@ struct AthleteCard: View {
                     if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
                         Text(decision)
                     }
-                    if let season = career.latestStatSeason(for: athlete.id) {
+                    if exhibition == nil, let season = career.latestStatSeason(for: athlete.id) {
                         let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
                         NavigationLink {
                             seasonStatistics(season.line, year: season.year, career: career, splits: splits)

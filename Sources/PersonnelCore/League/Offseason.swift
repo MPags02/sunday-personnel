@@ -45,6 +45,7 @@ public extension Career {
         }
         if market?.phase == .review { updateComparables() }
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
+        fileExhibitionWorkBeforeRetention()
         prepareSeasonInstruction()
         m.phase = .retention
         m.unsignedSpringMarket = nil
