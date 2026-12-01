@@ -6,6 +6,7 @@ struct Opportunities: Encodable {
     var screens = 0, lateDownMustThrow = 0, openFirst = 0, openSecond = 0, secondUnresolved = 0
     var openOutlet = 0, unchartedOutlet = 0, namedClosedOutlet = 0, heldIn = 0
     var remaining: [String: Int] = [:], actualDecision: [String: Int] = [:], shells: [String: Int] = [:]
+    var actualActionTime: [String: Int] = [:], stillClearAt: [String: Int] = [:]
 }
 
 var seasons: [Int: Opportunities] = [:]
@@ -43,6 +44,11 @@ for seed in [616121,84217] {
             } else { counts.unchartedOutlet += 1; continue }
             let availableSeconds = pass.pressureTime - pass.actionTime
             counts.remaining["all", default: 0] += 1
+            let timeBin = pass.actionTime < 2.5 ? "under 2.5" : pass.actionTime < 3.5 ? "2.5 to <3.5" : "3.5+"
+            counts.actualActionTime[timeBin, default: 0] += 1
+            for when in [2.5, 3.5, 4.0] where pass.actionTime <= when && when < pass.pressureTime {
+                counts.stillClearAt["\(when) seconds", default: 0] += 1
+            }
             for gap in [0.25,0.40,0.60] where availableSeconds >= gap {
                 counts.remaining["at least \(gap) seconds", default: 0] += 1
             }

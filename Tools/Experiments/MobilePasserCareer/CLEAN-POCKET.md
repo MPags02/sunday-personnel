@@ -23,3 +23,25 @@ In Buffalo’s opener, Gregory Rousseau was 5.34 yards from Matthew Stafford at 
 ```text
 python crossing.py NFL_2022_TRACKING_PARQUET_FOLDER play_by_play_2022.csv.gz tracked-line-crossings.json
 ```
+
+## The pocket before the quarterback commits
+
+The NFL’s 2021 pass-rush tracking and PFF’s scouting file capture all eleven defenders on every frame from the snap to the tagged run on 382 official scrambles, covering 122 games. Twenty of the 408 eligible scrambles had no scouting rows and six more lacked a usable snap-to-run sequence. All defensive participants had a recorded hurry, hit and sack flag on the 382 matched plays. [Competition data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2023/data) · [Matched counts and plays](tracks-before-the-run.json)
+
+| Measured at the tagged run | No defender credited with pressure | Defender credited with pressure |
+| --- | ---: | ---: |
+| Scrambles | 183 | 199 |
+| Median time since snap | 4.0 s | 4.3 s |
+| Median depth behind line | 4.74 yd | 5.25 yd |
+| Median nearest defender | 3.77 yd | 2.67 yd |
+| Nearest defender under 2 yd | 13 | 59 |
+| Nearest defender at least 4 yd away | 82 | 49 |
+| All defenders at least 2.5 yd away on every post-snap frame through the run | 70 | 18 |
+
+Josh Allen ran for eleven against Pittsburgh after 2.4 seconds, with Tyson Alualu 4.35 yards away. Dak Prescott gained one against Tampa Bay after six seconds, with Shaquil Barrett 1.04 yards away. For 129 of the 183 runs without credited pressure, the run tag came at least 3.5 seconds after the snap. PFF assigns pressure from the play. Distance on the tagged frame also depends on how the quarterback moved beforehand. [Named gamebook and tracking matches](tracks-before-the-run.json)
+
+The two simulator calendars had 941 clean, covered progressions with a held or covered outlet. On 539 the quarterback already took his normal action before 2.5 seconds, on 290 from 2.5 to under 3.5 seconds, and on 112 at or after 3.5. If he delayed a completed progression, 341 of those 941 would still precede the first modeled threat at four seconds. The pocket clocks alone cannot identify how many of those quarterbacks could have left safely. A trial should preserve real throws, measure when the passer gives up waiting and check whether his particular escape path stays clear. [Recorded decisions and pocket clocks](covered-before-pressure.json)
+
+```text
+python snap_to_run.py NFL_2021_TRACKING_BY_GAME_FOLDER play_by_play_2021.csv.gz roster_2021.csv tracks-before-the-run.json
+```

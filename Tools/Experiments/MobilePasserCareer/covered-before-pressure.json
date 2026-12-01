@@ -1,5 +1,10 @@
 {
   "616121" : {
+    "actualActionTime" : {
+      "2.5 to <3.5" : 162,
+      "3.5+" : 69,
+      "under 2.5" : 278
+    },
     "actualDecision" : {
       "caught" : 155,
       "incomplete" : 200,
@@ -30,10 +35,20 @@
       "Pressure man" : 100,
       "Split safeties" : 118
     },
+    "stillClearAt" : {
+      "2.5 seconds" : 239,
+      "3.5 seconds" : 249,
+      "4.0 seconds" : 196
+    },
     "unchartedOutlet" : 0,
     "unpressuredRuns" : 0
   },
   "84217" : {
+    "actualActionTime" : {
+      "2.5 to <3.5" : 128,
+      "3.5+" : 43,
+      "under 2.5" : 261
+    },
     "actualDecision" : {
       "caught" : 141,
       "incomplete" : 139,
@@ -63,6 +78,11 @@
       "Disguised zone" : 218,
       "Pressure man" : 122,
       "Split safeties" : 92
+    },
+    "stillClearAt" : {
+      "2.5 seconds" : 222,
+      "3.5 seconds" : 184,
+      "4.0 seconds" : 145
     },
     "unchartedOutlet" : 0,
     "unpressuredRuns" : 0
