@@ -1,5 +1,5 @@
 param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
-      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log, [switch]$OnPrivate)
+      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log, [switch]$RequireMovementVisible, [switch]$OnPrivate)
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path $Executable).Path
 $fixture = (Resolve-Path $CareerFile).Path
@@ -9,6 +9,7 @@ if (!$OnPrivate) {
     $env:SUNDAY_MOVEMENT_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
     $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe +
              '" -CareerFile "' + $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
+    if ($RequireMovementVisible) { $child += ' -RequireMovementVisible' }
     exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_MOVEMENT_QA)
 }
 [PrivateQaDesktop]::Verify($env:SUNDAY_MOVEMENT_QA)
@@ -37,6 +38,7 @@ try {
         $rect = $label.Current.BoundingRectangle
         $ready = $viewport.Contains($rect)
         Write-Output ($name + ' | Movement speed ' + $rect + ' | report viewport ' + $viewport + ' | fully visible before scrolling: ' + $ready)
+        if ($RequireMovementVisible -and !$ready) { throw "$name still has to scroll to the selected role's movement." }
         if (!$ready) {
             $scroll = (WaitControl ReportScroll).GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
             $scroll.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount,[System.Windows.Automation.ScrollAmount]::LargeIncrement)

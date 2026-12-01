@@ -43,3 +43,16 @@ The 24 untouched classes contained 94 linemen at least 18 points faster than usu
 On Blue Ridge’s actual pick 80, Acosta's film range changed from 47–69 to 42–64 and his cross-checked range from 40–56 to 35–53 (actual 35). Boyd’s 92-block film remained misleading, changing from 38–52 to 35–50 and his cross-check from 43–55 to 41–53 (actual 55). Both replays produced identical normal calendars and individual season lines. Two previously filed rookie reports reopened unchanged. On a third scout board, both Sun Valley outliers’ actual movement remained in the filed bands: tackle Mohamed Cobb tested at 65, inside 37–67 on thirteen movement reps and 52–71 after the workout; guard Clayton Baptiste was 76, inside 57–78 then 63–79.
 
 To compare ordinary control and candidate builds, run `ranges.swift` against each native library then run `python compare.py original.tsv candidate.tsv results.json`. Final independent seeds were 88501–88524. `reconcile.py` checks the Windows report pair, all filed visits, every team game score, and the named player's complete season line. `archive.py` opens separate copies of an old season-end file in each Windows engine and checks that its dated draft history still contains the same original measured ranges. `results/qa.json` identifies the source, packaged executable and native test results. Actual private minimum-size UI bounds are retained separately under issue #168.
+
+### Accessing the decision on the smallest Windows screen
+
+The separate `b5a5103` change reorders the optional individual ratings when a GM explicitly files a role. Measured traits that contribute to the job come first. Directly relevant skills without a reading and the other position traits remain available. Clearing the role restores the position's customary order. Targeted native cases cover guards, tackles, corners and receivers. The individual iPhone report uses the same ordering; its comparison pairs equal skill IDs even when different roles were filed for the two players. Apple UI runtime verification was unavailable on this Windows host.
+
+At the same Blue Ridge pick 80, the movement row for each guard moved from y679–754 to y515–590 within the y385–595 WPF detail viewport. The role's lead physical rating is now visible immediately after the GM opens Individual ratings. The draft action and ratings button both remain on the initial prospect card. Each previously measured or unknown range, its source, and its growth outlook compared equal by skill ID across both engines.
+
+```powershell
+python compact.py $originalEngine $roleFirstEngine "$study/blue-ridge/on-clock.career" "$study/paired-order.json"
+.\private-card.ps1 -Executable $roleFirstDesktop -CareerFile "$study/blue-ridge/on-clock.career" -CareerID $id -Log "$study/viewport.log" -RequireMovementVisible
+```
+
+The Windows probe verifies its own private desktop before launching either process. `results/compact-corrected.txt` records both measured rectangles, and `results/compact-paired-order.json` records each change from Movement blocker to Pass protector to Follow club scheme.

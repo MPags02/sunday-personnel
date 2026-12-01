@@ -1,0 +1,19 @@
+{
+  "runtime": "b5a51033bae0d97951c1c8f30f94357e38543cf6",
+  "test": "d2dcace05dcdf489e10f5f83a606a61ecddd7f88",
+  "base": "4dd54a92eee5b867b50c349ffb3feec0d2c441a6",
+  "windowsZip": "DAACC5CCA6386B6ED4E14354FEEAC7856680329D3DB65A1E4742267588A44DF2",
+  "exe": "972D8602CB98C18334142755EA2E34E51053660610C30D7A64293332870F8192",
+  "focusedNativePassed": 13,
+  "oldViewport": "385..595",
+  "oldMovement": "679..754",
+  "newMovement": "515..590",
+  "savedReceiver": "Hassan Stokes: both filed roles retained every value after save/load; Catching and Speed led their respective role.",
+  "windowsOffseason": [
+    "Season review reached",
+    "All 6 draftees kept their faces from their college cards to the pro roster.",
+    "Rafael Burke returned to C1 after releasing Santiago Taylor. Damon Salazar stayed on the roster.",
+    "All owned picks, camp cutdown, year two, retirement and the read-only archive passed."
+  ],
+  "apple": "Swift parsing only; measured runtime bounds are Windows."
+}

@@ -1,0 +1,3 @@
+Samir Acosta | Movement speed 796,515,73,75 | report viewport 792,385,281,210 | fully visible before scrolling: True
+Hugo Boyd | Movement speed 796,515,73,75 | report viewport 792,385,281,210 | fully visible before scrolling: True
+The copied-career window closed.

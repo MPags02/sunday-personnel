@@ -1,0 +1,108 @@
+[
+  {
+    "player": "Hugo Boyd",
+    "ratings": {
+      "chosen": {
+        "before": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ],
+        "after": [
+          "Movement speed",
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Stamina"
+        ]
+      },
+      "Pass protector": {
+        "before": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ],
+        "after": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ]
+      },
+      "scheme": {
+        "before": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ],
+        "after": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ]
+      }
+    }
+  },
+  {
+    "player": "Samir Acosta",
+    "ratings": {
+      "chosen": {
+        "before": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ],
+        "after": [
+          "Movement speed",
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Stamina"
+        ]
+      },
+      "Pass protector": {
+        "before": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ],
+        "after": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ]
+      },
+      "scheme": {
+        "before": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ],
+        "after": [
+          "Anchor strength",
+          "Hand technique",
+          "Pressure recognition",
+          "Movement speed",
+          "Stamina"
+        ]
+      }
+    }
+  }
+]
