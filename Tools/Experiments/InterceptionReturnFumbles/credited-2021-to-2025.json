@@ -1,0 +1,570 @@
+{
+  "bySeason": {
+    "2021": {
+      "interceptions": 440,
+      "interceptionsWithoutPenalty": 426,
+      "interceptionsWithAnyFumble": 8,
+      "interceptorFumbles": 6,
+      "interceptingClubRecovered": 3,
+      "interceptorFumblesWithoutPenalty": 5,
+      "namedOriginalOffenseForcedFumble": 2,
+      "throwingClubRecovered": 1,
+      "outOfBoundsPossessionRetained": 2
+    },
+    "2022": {
+      "interceptions": 418,
+      "interceptionsWithoutPenalty": 405,
+      "interceptionsWithAnyFumble": 6,
+      "interceptorFumbles": 5,
+      "interceptingClubRecovered": 5,
+      "interceptorFumblesWithoutPenalty": 5,
+      "namedOriginalOffenseForcedFumble": 4
+    },
+    "2023": {
+      "interceptions": 430,
+      "interceptionsWithoutPenalty": 416,
+      "interceptionsWithAnyFumble": 7,
+      "interceptorFumbles": 7,
+      "outOfBoundsPossessionRetained": 3,
+      "interceptorFumblesWithoutPenalty": 6,
+      "interceptingClubRecovered": 2,
+      "namedOriginalOffenseForcedFumble": 6,
+      "throwingClubRecovered": 2
+    },
+    "2024": {
+      "interceptions": 387,
+      "interceptionsWithoutPenalty": 373,
+      "interceptionsWithAnyFumble": 5,
+      "interceptorFumbles": 5,
+      "outOfBoundsPossessionRetained": 1,
+      "interceptorFumblesWithoutPenalty": 5,
+      "namedOriginalOffenseForcedFumble": 4,
+      "throwingClubRecovered": 1,
+      "interceptingClubRecovered": 3
+    },
+    "2025": {
+      "interceptions": 380,
+      "interceptionsWithoutPenalty": 361,
+      "interceptionsWithAnyFumble": 6,
+      "interceptorFumbles": 6,
+      "throwingClubRecovered": 4,
+      "interceptorFumblesWithoutPenalty": 5,
+      "namedOriginalOffenseForcedFumble": 5,
+      "interceptingClubRecovered": 1,
+      "outOfBoundsPossessionRetained": 1
+    }
+  },
+  "totals": {
+    "interceptions": 2055,
+    "interceptionsWithoutPenalty": 1981,
+    "interceptionsWithAnyFumble": 32,
+    "interceptorFumbles": 29,
+    "interceptingClubRecovered": 14,
+    "interceptorFumblesWithoutPenalty": 26,
+    "namedOriginalOffenseForcedFumble": 21,
+    "throwingClubRecovered": 8,
+    "outOfBoundsPossessionRetained": 7
+  },
+  "matchedInterceptorFumbles": [
+    {
+      "game": "2021_03_IND_TEN",
+      "play": 823,
+      "season": 2021,
+      "interceptor": "D.Leonard",
+      "throwingClub": "TEN",
+      "interceptingClub": "IND",
+      "quarter": 1,
+      "clock": "00:21",
+      "forcer": [
+        "D.Quessenberry"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "D.Leonard",
+      "creditedReturnYards": "4",
+      "penalty": false
+    },
+    {
+      "game": "2021_07_CAR_NYG",
+      "play": 1731,
+      "season": 2021,
+      "interceptor": "J.Bradberry",
+      "throwingClub": "CAR",
+      "interceptingClub": "NYG",
+      "quarter": 2,
+      "clock": "03:28",
+      "forcer": [],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "J.Bradberry",
+      "creditedReturnYards": "14",
+      "penalty": false
+    },
+    {
+      "game": "2021_08_TEN_IND",
+      "play": 1479,
+      "season": 2021,
+      "interceptor": "T.Lewis",
+      "throwingClub": "TEN",
+      "interceptingClub": "IND",
+      "quarter": 2,
+      "clock": "04:32",
+      "forcer": [],
+      "outcome": "throwingClubRecovered",
+      "recovery": "A.Firkser",
+      "creditedReturnYards": "8",
+      "penalty": false
+    },
+    {
+      "game": "2021_11_CIN_LV",
+      "play": 3099,
+      "season": 2021,
+      "interceptor": "E.Apple",
+      "throwingClub": "LV",
+      "interceptingClub": "CIN",
+      "quarter": 4,
+      "clock": "04:51",
+      "forcer": [],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "E.Apple",
+      "creditedReturnYards": "0",
+      "penalty": true
+    },
+    {
+      "game": "2021_12_PHI_NYG",
+      "play": 1741,
+      "season": 2021,
+      "interceptor": "T.Crowder",
+      "throwingClub": "PHI",
+      "interceptingClub": "NYG",
+      "quarter": 2,
+      "clock": "00:08",
+      "forcer": [
+        "D.Smith"
+      ],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "9",
+      "penalty": false
+    },
+    {
+      "game": "2021_17_DET_SEA",
+      "play": 4087,
+      "season": 2021,
+      "interceptor": "U.Amadi",
+      "throwingClub": "DET",
+      "interceptingClub": "SEA",
+      "quarter": 4,
+      "clock": "05:08",
+      "forcer": [],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "12",
+      "penalty": false
+    },
+    {
+      "game": "2022_03_CIN_NYJ",
+      "play": 1633,
+      "season": 2022,
+      "interceptor": "L.Wilson",
+      "throwingClub": "NYJ",
+      "interceptingClub": "CIN",
+      "quarter": 2,
+      "clock": "06:44",
+      "forcer": [
+        "G.Fant"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "T.Flowers",
+      "creditedReturnYards": "41",
+      "penalty": false
+    },
+    {
+      "game": "2022_03_HOU_CHI",
+      "play": 857,
+      "season": 2022,
+      "interceptor": "J.Pitre",
+      "throwingClub": "CHI",
+      "interceptingClub": "HOU",
+      "quarter": 1,
+      "clock": "02:54",
+      "forcer": [
+        "C.Kmet"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "J.Pitre",
+      "creditedReturnYards": "2",
+      "penalty": false
+    },
+    {
+      "game": "2022_06_DEN_LAC",
+      "play": 3193,
+      "season": 2022,
+      "interceptor": "B.Browning",
+      "throwingClub": "LAC",
+      "interceptingClub": "DEN",
+      "quarter": 4,
+      "clock": "10:41",
+      "forcer": [
+        "J.Palmer"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "B.Browning",
+      "creditedReturnYards": "-6",
+      "penalty": false
+    },
+    {
+      "game": "2022_15_LA_GB",
+      "play": 2893,
+      "season": 2022,
+      "interceptor": "R.Douglas",
+      "throwingClub": "LA",
+      "interceptingClub": "GB",
+      "quarter": 4,
+      "clock": "12:09",
+      "forcer": [],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "A.Amos",
+      "creditedReturnYards": "0",
+      "penalty": false
+    },
+    {
+      "game": "2022_17_NYJ_SEA",
+      "play": 3366,
+      "season": 2022,
+      "interceptor": "M.Jackson",
+      "throwingClub": "NYJ",
+      "interceptingClub": "SEA",
+      "quarter": 4,
+      "clock": "09:32",
+      "forcer": [
+        "C.Davis"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "T.Woolen",
+      "creditedReturnYards": "22",
+      "penalty": false
+    },
+    {
+      "game": "2023_02_WAS_DEN",
+      "play": 2693,
+      "season": 2023,
+      "interceptor": "E.Forbes",
+      "throwingClub": "DEN",
+      "interceptingClub": "WAS",
+      "quarter": 3,
+      "clock": "10:33",
+      "forcer": [],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "3",
+      "penalty": false
+    },
+    {
+      "game": "2023_04_ATL_JAX",
+      "play": 1495,
+      "season": 2023,
+      "interceptor": "A.Cisco",
+      "throwingClub": "ATL",
+      "interceptingClub": "JAX",
+      "quarter": 2,
+      "clock": "04:31",
+      "forcer": [
+        "K.Smith"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "F.Oluokun",
+      "creditedReturnYards": "18",
+      "penalty": false
+    },
+    {
+      "game": "2023_06_MIN_CHI",
+      "play": 3940,
+      "season": 2023,
+      "interceptor": "B.Murphy",
+      "throwingClub": "CHI",
+      "interceptingClub": "MIN",
+      "quarter": 4,
+      "clock": "02:05",
+      "forcer": [
+        "D.Moore"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "B.Murphy",
+      "creditedReturnYards": "37",
+      "penalty": false
+    },
+    {
+      "game": "2023_06_NO_HOU",
+      "play": 527,
+      "season": 2023,
+      "interceptor": "Z.Baun",
+      "throwingClub": "HOU",
+      "interceptingClub": "NO",
+      "quarter": 1,
+      "clock": "06:05",
+      "forcer": [
+        "N.Collins"
+      ],
+      "outcome": "throwingClubRecovered",
+      "recovery": "T.Howard",
+      "creditedReturnYards": "10",
+      "penalty": false
+    },
+    {
+      "game": "2023_14_DET_CHI",
+      "play": 1009,
+      "season": 2023,
+      "interceptor": "J.Johnson",
+      "throwingClub": "DET",
+      "interceptingClub": "CHI",
+      "quarter": 2,
+      "clock": "14:12",
+      "forcer": [
+        "A.St. Brown"
+      ],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "7",
+      "penalty": true
+    },
+    {
+      "game": "2023_15_KC_NE",
+      "play": 3448,
+      "season": 2023,
+      "interceptor": "Ja.Tavai",
+      "throwingClub": "KC",
+      "interceptingClub": "NE",
+      "quarter": 4,
+      "clock": "09:20",
+      "forcer": [
+        "C.Humphrey"
+      ],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "2",
+      "penalty": false
+    },
+    {
+      "game": "2023_18_NYJ_NE",
+      "play": 3564,
+      "season": 2023,
+      "interceptor": "A.Davis",
+      "throwingClub": "NE",
+      "interceptingClub": "NYJ",
+      "quarter": 4,
+      "clock": "03:00",
+      "forcer": [
+        "M.Gesicki"
+      ],
+      "outcome": "throwingClubRecovered",
+      "recovery": "V.Lowe",
+      "creditedReturnYards": "14",
+      "penalty": false
+    },
+    {
+      "game": "2024_04_KC_LAC",
+      "play": 453,
+      "season": 2024,
+      "interceptor": "K.Fulton",
+      "throwingClub": "KC",
+      "interceptingClub": "LAC",
+      "quarter": 1,
+      "clock": "06:16",
+      "forcer": [
+        "R.Rice"
+      ],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "29",
+      "penalty": false
+    },
+    {
+      "game": "2024_07_LAC_ARI",
+      "play": 183,
+      "season": 2024,
+      "interceptor": "T.Tart",
+      "throwingClub": "ARI",
+      "interceptingClub": "LAC",
+      "quarter": 1,
+      "clock": "12:04",
+      "forcer": [
+        "J.Conner"
+      ],
+      "outcome": "throwingClubRecovered",
+      "recovery": "Mi.Wilson",
+      "creditedReturnYards": "4",
+      "penalty": false
+    },
+    {
+      "game": "2024_09_LA_SEA",
+      "play": 3665,
+      "season": 2024,
+      "interceptor": "K.Kinchens",
+      "throwingClub": "SEA",
+      "interceptingClub": "LA",
+      "quarter": 4,
+      "clock": "11:17",
+      "forcer": [],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "K.Kinchens",
+      "creditedReturnYards": "103",
+      "penalty": false
+    },
+    {
+      "game": "2024_17_GB_MIN",
+      "play": 2542,
+      "season": 2024,
+      "interceptor": "C.Valentine",
+      "throwingClub": "MIN",
+      "interceptingClub": "GB",
+      "quarter": 3,
+      "clock": "07:15",
+      "forcer": [
+        "J.Nailor"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "K.Brooks",
+      "creditedReturnYards": "31",
+      "penalty": false
+    },
+    {
+      "game": "2024_18_CHI_GB",
+      "play": 2371,
+      "season": 2024,
+      "interceptor": "X.McKinney",
+      "throwingClub": "CHI",
+      "interceptingClub": "GB",
+      "quarter": 3,
+      "clock": "11:03",
+      "forcer": [
+        "D.Wright"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "E.Cooper",
+      "creditedReturnYards": "17",
+      "penalty": false
+    },
+    {
+      "game": "2025_04_SEA_ARI",
+      "play": 402,
+      "season": 2025,
+      "interceptor": "C.Bryant",
+      "throwingClub": "ARI",
+      "interceptingClub": "SEA",
+      "quarter": 1,
+      "clock": "08:58",
+      "forcer": [
+        "H.Froholdt"
+      ],
+      "outcome": "throwingClubRecovered",
+      "recovery": "T.Benson",
+      "creditedReturnYards": "15",
+      "penalty": false
+    },
+    {
+      "game": "2025_05_TEN_ARI",
+      "play": 4224,
+      "season": 2025,
+      "interceptor": "D.Taylor-Demerson",
+      "throwingClub": "TEN",
+      "interceptingClub": "ARI",
+      "quarter": 4,
+      "clock": "04:53",
+      "forcer": [],
+      "outcome": "throwingClubRecovered",
+      "recovery": "T.Lockett",
+      "creditedReturnYards": "0",
+      "penalty": false
+    },
+    {
+      "game": "2025_08_SF_HOU",
+      "play": 2130,
+      "season": 2025,
+      "interceptor": "D.Lenoir",
+      "throwingClub": "HOU",
+      "interceptingClub": "SF",
+      "quarter": 2,
+      "clock": "00:11",
+      "forcer": [
+        "L.Tomlinson"
+      ],
+      "outcome": "interceptingClubRecovered",
+      "recovery": "M.Williams",
+      "creditedReturnYards": "26",
+      "penalty": false
+    },
+    {
+      "game": "2025_11_KC_DEN",
+      "play": 2597,
+      "season": 2025,
+      "interceptor": "J.McMillian",
+      "throwingClub": "KC",
+      "interceptingClub": "DEN",
+      "quarter": 3,
+      "clock": "10:23",
+      "forcer": [
+        "T.Thornton"
+      ],
+      "outcome": "outOfBoundsPossessionRetained",
+      "recovery": "",
+      "creditedReturnYards": "16",
+      "penalty": true
+    },
+    {
+      "game": "2025_13_MIN_SEA",
+      "play": 3546,
+      "season": 2025,
+      "interceptor": "T.Woolen",
+      "throwingClub": "MIN",
+      "interceptingClub": "SEA",
+      "quarter": 4,
+      "clock": "05:48",
+      "forcer": [
+        "J.Nailor"
+      ],
+      "outcome": "throwingClubRecovered",
+      "recovery": "J.Nailor",
+      "creditedReturnYards": "30",
+      "penalty": false
+    },
+    {
+      "game": "2025_14_PHI_LAC",
+      "play": 1390,
+      "season": 2025,
+      "interceptor": "D.Hand",
+      "throwingClub": "PHI",
+      "interceptingClub": "LAC",
+      "quarter": 2,
+      "clock": "08:31",
+      "forcer": [
+        "W.Shipley"
+      ],
+      "outcome": "throwingClubRecovered",
+      "recovery": "J.Hurts",
+      "creditedReturnYards": "7",
+      "penalty": false
+    }
+  ],
+  "otherOrUnmatchedFumbles": [
+    {
+      "game": "2021_06_KC_WAS",
+      "play": "2181",
+      "interceptor": "B.McCain",
+      "fumbler": "P.Mahomes",
+      "secondFumbler": ""
+    },
+    {
+      "game": "2021_17_DET_SEA",
+      "play": "2323",
+      "interceptor": "D.Reed",
+      "fumbler": "T.Boyle",
+      "secondFumbler": ""
+    },
+    {
+      "game": "2022_06_BAL_NYG",
+      "play": "3449",
+      "interceptor": "J.Love",
+      "fumbler": "L.Jackson",
+      "secondFumbler": ""
+    }
+  ]
+}

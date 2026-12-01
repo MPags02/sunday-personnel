@@ -1,0 +1,46 @@
+[
+  {
+    "allOrdinaryFumbleEvents" : 121,
+    "attemptsToReturn" : 377,
+    "eligibleFollowingSnaps" : 401,
+    "games" : 272,
+    "interceptedPasses" : 413,
+    "returnTouchdowns" : 7,
+    "seed" : 311759,
+    "throwingClubKeptPossession" : 0,
+    "twoTurnoverDescriptions" : 0
+  },
+  {
+    "allOrdinaryFumbleEvents" : 80,
+    "attemptsToReturn" : 344,
+    "eligibleFollowingSnaps" : 370,
+    "games" : 272,
+    "interceptedPasses" : 381,
+    "returnTouchdowns" : 10,
+    "seed" : 853199,
+    "throwingClubKeptPossession" : 0,
+    "twoTurnoverDescriptions" : 0
+  },
+  {
+    "allOrdinaryFumbleEvents" : 84,
+    "attemptsToReturn" : 359,
+    "eligibleFollowingSnaps" : 389,
+    "games" : 272,
+    "interceptedPasses" : 397,
+    "returnTouchdowns" : 5,
+    "seed" : 631327,
+    "throwingClubKeptPossession" : 0,
+    "twoTurnoverDescriptions" : 0
+  },
+  {
+    "allOrdinaryFumbleEvents" : 69,
+    "attemptsToReturn" : 341,
+    "eligibleFollowingSnaps" : 367,
+    "games" : 272,
+    "interceptedPasses" : 378,
+    "returnTouchdowns" : 6,
+    "seed" : 516067,
+    "throwingClubKeptPossession" : 0,
+    "twoTurnoverDescriptions" : 0
+  }
+]
