@@ -92,6 +92,7 @@ final class DevelopmentTests: XCTestCase {
     func testComebackPricingUsesDatedReceiverFilmUntilNewTargetsReplaceIt() throws {
         var game = Career(seed: 637)
         let club = game.openings[0]
+        let previousEmployer = (club + 1) % game.clubs.count
         let receiver = try XCTUnwrap(game.clubs[club].depth(at: .wr).first)
         game.market?.phase = .freeAgency
         func season(_ yearsAgo: Int, catches: Int, targets: Int, yards: Int) -> PlayerSeason {
@@ -100,7 +101,7 @@ final class DevelopmentTests: XCTestCase {
             line.targets = targets
             line.catches = catches
             line.receivingYards = yards
-            return PlayerSeason(year: game.year - yearsAgo, club: club, line: line)
+            return PlayerSeason(year: game.year - yearsAgo, club: previousEmployer, line: line)
         }
         let older = season(2, catches: 75, targets: 95, yards: 1400)
         let recent = season(1, catches: 75, targets: 95, yards: 1400)

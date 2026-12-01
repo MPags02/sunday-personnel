@@ -171,7 +171,11 @@ final class ProStaffGradeTests: XCTestCase {
         game.market?.lastSeason[player.id] = line
         game.playerHistory?[player.id] = [PlayerSeason(year: lastYear, club: club, line: line, position: .wr)]
         let recent = report()
-        XCTAssertEqual(recent.film, "1000 recent position snaps")
+        XCTAssertEqual(recent.film, "On your roster last season · 1000 recent position snaps")
+        XCTAssertEqual(recent.range, String(player.grade))
+        let outside = game.proScoutingReport(for: player, observer: (club + 1) % game.clubs.count)
+        XCTAssertEqual(outside.film, "1000 recent position snaps")
+        XCTAssertLessThan(outside.low, outside.high)
         XCTAssertNil(recent.olderYear)
         XCTAssertLessThan(recent.high - recent.low, dated.high - dated.low)
         XCTAssertEqual(game.random, state)
