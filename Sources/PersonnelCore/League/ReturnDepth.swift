@@ -3,8 +3,19 @@ import Foundation
 public struct ReturnDepthCandidate: Identifiable {
     public let player: Athlete
     public let depth, evidence: String
-    public let workload: String?
+    public let otherReturnEvidence, workload: String?
     public var id: Int { player.id }
+}
+
+private extension ReturnDuty {
+    func sample(from line: PlayerLine) -> String? {
+        let part = self == .kickoff ? line.returnBreakdown?.kickoffs : line.returnBreakdown?.punts
+        guard var result = part?.summary(title) else { return nil }
+        if self == .punt, let handling = line.puntMuffs, handling.fumbles > 0 {
+            result += " · \(handling.fumbles) \(handling.fumbles == 1 ? "muff" : "muffs"), \(handling.lost) lost"
+        }
+        return result
+    }
 }
 
 public extension GameClub {
@@ -22,6 +33,10 @@ public extension Career {
     func returnDepthCandidates(_ duty: ReturnDuty, for club: Int) -> [ReturnDepthCandidate] {
         var team = clubs[club]
         let appointment = team.returnerID(for: duty)
+        let fixture = market?.phase == .season ? schedule.first { !$0.played && $0.week >= week && $0.includes(club) } : nil
+        if let fixture {
+            team = weeklyPlan(for: club, against: fixture.home == club ? fixture.away : fixture.home).team
+        }
         team.kickReturnerID = nil
         team.puntReturnerID = nil
         let expected = (try? AvailableRoster(team))?.returner(for: duty).id
@@ -31,10 +46,14 @@ public extension Career {
                 var depth = "\(position.rawValue)\(rank + 1)"
                 if player.weeksOut > 0 { depth += " · Out \(player.weeksOut) wk" }
                 else if player.id == appointment { depth += " · \(duty.rawValue)1" }
-                else if player.id == expected { depth += " · Coach’s choice" }
+                else if player.id == expected { depth += fixture == nil ? " · Staff projection" : " · Coach’s choice" }
                 let workload = latestStatSeason(for: player.id).map { "\($0.year) · \($0.line.snapSummary(at: player.position))" }
-                let entry = ReturnDepthCandidate(player: player, depth: depth,
-                                                 evidence: returnDepthEvidence(for: player, duty: duty), workload: workload)
+                let regular = regularReturnEvidence(for: player, duty: duty)
+                let camp = exhibitionReturnEvidence(for: player, duty: duty)
+                let samples = (market?.phase == .camp ? [camp, regular] : [regular, camp]).compactMap { $0 }
+                let evidence = samples.first ?? (duty == .kickoff ? "No recorded kick returns" : "No recorded punt returns")
+                let entry = ReturnDepthCandidate(player: player, depth: depth, evidence: evidence,
+                                                 otherReturnEvidence: samples.dropFirst().first, workload: workload)
                 if player.id == appointment { entries.insert(entry, at: 0) }
                 else if player.id == expected { entries.insert(entry, at: entries.first?.id == appointment && !entries.isEmpty ? 1 : 0) }
                 else { entries.append(entry) }
@@ -69,13 +88,19 @@ public extension Career {
         }
     }
 
-    func returnDepthEvidence(for player: Athlete, duty: ReturnDuty) -> String {
+    private func exhibitionReturnEvidence(for player: Athlete, duty: ReturnDuty) -> String? {
+        guard let phase = market?.phase, [.camp, .season, .review].contains(phase),
+              let line = preseasonStatistics?[player.id] else { return nil }
+        guard let summary = duty.sample(from: line) else { return nil }
+        return "\(phase == .camp ? year + 1 : year) preseason · \(summary)"
+    }
+
+    private func regularReturnEvidence(for player: Athlete, duty: ReturnDuty) -> String? {
         func recorded(_ line: PlayerLine, year: Int) -> String? {
-            let part = duty == .kickoff ? line.returnBreakdown?.kickoffs : line.returnBreakdown?.punts
-            if let part, let sample = part.summary(duty.title) { return "\(year) · \(sample)" }
+            if let sample = duty.sample(from: line) { return "\(year) regular season · \(sample)" }
             if (line.returns ?? 0) > (line.returnBreakdown?.kickoffs.attempts ?? 0)
                 + (line.returnBreakdown?.punts.attempts ?? 0) + (line.returnBreakdown?.interceptions.attempts ?? 0) {
-                return "\(year) · Return type uncharted"
+                return "\(year) regular season · Return type uncharted"
             }
             return nil
         }
@@ -83,6 +108,9 @@ public extension Career {
         for season in priorSeasons(player.id).reversed() {
             if let sample = recorded(season.line, year: season.year) { return sample }
         }
-        return duty == .kickoff ? "No recorded kick returns" : "No recorded punt returns"
+        if let recent = market?.lastSeason[player.id] {
+            return recorded(recent, year: market?.phase.preparesNextSeason == true ? year : year - 1)
+        }
+        return nil
     }
 }
