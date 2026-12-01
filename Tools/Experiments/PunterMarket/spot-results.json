@@ -1,0 +1,2699 @@
+[
+  {
+    "replacement": {
+      "shortField": {
+        "inside": 224,
+        "gross": 9137,
+        "opposition": 0,
+        "punts": 273,
+        "games": 0,
+        "starting": 3367,
+        "out": 28,
+        "touchbacks": 41,
+        "net": 8174,
+        "teamPoints": 0,
+        "returned": 10
+      },
+      "longField": {
+        "touchbacks": 0,
+        "punts": 192,
+        "games": 0,
+        "opposition": 0,
+        "net": 7573,
+        "starting": 6155,
+        "returned": 122,
+        "teamPoints": 0,
+        "gross": 9100,
+        "inside": 18,
+        "out": 20
+      }
+    },
+    "secondOnly": 0,
+    "player": 1553,
+    "neither": 13,
+    "week": 1,
+    "firstOnly": 2,
+    "original": {
+      "longField": {
+        "touchbacks": 0,
+        "games": 0,
+        "punts": 192,
+        "opposition": 0,
+        "net": 7631,
+        "starting": 6097,
+        "returned": 121,
+        "gross": 9121,
+        "teamPoints": 0,
+        "inside": 17,
+        "out": 20
+      },
+      "shortField": {
+        "games": 0,
+        "teamPoints": 0,
+        "out": 27,
+        "touchbacks": 31,
+        "gross": 9167,
+        "net": 8325,
+        "opposition": 0,
+        "starting": 3216,
+        "inside": 238,
+        "punts": 273,
+        "returned": 9
+      }
+    }
+  },
+  {
+    "player": 3027091,
+    "firstOnly": 7,
+    "original": {
+      "shortField": {
+        "games": 0,
+        "teamPoints": 0,
+        "out": 25,
+        "touchbacks": 31,
+        "gross": 9030,
+        "net": 8188,
+        "opposition": 0,
+        "starting": 3168,
+        "inside": 233,
+        "punts": 268,
+        "returned": 9
+      },
+      "longField": {
+        "opposition": 0,
+        "gross": 9121,
+        "net": 7631,
+        "teamPoints": 0,
+        "starting": 6097,
+        "touchbacks": 0,
+        "punts": 192,
+        "out": 20,
+        "returned": 121,
+        "games": 0,
+        "inside": 17
+      }
+    },
+    "neither": 13,
+    "secondOnly": 0,
+    "week": 1,
+    "replacement": {
+      "longField": {
+        "games": 0,
+        "teamPoints": 0,
+        "out": 16,
+        "touchbacks": 0,
+        "gross": 8549,
+        "net": 7136,
+        "opposition": 0,
+        "starting": 6592,
+        "inside": 10,
+        "punts": 192,
+        "returned": 118
+      },
+      "shortField": {
+        "inside": 203,
+        "games": 0,
+        "out": 26,
+        "net": 7838,
+        "touchbacks": 54,
+        "gross": 9041,
+        "returned": 8,
+        "teamPoints": 0,
+        "opposition": 0,
+        "punts": 268,
+        "starting": 3518
+      }
+    }
+  },
+  {
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "touchbacks": 0,
+        "returned": 119,
+        "net": 7200,
+        "opposition": 0,
+        "teamPoints": 0,
+        "starting": 6528,
+        "inside": 12,
+        "out": 16,
+        "games": 0,
+        "punts": 192,
+        "gross": 8643
+      },
+      "shortField": {
+        "teamPoints": 0,
+        "out": 26,
+        "starting": 3606,
+        "touchbacks": 58,
+        "punts": 267,
+        "games": 0,
+        "net": 7713,
+        "inside": 192,
+        "returned": 10,
+        "gross": 8973,
+        "opposition": 0
+      }
+    },
+    "player": 153,
+    "original": {
+      "longField": {
+        "teamPoints": 0,
+        "out": 20,
+        "starting": 6097,
+        "touchbacks": 0,
+        "punts": 192,
+        "games": 0,
+        "net": 7631,
+        "inside": 17,
+        "returned": 121,
+        "gross": 9121,
+        "opposition": 0
+      },
+      "shortField": {
+        "games": 0,
+        "teamPoints": 0,
+        "out": 25,
+        "touchbacks": 30,
+        "gross": 8993,
+        "net": 8171,
+        "opposition": 0,
+        "starting": 3148,
+        "inside": 233,
+        "punts": 267,
+        "returned": 9
+      }
+    },
+    "week": 1,
+    "neither": 13,
+    "firstOnly": 8
+  },
+  {
+    "neither": 0,
+    "week": 2,
+    "secondOnly": 0,
+    "replacement": {
+      "shortField": {
+        "returned": 21,
+        "teamPoints": 0,
+        "starting": 1268,
+        "opposition": 0,
+        "games": 0,
+        "gross": 3685,
+        "punts": 96,
+        "inside": 82,
+        "net": 3340,
+        "touchbacks": 12,
+        "out": 16
+      },
+      "longField": {
+        "games": 0,
+        "gross": 9318,
+        "touchbacks": 5,
+        "starting": 6387,
+        "net": 8109,
+        "teamPoints": 0,
+        "punts": 192,
+        "opposition": 0,
+        "inside": 34,
+        "out": 31,
+        "returned": 137
+      }
+    },
+    "player": 1553,
+    "firstOnly": 0,
+    "original": {
+      "shortField": {
+        "starting": 1166,
+        "games": 0,
+        "punts": 96,
+        "out": 15,
+        "inside": 86,
+        "teamPoints": 0,
+        "gross": 3710,
+        "net": 3442,
+        "touchbacks": 8,
+        "opposition": 0,
+        "returned": 22
+      },
+      "longField": {
+        "games": 0,
+        "out": 29,
+        "starting": 6358,
+        "returned": 138,
+        "punts": 192,
+        "inside": 36,
+        "net": 8138,
+        "teamPoints": 0,
+        "gross": 9306,
+        "opposition": 0,
+        "touchbacks": 3
+      }
+    }
+  },
+  {
+    "firstOnly": 0,
+    "neither": 0,
+    "replacement": {
+      "shortField": {
+        "touchbacks": 16,
+        "starting": 1392,
+        "inside": 73,
+        "net": 3216,
+        "punts": 96,
+        "games": 0,
+        "gross": 3711,
+        "opposition": 0,
+        "teamPoints": 0,
+        "out": 13,
+        "returned": 20
+      },
+      "longField": {
+        "games": 0,
+        "gross": 8863,
+        "touchbacks": 3,
+        "starting": 6690,
+        "net": 7806,
+        "teamPoints": 0,
+        "punts": 192,
+        "opposition": 0,
+        "inside": 29,
+        "out": 26,
+        "returned": 136
+      }
+    },
+    "secondOnly": 0,
+    "player": 3027091,
+    "original": {
+      "shortField": {
+        "punts": 96,
+        "games": 0,
+        "returned": 22,
+        "inside": 86,
+        "net": 3442,
+        "gross": 3710,
+        "teamPoints": 0,
+        "out": 15,
+        "touchbacks": 8,
+        "starting": 1166,
+        "opposition": 0
+      },
+      "longField": {
+        "games": 0,
+        "gross": 9306,
+        "touchbacks": 3,
+        "starting": 6358,
+        "net": 8138,
+        "teamPoints": 0,
+        "punts": 192,
+        "opposition": 0,
+        "inside": 36,
+        "out": 29,
+        "returned": 138
+      }
+    },
+    "week": 2
+  },
+  {
+    "secondOnly": 0,
+    "week": 2,
+    "neither": 0,
+    "replacement": {
+      "shortField": {
+        "touchbacks": 17,
+        "starting": 1327,
+        "inside": 69,
+        "net": 3281,
+        "punts": 96,
+        "games": 0,
+        "gross": 3699,
+        "opposition": 0,
+        "teamPoints": 0,
+        "out": 12,
+        "returned": 17
+      },
+      "longField": {
+        "out": 24,
+        "inside": 28,
+        "opposition": 0,
+        "games": 0,
+        "touchbacks": 4,
+        "returned": 139,
+        "net": 7822,
+        "punts": 192,
+        "teamPoints": 0,
+        "gross": 8956,
+        "starting": 6674
+      }
+    },
+    "original": {
+      "shortField": {
+        "touchbacks": 8,
+        "returned": 22,
+        "net": 3442,
+        "opposition": 0,
+        "teamPoints": 0,
+        "starting": 1166,
+        "inside": 86,
+        "out": 15,
+        "games": 0,
+        "punts": 96,
+        "gross": 3710
+      },
+      "longField": {
+        "touchbacks": 3,
+        "returned": 138,
+        "net": 8138,
+        "opposition": 0,
+        "teamPoints": 0,
+        "starting": 6358,
+        "inside": 36,
+        "out": 29,
+        "games": 0,
+        "punts": 192,
+        "gross": 9306
+      }
+    },
+    "firstOnly": 0,
+    "player": 153
+  },
+  {
+    "secondOnly": 0,
+    "firstOnly": 0,
+    "neither": 0,
+    "player": 1553,
+    "original": {
+      "shortField": {
+        "starting": 1275,
+        "inside": 80,
+        "out": 12,
+        "touchbacks": 11,
+        "teamPoints": 0,
+        "games": 0,
+        "net": 4005,
+        "returned": 21,
+        "gross": 4312,
+        "punts": 96,
+        "opposition": 0
+      },
+      "longField": {
+        "starting": 11783,
+        "inside": 175,
+        "out": 53,
+        "touchbacks": 11,
+        "games": 0,
+        "teamPoints": 0,
+        "net": 21145,
+        "returned": 238,
+        "gross": 22818,
+        "punts": 480,
+        "opposition": 0
+      }
+    },
+    "replacement": {
+      "shortField": {
+        "starting": 1309,
+        "inside": 73,
+        "out": 14,
+        "touchbacks": 12,
+        "games": 0,
+        "teamPoints": 0,
+        "net": 3971,
+        "returned": 21,
+        "gross": 4303,
+        "punts": 96,
+        "opposition": 0
+      },
+      "longField": {
+        "games": 0,
+        "punts": 480,
+        "opposition": 0,
+        "net": 20912,
+        "teamPoints": 0,
+        "gross": 22792,
+        "touchbacks": 16,
+        "out": 53,
+        "inside": 164,
+        "starting": 12016,
+        "returned": 245
+      }
+    },
+    "week": 3
+  },
+  {
+    "secondOnly": 0,
+    "firstOnly": 0,
+    "neither": 0,
+    "player": 3027091,
+    "original": {
+      "shortField": {
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 96,
+        "gross": 4312,
+        "returned": 21,
+        "inside": 80,
+        "net": 4005,
+        "out": 12,
+        "touchbacks": 11,
+        "opposition": 0,
+        "starting": 1275
+      },
+      "longField": {
+        "out": 53,
+        "inside": 175,
+        "games": 0,
+        "opposition": 0,
+        "starting": 11783,
+        "net": 21145,
+        "teamPoints": 0,
+        "gross": 22818,
+        "touchbacks": 11,
+        "returned": 238,
+        "punts": 480
+      }
+    },
+    "replacement": {
+      "shortField": {
+        "returned": 23,
+        "out": 11,
+        "starting": 1471,
+        "touchbacks": 10,
+        "games": 0,
+        "teamPoints": 0,
+        "inside": 62,
+        "opposition": 0,
+        "punts": 96,
+        "gross": 4113,
+        "net": 3809
+      },
+      "longField": {
+        "teamPoints": 0,
+        "inside": 135,
+        "out": 49,
+        "gross": 21551,
+        "opposition": 0,
+        "returned": 236,
+        "net": 20054,
+        "punts": 480,
+        "games": 0,
+        "starting": 12874,
+        "touchbacks": 8
+      }
+    },
+    "week": 3
+  },
+  {
+    "replacement": {
+      "shortField": {
+        "gross": 4140,
+        "opposition": 0,
+        "out": 11,
+        "teamPoints": 0,
+        "inside": 59,
+        "starting": 1484,
+        "touchbacks": 12,
+        "punts": 96,
+        "games": 0,
+        "returned": 24,
+        "net": 3796
+      },
+      "longField": {
+        "gross": 21786,
+        "opposition": 0,
+        "out": 45,
+        "teamPoints": 0,
+        "inside": 135,
+        "starting": 12807,
+        "touchbacks": 13,
+        "punts": 480,
+        "games": 0,
+        "returned": 240,
+        "net": 20121
+      }
+    },
+    "secondOnly": 0,
+    "original": {
+      "longField": {
+        "net": 21145,
+        "gross": 22818,
+        "games": 0,
+        "teamPoints": 0,
+        "starting": 11783,
+        "inside": 175,
+        "touchbacks": 11,
+        "punts": 480,
+        "returned": 238,
+        "opposition": 0,
+        "out": 53
+      },
+      "shortField": {
+        "teamPoints": 0,
+        "starting": 1275,
+        "returned": 21,
+        "opposition": 0,
+        "inside": 80,
+        "net": 4005,
+        "out": 12,
+        "games": 0,
+        "punts": 96,
+        "gross": 4312,
+        "touchbacks": 11
+      }
+    },
+    "player": 153,
+    "firstOnly": 0,
+    "neither": 0,
+    "week": 3
+  },
+  {
+    "secondOnly": 0,
+    "player": 1553,
+    "replacement": {
+      "shortField": {
+        "teamPoints": 0,
+        "starting": 2019,
+        "returned": 8,
+        "opposition": 0,
+        "inside": 127,
+        "net": 5719,
+        "out": 12,
+        "games": 0,
+        "punts": 154,
+        "gross": 6305,
+        "touchbacks": 23
+      },
+      "longField": {
+        "gross": 17669,
+        "opposition": 0,
+        "out": 99,
+        "teamPoints": 0,
+        "inside": 67,
+        "starting": 13233,
+        "touchbacks": 5,
+        "punts": 384,
+        "games": 0,
+        "returned": 210,
+        "net": 13071
+      }
+    },
+    "original": {
+      "shortField": {
+        "games": 0,
+        "starting": 1927,
+        "net": 5811,
+        "punts": 154,
+        "out": 11,
+        "touchbacks": 20,
+        "opposition": 0,
+        "inside": 131,
+        "returned": 8,
+        "gross": 6332,
+        "teamPoints": 0
+      },
+      "longField": {
+        "opposition": 0,
+        "games": 0,
+        "gross": 17719,
+        "teamPoints": 0,
+        "starting": 12935,
+        "inside": 73,
+        "touchbacks": 4,
+        "returned": 203,
+        "net": 13369,
+        "punts": 384,
+        "out": 104
+      }
+    },
+    "firstOnly": 4,
+    "neither": 34,
+    "week": 4
+  },
+  {
+    "neither": 34,
+    "original": {
+      "shortField": {
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 150,
+        "gross": 6181,
+        "returned": 8,
+        "inside": 128,
+        "net": 5660,
+        "out": 9,
+        "touchbacks": 20,
+        "opposition": 0,
+        "starting": 1882
+      },
+      "longField": {
+        "gross": 17719,
+        "opposition": 0,
+        "out": 104,
+        "teamPoints": 0,
+        "inside": 73,
+        "starting": 12935,
+        "touchbacks": 4,
+        "punts": 384,
+        "games": 0,
+        "returned": 203,
+        "net": 13369
+      }
+    },
+    "replacement": {
+      "shortField": {
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 150,
+        "gross": 6126,
+        "returned": 6,
+        "inside": 118,
+        "net": 5532,
+        "out": 8,
+        "touchbacks": 27,
+        "opposition": 0,
+        "starting": 2010
+      },
+      "longField": {
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 384,
+        "gross": 16658,
+        "returned": 201,
+        "inside": 52,
+        "net": 12448,
+        "out": 95,
+        "touchbacks": 4,
+        "opposition": 0,
+        "starting": 13856
+      }
+    },
+    "week": 4,
+    "player": 3027091,
+    "firstOnly": 8,
+    "secondOnly": 0
+  },
+  {
+    "secondOnly": 0,
+    "original": {
+      "shortField": {
+        "punts": 143,
+        "out": 7,
+        "teamPoints": 0,
+        "touchbacks": 18,
+        "returned": 8,
+        "starting": 1771,
+        "net": 5428,
+        "inside": 123,
+        "opposition": 0,
+        "games": 0,
+        "gross": 5909
+      },
+      "longField": {
+        "games": 0,
+        "starting": 12935,
+        "net": 13369,
+        "opposition": 0,
+        "punts": 384,
+        "gross": 17719,
+        "touchbacks": 4,
+        "teamPoints": 0,
+        "inside": 73,
+        "returned": 203,
+        "out": 104
+      }
+    },
+    "player": 153,
+    "neither": 34,
+    "replacement": {
+      "longField": {
+        "out": 95,
+        "inside": 51,
+        "teamPoints": 0,
+        "opposition": 0,
+        "starting": 13813,
+        "touchbacks": 4,
+        "punts": 384,
+        "games": 0,
+        "net": 12491,
+        "gross": 16810,
+        "returned": 203
+      },
+      "shortField": {
+        "punts": 143,
+        "out": 5,
+        "touchbacks": 28,
+        "inside": 105,
+        "starting": 1959,
+        "opposition": 0,
+        "gross": 5844,
+        "teamPoints": 0,
+        "games": 0,
+        "net": 5240,
+        "returned": 5
+      }
+    },
+    "firstOnly": 15,
+    "week": 4
+  },
+  {
+    "player": 1553,
+    "week": 5,
+    "secondOnly": 0,
+    "neither": 0,
+    "replacement": {
+      "shortField": {
+        "touchbacks": 14,
+        "returned": 8,
+        "punts": 96,
+        "starting": 1234,
+        "inside": 78,
+        "out": 14,
+        "teamPoints": 0,
+        "opposition": 0,
+        "games": 0,
+        "gross": 3684,
+        "net": 3374
+      },
+      "longField": {
+        "touchbacks": 0,
+        "returned": 217,
+        "inside": 22,
+        "out": 31,
+        "teamPoints": 0,
+        "opposition": 0,
+        "punts": 288,
+        "games": 0,
+        "starting": 9024,
+        "gross": 13883,
+        "net": 12384
+      }
+    },
+    "original": {
+      "shortField": {
+        "out": 13,
+        "touchbacks": 9,
+        "teamPoints": 0,
+        "opposition": 0,
+        "starting": 1124,
+        "games": 0,
+        "gross": 3691,
+        "inside": 85,
+        "returned": 7,
+        "punts": 96,
+        "net": 3484
+      },
+      "longField": {
+        "punts": 288,
+        "out": 28,
+        "touchbacks": 0,
+        "inside": 18,
+        "starting": 8891,
+        "opposition": 0,
+        "teamPoints": 0,
+        "gross": 13888,
+        "games": 0,
+        "net": 12517,
+        "returned": 218
+      }
+    },
+    "firstOnly": 0
+  },
+  {
+    "original": {
+      "shortField": {
+        "gross": 3691,
+        "out": 13,
+        "teamPoints": 0,
+        "touchbacks": 9,
+        "returned": 7,
+        "starting": 1124,
+        "net": 3484,
+        "inside": 85,
+        "opposition": 0,
+        "games": 0,
+        "punts": 96
+      },
+      "longField": {
+        "gross": 13888,
+        "out": 28,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "returned": 218,
+        "starting": 8891,
+        "net": 12517,
+        "inside": 18,
+        "opposition": 0,
+        "games": 0,
+        "punts": 288
+      }
+    },
+    "secondOnly": 0,
+    "neither": 0,
+    "firstOnly": 0,
+    "replacement": {
+      "shortField": {
+        "starting": 1335,
+        "games": 0,
+        "gross": 3693,
+        "out": 11,
+        "punts": 96,
+        "teamPoints": 0,
+        "touchbacks": 14,
+        "returned": 9,
+        "opposition": 0,
+        "net": 3273,
+        "inside": 73
+      },
+      "longField": {
+        "starting": 9578,
+        "games": 0,
+        "gross": 13092,
+        "out": 26,
+        "punts": 288,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "returned": 214,
+        "opposition": 0,
+        "net": 11830,
+        "inside": 15
+      }
+    },
+    "player": 3027091,
+    "week": 5
+  },
+  {
+    "original": {
+      "shortField": {
+        "touchbacks": 9,
+        "returned": 7,
+        "inside": 85,
+        "out": 13,
+        "opposition": 0,
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 96,
+        "starting": 1124,
+        "gross": 3691,
+        "net": 3484
+      },
+      "longField": {
+        "starting": 8891,
+        "gross": 13888,
+        "games": 0,
+        "out": 28,
+        "punts": 288,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "returned": 218,
+        "opposition": 0,
+        "net": 12517,
+        "inside": 18
+      }
+    },
+    "secondOnly": 0,
+    "neither": 0,
+    "firstOnly": 0,
+    "replacement": {
+      "shortField": {
+        "touchbacks": 18,
+        "returned": 7,
+        "inside": 67,
+        "out": 10,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 96,
+        "games": 0,
+        "starting": 1417,
+        "gross": 3681,
+        "net": 3191
+      },
+      "longField": {
+        "touchbacks": 0,
+        "returned": 217,
+        "inside": 16,
+        "out": 26,
+        "teamPoints": 0,
+        "opposition": 0,
+        "games": 0,
+        "punts": 288,
+        "starting": 9499,
+        "gross": 13236,
+        "net": 11909
+      }
+    },
+    "player": 153,
+    "week": 5
+  },
+  {
+    "neither": 18,
+    "original": {
+      "longField": {
+        "touchbacks": 2,
+        "returned": 120,
+        "inside": 29,
+        "out": 22,
+        "opposition": 0,
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 192,
+        "starting": 5860,
+        "gross": 9095,
+        "net": 7004
+      },
+      "shortField": {
+        "touchbacks": 28,
+        "returned": 18,
+        "inside": 228,
+        "out": 41,
+        "teamPoints": 0,
+        "opposition": 0,
+        "games": 0,
+        "punts": 266,
+        "starting": 3179,
+        "gross": 10094,
+        "net": 9263
+      }
+    },
+    "week": 6,
+    "player": 1553,
+    "replacement": {
+      "longField": {
+        "opposition": 0,
+        "inside": 28,
+        "touchbacks": 2,
+        "teamPoints": 0,
+        "net": 6917,
+        "out": 21,
+        "games": 0,
+        "starting": 5947,
+        "returned": 127,
+        "punts": 192,
+        "gross": 9087
+      },
+      "shortField": {
+        "games": 0,
+        "teamPoints": 0,
+        "out": 42,
+        "starting": 3299,
+        "net": 9143,
+        "inside": 218,
+        "touchbacks": 37,
+        "gross": 10068,
+        "punts": 266,
+        "opposition": 0,
+        "returned": 15
+      }
+    },
+    "secondOnly": 0,
+    "firstOnly": 4
+  },
+  {
+    "firstOnly": 7,
+    "player": 3027091,
+    "replacement": {
+      "longField": {
+        "touchbacks": 2,
+        "returned": 113,
+        "starting": 6187,
+        "opposition": 0,
+        "net": 6677,
+        "gross": 8598,
+        "games": 0,
+        "teamPoints": 0,
+        "punts": 192,
+        "inside": 27,
+        "out": 21
+      },
+      "shortField": {
+        "net": 8806,
+        "teamPoints": 0,
+        "games": 0,
+        "inside": 190,
+        "opposition": 0,
+        "punts": 263,
+        "starting": 3513,
+        "out": 38,
+        "touchbacks": 52,
+        "gross": 10026,
+        "returned": 19
+      }
+    },
+    "week": 6,
+    "neither": 18,
+    "original": {
+      "longField": {
+        "net": 7004,
+        "teamPoints": 0,
+        "games": 0,
+        "inside": 29,
+        "opposition": 0,
+        "punts": 192,
+        "starting": 5860,
+        "out": 22,
+        "touchbacks": 2,
+        "gross": 9095,
+        "returned": 120
+      },
+      "shortField": {
+        "games": 0,
+        "net": 9160,
+        "punts": 263,
+        "gross": 9991,
+        "touchbacks": 28,
+        "out": 41,
+        "returned": 18,
+        "teamPoints": 0,
+        "starting": 3159,
+        "opposition": 0,
+        "inside": 225
+      }
+    },
+    "secondOnly": 0
+  },
+  {
+    "week": 6,
+    "firstOnly": 14,
+    "neither": 18,
+    "player": 153,
+    "secondOnly": 0,
+    "replacement": {
+      "shortField": {
+        "net": 8476,
+        "teamPoints": 0,
+        "games": 0,
+        "inside": 173,
+        "opposition": 0,
+        "punts": 256,
+        "starting": 3556,
+        "out": 37,
+        "touchbacks": 57,
+        "gross": 9772,
+        "returned": 15
+      },
+      "longField": {
+        "net": 6727,
+        "teamPoints": 0,
+        "games": 0,
+        "inside": 26,
+        "opposition": 0,
+        "punts": 192,
+        "starting": 6137,
+        "out": 21,
+        "touchbacks": 3,
+        "gross": 8689,
+        "returned": 114
+      }
+    },
+    "original": {
+      "longField": {
+        "starting": 5860,
+        "gross": 9095,
+        "out": 22,
+        "opposition": 0,
+        "punts": 192,
+        "returned": 120,
+        "teamPoints": 0,
+        "touchbacks": 2,
+        "net": 7004,
+        "inside": 29,
+        "games": 0
+      },
+      "shortField": {
+        "gross": 9777,
+        "inside": 218,
+        "teamPoints": 0,
+        "starting": 3086,
+        "out": 40,
+        "games": 0,
+        "returned": 18,
+        "net": 8946,
+        "touchbacks": 28,
+        "punts": 256,
+        "opposition": 0
+      }
+    }
+  },
+  {
+    "original": {
+      "longField": {
+        "gross": 16389,
+        "opposition": 0,
+        "net": 15105,
+        "punts": 346,
+        "inside": 149,
+        "out": 34,
+        "starting": 7599,
+        "games": 0,
+        "teamPoints": 0,
+        "returned": 130,
+        "touchbacks": 13
+      }
+    },
+    "player": 1553,
+    "secondOnly": 0,
+    "neither": 38,
+    "week": 7,
+    "replacement": {
+      "longField": {
+        "touchbacks": 19,
+        "returned": 129,
+        "starting": 7844,
+        "opposition": 0,
+        "punts": 346,
+        "gross": 16383,
+        "net": 14860,
+        "teamPoints": 0,
+        "games": 0,
+        "inside": 135,
+        "out": 38
+      }
+    },
+    "firstOnly": 0
+  },
+  {
+    "week": 7,
+    "firstOnly": 0,
+    "neither": 38,
+    "player": 3027091,
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "out": 32,
+        "inside": 112,
+        "net": 14324,
+        "starting": 8380,
+        "opposition": 0,
+        "punts": 346,
+        "games": 0,
+        "gross": 15525,
+        "returned": 118,
+        "teamPoints": 0,
+        "touchbacks": 13
+      }
+    },
+    "original": {
+      "longField": {
+        "gross": 16389,
+        "opposition": 0,
+        "net": 15105,
+        "punts": 346,
+        "inside": 149,
+        "out": 34,
+        "starting": 7599,
+        "games": 0,
+        "teamPoints": 0,
+        "returned": 130,
+        "touchbacks": 13
+      }
+    }
+  },
+  {
+    "week": 7,
+    "firstOnly": 0,
+    "neither": 38,
+    "player": 153,
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "out": 29,
+        "inside": 111,
+        "net": 14304,
+        "starting": 8400,
+        "opposition": 0,
+        "punts": 346,
+        "games": 0,
+        "gross": 15687,
+        "returned": 122,
+        "teamPoints": 0,
+        "touchbacks": 16
+      }
+    },
+    "original": {
+      "longField": {
+        "out": 34,
+        "inside": 149,
+        "net": 15105,
+        "starting": 7599,
+        "opposition": 0,
+        "punts": 346,
+        "games": 0,
+        "gross": 16389,
+        "returned": 130,
+        "teamPoints": 0,
+        "touchbacks": 13
+      }
+    }
+  },
+  {
+    "replacement": {
+      "longField": {
+        "teamPoints": 0,
+        "gross": 22348,
+        "starting": 14223,
+        "touchbacks": 12,
+        "opposition": 0,
+        "returned": 214,
+        "games": 0,
+        "inside": 117,
+        "out": 91,
+        "net": 18669,
+        "punts": 474
+      }
+    },
+    "neither": 6,
+    "firstOnly": 0,
+    "week": 8,
+    "original": {
+      "longField": {
+        "net": 18638,
+        "opposition": 0,
+        "starting": 14254,
+        "inside": 121,
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 474,
+        "out": 91,
+        "returned": 217,
+        "touchbacks": 8,
+        "gross": 22345
+      }
+    },
+    "player": 1553,
+    "secondOnly": 0
+  },
+  {
+    "original": {
+      "longField": {
+        "net": 18638,
+        "opposition": 0,
+        "starting": 14254,
+        "inside": 121,
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 474,
+        "out": 91,
+        "returned": 217,
+        "touchbacks": 8,
+        "gross": 22345
+      }
+    },
+    "neither": 6,
+    "week": 8,
+    "replacement": {
+      "longField": {
+        "opposition": 0,
+        "starting": 15242,
+        "teamPoints": 0,
+        "touchbacks": 8,
+        "returned": 211,
+        "punts": 474,
+        "out": 85,
+        "inside": 89,
+        "net": 17650,
+        "gross": 21107,
+        "games": 0
+      }
+    },
+    "secondOnly": 0,
+    "firstOnly": 0,
+    "player": 3027091
+  },
+  {
+    "replacement": {
+      "longField": {
+        "inside": 93,
+        "out": 84,
+        "opposition": 0,
+        "returned": 212,
+        "touchbacks": 9,
+        "teamPoints": 0,
+        "gross": 21332,
+        "punts": 474,
+        "net": 17683,
+        "starting": 15209,
+        "games": 0
+      }
+    },
+    "original": {
+      "longField": {
+        "inside": 121,
+        "out": 91,
+        "opposition": 0,
+        "returned": 217,
+        "touchbacks": 8,
+        "teamPoints": 0,
+        "gross": 22345,
+        "punts": 474,
+        "net": 18638,
+        "starting": 14254,
+        "games": 0
+      }
+    },
+    "week": 8,
+    "player": 153,
+    "neither": 6,
+    "firstOnly": 0,
+    "secondOnly": 0
+  },
+  {
+    "replacement": {
+      "longField": {
+        "returned": 83,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 96,
+        "out": 9,
+        "starting": 4900,
+        "games": 0,
+        "net": 3644,
+        "gross": 4799,
+        "inside": 0,
+        "touchbacks": 0
+      },
+      "shortField": {
+        "net": 5153,
+        "starting": 2128,
+        "teamPoints": 0,
+        "games": 0,
+        "opposition": 0,
+        "inside": 91,
+        "out": 9,
+        "gross": 6085,
+        "touchbacks": 30,
+        "punts": 141,
+        "returned": 41
+      }
+    },
+    "firstOnly": 1,
+    "week": 9,
+    "original": {
+      "longField": {
+        "returned": 83,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 96,
+        "out": 9,
+        "starting": 4877,
+        "games": 0,
+        "gross": 4796,
+        "net": 3667,
+        "inside": 0,
+        "touchbacks": 0
+      },
+      "shortField": {
+        "punts": 141,
+        "teamPoints": 0,
+        "gross": 6089,
+        "net": 5244,
+        "opposition": 0,
+        "games": 0,
+        "returned": 39,
+        "starting": 2037,
+        "out": 8,
+        "inside": 96,
+        "touchbacks": 27
+      }
+    },
+    "neither": 50,
+    "secondOnly": 0,
+    "player": 1553
+  },
+  {
+    "replacement": {
+      "shortField": {
+        "gross": 6051,
+        "out": 7,
+        "teamPoints": 0,
+        "inside": 79,
+        "touchbacks": 32,
+        "returned": 37,
+        "net": 4998,
+        "starting": 2336,
+        "opposition": 0,
+        "games": 0,
+        "punts": 142
+      },
+      "longField": {
+        "returned": 81,
+        "games": 0,
+        "gross": 4536,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 96,
+        "starting": 5069,
+        "inside": 0,
+        "out": 8,
+        "touchbacks": 0,
+        "net": 3475
+      }
+    },
+    "firstOnly": 0,
+    "week": 9,
+    "original": {
+      "shortField": {
+        "gross": 6128,
+        "out": 8,
+        "teamPoints": 0,
+        "inside": 97,
+        "touchbacks": 27,
+        "returned": 39,
+        "net": 5283,
+        "starting": 2051,
+        "games": 0,
+        "opposition": 0,
+        "punts": 142
+      },
+      "longField": {
+        "gross": 4796,
+        "out": 9,
+        "teamPoints": 0,
+        "inside": 0,
+        "touchbacks": 0,
+        "returned": 83,
+        "net": 3667,
+        "starting": 4877,
+        "opposition": 0,
+        "games": 0,
+        "punts": 96
+      }
+    },
+    "neither": 49,
+    "secondOnly": 1,
+    "player": 3027091
+  },
+  {
+    "secondOnly": 0,
+    "original": {
+      "shortField": {
+        "returned": 0,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 8,
+        "out": 0,
+        "starting": 82,
+        "games": 0,
+        "net": 198,
+        "gross": 218,
+        "inside": 7,
+        "touchbacks": 0
+      },
+      "longField": {
+        "returned": 161,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 288,
+        "out": 31,
+        "starting": 6338,
+        "games": 0,
+        "gross": 13529,
+        "net": 12286,
+        "inside": 136,
+        "touchbacks": 10
+      }
+    },
+    "player": 1553,
+    "week": 10,
+    "firstOnly": 3,
+    "replacement": {
+      "shortField": {
+        "returned": 0,
+        "opposition": 0,
+        "teamPoints": 0,
+        "punts": 8,
+        "out": 0,
+        "starting": 102,
+        "games": 0,
+        "net": 178,
+        "gross": 218,
+        "inside": 6,
+        "touchbacks": 1
+      },
+      "longField": {
+        "inside": 131,
+        "teamPoints": 0,
+        "out": 32,
+        "starting": 6424,
+        "games": 0,
+        "touchbacks": 10,
+        "returned": 163,
+        "punts": 288,
+        "net": 12200,
+        "opposition": 0,
+        "gross": 13499
+      }
+    },
+    "neither": 85
+  },
+  {
+    "replacement": {
+      "longField": {
+        "punts": 288,
+        "starting": 6952,
+        "inside": 106,
+        "returned": 156,
+        "gross": 12768,
+        "net": 11672,
+        "opposition": 0,
+        "teamPoints": 0,
+        "games": 0,
+        "touchbacks": 7,
+        "out": 28
+      },
+      "shortField": {
+        "returned": 0,
+        "inside": 4,
+        "out": 0,
+        "opposition": 0,
+        "gross": 169,
+        "games": 0,
+        "punts": 6,
+        "starting": 81,
+        "net": 129,
+        "teamPoints": 0,
+        "touchbacks": 1
+      }
+    },
+    "player": 3027091,
+    "firstOnly": 5,
+    "secondOnly": 0,
+    "neither": 85,
+    "original": {
+      "longField": {
+        "inside": 136,
+        "teamPoints": 0,
+        "out": 31,
+        "starting": 6338,
+        "games": 0,
+        "touchbacks": 10,
+        "returned": 161,
+        "opposition": 0,
+        "net": 12286,
+        "punts": 288,
+        "gross": 13529
+      },
+      "shortField": {
+        "games": 0,
+        "gross": 169,
+        "net": 149,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "opposition": 0,
+        "punts": 6,
+        "starting": 61,
+        "returned": 0,
+        "inside": 5,
+        "out": 0
+      }
+    },
+    "week": 10
+  },
+  {
+    "original": {
+      "longField": {
+        "net": 12286,
+        "teamPoints": 0,
+        "gross": 13529,
+        "touchbacks": 10,
+        "returned": 161,
+        "starting": 6338,
+        "opposition": 0,
+        "inside": 136,
+        "games": 0,
+        "punts": 288,
+        "out": 31
+      },
+      "shortField": {
+        "net": 149,
+        "out": 0,
+        "punts": 6,
+        "opposition": 0,
+        "starting": 61,
+        "returned": 0,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "gross": 169,
+        "inside": 5,
+        "games": 0
+      }
+    },
+    "neither": 85,
+    "player": 153,
+    "firstOnly": 5,
+    "secondOnly": 0,
+    "replacement": {
+      "shortField": {
+        "games": 0,
+        "gross": 168,
+        "teamPoints": 0,
+        "net": 128,
+        "touchbacks": 1,
+        "opposition": 0,
+        "punts": 6,
+        "starting": 82,
+        "returned": 0,
+        "inside": 4,
+        "out": 0
+      },
+      "longField": {
+        "inside": 107,
+        "punts": 288,
+        "net": 11699,
+        "out": 25,
+        "starting": 6925,
+        "touchbacks": 9,
+        "returned": 161,
+        "gross": 12891,
+        "games": 0,
+        "opposition": 0,
+        "teamPoints": 0
+      }
+    },
+    "week": 10
+  },
+  {
+    "neither": 0,
+    "firstOnly": 0,
+    "week": 11,
+    "player": 1553,
+    "original": {
+      "longField": {
+        "net": 10395,
+        "teamPoints": 0,
+        "gross": 13955,
+        "touchbacks": 0,
+        "returned": 220,
+        "starting": 13221,
+        "opposition": 0,
+        "inside": 1,
+        "games": 0,
+        "punts": 288,
+        "out": 46
+      }
+    },
+    "replacement": {
+      "longField": {
+        "net": 10249,
+        "out": 46,
+        "punts": 288,
+        "opposition": 0,
+        "starting": 13367,
+        "returned": 220,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "gross": 13923,
+        "inside": 4,
+        "games": 0
+      }
+    },
+    "secondOnly": 0
+  },
+  {
+    "player": 3027091,
+    "neither": 0,
+    "week": 11,
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "inside": 1,
+        "starting": 13835,
+        "gross": 13101,
+        "returned": 220,
+        "touchbacks": 0,
+        "teamPoints": 0,
+        "opposition": 0,
+        "games": 0,
+        "net": 9781,
+        "punts": 288,
+        "out": 42
+      }
+    },
+    "original": {
+      "longField": {
+        "net": 10395,
+        "out": 46,
+        "punts": 288,
+        "opposition": 0,
+        "starting": 13221,
+        "returned": 220,
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "gross": 13955,
+        "inside": 1,
+        "games": 0
+      }
+    },
+    "firstOnly": 0
+  },
+  {
+    "neither": 0,
+    "replacement": {
+      "longField": {
+        "inside": 1,
+        "teamPoints": 0,
+        "out": 42,
+        "starting": 13724,
+        "games": 0,
+        "touchbacks": 0,
+        "returned": 221,
+        "opposition": 0,
+        "net": 9892,
+        "punts": 288,
+        "gross": 13236
+      }
+    },
+    "secondOnly": 0,
+    "original": {
+      "longField": {
+        "inside": 1,
+        "starting": 13221,
+        "gross": 13955,
+        "returned": 220,
+        "touchbacks": 0,
+        "teamPoints": 0,
+        "opposition": 0,
+        "games": 0,
+        "net": 10395,
+        "punts": 288,
+        "out": 46
+      }
+    },
+    "firstOnly": 0,
+    "week": 11,
+    "player": 153
+  },
+  {
+    "replacement": {
+      "shortField": {
+        "returned": 1,
+        "games": 0,
+        "punts": 145,
+        "teamPoints": 0,
+        "net": 4221,
+        "touchbacks": 21,
+        "opposition": 0,
+        "out": 17,
+        "gross": 4645,
+        "inside": 121,
+        "starting": 1792
+      },
+      "longField": {
+        "out": 62,
+        "inside": 7,
+        "punts": 480,
+        "teamPoints": 0,
+        "starting": 18794,
+        "touchbacks": 0,
+        "returned": 321,
+        "net": 20470,
+        "opposition": 0,
+        "games": 0,
+        "gross": 23169
+      }
+    },
+    "week": 13,
+    "player": 1553,
+    "firstOnly": 10,
+    "neither": 37,
+    "secondOnly": 0,
+    "original": {
+      "shortField": {
+        "returned": 0,
+        "games": 0,
+        "punts": 145,
+        "teamPoints": 0,
+        "net": 4298,
+        "touchbacks": 19,
+        "opposition": 0,
+        "out": 15,
+        "gross": 4678,
+        "inside": 124,
+        "starting": 1715
+      },
+      "longField": {
+        "inside": 6,
+        "teamPoints": 0,
+        "out": 58,
+        "starting": 18634,
+        "games": 0,
+        "touchbacks": 0,
+        "returned": 323,
+        "net": 20630,
+        "opposition": 0,
+        "punts": 480,
+        "gross": 23216
+      }
+    }
+  },
+  {
+    "replacement": {
+      "shortField": {
+        "opposition": 0,
+        "teamPoints": 0,
+        "touchbacks": 25,
+        "net": 3878,
+        "inside": 106,
+        "gross": 4392,
+        "punts": 138,
+        "out": 12,
+        "games": 0,
+        "starting": 1840,
+        "returned": 3
+      },
+      "longField": {
+        "punts": 480,
+        "teamPoints": 0,
+        "out": 49,
+        "touchbacks": 0,
+        "net": 19397,
+        "returned": 305,
+        "opposition": 0,
+        "games": 0,
+        "starting": 19867,
+        "inside": 2,
+        "gross": 21797
+      }
+    },
+    "original": {
+      "shortField": {
+        "out": 15,
+        "touchbacks": 18,
+        "gross": 4433,
+        "starting": 1645,
+        "inside": 118,
+        "teamPoints": 0,
+        "games": 0,
+        "returned": 0,
+        "net": 4073,
+        "opposition": 0,
+        "punts": 138
+      },
+      "longField": {
+        "gross": 23216,
+        "teamPoints": 0,
+        "out": 58,
+        "touchbacks": 0,
+        "net": 20630,
+        "returned": 323,
+        "games": 0,
+        "opposition": 0,
+        "starting": 18634,
+        "inside": 6,
+        "punts": 480
+      }
+    },
+    "week": 13,
+    "secondOnly": 0,
+    "player": 3027091,
+    "firstOnly": 17,
+    "neither": 37
+  },
+  {
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "teamPoints": 0,
+        "starting": 19782,
+        "net": 19482,
+        "touchbacks": 0,
+        "out": 45,
+        "inside": 3,
+        "returned": 312,
+        "punts": 480,
+        "opposition": 0,
+        "games": 0,
+        "gross": 22031
+      },
+      "shortField": {
+        "out": 9,
+        "gross": 4055,
+        "touchbacks": 25,
+        "starting": 1790,
+        "punts": 129,
+        "teamPoints": 0,
+        "returned": 1,
+        "net": 3550,
+        "games": 0,
+        "opposition": 0,
+        "inside": 95
+      }
+    },
+    "original": {
+      "longField": {
+        "gross": 23216,
+        "starting": 18634,
+        "net": 20630,
+        "touchbacks": 0,
+        "out": 58,
+        "inside": 6,
+        "returned": 323,
+        "punts": 480,
+        "games": 0,
+        "teamPoints": 0,
+        "opposition": 0
+      },
+      "shortField": {
+        "punts": 129,
+        "teamPoints": 0,
+        "out": 14,
+        "touchbacks": 17,
+        "net": 3786,
+        "returned": 0,
+        "games": 0,
+        "opposition": 0,
+        "starting": 1554,
+        "inside": 110,
+        "gross": 4126
+      }
+    },
+    "week": 13,
+    "neither": 37,
+    "player": 153,
+    "firstOnly": 26
+  },
+  {
+    "original": {
+      "shortField": {
+        "punts": 192,
+        "teamPoints": 0,
+        "out": 16,
+        "touchbacks": 20,
+        "net": 6169,
+        "returned": 22,
+        "games": 0,
+        "opposition": 0,
+        "starting": 2183,
+        "inside": 170,
+        "gross": 6596
+      },
+      "longField": {
+        "out": 14,
+        "gross": 4585,
+        "touchbacks": 0,
+        "starting": 5153,
+        "punts": 96,
+        "teamPoints": 0,
+        "returned": 73,
+        "net": 3679,
+        "opposition": 0,
+        "games": 0,
+        "inside": 0
+      }
+    },
+    "replacement": {
+      "shortField": {
+        "punts": 192,
+        "teamPoints": 0,
+        "out": 17,
+        "touchbacks": 28,
+        "net": 5989,
+        "returned": 21,
+        "games": 0,
+        "opposition": 0,
+        "starting": 2363,
+        "inside": 159,
+        "gross": 6570
+      },
+      "longField": {
+        "teamPoints": 0,
+        "starting": 5186,
+        "net": 3646,
+        "touchbacks": 0,
+        "out": 15,
+        "inside": 0,
+        "returned": 72,
+        "punts": 96,
+        "games": 0,
+        "gross": 4565,
+        "opposition": 0
+      }
+    },
+    "week": 14,
+    "secondOnly": 0,
+    "player": 1553,
+    "firstOnly": 0,
+    "neither": 0
+  },
+  {
+    "replacement": {
+      "shortField": {
+        "punts": 192,
+        "teamPoints": 0,
+        "out": 15,
+        "touchbacks": 35,
+        "net": 5770,
+        "returned": 18,
+        "opposition": 0,
+        "games": 0,
+        "starting": 2582,
+        "inside": 140,
+        "gross": 6566
+      },
+      "longField": {
+        "gross": 4287,
+        "inside": 0,
+        "out": 14,
+        "touchbacks": 0,
+        "teamPoints": 0,
+        "returned": 63,
+        "opposition": 0,
+        "games": 0,
+        "punts": 96,
+        "net": 3557,
+        "starting": 5275
+      }
+    },
+    "firstOnly": 0,
+    "original": {
+      "longField": {
+        "gross": 4585,
+        "teamPoints": 0,
+        "out": 14,
+        "touchbacks": 0,
+        "net": 3679,
+        "returned": 73,
+        "games": 0,
+        "opposition": 0,
+        "starting": 5153,
+        "inside": 0,
+        "punts": 96
+      },
+      "shortField": {
+        "gross": 6596,
+        "teamPoints": 0,
+        "out": 16,
+        "touchbacks": 20,
+        "net": 6169,
+        "returned": 22,
+        "games": 0,
+        "opposition": 0,
+        "starting": 2183,
+        "inside": 170,
+        "punts": 192
+      }
+    },
+    "neither": 0,
+    "week": 14,
+    "player": 3027091,
+    "secondOnly": 0
+  },
+  {
+    "neither": 0,
+    "player": 153,
+    "firstOnly": 0,
+    "secondOnly": 0,
+    "original": {
+      "longField": {
+        "net": 3679,
+        "punts": 96,
+        "returned": 73,
+        "games": 0,
+        "starting": 5153,
+        "inside": 0,
+        "out": 14,
+        "touchbacks": 0,
+        "opposition": 0,
+        "teamPoints": 0,
+        "gross": 4585
+      },
+      "shortField": {
+        "touchbacks": 20,
+        "gross": 6596,
+        "opposition": 0,
+        "net": 6169,
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 192,
+        "returned": 22,
+        "out": 16,
+        "starting": 2183,
+        "inside": 170
+      }
+    },
+    "replacement": {
+      "longField": {
+        "teamPoints": 0,
+        "punts": 96,
+        "gross": 4331,
+        "games": 0,
+        "touchbacks": 0,
+        "returned": 65,
+        "opposition": 0,
+        "starting": 5259,
+        "out": 14,
+        "net": 3573,
+        "inside": 0
+      },
+      "shortField": {
+        "starting": 2635,
+        "punts": 192,
+        "inside": 127,
+        "out": 13,
+        "gross": 6544,
+        "net": 5717,
+        "games": 0,
+        "opposition": 0,
+        "touchbacks": 40,
+        "returned": 16,
+        "teamPoints": 0
+      }
+    },
+    "week": 14
+  },
+  {
+    "original": {
+      "shortField": {
+        "punts": 96,
+        "net": 3935,
+        "opposition": 0,
+        "starting": 1345,
+        "games": 0,
+        "out": 19,
+        "inside": 77,
+        "teamPoints": 0,
+        "touchbacks": 12,
+        "returned": 8,
+        "gross": 4342
+      },
+      "longField": {
+        "starting": 20500,
+        "punts": 480,
+        "inside": 36,
+        "out": 112,
+        "gross": 22622,
+        "net": 17228,
+        "games": 0,
+        "opposition": 0,
+        "touchbacks": 4,
+        "returned": 334,
+        "teamPoints": 0
+      }
+    },
+    "neither": 0,
+    "replacement": {
+      "shortField": {
+        "opposition": 0,
+        "inside": 69,
+        "out": 19,
+        "touchbacks": 15,
+        "net": 3822,
+        "returned": 10,
+        "teamPoints": 0,
+        "starting": 1458,
+        "gross": 4314,
+        "games": 0,
+        "punts": 96
+      },
+      "longField": {
+        "out": 114,
+        "opposition": 0,
+        "gross": 22573,
+        "teamPoints": 0,
+        "starting": 20708,
+        "touchbacks": 4,
+        "net": 17020,
+        "returned": 329,
+        "punts": 480,
+        "games": 0,
+        "inside": 39
+      }
+    },
+    "player": 1553,
+    "week": 15,
+    "firstOnly": 0,
+    "secondOnly": 0
+  },
+  {
+    "original": {
+      "longField": {
+        "opposition": 0,
+        "inside": 36,
+        "out": 112,
+        "touchbacks": 4,
+        "net": 17228,
+        "returned": 334,
+        "teamPoints": 0,
+        "starting": 20500,
+        "gross": 22622,
+        "games": 0,
+        "punts": 480
+      },
+      "shortField": {
+        "punts": 96,
+        "net": 3935,
+        "opposition": 0,
+        "starting": 1345,
+        "games": 0,
+        "out": 19,
+        "inside": 77,
+        "teamPoints": 0,
+        "touchbacks": 12,
+        "returned": 8,
+        "gross": 4342
+      }
+    },
+    "week": 15,
+    "replacement": {
+      "longField": {
+        "opposition": 0,
+        "inside": 23,
+        "out": 108,
+        "touchbacks": 4,
+        "net": 16143,
+        "returned": 330,
+        "teamPoints": 0,
+        "starting": 21585,
+        "gross": 21252,
+        "games": 0,
+        "punts": 480
+      },
+      "shortField": {
+        "touchbacks": 12,
+        "opposition": 0,
+        "gross": 4085,
+        "net": 3629,
+        "teamPoints": 0,
+        "games": 0,
+        "punts": 96,
+        "returned": 9,
+        "out": 17,
+        "starting": 1651,
+        "inside": 58
+      }
+    },
+    "player": 3027091,
+    "secondOnly": 0,
+    "firstOnly": 0,
+    "neither": 0
+  },
+  {
+    "original": {
+      "longField": {
+        "punts": 480,
+        "net": 17228,
+        "opposition": 0,
+        "starting": 20500,
+        "games": 0,
+        "out": 112,
+        "inside": 36,
+        "teamPoints": 0,
+        "touchbacks": 4,
+        "returned": 334,
+        "gross": 22622
+      },
+      "shortField": {
+        "opposition": 0,
+        "inside": 77,
+        "out": 19,
+        "touchbacks": 12,
+        "net": 3935,
+        "returned": 8,
+        "teamPoints": 0,
+        "starting": 1345,
+        "gross": 4342,
+        "games": 0,
+        "punts": 96
+      }
+    },
+    "week": 15,
+    "replacement": {
+      "longField": {
+        "opposition": 0,
+        "inside": 28,
+        "out": 108,
+        "touchbacks": 4,
+        "net": 16175,
+        "returned": 333,
+        "teamPoints": 0,
+        "starting": 21553,
+        "gross": 21458,
+        "games": 0,
+        "punts": 480
+      },
+      "shortField": {
+        "opposition": 0,
+        "inside": 58,
+        "out": 17,
+        "touchbacks": 12,
+        "net": 3657,
+        "returned": 9,
+        "teamPoints": 0,
+        "starting": 1623,
+        "gross": 4115,
+        "games": 0,
+        "punts": 96
+      }
+    },
+    "player": 153,
+    "secondOnly": 0,
+    "firstOnly": 0,
+    "neither": 0
+  },
+  {
+    "firstOnly": 0,
+    "replacement": {
+      "longField": {
+        "net": 15974,
+        "teamPoints": 0,
+        "starting": 10618,
+        "touchbacks": 19,
+        "opposition": 0,
+        "inside": 139,
+        "gross": 18415,
+        "out": 34,
+        "returned": 118,
+        "punts": 384,
+        "games": 0
+      }
+    },
+    "secondOnly": 0,
+    "original": {
+      "longField": {
+        "returned": 110,
+        "opposition": 0,
+        "net": 16207,
+        "inside": 146,
+        "touchbacks": 16,
+        "starting": 10385,
+        "gross": 18418,
+        "teamPoints": 0,
+        "out": 30,
+        "games": 0,
+        "punts": 384
+      }
+    },
+    "neither": 0,
+    "player": 1553,
+    "week": 16
+  },
+  {
+    "secondOnly": 0,
+    "neither": 0,
+    "original": {
+      "longField": {
+        "returned": 110,
+        "opposition": 0,
+        "net": 16207,
+        "inside": 146,
+        "touchbacks": 16,
+        "starting": 10385,
+        "gross": 18418,
+        "teamPoints": 0,
+        "out": 30,
+        "games": 0,
+        "punts": 384
+      }
+    },
+    "firstOnly": 0,
+    "week": 16,
+    "replacement": {
+      "longField": {
+        "teamPoints": 0,
+        "net": 15360,
+        "starting": 11232,
+        "touchbacks": 18,
+        "opposition": 0,
+        "inside": 114,
+        "gross": 17494,
+        "out": 27,
+        "returned": 107,
+        "punts": 384,
+        "games": 0
+      }
+    },
+    "player": 3027091
+  },
+  {
+    "week": 16,
+    "original": {
+      "longField": {
+        "punts": 384,
+        "inside": 146,
+        "returned": 110,
+        "games": 0,
+        "teamPoints": 0,
+        "gross": 18418,
+        "starting": 10385,
+        "out": 30,
+        "touchbacks": 16,
+        "net": 16207,
+        "opposition": 0
+      }
+    },
+    "secondOnly": 0,
+    "neither": 0,
+    "player": 153,
+    "firstOnly": 0,
+    "replacement": {
+      "longField": {
+        "returned": 111,
+        "opposition": 0,
+        "net": 15361,
+        "inside": 114,
+        "touchbacks": 18,
+        "starting": 11231,
+        "gross": 17645,
+        "teamPoints": 0,
+        "out": 26,
+        "games": 0,
+        "punts": 384
+      }
+    }
+  },
+  {
+    "week": 17,
+    "firstOnly": 0,
+    "player": 1553,
+    "original": {
+      "longField": {
+        "inside": 39,
+        "starting": 9582,
+        "out": 35,
+        "opposition": 0,
+        "games": 0,
+        "teamPoints": 0,
+        "punts": 288,
+        "net": 12978,
+        "gross": 13891,
+        "touchbacks": 0,
+        "returned": 219
+      }
+    },
+    "neither": 0,
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "starting": 9638,
+        "inside": 43,
+        "gross": 13891,
+        "out": 37,
+        "touchbacks": 1,
+        "returned": 217,
+        "opposition": 0,
+        "games": 0,
+        "net": 12922,
+        "punts": 288,
+        "teamPoints": 0
+      }
+    }
+  },
+  {
+    "replacement": {
+      "longField": {
+        "net": 12294,
+        "teamPoints": 0,
+        "starting": 10266,
+        "touchbacks": 0,
+        "opposition": 0,
+        "inside": 31,
+        "gross": 13095,
+        "out": 26,
+        "returned": 222,
+        "punts": 288,
+        "games": 0
+      }
+    },
+    "original": {
+      "longField": {
+        "net": 12978,
+        "teamPoints": 0,
+        "starting": 9582,
+        "touchbacks": 0,
+        "opposition": 0,
+        "inside": 39,
+        "gross": 13891,
+        "out": 35,
+        "returned": 219,
+        "punts": 288,
+        "games": 0
+      }
+    },
+    "firstOnly": 0,
+    "secondOnly": 0,
+    "week": 17,
+    "neither": 0,
+    "player": 3027091
+  },
+  {
+    "firstOnly": 0,
+    "secondOnly": 0,
+    "replacement": {
+      "longField": {
+        "net": 12372,
+        "gross": 13238,
+        "starting": 10188,
+        "out": 26,
+        "touchbacks": 0,
+        "returned": 223,
+        "punts": 288,
+        "teamPoints": 0,
+        "inside": 33,
+        "games": 0,
+        "opposition": 0
+      }
+    },
+    "original": {
+      "longField": {
+        "starting": 9582,
+        "inside": 39,
+        "returned": 219,
+        "touchbacks": 0,
+        "gross": 13891,
+        "opposition": 0,
+        "punts": 288,
+        "teamPoints": 0,
+        "net": 12978,
+        "out": 35,
+        "games": 0
+      }
+    },
+    "player": 153,
+    "neither": 0,
+    "week": 17
+  },
+  {
+    "week": 18,
+    "original": {
+      "shortField": {
+        "teamPoints": 0,
+        "inside": 63,
+        "out": 29,
+        "touchbacks": 3,
+        "gross": 2490,
+        "games": 0,
+        "net": 2401,
+        "opposition": 0,
+        "starting": 943,
+        "returned": 4,
+        "punts": 76
+      },
+      "longField": {
+        "teamPoints": 0,
+        "inside": 7,
+        "out": 39,
+        "touchbacks": 0,
+        "gross": 13927,
+        "games": 0,
+        "net": 11000,
+        "opposition": 0,
+        "starting": 11752,
+        "returned": 221,
+        "punts": 288
+      }
+    },
+    "secondOnly": 0,
+    "neither": 14,
+    "player": 1553,
+    "firstOnly": 6,
+    "replacement": {
+      "longField": {
+        "teamPoints": 0,
+        "starting": 11859,
+        "out": 39,
+        "touchbacks": 0,
+        "net": 10893,
+        "games": 0,
+        "punts": 288,
+        "opposition": 0,
+        "gross": 13894,
+        "returned": 221,
+        "inside": 8
+      },
+      "shortField": {
+        "teamPoints": 0,
+        "starting": 1013,
+        "out": 29,
+        "touchbacks": 6,
+        "net": 2331,
+        "games": 0,
+        "punts": 76,
+        "opposition": 0,
+        "gross": 2473,
+        "returned": 3,
+        "inside": 57
+      }
+    }
+  },
+  {
+    "secondOnly": 0,
+    "neither": 14,
+    "week": 18,
+    "firstOnly": 13,
+    "original": {
+      "longField": {
+        "teamPoints": 0,
+        "starting": 11752,
+        "out": 39,
+        "touchbacks": 0,
+        "net": 11000,
+        "games": 0,
+        "punts": 288,
+        "opposition": 0,
+        "gross": 13927,
+        "returned": 221,
+        "inside": 7
+      },
+      "shortField": {
+        "teamPoints": 0,
+        "starting": 849,
+        "out": 25,
+        "touchbacks": 3,
+        "net": 2187,
+        "games": 0,
+        "punts": 69,
+        "opposition": 0,
+        "gross": 2269,
+        "returned": 3,
+        "inside": 57
+      }
+    },
+    "replacement": {
+      "shortField": {
+        "teamPoints": 0,
+        "touchbacks": 9,
+        "returned": 4,
+        "punts": 69,
+        "gross": 2271,
+        "net": 2068,
+        "starting": 968,
+        "opposition": 0,
+        "games": 0,
+        "inside": 46,
+        "out": 21
+      },
+      "longField": {
+        "teamPoints": 0,
+        "touchbacks": 0,
+        "returned": 221,
+        "punts": 288,
+        "gross": 13092,
+        "net": 10298,
+        "starting": 12454,
+        "opposition": 0,
+        "games": 0,
+        "inside": 4,
+        "out": 35
+      }
+    },
+    "player": 3027091
+  }
+]
