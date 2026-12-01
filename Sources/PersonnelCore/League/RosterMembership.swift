@@ -38,7 +38,8 @@ extension Career {
             $0.phase == .season && (1...22).contains($0.week) && $0.summary.hasSuffix("practice squad.")
                 && $0.clubIDs?.count == 1 && $0.playerIDs?.count == 1
         }
-        let personnel = candidates.isEmpty ? [:] : currentPersonnel()
+        guard !candidates.isEmpty else { return }
+        let personnel = currentPersonnel()
         var signed: [Int: Set<Int>] = [:]
         for move in candidates {
             guard let club = move.clubIDs?.first, clubs.indices.contains(club), let player = move.playerIDs?.first,
@@ -50,9 +51,10 @@ extension Career {
                 signed[club, default: []].insert(player)
             }
         }
-        market?.priorPracticeReceipts = .init(year: completedYear, playersByClub: signed)
+        if !signed.isEmpty {
+            market?.priorPracticeReceipts = .init(year: completedYear, playersByClub: signed)
+        }
     }
-
 
     /// A player who leaves before the final has already been filed by his outgoing club.
     /// The remaining active and injured players are still identifiable before spring roster moves.
