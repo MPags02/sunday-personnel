@@ -1,0 +1,120 @@
+{
+  "seasons": [
+    "2021",
+    "2022",
+    "2023",
+    "2024",
+    "2025"
+  ],
+  "denominator": 2808,
+  "decisions": {
+    "accepted": 2383,
+    "declined": 425
+  },
+  "roster_positions": {
+    "WR": 227,
+    "G": 776,
+    "C": 366,
+    "TE": 367,
+    "T": 999,
+    "unmatched": 18,
+    "RB": 42,
+    "FB": 13
+  },
+  "by_down": {
+    "1": {
+      "WR": 126,
+      "C": 158,
+      "T": 410,
+      "TE": 213,
+      "G": 361,
+      "unmatched": 3,
+      "RB": 12,
+      "FB": 11
+    },
+    "2": {
+      "G": 244,
+      "TE": 120,
+      "T": 321,
+      "C": 134,
+      "WR": 79,
+      "RB": 14,
+      "FB": 2,
+      "unmatched": 4
+    },
+    "3": {
+      "C": 69,
+      "G": 161,
+      "T": 249,
+      "TE": 29,
+      "WR": 22,
+      "RB": 16,
+      "unmatched": 10
+    },
+    "4": {
+      "T": 19,
+      "G": 10,
+      "C": 5,
+      "TE": 5,
+      "unmatched": 1
+    }
+  },
+  "first_witness_by_role": {
+    "WR": {
+      "game": "2021_01_ARI_TEN",
+      "play": 181,
+      "flagged": "R.Moore",
+      "team": "ARI",
+      "role": "WR"
+    },
+    "G": {
+      "game": "2021_01_ARI_TEN",
+      "play": 343,
+      "flagged": "J.Pugh",
+      "team": "ARI",
+      "role": "G"
+    },
+    "C": {
+      "game": "2021_01_BAL_LV",
+      "play": 193,
+      "flagged": "A.James",
+      "team": "LV",
+      "role": "C"
+    },
+    "TE": {
+      "game": "2021_01_BAL_LV",
+      "play": 2975,
+      "flagged": "E.Tomlinson",
+      "team": "BAL",
+      "role": "TE"
+    },
+    "T": {
+      "game": "2021_01_BAL_LV",
+      "play": 3780,
+      "flagged": "A.Leatherwood",
+      "team": "LV",
+      "role": "T"
+    },
+    "unmatched": {
+      "game": "2021_09_TEN_LA",
+      "play": 3141,
+      "flagged": "B.Hart",
+      "team": "TEN",
+      "role": "unmatched"
+    },
+    "RB": {
+      "game": "2021_10_DET_PIT",
+      "play": 4662,
+      "flagged": "D.Swift",
+      "team": "DET",
+      "role": "RB"
+    },
+    "FB": {
+      "game": "2021_17_JAX_NE",
+      "play": 222,
+      "flagged": "Jak.Johnson",
+      "team": "NE",
+      "role": "FB"
+    }
+  }
+}
