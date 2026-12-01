@@ -81,6 +81,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
+    case "Head coach interviews": p = availableHeadCoachPage(g)
     case "Trade calls": p = tradePage(g, t)
     case "Waiver wire report": p = weeklyWaiverPage(g, t)
     case let route where route.hasPrefix("Waiver/") || route.hasPrefix("Waiver report/"):
@@ -718,6 +719,7 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     var p = Page(screen: "Staff", title: "Football staff", subtitle: "", columns: ["Name", "Job", "Employer", "Salary"])
     guard let office = g.staffOffice else { return p }
     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
+    p.actions = [Choice("navigate", "Available head coaches", option: "Head coach interviews")]
     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
         let preview = route.flatMap { g.previewStaffHire($0) }
         var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
@@ -738,8 +740,14 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.rows.append(entry(member, employer: "Your club", route: coordinators.contains(member.role) ? .promotion(member.id, from: t.id) : nil, action: promote))
     }
     for member in office.candidates {
-        p.rows.append(entry(member, employer: "Available", route: .available(member.id, as: member.role),
-                            action: Choice("hire", "Hire for this job", option: member.role.rawValue, confirm: "Replace your \(member.role.rawValue.lowercased()) with \(member.name)?")))
+        var row = entry(member, employer: "Available", route: .available(member.id, as: member.role),
+                        action: Choice("hire", "Hire for this job", option: member.role.rawValue, confirm: "Replace your \(member.role.rawValue.lowercased()) with \(member.name)?"))
+        if coordinators.contains(member.role) {
+            var interview = Choice("focus", "Head-coach interview", option: "Head coach interviews")
+            interview.focusKey = String(member.id)
+            row.actions.append(interview)
+        }
+        p.rows.append(row)
     }
     if [.retention,.freeAgency,.draft,.camp].contains(m.phase) {
         for rival in g.clubs where rival.id != t.id {
@@ -750,6 +758,24 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
     }
     return p
+}
+
+private func availableHeadCoachPage(_ game: Career) -> Page {
+    var page = Page(screen: "Head coach interviews", title: "Available head coaches", subtitle: "",
+                    columns: ["Candidate", "Background", "Offense", "Head salary"])
+    page.actions = [Choice("navigate", "Back to staff", option: "Staff")]
+    guard let staff = game.staffOffice, let club = game.userClub else { return page }
+    if let head = game.staffMember(.head, club: club) { page.subtitle = "Current head coach · " + head.name }
+    for candidate in staff.candidates {
+        guard let preview = game.previewStaffHire(.available(candidate.id, as: .head)) else { continue }
+        let title = preview.caller.id == candidate.id ? "Calls plays" : "Delegates to OC"
+        let action = Choice("hire", "Appoint head coach", option: StaffRole.head.rawValue,
+                            confirm: "Appoint \(candidate.name) as head coach for \(money(preview.hire.salary))/yr?")
+        page.rows.append(Entry(key: String(candidate.id), cells: [candidate.name, candidate.role.rawValue, title, money(preview.hire.salary)],
+                               detail: (preview.summary + [candidate.recordSummary]).joined(separator: "\n"),
+                               actions: preview.canHire ? [action] : []))
+    }
+    return page
 }
 
 private func tradePage(_ g: Career, _ t: GameClub) -> Page {

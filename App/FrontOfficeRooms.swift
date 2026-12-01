@@ -71,6 +71,26 @@ private struct StaffSearch: View {
                     }
                 }
                 Section("Available candidates") {
+                    if role == .head {
+                        NavigationLink("Interview available coordinators") {
+                            List {
+                                ForEach(front.candidates.filter { $0.role != .head }) { person in
+                                    let route = StaffHireRoute.available(person.id, as: .head)
+                                    if let preview = career.previewStaffHire(route) {
+                                        NavigationLink {
+                                            StaffHireReview(person: person, route: route)
+                                        } label: {
+                                            VStack(alignment: .leading) {
+                                                Text(person.name)
+                                                Text("\(person.role.rawValue) · \(money(preview.hire.salary))/yr as head coach")
+                                                    .font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                    }
+                                }
+                            }.navigationTitle("Available coordinators")
+                        }
+                    }
                     ForEach(front.candidates.filter { $0.role == role }) { candidate in
                         NavigationLink {
                             StaffHireReview(person: candidate, route: .available(candidate.id, as: role))
