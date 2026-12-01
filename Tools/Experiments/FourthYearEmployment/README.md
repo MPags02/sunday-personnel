@@ -11,6 +11,8 @@ Two independent Windows careers on game revision `1f037bd` ran from 2026 through
 
 All 18 idle quarterbacks and all 14 idle backs were healthy free agents on **both** subsequent opening days. Fox River’s Keith Beasley threw for 4,756 yards before the two idle seasons. Tidewater’s Wes Myers rushed for 1,683 yards before his two. Other players retained jobs. Iron Harbor quarterback Julian Jennings followed 4,582 yards with 4,225 and 3,967. Clifton Powell opened two seasons as a free agent after 1,670 rushing yards and still found work for 1,366 yards in the second season.
 
+The Windows release with voluntary one-year renewals before a franchise tag repeated those two 12-season careers. Each pair began with a byte-identical signed opening. Six of ten qualifying quarterbacks sat out both later seasons in Cypress City, and five of eleven did in Rain City. The corresponding running-back counts were three of ten and eight of 23. Spring decisions change subsequent teams, seasons and qualifying players. These are frequencies in two evolving leagues. A single quarterback’s counterfactual is available only where he had already qualified before two versions diverged. The broader employment problem persists on the updated game. [Tested Windows release](https://github.com/MPags02/sunday-personnel/commit/5c82901f7b4003fb664163065fefb8fa95382e97)
+
 These observations identify an employment problem. They do not establish which club should have bid, whom a signing would displace or what salary the player would accept. The quarterback and running back investigations track those decisions separately. [Quarterback jobs](https://github.com/MPags02/sunday-personnel/issues/1) · [Running back jobs](https://github.com/MPags02/sunday-personnel/issues/9)
 
 ### Reproduce
