@@ -465,11 +465,12 @@ struct PlayerReports: Encodable {
     var gameLog, playoffLog: String?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
+        profileHeadline = g.exhibitionWorkIfOnlyGameFilm(for: player)
         careerProtection = g.careerProtectionHeadline(for: player)
         let alignment = g.receivingAlignmentFile(for: player.id)
         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
         if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
-        if let season = g.latestStatSeason(for: player.id) {
+        if profileHeadline == nil, let season = g.latestStatSeason(for: player.id) {
             gameLog = "Player games/\(player.id)/\(season.year)"
             let headline = season.line.headline(at: player.position)
             let splits = g.statClubSplits(for: player.id, year: season.year, at: player.position)
@@ -692,7 +693,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
         }
         if market {
-            let scouting = "\(v.job) · \(g.proScoutingReport(for: a, observer: t.id).film)"
+            let scout = g.proScoutingReport(for: a, observer: t.id)
+            let scouting = "\(v.job) · \(scout.film)"
+            if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
             let assignments = g.proAssignmentFacts(for: a)
             let summary = ([scouting] + assignments).joined(separator: "\n")
             if assignments.count > 1, let headline = reports.profileHeadline ?? reports.seasonStats?.first {

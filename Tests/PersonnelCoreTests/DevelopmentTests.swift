@@ -199,7 +199,7 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertNil(game.playerHistory?[idle.id]?.last)
         let report = game.evaluation(of: older, for: club)
         XCTAssertTrue(report.evidence.contains("18 of 18 recorded regular-season weeks between teams in \(game.year)"))
-        XCTAssertTrue(report.evidence.contains("No pro game snaps on file."))
+        XCTAssertTrue(report.evidence.contains("No regular-season snaps on file."))
         XCTAssertTrue(valueBefore.evidence.contains("18 of 18 recorded regular-season weeks between teams in \(game.year)"))
         XCTAssertThrowsError(try game.openRetention())
         XCTAssertEqual(game.market?.freeAgents.first { $0.id == idle.id }, older)

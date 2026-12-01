@@ -1,11 +1,19 @@
 import Foundation
 
+struct ExhibitionFile: Codable, Equatable {
+    let year: Int
+    let assignment: String
+
+    var headline: String { "\(year) preseason · \(assignment)" }
+}
+
 public struct ProScoutingReport {
     let assessment: Int
     public let low, high: Int
     let recentSnaps, exhibitionSnaps, olderSnaps: Int
     let olderYear: Int?
     let practiceWeeks, priorPracticeWeeks: Int
+    let exhibitionWork: String?
 
     public var range: String { "\(low)–\(high)" }
 
@@ -23,7 +31,8 @@ public struct ProScoutingReport {
     public var film: String {
         var parts: [String] = []
         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
-        if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
+        if let exhibitionWork { parts.append(exhibitionWork) }
+        else if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
         if parts.isEmpty { parts.append("No position snaps recorded") }
         if let practiceWithLimitedFilm { parts.append(practiceWithLimitedFilm) }
@@ -32,6 +41,40 @@ public struct ProScoutingReport {
 }
 
 public extension Career {
+    /// Public exhibition results for a player who has not yet taken a known regular-season snap.
+    func exhibitionWorkIfOnlyGameFilm(for player: Athlete) -> String? {
+        exhibitionFile(for: player)?.headline
+    }
+
+    /// Store a single public assignment when the next offseason clears the camp box scores.
+    /// Veterans with regular-season work need no extra archived lines.
+    internal mutating func fileExhibitionWorkBeforeRetention() {
+        guard preseasonStatistics?.isEmpty == false || lastExhibitionWork?.isEmpty == false else { return }
+        let current = currentPersonnel()
+        let kept = current.compactMapValues { exhibitionFile(for: $0.player) }
+        lastExhibitionWork = kept.isEmpty ? nil : kept
+    }
+
+    private func exhibitionFile(for player: Athlete) -> ExhibitionFile? {
+        let id = player.id
+        let live = preseasonStatistics?[id]
+        let previous = lastExhibitionWork?[id]
+        guard live != nil || previous != nil else { return nil }
+        func hasGameWork(_ line: PlayerLine?) -> Bool {
+            guard let line else { return false }
+            return line.snaps > 0 || line.positionalHeadline(at: player.position) != nil || line.specialTeamsReturnSummary != nil
+        }
+        guard !hasGameWork(statistics[id]), !hasGameWork(market?.lastSeason[id]),
+              !priorSeasons(id).contains(where: { hasGameWork($0.line) }) else { return nil }
+        guard let phase = market?.phase, [.camp, .season, .review].contains(phase),
+              let line = live, line.snaps > 0 else { return previous }
+        let atPosition = line.positionSnaps(at: player.position) > 0 ? line.positionalHeadline(at: player.position) : nil
+        let assignment = atPosition ?? line.specialTeamsReturnSummary
+        guard let assignment else { return previous }
+        let season = phase == .camp ? year + 1 : year
+        return ExhibitionFile(year: season, assignment: assignment)
+    }
+
     /// Dated assignments from one season. Missing charting in old saves stays unknown.
     func proAssignmentFilm(for player: Athlete) -> String? {
         let facts = proAssignmentFacts(for: player)
@@ -107,7 +150,8 @@ public extension Career {
         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
         return ProScoutingReport(assessment: estimate, low: max(30, estimate - radius), high: min(99, estimate + radius),
                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
-                                 practiceWeeks: practice, priorPracticeWeeks: priorPractice)
+                                 practiceWeeks: practice, priorPracticeWeeks: priorPractice,
+                                 exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
     }
 
     /// The same evidence gives the same interval on every live professional player file.

@@ -441,11 +441,11 @@ namespace SundayPersonnel {
         void ShowPlayerFiles(Entry row, StackPanel report) {
             var sections = new Dictionary<string, string[]>();
             sections.Add("Player profile", null);
-            if (row.reports != null && row.reports.seasonStats != null) {
-                sections.Add("Season statistics", row.reports.seasonStats);
+            if (row.reports != null) {
+                if (row.reports.seasonStats != null) sections.Add("Season statistics", row.reports.seasonStats);
                 if (!row.reports.includesProfileHeadline) {
-                    string headline = row.reports.profileHeadline ?? row.reports.seasonStats[0];
-                    Control<TextBlock>("Detail").Text = headline + "\n\n" + row.detail;
+                    string headline = row.reports.profileHeadline ?? (row.reports.seasonStats ?? new string[0]).FirstOrDefault();
+                    if (headline != null) Control<TextBlock>("Detail").Text = headline + "\n\n" + row.detail;
                 }
             }
             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
