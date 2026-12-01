@@ -75,6 +75,7 @@ extension PlayerLine {
             let unit = placement.charted == 1 ? "punt" : "punts"
             facts.append("\(placement.outOfBounds) out of bounds on \(placement.charted)\(coverage) \(unit)")
         }
+        if let contactFumbles { facts += contactFumbles.facts }
         if let handling = puntMuffs {
             if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
             if handling.ownRecoveries > 0 { facts.append("Loose punts recovered for the receiving team · \(handling.ownRecoveries)") }

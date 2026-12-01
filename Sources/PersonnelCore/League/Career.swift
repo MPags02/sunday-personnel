@@ -415,6 +415,11 @@ extension PlayerLine {
         if let passSnaps = game.linePassSnaps { linePassSnaps = (linePassSnaps ?? 0) + passSnaps }
         if let downed = game.puntsDowned { puntsDowned = (puntsDowned ?? 0) + downed }
         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
+        if let fumbles = game.contactFumbles {
+            var total = contactFumbles ?? ContactFumbleLine()
+            total.add(fumbles)
+            contactFumbles = total
+        }
         if let handling = game.puntMuffs {
             var total = puntMuffs ?? PuntMuffLine()
             total.add(handling)

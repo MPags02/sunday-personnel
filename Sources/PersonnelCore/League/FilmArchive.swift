@@ -40,6 +40,7 @@ extension GameRecord {
         let play = events[index]
         guard play.spike != true, play.quarter > 4 || (play.quarter == 4 && play.seconds <= 120),
               events[index...].allSatisfy({ $0.points == 0 && $0.defensiveTryReturn == nil }) else { return nil }
+        if play.contactFumble?.lost == true { return play }
         switch play.kind {
         case .missedKick:
             return margin <= 3 ? play : nil

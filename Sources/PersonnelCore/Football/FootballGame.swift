@@ -246,6 +246,13 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
+                event.contactFumble = ContactFumble.resolve(event, group: group, seed: random.state)
+                if let loose = event.contactFumble {
+                    func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
+                    if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID), let recoverer = named(loose.recoveredBy) {
+                        event.detail += " \(forcer) forced \(carrier) to fumble. \(recoverer) recovered."
+                    }
+                }
                 handleBall(&event, group: group)
                 if !kneel {
                     let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
@@ -294,7 +301,7 @@ public struct FootballGame {
             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
                 && !(event.kind == .run && event.tackle?.assistID != nil)
             let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
-                : (event.runRead?.openStop?.forcedOut ?? routineExit)
+                : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
@@ -886,7 +893,7 @@ public struct FootballGame {
         }
         event.yards = min(100 - spot, max(-spot, event.yards))
         spot += event.yards
-        if event.kind == .fumble {
+        if event.kind == .fumble || event.contactFumble?.lost == true {
             changePossession(at: spot >= 100 ? 20 : max(1, 100 - spot))
         } else if spot >= 100 {
             touchdown(for: side, event: &event)

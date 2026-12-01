@@ -38,7 +38,7 @@ public extension GameRecord {
 
 public extension PlayEvent {
     var turnoverLostBy: Int? {
-        if kind == .interception || kind == .fumble { return offenseID }
+        if kind == .interception || kind == .fumble || contactFumble?.lost == true { return offenseID }
         guard let chart = puntChart, chart.muff?.lost == true else { return nil }
         return chart.receivingClub
     }
@@ -50,6 +50,7 @@ public extension PlayEvent {
         if onside != nil { return "Onside recovery" }
         if sneak != nil { return kind == .fumble ? "QB sneak fumble" : "QB sneak" }
         if let readOption { return (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " fumble" : "") }
+        if let contactFumble { return "\(kind.rawValue) · fumble \(contactFumble.lost ? "lost" : "retained")" }
         return kind.rawValue
     }
     var filmYards: String {
@@ -92,6 +93,7 @@ public extension PlayerLine {
         if let count = interceptionsMade { parts.append("\(count) defensive INT") }
         if fieldGoalAttempts > 0 { parts.append("\(fieldGoals)/\(fieldGoalAttempts) FG") }
         if let punting, punting.punts > 0 { parts.append(punting.summary) }
+        if let contactFumbles { parts += contactFumbles.facts }
         if takeaways > 0 { parts.append("\(takeaways) takeaways") }
         if let returnYards { parts.append("\(returnYards) return yards") }
         if let count = onsideRecoveries { parts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }

@@ -483,6 +483,11 @@ public extension PlayEvent {
             let at = receivingTimeoutAt.map { String(format: " · %d:%02d", $0 / 60, $0 % 60) } ?? ""
             film.credits.append(FilmFact(label: "Timeout", value: club + at))
         }
+        if let loose = contactFumble {
+            film.result += loose.lost ? " · fumble lost" : " · fumble retained"
+            if let fact = player("Forced fumble", loose.forcedBy) { film.credits.append(fact) }
+            film.credits.append(FilmFact(label: "Recovered by", value: name(loose.recoveredBy)))
+        }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
         if let personnel, personnel.dimeBack != nil, defensiveUnit.count == 11, spike != true,
