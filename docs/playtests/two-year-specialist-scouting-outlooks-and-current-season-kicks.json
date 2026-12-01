@@ -1,0 +1,469 @@
+{
+  "prospects": [
+    {
+      "name": "Henry Ellington",
+      "rank": 154,
+      "live": [
+        {
+          "evidence": "Long-range kicker film (6 reps) + Position workout",
+          "low": 72,
+          "id": 0,
+          "high": 86,
+          "label": "Leg strength",
+          "twoYearChange": "+2 to +3"
+        },
+        {
+          "low": 65,
+          "high": 97,
+          "evidence": "Long-range kicker film (6 reps)",
+          "id": 2,
+          "label": "Placement",
+          "twoYearChange": "+2 to +9"
+        },
+        {
+          "label": "Awareness",
+          "evidence": "Try an interview",
+          "id": 3
+        },
+        {
+          "evidence": "Position workout",
+          "low": 60,
+          "id": 5,
+          "high": 80,
+          "label": "Stamina"
+        }
+      ],
+      "prospectsCompared": 272,
+      "earnedSpecialistSkillOutlooks": 4,
+      "veterans": [
+        [
+          "Xavier Blackwell",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Omar Guzmán",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Bennett Finch",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Rafael Fowler",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Dallas Hale",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Warren Bell",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Seth Lawson",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Charles Emery",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Emerson Nelson",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Connor Quinn",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Nelson Douglas",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Daniel Rivera",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Lincoln Hardy",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Jacob Armstrong",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Keith Howard",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ]
+      ],
+      "newOriginal": {
+        "notes": [
+          "Pick #101 · Cedar Falls Elk · Granite Harbor",
+          "2027 draft-night projection · Long-range kicker 70–88",
+          "Draft-night source · Game film · Kwame Bradford · 2026 · Week 1\nPosition workout · Eli Sanders · 2026 · Week 1",
+          "Tried 6 field goals from 48 yards or farther.",
+          "Long-range kicker · 6 attempts from 48+ yards on film",
+          "Placement kicker · 5 attempts inside 48 yards on film",
+          "Long-range kicker · Kwame Bradford · 2026 · Week 1\nAttempts from 48+ yards · 5/6 made\nSmall film sample",
+          "Position workout · Eli Sanders · 2026 · Week 1\nRange on long field goals is still unclear.",
+          "Leg strength · 72–86 · 2-year change +2 to +3 · Long-range kicker film (6 reps) + Position workout",
+          "Placement · 65–97 · 2-year change +2 to +9 · Long-range kicker film (6 reps)",
+          "Stamina · 60–80 · Position workout"
+        ],
+        "filed": [
+          {
+            "id": 0,
+            "label": "Leg strength",
+            "low": 72,
+            "high": 86,
+            "evidence": "Long-range kicker film (6 reps) + Position workout",
+            "twoYearChange": "+2 to +3"
+          },
+          {
+            "id": 2,
+            "label": "Placement",
+            "low": 65,
+            "high": 97,
+            "evidence": "Long-range kicker film (6 reps)",
+            "twoYearChange": "+2 to +9"
+          },
+          {
+            "id": 5,
+            "label": "Stamina",
+            "low": 60,
+            "high": 80,
+            "evidence": "Position workout"
+          }
+        ]
+      },
+      "oldOriginal": [
+        "Pick #165 · Cedar Falls Elk · Granite Harbor",
+        "2027 draft-night projection · Long-range kicker 70–88",
+        "Draft-night source · Game film · Kwame Bradford · 2026 · Week 1\nPosition workout · Eli Sanders · 2026 · Week 1",
+        "Tried 6 field goals from 48 yards or farther.",
+        "Long-range kicker · 6 attempts from 48+ yards on film",
+        "Placement kicker · 5 attempts inside 48 yards on film",
+        "Long-range kicker · Kwame Bradford · 2026 · Week 1\nAttempts from 48+ yards · 5/6 made\nSmall film sample",
+        "Position workout · Eli Sanders · 2026 · Week 1\nRange on long field goals is still unclear.",
+        "Leg strength · 72–86 · Long-range kicker film (6 reps) + Position workout",
+        "Placement · 65–97 · Long-range kicker film (6 reps)",
+        "Stamina · 60–80 · Position workout"
+      ]
+    },
+    {
+      "name": "Rashad Hart",
+      "rank": 164,
+      "live": [
+        {
+          "evidence": "Distance punter film (33 reps) + Position workout",
+          "low": 63,
+          "id": 0,
+          "twoYearChange": "+2 to +3",
+          "label": "Leg strength",
+          "high": 77
+        },
+        {
+          "evidence": "Distance punter film (33 reps)",
+          "twoYearChange": "+4 to +9",
+          "high": 80,
+          "id": 2,
+          "label": "Placement",
+          "low": 56
+        },
+        {
+          "id": 3,
+          "label": "Awareness",
+          "evidence": "Try an interview"
+        },
+        {
+          "evidence": "Position workout",
+          "high": 71,
+          "low": 49,
+          "id": 5,
+          "label": "Stamina"
+        }
+      ],
+      "prospectsCompared": 272,
+      "earnedSpecialistSkillOutlooks": 4,
+      "veterans": [
+        [
+          "Oliver López",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Jordan Ward",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Harold O'Brien",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Simon Allen",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Ezra Emery",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Rowan Maxwell",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Nathan Mason",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Noah Diallo",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Tyler Baptiste",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Mitchell Hernández",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Tariq Francis",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Kareem Nelson",
+          "2-year outlook · No reliable projection for range or accuracy."
+        ],
+        [
+          "Jabari Spencer",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Tristan Briggs",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Nolan Liu",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ],
+        [
+          "Trevor Rhodes-Smith",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Theo Butler",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Ezra Cross",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "Christian Rhodes",
+          "2-year outlook · No recent punts to project from."
+        ],
+        [
+          "Miles Acosta",
+          "2-year outlook · No recent field-goal attempts to project from."
+        ],
+        [
+          "Gabriel Blake",
+          "2-year outlook · No reliable projection for distance or placement."
+        ],
+        [
+          "André Rivera",
+          "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+        ]
+      ],
+      "newOriginal": {
+        "notes": [
+          "Pick #101 · Magnolia Forge · North Plains",
+          "2027 draft-night projection · Directional punter 57–81",
+          "Draft-night source · Position workout · Jason Reid · 2026 · Week 1",
+          "Aimed 23 of 56 punts toward the boundary.",
+          "Distance punter · 33 open-field punts on film",
+          "Directional punter · 23 directional punts on film",
+          "Distance punter · Cyrus Richardson · 2026 · Week 1\nOpen-field punts · 20/33 wins\nLeg strength · 20/33\nPlacement · 19/33",
+          "Position workout · Jason Reid · 2026 · Week 1\nDistance on his punts is still unclear.",
+          "Leg strength · 63–77 · 2-year change +2 to +3 · Distance punter film (33 reps) + Position workout",
+          "Placement · 56–80 · 2-year change +4 to +9 · Distance punter film (33 reps)",
+          "Stamina · 49–71 · Position workout"
+        ],
+        "filed": [
+          {
+            "id": 0,
+            "label": "Leg strength",
+            "low": 63,
+            "high": 77,
+            "evidence": "Distance punter film (33 reps) + Position workout",
+            "twoYearChange": "+2 to +3"
+          },
+          {
+            "id": 2,
+            "label": "Placement",
+            "low": 56,
+            "high": 80,
+            "evidence": "Distance punter film (33 reps)",
+            "twoYearChange": "+4 to +9"
+          },
+          {
+            "id": 5,
+            "label": "Stamina",
+            "low": 49,
+            "high": 71,
+            "evidence": "Position workout"
+          }
+        ]
+      },
+      "oldOriginal": [
+        "Pick #165 · Magnolia Forge · North Plains",
+        "2027 draft-night projection · Directional punter 57–81",
+        "Draft-night source · Position workout · Jason Reid · 2026 · Week 1",
+        "Aimed 23 of 56 punts toward the boundary.",
+        "Distance punter · 33 open-field punts on film",
+        "Directional punter · 23 directional punts on film",
+        "Distance punter · Cyrus Richardson · 2026 · Week 1\nOpen-field punts · 20/33 wins\nLeg strength · 20/33\nPlacement · 19/33",
+        "Position workout · Jason Reid · 2026 · Week 1\nDistance on his punts is still unclear.",
+        "Leg strength · 63–77 · Distance punter film (33 reps) + Position workout",
+        "Placement · 56–80 · Distance punter film (33 reps)",
+        "Stamina · 49–71 · Position workout"
+      ]
+    }
+  ],
+  "nextSeason": [
+    {
+      "player": "Henry Ellington",
+      "counts": {
+        "under50": {
+          "fieldGoal": 23,
+          "missedKick": 3
+        },
+        "atLeast50": {
+          "missedKick": 7,
+          "fieldGoal": 9
+        }
+      }
+    },
+    {
+      "player": "Rashad Hart",
+      "counts": {
+        "ownTerritory": {
+          "punts": 57,
+          "inside20": 18
+        },
+        "opponentTerritory": {
+          "punts": 3,
+          "inside20": 2
+        }
+      }
+    }
+  ],
+  "untouchedLeagues": {
+    "power": {
+      "59353": {
+        "records": 31,
+        "steadyMAE": 1.7424,
+        "positionMAE": 1.4329,
+        "rankMAE": 0.9795,
+        "rawCoverage": 0.4194,
+        "wholePointCoverage": 0.6774
+      },
+      "59417": {
+        "records": 39,
+        "steadyMAE": 1.6433,
+        "positionMAE": 1.3641,
+        "rankMAE": 0.9349,
+        "rawCoverage": 0.4103,
+        "wholePointCoverage": 0.641
+      }
+    },
+    "technique": {
+      "59353": {
+        "records": 31,
+        "steadyMAE": 3.9109,
+        "positionMAE": 3.0749,
+        "rankMAE": 1.7151,
+        "rawCoverage": 0.5806,
+        "wholePointCoverage": 0.6452
+      },
+      "59417": {
+        "records": 39,
+        "steadyMAE": 3.0886,
+        "positionMAE": 2.4511,
+        "rankMAE": 2.1051,
+        "rawCoverage": 0.4103,
+        "wholePointCoverage": 0.6154
+      }
+    }
+  },
+  "veteranSpecialistsAge34to38": {
+    "entries": 24,
+    "retired": 4,
+    "missing": 0,
+    "finishedWithWeakerLeg": 20,
+    "completedComparisons": 20,
+    "byPriorOpportunities": {
+      "no attempts": {
+        "n": 8,
+        "errors": {
+          "power": {
+            "steadyMAE": 4.667,
+            "ageMedianMAE": 1.689
+          },
+          "technique": {
+            "steadyMAE": 3.839,
+            "ageMedianMAE": 1.841
+          }
+        }
+      },
+      "limited attempts": {
+        "n": 3,
+        "errors": {
+          "power": {
+            "steadyMAE": 4.532,
+            "ageMedianMAE": 1.123
+          },
+          "technique": {
+            "steadyMAE": 4.442,
+            "ageMedianMAE": 1.8
+          }
+        }
+      },
+      "regular workload": {
+        "n": 9,
+        "errors": {
+          "power": {
+            "steadyMAE": 3.965,
+            "ageMedianMAE": 1.185
+          },
+          "technique": {
+            "steadyMAE": 3.034,
+            "ageMedianMAE": 1.349
+          }
+        }
+      }
+    }
+  },
+  "marketObservations": {
+    "College": 290,
+    "Free agent": 399
+  },
+  "verifiedHistoricalGames": 10880,
+  "viewport": [
+    "Leg strength at 796,444,122,19 inside 360,111,760,545",
+    "+2 to +3 at 986,444,70,19 inside 360,111,760,545",
+    "Placement at 796,468,122,19 inside 360,111,760,545",
+    "+4 to +9 at 986,468,70,19 inside 360,111,760,545",
+    "No projection at 986,534,70,37 inside 360,111,760,545",
+    "2-year outlook · No reliable projection for range or accuracy. at 792,535,281,37 inside 360,111,760,545",
+    "The copied-career window closed."
+  ],
+  "desktop": "Windows desktop controls passed through 8 club picks, camp, a saved relaunch and retirement: Iron Harbor Riveters   /   2027   /   Week 1   /   $41.06M cap room",
+  "nativeChecks": 80,
+  "iOS": "Swift source parsed on Windows. Device rendering requires the Apple SDK.",
+  "study": "https://github.com/MPags02/sunday-personnel/tree/cc6e472d6586c1062fb86652daf79cc3c8e6f2aa/Tools/Experiments/SpecialistOutlook",
+  "source": "24433713bcaf5eb0e2c2c55cb5fb5cff9282fc1c",
+  "windowsZipSha256": "a32fc38b84d8cb74979340bd9a0424bb42af8d959baaa0a0a13bdbaf6b8c47af",
+  "previousWindowsZipSha256": "0446b61a0da02f3e0d95ecea6dab87f3a3753833137afaead60b6dc2540c0420"
+}
