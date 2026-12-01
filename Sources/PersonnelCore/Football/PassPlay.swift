@@ -670,8 +670,8 @@ public enum Passing {
                 let ordinaryHold = 0.66
                 let opportunity = min(1, interception / ordinaryHold)
                 if turnover < opportunity {
-                    let grip = (arrival.defender.skills.hands - 65) * 0.006
-                    let reach = (1.0 - arrival.distance) * 0.09
+                    let grip = (arrival.defender.skills.hands - 75) * 0.006
+                    let reach = (0.6 - arrival.distance) * 0.09
                     let secure = min(0.94, max(0.28, ordinaryHold + grip + reach))
                     let caught = turnover < opportunity * secure
                     var play = outcome(caught ? .intercepted : .incomplete, 0)
