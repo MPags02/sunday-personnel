@@ -1,0 +1,322 @@
+{
+  "games": 816,
+  "points": 34441,
+  "per_club_handoffs": {
+    "zero": 9,
+    "median": 4.5,
+    "p90": 16,
+    "max": 40
+  },
+  "calls": {
+    "Max protection": {
+      "carries": 53,
+      "mean": 5.17,
+      "median": 3,
+      "losses": 12,
+      "gains_0_to_2": 13,
+      "gains_3_to_7": 18,
+      "gains_8_to_19": 8,
+      "gains_20_to_39": 0,
+      "gains_40_plus": 2,
+      "td": 2,
+      "fumbles": 0
+    },
+    "Quick game": {
+      "carries": 144,
+      "mean": 6.03,
+      "median": 4.0,
+      "losses": 19,
+      "gains_0_to_2": 47,
+      "gains_3_to_7": 32,
+      "gains_8_to_19": 39,
+      "gains_20_to_39": 4,
+      "gains_40_plus": 3,
+      "td": 9,
+      "fumbles": 1
+    },
+    "Spread vertical": {
+      "carries": 169,
+      "mean": 7.19,
+      "median": 4,
+      "losses": 17,
+      "gains_0_to_2": 60,
+      "gains_3_to_7": 37,
+      "gains_8_to_19": 45,
+      "gains_20_to_39": 3,
+      "gains_40_plus": 7,
+      "td": 9,
+      "fumbles": 1
+    },
+    "Wide zone": {
+      "carries": 328,
+      "mean": 7.78,
+      "median": 5.0,
+      "losses": 28,
+      "gains_0_to_2": 98,
+      "gains_3_to_7": 71,
+      "gains_8_to_19": 107,
+      "gains_20_to_39": 14,
+      "gains_40_plus": 10,
+      "td": 24,
+      "fumbles": 0
+    },
+    "all": {
+      "carries": 694,
+      "mean": 7.07,
+      "median": 4.0,
+      "losses": 76,
+      "gains_0_to_2": 218,
+      "gains_3_to_7": 158,
+      "gains_8_to_19": 199,
+      "gains_20_to_39": 21,
+      "gains_40_plus": 22,
+      "td": 44,
+      "fumbles": 2
+    },
+    "edge stayed": {
+      "carries": 378,
+      "mean": 8.56,
+      "median": 6.0,
+      "losses": 12,
+      "gains_0_to_2": 102,
+      "gains_3_to_7": 102,
+      "gains_8_to_19": 136,
+      "gains_20_to_39": 12,
+      "gains_40_plus": 14,
+      "td": 25,
+      "fumbles": 1
+    },
+    "edge widened": {
+      "carries": 316,
+      "mean": 5.29,
+      "median": 1.0,
+      "losses": 64,
+      "gains_0_to_2": 116,
+      "gains_3_to_7": 56,
+      "gains_8_to_19": 63,
+      "gains_20_to_39": 9,
+      "gains_40_plus": 8,
+      "td": 19,
+      "fumbles": 1
+    },
+    "first CB": {
+      "carries": 302,
+      "mean": 5.4,
+      "median": 3.0,
+      "losses": 12,
+      "gains_0_to_2": 122,
+      "gains_3_to_7": 105,
+      "gains_8_to_19": 52,
+      "gains_20_to_39": 5,
+      "gains_40_plus": 6,
+      "td": 10,
+      "fumbles": 1
+    },
+    "first EDGE": {
+      "carries": 184,
+      "mean": 1.8,
+      "median": 0.0,
+      "losses": 64,
+      "gains_0_to_2": 86,
+      "gains_3_to_7": 21,
+      "gains_8_to_19": 10,
+      "gains_20_to_39": 1,
+      "gains_40_plus": 2,
+      "td": 4,
+      "fumbles": 1
+    },
+    "first LB": {
+      "carries": 41,
+      "mean": 6.39,
+      "median": 6,
+      "losses": 0,
+      "gains_0_to_2": 5,
+      "gains_3_to_7": 20,
+      "gains_8_to_19": 16,
+      "gains_20_to_39": 0,
+      "gains_40_plus": 0,
+      "td": 0,
+      "fumbles": 0
+    },
+    "first S": {
+      "carries": 156,
+      "mean": 16.04,
+      "median": 12.0,
+      "losses": 0,
+      "gains_0_to_2": 2,
+      "gains_3_to_7": 9,
+      "gains_8_to_19": 120,
+      "gains_20_to_39": 12,
+      "gains_40_plus": 13,
+      "td": 23,
+      "fumbles": 0
+    },
+    "first contact 0–2": {
+      "carries": 196,
+      "mean": 5.3,
+      "median": 3.0,
+      "losses": 0,
+      "gains_0_to_2": 92,
+      "gains_3_to_7": 76,
+      "gains_8_to_19": 19,
+      "gains_20_to_39": 5,
+      "gains_40_plus": 4,
+      "td": 9,
+      "fumbles": 1
+    },
+    "first contact 3–7": {
+      "carries": 159,
+      "mean": 10.84,
+      "median": 8,
+      "losses": 0,
+      "gains_0_to_2": 0,
+      "gains_3_to_7": 55,
+      "gains_8_to_19": 92,
+      "gains_20_to_39": 5,
+      "gains_40_plus": 7,
+      "td": 9,
+      "fumbles": 0
+    },
+    "first contact 8+": {
+      "carries": 93,
+      "mean": 17.61,
+      "median": 13,
+      "losses": 0,
+      "gains_0_to_2": 0,
+      "gains_3_to_7": 0,
+      "gains_8_to_19": 78,
+      "gains_20_to_39": 7,
+      "gains_40_plus": 8,
+      "td": 14,
+      "fumbles": 0
+    },
+    "first contact behind": {
+      "carries": 235,
+      "mean": 1.4,
+      "median": 0,
+      "losses": 76,
+      "gains_0_to_2": 123,
+      "gains_3_to_7": 24,
+      "gains_8_to_19": 9,
+      "gains_20_to_39": 1,
+      "gains_40_plus": 2,
+      "td": 5,
+      "fumbles": 1
+    },
+    "force outside": {
+      "carries": 264,
+      "mean": 3.21,
+      "median": 1.0,
+      "losses": 36,
+      "gains_0_to_2": 147,
+      "gains_3_to_7": 53,
+      "gains_8_to_19": 20,
+      "gains_20_to_39": 5,
+      "gains_40_plus": 3,
+      "td": 9,
+      "fumbles": 2
+    },
+    "open field": {
+      "carries": 608,
+      "mean": 7.5,
+      "median": 5.0,
+      "losses": 69,
+      "gains_0_to_2": 180,
+      "gains_3_to_7": 136,
+      "gains_8_to_19": 180,
+      "gains_20_to_39": 21,
+      "gains_40_plus": 22,
+      "td": 19,
+      "fumbles": 2
+    },
+    "red zone": {
+      "carries": 86,
+      "mean": 4.02,
+      "median": 2.0,
+      "losses": 7,
+      "gains_0_to_2": 38,
+      "gains_3_to_7": 22,
+      "gains_8_to_19": 19,
+      "gains_20_to_39": 0,
+      "gains_40_plus": 0,
+      "td": 25,
+      "fumbles": 0
+    },
+    "sealed": {
+      "carries": 430,
+      "mean": 9.45,
+      "median": 7.0,
+      "losses": 40,
+      "gains_0_to_2": 71,
+      "gains_3_to_7": 105,
+      "gains_8_to_19": 179,
+      "gains_20_to_39": 16,
+      "gains_40_plus": 19,
+      "td": 35,
+      "fumbles": 0
+    }
+  },
+  "seasons": {
+    "28501": {
+      "carries": 248,
+      "qb": 2061,
+      "rb": 12653,
+      "fakes": 558,
+      "positive_clubs": 27,
+      "carriers": 69,
+      "top_receivers": {
+        "Mason Castillo #1308": 15,
+        "Malcolm Dunham #1310": 14,
+        "Isaac Booker #2510": 12
+      },
+      "film": {
+        "fumble": "Fixture 201, week 14, play 20, Piedmont Copperwings — Jet handoff · fumble · 0 yards | Runner: Isaac Booker | Recovered by: Hunter Durán | Perimeter block: Gregory Bradford vs Chris Sanders · force stayed outside | Edge block: Logan Castillo vs Hunter Durán · edge stayed free | First contact: Hunter Durán · contact before fumble · 2 yd after | Run support: Noah Park | Offense: Spread vertical · shotgun",
+        "fumble restart": "Fixture 201, play 20, 67 + 0, new offense 23 at its 33",
+        "gain": "Fixture 0, week 1, play 94, Lake City Herons — Jet handoff · 12 yards | Runner: Felix Carey | Tackle: Marcel McKenzie | Perimeter block: Sterling Davis vs Jeremy Butler · force stayed outside | Edge block: Malachi Bowen vs Alec Taylor · sealed inside | First contact: Jeremy Butler · tackle broken · 12 yd after | Offense: Wide zone · under center",
+        "long": "Fixture 6, week 1, play 2, Silver Basin Comets — Jet handoff · 23 yards | Runner: Mason Castillo | Tackle: Abraham Bryant | Perimeter block: Zachary Reed vs Rowan Okafor · sealed | Edge block: Devin Thompson vs André Jones · sealed inside | First contact: Tristan Myers · tackle broken · 16 yd after | Offense: Wide zone · under center",
+        "loss": "Fixture 3, week 1, play 7, Granite Coast Breakers — Jet handoff · loss of 1 yard · turnover on downs | Runner: Asa Chang | Perimeter block: Rowan Frost vs Ethan Serrano · sealed | Edge block: Louis Sanders vs Charles Mitchell · edge stayed free | First contact: Charles Mitchell · tackle made · 1 yd after | Offense: Wide zone · under center",
+        "score": "Fixture 23, week 2, play 57, Silver Basin Comets — Jet handoff · 13 yards · touchdown | Runner: Mason Castillo | Perimeter block: Malcolm Dunham vs Cecil Jefferson · sealed | Edge block: Cyrus Gates vs Leo Burgess · edge stayed free | First contact: Marcel King · tackle broken · 9 yd after | Extra point: Good | Offense: Wide zone · shotgun | Dime back: Logan Monroe"
+      }
+    },
+    "71318": {
+      "carries": 239,
+      "qb": 2113,
+      "rb": 12756,
+      "fakes": 529,
+      "positive_clubs": 31,
+      "carriers": 81,
+      "top_receivers": {
+        "Bryce Hernández #2409": 18,
+        "Maxwell Scott #608": 12,
+        "Chris Ford #2408": 10
+      },
+      "film": {
+        "fumble": "Fixture 82, week 6, play 18, Cedar Falls Elk — Jet handoff · fumble · 2 yards | Runner: Sterling Foster | Recovered by: Edwin Lane | Perimeter block: Eli Jennings vs Edwin Lane · force stayed outside | Edge block: Cameron Reed vs David Foster · sealed inside | First contact: Edwin Lane · contact before fumble · 1 yd after | Run support: Samuel Rivera | Offense: Quick game · under center",
+        "fumble restart": "Fixture 82, play 18, 59 + 2, new offense 8 at its 39",
+        "gain": "Fixture 0, week 1, play 17, Lake City Herons — Jet handoff · 0 yards | Runner: Brian Hill | Perimeter block: Garrett Bishop vs Samir Delgado · force stayed outside | Edge block: Hunter Dixon vs Julián Harlan · sealed inside | First contact: Samir Delgado · tackle made · 1 yd after | Offense: Spread vertical · under center",
+        "long": "Fixture 12, week 1, play 150, Blue Ridge Lanterns — Jet handoff · 22 yards | Runner: Chris Ford | Tackle: René Coleman | Perimeter block: Bryce Hernández vs Malcolm Reynolds · sealed | Edge block: Jabari Smith vs Kurt Choi · sealed inside | First contact: Gideon King · tackle broken · 15 yd after | Offense: Wide zone · under center | Dime back: Kurt Sanders | Inside end: Sebastian Liu",
+        "loss": "Fixture 10, week 1, play 66, Flint Hills Copperheads — Jet handoff · loss of 1 yard | Runner: Orlando Hill | Perimeter block: Jeremy McKenzie vs Ethan Kim · force stayed outside | Edge block: Troy Fields vs Noel Aguilar · sealed inside | First contact: Ethan Kim · tackle made · 0 yd after | Run support: Adam Ingram | Offense: Max protection · shotgun | Two-minute warning: 2:00",
+        "score": "Fixture 12, week 1, play 113, Blue Ridge Lanterns — Jet handoff · 2 yards · touchdown | Runner: Bryce Hernández | Perimeter block: Chris Ford vs Jonah Russell · force stayed outside | Edge block: Alec Corbett vs Mario Holt · edge stayed free | First contact: Mario Holt · tackle broken · 3 yd after | Run support: Gideon King | Extra point: Good | Offense: Wide zone · under center"
+      }
+    },
+    "843917": {
+      "carries": 207,
+      "qb": 1972,
+      "rb": 11634,
+      "fakes": 451,
+      "positive_clubs": 29,
+      "carriers": 71,
+      "top_receivers": {
+        "Mohamed Finch #1708": 13,
+        "Julián Fowler #2509": 12,
+        "Barrett Soto #108": 9
+      },
+      "film": {
+        "gain": "Fixture 3, week 1, play 10, Granite Coast Breakers — Jet handoff · 1 yard | Runner: Donovan McKenzie | Perimeter block: Nico Douglas vs Cody Williams · force stayed outside | Edge block: Alonzo Price vs Edwin Alston · edge stayed free | First contact: Cody Williams · tackle made · 1 yd after | Offense: Spread vertical · under center",
+        "long": "Fixture 65, week 5, play 33, Iron Harbor Riveters — Jet handoff · 62 yards | Runner: Barrett Soto | Perimeter block: Charles Ellis vs Mitchell Emery · force stayed outside | Edge block: Reuben Turner vs Marcus Carroll · edge stayed free | First contact: Mitchell Emery · tackle broken · 61 yd after | Finish: Out of bounds | Offense: Wide zone · under center | Dime back: Mario Flores",
+        "loss": "Fixture 24, week 2, play 95, Cascade Ridge Stags — Jet handoff · loss of 2 yards | Runner: Diego Nelson | Perimeter block: Cedric Spencer vs Kelvin Garza · force stayed outside | Edge block: Hunter Gallagher vs Mario Holt · edge stayed free | First contact: Mario Holt · tackle made · 1 yd after | Run support: Jesse Bradford | Offense: Quick game · shotgun",
+        "score": "Fixture 23, week 2, play 107, High Desert Owls — Jet handoff · 28 yards · touchdown | Runner: Micah Sawyer | Perimeter block: Samir Baldwin vs Easton Rivera · sealed | Edge block: Jabari Logan vs Lorenzo Duarte · sealed inside | First contact: James Reed · tackle broken · 22 yd after | Extra point: Good | Offense: Spread vertical · under center"
+      }
+    }
+  }
+}

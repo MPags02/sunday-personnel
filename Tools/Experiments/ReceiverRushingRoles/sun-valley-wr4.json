@@ -1,0 +1,122 @@
+{
+  "depth_choice": [
+    "Russell Hayes",
+    "WR4",
+    "72–80",
+    "28",
+    "2 yr · $5.80M/yr"
+  ],
+  "seed": 1127017,
+  "club": 14,
+  "promoted": false,
+  "seasons": [
+    {
+      "year": 2026,
+      "games": 17,
+      "film": {
+        "fake": 44,
+        "gain": 18,
+        "touchdown": 1,
+        "loss": 2
+      },
+      "club": 14,
+      "selected": {
+        "carries": 1,
+        "yards": 14,
+        "touchdowns": 0,
+        "firstDowns": 1
+      },
+      "depth": [
+        "Russell Hayes",
+        "WR4",
+        "76",
+        "28",
+        "2 yr · $5.80M/yr"
+      ],
+      "reopened_season_stats": [
+        "2026 · 1 car · 14 rush yd · 22/28 rec/tgt · 246 rec yd · 4 scrimmage TD"
+      ]
+    }
+  ],
+  "film": {
+    "fake": {
+      "year": 2026,
+      "date": 1,
+      "id": 39,
+      "name": "Tomas Stokes",
+      "cells": [
+        "Q2 14:51",
+        "Sun Valley Kestrels",
+        "Run · 3 yards",
+        "3"
+      ],
+      "credits": "Q2 14:51 · 1 & 10 · Own 16 · Sun Valley Kestrels\nRunner: Raymond Chen",
+      "chart": [
+        "Jet fake: Tomas Stokes · Manuel Khan widened",
+        "Blocking: Wide zone · Block developing",
+        "Runner's read: Got downhill immediately · Inside",
+        "First contact: Luca Brown · tackle made · 1 yd after",
+        "Offensive scheme: Quick game"
+      ]
+    },
+    "gain": {
+      "year": 2026,
+      "date": 1,
+      "id": 130,
+      "name": "Russell Baker",
+      "cells": [
+        "Q4 11:23",
+        "High Desert Owls",
+        "Jet handoff · 20 yards",
+        "20"
+      ],
+      "credits": "Q4 11:23 · 1 & 10 · Own 49 · High Desert Owls\nRunner: Russell Baker\nTackle: Landon Fisher",
+      "chart": [
+        "Perimeter block: Jason Avery vs Ian Clemons · sealed",
+        "Edge block: Ezra Dennis vs Aidan Murphy · sealed inside",
+        "First contact: Kendall Francis · tackle broken · 13 yd after",
+        "Offense: Quick game · shotgun"
+      ]
+    },
+    "touchdown": {
+      "year": 2026,
+      "date": 3,
+      "id": 15,
+      "name": "Tomas Stokes",
+      "cells": [
+        "Q1 8:13",
+        "Sun Valley Kestrels",
+        "Jet handoff · 20 yards · touchdown",
+        "20"
+      ],
+      "credits": "Q1 8:13 · 1 & 10 · Opponent 20 · Sun Valley Kestrels\nRunner: Tomas Stokes",
+      "chart": [
+        "Perimeter block: Russell Hayes vs Jesse Carroll · sealed",
+        "Edge block: William Holland vs Solomon Harris · sealed inside",
+        "First contact: Sebastian Marín · tackle broken · 13 yd after",
+        "Extra point: Good",
+        "Offense: Quick game · under center"
+      ]
+    },
+    "loss": {
+      "year": 2026,
+      "date": 5,
+      "id": 78,
+      "name": "Tomas Stokes",
+      "cells": [
+        "Q3 14:54",
+        "Sun Valley Kestrels",
+        "Jet handoff · loss of 1 yard",
+        "-1"
+      ],
+      "credits": "Q3 14:54 · 1 & 10 · Own 23 · Sun Valley Kestrels\nRunner: Tomas Stokes",
+      "chart": [
+        "Perimeter block: Sterling Shah vs Ellis Dunham · sealed",
+        "Edge block: Emmanuel Cobb vs Silas Griffin · edge stayed free",
+        "First contact: Silas Griffin · tackle made · 1 yd after",
+        "Offense: Quick game · shotgun",
+        "Dime back: Cole Soto"
+      ]
+    }
+  }
+}

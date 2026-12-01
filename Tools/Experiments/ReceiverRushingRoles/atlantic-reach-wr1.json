@@ -1,0 +1,138 @@
+{
+  "depth_choice": [
+    "Hassan Burgess",
+    "WR3",
+    "54–66",
+    "27",
+    "1 yr · $1.10M/yr"
+  ],
+  "promoted": true,
+  "seasons": [
+    {
+      "year": 2026,
+      "games": 17,
+      "film": {
+        "fake": 17,
+        "loss": 2,
+        "gain": 7
+      },
+      "club": 4,
+      "selected": {},
+      "depth": [
+        "Hassan Burgess",
+        "WR1",
+        "56",
+        "27",
+        "1 yr · $1.10M/yr"
+      ],
+      "reopened_season_stats": []
+    },
+    {
+      "year": 2027,
+      "games": 17,
+      "film": {
+        "fake": 32,
+        "gain": 11,
+        "loss": 1,
+        "touchdown": 2
+      },
+      "club": 4,
+      "selected": {},
+      "depth": null,
+      "reopened_season_stats": []
+    },
+    {
+      "year": 2028,
+      "games": 17,
+      "film": {
+        "fake": 17,
+        "gain": 12,
+        "loss": 2
+      },
+      "club": 4,
+      "selected": {},
+      "depth": null,
+      "reopened_season_stats": []
+    }
+  ],
+  "film": {
+    "fake": {
+      "year": 2026,
+      "date": 1,
+      "id": 2,
+      "name": "Roman Burns",
+      "cells": [
+        "Q1 14:07",
+        "Atlantic Reach Sailors",
+        "Run · 1 yard",
+        "1"
+      ],
+      "credits": "Q1 14:07 · 2 & 6 · Own 41 · Atlantic Reach Sailors\nRunner: Diego King",
+      "chart": [
+        "Jet fake: Roman Burns · Carter Malone held the edge",
+        "Blocking: Downhill · Block developing",
+        "Runner's read: Got downhill immediately · Inside",
+        "First contact: Pablo Owusu · contact before exit · 1 yd after",
+        "Offensive scheme: Max protection"
+      ]
+    },
+    "loss": {
+      "year": 2026,
+      "date": 2,
+      "id": 92,
+      "name": "Mason Monroe",
+      "cells": [
+        "Q3 8:36",
+        "Eastgate Foxes",
+        "Jet handoff · loss of 1 yard",
+        "-1"
+      ],
+      "credits": "Q3 8:36 · 3 & 3 · Own 23 · Eastgate Foxes\nRunner: Mason Monroe",
+      "chart": [
+        "Perimeter block: Eric Okoro vs Colby Guzmán · sealed",
+        "Edge block: Edwin Malone vs Connor Greene · edge stayed free",
+        "First contact: Connor Greene · tackle made · 1 yd after",
+        "Offense: Wide zone · shotgun"
+      ]
+    },
+    "gain": {
+      "year": 2026,
+      "date": 3,
+      "id": 60,
+      "name": "Asa Chang",
+      "cells": [
+        "Q2 1:19",
+        "Granite Coast Breakers",
+        "Jet handoff · 13 yards",
+        "13"
+      ],
+      "credits": "Q2 1:19 · 1 & 10 · Opponent 43 · Granite Coast Breakers\nRunner: Asa Chang\nTimeout: Granite Coast Breakers",
+      "chart": [
+        "Perimeter block: Rowan Frost vs Eli Richardson · sealed",
+        "Edge block: Louis Sanders vs Cameron Jordan · sealed inside",
+        "First contact: Aidan Rivera · tackle made · 3 yd after",
+        "Offense: Wide zone · under center"
+      ]
+    },
+    "touchdown": {
+      "year": 2027,
+      "date": 17,
+      "id": 86,
+      "name": "Cameron Stokes",
+      "cells": [
+        "Q3 10:53",
+        "Eastgate Foxes",
+        "Jet handoff · 5 yards · touchdown",
+        "5"
+      ],
+      "credits": "Q3 10:53 · 2 & Goal · Opponent 5 · Eastgate Foxes\nRunner: Cameron Stokes",
+      "chart": [
+        "Perimeter block: Parker Taylor vs André Beasley · sealed",
+        "Edge block: Lance Patel vs Carter Jackson · edge stayed free",
+        "First contact: Clifton Cameron · through contact for TD · 3 yd after",
+        "Extra point: Good",
+        "Offense: Wide zone · shotgun"
+      ]
+    }
+  }
+}

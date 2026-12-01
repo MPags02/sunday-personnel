@@ -1,0 +1,612 @@
+{
+  "years": [
+    {
+      "year": 2026,
+      "carries": 230,
+      "yards": 1543,
+      "touchdowns": 14,
+      "other_WR_rushes": 23,
+      "receivers": 73,
+      "clubs": 32,
+      "top": {
+        "age": 34,
+        "carries": 17,
+        "catches": 102,
+        "club": "Magnolia Forge",
+        "firstDowns": 6,
+        "id": 1108,
+        "name": "Kwame Barker",
+        "touchdowns": 0,
+        "yards": 159
+      }
+    },
+    {
+      "year": 2027,
+      "carries": 289,
+      "yards": 2025,
+      "touchdowns": 13,
+      "other_WR_rushes": 0,
+      "receivers": 92,
+      "clubs": 32,
+      "top": {
+        "age": 35,
+        "carries": 13,
+        "catches": 87,
+        "club": "Magnolia Forge",
+        "firstDowns": 8,
+        "id": 1108,
+        "name": "Kwame Barker",
+        "touchdowns": 0,
+        "yards": 164
+      }
+    },
+    {
+      "year": 2028,
+      "carries": 287,
+      "yards": 1638,
+      "touchdowns": 20,
+      "other_WR_rushes": 1,
+      "receivers": 91,
+      "clubs": 31,
+      "top": {
+        "age": 31,
+        "carries": 13,
+        "catches": 74,
+        "club": "Rain City Cedars",
+        "firstDowns": 2,
+        "id": 1708,
+        "name": "Cedric Craig",
+        "touchdowns": 1,
+        "yards": 71
+      }
+    },
+    {
+      "year": 2029,
+      "carries": 311,
+      "yards": 1880,
+      "touchdowns": 19,
+      "other_WR_rushes": 0,
+      "receivers": 99,
+      "clubs": 31,
+      "top": {
+        "age": 37,
+        "carries": 19,
+        "catches": 66,
+        "club": "Magnolia Forge",
+        "firstDowns": 6,
+        "id": 1108,
+        "name": "Kwame Barker",
+        "touchdowns": 0,
+        "yards": 116
+      }
+    },
+    {
+      "year": 2030,
+      "carries": 341,
+      "yards": 2040,
+      "touchdowns": 16,
+      "other_WR_rushes": 1,
+      "receivers": 87,
+      "clubs": 32,
+      "top": {
+        "age": 25,
+        "carries": 14,
+        "catches": 43,
+        "club": "Port Union Beacons",
+        "firstDowns": 8,
+        "id": 3027005,
+        "name": "Lincoln Aguilar",
+        "touchdowns": 1,
+        "yards": 83
+      }
+    },
+    {
+      "year": 2031,
+      "carries": 328,
+      "yards": 2136,
+      "touchdowns": 12,
+      "other_WR_rushes": 1,
+      "receivers": 90,
+      "clubs": 31,
+      "top": {
+        "age": 27,
+        "carries": 20,
+        "catches": 90,
+        "club": "Port Union Beacons",
+        "firstDowns": 9,
+        "id": 3028167,
+        "name": "Isaac Jackson",
+        "touchdowns": 0,
+        "yards": 131
+      }
+    },
+    {
+      "year": 2032,
+      "carries": 274,
+      "yards": 1764,
+      "touchdowns": 16,
+      "other_WR_rushes": 0,
+      "receivers": 90,
+      "clubs": 32,
+      "top": {
+        "age": 29,
+        "carries": 14,
+        "catches": 79,
+        "club": "North Sound Orcas",
+        "firstDowns": 8,
+        "id": 3027057,
+        "name": "Kenneth Coleman",
+        "touchdowns": 1,
+        "yards": 136
+      }
+    },
+    {
+      "year": 2033,
+      "carries": 289,
+      "yards": 1738,
+      "touchdowns": 14,
+      "other_WR_rushes": 0,
+      "receivers": 82,
+      "clubs": 30,
+      "top": {
+        "age": 28,
+        "carries": 14,
+        "catches": 43,
+        "club": "Magnolia Forge",
+        "firstDowns": 0,
+        "id": 3029004,
+        "name": "Victor Blair",
+        "touchdowns": 0,
+        "yards": 26
+      }
+    },
+    {
+      "year": 2034,
+      "carries": 305,
+      "yards": 2414,
+      "touchdowns": 19,
+      "other_WR_rushes": 0,
+      "receivers": 85,
+      "clubs": 31,
+      "top": {
+        "age": 34,
+        "carries": 15,
+        "catches": 72,
+        "club": "Cascade Ridge Stags",
+        "firstDowns": 5,
+        "id": 1809,
+        "name": "Marcel Washington",
+        "touchdowns": 0,
+        "yards": 74
+      }
+    },
+    {
+      "year": 2035,
+      "carries": 340,
+      "yards": 2589,
+      "touchdowns": 23,
+      "other_WR_rushes": 0,
+      "receivers": 82,
+      "clubs": 32,
+      "top": {
+        "age": 24,
+        "carries": 22,
+        "catches": 60,
+        "club": "Lake City Herons",
+        "firstDowns": 10,
+        "id": 3032150,
+        "name": "Arthur Martin",
+        "touchdowns": 1,
+        "yards": 168
+      }
+    },
+    {
+      "year": 2036,
+      "carries": 336,
+      "yards": 2383,
+      "touchdowns": 21,
+      "other_WR_rushes": 0,
+      "receivers": 88,
+      "clubs": 32,
+      "top": {
+        "age": 25,
+        "carries": 13,
+        "catches": 82,
+        "club": "Rain City Cedars",
+        "firstDowns": 6,
+        "id": 3031124,
+        "name": "Xavier Diallo",
+        "touchdowns": 2,
+        "yards": 142
+      }
+    },
+    {
+      "year": 2037,
+      "carries": 355,
+      "yards": 2501,
+      "touchdowns": 13,
+      "other_WR_rushes": 0,
+      "receivers": 88,
+      "clubs": 32,
+      "top": {
+        "age": 23,
+        "carries": 15,
+        "catches": 70,
+        "club": "Cedar Falls Elk",
+        "firstDowns": 6,
+        "id": 3035202,
+        "name": "Heath Wynn",
+        "touchdowns": 0,
+        "yards": 99
+      }
+    }
+  ],
+  "career_leaders": [
+    {
+      "name": "Marcel Washington",
+      "career_carries": 127,
+      "seasons": [
+        {
+          "year": 2026,
+          "age": 26,
+          "carries": 6,
+          "catches": 51,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 4,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 24
+        },
+        {
+          "year": 2027,
+          "age": 27,
+          "carries": 13,
+          "catches": 66,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 3,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 51
+        },
+        {
+          "year": 2028,
+          "age": 28,
+          "carries": 6,
+          "catches": 43,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 2,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 34
+        },
+        {
+          "year": 2029,
+          "age": 29,
+          "carries": 14,
+          "catches": 65,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 7,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 4,
+          "yards": 133
+        },
+        {
+          "year": 2030,
+          "age": 30,
+          "carries": 7,
+          "catches": 52,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 0,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 29
+        },
+        {
+          "year": 2031,
+          "age": 31,
+          "carries": 11,
+          "catches": 89,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 2,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 61
+        },
+        {
+          "year": 2032,
+          "age": 32,
+          "carries": 11,
+          "catches": 68,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 5,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 64
+        },
+        {
+          "year": 2033,
+          "age": 33,
+          "carries": 7,
+          "catches": 85,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 3,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 2,
+          "yards": 77
+        },
+        {
+          "year": 2034,
+          "age": 34,
+          "carries": 15,
+          "catches": 72,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 5,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 74
+        },
+        {
+          "year": 2035,
+          "age": 35,
+          "carries": 17,
+          "catches": 59,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 4,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 49
+        },
+        {
+          "year": 2036,
+          "age": 36,
+          "carries": 8,
+          "catches": 57,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 0,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 16
+        },
+        {
+          "year": 2037,
+          "age": 37,
+          "carries": 12,
+          "catches": 65,
+          "club": "Cascade Ridge Stags",
+          "firstDowns": 1,
+          "id": 1809,
+          "name": "Marcel Washington",
+          "touchdowns": 0,
+          "yards": 25
+        }
+      ]
+    },
+    {
+      "name": "Xavier Diallo",
+      "career_carries": 77,
+      "seasons": [
+        {
+          "year": 2031,
+          "age": 20,
+          "carries": 11,
+          "catches": 91,
+          "club": "Rain City Cedars",
+          "firstDowns": 3,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 1,
+          "yards": 33
+        },
+        {
+          "year": 2032,
+          "age": 21,
+          "carries": 8,
+          "catches": 101,
+          "club": "Rain City Cedars",
+          "firstDowns": 1,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 0,
+          "yards": 47
+        },
+        {
+          "year": 2033,
+          "age": 22,
+          "carries": 12,
+          "catches": 109,
+          "club": "Rain City Cedars",
+          "firstDowns": 4,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 1,
+          "yards": 63
+        },
+        {
+          "year": 2034,
+          "age": 23,
+          "carries": 8,
+          "catches": 95,
+          "club": "Rain City Cedars",
+          "firstDowns": 4,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 2,
+          "yards": 52
+        },
+        {
+          "year": 2035,
+          "age": 24,
+          "carries": 13,
+          "catches": 112,
+          "club": "Rain City Cedars",
+          "firstDowns": 6,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 1,
+          "yards": 137
+        },
+        {
+          "year": 2036,
+          "age": 25,
+          "carries": 13,
+          "catches": 82,
+          "club": "Rain City Cedars",
+          "firstDowns": 6,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 2,
+          "yards": 142
+        },
+        {
+          "year": 2037,
+          "age": 26,
+          "carries": 12,
+          "catches": 86,
+          "club": "Rain City Cedars",
+          "firstDowns": 5,
+          "id": 3031124,
+          "name": "Xavier Diallo",
+          "touchdowns": 1,
+          "yards": 100
+        }
+      ]
+    },
+    {
+      "name": "Kenneth Coleman",
+      "career_carries": 70,
+      "seasons": [
+        {
+          "year": 2027,
+          "age": 24,
+          "carries": 7,
+          "catches": 86,
+          "club": "Golden Gate Seals",
+          "firstDowns": 6,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 1,
+          "yards": 115
+        },
+        {
+          "year": 2028,
+          "age": 25,
+          "carries": 7,
+          "catches": 66,
+          "club": "Golden Gate Seals",
+          "firstDowns": 3,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 0,
+          "yards": 77
+        },
+        {
+          "year": 2029,
+          "age": 26,
+          "carries": 5,
+          "catches": 91,
+          "club": "Golden Gate Seals",
+          "firstDowns": 5,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 1,
+          "yards": 130
+        },
+        {
+          "year": 2030,
+          "age": 27,
+          "carries": 4,
+          "catches": 71,
+          "club": "Golden Gate Seals",
+          "firstDowns": 3,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 1,
+          "yards": 25
+        },
+        {
+          "year": 2031,
+          "age": 28,
+          "carries": 7,
+          "catches": 44,
+          "club": "North Sound Orcas",
+          "firstDowns": 4,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 0,
+          "yards": 97
+        },
+        {
+          "year": 2032,
+          "age": 29,
+          "carries": 14,
+          "catches": 79,
+          "club": "North Sound Orcas",
+          "firstDowns": 8,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 1,
+          "yards": 136
+        },
+        {
+          "year": 2033,
+          "age": 30,
+          "carries": 5,
+          "catches": 91,
+          "club": "North Sound Orcas",
+          "firstDowns": 1,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 0,
+          "yards": 33
+        },
+        {
+          "year": 2034,
+          "age": 31,
+          "carries": 6,
+          "catches": 94,
+          "club": "North Sound Orcas",
+          "firstDowns": 3,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 0,
+          "yards": 61
+        },
+        {
+          "year": 2035,
+          "age": 32,
+          "carries": 9,
+          "catches": 87,
+          "club": "North Sound Orcas",
+          "firstDowns": 4,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 1,
+          "yards": 65
+        },
+        {
+          "year": 2036,
+          "age": 33,
+          "carries": 6,
+          "catches": 91,
+          "club": "North Sound Orcas",
+          "firstDowns": 3,
+          "id": 3027057,
+          "name": "Kenneth Coleman",
+          "touchdowns": 1,
+          "yards": 51
+        }
+      ]
+    }
+  ]
+}

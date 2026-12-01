@@ -1,0 +1,102 @@
+{
+  "depth_choice": [
+    "Russell Hayes",
+    "WR4",
+    "72–80",
+    "28",
+    "2 yr · $5.80M/yr"
+  ],
+  "seed": 1127017,
+  "club": 14,
+  "promoted": true,
+  "seasons": [
+    {
+      "year": 2026,
+      "games": 17,
+      "film": {
+        "fake": 27,
+        "loss": 2,
+        "gain": 15
+      },
+      "club": 14,
+      "selected": {
+        "carries": 3,
+        "yards": 2,
+        "touchdowns": 0,
+        "firstDowns": 0
+      },
+      "depth": [
+        "Russell Hayes",
+        "WR2",
+        "76",
+        "28",
+        "2 yr · $5.80M/yr"
+      ],
+      "reopened_season_stats": [
+        "2026 · 3 car · 2 rush yd · 74/104 rec/tgt · 914 rec yd · 4 scrimmage TD"
+      ]
+    }
+  ],
+  "film": {
+    "fake": {
+      "year": 2026,
+      "date": 1,
+      "id": 40,
+      "name": "Sterling Shah",
+      "cells": [
+        "Q2 13:12",
+        "Sun Valley Kestrels",
+        "Run · 6 yards",
+        "6"
+      ],
+      "credits": "Q2 13:12 · 3 & 1 · Own 18 · Sun Valley Kestrels\nRunner: André Owens",
+      "chart": [
+        "Jet fake: Sterling Shah · Manuel Khan widened",
+        "Defensive front: Pinched inside",
+        "Outside block: Dominic Gates vs Marcel Banks",
+        "Blocking: Wide zone · Crease open",
+        "Runner's read: Got downhill immediately · Outside",
+        "First contact: Luca Brown · tackle made · 1 yd after",
+        "Offensive scheme: Quick game · under center"
+      ]
+    },
+    "loss": {
+      "year": 2026,
+      "date": 2,
+      "id": 59,
+      "name": "Drew Cook",
+      "cells": [
+        "Q2 8:42",
+        "Red Mesa Bighorns",
+        "Jet handoff · loss of 1 yard",
+        "-1"
+      ],
+      "credits": "Q2 8:42 · 3 & 6 · Own 38 · Red Mesa Bighorns\nRunner: Drew Cook",
+      "chart": [
+        "Perimeter block: Isaiah Blackwell vs Dallas Fisher · sealed",
+        "Edge block: Tyler McBride vs Omar Thompson · edge stayed free",
+        "First contact: Omar Thompson · tackle made · 2 yd after",
+        "Offense: Spread vertical · shotgun"
+      ]
+    },
+    "gain": {
+      "year": 2026,
+      "date": 4,
+      "id": 137,
+      "name": "Russell Hayes",
+      "cells": [
+        "Q4 4:48",
+        "Sun Valley Kestrels",
+        "Jet handoff · 2 yards",
+        "2"
+      ],
+      "credits": "Q4 4:48 · 1 & 10 · Own 29 · Sun Valley Kestrels\nRunner: Russell Hayes",
+      "chart": [
+        "Perimeter block: Ronan Morris vs David Chang · force stayed outside",
+        "Edge block: Dominic Gates vs Dante Malone · sealed inside",
+        "First contact: David Chang · tackle made · 2 yd after",
+        "Offense: Quick game · under center"
+      ]
+    }
+  }
+}

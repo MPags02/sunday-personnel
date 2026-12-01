@@ -1,0 +1,201 @@
+{
+  "with_snap": 219,
+  "handoffs": {
+    "plays": 206,
+    "medians": {
+      "snapSpeed": 3.01,
+      "snapDepth": -2.86,
+      "snapWidth": 5.41,
+      "acrossAtSnap": 3.45,
+      "meshSeconds": 1.0,
+      "meshDepth": -4.1,
+      "meshWidth": 0.87,
+      "playResult": 4.0
+    },
+    "losses": 35,
+    "twenty_plus": 11,
+    "forty_plus": 4,
+    "touchdown_descriptions": 12,
+    "yards_per_carry": 6.38,
+    "most_handoffs": [
+      [
+        "Deebo Samuel",
+        24
+      ],
+      [
+        "Curtis Samuel",
+        18
+      ],
+      [
+        "Chase Claypool",
+        7
+      ],
+      [
+        "Braxton Berrios",
+        7
+      ],
+      [
+        "Devin Duvernay",
+        7
+      ],
+      [
+        "Cooper Kupp",
+        7
+      ],
+      [
+        "Tyreek Hill",
+        5
+      ],
+      [
+        "Brandon Powell",
+        5
+      ]
+    ]
+  },
+  "moving_across_at_snap": {
+    "plays": 104,
+    "medians": {
+      "snapSpeed": 5.85,
+      "snapDepth": -2.86,
+      "snapWidth": 5.41,
+      "acrossAtSnap": 6.13,
+      "meshSeconds": 0.8,
+      "meshDepth": -3.35,
+      "meshWidth": 0.52,
+      "playResult": 4.0
+    },
+    "losses": 14,
+    "twenty_plus": 7,
+    "forty_plus": 3,
+    "touchdown_descriptions": 10,
+    "yards_per_carry": 7.87,
+    "most_handoffs": [
+      [
+        "Cooper Kupp",
+        7
+      ],
+      [
+        "Chase Claypool",
+        6
+      ],
+      [
+        "Curtis Samuel",
+        5
+      ],
+      [
+        "Braxton Berrios",
+        5
+      ],
+      [
+        "Devin Duvernay",
+        5
+      ],
+      [
+        "Julio Jones",
+        3
+      ],
+      [
+        "Ja'Marr Chase",
+        3
+      ],
+      [
+        "Equanimeous St. Brown",
+        3
+      ]
+    ]
+  },
+  "nearest_credited_contact_on_moving_handoffs": {
+    "recorded": 76,
+    "by_depth": {
+      "behind": 25,
+      "8+": 13,
+      "3\u20137": 14,
+      "0\u20132": 24
+    },
+    "by_position": {
+      "CB": 22,
+      "OLB": 16,
+      "FS": 13,
+      "DE": 12,
+      "ILB": 8,
+      "SS": 5
+    }
+  },
+  "witnesses": [
+    {
+      "gameId": 2022091102,
+      "playId": 145,
+      "runner": "Brandon Aiyuk",
+      "playResult": 7,
+      "offenseFormation": "SINGLEBACK",
+      "playDescription": "(13:30) B.Aiyuk left end to 50 for 7 yards (R.Smith).",
+      "snapWidth": -6.89,
+      "snapSpeed": 5.95,
+      "acrossAtSnap": 6.25,
+      "snapDepth": -3.24,
+      "meshSeconds": 0.8,
+      "meshWidth": -1.33,
+      "meshDepth": -3.44
+    },
+    {
+      "gameId": 2022091102,
+      "playId": 1265,
+      "runner": "Deebo Samuel",
+      "playResult": -2,
+      "offenseFormation": "SHOTGUN",
+      "playDescription": "(11:00) (Shotgun) D.Samuel left end to CHI 6 for -2 yards (J.Johnson, M.Adams).",
+      "snapWidth": 6.69,
+      "snapSpeed": 5.73,
+      "acrossAtSnap": -5.2,
+      "snapDepth": -3.76,
+      "meshSeconds": 1.2,
+      "meshWidth": -1.29,
+      "meshDepth": -6.5
+    },
+    {
+      "gameId": 2022091103,
+      "playId": 1105,
+      "runner": "Chase Claypool",
+      "playResult": 15,
+      "offenseFormation": "SHOTGUN",
+      "playDescription": "(12:29) (Shotgun) C.Claypool right end to CIN 41 for 15 yards (J.Bates; G.Pratt).",
+      "snapWidth": -5.23,
+      "snapSpeed": 6.6,
+      "acrossAtSnap": 6.55,
+      "snapDepth": -3.92,
+      "meshSeconds": 1.1,
+      "meshWidth": 2.44,
+      "meshDepth": -4.63
+    },
+    {
+      "gameId": 2022091103,
+      "playId": 1228,
+      "runner": "Chase Claypool",
+      "playResult": 0,
+      "offenseFormation": "JUMBO",
+      "playDescription": "(9:31) C.Claypool left tackle to CIN 1 for no gain (T.Hendrickson).",
+      "snapWidth": 3.72,
+      "snapSpeed": 2.94,
+      "acrossAtSnap": -3.5,
+      "snapDepth": -2.02,
+      "meshSeconds": 0.7,
+      "meshWidth": 0.48,
+      "meshDepth": -2.68
+    },
+    {
+      "gameId": 2022091103,
+      "playId": 3126,
+      "runner": "Chase Claypool",
+      "playResult": 3,
+      "offenseFormation": "SHOTGUN",
+      "playDescription": "(7:38) (Shotgun) C.Claypool right end to PIT 37 for 3 yards (C.Awuzie).",
+      "snapWidth": -7.1,
+      "snapSpeed": 5.99,
+      "acrossAtSnap": 6.15,
+      "snapDepth": -2.87,
+      "meshSeconds": 1.1,
+      "meshWidth": 0.59,
+      "meshDepth": -4.25
+    }
+  ]
+}

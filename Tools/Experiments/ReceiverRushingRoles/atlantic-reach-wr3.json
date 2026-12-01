@@ -1,0 +1,137 @@
+{
+  "depth_choice": [
+    "Hassan Burgess",
+    "WR3",
+    "54–66",
+    "27",
+    "1 yr · $1.10M/yr"
+  ],
+  "promoted": false,
+  "seasons": [
+    {
+      "year": 2026,
+      "games": 17,
+      "film": {
+        "fake": 21,
+        "gain": 4,
+        "touchdown": 1
+      },
+      "club": 4,
+      "selected": {},
+      "depth": [
+        "Hassan Burgess",
+        "WR3",
+        "56",
+        "27",
+        "1 yr · $1.10M/yr"
+      ],
+      "reopened_season_stats": []
+    },
+    {
+      "year": 2027,
+      "games": 17,
+      "film": {
+        "touchdown": 1,
+        "fake": 30,
+        "gain": 5,
+        "loss": 1
+      },
+      "club": 4,
+      "selected": {},
+      "depth": null,
+      "reopened_season_stats": []
+    },
+    {
+      "year": 2028,
+      "games": 17,
+      "film": {
+        "gain": 13,
+        "fake": 16,
+        "loss": 1
+      },
+      "club": 4,
+      "selected": {},
+      "depth": null,
+      "reopened_season_stats": []
+    }
+  ],
+  "film": {
+    "fake": {
+      "year": 2026,
+      "date": 1,
+      "id": 2,
+      "name": "Darius Carey",
+      "cells": [
+        "Q1 14:07",
+        "Atlantic Reach Sailors",
+        "Run · 1 yard",
+        "1"
+      ],
+      "credits": "Q1 14:07 · 2 & 6 · Own 41 · Atlantic Reach Sailors\nRunner: Diego King",
+      "chart": [
+        "Jet fake: Darius Carey · Carter Malone held the edge",
+        "Blocking: Downhill · Block developing",
+        "Runner's read: Got downhill immediately · Inside",
+        "First contact: Pablo Owusu · contact before exit · 1 yd after",
+        "Offensive scheme: Max protection"
+      ]
+    },
+    "gain": {
+      "year": 2026,
+      "date": 2,
+      "id": 87,
+      "name": "Mason Monroe",
+      "cells": [
+        "Q3 14:53",
+        "Eastgate Foxes",
+        "Jet handoff · 1 yard",
+        "1"
+      ],
+      "credits": "Q3 14:53 · 1 & 10 · Own 15 · Eastgate Foxes\nRunner: Mason Monroe",
+      "chart": [
+        "Perimeter block: Eric Okoro vs Colby Guzmán · force stayed outside",
+        "Edge block: Edwin Malone vs Carter Jackson · edge stayed free",
+        "First contact: Carter Jackson · tackle made · 2 yd after",
+        "Offense: Wide zone · under center"
+      ]
+    },
+    "touchdown": {
+      "year": 2026,
+      "date": 5,
+      "id": 147,
+      "name": "Zachary Reed",
+      "cells": [
+        "Q4 1:25",
+        "Silver Basin Comets",
+        "Jet handoff · 21 yards · touchdown",
+        "21"
+      ],
+      "credits": "Q4 1:25 · 2 & 6 · Opponent 21 · Silver Basin Comets\nRunner: Zachary Reed",
+      "chart": [
+        "Perimeter block: Mason Castillo vs Colby Guzmán · sealed",
+        "Edge block: Devin Thompson vs Carter Jackson · sealed inside",
+        "Extra point: Good",
+        "Offense: Wide zone · under center"
+      ]
+    },
+    "loss": {
+      "year": 2027,
+      "date": 18,
+      "id": 5,
+      "name": "Ezra Jefferson",
+      "cells": [
+        "Q1 12:11",
+        "Granite Coast Breakers",
+        "Jet handoff · loss of 1 yard",
+        "-1"
+      ],
+      "credits": "Q1 12:11 · 3 & 7 · Opponent 25 · Granite Coast Breakers\nRunner: Ezra Jefferson",
+      "chart": [
+        "Perimeter block: Kai Spencer vs Marcus Boyd · sealed",
+        "Edge block: Jeremiah Price vs Cameron Jordan · edge stayed free",
+        "First contact: Cameron Jordan · tackle made · 1 yd after",
+        "Offense: Wide zone · shotgun"
+      ]
+    }
+  }
+}
