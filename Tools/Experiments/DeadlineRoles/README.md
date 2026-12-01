@@ -29,3 +29,17 @@ In all three normal 2026 careers every even-numbered franchise played in Week 9 
 ## New starter injuries on the same two paths
 
 `check_injury_notice.py ENGINE.exe magnolia/week-8.career` finds DT2 Jeremiah Rollins out 18 weeks and S2 Raymond Benton out 21 after Week 8. `check_injury_notice.py ENGINE.exe flint/week-5.career` finds RB1 Taylor Abbott out seven. Advance several weeks shows their names and recovery estimates when it stops. Advance one week leads to an Office that names none of the three. Opening the most recent game's archived highlights also names none of them; each individual roster file gives the correct medical estimate. These are presentation observations on the #152 build. They do not change the medical record or roster. The script uses preference defaults on two copies of each original save.
+
+The [weekly injury candidate](https://github.com/MPags02/sunday-personnel/commit/af8985d89795d4ba142cf7efff5a7746e55381a4) gives newly injured starters one optional entry on both paths. The medical file identifies who was starting at the time. An older explicit injury stop also identifies a starter when that historical file is unavailable. The Office removes a player after the GM assigns him to IR, after he clears, or when the date advances past the new injury. The existing medical history remains on the player’s file.
+
+```powershell
+python replay_weekly_injuries.py $candidate flint/week-5.career flint-weekly
+python replay_weekly_injuries.py $candidate flint/week-5.career flint-calendar --calendar
+python replay_weekly_injuries.py $candidate magnolia/week-8.career magnolia-weekly --multiple
+python replay_weekly_injuries.py $candidate magnolia/week-8.career magnolia-calendar --calendar --multiple
+python return_and_injury.py $candidate magnolia/week-8.career return-case --candidate
+```
+
+The GM promoted Heath Monroe ahead of Taylor Abbott. The notice still named the back who had started the game. Abbott cleared entering Week 13. At Magnolia, placing Rollins on IR immediately changed the count of two to Benton’s name and 21-week estimate. Placing Benton on IR closed the item. A separate branch kept both players on the active roster through the bye and their Week 8 injuries did not repeat in Week 10. Both players’ roster files remained accessible.
+
+`return_and_injury.py` also uses the normal Week 8 roster to place already injured RB Tariq Powell on IR. He clears as the two defensive starters go down and a real trade call arrives. The Office puts his existing return action first. Returning him to the active roster leaves the two new injuries and the trade available. For the compact WPF check, pass `-Injuries` to `private-deadline.ps1` with Flint Hills' Week 6 save. For Magnolia pass `-Injuries -WithOffer -WithReturn` with `return-case/three-decisions-week-nine.career`. At 760 × 545, the cleared RB, two injured starters, deadline offer and weekly advance all remained visible before scrolling. Both recovery estimates fit in the two-player list; selecting the safety opened Raymond Benton's player card. The single-player route opened Abbott's compact card directly.

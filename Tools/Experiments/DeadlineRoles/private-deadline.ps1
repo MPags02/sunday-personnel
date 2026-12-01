@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
       [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
-      [switch]$WithOffer, [switch]$OnPrivate)
+      [switch]$WithOffer, [switch]$Injuries, [switch]$WithReturn, [switch]$OnPrivate)
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path $Executable).Path
 $fixture = (Resolve-Path $CareerFile).Path
@@ -11,6 +11,8 @@ if (!$OnPrivate) {
     $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe + '" -CareerFile "' +
              $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
     if ($WithOffer) { $child += ' -WithOffer' }
+    if ($Injuries) { $child += ' -Injuries' }
+    if ($WithReturn) { $child += ' -WithReturn' }
     exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $child, $env:SUNDAY_DEADLINE_QA)
 }
 [PrivateQaDesktop]::Verify($env:SUNDAY_DEADLINE_QA)
@@ -26,8 +28,41 @@ try {
     $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_DEADLINE_QA, $exe)
     Click load
     ResizeDesktop 760 545
+    $dot = [char]0x00B7
+    if ($Injuries) {
+        $label = if ($WithOffer) { '2 starters injured' } else { "RB Taylor Abbott $dot Out 7 weeks" }
+        $area = (WindowRoot).Current.BoundingRectangle
+        $labels = @($label, 'Advance one week')
+        if ($WithOffer) { $labels += "Trade deadline this week $dot 1 offer" }
+        if ($WithReturn) { $labels += "Tariq Powell cleared $dot Review return" }
+        foreach ($name in $labels) {
+            $button = WaitControl $name -ByName
+            if (!$area.Contains($button.Current.BoundingRectangle)) { throw "$name needs scrolling." }
+            Write-Output ($name + ' at ' + $button.Current.BoundingRectangle + ' inside ' + $area)
+        }
+        (WaitControl $label -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        if ($WithOffer) {
+            $entries = WaitControl Entries
+            $grid = $entries.GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
+            if ($grid.Current.RowCount -ne 2) { throw 'Expected only the two newly injured starters.' }
+            foreach ($row in 0..1) {
+                $cell = $grid.GetItem($row,2).Current
+                if ($cell.IsOffscreen -or !$area.Contains($cell.BoundingRectangle)) { throw 'Recovery estimate is clipped.' }
+            }
+            $type = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::DataItem)
+            $rows = $entries.FindAll($scope,$type)
+            $rows[1].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            (WaitControl 'Open player file' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        }
+        $expected = if ($WithOffer) { 'Raymond Benton' } else { 'Taylor Abbott' }
+        $cardName = (WaitControl CompactName).Current.Name
+        if ($cardName -ne $expected) { throw "Opened the wrong roster file: $cardName" }
+        Write-Output ('Opened compact player card for ' + $cardName)
+        CloseDesktop
+        return
+    }
     $label = 'Trade deadline this week'
-    if ($WithOffer) { $label += ' · 1 offer' }
+    if ($WithOffer) { $label += " $dot 1 offer" }
     $control = WaitControl $label -ByName
     $area = (WindowRoot).Current.BoundingRectangle
     if (!$area.Contains($control.Current.BoundingRectangle)) { throw 'The deadline needs scrolling.' }
