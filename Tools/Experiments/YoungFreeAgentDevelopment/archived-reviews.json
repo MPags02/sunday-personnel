@@ -1,0 +1,147 @@
+{
+  "3026004-36500-3-76500": [
+    {
+      "club": 2,
+      "outsideView": [],
+      "employerView": [
+        "Improved · Coverage reads"
+      ],
+      "year": 2030,
+      "snaps": 849,
+      "targets": 181,
+      "attempts": 0
+    },
+    {
+      "club": 2,
+      "outsideView": [],
+      "employerView": [
+        "Improved · Coverage reads"
+      ],
+      "year": 2031,
+      "snaps": 991,
+      "targets": 248,
+      "attempts": 0
+    }
+  ],
+  "3026164-39500-2-55000": [
+    {
+      "targets": 0,
+      "attempts": 53,
+      "employerView": [
+        "Improved · Ball placement"
+      ],
+      "year": 2030,
+      "club": 2,
+      "snaps": 86,
+      "outsideView": []
+    },
+    {
+      "employerView": [
+        "No clear change observed"
+      ],
+      "attempts": 13,
+      "targets": 0,
+      "year": 2031,
+      "club": 2,
+      "snaps": 21,
+      "outsideView": []
+    }
+  ],
+  "3026164-39500-2-55000-first": [
+    {
+      "snaps": 1065,
+      "year": 2030,
+      "attempts": 685,
+      "outsideView": [],
+      "club": 2,
+      "employerView": [
+        "Improved · Ball placement"
+      ],
+      "targets": 0
+    },
+    {
+      "snaps": 1013,
+      "attempts": 640,
+      "year": 2031,
+      "outsideView": [],
+      "club": 2,
+      "employerView": [
+        "Improved · Ball placement"
+      ],
+      "targets": 0
+    }
+  ],
+  "3026188-26300-2-39000": [
+    {
+      "snaps": 14,
+      "year": 2030,
+      "attempts": 11,
+      "employerView": [
+        "No clear change observed"
+      ],
+      "targets": 0,
+      "club": 2,
+      "outsideView": []
+    },
+    {
+      "snaps": 2,
+      "year": 2031,
+      "attempts": 0,
+      "employerView": [
+        "No clear change observed"
+      ],
+      "targets": 0,
+      "club": 2,
+      "outsideView": []
+    }
+  ],
+  "3026188-26300-2-39000-first": [
+    {
+      "targets": 0,
+      "snaps": 948,
+      "club": 2,
+      "employerView": [
+        "Improved · Coverage processing"
+      ],
+      "outsideView": [],
+      "attempts": 596,
+      "year": 2030
+    },
+    {
+      "targets": 0,
+      "snaps": 740,
+      "club": 2,
+      "employerView": [
+        "Improved · Ball placement",
+        "Pocket timing · Gets the ball out sooner when the first read is covered"
+      ],
+      "outsideView": [],
+      "attempts": 459,
+      "year": 2031
+    }
+  ],
+  "3026263-23500-2-35000": [
+    {
+      "outsideView": [],
+      "snaps": 788,
+      "attempts": 0,
+      "club": 2,
+      "year": 2030,
+      "targets": 102,
+      "employerView": [
+        "Improved · Coverage reads"
+      ]
+    },
+    {
+      "outsideView": [],
+      "snaps": 820,
+      "attempts": 0,
+      "club": 2,
+      "year": 2031,
+      "targets": 151,
+      "employerView": [
+        "Improved · Catching"
+      ]
+    }
+  ]
+}
