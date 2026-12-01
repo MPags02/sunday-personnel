@@ -1,0 +1,238 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 3a111c4..ec24e2d 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -601,12 +601,12 @@ struct CollegeScoutingFile: View {
+                     .accessibilityIdentifier("draft-overview-\(index)")
+             }
+             if let observer = career.userClub {
+-                let observed = prospect.individualRatings(observer: observer).filter { $0.low != nil && $0.high != nil }
++                let observed = prospect.originalSkillRatings(observer: observer)
+                 if !observed.isEmpty {
+                     DisclosureGroup("Individual ratings") {
+                         ForEach(observed) { rating in
+-                            if let low = rating.low, let high = rating.high {
+-                                LabeledContent(rating.label, value: "\(low)–\(high)")
++                            if let estimate = rating.originalEstimate {
++                                LabeledContent(rating.label, value: estimate)
+                                 Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
+                             }
+                         }
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index a816f55..062b1dc 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -809,23 +809,27 @@ private struct ProspectRatings: View {
+     @State private var showGrowth = false
+ 
+     var body: some View {
+-        let ratings = prospect.individualRatings(observer: observer)
++        let drafted = prospect.draftSlot != nil
++        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.individualRatings(observer: observer)
+         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
+         List {
+             Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
+                 if hasGrowth {
+                     Picker("Rating view", selection: $showGrowth) {
+-                        Text("Today").tag(false)
++                        Text(drafted ? "Draft day" : "Today").tag(false)
+                         Text("2-year growth").tag(true)
+                     }.pickerStyle(.segmented)
+                 }
+                 ForEach(ratings) { rating in
+                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+-                    let reading = if showGrowth, let change = rating.twoYearChange { "\(estimate) today · \(change)" } else { estimate }
++                    let reading = if showGrowth, let change = rating.twoYearChange {
++                        drafted ? "\(estimate) at draft · \(change)" : "\(estimate) today · \(change)"
++                    } else { estimate }
+                     LabeledContent(rating.label, value: reading)
+                         .accessibilityElement(children: .combine)
+                         .accessibilityIdentifier("skill-projection-\(rating.id)")
+                 }
++                if drafted && ratings.isEmpty { Text("No individual skills were graded before the pick.") }
+                 if showGrowth && hasGrowth {
+                     Text("Typical change in rating points. Reps, coaching and health affect growth.")
+                         .font(.caption).foregroundStyle(.secondary)
+diff --git a/Sources/PersonnelCore/League/ClubScoutingFile.swift b/Sources/PersonnelCore/League/ClubScoutingFile.swift
+index b31ba05..d5cec47 100644
+--- a/Sources/PersonnelCore/League/ClubScoutingFile.swift
++++ b/Sources/PersonnelCore/League/ClubScoutingFile.swift
+@@ -47,6 +47,9 @@ extension Prospect {
+         }
+         copy.otherClubFiles = nil
+         copy.earlierUnverifiedFile = nil
++        if let filedSkillRatings {
++            copy.filedSkillRatings = club.flatMap { id in filedSkillRatings[id].map { [id: $0] } } ?? [:]
++        }
+         return copy
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 85b8299..87f818d 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -72,6 +72,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
+     public var boardRole: String?
+     var workingClub: Int?
+     var otherClubFiles: [Int: ClubScoutingFile]?
++    var filedSkillRatings: [Int: [ScoutedRating]]?
+     var earlierUnverifiedFile: ClubScoutingFile?
+     public var collegeSnaps: Int
+     public var collegeNote: String
+@@ -526,6 +527,7 @@ public extension Career {
+         guard var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+               board.cursor < board.order.count, market?.phase == .draft else { throw DraftError.unavailable }
+         let pick = board.order[board.cursor]
++        board.board[i].fileSkillRatings(currentClub: userClub)
+         board.board[i].teamID = pick.owner
+         board.board[i].draftSlot = board.cursor + 1
+         let selection = board.board[i]
+@@ -590,7 +592,11 @@ public extension Career {
+             guard let best else { throw DraftError.unavailable }
+             try recordPick(best.id)
+         }
+-        guard let board = draft else { throw DraftError.unavailable }
++        guard var board = draft else { throw DraftError.unavailable }
++        for index in board.board.indices where board.board[index].teamID == nil {
++            board.board[index].fileSkillRatings(currentClub: userClub)
++        }
++        draft = board
+         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
+         market?.phase = .camp
+         recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index c3cf950..1177bfd 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -1,11 +1,16 @@
+ import Foundation
+ 
+-public struct ScoutedRating: Identifiable, Encodable {
++public struct ScoutedRating: Identifiable, Codable, Equatable {
+     public let id: Int
+     public let label: String
+     public let low, high: Int?
+     public let evidence: String
+     public internal(set) var twoYearChange: String? = nil
++    public var originalEstimate: String? {
++        guard let low, let high else { return nil }
++        let current = "\(low)–\(high)"
++        return twoYearChange.map { current + " · 2-year change " + $0 } ?? current
++    }
+ }
+ 
+ enum PersonnelSkill: Int, Codable {
+@@ -76,6 +81,11 @@ public struct ScoutAssignment: Identifiable {
+ }
+ 
+ public extension Prospect {
++    func originalSkillRatings(observer: Int) -> [ScoutedRating] {
++        if let filedSkillRatings { return filedSkillRatings[observer] ?? [] }
++        return individualRatings(observer: observer, using: visits).filter { $0.low != nil }
++    }
++
+     /// Plan from the public tape inventory and previously filed sources alone.
+     var scoutingAssignments: [ScoutAssignment] {
+         guard teamID == nil else { return [] }
+@@ -117,6 +127,21 @@ public extension Prospect {
+ }
+ 
+ extension Prospect {
++    mutating func fileSkillRatings(currentClub: Int?) {
++        guard filedSkillRatings == nil else { return }
++        var observers = Set(otherClubFiles?.keys.map { $0 } ?? [])
++        observers.formUnion(visits.compactMap(\.observingClub))
++        if !visits.isEmpty, let club = workingClub ?? currentClub { observers.insert(club) }
++        var filed: [Int: [ScoutedRating]] = [:]
++        for club in observers {
++            let file = collegeCopy(for: club, previous: currentClub)
++            guard !file.visits.isEmpty else { continue }
++            let observed = file.individualRatings(observer: club).filter { $0.low != nil }
++            if !observed.isEmpty { filed[club] = observed }
++        }
++        if !filed.isEmpty { filedSkillRatings = filed }
++    }
++
+     func individualRatings(observer: Int, using visits: [ScoutVisit]) -> [ScoutedRating] {
+         let roles = PlayerRole.options(at: athlete.position)
+         return PersonnelSkill.report(at: athlete.position).map { rating, label in
+diff --git a/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift b/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift
+index 962ff5c..9c08c7e 100644
+--- a/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift
++++ b/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift
+@@ -40,6 +40,16 @@ final class ClubScoutingFileTests: XCTestCase {
+         XCTAssertThrowsError(try career.scout(starter.id, method: .film, roleName: role))
+         var picked = try prospect(career)
+         XCTAssertEqual(picked.visits.first?.observingClub, next)
++        let firstReadings = first.individualRatings(observer: former).filter { $0.low != nil }
++        let nextReadings = picked.individualRatings(observer: next).filter { $0.low != nil }
++        XCTAssertTrue(nextReadings.contains { $0.twoYearChange != nil })
++        let legacy = picked.originalSkillRatings(observer: next)
++        XCTAssertEqual(legacy.map(\.low), nextReadings.map(\.low))
++        XCTAssertTrue(legacy.allSatisfy { $0.twoYearChange == nil })
++        picked.fileSkillRatings(currentClub: next)
++        picked.athlete.age += 10
++        picked.athlete.skills.hands = 30
++        picked.fileSkillRatings(currentClub: next)
+         picked.teamID = former
+         picked.draftSlot = 1
+         picked.selectionRationale = "Our first-round pass catcher."
+@@ -52,6 +62,8 @@ final class ClubScoutingFileTests: XCTestCase {
+         var reopened = try disk.load(career.id)
+         let away = try XCTUnwrap(reopened.collegeFile(for: picked.id))
+         XCTAssertEqual(away.visits.map(\.source), picked.visits.map(\.source))
++        XCTAssertEqual(away.originalSkillRatings(observer: next), nextReadings)
++        XCTAssertTrue(away.originalSkillRatings(observer: former).isEmpty)
+         XCTAssertNil(away.selectionRationale)
+         XCTAssertNil(away.openQuestion)
+         XCTAssertNil(away.otherClubFiles)
+@@ -65,6 +77,8 @@ final class ClubScoutingFileTests: XCTestCase {
+         XCTAssertEqual(returned.visits, first.visits)
+         let original = try XCTUnwrap(reopened.collegeFile(for: picked.id))
+         XCTAssertEqual(original.visits, first.visits)
++        XCTAssertEqual(original.originalSkillRatings(observer: former), firstReadings)
++        XCTAssertTrue(original.originalSkillRatings(observer: next).isEmpty)
+         XCTAssertEqual(original.selectionRationale, picked.selectionRationale)
+         XCTAssertEqual(original.draftSlot, away.draftSlot)
+     }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index beb4d33..31aa51a 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -494,9 +494,8 @@ struct PlayerReports: Encodable {
+             var notes = [g.collegeEntry(for: pick)]
+             notes += pick.originalScoutingNotes
+             if let observer {
+-                notes += pick.individualRatings(observer: observer).compactMap { rating in
+-                    guard let low = rating.low, let high = rating.high else { return nil }
+-                    return "\(rating.label) · \(low)–\(high) · \(rating.evidence)"
++                notes += pick.originalSkillRatings(observer: observer).compactMap { rating in
++                    rating.originalEstimate.map { "\(rating.label) · \($0) · \(rating.evidence)" }
+                 }
+             }
+             if let usage = g.rookieWorkload(for: pick) { notes.append(usage) }
+@@ -880,9 +879,8 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
+         guard all || interest != nil, let slot = prospect.draftSlot, let owner = prospect.teamID,
+               game.clubs.indices.contains(owner) else { continue }
+         let athlete = prospect.athlete
+-        let ratings = prospect.individualRatings(observer: club.id).compactMap { rating -> String? in
+-            guard let low = rating.low, let high = rating.high else { return nil }
+-            return "\(rating.label) · \(low)–\(high)"
++        let ratings = prospect.originalSkillRatings(observer: club.id).compactMap { rating in
++            rating.originalEstimate.map { "\(rating.label) · \($0)" }
+         }
+         let detail = (["#\(slot) · \(game.clubs[owner].name)"] + prospect.originalScoutingNotes + ratings).joined(separator: "\n")
+         page.rows.append(Entry(key: String(prospect.id), cells: ["\(athlete.position.rawValue) · \(athlete.name)", "#\(slot)",
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 8af6b89..e060812 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -183,6 +183,8 @@ In the individual ratings view, a GM can switch from the staff’s current asses
+ 
+ Keep the ordinary draft card short. A forward estimate belongs with the individual ratings and can be read in one line per skill. Use a typical change in rating points. A second overall would give the GM little indication of what a player can learn. Reps, teaching, injuries and the player’s actual assignments still determine what happens in his career. Evaluate this draft-night view before extending it to veteran contracts or changing the development engine. [Eight scouting staffs and two-year outcomes](https://github.com/MPags02/sunday-personnel/tree/65afabc631822a3db18c4aa86432b648e4c70e28/Tools/Experiments/DraftGrowthForecast)
+ 
++At the end of a prospect’s draft, keep each observing club’s filed skill grades, sources and two-year estimates exactly as the club saw them. A GM can reopen these lines from the draft tracker and the player’s original scouting file, including when another team selected him. Unscouted skills stay blank. A returning GM recovers the earlier club’s own file. Historical careers that recorded only current grades retain that evidence. [Two rookie files](https://github.com/MPags02/sunday-personnel/issues/146)
++
+ The GM interviews head coaches and approves staff hires and promotions within the budget. The head coach sets the team's identity, names play callers and decides how much discretion each coordinator gets. An offensive head coach who calls plays preserves more continuity when the OC leaves. A head coach who handed over the offense may face a real change of identity with the same roster. Candidates bring teaching strengths, personnel preferences and evidence from past jobs. An assistant interviewing for a first head job has less evidence of how they will manage a full staff.
+ 
+ ### What hiring a scheme buys
