@@ -1,0 +1,3129 @@
+[
+  {
+    "year": 2021,
+    "counts": {
+      "throws": 18381,
+      "throws with a credited DE/DT/NT": 297,
+      "interceptions with a front player credited": 32,
+      "separate credited front player and catcher": 18
+    },
+    "positions": {
+      "DL": 298
+    },
+    "clubs": {
+      "ARI": 12,
+      "LV": 17,
+      "CLE": 14,
+      "WAS": 4,
+      "MIA": 22,
+      "CAR": 12,
+      "ATL": 3,
+      "PIT": 18,
+      "SEA": 13,
+      "TB": 8,
+      "CHI": 4,
+      "IND": 9,
+      "NO": 14,
+      "SF": 5,
+      "JAX": 8,
+      "DET": 6,
+      "TEN": 15,
+      "DAL": 10,
+      "LA": 4,
+      "BAL": 6,
+      "DEN": 10,
+      "MIN": 12,
+      "BUF": 13,
+      "NYG": 5,
+      "GB": 7,
+      "NE": 6,
+      "NYJ": 8,
+      "KC": 10,
+      "CIN": 3,
+      "HOU": 10,
+      "PHI": 7,
+      "LAC": 2
+    },
+    "defenders": [
+      [
+        "Emmanuel Ogbah",
+        12
+      ],
+      [
+        "Cameron Heyward",
+        9
+      ],
+      [
+        "Maxx Crosby",
+        7
+      ],
+      [
+        "Cameron Jordan",
+        6
+      ],
+      [
+        "Denico Autry",
+        6
+      ],
+      [
+        "Jeffery Simmons",
+        6
+      ],
+      [
+        "Chris Jones",
+        5
+      ],
+      [
+        "Demarcus Lawrence",
+        5
+      ],
+      [
+        "Aaron Donald",
+        4
+      ],
+      [
+        "Brian Burns",
+        4
+      ],
+      [
+        "Christian Wilkins",
+        4
+      ],
+      [
+        "D.J. Wonnum",
+        4
+      ],
+      [
+        "Dean Lowry",
+        4
+      ],
+      [
+        "Deatrich Wise",
+        4
+      ],
+      [
+        "Derrick Brown",
+        4
+      ],
+      [
+        "Gregory Rousseau",
+        4
+      ],
+      [
+        "Jason Pierre-Paul",
+        4
+      ],
+      [
+        "Jonathan Greenard",
+        4
+      ],
+      [
+        "Josh Sweat",
+        4
+      ],
+      [
+        "Malik Jackson",
+        4
+      ],
+      [
+        "Rasheem Green",
+        4
+      ],
+      [
+        "Sheldon Richardson",
+        4
+      ],
+      [
+        "Zach Allen",
+        4
+      ],
+      [
+        "Adam Butler",
+        3
+      ],
+      [
+        "Al Woods",
+        3
+      ],
+      [
+        "Brandon Williams",
+        3
+      ],
+      [
+        "Chris Wormley",
+        3
+      ],
+      [
+        "Dawuane Smoot",
+        3
+      ],
+      [
+        "DeForest Buckner",
+        3
+      ],
+      [
+        "Ed Oliver",
+        3
+      ],
+      [
+        "Isaiahh Loudermilk",
+        3
+      ],
+      [
+        "Jacob Martin",
+        3
+      ],
+      [
+        "Jerry Hughes",
+        3
+      ],
+      [
+        "Kingsley Keke",
+        3
+      ],
+      [
+        "Leki Fotu",
+        3
+      ],
+      [
+        "Myles Garrett",
+        3
+      ],
+      [
+        "Quinnen Williams",
+        3
+      ],
+      [
+        "Sam Hubbard",
+        3
+      ],
+      [
+        "Shy Tuttle",
+        3
+      ],
+      [
+        "Vita Vea",
+        3
+      ],
+      [
+        "Yannick Ngakoue",
+        3
+      ],
+      [
+        "Zach Sieler",
+        3
+      ],
+      [
+        "Alex Okafor",
+        2
+      ],
+      [
+        "Angelo Blackson",
+        2
+      ],
+      [
+        "Bravvion Roy",
+        2
+      ],
+      [
+        "Chase Young",
+        2
+      ],
+      [
+        "Christian Barmore",
+        2
+      ],
+      [
+        "Dalvin Tomlinson",
+        2
+      ],
+      [
+        "Darius Philon",
+        2
+      ],
+      [
+        "Davon Hamilton",
+        2
+      ],
+      [
+        "DeShawn Williams",
+        2
+      ],
+      [
+        "Dexter Lawrence",
+        2
+      ],
+      [
+        "Dre'Mont Jones",
+        2
+      ],
+      [
+        "Grover Stewart",
+        2
+      ],
+      [
+        "J.J. Watt",
+        2
+      ],
+      [
+        "Jadeveon Clowney",
+        2
+      ],
+      [
+        "Jordan Phillips",
+        2
+      ],
+      [
+        "Justin Madubuike",
+        2
+      ],
+      [
+        "Leonard Williams",
+        2
+      ],
+      [
+        "Levi Onwuzurike",
+        2
+      ],
+      [
+        "Milton Williams",
+        2
+      ],
+      [
+        "Montravius Adams",
+        2
+      ],
+      [
+        "Naquan Jones",
+        2
+      ],
+      [
+        "Ross Blacklock",
+        2
+      ],
+      [
+        "Roy Robertson-Harris",
+        2
+      ],
+      [
+        "Shamar Stephen",
+        2
+      ],
+      [
+        "Shaq Lawson",
+        2
+      ],
+      [
+        "Shelby Harris",
+        2
+      ],
+      [
+        "Sheldon Day",
+        2
+      ],
+      [
+        "Solomon Thomas",
+        2
+      ],
+      [
+        "Tanoh Kpassagnon",
+        2
+      ],
+      [
+        "Tim Ward",
+        2
+      ],
+      [
+        "Tyquan Lewis",
+        2
+      ],
+      [
+        "A.J. Epenesa",
+        1
+      ],
+      [
+        "Alim McNeill",
+        1
+      ],
+      [
+        "Alton Robinson",
+        1
+      ],
+      [
+        "Amani Bledsoe",
+        1
+      ],
+      [
+        "Arden Key",
+        1
+      ],
+      [
+        "Austin Johnson",
+        1
+      ],
+      [
+        "Bilal Nichols",
+        1
+      ],
+      [
+        "Brent Urban",
+        1
+      ],
+      [
+        "Bryan Mone",
+        1
+      ],
+      [
+        "Calais Campbell",
+        1
+      ],
+      [
+        "Carlos Watkins",
+        1
+      ],
+      [
+        "Casey Toohill",
+        1
+      ],
+      [
+        "Charles Omenihu",
+        1
+      ],
+      [
+        "Chauncey Golston",
+        1
+      ],
+      [
+        "Clelin Ferrell",
+        1
+      ],
+      [
+        "Corey Peters",
+        1
+      ],
+      [
+        "D.J. Jones",
+        1
+      ],
+      [
+        "Da'Shawn Hand",
+        1
+      ],
+      [
+        "Darrell Taylor",
+        1
+      ],
+      [
+        "DeMarcus Walker",
+        1
+      ],
+      [
+        "Dorance Armstrong",
+        1
+      ],
+      [
+        "Efe Obada",
+        1
+      ],
+      [
+        "Grady Jarrett",
+        1
+      ],
+      [
+        "Harrison Phillips",
+        1
+      ],
+      [
+        "Isaiah Buggs",
+        1
+      ],
+      [
+        "Jalyn Holmes",
+        1
+      ],
+      [
+        "James Smith-Williams",
+        1
+      ],
+      [
+        "Jarran Reed",
+        1
+      ],
+      [
+        "Javon Hargrave",
+        1
+      ],
+      [
+        "Joe Gaziano",
+        1
+      ],
+      [
+        "John Franklin-Myers",
+        1
+      ],
+      [
+        "John Penisini",
+        1
+      ],
+      [
+        "Johnathan Hankins",
+        1
+      ],
+      [
+        "Jonathan Bullard",
+        1
+      ],
+      [
+        "Jordan Elliott",
+        1
+      ],
+      [
+        "Justin Jones",
+        1
+      ],
+      [
+        "Kenny Willekes",
+        1
+      ],
+      [
+        "Kwity Paye",
+        1
+      ],
+      [
+        "L.J. Collier",
+        1
+      ],
+      [
+        "Malcolm Roach",
+        1
+      ],
+      [
+        "Malcom Brown",
+        1
+      ],
+      [
+        "Maliek Collins",
+        1
+      ],
+      [
+        "Malik McDowell",
+        1
+      ],
+      [
+        "Mario Edwards",
+        1
+      ],
+      [
+        "Marlon Davidson",
+        1
+      ],
+      [
+        "Marquis Haynes",
+        1
+      ],
+      [
+        "McTelvin Agim",
+        1
+      ],
+      [
+        "Michael Danna",
+        1
+      ],
+      [
+        "Mike Purcell",
+        1
+      ],
+      [
+        "Nicholas Williams",
+        1
+      ],
+      [
+        "Nick Bosa",
+        1
+      ],
+      [
+        "Poona Ford",
+        1
+      ],
+      [
+        "Quinton Jefferson",
+        1
+      ],
+      [
+        "Randy Gregory",
+        1
+      ],
+      [
+        "Robert Nkemdiche",
+        1
+      ],
+      [
+        "Samson Ebukam",
+        1
+      ],
+      [
+        "Steve McLendon",
+        1
+      ],
+      [
+        "T.Y. McGill",
+        1
+      ],
+      [
+        "Taco Charlton",
+        1
+      ],
+      [
+        "Taylor Stallworth",
+        1
+      ],
+      [
+        "Tershawn Wharton",
+        1
+      ],
+      [
+        "Tommy Togiai",
+        1
+      ],
+      [
+        "Yetur Gross-Matos",
+        1
+      ]
+    ],
+    "interceptors": {
+      "Angelo Blackson": 1,
+      "Malcolm Roach": 1,
+      "Gregory Rousseau": 1,
+      "Tershawn Wharton": 1,
+      "Shaq Lawson": 1,
+      "Tyquan Lewis": 1,
+      "Cameron Heyward": 1,
+      "Maliek Collins": 1,
+      "Steve McLendon": 1,
+      "John Franklin-Myers": 1,
+      "Zach Allen": 1,
+      "Carlos Watkins": 1,
+      "Marlon Davidson": 1,
+      "Randy Gregory": 1,
+      "Demarcus Lawrence": 1
+    }
+  },
+  {
+    "year": 2022,
+    "counts": {
+      "throws": 17783,
+      "throws with a credited DE/DT/NT": 329,
+      "interceptions with a front player credited": 33,
+      "separate credited front player and catcher": 23
+    },
+    "positions": {
+      "DL": 332
+    },
+    "clubs": {
+      "NYJ": 6,
+      "BAL": 18,
+      "BUF": 18,
+      "CLE": 21,
+      "DEN": 10,
+      "HOU": 12,
+      "IND": 8,
+      "JAX": 12,
+      "WAS": 14,
+      "KC": 12,
+      "LAC": 2,
+      "MIA": 10,
+      "TEN": 20,
+      "DET": 11,
+      "ARI": 15,
+      "LV": 11,
+      "CAR": 18,
+      "CIN": 16,
+      "PIT": 9,
+      "SEA": 13,
+      "NO": 9,
+      "NE": 5,
+      "CHI": 8,
+      "PHI": 7,
+      "SF": 14,
+      "NYG": 5,
+      "DAL": 6,
+      "LA": 2,
+      "GB": 4,
+      "ATL": 5,
+      "MIN": 5,
+      "TB": 3
+    },
+    "defenders": [
+      [
+        "Drake Jackson",
+        8
+      ],
+      [
+        "Zach Allen",
+        8
+      ],
+      [
+        "Derrick Brown",
+        7
+      ],
+      [
+        "George Karlaftis",
+        7
+      ],
+      [
+        "J.J. Watt",
+        7
+      ],
+      [
+        "Jeffery Simmons",
+        7
+      ],
+      [
+        "Broderick Washington",
+        6
+      ],
+      [
+        "Christian Wilkins",
+        6
+      ],
+      [
+        "D.J. Jones",
+        6
+      ],
+      [
+        "Teair Tart",
+        6
+      ],
+      [
+        "A.J. Epenesa",
+        5
+      ],
+      [
+        "Alex Wright",
+        5
+      ],
+      [
+        "Daron Payne",
+        5
+      ],
+      [
+        "Jason Pierre-Paul",
+        5
+      ],
+      [
+        "Shy Tuttle",
+        5
+      ],
+      [
+        "B.J. Hill",
+        4
+      ],
+      [
+        "Cameron Heyward",
+        4
+      ],
+      [
+        "D.J. Reader",
+        4
+      ],
+      [
+        "Denico Autry",
+        4
+      ],
+      [
+        "Gregory Rousseau",
+        4
+      ],
+      [
+        "Justin Jones",
+        4
+      ],
+      [
+        "Khyiris Tonga",
+        4
+      ],
+      [
+        "Marquis Haynes",
+        4
+      ],
+      [
+        "Maxx Crosby",
+        4
+      ],
+      [
+        "Myles Garrett",
+        4
+      ],
+      [
+        "Quinnen Williams",
+        4
+      ],
+      [
+        "Roy Robertson-Harris",
+        4
+      ],
+      [
+        "Shelby Harris",
+        4
+      ],
+      [
+        "Zach Sieler",
+        4
+      ],
+      [
+        "Aidan Hutchinson",
+        3
+      ],
+      [
+        "Akiem Hicks",
+        3
+      ],
+      [
+        "Bravvion Roy",
+        3
+      ],
+      [
+        "Brent Urban",
+        3
+      ],
+      [
+        "Brian Burns",
+        3
+      ],
+      [
+        "Chandler Jones",
+        3
+      ],
+      [
+        "Chris Jones",
+        3
+      ],
+      [
+        "DeForest Buckner",
+        3
+      ],
+      [
+        "DeMarvin Leal",
+        3
+      ],
+      [
+        "DeShawn Williams",
+        3
+      ],
+      [
+        "Deatrich Wise",
+        3
+      ],
+      [
+        "Demarcus Lawrence",
+        3
+      ],
+      [
+        "Dexter Lawrence",
+        3
+      ],
+      [
+        "Ed Oliver",
+        3
+      ],
+      [
+        "Folorunso Fatukasi",
+        3
+      ],
+      [
+        "Grady Jarrett",
+        3
+      ],
+      [
+        "Grover Stewart",
+        3
+      ],
+      [
+        "Jadeveon Clowney",
+        3
+      ],
+      [
+        "John Cominsky",
+        3
+      ],
+      [
+        "Jonathan Allen",
+        3
+      ],
+      [
+        "Justin Madubuike",
+        3
+      ],
+      [
+        "Kerry Hyder",
+        3
+      ],
+      [
+        "Sam Hubbard",
+        3
+      ],
+      [
+        "Trey Hendrickson",
+        3
+      ],
+      [
+        "Aaron Donald",
+        2
+      ],
+      [
+        "Adam Gotsis",
+        2
+      ],
+      [
+        "Benito Jones",
+        2
+      ],
+      [
+        "Cameron Jordan",
+        2
+      ],
+      [
+        "Clelin Ferrell",
+        2
+      ],
+      [
+        "Dawuane Smoot",
+        2
+      ],
+      [
+        "Efe Obada",
+        2
+      ],
+      [
+        "Isaiah Buggs",
+        2
+      ],
+      [
+        "Isaiah Thomas",
+        2
+      ],
+      [
+        "Javon Hargrave",
+        2
+      ],
+      [
+        "Jordan Elliott",
+        2
+      ],
+      [
+        "Jordan Phillips",
+        2
+      ],
+      [
+        "Kevin Strong",
+        2
+      ],
+      [
+        "L.J. Collier",
+        2
+      ],
+      [
+        "Maliek Collins",
+        2
+      ],
+      [
+        "Mike Pennel",
+        2
+      ],
+      [
+        "Milton Williams",
+        2
+      ],
+      [
+        "Montez Sweat",
+        2
+      ],
+      [
+        "Nicholas Williams",
+        2
+      ],
+      [
+        "Ogbonnia Okoronkwo",
+        2
+      ],
+      [
+        "Perrion Winfrey",
+        2
+      ],
+      [
+        "Poona Ford",
+        2
+      ],
+      [
+        "Quinton Jefferson",
+        2
+      ],
+      [
+        "Rasheem Green",
+        2
+      ],
+      [
+        "Tedarrell Slaton",
+        2
+      ],
+      [
+        "Tyquan Lewis",
+        2
+      ],
+      [
+        "Abdullah Anderson",
+        1
+      ],
+      [
+        "Al Woods",
+        1
+      ],
+      [
+        "Angelo Blackson",
+        1
+      ],
+      [
+        "Austin Johnson",
+        1
+      ],
+      [
+        "Brandon Graham",
+        1
+      ],
+      [
+        "Bryan Mone",
+        1
+      ],
+      [
+        "Bryce Huff",
+        1
+      ],
+      [
+        "Calais Campbell",
+        1
+      ],
+      [
+        "Carlos Basham",
+        1
+      ],
+      [
+        "Charles Omenihu",
+        1
+      ],
+      [
+        "Chase Winovich",
+        1
+      ],
+      [
+        "Chase Young",
+        1
+      ],
+      [
+        "Chauncey Golston",
+        1
+      ],
+      [
+        "Christian Barmore",
+        1
+      ],
+      [
+        "Daniel Ekuale",
+        1
+      ],
+      [
+        "David Onyemata",
+        1
+      ],
+      [
+        "Davon Hamilton",
+        1
+      ],
+      [
+        "Dean Lowry",
+        1
+      ],
+      [
+        "Demone Harris",
+        1
+      ],
+      [
+        "Devonte Wyatt",
+        1
+      ],
+      [
+        "Dominique Robinson",
+        1
+      ],
+      [
+        "Eyioma Uwazurike",
+        1
+      ],
+      [
+        "Frank Clark",
+        1
+      ],
+      [
+        "Harrison Phillips",
+        1
+      ],
+      [
+        "James Smith-Williams",
+        1
+      ],
+      [
+        "Jerry Hughes",
+        1
+      ],
+      [
+        "John Franklin-Myers",
+        1
+      ],
+      [
+        "John Ridgeway",
+        1
+      ],
+      [
+        "Johnathan Hankins",
+        1
+      ],
+      [
+        "Jonathan Greenard",
+        1
+      ],
+      [
+        "Jordan Davis",
+        1
+      ],
+      [
+        "Joseph Ossai",
+        1
+      ],
+      [
+        "Josh Sweat",
+        1
+      ],
+      [
+        "Kentavius Street",
+        1
+      ],
+      [
+        "Kevin Givens",
+        1
+      ],
+      [
+        "Khalen Saunders",
+        1
+      ],
+      [
+        "Kyle Peko",
+        1
+      ],
+      [
+        "Mario Addison",
+        1
+      ],
+      [
+        "Mario Edwards",
+        1
+      ],
+      [
+        "Matt Ioannidis",
+        1
+      ],
+      [
+        "Michael Brockers",
+        1
+      ],
+      [
+        "Montravius Adams",
+        1
+      ],
+      [
+        "Myles Adams",
+        1
+      ],
+      [
+        "Neville Gallimore",
+        1
+      ],
+      [
+        "Nick Bosa",
+        1
+      ],
+      [
+        "Prince Emili",
+        1
+      ],
+      [
+        "Roy Lopez",
+        1
+      ],
+      [
+        "Sam Williams",
+        1
+      ],
+      [
+        "Samson Ebukam",
+        1
+      ],
+      [
+        "Sebastian Joseph",
+        1
+      ],
+      [
+        "Shaq Lawson",
+        1
+      ],
+      [
+        "Taven Bryan",
+        1
+      ],
+      [
+        "Thomas Booker",
+        1
+      ],
+      [
+        "Tim Settle",
+        1
+      ],
+      [
+        "Timmy Horne",
+        1
+      ],
+      [
+        "Tommy Togiai",
+        1
+      ],
+      [
+        "Travis Jones",
+        1
+      ],
+      [
+        "Tyson Alualu",
+        1
+      ],
+      [
+        "Zach Carter",
+        1
+      ]
+    ],
+    "interceptors": {
+      "Jerry Hughes": 1,
+      "Derrick Brown": 1,
+      "Teair Tart": 1,
+      "Jonathan Allen": 1,
+      "Aidan Hutchinson": 3,
+      "Bravvion Roy": 1,
+      "Jason Pierre-Paul": 1,
+      "Josh Sweat": 1,
+      "Drake Jackson": 1,
+      "Jonathan Greenard": 1,
+      "Sebastian Joseph": 1
+    }
+  },
+  {
+    "year": 2023,
+    "counts": {
+      "throws": 18007,
+      "throws with a credited DE/DT/NT": 322,
+      "interceptions with a front player credited": 37,
+      "separate credited front player and catcher": 27
+    },
+    "positions": {
+      "DL": 325
+    },
+    "clubs": {
+      "ARI": 2,
+      "ATL": 9,
+      "CLE": 19,
+      "CIN": 11,
+      "DAL": 13,
+      "KC": 15,
+      "GB": 9,
+      "JAX": 8,
+      "IND": 13,
+      "LAC": 14,
+      "NE": 11,
+      "PHI": 6,
+      "PIT": 9,
+      "MIN": 3,
+      "NO": 17,
+      "BAL": 6,
+      "CHI": 12,
+      "TB": 5,
+      "BUF": 20,
+      "CAR": 12,
+      "DET": 13,
+      "SF": 13,
+      "DEN": 6,
+      "WAS": 15,
+      "SEA": 5,
+      "MIA": 9,
+      "HOU": 8,
+      "LA": 6,
+      "NYJ": 8,
+      "NYG": 8,
+      "LV": 11,
+      "TEN": 6
+    },
+    "defenders": [
+      [
+        "Khalil Mack",
+        10
+      ],
+      [
+        "A.J. Epenesa",
+        8
+      ],
+      [
+        "Aidan Hutchinson",
+        7
+      ],
+      [
+        "DeForest Buckner",
+        7
+      ],
+      [
+        "Bryan Bresee",
+        6
+      ],
+      [
+        "Christian Barmore",
+        6
+      ],
+      [
+        "Demarcus Lawrence",
+        6
+      ],
+      [
+        "Derrick Brown",
+        6
+      ],
+      [
+        "B.J. Hill",
+        5
+      ],
+      [
+        "Jordan Phillips",
+        5
+      ],
+      [
+        "Shelby Harris",
+        5
+      ],
+      [
+        "Shy Tuttle",
+        5
+      ],
+      [
+        "Adam Butler",
+        4
+      ],
+      [
+        "Adam Gotsis",
+        4
+      ],
+      [
+        "Chris Jones",
+        4
+      ],
+      [
+        "Daron Payne",
+        4
+      ],
+      [
+        "Denico Autry",
+        4
+      ],
+      [
+        "Greg Rousseau",
+        4
+      ],
+      [
+        "John Jenkins",
+        4
+      ],
+      [
+        "Justin Jones",
+        4
+      ],
+      [
+        "Karl Brooks",
+        4
+      ],
+      [
+        "Montez Sweat",
+        4
+      ],
+      [
+        "Nick Bosa",
+        4
+      ],
+      [
+        "Zach Sieler",
+        4
+      ],
+      [
+        "Aaron Donald",
+        3
+      ],
+      [
+        "Andre Jones",
+        3
+      ],
+      [
+        "Cameron Jordan",
+        3
+      ],
+      [
+        "Dante Fowler Jr.",
+        3
+      ],
+      [
+        "David Onyemata",
+        3
+      ],
+      [
+        "Ed Oliver",
+        3
+      ],
+      [
+        "George Karlaftis",
+        3
+      ],
+      [
+        "Javon Kinlaw",
+        3
+      ],
+      [
+        "John Franklin-Myers",
+        3
+      ],
+      [
+        "Keion White",
+        3
+      ],
+      [
+        "Kenny Clark",
+        3
+      ],
+      [
+        "Malcolm Roach",
+        3
+      ],
+      [
+        "Maurice Hurst",
+        3
+      ],
+      [
+        "Michael Danna",
+        3
+      ],
+      [
+        "Mike Purcell",
+        3
+      ],
+      [
+        "Myles Garrett",
+        3
+      ],
+      [
+        "Quinnen Williams",
+        3
+      ],
+      [
+        "Trey Hendrickson",
+        3
+      ],
+      [
+        "Tyquan Lewis",
+        3
+      ],
+      [
+        "Za'Darius Smith",
+        3
+      ],
+      [
+        "A'Shawn Robinson",
+        2
+      ],
+      [
+        "Alex Wright",
+        2
+      ],
+      [
+        "Austin Johnson",
+        2
+      ],
+      [
+        "Brent Urban",
+        2
+      ],
+      [
+        "Charles Omenihu",
+        2
+      ],
+      [
+        "Chase Young",
+        2
+      ],
+      [
+        "Christian Wilkins",
+        2
+      ],
+      [
+        "D.J. Davidson",
+        2
+      ],
+      [
+        "Da'Shawn Hand",
+        2
+      ],
+      [
+        "Dayo Odeyingbo",
+        2
+      ],
+      [
+        "Dexter Lawrence",
+        2
+      ],
+      [
+        "Emmanuel Ogbah",
+        2
+      ],
+      [
+        "Fletcher Cox",
+        2
+      ],
+      [
+        "Gervon Dexter",
+        2
+      ],
+      [
+        "Grady Jarrett",
+        2
+      ],
+      [
+        "Harrison Phillips",
+        2
+      ],
+      [
+        "Isaiahh Loudermilk",
+        2
+      ],
+      [
+        "Jarran Reed",
+        2
+      ],
+      [
+        "Javon Hargrave",
+        2
+      ],
+      [
+        "Johnathan Hankins",
+        2
+      ],
+      [
+        "Jonathan Greenard",
+        2
+      ],
+      [
+        "K.J. Henry",
+        2
+      ],
+      [
+        "Keeanu Benton",
+        2
+      ],
+      [
+        "Khalil Davis",
+        2
+      ],
+      [
+        "Kobie Turner",
+        2
+      ],
+      [
+        "Larry Ogunjobi",
+        2
+      ],
+      [
+        "Leonard Williams",
+        2
+      ],
+      [
+        "Logan Hall",
+        2
+      ],
+      [
+        "Matt Henningsen",
+        2
+      ],
+      [
+        "Maxx Crosby",
+        2
+      ],
+      [
+        "Michael Pierce",
+        2
+      ],
+      [
+        "Romeo Okwara",
+        2
+      ],
+      [
+        "Tanoh Kpassagnon",
+        2
+      ],
+      [
+        "Tedarrell Slaton",
+        2
+      ],
+      [
+        "Travis Jones",
+        2
+      ],
+      [
+        "William Gholston",
+        2
+      ],
+      [
+        "Alim McNeill",
+        1
+      ],
+      [
+        "Bilal Nichols",
+        1
+      ],
+      [
+        "Brandon Graham",
+        1
+      ],
+      [
+        "Bryce Huff",
+        1
+      ],
+      [
+        "Calais Campbell",
+        1
+      ],
+      [
+        "Calijah Kancey",
+        1
+      ],
+      [
+        "Cam Sample",
+        1
+      ],
+      [
+        "Cameron Heyward",
+        1
+      ],
+      [
+        "Cameron Young",
+        1
+      ],
+      [
+        "Carl Granderson",
+        1
+      ],
+      [
+        "Carlos Watkins",
+        1
+      ],
+      [
+        "Casey Toohill",
+        1
+      ],
+      [
+        "Clelin Ferrell",
+        1
+      ],
+      [
+        "D.J. Reader",
+        1
+      ],
+      [
+        "DeMarvin Leal",
+        1
+      ],
+      [
+        "DeShawn Williams",
+        1
+      ],
+      [
+        "Dean Lowry",
+        1
+      ],
+      [
+        "Deatrich Wise",
+        1
+      ],
+      [
+        "Derek Barnett",
+        1
+      ],
+      [
+        "Derrick Nnadi",
+        1
+      ],
+      [
+        "Dominique Robinson",
+        1
+      ],
+      [
+        "Dorance Armstrong",
+        1
+      ],
+      [
+        "Drake Jackson",
+        1
+      ],
+      [
+        "Folorunso Fatukasi",
+        1
+      ],
+      [
+        "Isaiah Buggs",
+        1
+      ],
+      [
+        "Isaiah Foskey",
+        1
+      ],
+      [
+        "Jalen Harris",
+        1
+      ],
+      [
+        "Jeffery Simmons",
+        1
+      ],
+      [
+        "Jeremiah Ledbetter",
+        1
+      ],
+      [
+        "Joey Bosa",
+        1
+      ],
+      [
+        "John Cominsky",
+        1
+      ],
+      [
+        "John Ridgeway",
+        1
+      ],
+      [
+        "Jonah Williams",
+        1
+      ],
+      [
+        "Jonathan Allen",
+        1
+      ],
+      [
+        "Jordan Davis",
+        1
+      ],
+      [
+        "Jordan Elliott",
+        1
+      ],
+      [
+        "Joseph Ossai",
+        1
+      ],
+      [
+        "Josh Sweat",
+        1
+      ],
+      [
+        "Joshua Paschal",
+        1
+      ],
+      [
+        "Kentavius Street",
+        1
+      ],
+      [
+        "Kevin Givens",
+        1
+      ],
+      [
+        "Kevin Strong",
+        1
+      ],
+      [
+        "Khalen Saunders",
+        1
+      ],
+      [
+        "Khalid Kareem",
+        1
+      ],
+      [
+        "Kurt Hinish",
+        1
+      ],
+      [
+        "Kyle Peko",
+        1
+      ],
+      [
+        "Lawrence Guy",
+        1
+      ],
+      [
+        "Leonard Floyd",
+        1
+      ],
+      [
+        "Maliek Collins",
+        1
+      ],
+      [
+        "Malik Herring",
+        1
+      ],
+      [
+        "Mario Edwards",
+        1
+      ],
+      [
+        "Milton Williams",
+        1
+      ],
+      [
+        "Montravius Adams",
+        1
+      ],
+      [
+        "Neil Farrell",
+        1
+      ],
+      [
+        "Neville Gallimore",
+        1
+      ],
+      [
+        "Ogbo Okoronkwo",
+        1
+      ],
+      [
+        "Rakeem Nunez-Roches",
+        1
+      ],
+      [
+        "Roy Robertson-Harris",
+        1
+      ],
+      [
+        "Samson Ebukam",
+        1
+      ],
+      [
+        "Siaki Ika",
+        1
+      ],
+      [
+        "Solomon Thomas",
+        1
+      ],
+      [
+        "Timmy Horne",
+        1
+      ],
+      [
+        "Tuli Tuipulotu",
+        1
+      ],
+      [
+        "Tyler Lacy",
+        1
+      ],
+      [
+        "Will Anderson Jr.",
+        1
+      ],
+      [
+        "Zacch Pickens",
+        1
+      ],
+      [
+        "Zach Allen",
+        1
+      ],
+      [
+        "Zach Carter",
+        1
+      ],
+      [
+        "Zach Harrison",
+        1
+      ]
+    ],
+    "interceptors": {
+      "A.J. Epenesa": 2,
+      "Emmanuel Ogbah": 1,
+      "Aidan Hutchinson": 1,
+      "Quinnen Williams": 1,
+      "Maurice Hurst": 1,
+      "William Gholston": 1,
+      "Derrick Brown": 1,
+      "B.J. Hill": 2,
+      "Zach Sieler": 1,
+      "Ed Oliver": 1
+    }
+  },
+  {
+    "year": 2024,
+    "counts": {
+      "throws": 17510,
+      "throws with a credited DE/DT/NT": 285,
+      "interceptions with a front player credited": 32,
+      "separate credited front player and catcher": 21
+    },
+    "positions": {
+      "DL": 291
+    },
+    "clubs": {
+      "BUF": 10,
+      "NO": 21,
+      "DAL": 8,
+      "GB": 9,
+      "HOU": 14,
+      "JAX": 10,
+      "LAC": 17,
+      "MIN": 12,
+      "NYG": 3,
+      "TEN": 8,
+      "PHI": 12,
+      "MIA": 9,
+      "CHI": 6,
+      "ARI": 9,
+      "LV": 18,
+      "NYJ": 3,
+      "PIT": 19,
+      "NE": 10,
+      "TB": 4,
+      "BAL": 7,
+      "CAR": 5,
+      "IND": 8,
+      "KC": 8,
+      "CLE": 3,
+      "CIN": 15,
+      "DET": 4,
+      "SF": 4,
+      "WAS": 6,
+      "LA": 5,
+      "DEN": 6,
+      "SEA": 8,
+      "ATL": 4
+    },
+    "defenders": [
+      [
+        "Cameron Heyward",
+        11
+      ],
+      [
+        "Khalil Mack",
+        9
+      ],
+      [
+        "Jalen Carter",
+        6
+      ],
+      [
+        "Keeanu Benton",
+        6
+      ],
+      [
+        "Trey Hendrickson",
+        6
+      ],
+      [
+        "Calais Campbell",
+        5
+      ],
+      [
+        "Chauncey Golston",
+        5
+      ],
+      [
+        "George Karlaftis",
+        5
+      ],
+      [
+        "Keion White",
+        5
+      ],
+      [
+        "Maxx Crosby",
+        5
+      ],
+      [
+        "Poona Ford",
+        5
+      ],
+      [
+        "B.J. Hill",
+        4
+      ],
+      [
+        "Cameron Jordan",
+        4
+      ],
+      [
+        "Carl Granderson",
+        4
+      ],
+      [
+        "Charles Snowden",
+        4
+      ],
+      [
+        "Harrison Phillips",
+        4
+      ],
+      [
+        "Jeffery Simmons",
+        4
+      ],
+      [
+        "Kobie Turner",
+        4
+      ],
+      [
+        "Payton Turner",
+        4
+      ],
+      [
+        "Arik Armstead",
+        3
+      ],
+      [
+        "Bryan Bresee",
+        3
+      ],
+      [
+        "Chase Young",
+        3
+      ],
+      [
+        "D.J. Jones",
+        3
+      ],
+      [
+        "Danielle Hunter",
+        3
+      ],
+      [
+        "Deatrich Wise",
+        3
+      ],
+      [
+        "Denico Autry",
+        3
+      ],
+      [
+        "Greg Rousseau",
+        3
+      ],
+      [
+        "Grover Stewart",
+        3
+      ],
+      [
+        "Jonah Laulu",
+        3
+      ],
+      [
+        "Jonathan Bullard",
+        3
+      ],
+      [
+        "Khalen Saunders",
+        3
+      ],
+      [
+        "Leonard Williams",
+        3
+      ],
+      [
+        "Maason Smith",
+        3
+      ],
+      [
+        "Roy Lopez",
+        3
+      ],
+      [
+        "Shy Tuttle",
+        3
+      ],
+      [
+        "A.J. Epenesa",
+        2
+      ],
+      [
+        "Adam Butler",
+        2
+      ],
+      [
+        "Arron Mosby",
+        2
+      ],
+      [
+        "Austin Johnson",
+        2
+      ],
+      [
+        "Brandon Graham",
+        2
+      ],
+      [
+        "Brent Urban",
+        2
+      ],
+      [
+        "Broderick Washington",
+        2
+      ],
+      [
+        "C.J. Brewer",
+        2
+      ],
+      [
+        "Colby Wooden",
+        2
+      ],
+      [
+        "Daron Payne",
+        2
+      ],
+      [
+        "Darrell Taylor",
+        2
+      ],
+      [
+        "Emmanuel Ogbah",
+        2
+      ],
+      [
+        "Jalen Redmond",
+        2
+      ],
+      [
+        "James Lynch",
+        2
+      ],
+      [
+        "Jarran Reed",
+        2
+      ],
+      [
+        "Jerry Tillery",
+        2
+      ],
+      [
+        "John Jenkins",
+        2
+      ],
+      [
+        "Jordan Davis",
+        2
+      ],
+      [
+        "Josh Hines-Allen",
+        2
+      ],
+      [
+        "Karl Brooks",
+        2
+      ],
+      [
+        "Kenny Clark",
+        2
+      ],
+      [
+        "L.J. Collier",
+        2
+      ],
+      [
+        "Malcolm Roach",
+        2
+      ],
+      [
+        "Mario Edwards",
+        2
+      ],
+      [
+        "Michael Pierce",
+        2
+      ],
+      [
+        "Montez Sweat",
+        2
+      ],
+      [
+        "Naquan Jones",
+        2
+      ],
+      [
+        "Rakeem Nunez-Roches",
+        2
+      ],
+      [
+        "Sam Hubbard",
+        2
+      ],
+      [
+        "Shelby Harris",
+        2
+      ],
+      [
+        "Solomon Thomas",
+        2
+      ],
+      [
+        "Teair Tart",
+        2
+      ],
+      [
+        "Tershawn Wharton",
+        2
+      ],
+      [
+        "Tommy Togiai",
+        2
+      ],
+      [
+        "Tuli Tuipulotu",
+        2
+      ],
+      [
+        "Will Anderson Jr.",
+        2
+      ],
+      [
+        "Zach Harrison",
+        2
+      ],
+      [
+        "Zach Sieler",
+        2
+      ],
+      [
+        "A'Shawn Robinson",
+        1
+      ],
+      [
+        "Al-Quadin Muhammad",
+        1
+      ],
+      [
+        "Alim McNeill",
+        1
+      ],
+      [
+        "Ben Stille",
+        1
+      ],
+      [
+        "Bobby Brown III",
+        1
+      ],
+      [
+        "Casey Toohill",
+        1
+      ],
+      [
+        "D.J. Reader",
+        1
+      ],
+      [
+        "Da'Shawn Hand",
+        1
+      ],
+      [
+        "DaQuan Jones",
+        1
+      ],
+      [
+        "Dante Stills",
+        1
+      ],
+      [
+        "David Onyemata",
+        1
+      ],
+      [
+        "Davon Godchaux",
+        1
+      ],
+      [
+        "Dawuane Smoot",
+        1
+      ],
+      [
+        "DeForest Buckner",
+        1
+      ],
+      [
+        "DeWayne Carter",
+        1
+      ],
+      [
+        "Dean Lowry",
+        1
+      ],
+      [
+        "Demone Harris",
+        1
+      ],
+      [
+        "Dexter Lawrence",
+        1
+      ],
+      [
+        "Dorance Armstrong",
+        1
+      ],
+      [
+        "Dre'Mont Jones",
+        1
+      ],
+      [
+        "Dylan Horton",
+        1
+      ],
+      [
+        "Gervon Dexter Sr.",
+        1
+      ],
+      [
+        "Isaiahh Loudermilk",
+        1
+      ],
+      [
+        "Jacob Martin",
+        1
+      ],
+      [
+        "Janarius Robinson",
+        1
+      ],
+      [
+        "Jay Tufele",
+        1
+      ],
+      [
+        "Jayden Peevy",
+        1
+      ],
+      [
+        "Jer'Zhan Newton",
+        1
+      ],
+      [
+        "John Ridgeway",
+        1
+      ],
+      [
+        "Johnathan Hankins",
+        1
+      ],
+      [
+        "Jordan Jefferson",
+        1
+      ],
+      [
+        "Jordan Phillips",
+        1
+      ],
+      [
+        "Joseph Ossai",
+        1
+      ],
+      [
+        "Kalia Davis",
+        1
+      ],
+      [
+        "Kwity Paye",
+        1
+      ],
+      [
+        "Laiatu Latu",
+        1
+      ],
+      [
+        "Leonard Floyd",
+        1
+      ],
+      [
+        "Leonard Taylor III",
+        1
+      ],
+      [
+        "Levi Drake Rodriguez",
+        1
+      ],
+      [
+        "Logan Hall",
+        1
+      ],
+      [
+        "Marshawn Kneeland",
+        1
+      ],
+      [
+        "Micah Parsons",
+        1
+      ],
+      [
+        "Michael Danna",
+        1
+      ],
+      [
+        "Milton Williams",
+        1
+      ],
+      [
+        "Morgan Fox",
+        1
+      ],
+      [
+        "Myles Garrett",
+        1
+      ],
+      [
+        "Myles Murphy",
+        1
+      ],
+      [
+        "Nick Bosa",
+        1
+      ],
+      [
+        "Nnamdi Madubuike",
+        1
+      ],
+      [
+        "Osa Odighizuwa",
+        1
+      ],
+      [
+        "Phidarian Mathis",
+        1
+      ],
+      [
+        "Raekwon Davis",
+        1
+      ],
+      [
+        "Rashan Gary",
+        1
+      ],
+      [
+        "Roy Robertson-Harris",
+        1
+      ],
+      [
+        "Sam Okuayinonu",
+        1
+      ],
+      [
+        "Sebastian Joseph-Day",
+        1
+      ],
+      [
+        "Sheldon Day",
+        1
+      ],
+      [
+        "Solomon Byrd",
+        1
+      ],
+      [
+        "T'Vondre Sweat",
+        1
+      ],
+      [
+        "Taven Bryan",
+        1
+      ],
+      [
+        "Thomas Booker",
+        1
+      ],
+      [
+        "Titus Leo",
+        1
+      ],
+      [
+        "Travon Walker",
+        1
+      ],
+      [
+        "Vita Vea",
+        1
+      ],
+      [
+        "Za'Darius Smith",
+        1
+      ],
+      [
+        "Zach Allen",
+        1
+      ],
+      [
+        "Zachary Carter",
+        1
+      ]
+    ],
+    "interceptors": {
+      "Poona Ford": 1,
+      "Zach Sieler": 1,
+      "Emmanuel Ogbah": 1,
+      "Nick Bosa": 1,
+      "Khalen Saunders": 1,
+      "Cameron Jordan": 1,
+      "Sam Hubbard": 1,
+      "Kalia Davis": 1,
+      "Teair Tart": 1,
+      "Austin Johnson": 2,
+      "Johnathan Hankins": 1,
+      "Chauncey Golston": 1,
+      "Leonard Williams": 1,
+      "Keeanu Benton": 1,
+      "Jordan Phillips": 1,
+      "Michael Pierce": 1
+    }
+  },
+  {
+    "year": 2025,
+    "counts": {
+      "throws": 17107,
+      "throws with a credited DE/DT/NT": 277,
+      "interceptions with a front player credited": 34,
+      "separate credited front player and catcher": 21
+    },
+    "positions": {
+      "DL": 280
+    },
+    "clubs": {
+      "BAL": 6,
+      "BUF": 15,
+      "JAX": 9,
+      "PHI": 15,
+      "LAC": 10,
+      "LV": 21,
+      "IND": 13,
+      "MIN": 6,
+      "CHI": 12,
+      "WAS": 8,
+      "PIT": 12,
+      "NYJ": 6,
+      "CAR": 12,
+      "ARI": 7,
+      "DET": 11,
+      "CLE": 10,
+      "CIN": 6,
+      "MIA": 3,
+      "NO": 5,
+      "GB": 5,
+      "SF": 9,
+      "DAL": 11,
+      "HOU": 14,
+      "KC": 6,
+      "SEA": 2,
+      "TB": 7,
+      "NE": 4,
+      "NYG": 8,
+      "ATL": 5,
+      "DEN": 7,
+      "LA": 7,
+      "TEN": 5
+    },
+    "defenders": [
+      [
+        "Derrick Brown",
+        7
+      ],
+      [
+        "Jalen Carter",
+        7
+      ],
+      [
+        "Cameron Heyward",
+        6
+      ],
+      [
+        "Jordan Davis",
+        6
+      ],
+      [
+        "Maxx Crosby",
+        6
+      ],
+      [
+        "Zach Allen",
+        6
+      ],
+      [
+        "Daron Payne",
+        5
+      ],
+      [
+        "Jalen Redmond",
+        5
+      ],
+      [
+        "Jonah Laulu",
+        5
+      ],
+      [
+        "Laiatu Latu",
+        5
+      ],
+      [
+        "Montez Sweat",
+        5
+      ],
+      [
+        "Thomas Booker",
+        5
+      ],
+      [
+        "A.J. Epenesa",
+        4
+      ],
+      [
+        "Da'Shawn Hand",
+        4
+      ],
+      [
+        "Deone Walker",
+        4
+      ],
+      [
+        "Dexter Lawrence",
+        4
+      ],
+      [
+        "Grover Stewart",
+        4
+      ],
+      [
+        "Jadeveon Clowney",
+        4
+      ],
+      [
+        "Mason Graham",
+        4
+      ],
+      [
+        "Teair Tart",
+        4
+      ],
+      [
+        "Tommy Togiai",
+        4
+      ],
+      [
+        "Tyleik Williams",
+        4
+      ],
+      [
+        "A'Shawn Robinson",
+        3
+      ],
+      [
+        "Aidan Hutchinson",
+        3
+      ],
+      [
+        "Austin Booker",
+        3
+      ],
+      [
+        "Bryan Bresee",
+        3
+      ],
+      [
+        "Danielle Hunter",
+        3
+      ],
+      [
+        "Dante Fowler Jr.",
+        3
+      ],
+      [
+        "Elijah Roberts",
+        3
+      ],
+      [
+        "Grady Jarrett",
+        3
+      ],
+      [
+        "Jeffery Simmons",
+        3
+      ],
+      [
+        "Josh Hines-Allen",
+        3
+      ],
+      [
+        "Kalia Davis",
+        3
+      ],
+      [
+        "Kobie Turner",
+        3
+      ],
+      [
+        "Myles Murphy",
+        3
+      ],
+      [
+        "Neville Gallimore",
+        3
+      ],
+      [
+        "Shelby Harris",
+        3
+      ],
+      [
+        "Tim Settle",
+        3
+      ],
+      [
+        "Will Anderson Jr.",
+        3
+      ],
+      [
+        "Alfred Collins",
+        2
+      ],
+      [
+        "Calais Campbell",
+        2
+      ],
+      [
+        "Charles Snowden",
+        2
+      ],
+      [
+        "Chris Jones",
+        2
+      ],
+      [
+        "DaQuan Jones",
+        2
+      ],
+      [
+        "Devonte Wyatt",
+        2
+      ],
+      [
+        "George Karlaftis",
+        2
+      ],
+      [
+        "Greg Rousseau",
+        2
+      ],
+      [
+        "Harrison Phillips",
+        2
+      ],
+      [
+        "Joey Bosa",
+        2
+      ],
+      [
+        "Jonathan Bullard",
+        2
+      ],
+      [
+        "Khyiris Tonga",
+        2
+      ],
+      [
+        "Logan Lee",
+        2
+      ],
+      [
+        "Micheal Clemons",
+        2
+      ],
+      [
+        "Sam Williams",
+        2
+      ],
+      [
+        "Travis Jones",
+        2
+      ],
+      [
+        "Travon Walker",
+        2
+      ],
+      [
+        "Tyler Davis",
+        2
+      ],
+      [
+        "Vita Vea",
+        2
+      ],
+      [
+        "Walter Nolen",
+        2
+      ],
+      [
+        "Aeneas Peebles",
+        1
+      ],
+      [
+        "Alex Wright",
+        1
+      ],
+      [
+        "Alim McNeill",
+        1
+      ],
+      [
+        "Ashton Gillotte",
+        1
+      ],
+      [
+        "Austin Johnson",
+        1
+      ],
+      [
+        "Basil Okoye",
+        1
+      ],
+      [
+        "Benito Jones",
+        1
+      ],
+      [
+        "Bobby Brown III",
+        1
+      ],
+      [
+        "Braden Fiske",
+        1
+      ],
+      [
+        "Braiden McGregor",
+        1
+      ],
+      [
+        "Broderick Washington",
+        1
+      ],
+      [
+        "Bryce Huff",
+        1
+      ],
+      [
+        "Colby Wooden",
+        1
+      ],
+      [
+        "D.J. Jones",
+        1
+      ],
+      [
+        "DJ Davidson",
+        1
+      ],
+      [
+        "Dalvin Tomlinson",
+        1
+      ],
+      [
+        "Daniel Ekuale",
+        1
+      ],
+      [
+        "Dante Stills",
+        1
+      ],
+      [
+        "Darius Alexander",
+        1
+      ],
+      [
+        "Dayo Odeyingbo",
+        1
+      ],
+      [
+        "Denico Autry",
+        1
+      ],
+      [
+        "Derrick Harmon",
+        1
+      ],
+      [
+        "Emmanuel Ogbah",
+        1
+      ],
+      [
+        "Jacob Martin",
+        1
+      ],
+      [
+        "Jahfari Harvey",
+        1
+      ],
+      [
+        "Jamaree Caldwell",
+        1
+      ],
+      [
+        "James Lynch",
+        1
+      ],
+      [
+        "Jason Pierre-Paul",
+        1
+      ],
+      [
+        "Jer'Zhan Newton",
+        1
+      ],
+      [
+        "John Jenkins",
+        1
+      ],
+      [
+        "Jordan Elliott",
+        1
+      ],
+      [
+        "Jordan Phillips",
+        1
+      ],
+      [
+        "Joshua Farmer",
+        1
+      ],
+      [
+        "Karl Brooks",
+        1
+      ],
+      [
+        "Keeanu Benton",
+        1
+      ],
+      [
+        "Keion White",
+        1
+      ],
+      [
+        "Kenneth Grant",
+        1
+      ],
+      [
+        "Khalid Kareem",
+        1
+      ],
+      [
+        "Kris Jenkins",
+        1
+      ],
+      [
+        "Kwity Paye",
+        1
+      ],
+      [
+        "LaCale London",
+        1
+      ],
+      [
+        "Leonard Floyd",
+        1
+      ],
+      [
+        "Leonard Taylor III",
+        1
+      ],
+      [
+        "Leonard Williams",
+        1
+      ],
+      [
+        "Logan Hall",
+        1
+      ],
+      [
+        "Maason Smith",
+        1
+      ],
+      [
+        "Matt Dickerson",
+        1
+      ],
+      [
+        "Maurice Hurst",
+        1
+      ],
+      [
+        "Michael Danna",
+        1
+      ],
+      [
+        "Mike Morris",
+        1
+      ],
+      [
+        "Milton Williams",
+        1
+      ],
+      [
+        "Moro Ojomo",
+        1
+      ],
+      [
+        "Myles Garrett",
+        1
+      ],
+      [
+        "Naquan Jones",
+        1
+      ],
+      [
+        "PJ Mustipher",
+        1
+      ],
+      [
+        "Pat O'Connor",
+        1
+      ],
+      [
+        "Poona Ford",
+        1
+      ],
+      [
+        "Preston Smith",
+        1
+      ],
+      [
+        "Quinnen Williams",
+        1
+      ],
+      [
+        "Rakeem Nunez-Roches",
+        1
+      ],
+      [
+        "Rashan Gary",
+        1
+      ],
+      [
+        "Roy Lopez",
+        1
+      ],
+      [
+        "Roy Robertson-Harris",
+        1
+      ],
+      [
+        "Ruke Orhorhoro",
+        1
+      ],
+      [
+        "Shemar Stewart",
+        1
+      ],
+      [
+        "Solomon Thomas",
+        1
+      ],
+      [
+        "T'Vondre Sweat",
+        1
+      ],
+      [
+        "T.J. Sanders",
+        1
+      ],
+      [
+        "Tershawn Wharton",
+        1
+      ],
+      [
+        "Tonka Hemingway",
+        1
+      ],
+      [
+        "Trey Hendrickson",
+        1
+      ],
+      [
+        "Ty Robinson",
+        1
+      ],
+      [
+        "Tyquan Lewis",
+        1
+      ],
+      [
+        "Tyree Wilson",
+        1
+      ],
+      [
+        "Tyrion Ingram-Dawkins",
+        1
+      ],
+      [
+        "Tyrus Wheat",
+        1
+      ],
+      [
+        "Yahya Black",
+        1
+      ],
+      [
+        "Yetur Gross-Matos",
+        1
+      ],
+      [
+        "Zach Harrison",
+        1
+      ],
+      [
+        "Zach Sieler",
+        1
+      ],
+      [
+        "Zion Logue",
+        1
+      ]
+    ],
+    "interceptors": {
+      "Laiatu Latu": 3,
+      "Maxx Crosby": 1,
+      "Dexter Lawrence": 1,
+      "Grover Stewart": 1,
+      "A.J. Epenesa": 2,
+      "Michael Danna": 1,
+      "Charles Snowden": 1,
+      "Da'Shawn Hand": 1,
+      "Aidan Hutchinson": 1,
+      "Ashton Gillotte": 1,
+      "Quinnen Williams": 1,
+      "DaQuan Jones": 1,
+      "Kobie Turner": 1
+    }
+  }
+]

@@ -1,0 +1,2087 @@
+{
+  "games": 122,
+  "events": {
+    "released throws": 6969,
+    "throws with official credit to an actual rusher": 130
+  },
+  "creditedPDByAssignment": {
+    "Coverage": 751,
+    "Pass Rush": 132
+  },
+  "observed": {
+    "n": 132,
+    "ballYards": [
+      0.16,
+      0.4,
+      0.7,
+      1.21,
+      1.87
+    ],
+    "qbYards": [
+      1.58,
+      2.68,
+      3.71,
+      4.74,
+      5.99
+    ],
+    "assignedBlockerYards": [
+      0.65,
+      0.74,
+      0.97,
+      1.35,
+      2.76
+    ],
+    "ballFromLOS": [
+      -7.34,
+      -6.39,
+      -4.87,
+      -3.5,
+      -2.34
+    ],
+    "secondsAfterRelease": [
+      0.09,
+      0.15,
+      0.22,
+      0.3,
+      0.4
+    ]
+  },
+  "otherRushes": {
+    "n": 29447,
+    "ballYards": [
+      0.68,
+      1.55,
+      2.97,
+      4.66,
+      7.02
+    ],
+    "qbYards": [
+      2.45,
+      3.33,
+      4.38,
+      5.66,
+      7.89
+    ],
+    "assignedBlockerYards": [
+      0.58,
+      0.72,
+      0.91,
+      1.28,
+      2.55
+    ],
+    "ballFromLOS": [
+      -8.44,
+      -7.21,
+      -5.87,
+      -4.42,
+      -3.01
+    ],
+    "secondsAfterRelease": [
+      0.0,
+      0.08,
+      0.14,
+      0.2,
+      0.27
+    ]
+  },
+  "bands": {
+    "0-0.75": {
+      "rusherThrows": 3360,
+      "credited": 71
+    },
+    "0.75-1.25": {
+      "rusherThrows": 2545,
+      "credited": 34
+    },
+    "1.25-2": {
+      "rusherThrows": 3969,
+      "credited": 16
+    },
+    "2-3": {
+      "rusherThrows": 5145,
+      "credited": 9
+    },
+    "3-6": {
+      "rusherThrows": 10429,
+      "credited": 1
+    },
+    "6-100": {
+      "rusherThrows": 4131,
+      "credited": 1
+    }
+  },
+  "matches": [
+    {
+      "game": 2021091200,
+      "play": 1206,
+      "rusher": 43361,
+      "alignment": "DRT",
+      "blockers": [
+        37266,
+        43368
+      ],
+      "nearestBallYards": 0.36,
+      "blockerAtRelease": 0.67,
+      "ballFromLOS": -2.49,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(13:45) (No Huddle, Shotgun) 1-J.Hurts pass incomplete short middle to 26-M.Sanders (99-J.Bullard)."
+    },
+    {
+      "game": 2021091201,
+      "play": 111,
+      "rusher": 37104,
+      "alignment": "DRT",
+      "blockers": [
+        42392,
+        42471
+      ],
+      "nearestBallYards": 0.64,
+      "blockerAtRelease": 1.77,
+      "ballFromLOS": -6.72,
+      "timeAfterRelease": 0.09,
+      "intercepted": false,
+      "desc": "(13:40) (No Huddle, Shotgun) 17-J.Allen pass incomplete short left to 14-S.Diggs (97-C.Heyward). Pass tipped at line."
+    },
+    {
+      "game": 2021091201,
+      "play": 2634,
+      "rusher": 46085,
+      "alignment": "ROLB",
+      "blockers": [],
+      "nearestBallYards": 2.09,
+      "blockerAtRelease": null,
+      "ballFromLOS": -4.36,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(5:48) One-yard difference on change of possession. (Shotgun) 7-B.Roethlisberger pass incomplete short left to 19-J.Smith-Schuster (49-Tr.Edmunds). Pass batted at line."
+    },
+    {
+      "game": 2021091201,
+      "play": 2936,
+      "rusher": 37104,
+      "alignment": "DRT",
+      "blockers": [
+        42471
+      ],
+      "nearestBallYards": 1.48,
+      "blockerAtRelease": 1.23,
+      "ballFromLOS": -2.75,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(1:12) (No Huddle, Shotgun) 17-J.Allen pass incomplete short middle to 11-C.Beasley (97-C.Heyward). Pass batted at line."
+    },
+    {
+      "game": 2021091201,
+      "play": 4011,
+      "rusher": 38548,
+      "alignment": "ROLB",
+      "blockers": [],
+      "nearestBallYards": 1.45,
+      "blockerAtRelease": null,
+      "ballFromLOS": -5.89,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(2:26) (Shotgun) 17-J.Allen pass incomplete short middle to 26-D.Singletary (8-M.Ingram) [8-M.Ingram]."
+    },
+    {
+      "game": 2021091202,
+      "play": 2345,
+      "rusher": 52415,
+      "alignment": "LE",
+      "blockers": [
+        39684
+      ],
+      "nearestBallYards": 2.4,
+      "blockerAtRelease": 0.69,
+      "ballFromLOS": -6.57,
+      "timeAfterRelease": 0.37,
+      "intercepted": false,
+      "desc": "(11:53) (Shotgun) 2-Z.Wilson pass incomplete short left to 86-R.Griffin (95-D.Brown)."
+    },
+    {
+      "game": 2021091202,
+      "play": 2367,
+      "rusher": 47799,
+      "alignment": "REO",
+      "blockers": [
+        52419
+      ],
+      "nearestBallYards": 0.45,
+      "blockerAtRelease": 0.99,
+      "ballFromLOS": -4.77,
+      "timeAfterRelease": 0.25,
+      "intercepted": false,
+      "desc": "(11:49) (Shotgun) 2-Z.Wilson pass incomplete short left to 10-B.Berrios (53-B.Burns)."
+    },
+    {
+      "game": 2021091206,
+      "play": 1745,
+      "rusher": 46148,
+      "alignment": "DRT",
+      "blockers": [
+        46075
+      ],
+      "nearestBallYards": 0.67,
+      "blockerAtRelease": 1.08,
+      "ballFromLOS": -6.56,
+      "timeAfterRelease": 0.02,
+      "intercepted": false,
+      "desc": "(:37) (Shotgun) 2-C.Wentz pass incomplete short left to 21-N.Hines (94-R.Green) [94-R.Green]."
+    },
+    {
+      "game": 2021091206,
+      "play": 2988,
+      "rusher": 46148,
+      "alignment": "LE",
+      "blockers": [
+        42477
+      ],
+      "nearestBallYards": 1.08,
+      "blockerAtRelease": 1.02,
+      "ballFromLOS": -5.08,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(10:50) (Shotgun) 2-C.Wentz pass incomplete short right to 21-N.Hines (94-R.Green)."
+    },
+    {
+      "game": 2021091207,
+      "play": 3466,
+      "rusher": 52522,
+      "alignment": "DRT",
+      "blockers": [
+        35472,
+        38629
+      ],
+      "nearestBallYards": 0.07,
+      "blockerAtRelease": 0.86,
+      "ballFromLOS": -3.3,
+      "timeAfterRelease": 0.21,
+      "intercepted": false,
+      "desc": "(:57) (Shotgun) 17-R.Tannehill pass incomplete short left to 22-D.Henry (95-L.Fotu)."
+    },
+    {
+      "game": 2021091209,
+      "play": 1694,
+      "rusher": 38667,
+      "alignment": "DRT",
+      "blockers": [
+        43367
+      ],
+      "nearestBallYards": 0.23,
+      "blockerAtRelease": 0.7,
+      "ballFromLOS": -4.91,
+      "timeAfterRelease": 0.31,
+      "intercepted": false,
+      "desc": "(1:54) (Shotgun) 15-P.Mahomes pass incomplete short middle to 13-B.Pringle (97-M.Jackson)."
+    },
+    {
+      "game": 2021091210,
+      "play": 1390,
+      "rusher": 43321,
+      "alignment": "LEO",
+      "blockers": [
+        52603
+      ],
+      "nearestBallYards": 1.22,
+      "blockerAtRelease": 0.67,
+      "ballFromLOS": -4.34,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(7:56) (Shotgun) 10-M.Jones pass incomplete short right to 15-N.Agholor (91-E.Ogbah)."
+    },
+    {
+      "game": 2021091212,
+      "play": 745,
+      "rusher": 52518,
+      "alignment": "LOLB",
+      "blockers": [
+        53464
+      ],
+      "nearestBallYards": 0.62,
+      "blockerAtRelease": 0.65,
+      "ballFromLOS": -7.23,
+      "timeAfterRelease": 0.28,
+      "intercepted": false,
+      "desc": "(15:00) 5-T.Bridgewater pass incomplete short right to 87-N.Fant (30-D.Holmes)."
+    },
+    {
+      "game": 2021091300,
+      "play": 2278,
+      "rusher": 43358,
+      "alignment": "REO",
+      "blockers": [
+        43295
+      ],
+      "nearestBallYards": 2.86,
+      "blockerAtRelease": 0.65,
+      "ballFromLOS": -5.38,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(13:23) (Shotgun) 8-L.Jackson pass incomplete short middle to 14-S.Watkins (91-Y.Ngakoue)."
+    },
+    {
+      "game": 2021091900,
+      "play": 659,
+      "rusher": 52592,
+      "alignment": "NT",
+      "blockers": [
+        52432
+      ],
+      "nearestBallYards": 0.55,
+      "blockerAtRelease": 0.83,
+      "ballFromLOS": -3.56,
+      "timeAfterRelease": 0.23,
+      "intercepted": false,
+      "desc": "(5:25) (Shotgun) 2-J.Winston pass incomplete short left to 80-C.Hogan (93-B.Roy)."
+    },
+    {
+      "game": 2021091900,
+      "play": 2720,
+      "rusher": 52665,
+      "alignment": "DRT",
+      "blockers": [
+        47995
+      ],
+      "nearestBallYards": 0.86,
+      "blockerAtRelease": 1.03,
+      "ballFromLOS": -3.08,
+      "timeAfterRelease": 0.4,
+      "intercepted": true,
+      "desc": "(1:42) 14-S.Darnold pass short middle intended for 30-C.Hubbard INTERCEPTED by 97-M.Roach [26-P.Williams] at CAR 23. 97-M.Roach to CAR 18 for 5 yards (61-M.Paradis; 65-D.Daley)."
+    },
+    {
+      "game": 2021091901,
+      "play": 3291,
+      "rusher": 39976,
+      "alignment": "LILB",
+      "blockers": [
+        44860
+      ],
+      "nearestBallYards": 0.28,
+      "blockerAtRelease": 4.47,
+      "ballFromLOS": -7.1,
+      "timeAfterRelease": 0.22,
+      "intercepted": false,
+      "desc": "(8:14) (Shotgun) 9-J.Burrow pass short middle intended for 83-T.Boyd INTERCEPTED by 90-A.Blackson (44-A.Ogletree) [44-A.Ogletree] at CIN 15. 90-A.Blackson to CIN 9 for 6 yards (28-J.Mixon; 71-R.Reiff)."
+    },
+    {
+      "game": 2021091901,
+      "play": 3291,
+      "rusher": 42443,
+      "alignment": "DRT",
+      "blockers": [
+        43045,
+        47794
+      ],
+      "nearestBallYards": 2.32,
+      "blockerAtRelease": 0.95,
+      "ballFromLOS": -6.37,
+      "timeAfterRelease": 0.4,
+      "intercepted": true,
+      "desc": "(8:14) (Shotgun) 9-J.Burrow pass short middle intended for 83-T.Boyd INTERCEPTED by 90-A.Blackson (44-A.Ogletree) [44-A.Ogletree] at CIN 15. 90-A.Blackson to CIN 9 for 6 yards (28-J.Mixon; 71-R.Reiff)."
+    },
+    {
+      "game": 2021091903,
+      "play": 761,
+      "rusher": 46133,
+      "alignment": "LEO",
+      "blockers": [
+        42400
+      ],
+      "nearestBallYards": 0.46,
+      "blockerAtRelease": 0.67,
+      "ballFromLOS": -6.15,
+      "timeAfterRelease": 0.04,
+      "intercepted": false,
+      "desc": "(14:42) (Shotgun) 9-M.Stafford pass deep middle intended for 10-C.Kupp INTERCEPTED by 37-K.Willis (94-T.Lewis) at LA 42. 37-K.Willis to LA 42 for no gain."
+    },
+    {
+      "game": 2021091903,
+      "play": 1266,
+      "rusher": 43296,
+      "alignment": "REO",
+      "blockers": [
+        47952
+      ],
+      "nearestBallYards": 1.17,
+      "blockerAtRelease": 5.32,
+      "ballFromLOS": 0.18,
+      "timeAfterRelease": 0.1,
+      "intercepted": false,
+      "desc": "(2:00) (Shotgun) 9-M.Stafford pass incomplete deep left to 2-R.Woods (99-D.Buckner) [99-D.Buckner]."
+    },
+    {
+      "game": 2021091905,
+      "play": 2172,
+      "rusher": 47796,
+      "alignment": "DRT",
+      "blockers": [
+        42471
+      ],
+      "nearestBallYards": 0.64,
+      "blockerAtRelease": 0.76,
+      "ballFromLOS": -4.22,
+      "timeAfterRelease": 0.16,
+      "intercepted": false,
+      "desc": "(:43) (Shotgun) 17-J.Allen pass incomplete short left to 1-E.Sanders (94-C.Wilkins)."
+    },
+    {
+      "game": 2021091908,
+      "play": 2060,
+      "rusher": 44886,
+      "alignment": "DLT",
+      "blockers": [
+        44972,
+        48235
+      ],
+      "nearestBallYards": 0.03,
+      "blockerAtRelease": 0.48,
+      "ballFromLOS": -2.53,
+      "timeAfterRelease": 0.24,
+      "intercepted": false,
+      "desc": "(13:12) (No Huddle, Shotgun) 4-D.Carr pass incomplete short middle to 11-H.Ruggs (95-C.Wormley) [8-M.Ingram]."
+    },
+    {
+      "game": 2021091908,
+      "play": 2872,
+      "rusher": 37104,
+      "alignment": "DRT",
+      "blockers": [],
+      "nearestBallYards": 0.34,
+      "blockerAtRelease": null,
+      "ballFromLOS": -5.08,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(13:06) (Shotgun) 4-D.Carr pass incomplete short middle to 13-H.Renfrow (97-C.Heyward)."
+    },
+    {
+      "game": 2021091908,
+      "play": 3631,
+      "rusher": 44815,
+      "alignment": "LE",
+      "blockers": [
+        42810,
+        46161
+      ],
+      "nearestBallYards": 1.24,
+      "blockerAtRelease": 1.03,
+      "ballFromLOS": -5.47,
+      "timeAfterRelease": 0.07,
+      "intercepted": false,
+      "desc": "(3:55) (Shotgun) 7-B.Roethlisberger pass incomplete short left to 19-J.Smith-Schuster (92-S.Thomas). LV-29-C.Hayward was injured during the play."
+    },
+    {
+      "game": 2021091909,
+      "play": 2605,
+      "rusher": 53445,
+      "alignment": "RILB",
+      "blockers": [
+        52466
+      ],
+      "nearestBallYards": 1.24,
+      "blockerAtRelease": 1.3,
+      "ballFromLOS": -1.92,
+      "timeAfterRelease": 0.25,
+      "intercepted": false,
+      "desc": "(8:31) 8-K.Cousins pass incomplete short left to 19-A.Thielen (25-Z.Collins)."
+    },
+    {
+      "game": 2021091909,
+      "play": 4127,
+      "rusher": 43986,
+      "alignment": "SCBL",
+      "blockers": [
+        46131
+      ],
+      "nearestBallYards": 0.52,
+      "blockerAtRelease": 1.58,
+      "ballFromLOS": -4.72,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(1:31) (No Huddle, Shotgun) 8-K.Cousins pass incomplete short right to 17-K.Osborn (33-A.Hamilton)."
+    },
+    {
+      "game": 2021091910,
+      "play": 1362,
+      "rusher": 46416,
+      "alignment": "LOLB",
+      "blockers": [
+        52421
+      ],
+      "nearestBallYards": 2.17,
+      "blockerAtRelease": 1.16,
+      "ballFromLOS": -6.91,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(10:43) (Shotgun) 12-T.Brady pass incomplete short right to 27-R.Jones (91-J.Tuioti-Mariner)."
+    },
+    {
+      "game": 2021091910,
+      "play": 2287,
+      "rusher": 41915,
+      "alignment": "LOLB",
+      "blockers": [
+        47814
+      ],
+      "nearestBallYards": 6.12,
+      "blockerAtRelease": 1.44,
+      "ballFromLOS": -3.05,
+      "timeAfterRelease": 0.4,
+      "intercepted": true,
+      "desc": "(14:26) (No Huddle) 2-M.Ryan pass short right intended for 14-R.Gage INTERCEPTED by 58-S.Barrett (50-V.Vea) at ATL 21. 58-S.Barrett to ATL 18 for 3 yards (40-K.Smith)."
+    },
+    {
+      "game": 2021091910,
+      "play": 2287,
+      "rusher": 46081,
+      "alignment": "DLT",
+      "blockers": [
+        52486
+      ],
+      "nearestBallYards": 0.02,
+      "blockerAtRelease": 0.77,
+      "ballFromLOS": -3.29,
+      "timeAfterRelease": 0.39,
+      "intercepted": false,
+      "desc": "(14:26) (No Huddle) 2-M.Ryan pass short right intended for 14-R.Gage INTERCEPTED by 58-S.Barrett (50-V.Vea) at ATL 21. 58-S.Barrett to ATL 18 for 3 yards (40-K.Smith)."
+    },
+    {
+      "game": 2021091910,
+      "play": 3027,
+      "rusher": 35454,
+      "alignment": "LILB",
+      "blockers": [
+        47814
+      ],
+      "nearestBallYards": 0.66,
+      "blockerAtRelease": 0.73,
+      "ballFromLOS": -3.13,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(3:46) (Shotgun) 2-M.Ryan pass incomplete short right to 17-O.Zaccheaus (90-J.Pierre-Paul)."
+    },
+    {
+      "game": 2021092601,
+      "play": 1824,
+      "rusher": 52563,
+      "alignment": "LEO",
+      "blockers": [],
+      "nearestBallYards": 0.56,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.34,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(:48) (Shotgun) 6-B.Mayfield pass incomplete short right to 27-K.Hunt (99-T.Gipson)."
+    },
+    {
+      "game": 2021092602,
+      "play": 2942,
+      "rusher": 52605,
+      "alignment": "DLT",
+      "blockers": [
+        38557
+      ],
+      "nearestBallYards": 0.46,
+      "blockerAtRelease": 1.27,
+      "ballFromLOS": -1.64,
+      "timeAfterRelease": 0.39,
+      "intercepted": false,
+      "desc": "(1:28) (Shotgun) 8-L.Jackson pass incomplete short middle to 14-S.Watkins (98-J.Penisini). Ball batted at the line."
+    },
+    {
+      "game": 2021092603,
+      "play": 2456,
+      "rusher": 44880,
+      "alignment": "RLB",
+      "blockers": [],
+      "nearestBallYards": 0.69,
+      "blockerAtRelease": null,
+      "ballFromLOS": -2.04,
+      "timeAfterRelease": 0.13,
+      "intercepted": false,
+      "desc": "(8:40) (No Huddle, Shotgun) 1-K.Murray pass incomplete short middle to 10-D.Hopkins (91-D.Smoot)."
+    },
+    {
+      "game": 2021092605,
+      "play": 1307,
+      "rusher": 37097,
+      "alignment": "LOLB",
+      "blockers": [
+        52603
+      ],
+      "nearestBallYards": 0.45,
+      "blockerAtRelease": 3.21,
+      "ballFromLOS": -5.23,
+      "timeAfterRelease": 0.19,
+      "intercepted": false,
+      "desc": "(9:46) (Shotgun) 10-M.Jones pass incomplete short right to 16-J.Meyers (94-C.Jordan)."
+    },
+    {
+      "game": 2021092606,
+      "play": 3848,
+      "rusher": 53612,
+      "alignment": "SCBL",
+      "blockers": [
+        46103
+      ],
+      "nearestBallYards": 0.6,
+      "blockerAtRelease": 0.71,
+      "ballFromLOS": -4.53,
+      "timeAfterRelease": 0.14,
+      "intercepted": false,
+      "desc": "(2:15) (Shotgun) 8-D.Jones pass incomplete short middle to 88-E.Engram (35-A.Williams)."
+    },
+    {
+      "game": 2021092607,
+      "play": 629,
+      "rusher": 52473,
+      "alignment": "LOLB",
+      "blockers": [
+        46161
+      ],
+      "nearestBallYards": 1.83,
+      "blockerAtRelease": 1.7,
+      "ballFromLOS": -5.53,
+      "timeAfterRelease": 0.4,
+      "intercepted": true,
+      "desc": "(6:51) (Shotgun) 7-B.Roethlisberger pass short middle intended for 11-C.Claypool INTERCEPTED by 55-L.Wilson [94-S.Hubbard] at PIT 42. 55-L.Wilson to PIT 42 for no gain (51-T.Turner)."
+    },
+    {
+      "game": 2021092610,
+      "play": 714,
+      "rusher": 46307,
+      "alignment": "DRT",
+      "blockers": [
+        52517
+      ],
+      "nearestBallYards": 0.52,
+      "blockerAtRelease": 0.75,
+      "ballFromLOS": -4.6,
+      "timeAfterRelease": 0.22,
+      "intercepted": false,
+      "desc": "(3:07) (Shotgun) 4-D.Carr pass incomplete short left to 23-K.Drake (92-Z.Sieler)."
+    },
+    {
+      "game": 2021092612,
+      "play": 847,
+      "rusher": 35493,
+      "alignment": "LEO",
+      "blockers": [
+        46131
+      ],
+      "nearestBallYards": 0.97,
+      "blockerAtRelease": 0.6,
+      "ballFromLOS": -6.52,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(14:56) (Shotgun) 8-K.Cousins pass incomplete short right to 19-A.Thielen (8-C.Dunlap)."
+    },
+    {
+      "game": 2021092700,
+      "play": 2434,
+      "rusher": 41363,
+      "alignment": "LE",
+      "blockers": [
+        53466
+      ],
+      "nearestBallYards": 1.33,
+      "blockerAtRelease": 3.0,
+      "ballFromLOS": -7.69,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(11:03) (Shotgun) 1-J.Hurts pass incomplete short right to 86-Z.Ertz (95-B.Urban) [93-T.Basham]."
+    },
+    {
+      "game": 2021092700,
+      "play": 2930,
+      "rusher": 53441,
+      "alignment": "ROLB",
+      "blockers": [
+        47805
+      ],
+      "nearestBallYards": 0.04,
+      "blockerAtRelease": 2.85,
+      "ballFromLOS": -4.05,
+      "timeAfterRelease": 0.33,
+      "intercepted": false,
+      "desc": "(2:57) (Shotgun) 1-J.Hurts pass incomplete short left to 26-M.Sanders (11-M.Parsons)."
+    },
+    {
+      "game": 2021093000,
+      "play": 766,
+      "rusher": 47790,
+      "alignment": "ROLB",
+      "blockers": [
+        47794
+      ],
+      "nearestBallYards": 0.27,
+      "blockerAtRelease": 1.31,
+      "ballFromLOS": -1.01,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(:47) (Shotgun) 9-J.Burrow pass incomplete short middle to 1-J.Chase (41-J.Allen)."
+    },
+    {
+      "game": 2021100301,
+      "play": 292,
+      "rusher": 35470,
+      "alignment": "LEO",
+      "blockers": [],
+      "nearestBallYards": 0.35,
+      "blockerAtRelease": null,
+      "ballFromLOS": -7.91,
+      "timeAfterRelease": 0.1,
+      "intercepted": false,
+      "desc": "(10:10) (Shotgun) 10-D.Mills pass incomplete short right to 31-D.Johnson (55-J.Hughes). Pass tipped at line."
+    },
+    {
+      "game": 2021100303,
+      "play": 111,
+      "rusher": 46527,
+      "alignment": "RILB",
+      "blockers": [
+        46119,
+        52554
+      ],
+      "nearestBallYards": 0.72,
+      "blockerAtRelease": 1.45,
+      "ballFromLOS": -6.77,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(13:50) (No Huddle, Shotgun) 4-D.Prescott pass incomplete short left to 86-D.Schultz (49-F.Luvu)."
+    },
+    {
+      "game": 2021100303,
+      "play": 2068,
+      "rusher": 47799,
+      "alignment": "LEO",
+      "blockers": [
+        41242,
+        52938
+      ],
+      "nearestBallYards": 1.09,
+      "blockerAtRelease": 4.81,
+      "ballFromLOS": 0.14,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(1:03) (Shotgun) 4-D.Prescott pass incomplete short right to 88-C.Lamb (53-B.Burns)."
+    },
+    {
+      "game": 2021100305,
+      "play": 936,
+      "rusher": 39959,
+      "alignment": "DLT",
+      "blockers": [
+        40070,
+        41264
+      ],
+      "nearestBallYards": 0.05,
+      "blockerAtRelease": 0.99,
+      "ballFromLOS": -4.5,
+      "timeAfterRelease": 0.11,
+      "intercepted": false,
+      "desc": "(12:23) (Shotgun) 6-B.Mayfield pass incomplete short middle to 82-R.Higgins (90-S.Richardson, 24-M.Alexander)."
+    },
+    {
+      "game": 2021100305,
+      "play": 3441,
+      "rusher": 39959,
+      "alignment": "LE",
+      "blockers": [
+        43297,
+        46235
+      ],
+      "nearestBallYards": 1.95,
+      "blockerAtRelease": 0.66,
+      "ballFromLOS": -4.84,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(6:24) (Shotgun) 6-B.Mayfield pass incomplete short middle to 82-R.Higgins (90-S.Richardson)."
+    },
+    {
+      "game": 2021100305,
+      "play": 3811,
+      "rusher": 38667,
+      "alignment": "DRT",
+      "blockers": [
+        52466
+      ],
+      "nearestBallYards": 0.13,
+      "blockerAtRelease": 0.8,
+      "ballFromLOS": -4.05,
+      "timeAfterRelease": 0.16,
+      "intercepted": false,
+      "desc": "(1:28) (Shotgun) 8-K.Cousins pass incomplete short right to 19-A.Thielen (97-M.Jackson). CLE-90-J.Clowney was injured during the play."
+    },
+    {
+      "game": 2021100305,
+      "play": 4020,
+      "rusher": 38667,
+      "alignment": "DRT",
+      "blockers": [
+        47801,
+        47976,
+        52466
+      ],
+      "nearestBallYards": 1.8,
+      "blockerAtRelease": 0.47,
+      "ballFromLOS": -4.6,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(:57) (Shotgun) 8-K.Cousins pass incomplete short middle to 17-K.Osborn (97-M.Jackson) [95-M.Garrett]."
+    },
+    {
+      "game": 2021100306,
+      "play": 104,
+      "rusher": 44871,
+      "alignment": "NT",
+      "blockers": [
+        46090,
+        46103
+      ],
+      "nearestBallYards": 1.38,
+      "blockerAtRelease": 1.04,
+      "ballFromLOS": -4.76,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(13:49) (Shotgun) 8-D.Jones pass incomplete short middle to 89-K.Toney (90-T.Kpassagnon)."
+    },
+    {
+      "game": 2021100306,
+      "play": 198,
+      "rusher": 47800,
+      "alignment": "DLT",
+      "blockers": [
+        52666
+      ],
+      "nearestBallYards": 0.87,
+      "blockerAtRelease": 0.98,
+      "ballFromLOS": -5.04,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(12:21) (Shotgun) 2-J.Winston pass incomplete short right to 34-T.Jones (97-D.Lawrence)."
+    },
+    {
+      "game": 2021100306,
+      "play": 248,
+      "rusher": 47878,
+      "alignment": "LOLB",
+      "blockers": [
+        44844
+      ],
+      "nearestBallYards": 1.06,
+      "blockerAtRelease": 1.14,
+      "ballFromLOS": -8.34,
+      "timeAfterRelease": 0.08,
+      "intercepted": false,
+      "desc": "(11:40) (Shotgun) 2-J.Winston pass incomplete short right to 83-J.Johnson (53-O.Ximines)."
+    },
+    {
+      "game": 2021100308,
+      "play": 4397,
+      "rusher": 40017,
+      "alignment": "LLB",
+      "blockers": [],
+      "nearestBallYards": 1.22,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.75,
+      "timeAfterRelease": 0.28,
+      "intercepted": false,
+      "desc": "(:45) (No Huddle, Shotgun) 1-J.Hurts pass incomplete short right to 14-K.Gainwell (32-T.Mathieu)."
+    },
+    {
+      "game": 2021100310,
+      "play": 3208,
+      "rusher": 35562,
+      "alignment": "NT",
+      "blockers": [
+        34472,
+        42371
+      ],
+      "nearestBallYards": 0.98,
+      "blockerAtRelease": 3.05,
+      "ballFromLOS": -7.01,
+      "timeAfterRelease": 0.15,
+      "intercepted": false,
+      "desc": "(11:24) (Shotgun) 5-T.Lance pass incomplete short right to 19-D.Samuel (99-A.Woods) [99-A.Woods]."
+    },
+    {
+      "game": 2021100311,
+      "play": 1269,
+      "rusher": 52479,
+      "alignment": "DRT",
+      "blockers": [
+        53527
+      ],
+      "nearestBallYards": 0.79,
+      "blockerAtRelease": 0.83,
+      "ballFromLOS": -4.82,
+      "timeAfterRelease": 0.15,
+      "intercepted": false,
+      "desc": "(10:15) (Shotgun) 5-T.Bridgewater pass incomplete short left to 25-M.Gordon (92-J.Madubuike)."
+    },
+    {
+      "game": 2021100311,
+      "play": 3023,
+      "rusher": 52503,
+      "alignment": "DRT",
+      "blockers": [
+        47906
+      ],
+      "nearestBallYards": 0.93,
+      "blockerAtRelease": 1.0,
+      "ballFromLOS": -1.59,
+      "timeAfterRelease": 0.33,
+      "intercepted": false,
+      "desc": "(14:15) (Shotgun) 8-L.Jackson pass incomplete short middle to 89-M.Andrews (95-M.Agim)."
+    },
+    {
+      "game": 2021100312,
+      "play": 3323,
+      "rusher": 53585,
+      "alignment": "DLT",
+      "blockers": [
+        53571
+      ],
+      "nearestBallYards": 0.24,
+      "blockerAtRelease": 0.65,
+      "ballFromLOS": -4.3,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(7:06) (Shotgun) 12-Aa.Rodgers pass incomplete short middle to 85-R.Tonyan (92-I.Loudermilk)."
+    },
+    {
+      "game": 2021100312,
+      "play": 3466,
+      "rusher": 47933,
+      "alignment": "LE",
+      "blockers": [
+        41321,
+        53516
+      ],
+      "nearestBallYards": 0.81,
+      "blockerAtRelease": 1.79,
+      "ballFromLOS": -4.01,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(5:24) (No Huddle, Shotgun) 7-B.Roethlisberger pass incomplete short middle to 19-J.Smith-Schuster (96-K.Keke)."
+    },
+    {
+      "game": 2021100313,
+      "play": 2628,
+      "rusher": 44944,
+      "alignment": "REO",
+      "blockers": [
+        42377
+      ],
+      "nearestBallYards": 0.88,
+      "blockerAtRelease": 0.78,
+      "ballFromLOS": -2.34,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(9:55) (Shotgun) 12-T.Brady pass incomplete short left to 80-O.Howard (91-D.Wise)."
+    },
+    {
+      "game": 2021100313,
+      "play": 4376,
+      "rusher": 38588,
+      "alignment": "LILB",
+      "blockers": [
+        42883
+      ],
+      "nearestBallYards": 1.25,
+      "blockerAtRelease": 0.73,
+      "ballFromLOS": -3.78,
+      "timeAfterRelease": 0.23,
+      "intercepted": false,
+      "desc": "(1:03) (Shotgun) 10-M.Jones pass incomplete short middle to 16-J.Meyers (54-L.David)."
+    },
+    {
+      "game": 2021100400,
+      "play": 592,
+      "rusher": 44815,
+      "alignment": "DRT",
+      "blockers": [
+        41959
+      ],
+      "nearestBallYards": 1.2,
+      "blockerAtRelease": 0.87,
+      "ballFromLOS": -4.97,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(5:42) (Shotgun) 10-J.Herbert pass incomplete short left to 13-K.Allen (92-S.Thomas)."
+    },
+    {
+      "game": 2021100700,
+      "play": 3800,
+      "rusher": 35493,
+      "alignment": "LEO",
+      "blockers": [
+        42400
+      ],
+      "nearestBallYards": 0.59,
+      "blockerAtRelease": 1.15,
+      "ballFromLOS": -7.8,
+      "timeAfterRelease": 0.25,
+      "intercepted": false,
+      "desc": "(2:22) (Shotgun) 9-M.Stafford pass incomplete short right to 10-C.Kupp (8-C.Dunlap)."
+    },
+    {
+      "game": 2021101000,
+      "play": 1112,
+      "rusher": 48247,
+      "alignment": "LEO",
+      "blockers": [],
+      "nearestBallYards": 0.77,
+      "blockerAtRelease": null,
+      "ballFromLOS": -9.53,
+      "timeAfterRelease": 0.27,
+      "intercepted": false,
+      "desc": "(11:11) 2-M.Ryan pass incomplete short right to 84-C.Patterson (51-T.Ward)."
+    },
+    {
+      "game": 2021101000,
+      "play": 2576,
+      "rusher": 48247,
+      "alignment": "REO",
+      "blockers": [
+        41232
+      ],
+      "nearestBallYards": 1.56,
+      "blockerAtRelease": 1.08,
+      "ballFromLOS": -10.07,
+      "timeAfterRelease": 0.25,
+      "intercepted": false,
+      "desc": "(5:27) (No Huddle) 2-M.Ryan pass incomplete short left to 28-M.Davis (51-T.Ward)."
+    },
+    {
+      "game": 2021101001,
+      "play": 3095,
+      "rusher": 52415,
+      "alignment": "DLT",
+      "blockers": [
+        52553
+      ],
+      "nearestBallYards": 0.3,
+      "blockerAtRelease": 0.82,
+      "ballFromLOS": -8.66,
+      "timeAfterRelease": 0.11,
+      "intercepted": false,
+      "desc": "(:41) (Shotgun) 1-J.Hurts pass incomplete short middle to 6-D.Smith (95-D.Brown)."
+    },
+    {
+      "game": 2021101002,
+      "play": 367,
+      "rusher": 43426,
+      "alignment": "DRT",
+      "blockers": [
+        41619,
+        43045
+      ],
+      "nearestBallYards": 0.07,
+      "blockerAtRelease": 0.98,
+      "ballFromLOS": -2.59,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(8:48) (Shotgun) 9-J.Burrow pass incomplete short left to 89-D.Sample (94-D.Lowry)."
+    },
+    {
+      "game": 2021101002,
+      "play": 1315,
+      "rusher": 43426,
+      "alignment": "DLT",
+      "blockers": [
+        53475
+      ],
+      "nearestBallYards": 1.29,
+      "blockerAtRelease": 0.68,
+      "ballFromLOS": -6.25,
+      "timeAfterRelease": 0.35,
+      "intercepted": false,
+      "desc": "(6:32) (Shotgun) 9-J.Burrow pass incomplete short middle to 1-J.Chase (94-D.Lowry)."
+    },
+    {
+      "game": 2021101004,
+      "play": 391,
+      "rusher": 52481,
+      "alignment": "NLT",
+      "blockers": [
+        35472
+      ],
+      "nearestBallYards": 1.51,
+      "blockerAtRelease": 2.09,
+      "ballFromLOS": -1.86,
+      "timeAfterRelease": 0.22,
+      "intercepted": false,
+      "desc": "(8:56) 17-R.Tannehill pass incomplete short middle to 11-A.Brown (52-D.Hamilton)."
+    },
+    {
+      "game": 2021101004,
+      "play": 1547,
+      "rusher": 47802,
+      "alignment": "DRT",
+      "blockers": [
+        41939
+      ],
+      "nearestBallYards": 0.06,
+      "blockerAtRelease": 0.57,
+      "ballFromLOS": -6.14,
+      "timeAfterRelease": 0.04,
+      "intercepted": false,
+      "desc": "(3:15) (Shotgun) 16-T.Lawrence pass incomplete short left to 11-M.Jones (98-J.Simmons) [58-H.Landry]."
+    },
+    {
+      "game": 2021101004,
+      "play": 2552,
+      "rusher": 47790,
+      "alignment": "LOLB",
+      "blockers": [
+        40124
+      ],
+      "nearestBallYards": 1.95,
+      "blockerAtRelease": 2.76,
+      "ballFromLOS": -0.56,
+      "timeAfterRelease": 0.38,
+      "intercepted": false,
+      "desc": "(7:10) (Shotgun) 17-R.Tannehill pass incomplete short middle to 88-M.Johnson (41-J.Allen)."
+    },
+    {
+      "game": 2021101006,
+      "play": 425,
+      "rusher": 40347,
+      "alignment": "NT",
+      "blockers": [
+        52543
+      ],
+      "nearestBallYards": 3.54,
+      "blockerAtRelease": 1.59,
+      "ballFromLOS": -5.91,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(8:12) (Shotgun) 7-B.Roethlisberger pass incomplete short left to 81-Z.Gentry (98-M.Purcell). DEN-98-M.Purcell was injured during the play."
+    },
+    {
+      "game": 2021101006,
+      "play": 992,
+      "rusher": 37104,
+      "alignment": "RE",
+      "blockers": [
+        44832
+      ],
+      "nearestBallYards": 0.86,
+      "blockerAtRelease": 1.35,
+      "ballFromLOS": -2.57,
+      "timeAfterRelease": 0.25,
+      "intercepted": false,
+      "desc": "(12:01) (Shotgun) 5-T.Bridgewater pass incomplete short left to 14-C.Sutton (97-C.Heyward)."
+    },
+    {
+      "game": 2021101006,
+      "play": 2192,
+      "rusher": 37104,
+      "alignment": "DRT",
+      "blockers": [
+        43384,
+        47824,
+        52491
+      ],
+      "nearestBallYards": 0.38,
+      "blockerAtRelease": 0.89,
+      "ballFromLOS": -4.79,
+      "timeAfterRelease": 0.28,
+      "intercepted": false,
+      "desc": "(10:08) (Shotgun) 5-T.Bridgewater pass incomplete short right to 9-K.Hinton (97-C.Heyward)."
+    },
+    {
+      "game": 2021101008,
+      "play": 186,
+      "rusher": 44871,
+      "alignment": "LEO",
+      "blockers": [
+        45481
+      ],
+      "nearestBallYards": 0.77,
+      "blockerAtRelease": 0.76,
+      "ballFromLOS": -7.95,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(13:19) 4-T.Heinicke pass incomplete short middle to 13-A.Humphries (90-T.Kpassagnon) [90-T.Kpassagnon]."
+    },
+    {
+      "game": 2021101008,
+      "play": 3283,
+      "rusher": 44905,
+      "alignment": "DRT",
+      "blockers": [
+        42352
+      ],
+      "nearestBallYards": 0.84,
+      "blockerAtRelease": 1.2,
+      "ballFromLOS": 1.43,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(13:56) (Shotgun) 4-T.Heinicke pass incomplete short middle to 41-J.McKissic (52-M.Adams)."
+    },
+    {
+      "game": 2021101011,
+      "play": 441,
+      "rusher": 52522,
+      "alignment": "DLT",
+      "blockers": [
+        45069
+      ],
+      "nearestBallYards": 0.75,
+      "blockerAtRelease": 0.66,
+      "ballFromLOS": -5.52,
+      "timeAfterRelease": 0.18,
+      "intercepted": false,
+      "desc": "(8:16) (Shotgun) 5-T.Lance pass incomplete short middle to 19-D.Samuel (95-L.Fotu) [99-J.Watt]."
+    },
+    {
+      "game": 2021101011,
+      "play": 3262,
+      "rusher": 52522,
+      "alignment": "RE",
+      "blockers": [
+        42371
+      ],
+      "nearestBallYards": 0.6,
+      "blockerAtRelease": 0.6,
+      "ballFromLOS": -5.75,
+      "timeAfterRelease": 0.09,
+      "intercepted": false,
+      "desc": "(8:39) (Shotgun) 5-T.Lance pass incomplete short left to 11-B.Aiyuk (95-L.Fotu)."
+    },
+    {
+      "game": 2021101011,
+      "play": 3338,
+      "rusher": 37084,
+      "alignment": "LE",
+      "blockers": [
+        34472,
+        45069
+      ],
+      "nearestBallYards": 0.4,
+      "blockerAtRelease": 0.73,
+      "ballFromLOS": -2.76,
+      "timeAfterRelease": 0.18,
+      "intercepted": false,
+      "desc": "(7:53) (Shotgun) 5-T.Lance pass incomplete short middle to 19-D.Samuel (99-J.Watt)."
+    },
+    {
+      "game": 2021101011,
+      "play": 3609,
+      "rusher": 52416,
+      "alignment": "LOLB",
+      "blockers": [],
+      "nearestBallYards": 0.29,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.84,
+      "timeAfterRelease": 0.11,
+      "intercepted": false,
+      "desc": "(4:21) (Shotgun) 5-T.Lance pass incomplete short right to 19-D.Samuel (9-I.Simmons) [99-J.Watt]."
+    },
+    {
+      "game": 2021101700,
+      "play": 1929,
+      "rusher": 47790,
+      "alignment": "ROLB",
+      "blockers": [],
+      "nearestBallYards": 0.45,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.22,
+      "timeAfterRelease": 0.13,
+      "intercepted": false,
+      "desc": "(2:05) (Shotgun) 1-T.Tagovailoa pass incomplete short left to 84-H.Long (41-J.Allen)."
+    },
+    {
+      "game": 2021101700,
+      "play": 2514,
+      "rusher": 47934,
+      "alignment": "ROLB",
+      "blockers": [
+        44846
+      ],
+      "nearestBallYards": 0.42,
+      "blockerAtRelease": 1.88,
+      "ballFromLOS": -4.83,
+      "timeAfterRelease": 0.19,
+      "intercepted": false,
+      "desc": "(13:59) (Shotgun) 16-T.Lawrence pass incomplete short left to 86-J.Hollister (43-A.Van Ginkel)."
+    },
+    {
+      "game": 2021101701,
+      "play": 3010,
+      "rusher": 40042,
+      "alignment": "DRT",
+      "blockers": [
+        41959
+      ],
+      "nearestBallYards": 0.25,
+      "blockerAtRelease": 0.97,
+      "ballFromLOS": -3.03,
+      "timeAfterRelease": 0.19,
+      "intercepted": false,
+      "desc": "(12:37) (Shotgun) 10-J.Herbert pass incomplete short middle to 5-J.Palmer (98-B.Williams)."
+    },
+    {
+      "game": 2021101702,
+      "play": 2292,
+      "rusher": 47799,
+      "alignment": "LOLB",
+      "blockers": [
+        46131
+      ],
+      "nearestBallYards": 0.23,
+      "blockerAtRelease": 0.81,
+      "ballFromLOS": -4.56,
+      "timeAfterRelease": 0.17,
+      "intercepted": false,
+      "desc": "(:44) (Shotgun) 8-K.Cousins pass incomplete short right to 18-J.Jefferson (53-B.Burns)."
+    },
+    {
+      "game": 2021101706,
+      "play": 2082,
+      "rusher": 41239,
+      "alignment": "LE",
+      "blockers": [
+        46090,
+        46103
+      ],
+      "nearestBallYards": 1.03,
+      "blockerAtRelease": 1.14,
+      "ballFromLOS": -3.49,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(2:38) (No Huddle, Shotgun) 8-D.Jones pass incomplete short right to 3-S.Shepard (99-A.Donald)."
+    },
+    {
+      "game": 2021101707,
+      "play": 972,
+      "rusher": 52585,
+      "alignment": "LEO",
+      "blockers": [
+        41563,
+        43484
+      ],
+      "nearestBallYards": 0.5,
+      "blockerAtRelease": 0.69,
+      "ballFromLOS": -8.15,
+      "timeAfterRelease": 0.21,
+      "intercepted": false,
+      "desc": "(13:57) (Shotgun) 4-T.Heinicke pass incomplete short middle to 2-D.Brown (51-M.Danna) [90-J.Reed]."
+    },
+    {
+      "game": 2021101707,
+      "play": 4171,
+      "rusher": 52792,
+      "alignment": "DLT",
+      "blockers": [
+        41563,
+        43484
+      ],
+      "nearestBallYards": 1.87,
+      "blockerAtRelease": 0.77,
+      "ballFromLOS": -7.7,
+      "timeAfterRelease": 0.4,
+      "intercepted": true,
+      "desc": "(2:48) (No Huddle, Shotgun) 4-T.Heinicke pass short right intended for 41-J.McKissic INTERCEPTED by 98-T.Wharton at WAS 24. 98-T.Wharton to WAS 24 for no gain (78-C.Lucas)."
+    },
+    {
+      "game": 2021101708,
+      "play": 1367,
+      "rusher": 53481,
+      "alignment": "LOLB",
+      "blockers": [],
+      "nearestBallYards": 0.86,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.22,
+      "timeAfterRelease": 0.32,
+      "intercepted": false,
+      "desc": "(13:53) 1-K.Murray pass incomplete short right to 81-D.Daniels (28-J.Owusu-Koramoah)."
+    },
+    {
+      "game": 2021101708,
+      "play": 3570,
+      "rusher": 37084,
+      "alignment": "DLT",
+      "blockers": [
+        40070,
+        46235
+      ],
+      "nearestBallYards": 0.36,
+      "blockerAtRelease": 0.64,
+      "ballFromLOS": -5.59,
+      "timeAfterRelease": 0.26,
+      "intercepted": false,
+      "desc": "(12:13) (Shotgun) 6-B.Mayfield pass incomplete short right to 82-R.Higgins (99-J.Watt)."
+    },
+    {
+      "game": 2021101709,
+      "play": 3283,
+      "rusher": 47889,
+      "alignment": "LEO",
+      "blockers": [],
+      "nearestBallYards": 0.88,
+      "blockerAtRelease": null,
+      "ballFromLOS": -1.72,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(12:30) (Shotgun) 5-T.Bridgewater pass incomplete short middle to 82-E.Saubert (98-M.Crosby) [92-S.Thomas]."
+    },
+    {
+      "game": 2021101711,
+      "play": 471,
+      "rusher": 44842,
+      "alignment": "LEO",
+      "blockers": [
+        43447
+      ],
+      "nearestBallYards": 2.55,
+      "blockerAtRelease": 0.84,
+      "ballFromLOS": -5.59,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(7:25) (Shotgun) 7-G.Smith pass incomplete short right to 14-D.Metcalf (90-T.Watt)."
+    },
+    {
+      "game": 2021101711,
+      "play": 945,
+      "rusher": 44842,
+      "alignment": "RILB",
+      "blockers": [
+        52477
+      ],
+      "nearestBallYards": 0.7,
+      "blockerAtRelease": 2.06,
+      "ballFromLOS": -3.98,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(14:21) (No Huddle, Shotgun) 7-G.Smith pass incomplete short middle to 81-G.Everett (90-T.Watt)."
+    },
+    {
+      "game": 2021101711,
+      "play": 1127,
+      "rusher": 43318,
+      "alignment": "DRT",
+      "blockers": [
+        52543,
+        53516
+      ],
+      "nearestBallYards": 0.21,
+      "blockerAtRelease": 0.83,
+      "ballFromLOS": -2.6,
+      "timeAfterRelease": 0.19,
+      "intercepted": false,
+      "desc": "(10:10) (Shotgun) 7-B.Roethlisberger pass incomplete short middle to 11-C.Claypool (92-R.Nkemdiche)."
+    },
+    {
+      "game": 2021101711,
+      "play": 1846,
+      "rusher": 44886,
+      "alignment": "DLT",
+      "blockers": [
+        41310
+      ],
+      "nearestBallYards": 0.95,
+      "blockerAtRelease": 0.84,
+      "ballFromLOS": -5.15,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(1:04) (Shotgun) 7-G.Smith pass incomplete short right to 16-T.Lockett (95-C.Wormley)."
+    },
+    {
+      "game": 2021101800,
+      "play": 1011,
+      "rusher": 48663,
+      "alignment": "DRT",
+      "blockers": [
+        42471
+      ],
+      "nearestBallYards": 0.15,
+      "blockerAtRelease": 0.94,
+      "ballFromLOS": -4.2,
+      "timeAfterRelease": 0.21,
+      "intercepted": false,
+      "desc": "(14:25) (Shotgun) 17-J.Allen pass incomplete short left to 14-S.Diggs (94-A.Bledsoe)."
+    },
+    {
+      "game": 2021101800,
+      "play": 1757,
+      "rusher": 42031,
+      "alignment": "LEO",
+      "blockers": [
+        53522
+      ],
+      "nearestBallYards": 1.74,
+      "blockerAtRelease": 3.46,
+      "ballFromLOS": -7.09,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(5:04) (Shotgun) 17-J.Allen pass short left intended for 20-Z.Moss INTERCEPTED by 31-K.Byard (96-D.Autry) [96-D.Autry] at BUF 27. 31-K.Byard to BUF 11 for 16 yards (79-S.Brown)."
+    },
+    {
+      "game": 2021101800,
+      "play": 2531,
+      "rusher": 35470,
+      "alignment": "REO",
+      "blockers": [],
+      "nearestBallYards": 0.53,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.44,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(9:21) 17-R.Tannehill pass incomplete short left to 87-G.Swaim (55-J.Hughes)."
+    },
+    {
+      "game": 2021102400,
+      "play": 2388,
+      "rusher": 46146,
+      "alignment": "LEO",
+      "blockers": [
+        52514
+      ],
+      "nearestBallYards": 0.43,
+      "blockerAtRelease": 1.05,
+      "ballFromLOS": -0.8,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(8:25) (Shotgun) 8-L.Jackson pass incomplete short middle to 12-R.Bateman (94-S.Hubbard)."
+    },
+    {
+      "game": 2021102400,
+      "play": 2810,
+      "rusher": 40042,
+      "alignment": "NLT",
+      "blockers": [
+        41619,
+        53475
+      ],
+      "nearestBallYards": 1.03,
+      "blockerAtRelease": 1.04,
+      "ballFromLOS": -4.93,
+      "timeAfterRelease": 0.2,
+      "intercepted": false,
+      "desc": "(:46) (Shotgun) 9-J.Burrow pass incomplete short middle to 83-T.Boyd (98-B.Williams)."
+    },
+    {
+      "game": 2021102402,
+      "play": 1145,
+      "rusher": 43321,
+      "alignment": "LE",
+      "blockers": [
+        47797
+      ],
+      "nearestBallYards": 1.17,
+      "blockerAtRelease": 0.74,
+      "ballFromLOS": -5.53,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(9:16) (Shotgun) 2-M.Ryan pass incomplete short right to 84-C.Patterson (91-E.Ogbah)."
+    },
+    {
+      "game": 2021102403,
+      "play": 3610,
+      "rusher": 44944,
+      "alignment": "REO",
+      "blockers": [
+        39684,
+        43586
+      ],
+      "nearestBallYards": 1.79,
+      "blockerAtRelease": 1.53,
+      "ballFromLOS": -3.32,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(11:19) (Shotgun) 5-M.White pass incomplete short middle to 85-T.Wesco (91-D.Wise)."
+    },
+    {
+      "game": 2021102403,
+      "play": 3846,
+      "rusher": 41269,
+      "alignment": "ROLB",
+      "blockers": [],
+      "nearestBallYards": 0.73,
+      "blockerAtRelease": null,
+      "ballFromLOS": -4.58,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(7:38) (No Huddle, Shotgun) 5-M.White pass incomplete short left to 32-Mi.Carter (53-K.Van Noy)."
+    },
+    {
+      "game": 2021102405,
+      "play": 2647,
+      "rusher": 52471,
+      "alignment": "ROLB",
+      "blockers": [
+        42569
+      ],
+      "nearestBallYards": 2.05,
+      "blockerAtRelease": 5.71,
+      "ballFromLOS": -3.42,
+      "timeAfterRelease": 0.4,
+      "intercepted": true,
+      "desc": "(3:46) 17-R.Tannehill pass short left intended for 85-M.Pruitt INTERCEPTED by 50-W.Gay [38-L.Sneed] at KC 19. 50-W.Gay to KC 20 for 1 yard (75-D.Radunz)."
+    },
+    {
+      "game": 2021102407,
+      "play": 728,
+      "rusher": 43358,
+      "alignment": "REO",
+      "blockers": [
+        46302
+      ],
+      "nearestBallYards": 2.45,
+      "blockerAtRelease": 1.39,
+      "ballFromLOS": -7.06,
+      "timeAfterRelease": 0.0,
+      "intercepted": false,
+      "desc": "(1:10) (Shotgun) 1-J.Hurts pass incomplete short right to 88-D.Goedert (42-C.Littleton, 91-Y.Ngakoue)."
+    },
+    {
+      "game": 2021102407,
+      "play": 1795,
+      "rusher": 46199,
+      "alignment": "LEO",
+      "blockers": [
+        46134
+      ],
+      "nearestBallYards": 0.49,
+      "blockerAtRelease": 0.74,
+      "ballFromLOS": -6.98,
+      "timeAfterRelease": 0.13,
+      "intercepted": false,
+      "desc": "(:12) (Shotgun) 4-D.Carr pass incomplete short right to 13-H.Renfrow (94-J.Sweat) [97-J.Hargrave]."
+    },
+    {
+      "game": 2021102408,
+      "play": 223,
+      "rusher": 42395,
+      "alignment": "DLT",
+      "blockers": [
+        47838,
+        52534
+      ],
+      "nearestBallYards": 0.21,
+      "blockerAtRelease": 1.35,
+      "ballFromLOS": -4.15,
+      "timeAfterRelease": 0.36,
+      "intercepted": false,
+      "desc": "(11:54) (Shotgun) 10-D.Mills pass incomplete short right to 89-D.Amendola (97-J.Phillips)."
+    },
+    {
+      "game": 2021102408,
+      "play": 2075,
+      "rusher": 52498,
+      "alignment": "REO",
+      "blockers": [],
+      "nearestBallYards": 0.23,
+      "blockerAtRelease": null,
+      "ballFromLOS": -4.25,
+      "timeAfterRelease": 0.27,
+      "intercepted": false,
+      "desc": "(:13) (Shotgun) 1-K.Murray pass incomplete short middle to 86-Z.Ertz (52-J.Greenard)."
+    },
+    {
+      "game": 2021102408,
+      "play": 2621,
+      "rusher": 41403,
+      "alignment": "LOLB",
+      "blockers": [
+        52534
+      ],
+      "nearestBallYards": 0.72,
+      "blockerAtRelease": 1.74,
+      "ballFromLOS": -11.47,
+      "timeAfterRelease": 0.1,
+      "intercepted": false,
+      "desc": "(6:42) (Shotgun) 10-D.Mills pass incomplete short right to 31-D.Johnson (42-D.Kennard) [91-M.Dogbe]."
+    },
+    {
+      "game": 2021102408,
+      "play": 2969,
+      "rusher": 46255,
+      "alignment": "LEO",
+      "blockers": [
+        38779
+      ],
+      "nearestBallYards": 0.58,
+      "blockerAtRelease": 0.85,
+      "ballFromLOS": -6.46,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(:54) (Shotgun) 1-K.Murray pass incomplete short right to 2-C.Edmonds (54-J.Martin)."
+    },
+    {
+      "game": 2021102409,
+      "play": 1932,
+      "rusher": 46081,
+      "alignment": "DRT",
+      "blockers": [
+        43345,
+        48159
+      ],
+      "nearestBallYards": 0.32,
+      "blockerAtRelease": 0.58,
+      "ballFromLOS": -3.05,
+      "timeAfterRelease": 0.16,
+      "intercepted": false,
+      "desc": "(2:22) (No Huddle, Shotgun) 1-J.Fields pass incomplete short left to 84-M.Goodwin (50-V.Vea)."
+    },
+    {
+      "game": 2021102409,
+      "play": 3314,
+      "rusher": 42378,
+      "alignment": "DRT",
+      "blockers": [
+        42404
+      ],
+      "nearestBallYards": 0.66,
+      "blockerAtRelease": 0.76,
+      "ballFromLOS": -4.03,
+      "timeAfterRelease": 0.1,
+      "intercepted": false,
+      "desc": "(13:03) (Shotgun) 12-T.Brady pass incomplete short left to 84-C.Brate (97-M.Edwards)."
+    },
+    {
+      "game": 2021102500,
+      "play": 3165,
+      "rusher": 44818,
+      "alignment": "LILB",
+      "blockers": [],
+      "nearestBallYards": 0.03,
+      "blockerAtRelease": null,
+      "ballFromLOS": -7.76,
+      "timeAfterRelease": 0.07,
+      "intercepted": false,
+      "desc": "(12:37) (Shotgun) 2-J.Winston pass incomplete short middle to 1-M.Callaway (33-J.Adams)."
+    },
+    {
+      "game": 2021102500,
+      "play": 3484,
+      "rusher": 35562,
+      "alignment": "LEO",
+      "blockers": [
+        44844,
+        52432
+      ],
+      "nearestBallYards": 0.11,
+      "blockerAtRelease": 0.89,
+      "ballFromLOS": -7.35,
+      "timeAfterRelease": 0.1,
+      "intercepted": false,
+      "desc": "(6:07) 2-J.Winston pass incomplete short right to 88-T.Montgomery (99-A.Woods)."
+    },
+    {
+      "game": 2021102800,
+      "play": 874,
+      "rusher": 38551,
+      "alignment": "LOLB",
+      "blockers": [],
+      "nearestBallYards": 0.16,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.11,
+      "timeAfterRelease": 0.23,
+      "intercepted": false,
+      "desc": "(1:37) 12-Aa.Rodgers pass incomplete short right to 19-E.St. Brown (55-C.Jones)."
+    },
+    {
+      "game": 2021102800,
+      "play": 3708,
+      "rusher": 41403,
+      "alignment": "LOLB",
+      "blockers": [],
+      "nearestBallYards": 1.42,
+      "blockerAtRelease": null,
+      "ballFromLOS": -5.78,
+      "timeAfterRelease": 0.27,
+      "intercepted": false,
+      "desc": "(3:26) (Shotgun) 12-Aa.Rodgers pass incomplete short right to 18-R.Cobb (42-D.Kennard)."
+    },
+    {
+      "game": 2021103100,
+      "play": 637,
+      "rusher": 52415,
+      "alignment": "LE",
+      "blockers": [
+        47797,
+        47814
+      ],
+      "nearestBallYards": 0.05,
+      "blockerAtRelease": 0.78,
+      "ballFromLOS": -5.03,
+      "timeAfterRelease": 0.15,
+      "intercepted": false,
+      "desc": "(5:01) (Shotgun) 2-M.Ryan pass incomplete short middle to 28-M.Davis (95-D.Brown)."
+    },
+    {
+      "game": 2021103101,
+      "play": 2222,
+      "rusher": 43321,
+      "alignment": "LEO",
+      "blockers": [
+        42471
+      ],
+      "nearestBallYards": 1.78,
+      "blockerAtRelease": 0.7,
+      "ballFromLOS": -4.94,
+      "timeAfterRelease": 0.19,
+      "intercepted": false,
+      "desc": "(12:17) (Shotgun) 17-J.Allen pass incomplete short middle to 11-C.Beasley (91-E.Ogbah). Pass batted at line."
+    },
+    {
+      "game": 2021103101,
+      "play": 2501,
+      "rusher": 47796,
+      "alignment": "DLT",
+      "blockers": [
+        42471
+      ],
+      "nearestBallYards": 1.24,
+      "blockerAtRelease": 0.73,
+      "ballFromLOS": -6.74,
+      "timeAfterRelease": 0.12,
+      "intercepted": false,
+      "desc": "(9:52) (No Huddle, Shotgun) 17-J.Allen pass incomplete short left to 11-C.Beasley (94-C.Wilkins). Pass batted at line."
+    },
+    {
+      "game": 2021103102,
+      "play": 1245,
+      "rusher": 42443,
+      "alignment": "DLT",
+      "blockers": [
+        34472,
+        45069
+      ],
+      "nearestBallYards": 2.65,
+      "blockerAtRelease": 0.5,
+      "ballFromLOS": -5.48,
+      "timeAfterRelease": 0.1,
+      "intercepted": false,
+      "desc": "(9:46) (No Huddle, Shotgun) 10-J.Garoppolo pass incomplete short middle to 15-J.Jennings (90-A.Blackson)."
+    },
+    {
+      "game": 2021103103,
+      "play": 3339,
+      "rusher": 52496,
+      "alignment": "DLT",
+      "blockers": [
+        41321
+      ],
+      "nearestBallYards": 0.74,
+      "blockerAtRelease": 10.69,
+      "ballFromLOS": 1.63,
+      "timeAfterRelease": 0.4,
+      "intercepted": false,
+      "desc": "(11:16) 7-B.Roethlisberger pass incomplete short right to 88-P.Freiermuth (96-J.Elliott)."
+    },
+    {
+      "game": 2021103104,
+      "play": 972,
+      "rusher": 46183,
+      "alignment": "RE",
+      "blockers": [
+        46302,
+        53466
+      ],
+      "nearestBallYards": 0.78,
+      "blockerAtRelease": 4.56,
+      "ballFromLOS": -2.71,
+      "timeAfterRelease": 0.23,
+      "intercepted": false,
+      "desc": "(13:02) (Shotgun) 1-J.Hurts pass incomplete short left to 88-D.Goedert (93-D.Hand)."
+    },
+    {
+      "game": 2021103107,
+      "play": 399,
+      "rusher": 43308,
+      "alignment": "REO",
+      "blockers": [
+        43045,
+        47794
+      ],
+      "nearestBallYards": 0.24,
+      "blockerAtRelease": 1.07,
+      "ballFromLOS": -4.05,
+      "timeAfterRelease": 0.13,
+      "intercepted": false,
+      "desc": "(8:38) (Shotgun) 9-J.Burrow pass incomplete short left to 1-J.Chase (50-S.Lawson)."
+    },
+    {
+      "game": 2021103107,
+      "play": 1013,
+      "rusher": 46146,
+      "alignment": "LEO",
+      "blockers": [
+        39684
+      ],
+      "nearestBallYards": 0.59,
+      "blockerAtRelease": 0.75,
+      "ballFromLOS": -3.62,
+      "timeAfterRelease": 0.13,
+      "intercepted": false,
+      "desc": "(14:57) (Shotgun) 5-M.White pass incomplete short right to 88-K.Cole (94-S.Hubbard)."
+    },
+    {
+      "game": 2021103107,
+      "play": 3220,
+      "rusher": 53583,
+      "alignment": "LOLB",
+      "blockers": [],
+      "nearestBallYards": 0.49,
+      "blockerAtRelease": null,
+      "ballFromLOS": -5.92,
+      "timeAfterRelease": 0.13,
+      "intercepted": false,
+      "desc": "(12:24) (Shotgun) 9-J.Burrow pass incomplete short right to 1-J.Chase (30-M.Carter II)."
+    },
+    {
+      "game": 2021103107,
+      "play": 3532,
+      "rusher": 46146,
+      "alignment": "LEO",
+      "blockers": [
+        41295
+      ],
+      "nearestBallYards": 0.54,
+      "blockerAtRelease": 2.29,
+      "ballFromLOS": -3.5,
+      "timeAfterRelease": 0.27,
+      "intercepted": false,
+      "desc": "(6:51) (Shotgun) 5-M.White pass incomplete short right to 32-Mi.Carter (94-S.Hubbard)."
+    },
+    {
+      "game": 2021103108,
+      "play": 648,
+      "rusher": 44944,
+      "alignment": "LOLB",
+      "blockers": [
+        45630
+      ],
+      "nearestBallYards": 0.17,
+      "blockerAtRelease": 0.62,
+      "ballFromLOS": -6.9,
+      "timeAfterRelease": 0.18,
+      "intercepted": false,
+      "desc": "(4:28) 10-J.Herbert pass incomplete short right to 81-M.Williams (91-D.Wise)."
+    },
+    {
+      "game": 2021103108,
+      "play": 894,
+      "rusher": 41269,
+      "alignment": "LOLB",
+      "blockers": [
+        45630
+      ],
+      "nearestBallYards": 0.49,
+      "blockerAtRelease": 0.95,
+      "ballFromLOS": -5.66,
+      "timeAfterRelease": 0.18,
+      "intercepted": false,
+      "desc": "(14:51) (Shotgun) 10-J.Herbert pass incomplete short right to 13-K.Allen (53-K.Van Noy)."
+    },
+    {
+      "game": 2021103109,
+      "play": 1316,
+      "rusher": 35562,
+      "alignment": "DLT",
+      "blockers": [
+        41665,
+        52524
+      ],
+      "nearestBallYards": 0.48,
+      "blockerAtRelease": 1.12,
+      "ballFromLOS": -2.36,
+      "timeAfterRelease": 0.24,
+      "intercepted": false,
+      "desc": "(7:05) (Shotgun) 16-T.Lawrence pass incomplete short right to 39-J.Agnew (99-A.Woods)."
+    },
+    {
+      "game": 2021103109,
+      "play": 2847,
+      "rusher": 46148,
+      "alignment": "DLT",
+      "blockers": [
+        41665
+      ],
+      "nearestBallYards": 0.92,
+      "blockerAtRelease": 2.54,
+      "ballFromLOS": -9.16,
+      "timeAfterRelease": 0.17,
+      "intercepted": false,
+      "desc": "(14:17) (Shotgun) 16-T.Lawrence pass incomplete short middle to 24-C.Hyde (94-R.Green)."
+    },
+    {
+      "game": 2021103109,
+      "play": 3068,
+      "rusher": 35493,
+      "alignment": "LEO",
+      "blockers": [
+        47818
+      ],
+      "nearestBallYards": 0.12,
+      "blockerAtRelease": 0.9,
+      "ballFromLOS": -5.56,
+      "timeAfterRelease": 0.22,
+      "intercepted": false,
+      "desc": "(11:26) (No Huddle, Shotgun) 16-T.Lawrence pass incomplete short right to 85-D.Arnold (8-C.Dunlap)."
+    },
+    {
+      "game": 2021103110,
+      "play": 228,
+      "rusher": 48089,
+      "alignment": "LOLB",
+      "blockers": [
+        52516
+      ],
+      "nearestBallYards": 0.42,
+      "blockerAtRelease": 1.29,
+      "ballFromLOS": -4.6,
+      "timeAfterRelease": 0.36,
+      "intercepted": false,
+      "desc": "(9:33) (Shotgun) 71-W.Schweitzer reported in as eligible. 4-T.Heinicke pass incomplete short right to 83-R.Seals-Jones (59-M.Reed)."
+    },
+    {
+      "game": 2021103110,
+      "play": 3208,
+      "rusher": 41449,
+      "alignment": "DLT",
+      "blockers": [
+        43484
+      ],
+      "nearestBallYards": 1.18,
+      "blockerAtRelease": 0.98,
+      "ballFromLOS": -3.59,
+      "timeAfterRelease": 0.3,
+      "intercepted": false,
+      "desc": "(4:13) (Shotgun) 4-T.Heinicke pass incomplete short left to 17-T.McLaurin (99-S.Stephen)."
+    },
+    {
+      "game": 2021103111,
+      "play": 588,
+      "rusher": 35454,
+      "alignment": "LEO",
+      "blockers": [],
+      "nearestBallYards": 1.12,
+      "blockerAtRelease": null,
+      "ballFromLOS": -6.59,
+      "timeAfterRelease": 0.36,
+      "intercepted": false,
+      "desc": "(8:28) 2-J.Winston pass incomplete short right to 82-A.Trautman (90-J.Pierre-Paul)."
+    },
+    {
+      "game": 2021103112,
+      "play": 516,
+      "rusher": 41235,
+      "alignment": "RLB",
+      "blockers": [],
+      "nearestBallYards": 0.71,
+      "blockerAtRelease": null,
+      "ballFromLOS": -4.75,
+      "timeAfterRelease": 0.23,
+      "intercepted": false,
+      "desc": "(6:57) (Shotgun) 10-C.Rush pass incomplete short left to 19-A.Cooper (55-A.Barr)."
+    }
+  ]
+}
