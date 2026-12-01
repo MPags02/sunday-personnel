@@ -28,9 +28,11 @@ public struct RushUsage: Codable, Equatable {
     }
 
     public private(set) var contactYards: ContactYards?
+    /// A subset of scrambles, recorded only when the progression and exit were charted.
+    public private(set) var cleanPocketRuns: RushProduction?
     public var runs: [RushingType: RushProduction] = [:]
     public var reads = 0, gives = 0, right = 0, late = 0
-    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards }
+    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns }
     public init() {}
 
     // Older clients can still open a career that contains sneaks. Keep the new
@@ -38,6 +40,7 @@ public struct RushUsage: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         contactYards = try box.decodeIfPresent(ContactYards.self, forKey: .contactYards)
+        cleanPocketRuns = try box.decodeIfPresent(RushProduction.self, forKey: .cleanPocketRuns)
         runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
         if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
         reads = try box.decode(Int.self, forKey: .reads)
@@ -49,6 +52,7 @@ public struct RushUsage: Codable, Equatable {
     public func encode(to encoder: Encoder) throws {
         var box = encoder.container(keyedBy: CodingKeys.self)
         try box.encodeIfPresent(contactYards, forKey: .contactYards)
+        try box.encodeIfPresent(cleanPocketRuns, forKey: .cleanPocketRuns)
         var earlierTypes = runs
         try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
         try box.encode(earlierTypes, forKey: .runs)
@@ -74,8 +78,18 @@ public struct RushUsage: Codable, Equatable {
         let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
                                     touchdowns: score ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
         runs[type, default: RushProduction()].add(result)
+        if type == .scramble, play.pass?.ranFromCleanPocket == true {
+            var work = cleanPocketRuns ?? RushProduction()
+            work.add(result)
+            cleanPocketRuns = work
+        }
     }
     mutating func add(_ other: Self) {
+        if let recorded = other.cleanPocketRuns {
+            var work = cleanPocketRuns ?? RushProduction()
+            work.add(recorded)
+            cleanPocketRuns = work
+        }
         if let incoming = other.contactYards {
             var split = contactYards ?? ContactYards()
             split.add(incoming)
@@ -137,6 +151,9 @@ extension PlayerLine {
             // An ordinary back's headline already shows his lone type of carry.
             if type == .handoff && usage.runs.count == 1 && result.carries == rushes { continue }
             var fact = "\(type.rawValue) · \(result.carries) for \(result.yards) yd"
+            if type == .scramble, let clean = usage.cleanPocketRuns {
+                fact += " · \(clean.carries) charted from clean pockets"
+            }
             if result.touchdowns > 0 { fact += " · \(result.touchdowns) TD" }
             if type == .sneak || type == .optionKeep || type == .optionGive {
                 let conversion = result.firstDowns == 1 ? "first down" : "first downs"

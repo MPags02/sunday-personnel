@@ -139,6 +139,9 @@ public struct PassEvidence: Codable, Equatable {
     public var scrambleTacklerID: Int?
     /// Earlier gamebooks did not chart a scramble slide.
     public var scrambleSlide: Bool?
+    /// The QB completed his progression and chose an open lane before the rush arrived.
+    public var cleanPocketRunDepth: Double?
+    public var ranFromCleanPocket: Bool { cleanPocketRunDepth != nil }
     public var catchable: Bool?
     public var drop: Bool?
     public var matchupNote: String?
@@ -169,6 +172,7 @@ public struct PassEvidence: Codable, Equatable {
     }
 
     public var observation: String {
+        if ranFromCleanPocket == true { return "The routes stayed covered. The quarterback found a lane before the rush arrived." }
         if let read = secondRead {
             if read.open == nil { return "The rush interrupted the move to the second receiver." }
             if read.targeted { return read.open == true ? "The quarterback found space on his second read." : "The quarterback challenged coverage on his second read." }
@@ -475,6 +479,7 @@ public enum Passing {
         var scrambleLane: RushLane?
         var scrambleTackler: Int?
         var slid = false
+        var cleanPocketRunDepth: Double?
         var arrival: FieldCatchPoint.Arrival?
         var catchDefender: Athlete? { arrival?.defender }
         func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
@@ -505,6 +510,7 @@ public enum Passing {
             play.scrambleLane = scrambleLane
             play.scrambleTacklerID = scrambleTackler
             if slid { play.scrambleSlide = true }
+            play.cleanPocketRunDepth = cleanPocketRunDepth
             play.backReadAlignment = matchup.backReadAlignment
             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
             if result == .sacked {
@@ -550,10 +556,37 @@ public enum Passing {
                 play.matchupNote = "The \(defender) drove on the early break and lost leverage on the vertical route."
             } else if cornerGamble > 0.27 && !deep && !open {
                 play.matchupNote = "The \(defender) drove downhill and closed the early window."
-            } else if result == .scrambled && !interiorFirst && matchup.edgeWidth > 0.72 {
+            } else if result == .scrambled && pressured && !interiorFirst && matchup.edgeWidth > 0.72 {
                 play.matchupNote = "The wide rush left an escape lane inside."
             }
             return play
+        }
+
+        func finishScramble(_ path: QuarterbackEscape) -> PassEvidence {
+            target = nil
+            scrambleLane = path.lane
+            let support = path.lane == .edge ? matchup.scrambleSupport?.edge : matchup.scrambleSupport?.middle
+            let high = matchup.highSafeties.first {
+                $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
+            }
+            let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal,
+                                situation: matchup.scrambleSituation, seed: seed, onFirstTackle: onTackle)
+            scrambleTackler = run.tackler
+            slid = run.slid
+            return outcome(.scrambled, run.yards)
+        }
+
+        if !pressured, !open, next?.read.open == false, let duties = matchup.duties {
+            let outlet = maxProtect ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
+                                                            learning: matchup.coverageLearning, seed: seed).chart
+            if outlet?.open != true, let exit = QuarterbackEscape.afterCoveredReads(
+                matchup, ready: plannedRelease, depth: depth, edge: protectedEdge, inside: protectedInside,
+                extra: extra, interiorFirst: interiorFirst, seed: seed
+            ) {
+                actionTime = exit.decision
+                cleanPocketRunDepth = exit.depth
+                return finishScramble(exit.path)
+            }
         }
 
         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
@@ -581,18 +614,8 @@ public enum Passing {
                     return outcome(.thrownAway, 0)
                 }
             } else if path.clearsRush(qb: qb, sawPressure: sawPressure, draw: escape) {
-                target = nil
-                scrambleLane = path.lane
                 actionTime = pressure + path.crossing
-                let support = path.lane == .edge ? matchup.scrambleSupport?.edge : matchup.scrambleSupport?.middle
-                let high = matchup.highSafeties.first {
-                    $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
-                }
-                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell,
-                                    distanceToGoal: matchup.yardsToGoal, situation: matchup.scrambleSituation, seed: seed, onFirstTackle: onTackle)
-                scrambleTackler = run.tackler
-                slid = run.slid
-                return outcome(.scrambled, run.yards)
+                return finishScramble(path)
             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
                 if let read = next?.read {
                     secondTarget = matchup.secondRoute

@@ -1,0 +1,112 @@
+import XCTest
+@testable import PersonnelCore
+
+final class CoverageScrambleTests: XCTestCase {
+    func testLaneAndTimeMustSurviveTheCoveredReads() {
+        let clubs = Career(seed: 72251).clubs
+        let offense = clubs[22], defense = clubs[15]
+        var play = PassMatchup(quarterback: offense.depth(at: .qb)[0], receiver: offense.depth(at: .wr)[0],
+                               outlet: offense.depth(at: .rb)[0], protection: 75, rush: 70, coverage: 75,
+                               attack: .spread, shell: .quarters)
+        play.rushPersonnel = (defense.depth(at: .edge)[0], defense.depth(at: .dt)[0])
+        play.scrambleSupport = (defense.depth(at: .cb)[0], defense.depth(at: .lb)[0])
+        play.scrambleSituation = ScrambleSituation(down: 2, distance: 7, mustKeepGoing: false)
+        play.edgeWidth = 0.8
+        func runs(_ matchup: PassMatchup, ready: Double = 2.8, edge: Double = 5.0, inside: Double = 6.8) -> Int {
+            (0..<600).filter { seed in
+                QuarterbackEscape.afterCoveredReads(matchup, ready: ready, depth: 5.0, edge: edge, inside: inside,
+                    extra: .infinity, interiorFirst: false, seed: UInt64(seed)) != nil
+            }.count
+        }
+        let mobile = runs(play)
+        XCTAssertGreaterThan(mobile, 0)
+        var slower = play
+        slower.quarterback.skills.speed = 59
+        XCTAssertLessThan(runs(slower), mobile)
+        var aggressive = play
+        aggressive.quarterback.style.risk = 1
+        var cautious = play
+        cautious.quarterback.style.risk = 0
+        XCTAssertLessThan(runs(aggressive), runs(cautious))
+        var thirdAndLong = play
+        thirdAndLong.scrambleSituation = ScrambleSituation(down: 3, distance: 19, mustKeepGoing: false)
+        XCTAssertLessThan(runs(thirdAndLong), mobile)
+        var fourth = play
+        fourth.finalPassingChance = true
+        fourth.scrambleSituation = ScrambleSituation(down: 4, distance: 2, mustKeepGoing: false)
+        XCTAssertGreaterThan(runs(fourth), 0)
+        fourth.scrambleSituation = ScrambleSituation(down: 4, distance: 15, mustKeepGoing: false)
+        XCTAssertEqual(runs(fourth), 0)
+        var tight = play
+        tight.edgeWidth = 0.08
+        tight.interiorShade = true
+        XCTAssertEqual(runs(tight), 0)
+        XCTAssertEqual(runs(play, ready: 4.8, edge: 5.0), 0)
+        XCTAssertEqual(runs(play, edge: 4.2, inside: 3.0), 0)
+        play.scrambleSituation = ScrambleSituation(down: 2, distance: 7, mustKeepGoing: true)
+        XCTAssertEqual(runs(play), 0)
+    }
+
+    func testRecordedRunWasAChoiceAfterCoveredReadsAndReconcilesAfterReload() throws {
+        let league = Career(seed: 616121)
+        var sawClean = 0, sawPressure = 0, sawThrow = 0
+        for fixture in league.schedule.prefix(80) {
+            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                        seed: UInt64(616_121_000 + fixture.id))
+            var calls: [Int:(PassMatchup, UInt64)] = [:]
+            game.observePass = { _, id, look, seed in calls[id] = (look, seed) }
+            let book = game.finish()
+            var rushes: [Int:Int] = [:]
+            for play in book.events {
+                guard let pass = play.pass, let (look, seed) = calls[play.id] else { continue }
+                guard pass.ranFromCleanPocket == true else {
+                    if pass.pressured && pass.result == .scrambled { sawPressure += 1 }
+                    if !pass.pressured && !pass.separated && pass.secondRead?.open == false && pass.target != nil { sawThrow += 1 }
+                    continue
+                }
+                sawClean += 1
+                let id = try XCTUnwrap(play.carrierID)
+                rushes[id, default: 0] += 1
+                XCTAssertEqual(play.rushingType, .scramble)
+                XCTAssertEqual(play.passerID,id)
+                XCTAssertFalse(pass.pressured)
+                XCTAssertLessThan(pass.decisionTime,pass.pressureTime)
+                XCTAssertFalse(pass.separated)
+                XCTAssertEqual(pass.secondRead?.open, false)
+                XCTAssertNil(play.targetID)
+                XCTAssertNil(play.defenderID)
+                XCTAssertNil(play.sackAllowedBy)
+                XCTAssertNil(play.readOption)
+                XCTAssertNil(look.screen)
+                if look.holdsOutlet != true {
+                    XCTAssertEqual(look.duties?.outletRead(receiver: look.outlet, shell: look.shell, learning: look.coverageLearning, seed: seed).chart.open, false)
+                }
+                var mustThrow = look
+                mustThrow.scrambleSituation = ScrambleSituation(down: play.down, distance: play.toGo, mustKeepGoing: true)
+                let ordinary = Passing.resolve(mustThrow, seed: seed)
+                XCTAssertFalse(ordinary.pressured)
+                XCTAssertNotEqual(ordinary.result, .scrambled)
+                let restored = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
+                let film = restored.film(name: league.filmNameLookup())
+                XCTAssertTrue(film.result.hasPrefix("Clean-pocket scramble"))
+                XCTAssertTrue(film.chart.contains { $0.label == "Escape lane" && $0.value.contains("yd deep") })
+                XCTAssertFalse(film.credits.contains { $0.label == "Pressure" })
+                XCTAssertEqual(restored.pass?.observation, "The routes stayed covered. The quarterback found a lane before the rush arrived.")
+                var legacy = restored
+                legacy.pass?.cleanPocketRunDepth = nil
+                XCTAssertTrue(legacy.film(name: league.filmNameLookup()).result.hasPrefix("QB scramble"))
+                XCTAssertFalse(legacy.film(name: league.filmNameLookup()).chart.contains { $0.value.contains("Clean pocket") })
+            }
+            for (id, count) in rushes {
+                let line = try XCTUnwrap(book.players[id])
+                XCTAssertEqual(line.rushUsage?.cleanPocketRuns?.carries, count)
+                let restored = try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(line))
+                XCTAssertEqual(restored.rushUsage?.cleanPocketRuns, line.rushUsage?.cleanPocketRuns)
+                XCTAssertGreaterThanOrEqual(restored.rushUsage?.runs[.scramble]?.carries ?? 0, count)
+            }
+        }
+        XCTAssertGreaterThan(sawClean, 0)
+        XCTAssertGreaterThan(sawPressure, 0)
+        XCTAssertGreaterThan(sawThrow, 0)
+    }
+}
