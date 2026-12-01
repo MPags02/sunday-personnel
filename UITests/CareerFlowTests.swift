@@ -240,6 +240,35 @@ final class CareerFlowTests: XCTestCase {
         capture("Receiver offer outlook", in: app)
     }
 
+    func testBroadcastBoxScoreWaitsForEachPlay() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "72431"
+        app.launch()
+        tap(app.buttons["Start a career"], app: app)
+        tap(firstJob(in: app), app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        tap(app.buttons["Watch this game"], app: app)
+        XCTAssertTrue(app.navigationBars["Broadcast"].waitForExistence(timeout: 60))
+        let reports = app.segmentedControls["broadcast-report"]
+        XCTAssertFalse(reports.exists, "There is nothing to report before the first play.")
+        tap(app.buttons["Next snap"], app: app)
+        tap(reports.buttons["Box score"], app: app)
+        let points = app.buttons["box-stat-Points"]
+        for _ in 0..<4 where !points.exists { app.swipeUp() }
+        XCTAssertTrue(points.waitForExistence(timeout: 10))
+        XCTAssertFalse(points.isEnabled, "The club has not scored after one play.")
+        XCTAssertFalse(app.buttons["Scoring plays"].exists, "The scoring summary gives away the result.")
+        capture("Box score after one play", in: app)
+        let whistle = app.buttons["Final whistle"]
+        for _ in 0..<4 where !whistle.exists || !whistle.isHittable { app.swipeDown() }
+        tap(whistle, app: app)
+        XCTAssertTrue(reports.buttons["Box score"].isSelected, "Keep the selected report as the game advances.")
+        XCTAssertTrue(app.buttons["Scoring plays"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !points.exists { app.swipeUp() }
+        XCTAssertTrue(points.waitForExistence(timeout: 10) && points.isEnabled)
+        capture("Box score at the final whistle", in: app)
+    }
+
     func testFileEditAndWithdrawWaiverClaimFromFullRoster() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"

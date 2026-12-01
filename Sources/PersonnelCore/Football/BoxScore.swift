@@ -1,6 +1,19 @@
 import Foundation
 
 public extension GameRecord {
+    /// The game after its first plays. Nothing that happens later can affect the statistics.
+    func through(_ count: Int) -> GameRecord {
+        guard count < events.count else { return self }
+        var partial = GameRecord(homeID: homeID, awayID: awayID)
+        partial.playedFixture = playedFixture
+        partial.chartsPassBreakups = chartsPassBreakups
+        partial.chartsSackProtection = chartsSackProtection
+        partial.chartsLinePassSnaps = chartsLinePassSnaps
+        partial.chartsMultiplePressures = chartsMultiplePressures
+        for play in events.prefix(max(0, count)) { partial.append(play) }
+        return partial
+    }
+
     func participants(for club: Int) -> [Int] {
         guard club == homeID || club == awayID else { return [] }
         var ids = Set<Int>()

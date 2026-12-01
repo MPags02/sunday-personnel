@@ -5,6 +5,19 @@ struct BroadcastRoom: View {
     let career: Career
     @Environment(\.dismiss) private var dismiss
     @State private var cursor = 0
+    @State private var report = Report.plays
+    @State private var box: BoxScoreSelection
+
+    private enum Report: String, CaseIterable {
+        case plays = "Play by play", box = "Box score"
+    }
+
+    init(game: GameRecord, career: Career) {
+        self.game = game
+        self.career = career
+        _box = State(initialValue: BoxScoreSelection(game: game, career: career))
+    }
+
     private var visible: ArraySlice<PlayEvent> { game.events.prefix(cursor) }
 
     private func points(_ club: Int) -> Int {
@@ -20,7 +33,9 @@ struct BroadcastRoom: View {
                         Text(cursor == game.events.count ? "FINAL" : "GAME DAY")
                             .font(.caption.monospaced().bold()).foregroundStyle(Ink.lime)
                         LabeledContent(career.clubs[game.awayID].name, value: String(points(game.awayID)))
+                            .accessibilityIdentifier("broadcast-away-score")
                         LabeledContent(career.clubs[game.homeID].name, value: String(points(game.homeID)))
+                            .accessibilityIdentifier("broadcast-home-score")
                     }.font(.system(.title2, design: .serif).bold()).foregroundStyle(.white).padding(.vertical, 8)
                 }.listRowBackground(Ink.green)
                 if cursor < game.events.count {
@@ -41,7 +56,18 @@ struct BroadcastRoom: View {
                     }
                 }
                 if !visible.isEmpty {
-                    Section("Play by play") {
+                    Section {
+                        Picker("Game report", selection: $report) {
+                            ForEach(Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }.pickerStyle(.segmented).accessibilityIdentifier("broadcast-report")
+                    }
+                }
+                if !visible.isEmpty && report == .box {
+                    // The scoring summary names the winner, so it waits for the final whistle.
+                    if cursor == game.events.count { ScoringSummaryLink(career: career, game: game) }
+                    BoxScoreRows(game: game.through(cursor), career: career, selection: $box)
+                } else if !visible.isEmpty {
+                    Section {
                         ForEach(visible.suffix(15).reversed()) { event in
                             FilmRow(play: event, club: career.clubs[event.filmClubID].name, film: event.film(name: name, clubName: { career.clubs[$0].name }))
                         }

@@ -1,39 +1,63 @@
 import SwiftUI
 
+struct BoxScoreSelection {
+    enum Report: String, CaseIterable {
+        case team = "Team", players = "Players", charting = "Charting"
+    }
+
+    var away: Bool
+    var report = Report.team
+    var position: Position?
+
+    init(game: GameRecord, career: Career) { away = career.userClub != game.homeID }
+}
+
 struct BoxScoreRoom: View {
     let game: GameRecord
     let career: Career
-    @State private var away: Bool
-    @State private var section: Report = .team
-    @State private var position: Position?
-
-    private enum Report: String, CaseIterable {
-        case team = "Team", players = "Players", charting = "Charting"
-    }
+    @State private var selection: BoxScoreSelection
 
     init(game: GameRecord, career: Career) {
         self.game = game
         self.career = career
-        _away = State(initialValue: career.userClub != game.homeID)
+        _selection = State(initialValue: BoxScoreSelection(game: game, career: career))
     }
 
     var body: some View {
-        let club = away ? game.awayID : game.homeID
         List {
             ScoringSummaryLink(career: career, game: game)
-            Section(game.periodLabel) {
-                Picker("Club", selection: $away) {
-                    Text(career.clubs[game.awayID].name).tag(true)
-                    Text(career.clubs[game.homeID].name).tag(false)
-                }
+            BoxScoreRows(game: game, career: career, selection: $selection)
+        }
+        .navigationTitle("Box score")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The rows of a box score, for use in a list. The caller keeps the selection while other rows are on screen.
+struct BoxScoreRows: View {
+    let game: GameRecord
+    let career: Career
+    @Binding var selection: BoxScoreSelection
+    private var away: Bool { selection.away }
+    private var position: Position? { selection.position }
+
+    var body: some View {
+        let club = away ? game.awayID : game.homeID
+        Section(game.periodLabel) {
+            Picker("Club", selection: $selection.away) {
+                Text(career.clubs[game.awayID].name).tag(true)
+                Text(career.clubs[game.homeID].name).tag(false)
             }
-            Picker("Box score", selection: $section) {
-                ForEach(Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            .onChange(of: selection.away) { _, _ in selection.position = nil }
+        }
+        Section {
+            Picker("Box score", selection: $selection.report) {
+                ForEach(BoxScoreSelection.Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
 
-            if section == .players {
+            if selection.report == .players {
                 let rows = participants(for: club)
-                Picker("Position", selection: $position) {
+                Picker("Position", selection: $selection.position) {
                     Text("All positions").tag(Optional<Position>.none)
                     ForEach(Position.allCases.filter { pos in rows.contains { $0.position == pos } }) {
                         Text($0.rawValue).tag(Optional($0))
@@ -51,15 +75,12 @@ struct BoxScoreRoom: View {
                 teamRows(club: club)
             }
         }
-        .navigationTitle("Box score")
-        .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: away) { _, _ in position = nil }
     }
 
     private func teamRows(club: Int) -> some View {
         let name = career.filmNameLookup()
         let totals: [BoxStat] = [.points, .passing, .rushing, .firstDowns, .sacks, .turnovers, .penalties]
-        let stats = section == .team ? totals : BoxStat.allCases.filter { !totals.contains($0) }
+        let stats = selection.report == .team ? totals : BoxStat.allCases.filter { !totals.contains($0) }
         return ForEach(stats, id: \.self) { stat in
             let plays = game.events.filter { stat.contribution($0, for: club) != nil }
             if (stat != .passesDefended || game.chartsPassBreakups == true)
