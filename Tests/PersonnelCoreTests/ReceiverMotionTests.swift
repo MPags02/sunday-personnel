@@ -126,4 +126,33 @@ final class ReceiverMotionTests: XCTestCase {
         XCTAssertTrue(play.film(name: String.init).result.contains("fumble"))
         XCTAssertFalse(box.events.filter { $0.kind == .offensivePenalty }.contains { $0.receiverMotion != nil })
     }
+
+    func testSnapCreditsTheActualPerimeterBlockerEvenWhenForceStaysOutside() throws {
+        var league = Career(seed: 962003)
+        try league.acceptJob(league.openings[0])
+        var won = 0, lost = 0, fakes = 0
+        for fixture in league.schedule.prefix(24) {
+            let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
+            let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
+            var game = try FootballGame(home: home, away: away, seed: 962003 * 5141 + UInt64(fixture.id))
+            let book = game.finish()
+            var counts = [Int: Int]()
+            for play in book.events where play.kind == .run || play.kind == .fumble {
+                guard play.attack != nil, play.pass == nil, play.carrierID != nil, play.offensiveUnit.count == 11 else { continue }
+                for blocker in play.offensiveUnit[2...6] { counts[blocker, default: 0] += 1 }
+                guard let motion = play.receiverMotion else { continue }
+                if !motion.handoff { fakes += 1; continue }
+                let lead = try XCTUnwrap(motion.blockerID)
+                XCTAssertTrue(play.offensiveUnit[7...10].contains(lead))
+                counts[lead, default: 0] += 1
+                if try XCTUnwrap(motion.sealed) { won += 1 } else { lost += 1 }
+            }
+            for (id, line) in book.players {
+                XCTAssertEqual(line.film?.assignments?.blocks ?? 0, counts[id, default: 0])
+            }
+        }
+        XCTAssertGreaterThan(won, 0)
+        XCTAssertGreaterThan(lost, 0)
+        XCTAssertGreaterThan(fakes, 0)
+    }
 }

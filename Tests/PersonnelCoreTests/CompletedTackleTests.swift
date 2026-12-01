@@ -66,7 +66,12 @@ final class CompletedTackleTests: XCTestCase {
                         seen.insert("outlet")
                     } else { seen.insert("receiving") }
                 case .run:
-                    if let stop = play.runRead?.openStop {
+                    if let motion = play.receiverMotion, motion.handoff {
+                        XCTAssertEqual(credit.playerID, motion.finisherID)
+                        let first = try XCTUnwrap(motion.firstContact)
+                        XCTAssertEqual(first.defenderID == credit.playerID, !first.escaped)
+                        XCTAssertNil(credit.assistID)
+                    } else if let stop = play.runRead?.openStop {
                         XCTAssertEqual(credit.playerID, stop.defenderID)
                         XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
                         XCTAssertNil(credit.assistID)
