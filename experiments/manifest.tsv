@@ -374,6 +374,7 @@ season-and-defense/live-development-and-filed-offer-replay.patch	0cfced24174adc4
 season-and-defense/marked-receiver-pursuit-angle.patch	33b1c308ce7b1834bfc0dec729f390878f9d165e586ff7744b4712701b3c03f2	4
 season-and-defense/marked-receiver-pursuit-current.patch	560ee7b703e64dc413e63513d28674ab6c9307e1db1e202fb2910a0bf6303533	4
 season-and-defense/match-filed-price.patch	f338cfacbbc0a1480d666377fa07db6ed74d6ba3d4f4f79176722486226fec72	1
+season-and-defense/measured-climb-before-scramble.patch	6d9370fb6223e48b853d8195c93f9d35755d5196c18f706b06404334d1f6e51d	3
 season-and-defense/migrate-prior-practice-receipts.patch	1f736a30e2b5d883c9e6d0d6a3f6888f699e62d3fc49c9102599bea811322645	3
 season-and-defense/muffed-punt-archive-only.patch	8dda198dc92bad7356b20628405b5e586f59c333bd03f28f030037e7cf6598ef	3
 season-and-defense/muffed-punts-after-pursuit.patch	af667643bb9641cae20843c13b34cb547050ddc9bf6f73bcbe54eb439a9b7855	14
@@ -651,6 +652,7 @@ simulation/verified-conditional-offer-contract.patch	b469be5797e23a3f02a6810886a
 simulation/verified-passer-peak-workloads.patch	58638441414450928efc77ec6ab071b161986e7ab0491992c411b12a88dc7a72	2
 simulation/verified-unsigned-calendar-trial.patch	6c3fc0c5e4a10767050bee992f093528a093c9db8daa1fae07a2a2eba6049c00	3
 simulation/weekly-earned-pay-and-evidence-on-scout-cards.patch	2840f12412f987d4110a4561a5d38058a820c0d975f596d4c198f96897195002	22
+simulation/what-first-year-playing-time-actually-predicts.patch	ae2d742a51021d6ba2c65805c646e9e1b9f47cab0c7adb37190d22e8d4a52473	4
 simulation/whole-league-scoring-after-a-second-tight-end-blocks.patch	379b0ece8387bf368d2fa19d05de085b9b8d729ed75903765ad1018b9b208ce8	4
 simulation/win-pickup-audit.patch	00a6b2f4bdc0d5886434b17724f958fb1a0f72f521fd150d35627135bf38bc0b	1
 simulation/witnessed-stepup-with-redirect.patch	d68be4f66c002da8df491af1268c86c0aee224bd5283705028dd71a89e2d20af	9

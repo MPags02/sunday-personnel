@@ -1,0 +1,299 @@
+From 3691b27ae85b9e30836c6383d8b582b1a1f64df4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:04:21 -0600
+Subject: [PATCH] Check second-season skill forecasts using recorded rookie
+ work
+
+---
+ .../Experiments/DraftGrowthForecast/README.md |   7 +
+ .../after-a-rookie-season.json                | 155 ++++++++++++++++++
+ .../DraftGrowthForecast/compare.py            |  10 +-
+ .../DraftGrowthForecast/next_season.py        |  57 +++++++
+ 4 files changed, 224 insertions(+), 5 deletions(-)
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/after-a-rookie-season.json
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/next_season.py
+
+diff --git a/Tools/Experiments/DraftGrowthForecast/README.md b/Tools/Experiments/DraftGrowthForecast/README.md
+index 7308811..1e7c28c 100644
+--- a/Tools/Experiments/DraftGrowthForecast/README.md
++++ b/Tools/Experiments/DraftGrowthForecast/README.md
+@@ -31,6 +31,12 @@ Of 126 held-out offensive linemen, the 30 drafted into rooms with fewer establis
+ 
+ A draft card could show a GM which veterans a rookie must compete with. These six classes give little reason to narrow a skill projection merely because one projected spot is open. [Pre-draft competition results](pre-draft-opportunity.json)
+ 
++### What changes after the rookie actually plays?
++
++We forecast just the second season's skill changes for the same 655 players in the unseen classes. At their first spring review a club also knows how many offensive or defensive snaps each player earned. Adding that one observation improved average error in all three classes, from 0.559 to 0.548 rating points overall. Groups of comparable players yielded a slightly narrower middle range that covered 57.4% of the outcomes against a target of 60%.
++
++Among offensive linemen, the 43 who had played no rookie offensive snaps gained a median 0.99 technique points the next year. The 24 with 1–499 rookie snaps gained 1.61, and the 59 with at least 500 gained 2.30. A first season of work supports a modest update. A GM can still change the depth chart, and injuries and staff changes can alter a player's opportunity. [Second-season results](after-a-rookie-season.json)
++
+ ### Reproduce
+ 
+ Build the Windows game at `a848904`. Use a new output directory. Each job advances the regular season, accepts an available job if needed, drafts from the normal board and reopens both spring reviews. The same pick policy is used in all six careers.
+@@ -43,6 +49,7 @@ python record.py PersonnelEngine.exe career-output 735283 1
+ python record.py PersonnelEngine.exe career-output 735397 2
+ python record.py PersonnelEngine.exe career-output 735511 0
+ python compare.py career-output held-out-draft-results.json
++python next_season.py career-output after-a-rookie-season.json
+ python opportunity.py career-output --engine PersonnelEngine.exe --seed 621157
+ ```
+ 
+diff --git a/Tools/Experiments/DraftGrowthForecast/after-a-rookie-season.json b/Tools/Experiments/DraftGrowthForecast/after-a-rookie-season.json
+new file mode 100644
+index 0000000..2e3c450
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/after-a-rookie-season.json
+@@ -0,0 +1,155 @@
++{
++  "training": 656,
++  "heldOut": 655,
++  "offensiveLine": {
++    "none": {
++      "linemen": 43,
++      "medianNextSeasonSnaps": 0,
++      "medianNextSeasonTechniqueGain": 0.987
++    },
++    "under500": {
++      "linemen": 24,
++      "medianNextSeasonSnaps": 196.0,
++      "medianNextSeasonTechniqueGain": 1.608
++    },
++    "500plus": {
++      "linemen": 59,
++      "medianNextSeasonSnaps": 1025,
++      "medianNextSeasonTechniqueGain": 2.304
++    }
++  },
++  "forecasts": {
++    "publicDraftInformation": {
++      "allSkills": {
++        "n": 3930,
++        "medianPredictionMAE": 0.559,
++        "insideMiddle60Percent": 0.577,
++        "averageWidth": 1.146
++      },
++      "bySkill": {
++        "power": {
++          "n": 655,
++          "medianPredictionMAE": 0.456,
++          "insideMiddle60Percent": 0.583,
++          "averageWidth": 0.922
++        },
++        "speed": {
++          "n": 655,
++          "medianPredictionMAE": 0.386,
++          "insideMiddle60Percent": 0.556,
++          "averageWidth": 0.721
++        },
++        "technique": {
++          "n": 655,
++          "medianPredictionMAE": 1.013,
++          "insideMiddle60Percent": 0.562,
++          "averageWidth": 2.059
++        },
++        "awareness": {
++          "n": 655,
++          "medianPredictionMAE": 0.766,
++          "insideMiddle60Percent": 0.594,
++          "averageWidth": 1.657
++        },
++        "hands": {
++          "n": 655,
++          "medianPredictionMAE": 0.339,
++          "insideMiddle60Percent": 0.556,
++          "averageWidth": 0.719
++        },
++        "stamina": {
++          "n": 655,
++          "medianPredictionMAE": 0.394,
++          "insideMiddle60Percent": 0.609,
++          "averageWidth": 0.798
++        }
++      },
++      "byClass": {
++        "735283": {
++          "n": 1326,
++          "medianPredictionMAE": 0.575,
++          "insideMiddle60Percent": 0.561,
++          "averageWidth": 1.143
++        },
++        "735397": {
++          "n": 1314,
++          "medianPredictionMAE": 0.546,
++          "insideMiddle60Percent": 0.598,
++          "averageWidth": 1.134
++        },
++        "735511": {
++          "n": 1290,
++          "medianPredictionMAE": 0.556,
++          "insideMiddle60Percent": 0.571,
++          "averageWidth": 1.161
++        }
++      }
++    },
++    "recordedRookieWork": {
++      "allSkills": {
++        "n": 3930,
++        "medianPredictionMAE": 0.548,
++        "insideMiddle60Percent": 0.574,
++        "averageWidth": 1.114
++      },
++      "bySkill": {
++        "power": {
++          "n": 655,
++          "medianPredictionMAE": 0.448,
++          "insideMiddle60Percent": 0.583,
++          "averageWidth": 0.919
++        },
++        "speed": {
++          "n": 655,
++          "medianPredictionMAE": 0.381,
++          "insideMiddle60Percent": 0.557,
++          "averageWidth": 0.71
++        },
++        "technique": {
++          "n": 655,
++          "medianPredictionMAE": 1.005,
++          "insideMiddle60Percent": 0.566,
++          "averageWidth": 2.033
++        },
++        "awareness": {
++          "n": 655,
++          "medianPredictionMAE": 0.732,
++          "insideMiddle60Percent": 0.576,
++          "averageWidth": 1.549
++        },
++        "hands": {
++          "n": 655,
++          "medianPredictionMAE": 0.337,
++          "insideMiddle60Percent": 0.573,
++          "averageWidth": 0.713
++        },
++        "stamina": {
++          "n": 655,
++          "medianPredictionMAE": 0.387,
++          "insideMiddle60Percent": 0.591,
++          "averageWidth": 0.757
++        }
++      },
++      "byClass": {
++        "735283": {
++          "n": 1326,
++          "medianPredictionMAE": 0.552,
++          "insideMiddle60Percent": 0.58,
++          "averageWidth": 1.119
++        },
++        "735397": {
++          "n": 1314,
++          "medianPredictionMAE": 0.541,
++          "insideMiddle60Percent": 0.591,
++          "averageWidth": 1.105
++        },
++        "735511": {
++          "n": 1290,
++          "medianPredictionMAE": 0.551,
++          "insideMiddle60Percent": 0.552,
++          "averageWidth": 1.117
++        }
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/DraftGrowthForecast/compare.py b/Tools/Experiments/DraftGrowthForecast/compare.py
+index 44caae0..e9c87fc 100644
+--- a/Tools/Experiments/DraftGrowthForecast/compare.py
++++ b/Tools/Experiments/DraftGrowthForecast/compare.py
+@@ -45,22 +45,22 @@ def groups(row, model):
+     return [(family,work),(family,),('league',)]
+ 
+ 
+-def forecast(training,held,model):
++def forecast(training,held,model,*,outcome=change,grouping=groups):
+     by_group=defaultdict(list)
+     for row in training:
+-        for key in groups(row,model):by_group[key].append(row)
++        for key in grouping(row,model):by_group[key].append(row)
+     summaries={}
+     for key,players in by_group.items():
+         if len(players)<20:continue
+         for skill in SKILLS:
+-            values=[change(row,skill) for row in players]
++            values=[outcome(row,skill) for row in players]
+             bounds=quantiles(values,n=5,method='inclusive')
+             summaries[key,skill]=(bounds[0],median(values),bounds[-1])
+     scored=defaultdict(list)
+     for row in held:
+         for skill in SKILLS:
+-            low,central,high=next(summaries[key,skill] for key in groups(row,model) if (key,skill) in summaries)
+-            value=change(row,skill)
++            low,central,high=next(summaries[key,skill] for key in grouping(row,model) if (key,skill) in summaries)
++            value=outcome(row,skill)
+             scored[skill].append((row['seed'],abs(value-central),int(low<=value<=high),high-low))
+ 
+     def summarize(rows):
+diff --git a/Tools/Experiments/DraftGrowthForecast/next_season.py b/Tools/Experiments/DraftGrowthForecast/next_season.py
+new file mode 100644
+index 0000000..2bd6d14
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/next_season.py
+@@ -0,0 +1,57 @@
++"""Compare a year-two forecast before and after seeing a rookie's first season of work."""
++
++import argparse
++import json
++from pathlib import Path
++from statistics import median
++
++from compare import FAMILIES, HELD_OUT, TRAIN, cohort, forecast, groups
++
++
++def second_year_change(player, skill):
++    first, second = player["springs"]
++    return second["skills"][skill] - first["skills"][skill]
++
++
++def snap_group(snaps):
++    if snaps == 0:
++        return "none"
++    return "under500" if snaps < 500 else "500plus"
++
++
++def comparisons(player, model):
++    workload = snap_group(player["springs"][0]["positionSnaps"])
++    for bucket in groups(player, "publicDraftInformation"):
++        if model == "recordedRookieWork":
++            yield ("work", workload, *bucket)
++        yield ("draft", *bucket)
++
++
++def evaluate(directory, output):
++    training = [p for p in cohort(directory, TRAIN)[0] if p["position"] not in ("K", "P")]
++    held = [p for p in cohort(directory, HELD_OUT)[0] if p["position"] not in ("K", "P")]
++    line = [p for p in held if FAMILIES[p["position"]] == "OL"]
++    examples = {}
++    for label in ("none", "under500", "500plus"):
++        players = [p for p in line if snap_group(p["springs"][0]["positionSnaps"]) == label]
++        examples[label] = {
++            "linemen": len(players),
++            "medianNextSeasonSnaps": median(p["springs"][1]["positionSnaps"] for p in players),
++            "medianNextSeasonTechniqueGain": round(median(second_year_change(p, "technique") for p in players), 3),
++        }
++    report = {
++        "training": len(training), "heldOut": len(held), "offensiveLine": examples,
++        "forecasts": {
++            model: forecast(training, held, model, grouping=comparisons, outcome=second_year_change)
++            for model in ("publicDraftInformation", "recordedRookieWork")
++        },
++    }
++    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("directory", type=Path)
++    parser.add_argument("report", type=Path)
++    args = parser.parse_args()
++    evaluate(args.directory, args.report)
+-- 
+2.51.0.windows.1
+
