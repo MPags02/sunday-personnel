@@ -43,6 +43,16 @@ def player_film(line):
         field: film.get(field) for field in ("firstReads", "wonWindow", "catchableTargets", "drops")}
 
 
+def play_through_season_end(send):
+    draft = send("draft")
+    while draft["phase"] == "Draft":
+        draft = send("pick", screen="Scouting", key=draft["rows"][0]["key"])
+    send("finishPreseason")
+    send("camp")
+    send("next")
+    send("seasonEnd")
+
+
 def run_case(exe, original, folder, label, market_only):
     folder.mkdir()
     save = folder / original.name
@@ -91,15 +101,9 @@ def run_case(exe, original, folder, label, market_only):
                     data["GMDepthChoice"] = place["title"]
         if market_only:
             return output
-        draft = send("draft")
-        while draft["phase"] == "Draft":
-            draft = send("pick", screen="Scouting", key=draft["rows"][0]["key"])
-        send("finishPreseason")
-        send("camp")
-        send("next")
-        send("seasonEnd")
+        play_through_season_end(send)
         send("load", key=save.stem)
-        final = READ(save, include_history=False)
+        final = READ(save)
         output["completedFixtures"] = sum(g.get("homeScore") is not None for g in final["schedule"])
         for pid in PLAYERS:
             lines = [s for s in final["playerHistory"].get(str(pid), []) if s["year"] == final["year"]]
@@ -112,6 +116,7 @@ def run_case(exe, original, folder, label, market_only):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument("--source-engine", type=Path, help="Executable that originally generated the initial 2026 season.")
     parser.add_argument("--opening", type=Path, help="Optional untouched seed-77513 first-spring .career checkpoint.")
     parser.add_argument("--case", action="append", choices=OFFERS, help="Repeat to select multiple scenarios.")
     parser.add_argument("--market-only", action="store_true", help="Stop after all six ordinary bidding rounds.")
@@ -119,7 +124,8 @@ def main():
     exe = args.engine.resolve(strict=True)
     with TemporaryDirectory() as directory:
         workspace = Path(directory)
-        save = args.opening.resolve(strict=True) if args.opening else create_spring(exe, workspace / "opening")
+        source = args.source_engine.resolve(strict=True) if args.source_engine else exe
+        save = args.opening.resolve(strict=True) if args.opening else create_spring(source, workspace / "opening")
         for label in args.case or OFFERS:
             result = run_case(exe, save, workspace / label, label, args.market_only)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
