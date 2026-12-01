@@ -1,0 +1,12 @@
+{
+  "independent-interception-return-observers": {
+    "base": "1bf295a2f462850d9b9c433314ec213933bdc5d7",
+    "commit": "5d2dddad417ca48a9724d4417b21d83e4918f904",
+    "sha256": "f80423f966f849e300a9ea246de34115d2c9485a682efe0d7c7fcc4d4dbccb3c"
+  },
+  "interception-return-evidence-cumulative": {
+    "base": "ec0a5639b0221a736a9815430623564c741a6ff1",
+    "commit": "5d2dddad417ca48a9724d4417b21d83e4918f904",
+    "sha256": "86e6027da743cabcc59c61bfc7d2c0925526dfcb190429ae79ace2bc1bcb3dd8"
+  }
+}
