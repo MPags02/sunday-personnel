@@ -1,0 +1,178 @@
+{
+  "year": 2026,
+  "appointments": [
+    {
+      "coach": "Blake Patel",
+      "job": "Head coach",
+      "destination": "Sun Valley Kestrels",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    },
+    {
+      "coach": "Abel Guzmán",
+      "job": "Head coach",
+      "destination": "Blue Ridge Lanterns",
+      "source": "Rain City Cedars",
+      "held_at_season_end": true,
+      "prior_games": 17,
+      "prior_wins": 12
+    },
+    {
+      "coach": "Tyler Fowler",
+      "job": "Offensive coordinator",
+      "destination": "Rain City Cedars",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    },
+    {
+      "coach": "Reuben Harris",
+      "job": "Head coach",
+      "destination": "Piedmont Copperwings",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 17,
+      "prior_wins": 3
+    },
+    {
+      "coach": "Cecil Kim",
+      "job": "Head coach",
+      "destination": "Tidewater Ospreys",
+      "source": "Golden Gate Seals",
+      "held_at_season_end": true,
+      "prior_games": 17,
+      "prior_wins": 14
+    },
+    {
+      "coach": "Raymond Aguilar",
+      "job": "Defensive coordinator",
+      "destination": "Golden Gate Seals",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    },
+    {
+      "coach": "Emmanuel Francis",
+      "job": "Head coach",
+      "destination": "Redwood City Lynx",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    }
+  ],
+  "clubs": {
+    "1": {
+      "before": {
+        "club": "Iron Harbor Riveters",
+        "staff": {
+          "Head coach": "Dante Lane",
+          "Offensive coordinator": "Sean Miller",
+          "Defensive coordinator": "Jalen Akins"
+        },
+        "caller": "Sean Miller",
+        "offense": "Wide zone",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 12681,
+        "staff_budget_thousands": 14253,
+        "completed_season": {
+          "wins": 13,
+          "losses": 4,
+          "ties": 0,
+          "pointsFor": 303,
+          "pointsAgainst": 186
+        },
+        "owner_target": 11,
+        "owner_patience": 4
+      },
+      "spring": {
+        "club": "Iron Harbor Riveters",
+        "staff": {
+          "Head coach": "Dante Lane",
+          "Offensive coordinator": "Sean Miller",
+          "Defensive coordinator": "Jalen Akins"
+        },
+        "caller": "Sean Miller",
+        "offense": "Wide zone",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 12681,
+        "staff_budget_thousands": 14253,
+        "completed_season": {
+          "wins": 13,
+          "losses": 4,
+          "ties": 0,
+          "pointsFor": 303,
+          "pointsAgainst": 186
+        },
+        "owner_target": 13,
+        "owner_patience": 4
+      }
+    },
+    "7": {
+      "before": {
+        "club": "Granite Coast Breakers",
+        "staff": {
+          "Head coach": "Henry Cobb",
+          "Offensive coordinator": "Lorenzo Gray",
+          "Defensive coordinator": "Avery Holt"
+        },
+        "caller": "Lorenzo Gray",
+        "offense": "Wide zone",
+        "defense": "Pressure man",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 11145,
+        "staff_budget_thousands": 13374,
+        "completed_season": {
+          "wins": 2,
+          "losses": 14,
+          "ties": 1,
+          "pointsFor": 198,
+          "pointsAgainst": 521
+        },
+        "owner_target": 5,
+        "owner_patience": 4
+      },
+      "spring": {
+        "club": "Granite Coast Breakers",
+        "staff": {
+          "Head coach": "Henry Cobb",
+          "Offensive coordinator": "Lorenzo Gray",
+          "Defensive coordinator": "Avery Holt"
+        },
+        "caller": "Lorenzo Gray",
+        "offense": "Wide zone",
+        "defense": "Pressure man",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 11145,
+        "staff_budget_thousands": 13374,
+        "completed_season": {
+          "wins": 2,
+          "losses": 14,
+          "ties": 1,
+          "pointsFor": 198,
+          "pointsAgainst": 521
+        },
+        "owner_target": 5,
+        "owner_patience": 4
+      }
+    }
+  }
+}

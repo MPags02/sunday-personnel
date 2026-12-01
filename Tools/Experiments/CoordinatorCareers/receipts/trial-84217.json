@@ -1,0 +1,377 @@
+{
+  "year": 2026,
+  "appointments": [
+    {
+      "coach": "Jordan Barker",
+      "job": "Head coach",
+      "destination": "Atlantic Reach Sailors",
+      "source": "Mill Creek Foundry",
+      "held_at_season_end": true,
+      "prior_games": 17,
+      "prior_wins": 15
+    },
+    {
+      "coach": "Keane Robinson",
+      "job": "Offensive coordinator",
+      "destination": "Mill Creek Foundry",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    },
+    {
+      "coach": "Troy James",
+      "job": "Head coach",
+      "destination": "Prairie City Bison",
+      "source": "Granite Coast Breakers",
+      "held_at_season_end": true,
+      "prior_games": 17,
+      "prior_wins": 13
+    },
+    {
+      "coach": "Carlos Carr",
+      "job": "Offensive coordinator",
+      "destination": "Granite Coast Breakers",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    },
+    {
+      "coach": "Harold Ahmed",
+      "job": "Head coach",
+      "destination": "Tidewater Ospreys",
+      "source": "Bayou Port Egrets",
+      "held_at_season_end": true,
+      "prior_games": 17,
+      "prior_wins": 14
+    },
+    {
+      "coach": "Cecil Barker",
+      "job": "Offensive coordinator",
+      "destination": "Bayou Port Egrets",
+      "source": null,
+      "held_at_season_end": null,
+      "prior_games": 0,
+      "prior_wins": 0
+    }
+  ],
+  "clubs": {
+    "23": {
+      "before": {
+        "club": "Mill Creek Foundry",
+        "staff": {
+          "Head coach": "Anthony Blake",
+          "Offensive coordinator": "Jordan Barker",
+          "Defensive coordinator": "Damon McCall"
+        },
+        "caller": "Anthony Blake",
+        "offense": "Spread vertical",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 12022,
+        "staff_budget_thousands": 13665,
+        "completed_season": {
+          "wins": 15,
+          "losses": 2,
+          "ties": 0,
+          "pointsFor": 343,
+          "pointsAgainst": 161
+        },
+        "owner_target": 9,
+        "owner_patience": 4
+      },
+      "spring": {
+        "club": "Mill Creek Foundry",
+        "staff": {
+          "Head coach": "Anthony Blake",
+          "Offensive coordinator": "Keane Robinson",
+          "Defensive coordinator": "Damon McCall"
+        },
+        "caller": "Anthony Blake",
+        "offense": "Spread vertical",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 11753,
+        "staff_budget_thousands": 13665,
+        "completed_season": {
+          "wins": 15,
+          "losses": 2,
+          "ties": 0,
+          "pointsFor": 343,
+          "pointsAgainst": 161
+        },
+        "owner_target": 13,
+        "owner_patience": 4
+      },
+      "following": {
+        "club": "Mill Creek Foundry",
+        "staff": {
+          "Head coach": "Anthony Blake",
+          "Offensive coordinator": "Keane Robinson",
+          "Defensive coordinator": "Damon McCall"
+        },
+        "caller": "Anthony Blake",
+        "offense": "Spread vertical",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 11753,
+        "staff_budget_thousands": 13665,
+        "completed_season": {
+          "wins": 5,
+          "losses": 12,
+          "ties": 0,
+          "pointsFor": 229,
+          "pointsAgainst": 334
+        },
+        "owner_target": 13,
+        "owner_patience": 4
+      },
+      "returning_players": [
+        {
+          "player": "Jeremiah Ellis",
+          "position": "QB",
+          "metrics": [
+            "attempts",
+            "passYards",
+            "sacksTaken"
+          ],
+          "before": [
+            505,
+            3661,
+            92
+          ],
+          "following": [
+            508,
+            3136,
+            95
+          ]
+        },
+        {
+          "player": "Marcus Benton",
+          "position": "RB",
+          "metrics": [
+            "rushes",
+            "rushYards",
+            "receivingYards"
+          ],
+          "before": [
+            203,
+            773,
+            360
+          ],
+          "following": [
+            176,
+            643,
+            358
+          ]
+        },
+        {
+          "player": "Anthony Okoro",
+          "position": "WR",
+          "metrics": [
+            "targets",
+            "catches",
+            "receivingYards"
+          ],
+          "before": [
+            84,
+            54,
+            767
+          ],
+          "following": [
+            53,
+            34,
+            344
+          ]
+        },
+        {
+          "player": "Esteban Clarke",
+          "position": "TE",
+          "metrics": [
+            "targets",
+            "catches",
+            "receivingYards"
+          ],
+          "before": [
+            13,
+            7,
+            108
+          ],
+          "following": [
+            2,
+            2,
+            35
+          ]
+        }
+      ]
+    },
+    "26": {
+      "before": {
+        "club": "Tidewater Ospreys",
+        "staff": {
+          "Head coach": "Liam Freeman",
+          "Offensive coordinator": "Mario Boyd",
+          "Defensive coordinator": "Chris Burgess"
+        },
+        "caller": "Mario Boyd",
+        "offense": "Max protection",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 11526,
+        "staff_budget_thousands": 14951,
+        "completed_season": {
+          "wins": 3,
+          "losses": 14,
+          "ties": 0,
+          "pointsFor": 230,
+          "pointsAgainst": 457
+        },
+        "owner_target": 5,
+        "owner_patience": 1
+      },
+      "spring": {
+        "club": "Tidewater Ospreys",
+        "staff": {
+          "Head coach": "Harold Ahmed",
+          "Offensive coordinator": "Mario Boyd",
+          "Defensive coordinator": "Chris Burgess"
+        },
+        "caller": "Harold Ahmed",
+        "offense": "Wide zone",
+        "defense": "Split safeties",
+        "familiarity": [
+          0.4,
+          1.0
+        ],
+        "staff_pay_thousands": 12599,
+        "staff_budget_thousands": 14951,
+        "completed_season": {
+          "wins": 3,
+          "losses": 14,
+          "ties": 0,
+          "pointsFor": 230,
+          "pointsAgainst": 457
+        },
+        "owner_target": 5,
+        "owner_patience": 1
+      },
+      "following": {
+        "club": "Tidewater Ospreys",
+        "staff": {
+          "Head coach": "Harold Ahmed",
+          "Offensive coordinator": "Mario Boyd",
+          "Defensive coordinator": "Chris Burgess"
+        },
+        "caller": "Harold Ahmed",
+        "offense": "Wide zone",
+        "defense": "Split safeties",
+        "familiarity": [
+          1.0,
+          1.0
+        ],
+        "staff_pay_thousands": 12599,
+        "staff_budget_thousands": 14951,
+        "completed_season": {
+          "wins": 8,
+          "losses": 9,
+          "ties": 0,
+          "pointsFor": 313,
+          "pointsAgainst": 308
+        },
+        "owner_target": 5,
+        "owner_patience": 1
+      },
+      "returning_players": [
+        {
+          "player": "Jackson Evans",
+          "position": "QB",
+          "metrics": [
+            "attempts",
+            "passYards",
+            "sacksTaken"
+          ],
+          "before": [
+            0,
+            0,
+            0
+          ],
+          "following": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "player": "Bryce Bennett",
+          "position": "RB",
+          "metrics": [
+            "rushes",
+            "rushYards",
+            "receivingYards"
+          ],
+          "before": [
+            163,
+            259,
+            57
+          ],
+          "following": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "player": "Quincy Esparza",
+          "position": "WR",
+          "metrics": [
+            "targets",
+            "catches",
+            "receivingYards"
+          ],
+          "before": [
+            99,
+            51,
+            551
+          ],
+          "following": [
+            57,
+            41,
+            459
+          ]
+        },
+        {
+          "player": "Seth Caldwell",
+          "position": "TE",
+          "metrics": [
+            "targets",
+            "catches",
+            "receivingYards"
+          ],
+          "before": [
+            90,
+            64,
+            927
+          ],
+          "following": [
+            62,
+            46,
+            624
+          ]
+        }
+      ]
+    }
+  }
+}
