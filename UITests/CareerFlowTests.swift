@@ -549,6 +549,13 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(readings.contains { $0.contains("–") }, "The filed role study must expose a measured range.")
         for row in estimates.allElementsBoundByIndex { assertVisibleWithoutScrolling(row, in: app) }
         capture("Individual skill projections", in: app)
+        let growth = app.buttons["2-year growth"]
+        assertVisibleWithoutScrolling(growth, in: app)
+        growth.tap()
+        let changes = estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }
+        XCTAssertTrue(changes.contains { $0.contains(" to ") || $0.contains("Around +") || $0.contains("Usually steady") })
+        tap(app.buttons["Today"], app: app)
+        XCTAssertEqual(estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }, readings)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         for _ in 0..<4 where !filed.exists { app.swipeUp() }
         XCTAssertTrue(filed.waitForExistence(timeout: 10))

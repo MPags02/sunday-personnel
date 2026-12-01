@@ -38,6 +38,7 @@ namespace SundayPersonnel {
         public int? low { get; set; }
         public int? high { get; set; }
         public string evidence { get; set; }
+        public string twoYearChange { get; set; }
         public string Range { get { return low.HasValue ? low + "–" + high : "Unscouted"; } }
     }
     public class ProspectBrief {
@@ -80,6 +81,7 @@ namespace SundayPersonnel {
         Button shortlist, scouted;
         BoardList boardList;
         bool showRatings;
+        bool showGrowth;
         string compareKey, reportKey, lastBoard, search = "", boardSelection;
         bool IsScouting { get { return page != null && page.screen == "Scouting"; } }
         string SelectedKey() { var row = records.SelectedItem as Entry; return row == null ? null : row.key; }
@@ -242,18 +244,27 @@ namespace SundayPersonnel {
                 actions.Children.Add(project);
             }
             actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
-                showRatings = !showRatings; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
+                showRatings = !showRatings; showGrowth = false; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
             }));
             actions.Children.Add(MakeButton(reference == null ? "Compare…" : "End comparison", "compare", false, () => {
                 showRatings = false; compareKey = reference == null ? row.key : null; ShowSelection();
             }));
             if (showRatings) {
                 Section(body,"Individual skill projections");
+                bool hasGrowth = s.ratings.Any(r => r.twoYearChange != null);
+                bool growth = hasGrowth && showGrowth;
+                if (hasGrowth) {
+                    body.Children.Add(MakeButton(growth ? "Show evidence" : "2-year growth", "scout-growth", growth, () => {
+                        showGrowth = !showGrowth;
+                        ShowSelection();
+                    }));
+                }
                 var grid = new Grid();
                 foreach (double weight in new[] {1.0, .82, 1.45}) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
-                AddRatingLine(grid,new[] {"Skill","Estimate","Evidence / next look"},true);
-                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,rating.evidence},false);
+                AddRatingLine(grid,new[] {"Skill",growth ? "Today" : "Estimate",growth ? "2-year change" : "Evidence / next look"},true);
+                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? rating.twoYearChange ?? "Unscouted" : rating.evidence},false);
                 body.Children.Add(grid);
+                if (growth) body.Children.Add(Copy("Typical change in rating points. Reps, coaching and health affect growth.",12,"Muted",false));
                 Assignments(body,row);
                 return;
             }
