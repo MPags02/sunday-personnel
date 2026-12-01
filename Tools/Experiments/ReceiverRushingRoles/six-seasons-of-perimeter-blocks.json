@@ -1,0 +1,198 @@
+[
+  {
+    "decision": "club-one-regular",
+    "receiver": "Blake Vega",
+    "year": 2026,
+    "games": 17,
+    "film": {
+      "loss": 3,
+      "fake": 66,
+      "gain": 21,
+      "touchdown": 2
+    },
+    "perimeterBlocks": {
+      "sealed": 20,
+      "defender stayed outside": 6
+    },
+    "club": 20,
+    "selected": {
+      "carries": 4,
+      "yards": 6,
+      "touchdowns": 0,
+      "firstDowns": 0
+    },
+    "depth": [
+      "Blake Vega",
+      "WR4",
+      "79",
+      "22",
+      "3 yr · $7.95M/yr"
+    ],
+    "reopened_season_stats": [
+      "2026 · 4 car · 6 rush yd · 21/43 rec/tgt · 212 rec yd · 3 scrimmage TD"
+    ]
+  },
+  {
+    "decision": "club-one-regular",
+    "receiver": "Blake Vega",
+    "year": 2027,
+    "games": 17,
+    "film": {
+      "fake": 67,
+      "gain": 21,
+      "loss": 3,
+      "touchdown": 2
+    },
+    "perimeterBlocks": {
+      "sealed": 18,
+      "defender stayed outside": 8
+    },
+    "club": 20,
+    "selected": {
+      "carries": 6,
+      "yards": 34,
+      "touchdowns": 0,
+      "firstDowns": 1
+    },
+    "depth": [
+      "Blake Vega",
+      "WR2",
+      "81",
+      "23",
+      "2 yr · $7.95M/yr"
+    ],
+    "reopened_season_stats": [
+      "2027 · 6 car · 34 rush yd · 52/90 rec/tgt · 542 rec yd · 6 scrimmage TD"
+    ]
+  },
+  {
+    "decision": "club-one-promoted",
+    "receiver": "Blake Vega",
+    "year": 2026,
+    "games": 17,
+    "film": {
+      "loss": 5,
+      "fake": 49,
+      "gain": 25,
+      "touchdown": 1
+    },
+    "perimeterBlocks": {
+      "sealed": 23,
+      "defender stayed outside": 8
+    },
+    "club": 20,
+    "selected": {
+      "carries": 8,
+      "yards": 45,
+      "touchdowns": 0,
+      "firstDowns": 3
+    },
+    "depth": [
+      "Blake Vega",
+      "WR2",
+      "79",
+      "22",
+      "3 yr · $7.95M/yr"
+    ],
+    "reopened_season_stats": [
+      "2026 · 8 car · 45 rush yd · 53/88 rec/tgt · 689 rec yd · 3 scrimmage TD"
+    ]
+  },
+  {
+    "decision": "club-one-promoted",
+    "receiver": "Blake Vega",
+    "year": 2027,
+    "games": 17,
+    "film": {
+      "fake": 69,
+      "loss": 4,
+      "gain": 22,
+      "touchdown": 1
+    },
+    "perimeterBlocks": {
+      "sealed": 14,
+      "defender stayed outside": 13
+    },
+    "club": 20,
+    "selected": {
+      "carries": 6,
+      "yards": 12,
+      "touchdowns": 0,
+      "firstDowns": 2
+    },
+    "depth": [
+      "Blake Vega",
+      "WR2",
+      "81",
+      "23",
+      "2 yr · $7.95M/yr"
+    ],
+    "reopened_season_stats": [
+      "2027 · 6 car · 12 rush yd · 52/90 rec/tgt · 658 rec yd · 3 scrimmage TD"
+    ]
+  },
+  {
+    "decision": "club-two-regular",
+    "receiver": "Corey Griffin",
+    "year": 2026,
+    "games": 17,
+    "film": {
+      "fake": 28,
+      "gain": 14
+    },
+    "perimeterBlocks": {
+      "sealed": 11,
+      "defender stayed outside": 3
+    },
+    "club": 25,
+    "selected": {
+      "carries": 2,
+      "yards": 2,
+      "touchdowns": 0,
+      "firstDowns": 1
+    },
+    "depth": [
+      "Corey Griffin",
+      "WR4",
+      "62",
+      "20",
+      "4 yr · $0.78M/yr"
+    ],
+    "reopened_season_stats": [
+      "2026 · 2 car · 2 rush yd · 25/38 rec/tgt · 214 rec yd · 2 scrimmage TD"
+    ]
+  },
+  {
+    "decision": "club-two-regular",
+    "receiver": "Corey Griffin",
+    "year": 2027,
+    "games": 17,
+    "film": {
+      "fake": 34,
+      "loss": 7,
+      "gain": 12,
+      "touchdown": 1
+    },
+    "perimeterBlocks": {
+      "sealed": 11,
+      "defender stayed outside": 9
+    },
+    "club": 25,
+    "selected": {
+      "carries": 1,
+      "yards": 4,
+      "touchdowns": 0,
+      "firstDowns": 0
+    },
+    "depth": [
+      "Corey Griffin",
+      "WR1",
+      "64",
+      "21",
+      "3 yr · $0.78M/yr"
+    ],
+    "reopened_season_stats": [
+      "2027 · 1 car · 4 rush yd · 63/103 rec/tgt · 432 rec yd · 2 scrimmage TD"
+    ]
+  }
+]
