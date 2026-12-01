@@ -1,5 +1,32 @@
 import Foundation
 
+extension PlayerSeason {
+    func workByClub(in completedYear: Int, hasTeamLines: Bool) -> [Int: PlayerLine]? {
+        guard year == completedYear else { return nil }
+        if let splits { return splits }
+        return hasTeamLines && club >= 0 ? [club: line] : nil
+    }
+}
+
+extension LeagueMarket {
+    // The credited club in a season line is the team with most snaps, which can differ
+    // from the last employer that taught the player. Existing saves have dated releases.
+    func releasingClubsForUnsignedPlayers(in year: Int, clubs: [GameClub]) -> [Int: Int] {
+        guard let moves = transactionSeasons?[year] else { return [:] }
+        let names = Dictionary(uniqueKeysWithValues: freeAgents.map { ($0.id, $0.name) })
+        var released: [Int: Int] = [:]
+        for move in moves where move.phase == .season {
+            guard move.playerIDs?.count == 1, let player = move.playerIDs?.first, let name = names[player],
+                  move.clubIDs?.count == 1, let club = move.clubIDs?.first, clubs.indices.contains(club) else { continue }
+            let team = clubs[club].name
+            if move.summary == "\(team) released \(name)." || move.summary == "\(team) released \(name) from its practice squad." {
+                released[player] = club
+            }
+        }
+        return released
+    }
+}
+
 /// Only the parts of the installed staff that affect regular-season instruction.
 struct ClubInstruction: Codable, Equatable {
     let club: Int
