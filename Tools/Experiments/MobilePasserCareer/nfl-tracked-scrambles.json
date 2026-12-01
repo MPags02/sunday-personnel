@@ -1,0 +1,208 @@
+{
+  "trackedCleanScrambles": 415,
+  "outcomes": {
+    "other": 327,
+    "other down 2": 101,
+    "other converted": 135,
+    "other converted down 2": 39,
+    "other down 3": 115,
+    "other converted down 3": 65,
+    "other down 1": 102,
+    "other short": 192,
+    "other short down 1": 80,
+    "other converted down 1": 22,
+    "other short down 2": 62,
+    "other short down 3": 50,
+    "slide": 88,
+    "slide down 1": 27,
+    "slide short": 46,
+    "slide short down 1": 22,
+    "other down 4": 9,
+    "other converted down 4": 9,
+    "slide down 2": 32,
+    "slide short down 2": 18,
+    "slide down 3": 27,
+    "slide short down 3": 6,
+    "slide converted": 42,
+    "slide converted down 1": 5,
+    "slide converted down 2": 14,
+    "slide converted down 3": 21,
+    "slide down 4": 2,
+    "slide converted down 4": 2
+  },
+  "medianGainAtSlide": 7.0,
+  "medianDefenderDistanceAtSlide": 1.85,
+  "namedPassers": {
+    "Patrick Mahomes": 7,
+    "Kyler Murray": 7,
+    "Marcus Mariota": 6,
+    "Daniel Jones": 6,
+    "Mac Jones": 5,
+    "Geno Smith": 5,
+    "Justin Herbert": 4,
+    "Joe Burrow": 3,
+    "Jalen Hurts": 3,
+    "Jacoby Brissett": 3,
+    "Russell Wilson": 3,
+    "Josh Allen": 3,
+    "Jared Goff": 3,
+    "Justin Fields": 3,
+    "Aaron Rodgers": 3,
+    "Derek Carr": 2,
+    "Taylor Heinicke": 2,
+    "Zach Wilson": 2,
+    "Kenny Pickett": 2,
+    "Tua Tagovailoa": 2,
+    "Jameis Winston": 1,
+    "Baker Mayfield": 1,
+    "Mitchell Trubisky": 1,
+    "Cooper Rush": 1,
+    "Tyrod Taylor": 1,
+    "Matthew Stafford": 1,
+    "Skylar Thompson": 1,
+    "Andy Dalton": 1,
+    "Matt Ryan": 1,
+    "Brett Rypien": 1,
+    "Tom Brady": 1,
+    "Phillip Walker": 1,
+    "Davis Mills": 1,
+    "Sam Ehlinger": 1
+  },
+  "examples": [
+    {
+      "game": 2022091100,
+      "play": 3736,
+      "carrier": "Marcus Mariota",
+      "down": 1,
+      "needed": 10,
+      "gained": 7,
+      "nearestDefenderAtSlideYards": 1.99
+    },
+    {
+      "game": 2022091103,
+      "play": 4789,
+      "carrier": "Joe Burrow",
+      "down": 1,
+      "needed": 10,
+      "gained": 9,
+      "nearestDefenderAtSlideYards": 1.31
+    },
+    {
+      "game": 2022091104,
+      "play": 2190,
+      "carrier": "Jalen Hurts",
+      "down": 2,
+      "needed": 14,
+      "gained": 10,
+      "nearestDefenderAtSlideYards": 0.77
+    },
+    {
+      "game": 2022091108,
+      "play": 104,
+      "carrier": "Daniel Jones",
+      "down": 3,
+      "needed": 3,
+      "gained": 2,
+      "nearestDefenderAtSlideYards": 0.78
+    },
+    {
+      "game": 2022091108,
+      "play": 1660,
+      "carrier": "Daniel Jones",
+      "down": 1,
+      "needed": 10,
+      "gained": 11,
+      "nearestDefenderAtSlideYards": 1.87
+    },
+    {
+      "game": 2022091110,
+      "play": 2744,
+      "carrier": "Patrick Mahomes",
+      "down": 1,
+      "needed": 10,
+      "gained": 4,
+      "nearestDefenderAtSlideYards": 1.96
+    },
+    {
+      "game": 2022091801,
+      "play": 292,
+      "carrier": "Jacoby Brissett",
+      "down": 2,
+      "needed": 9,
+      "gained": 13,
+      "nearestDefenderAtSlideYards": 1.43
+    },
+    {
+      "game": 2022091801,
+      "play": 2972,
+      "carrier": "Jacoby Brissett",
+      "down": 1,
+      "needed": 10,
+      "gained": 4,
+      "nearestDefenderAtSlideYards": 0.89
+    },
+    {
+      "game": 2022091804,
+      "play": 627,
+      "carrier": "Jameis Winston",
+      "down": 2,
+      "needed": 7,
+      "gained": 2,
+      "nearestDefenderAtSlideYards": 1.54
+    },
+    {
+      "game": 2022091805,
+      "play": 975,
+      "carrier": "Baker Mayfield",
+      "down": 2,
+      "needed": 11,
+      "gained": 2,
+      "nearestDefenderAtSlideYards": 2.3
+    },
+    {
+      "game": 2022091805,
+      "play": 2457,
+      "carrier": "Daniel Jones",
+      "down": 2,
+      "needed": 1,
+      "gained": 5,
+      "nearestDefenderAtSlideYards": 0.62
+    },
+    {
+      "game": 2022091805,
+      "play": 3852,
+      "carrier": "Daniel Jones",
+      "down": 3,
+      "needed": 6,
+      "gained": 11,
+      "nearestDefenderAtSlideYards": 1.0
+    },
+    {
+      "game": 2022091806,
+      "play": 533,
+      "carrier": "Mitchell Trubisky",
+      "down": 2,
+      "needed": 10,
+      "gained": 7,
+      "nearestDefenderAtSlideYards": 1.0
+    },
+    {
+      "game": 2022091806,
+      "play": 3567,
+      "carrier": "Mac Jones",
+      "down": 3,
+      "needed": 2,
+      "gained": 5,
+      "nearestDefenderAtSlideYards": 2.54
+    }
+  ],
+  "gamebookScramblesByPressureFlag": {
+    "2022": {
+      "unknown": 857
+    },
+    "2024": {
+      "False": 560,
+      "True": 451
+    }
+  }
+}

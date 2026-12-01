@@ -1,0 +1,184 @@
+{
+  "actual filed" : {
+    "addedSacks" : 0,
+    "completed" : 48,
+    "deepReads" : 21,
+    "drops" : 77,
+    "lost" : 14,
+    "pressured" : 18,
+    "removedSacks" : 0,
+    "runYards" : 92,
+    "runs" : 6,
+    "sacks" : 2,
+    "sacksByLoss" : {
+      "7" : 2
+    }
+  },
+  "age only" : {
+    "addedSacks" : 0,
+    "completed" : 703,
+    "deepReads" : 433,
+    "drops" : 1232,
+    "lost" : 227,
+    "pressured" : 310,
+    "removedSacks" : 0,
+    "runYards" : 817,
+    "runs" : 83,
+    "sacks" : 41,
+    "sacksByLoss" : {
+      "3" : 9,
+      "4" : 6,
+      "5" : 8,
+      "6" : 2,
+      "7" : 7,
+      "8" : 6,
+      "9" : 3
+    }
+  },
+  "early outlet" : {
+    "addedSacks" : 0,
+    "completed" : 710,
+    "deepReads" : 433,
+    "drops" : 1232,
+    "lost" : 155,
+    "pressured" : 302,
+    "removedSacks" : 12,
+    "runYards" : 734,
+    "runs" : 74,
+    "sacks" : 29,
+    "sacksByLoss" : {
+      "3" : 8,
+      "4" : 5,
+      "5" : 4,
+      "6" : 1,
+      "7" : 5,
+      "8" : 4,
+      "9" : 2
+    }
+  },
+  "older patience" : {
+    "addedSacks" : 0,
+    "completed" : 702,
+    "deepReads" : 433,
+    "drops" : 1232,
+    "lost" : 227,
+    "pressured" : 310,
+    "removedSacks" : 0,
+    "runYards" : 817,
+    "runs" : 83,
+    "sacks" : 41,
+    "sacksByLoss" : {
+      "3" : 9,
+      "4" : 6,
+      "5" : 8,
+      "6" : 2,
+      "7" : 7,
+      "8" : 6,
+      "9" : 3
+    }
+  },
+  "older speed" : {
+    "addedSacks" : 0,
+    "completed" : 703,
+    "deepReads" : 433,
+    "drops" : 1232,
+    "lost" : 227,
+    "pressured" : 310,
+    "removedSacks" : 0,
+    "runYards" : 850,
+    "runs" : 83,
+    "sacks" : 41,
+    "sacksByLoss" : {
+      "3" : 9,
+      "4" : 6,
+      "5" : 8,
+      "6" : 2,
+      "7" : 7,
+      "8" : 6,
+      "9" : 3
+    }
+  },
+  "own ratings" : {
+    "addedSacks" : 0,
+    "completed" : 703,
+    "deepReads" : 433,
+    "drops" : 1232,
+    "lost" : 227,
+    "pressured" : 310,
+    "removedSacks" : 0,
+    "runYards" : 817,
+    "runs" : 83,
+    "sacks" : 41,
+    "sacksByLoss" : {
+      "3" : 9,
+      "4" : 6,
+      "5" : 8,
+      "6" : 2,
+      "7" : 7,
+      "8" : 6,
+      "9" : 3
+    }
+  },
+  "patient" : {
+    "addedSacks" : 9,
+    "completed" : 697,
+    "deepReads" : 433,
+    "drops" : 1232,
+    "lost" : 282,
+    "pressured" : 328,
+    "removedSacks" : 0,
+    "runYards" : 948,
+    "runs" : 99,
+    "sacks" : 50,
+    "sacksByLoss" : {
+      "3" : 10,
+      "4" : 7,
+      "5" : 8,
+      "6" : 6,
+      "7" : 8,
+      "8" : 7,
+      "9" : 4
+    }
+  },
+  "short preference" : {
+    "addedSacks" : 0,
+    "completed" : 761,
+    "deepReads" : 204,
+    "drops" : 1232,
+    "lost" : 148,
+    "pressured" : 231,
+    "removedSacks" : 12,
+    "runYards" : 559,
+    "runs" : 59,
+    "sacks" : 29,
+    "sacksByLoss" : {
+      "3" : 9,
+      "4" : 4,
+      "5" : 6,
+      "7" : 6,
+      "8" : 3,
+      "9" : 1
+    }
+  },
+  "vertical preference" : {
+    "addedSacks" : 0,
+    "completed" : 698,
+    "deepReads" : 442,
+    "drops" : 1232,
+    "lost" : 227,
+    "pressured" : 313,
+    "removedSacks" : 0,
+    "runYards" : 822,
+    "runs" : 84,
+    "sacks" : 41,
+    "sacksByLoss" : {
+      "3" : 9,
+      "4" : 6,
+      "5" : 8,
+      "6" : 2,
+      "7" : 7,
+      "8" : 6,
+      "9" : 3
+    }
+  }
+}
