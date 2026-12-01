@@ -140,6 +140,9 @@ struct ClubTabs: View {
                             Button("Open retention period") { store.edit { try $0.openRetention() } }
                         case .retention:
                             let review = market.retentionReview(for: team)
+                            ForEach(career.actingCoordinatorJobs.filter { $0.year == career.year }) { job in
+                                CoordinatorOpeningLink(game: career, job: job)
+                            }
                             Text(review.deadline)
                             NavigationLink("Review expiring contracts") { ExpiringContractsRoom(club: club) }
                             Button("Open free agency") { store.edit { try $0.openFreeAgency() } }

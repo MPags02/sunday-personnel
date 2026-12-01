@@ -43,10 +43,13 @@ public extension StaffMember {
 public enum StaffHireRoute {
     case available(Int, as: StaffRole)
     case promotion(Int, from: Int)
+    case confirmActing(Int, as: StaffRole)
 
     public var role: StaffRole {
-        if case let .available(_, as: role) = self { return role }
-        return .head
+        switch self {
+        case let .available(_, role), let .confirmActing(_, role): return role
+        case .promotion: return .head
+        }
     }
 
     var source: Int? {
@@ -67,7 +70,7 @@ extension StaffOffice {
 
     func offensiveCaller(at club: Int) -> StaffMember? {
         guard let head = staffs[club].first(where: { $0.role == .head }) else { return nil }
-        return head.callsOffense ? head : staffs[club].first { $0.role == .offense }
+        return head.callsOffense ? head : activeMember(.offense, at: club)
     }
 
     func appointment(_ route: StaffHireRoute, at club: Int, year: Int) -> PlannedStaffAppointment? {
@@ -81,12 +84,17 @@ extension StaffOffice {
             guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
             hire.role = role
             next.candidates.remove(at: i)
+        case let .confirmActing(id, role):
+            guard actingCoordinators?.contains(where: { $0.club == club && $0.role == role && $0.interim == id }) == true,
+                  let caretaker = staffs[club].first(where: { $0.id == id && $0.role == role }) else { return nil }
+            hire = caretaker
         case let .promotion(id, source):
             guard staffs.indices.contains(source), let i = staffs[source].firstIndex(where: { $0.id == id }),
                   [.offense, .defense, .special].contains(staffs[source][i].role),
                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
             hire = staffs[source][i]
             guard let assistant = candidates.filter({ $0.role == hire.role }).min(by: { $0.salary < $1.salary }) else { return nil }
+            next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
             next.staffs[source][i] = assistant
             next.candidates.removeAll { $0.id == assistant.id }
             replacement = assistant
@@ -95,7 +103,9 @@ extension StaffOffice {
             hire.mentor = head.name
         }
         guard let slot = staffs[club].firstIndex(where: { $0.role == hire.role }) else { return nil }
-        next.candidates.append(staffs[club][slot])
+        next.actingCoordinators?.removeAll { $0.club == club && $0.role == hire.role }
+        let outgoing = staffs[club][slot]
+        if outgoing.id != hire.id { next.candidates.append(outgoing) }
         next.staffs[club][slot] = hire
         next.record(hire, at: club, from: route.source, year: year)
         if let source = route.source, let replacement { next.record(replacement, at: source, from: nil, year: year) }
@@ -148,14 +158,14 @@ extension Career {
             let base = coach.defensiveProfile(scheme: plan.defense, blitz: plan.baseBlitzRate, nickel: plan.baseNickelRate)
             return "\(base) · \(percent(plan.defensiveFamiliarity ?? 1)) familiar"
         }
-        if front.offensiveCaller(at: club)?.id == coach.id {
-            return "\(coach.jobProfile) · \(percent(plan.offensiveFamiliarity ?? 1)) familiar"
+        if let caller = front.offensiveCaller(at: club), caller.id == coach.id {
+            return "\(caller.jobProfile) · \(percent(plan.offensiveFamiliarity ?? 1)) familiar"
         }
         return coach.jobProfile
     }
 
     private func plannedStaffJob(_ route: StaffHireRoute) throws -> PlannedStaffAppointment {
-        guard let club = userClub, let front = staffOffice else { throw StaffError.unavailable }
+        guard let club = userClub, let front = staffOffice, !front.retired else { throw StaffError.unavailable }
         if let source = route.source {
             guard clubs.indices.contains(source),
                   source == club || [.retention, .freeAgency, .draft, .camp].contains(market?.phase ?? .season) else { throw StaffError.unavailable }
@@ -169,7 +179,7 @@ extension Career {
     public func previewStaffHire(_ route: StaffHireRoute) -> StaffHirePreview? {
         guard let club = userClub, let front = staffOffice, let plan = try? plannedStaffJob(route),
               let caller = plan.office.offensiveCaller(at: club),
-              let dc = plan.office.staffs[club].first(where: { $0.role == .defense }) else { return nil }
+              let dc = plan.office.activeMember(.defense, at: club) else { return nil }
         let payroll = plan.office.payroll(at: club)
         return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
             replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },

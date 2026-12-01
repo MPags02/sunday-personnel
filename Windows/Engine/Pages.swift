@@ -1,6 +1,6 @@
 import Foundation
 
-private func money(_ thousands: Int) -> String {
+func money(_ thousands: Int) -> String {
     String(format: "$%.2fM", Double(thousands) / 1000)
 }
 
@@ -82,6 +82,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
     case "Head coach interviews": p = availableHeadCoachPage(g)
+    case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
     case "Trade calls": p = tradePage(g, t)
     case "Waiver wire report": p = weeklyWaiverPage(g, t)
     case let route where route.hasPrefix("Waiver/") || route.hasPrefix("Waiver report/"):
@@ -376,6 +377,12 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                                 detail: last.result(for: t.id, in: g),
                                 actions: [Choice("navigate", "Open game", option: "Archive/\(last.id)")]), at: 0)
         }
+    }
+    if m.phase == .retention {
+        let openings = g.actingCoordinatorJobs.filter { $0.year == g.year }
+        p.rows.insert(contentsOf: openings.map { job in
+            coordinatorOpeningRow(job, game: g, cells: ["\(job.abbreviation) opening", job.departure(in: g)])
+        }, at: 0)
     }
     if let events = g.calendarEvents {
         p.rows = events.enumerated().map { index, event in
@@ -734,10 +741,14 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                      detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [],
                      additionalStats: calls.isEmpty ? nil : calls)
     }
+    for job in g.actingCoordinatorJobs {
+        p.rows.append(coordinatorOpeningRow(job, game: g, cells: ["Review \(job.abbreviation) opening", job.role.rawValue, "Your club", ""]))
+    }
     let coordinators: [StaffRole] = [.offense, .defense, .special]
     for member in office.staffs[t.id] {
         let promote = Choice("headCoach", "Promote to head coach", option: String(t.id), confirm: "Promote \(member.name) to head coach?")
-        p.rows.append(entry(member, employer: "Your club", route: coordinators.contains(member.role) ? .promotion(member.id, from: t.id) : nil, action: promote))
+        let employer = g.actingCoordinatorJobs.contains { $0.interim == member.id } ? "Acting" : "Your club"
+        p.rows.append(entry(member, employer: employer, route: coordinators.contains(member.role) ? .promotion(member.id, from: t.id) : nil, action: promote))
     }
     for member in office.candidates {
         var row = entry(member, employer: "Available", route: .available(member.id, as: member.role),

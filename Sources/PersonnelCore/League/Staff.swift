@@ -78,6 +78,7 @@ public struct StaffOffice: Codable, Equatable {
     public var secureJob = false
     public var retired = false
     public var appointments: [CoachAppointment]?
+    var actingCoordinators: [ActingCoordinator]?
     var creditsGamesAsPlayed: Bool?
     var creditsPlayoffsAsPlayed: Bool?
     private var previousDefensiveCallers: [Int: Int]?
@@ -189,6 +190,8 @@ public struct CoachAppointment: Codable, Equatable {
     public let name: String
     public let role: StaffRole
     public let mentor: String?
+    public internal(set) var acting: Bool?
+    public var jobTitle: String { acting == true ? "Acting " + role.rawValue.lowercased() : role.rawValue }
 }
 
 public enum StaffError: String, LocalizedError {
@@ -199,7 +202,7 @@ public enum StaffError: String, LocalizedError {
 
 public extension Career {
     func staffMember(_ role: StaffRole, club: Int) -> StaffMember? {
-        staffOffice?.staffs[club].first { $0.role == role }
+        staffOffice?.activeMember(role, at: club)
     }
 
     mutating func hire(_ candidate: Int, for role: StaffRole) throws {
@@ -308,6 +311,7 @@ public extension Career {
             }
         }
         if vacancies.contains(user) {
+            front.takeOverActingAppointments(at: user, year: year)
             front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
             changeScoutingOffice(to: nil, previous: user)
             userClub = nil
@@ -326,6 +330,9 @@ public extension Career {
                 let role: StaffRole = random.unit() < 0.5 ? .offense : .defense
                 if let assistant = front.staffs[source].first(where: { $0.role == role }),
                    front.promote(assistant.id, from: source, to: id, year: year) {
+                    if source == userClub {
+                        front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
+                    }
                     changed.insert(source)
                     continue
                 }
