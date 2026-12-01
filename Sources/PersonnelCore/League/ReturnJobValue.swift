@@ -21,8 +21,17 @@ struct ReturnJobValue: Equatable {
               split.kickoffs.attempts >= 3 || split.punts.attempts >= 3 else { return nil }
         var depth = club
         let existing = depth.players.firstIndex { $0.id == player.id }
-        if let existing { depth.players[existing] = player }
-        else { depth.players.append(player) }
+        if let existing {
+            depth.players[existing] = player
+        } else {
+            let peers = depth.depth(at: player.position)
+            depth.players.append(player)
+            // Rivals actually place a signing here. The same proposed position
+            // is offered to the GM; this projection never edits his depth chart.
+            if let rank = depth.preferredSigningRank(for: player, aheadOf: peers[...]) {
+                depth.move(player.id, to: rank)
+            }
+        }
         let positions: [Position] = [.wr, .rb, .cb, .s]
         guard positions.contains(player.position) else { return nil }
         let returns = Set(depth.players.compactMap { peer in

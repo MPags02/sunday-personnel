@@ -34,6 +34,7 @@ final class ReturnJobValueTests: XCTestCase {
         var career = Career(seed: 111_428)
         career.prepareManagement()
         career.clubs[club.id] = club
+        career.clubs[club.id].players.append(player)
         career.market?.lastSeason[player.id] = film
         career.market?.lastSeason[incumbent.id] = measured(30, yards: 90)
         let good = career.evaluation(of: player, for: club.id)
@@ -68,7 +69,8 @@ final class ReturnJobValueTests: XCTestCase {
     }
 
     func testActualAvailableJobControlsDurationAndLostMuffsLowerOnlyPuntValue() throws {
-        let (club, player, incumbent) = example()
+        var (club, player, incumbent) = example()
+        club.players.append(player)
         func job(_ roster: GameClub, _ film: PlayerLine) -> ReturnJobValue? {
             ReturnJobValue.assess(player, club: roster, film: film, weeks: 18, filmFor: { _ in self.measured(20, yards: 200) })
         }
@@ -87,5 +89,37 @@ final class ReturnJobValueTests: XCTestCase {
         kick.puntMuffs = PuntMuffLine(fumbles: 3, lost: 3)
         XCTAssertNotNil(base)
         XCTAssertEqual(job(club, kick), base)
+    }
+
+    func testProposedScrimmageStarterIsNotPricedAsAnIdleFifthReceiver() {
+        let (club, player, _) = example()
+        var reserve = club
+        reserve.players.append(player)
+        let sample = measured(22, yards: 385)
+        let actualReserve = ReturnJobValue.assess(player, club: reserve, film: sample, weeks: 18, filmFor: { _ in PlayerLine() })
+        XCTAssertNotNil(actualReserve)
+        let projectedArrival = ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() })
+        XCTAssertNil(projectedArrival)
+        XCTAssertFalse(club.players.contains { $0.id == player.id })
+    }
+
+    func testReservePriorityComparesSpecialTeamsWorkOnlyWhenTheOfferIsFunded() throws {
+        let (club, player, _) = example()
+        var career = Career(seed: 111_428)
+        career.prepareManagement()
+        let ledger = try XCTUnwrap(career.market)
+        let terms = try Deal(annual: 1_250, years: 2, guaranteed: 1_800, shape: .even)
+        let plain = Valuation(estimate: 1_250, projectedGrade: 58, expectedRole: 0.22, fit: "", evidence: "")
+        var withJob = plain
+        withJob.returnJob = ReturnJobValue(kickoff: 0, punt: 0.45)
+        func bid(_ value: Valuation, room: [Int]) -> (terms: Deal, priority: Double, note: String?)? {
+            RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, personal: plain,
+                                          market: ledger, funding: room, budget: 1_250)
+        }
+        let without = try XCTUnwrap(bid(plain, room: [2_000, 2_000]))
+        let additional = try XCTUnwrap(bid(withJob, room: [2_000, 2_000]))
+        XCTAssertGreaterThan(additional.priority, without.priority)
+        XCTAssertEqual(additional.terms, without.terms)
+        XCTAssertNil(bid(withJob, room: [2_000, 750]))
     }
 }
