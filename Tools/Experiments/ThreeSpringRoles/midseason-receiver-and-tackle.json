@@ -1,0 +1,292 @@
+{
+  "originalGameSource": "cf9e29f8b99f0d443c4f83af1bd528770ae21b2c",
+  "candidateGameplaySource": "24ee7b1c4252114ed57ab1318e1a740b360dd783",
+  "repeatedFromEmptyCareers": true,
+  "archivedCases": [
+    {
+      "seed": 778013,
+      "player": "Carter Delgado",
+      "position": "WR",
+      "veteranSent": "Jack Berry",
+      "pickSent": "2027 R5 · Golden Gate Seals",
+      "depthChoice": "last",
+      "snapsByTeam": {
+        "Sun Valley Kestrels": {
+          "snaps": 304,
+          "specialSnaps": 15,
+          "targets": 28,
+          "receivingYards": 147
+        },
+        "Golden Gate Seals": {
+          "snaps": 38,
+          "targets": 7,
+          "receivingYards": 39
+        }
+      },
+      "original": {
+        "keep": {
+          "name": "Carter Delgado",
+          "currentClub": "Golden Gate Seals",
+          "observer": 28,
+          "room": "Depth chart & contracts",
+          "currentCard": [
+            "Carter Delgado",
+            "WR6",
+            "54",
+            "28",
+            "Expiring"
+          ],
+          "springSkills": {
+            "power": 61.75823882943827,
+            "speed": 62.59285587233512,
+            "technique": 66.91672764992701,
+            "awareness": 44.82613285517227,
+            "hands": 40.614861244529095,
+            "stamina": 59.24952968194921
+          },
+          "development": {
+            "club": 28,
+            "coach": "Santiago Malone",
+            "role": "Possession receiver",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 38,
+            "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
+          },
+          "seasonSnaps": 342
+        },
+        "release": {
+          "name": "Carter Delgado",
+          "currentClub": null,
+          "observer": 28,
+          "room": "Free agency",
+          "currentCard": [
+            "Carter Delgado",
+            "WR",
+            "55",
+            "Reserve workload",
+            "$0.75M"
+          ],
+          "springSkills": {
+            "power": 61.75823882943827,
+            "speed": 62.59285587233512,
+            "technique": 66.91672764992701,
+            "awareness": 45.13007359591301,
+            "hands": 41.08246238413023,
+            "stamina": 59.24952968194921
+          },
+          "development": {
+            "club": 14,
+            "coach": "Gregory Davis",
+            "role": "Possession receiver",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 289,
+            "teachingSummary": "Gregory Davis · possession receiver · 8 weeks / Other club · 10 weeks"
+          },
+          "seasonSnaps": 342
+        }
+      },
+      "candidate": {
+        "keep": {
+          "name": "Carter Delgado",
+          "currentClub": "Golden Gate Seals",
+          "observer": 28,
+          "room": "Depth chart & contracts",
+          "currentCard": [
+            "Carter Delgado",
+            "WR6",
+            "55",
+            "28",
+            "Expiring"
+          ],
+          "springSkills": {
+            "power": 61.75823882943827,
+            "speed": 62.59285587233512,
+            "technique": 66.91672764992701,
+            "awareness": 45.19177729961671,
+            "hands": 41.177391159059006,
+            "stamina": 59.24952968194921
+          },
+          "development": {
+            "club": 28,
+            "coach": "Santiago Malone",
+            "role": "Possession receiver",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 38,
+            "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
+          },
+          "seasonSnaps": 342
+        },
+        "release": {
+          "name": "Carter Delgado",
+          "currentClub": null,
+          "observer": 28,
+          "room": "Free agency",
+          "currentCard": [
+            "Carter Delgado",
+            "WR",
+            "55",
+            "Reserve workload",
+            "$0.75M"
+          ],
+          "springSkills": {
+            "power": 61.75823882943827,
+            "speed": 62.59285587233512,
+            "technique": 66.91672764992701,
+            "awareness": 45.19177729961671,
+            "hands": 41.177391159059006,
+            "stamina": 59.24952968194921
+          },
+          "development": {
+            "club": 28,
+            "coach": "Santiago Malone",
+            "role": "Possession receiver",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 38,
+            "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
+          },
+          "seasonSnaps": 342
+        }
+      }
+    },
+    {
+      "seed": 778127,
+      "player": "Rowan Barrett",
+      "position": "OT",
+      "veteranSent": "Kwame Martin",
+      "pickSent": "2027 R5 · Eastgate Foxes",
+      "depthChoice": "first",
+      "snapsByTeam": {
+        "Iron Harbor Riveters": {
+          "snaps": 293,
+          "specialSnaps": 31,
+          "linePassSnaps": 169,
+          "targets": 0,
+          "receivingYards": 0
+        },
+        "Eastgate Foxes": {
+          "snaps": 700,
+          "specialSnaps": 42,
+          "linePassSnaps": 375,
+          "targets": 0,
+          "receivingYards": 0
+        }
+      },
+      "original": {
+        "keep": {
+          "name": "Rowan Barrett",
+          "currentClub": "Eastgate Foxes",
+          "observer": null,
+          "room": "Job openings",
+          "currentCard": null,
+          "springSkills": {
+            "power": 73.7472618440788,
+            "speed": 55.552761290936594,
+            "technique": 62.69443644671905,
+            "awareness": 51.524200246980485,
+            "hands": 73.99466751480644,
+            "stamina": 61.45283996681454
+          },
+          "development": {
+            "club": 6,
+            "coach": "Adam Diallo",
+            "role": "Pass protector",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 658,
+            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+          },
+          "seasonSnaps": 993
+        },
+        "release": {
+          "name": "Rowan Barrett",
+          "currentClub": null,
+          "observer": null,
+          "room": "Job openings",
+          "currentCard": null,
+          "springSkills": {
+            "power": 73.7472618440788,
+            "speed": 55.552761290936594,
+            "technique": 62.69443644671905,
+            "awareness": 51.524200246980485,
+            "hands": 73.99466751480644,
+            "stamina": 61.45283996681454
+          },
+          "development": {
+            "club": 6,
+            "coach": "Adam Diallo",
+            "role": "Pass protector",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 658,
+            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+          },
+          "seasonSnaps": 993
+        }
+      },
+      "candidate": {
+        "keep": {
+          "name": "Rowan Barrett",
+          "currentClub": "Eastgate Foxes",
+          "observer": null,
+          "room": "Job openings",
+          "currentCard": null,
+          "springSkills": {
+            "power": 73.7472618440788,
+            "speed": 55.552761290936594,
+            "technique": 62.696517643300254,
+            "awareness": 51.52555302475826,
+            "hands": 73.99466751480644,
+            "stamina": 61.45283996681454
+          },
+          "development": {
+            "club": 6,
+            "coach": "Adam Diallo",
+            "role": "Pass protector",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 658,
+            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+          },
+          "seasonSnaps": 993
+        },
+        "release": {
+          "name": "Rowan Barrett",
+          "currentClub": null,
+          "observer": null,
+          "room": "Job openings",
+          "currentCard": null,
+          "springSkills": {
+            "power": 73.7472618440788,
+            "speed": 55.552761290936594,
+            "technique": 62.696517643300254,
+            "awareness": 51.52555302475826,
+            "hands": 73.99466751480644,
+            "stamina": 61.45283996681454
+          },
+          "development": {
+            "club": 6,
+            "coach": "Adam Diallo",
+            "role": "Pass protector",
+            "practiceSquad": false,
+            "recovering": false,
+            "gain": 3,
+            "clubReps": 658,
+            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+          },
+          "seasonSnaps": 993
+        }
+      }
+    }
+  ]
+}
