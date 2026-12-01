@@ -642,12 +642,8 @@ public enum Evaluation {
 
 private extension FilmCounts {
     var firstReadContractEvidence: String? {
-        guard let reads = coverageReads, reads > 0 else { return nil }
-        let openings = openWindowsAllowed ?? 0, catches = catchesAllowed ?? 0
-        let window: String
-        if reads == 1 {
-            window = "1 charted first read · " + (openings > 0 ? "receiver got open" : "window stayed closed")
-        } else { window = "\(openings)/\(reads) first-read windows allowed" }
+        guard let window = firstReadWindowSummary else { return nil }
+        let catches = catchesAllowed ?? 0
         guard let targets = timesTargeted, targets > 0 else { return window + " · no target recorded." }
         if targets == 1 { return window + (catches == 0 ? " · no catch on the only target." : " · catch on the only target.") }
         return window + " · \(catches) \(catches == 1 ? "catch" : "catches") on \(targets) targets."

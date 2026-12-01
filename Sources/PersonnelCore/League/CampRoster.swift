@@ -334,7 +334,7 @@ public extension Career {
         if line.rushes > 0 { notes.append("\(line.rushYards) yd on \(line.rushes) carries") }
         if let f = line.film {
             if f.passBlocks > 0 { notes.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) blocks") }
-            if let reads = f.coverageReads, reads > 0 { notes.append("\(f.openWindowsAllowed ?? 0) windows allowed on \(reads) reads") }
+            if let firstReads = f.firstReadWindowSummary { notes.append(firstReads) }
             if let rushes = f.rushOpportunities, rushes > 0 { notes.append("\(line.pressures) pressures on \(rushes) rushes") }
         }
         if let returns = line.returns, returns > 0 { notes.append("\(line.returnYards ?? 0) yd on \(returns) returns") }

@@ -135,8 +135,8 @@ extension Career {
                     for candidate in [first, other] {
                         let line = evidence[candidate.player.id]
                         let record: String
-                        if [.cb, .s, .lb].contains(pos), let tape = line?.film, let reads = tape.coverageReads, reads > 0 {
-                            record = "\(tape.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments"
+                        if [.cb, .s, .lb].contains(pos), let firstReads = line?.film?.firstReadWindowSummary {
+                            record = firstReads
                         } else { record = line?.boxSummary ?? "No recorded snaps" }
                         detail += " \(candidate.player.name) · \(record)."
                     }

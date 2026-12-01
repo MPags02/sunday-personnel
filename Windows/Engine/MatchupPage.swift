@@ -39,9 +39,8 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
         }
         page.rows.append(player(receiver, role: "Receiver", file: "Roster", facts: receiving))
         var coverage = [matchup]
-        if let film = game.statistics[corner.id]?.film, let reads = film.coverageReads, reads > 0,
-           let windows = film.openWindowsAllowed {
-            coverage.append("Season film · \(windows) open windows on \(reads) coverage assignments")
+        if let firstReads = game.statistics[corner.id]?.film?.firstReadWindowSummary {
+            coverage.append("Season film · " + firstReads)
         }
         page.rows.append(player(corner, role: "Corner", file: rivalFile, facts: coverage))
     }

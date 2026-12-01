@@ -283,7 +283,23 @@ final class ProStaffGradeTests: XCTestCase {
         recent.film = defense
         recent.returnBreakdown?.kickoffs = ReturnLine(attempts: 2, yards: 35, touchdowns: 0)
         game.market?.lastSeason[player.id] = recent
-        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
+        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8/40 first-read windows allowed")
+    }
+
+    func testFirstReadFilmKeepsOneCoveredWindowAndUnknownOlderFilmDistinct() {
+        var line = PlayerLine()
+        XCTAssertNil(line.film?.firstReadWindowSummary)
+        var film = FilmCounts()
+        film.coverageReads = 0
+        line.film = film
+        XCTAssertNil(line.film?.firstReadWindowSummary)
+        film.coverageReads = 1
+        line.film = film
+        XCTAssertEqual(line.film?.firstReadWindowSummary, "1 charted first read · window stayed closed")
+        film.openWindowsAllowed = 1
+        line.film = film
+        XCTAssertEqual(line.film?.firstReadWindowSummary, "1 charted first read · receiver got open")
+        XCTAssertEqual(DevelopmentWork.assignment(.cb, line).description, "charted coverage assignment")
     }
 
     func testOnlyExhibitionFilmNamesTheAssignmentAndKeepsItsOriginalSeason() throws {
@@ -373,7 +389,7 @@ final class ProStaffGradeTests: XCTestCase {
         line.film = film
         game.market?.lastSeason[corner.id] = line
         let range = game.proScoutingReport(for: corner, observer: club).range
-        let cover = "\(year) film · 4 open windows on 7 coverage assignments"
+        let cover = "\(year) film · 4/7 first-read windows allowed"
         XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
         var split = ReturnBreakdown()
         split.punts = ReturnLine(attempts: 25, yards: 239, touchdowns: 0)
@@ -394,7 +410,7 @@ final class ProStaffGradeTests: XCTestCase {
         film.coverageReads = 45
         line.film = film
         game.market?.lastSeason[corner.id] = line
-        XCTAssertEqual(game.proAssignmentFilm(for: corner), "\(year) film · 4 open windows on 45 coverage assignments")
+        XCTAssertEqual(game.proAssignmentFilm(for: corner), "\(year) film · 4/45 first-read windows allowed")
         XCTAssertTrue(try XCTUnwrap(line.specialTeamsFile(at: .cb, market: true)).contains(returns))
         film.coverageReads = 7
         line.film = film
