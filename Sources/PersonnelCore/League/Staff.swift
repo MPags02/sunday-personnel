@@ -166,8 +166,8 @@ public struct StaffOffice: Codable, Equatable {
 
     /// A coordinator can leave a successful staff for a head job. Both payrolls
     /// must cover the appointments before either club gives up its incumbent.
-    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int) -> Bool {
-        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year),
+    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int, replacementID: Int? = nil) -> Bool {
+        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year, replacementID: replacementID),
               change.blockedClub == nil else { return false }
         self = change.office
         return true
@@ -352,7 +352,9 @@ public extension Career {
                 // A spring replacement hasn't worked for the team whose finish prompted the interview.
                 let interview = front.seasonCoordinator(role, clubs: successful, startingAt: first, before: staffBeforeSearches)
                 if let (source, assistant) = interview,
-                   front.promote(assistant.id, from: source, to: id, year: year) {
+                   front.promote(assistant.id, from: source, to: id, year: year,
+                                 replacementID: source == user || vacancies.contains(source) ? nil :
+                                    rivalPlaycaller(for: assistant, at: source, office: front)?.id) {
                     if source == userClub {
                         front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
                     }

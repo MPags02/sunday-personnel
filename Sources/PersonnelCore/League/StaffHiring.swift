@@ -73,7 +73,7 @@ extension StaffOffice {
         return head.callsOffense ? head : activeMember(.offense, at: club)
     }
 
-    func appointment(_ route: StaffHireRoute, at club: Int, year: Int) -> PlannedStaffAppointment? {
+    func appointment(_ route: StaffHireRoute, at club: Int, year: Int, replacementID: Int? = nil) -> PlannedStaffAppointment? {
         var next = self
         var hire: StaffMember
         var replacement: StaffMember?
@@ -94,7 +94,10 @@ extension StaffOffice {
                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
             hire = staffs[source][i]
             let eligible = coordinatorCandidates(for: hire.role, at: source)
-            guard var assistant = eligible.min(by: { $0.salary(as: hire.role) < $1.salary(as: hire.role) }) else { return nil }
+            let successor: StaffMember?
+            if let replacementID { successor = eligible.first { $0.id == replacementID } }
+            else { successor = eligible.min { $0.salary(as: hire.role) < $1.salary(as: hire.role) } }
+            guard var assistant = successor else { return nil }
             assistant.role = hire.role
             next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
             next.staffs[source][i] = assistant

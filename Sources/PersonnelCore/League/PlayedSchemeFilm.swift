@@ -1,9 +1,12 @@
 import Foundation
 
 /// Keys include the unit because an emergency player can work on both sides of the ball.
+extension Attack { var playedFilmKey: String { "offense/" + rawValue } }
+extension Coverage { var playedFilmKey: String { "defense/" + rawValue } }
+
 private extension StaffPlan {
-    var offensiveFilmKey: String { "offense/" + offense.rawValue }
-    var defensiveFilmKey: String { "defense/" + defense.rawValue }
+    var offensiveFilmKey: String { offense.playedFilmKey }
+    var defensiveFilmKey: String { defense.playedFilmKey }
 
     func filmKey(at position: Position) -> String? {
         switch position {
