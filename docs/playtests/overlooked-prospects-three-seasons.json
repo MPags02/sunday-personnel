@@ -1,0 +1,601 @@
+{
+  "90615": {
+    "firstJob": "Iron Harbor Riveters",
+    "players": {
+      "3027208": {
+        "name": "Xavier Cooper",
+        "role": "Field stretcher",
+        "takeaway": "No film study yet.",
+        "visits": 0,
+        "selection": "Round 4, pick 113 overall",
+        "originalSkills": {},
+        "staff": [
+          {
+            "year": 2027,
+            "snaps": 437,
+            "special": 61,
+            "targets": 45,
+            "catches": 32,
+            "receivingYards": 354,
+            "receivingDepth": {
+              "targets": 45,
+              "catches": 32,
+              "deepTargets": 4,
+              "deepCatches": 3
+            },
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · 4/45 charted targets at 20+ air yards"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 286,
+            "special": 69,
+            "targets": 28,
+            "catches": 20,
+            "receivingYards": 229,
+            "receivingDepth": {
+              "targets": 28,
+              "catches": 20,
+              "deepTargets": 4,
+              "deepCatches": 1
+            },
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · 4/45 charted targets at 20+ air yards"
+            ]
+          },
+          {
+            "year": 2029,
+            "snaps": 811,
+            "special": 225,
+            "targets": 68,
+            "catches": 38,
+            "receivingYards": 681,
+            "receivingDepth": {
+              "targets": 68,
+              "catches": 38,
+              "deepTargets": 29,
+              "deepCatches": 12
+            }
+          }
+        ],
+        "opportunity": [
+          {
+            "year": 2027,
+            "snaps": 437,
+            "special": 61,
+            "targets": 45,
+            "catches": 32,
+            "receivingYards": 354,
+            "receivingDepth": {
+              "targets": 45,
+              "catches": 32,
+              "deepTargets": 4,
+              "deepCatches": 3
+            },
+            "onGMClubsOpeningUnit": 1,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · 4/45 charted targets at 20+ air yards"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 668,
+            "special": 0,
+            "targets": 65,
+            "catches": 39,
+            "receivingYards": 510,
+            "receivingDepth": {
+              "targets": 65,
+              "catches": 39,
+              "deepTargets": 14,
+              "deepCatches": 6
+            },
+            "onGMClubsOpeningUnit": 15,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · 4/45 charted targets at 20+ air yards"
+            ]
+          },
+          {
+            "year": 2029,
+            "snaps": 809,
+            "special": 234,
+            "targets": 45,
+            "catches": 27,
+            "receivingYards": 351,
+            "receivingDepth": {
+              "targets": 45,
+              "catches": 27,
+              "deepTargets": 6,
+              "deepCatches": 1
+            },
+            "onGMClubsOpeningUnit": 0
+          }
+        ]
+      },
+      "3027008": {
+        "name": "Matthew Moore",
+        "role": "In-line blocker",
+        "takeaway": "No film study yet.",
+        "visits": 0,
+        "selection": "Round 5, pick 145 overall",
+        "originalSkills": {},
+        "staff": [
+          {
+            "year": 2027,
+            "snaps": 79,
+            "special": 79,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "draftCard": [
+              "2027 draft · In-line blocker",
+              "No film study yet.",
+              "2027 regular season · 0 offense · 79 special teams snaps"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 755,
+            "special": 68,
+            "targets": 48,
+            "catches": 25,
+            "receivingYards": 189,
+            "receivingDepth": {
+              "targets": 48,
+              "catches": 25,
+              "deepTargets": 2,
+              "deepCatches": 0
+            },
+            "draftCard": [
+              "2027 draft · In-line blocker",
+              "No film study yet.",
+              "2027 regular season · 0 offense · 79 special teams snaps"
+            ]
+          },
+          {
+            "year": 2029,
+            "snaps": 162,
+            "special": 161,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null
+          }
+        ],
+        "opportunity": [
+          {
+            "year": 2027,
+            "snaps": 79,
+            "special": 79,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0,
+            "draftCard": [
+              "2027 draft · In-line blocker",
+              "No film study yet.",
+              "2027 regular season · 0 offense · 79 special teams snaps"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 860,
+            "special": 110,
+            "targets": 41,
+            "catches": 20,
+            "receivingYards": 165,
+            "receivingDepth": {
+              "targets": 41,
+              "catches": 20,
+              "deepTargets": 5,
+              "deepCatches": 1
+            },
+            "onGMClubsOpeningUnit": 12,
+            "draftCard": [
+              "2027 draft · In-line blocker",
+              "No film study yet.",
+              "2027 regular season · 0 offense · 79 special teams snaps"
+            ]
+          },
+          {
+            "year": 2029,
+            "snaps": 0,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0
+          }
+        ]
+      },
+      "3027254": {
+        "name": "Marcel Alvarez",
+        "role": "Field stretcher",
+        "takeaway": "No film study yet.",
+        "visits": 0,
+        "selection": "Round 6, pick 177 overall",
+        "originalSkills": {},
+        "staff": [
+          {
+            "year": 2027,
+            "snaps": 41,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · Open on first read · 0/3"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 1,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · Open on first read · 0/3"
+            ]
+          },
+          {
+            "year": 2029,
+            "snaps": 62,
+            "special": 18,
+            "targets": 3,
+            "catches": 1,
+            "receivingYards": 9,
+            "receivingDepth": {
+              "targets": 3,
+              "catches": 1,
+              "deepTargets": 0,
+              "deepCatches": 0
+            }
+          }
+        ],
+        "opportunity": [
+          {
+            "year": 2027,
+            "snaps": 41,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · Open on first read · 0/3"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 9,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "No film study yet.",
+              "2027 regular season · Open on first read · 0/3"
+            ]
+          },
+          {
+            "year": 2029,
+            "snaps": 25,
+            "special": 23,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0
+          }
+        ]
+      }
+    }
+  },
+  "90619": {
+    "firstJob": "Rain City Cedars",
+    "players": {
+      "3027070": {
+        "name": "Lance Price",
+        "role": "Field stretcher",
+        "takeaway": "Can get held up at the line.",
+        "visits": 2,
+        "selection": "Round 4, pick 125 overall",
+        "originalSkills": {
+          "Speed": [
+            62,
+            74,
+            "+1 to +2"
+          ],
+          "Catching": [
+            42,
+            68,
+            "+1 to +3"
+          ],
+          "Route running": [
+            37,
+            55,
+            "+2 to +4"
+          ],
+          "Strength": [
+            51,
+            71,
+            "+1 to +2"
+          ],
+          "Stamina": [
+            60,
+            86,
+            "+1 to +2"
+          ]
+        },
+        "staff": [
+          {
+            "year": 2027,
+            "snaps": 31,
+            "special": 8,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "Can get held up at the line.",
+              "2027 regular season · 23 offense · 8 special teams snaps"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 80,
+            "special": 50,
+            "targets": 4,
+            "catches": 4,
+            "receivingYards": 42,
+            "receivingDepth": {
+              "targets": 4,
+              "catches": 4,
+              "deepTargets": 1,
+              "deepCatches": 1
+            }
+          },
+          {
+            "year": 2029,
+            "snaps": 0,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null
+          }
+        ],
+        "opportunity": [
+          {
+            "year": 2027,
+            "snaps": 31,
+            "special": 8,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "Can get held up at the line.",
+              "2027 regular season · 23 offense · 8 special teams snaps"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 80,
+            "special": 50,
+            "targets": 4,
+            "catches": 4,
+            "receivingYards": 42,
+            "receivingDepth": {
+              "targets": 4,
+              "catches": 4,
+              "deepTargets": 1,
+              "deepCatches": 1
+            },
+            "onGMClubsOpeningUnit": 0
+          },
+          {
+            "year": 2029,
+            "snaps": 0,
+            "special": 0,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0
+          }
+        ]
+      }
+    }
+  },
+  "90625": {
+    "firstJob": "North Sound Orcas",
+    "players": {
+      "3027032": {
+        "name": "Anton Bell",
+        "role": "Zone coverage",
+        "takeaway": "Can he recognize routes entering his zone?",
+        "visits": 2,
+        "selection": "Round 4, pick 109 overall",
+        "originalSkills": {
+          "Closing speed": [
+            62,
+            76,
+            "+1 to +2"
+          ],
+          "Coverage technique": [
+            47,
+            67,
+            "+2 to +7"
+          ],
+          "Play recognition": [
+            59,
+            77,
+            "+1 to +5"
+          ],
+          "Play strength": [
+            50,
+            64,
+            "+1 to +2"
+          ],
+          "Stamina": [
+            42,
+            60,
+            "+1 to +3"
+          ]
+        },
+        "staff": [
+          {
+            "year": 2027,
+            "snaps": 663,
+            "special": 298,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 4,
+            "draftCard": [
+              "2027 draft · Zone coverage",
+              "Can he recognize routes entering his zone?",
+              "2027 regular season · Zone first reads · 0 of 2 stayed covered"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 475,
+            "special": 294,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0
+          },
+          {
+            "year": 2029,
+            "snaps": 322,
+            "special": 310,
+            "targets": 0,
+            "catches": 0,
+            "receivingYards": 0,
+            "receivingDepth": null,
+            "onGMClubsOpeningUnit": 0
+          }
+        ]
+      },
+      "3027171": {
+        "name": "Hugo Walker",
+        "role": "Field stretcher",
+        "takeaway": "Can he separate downfield with speed?",
+        "visits": 2,
+        "selection": "Round 5, pick 141 overall",
+        "originalSkills": {
+          "Speed": [
+            60,
+            68,
+            "+1 to +2"
+          ],
+          "Catching": [
+            44,
+            68,
+            "+1 to +3"
+          ],
+          "Route running": [
+            61,
+            73,
+            "+2 to +4"
+          ],
+          "Strength": [
+            64,
+            84,
+            "+1 to +2"
+          ],
+          "Stamina": [
+            28,
+            52,
+            "+1 to +2"
+          ]
+        },
+        "staff": [
+          {
+            "year": 2027,
+            "snaps": 434,
+            "special": 68,
+            "targets": 25,
+            "catches": 10,
+            "receivingYards": 122,
+            "receivingDepth": {
+              "targets": 25,
+              "catches": 10,
+              "deepTargets": 1,
+              "deepCatches": 1
+            },
+            "onGMClubsOpeningUnit": 3,
+            "draftCard": [
+              "2027 draft · Field stretcher",
+              "Can he separate downfield with speed?",
+              "2027 regular season · 1/25 charted targets at 20+ air yards"
+            ]
+          },
+          {
+            "year": 2028,
+            "snaps": 120,
+            "special": 86,
+            "targets": 1,
+            "catches": 1,
+            "receivingYards": 6,
+            "receivingDepth": {
+              "targets": 1,
+              "catches": 1,
+              "deepTargets": 0,
+              "deepCatches": 0
+            },
+            "onGMClubsOpeningUnit": 0
+          },
+          {
+            "year": 2029,
+            "snaps": 50,
+            "special": 33,
+            "targets": 2,
+            "catches": 2,
+            "receivingYards": 16,
+            "receivingDepth": {
+              "targets": 2,
+              "catches": 2,
+              "deepTargets": 0,
+              "deepCatches": 0
+            },
+            "onGMClubsOpeningUnit": 0
+          }
+        ]
+      }
+    }
+  }
+}
