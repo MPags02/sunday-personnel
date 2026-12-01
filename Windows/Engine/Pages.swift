@@ -457,10 +457,14 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
             let face = PlayerCardFace(p, career: g.id, affiliation: team.name, edition: "\(g.year + 1) training camp",
                                       grade: grade.grade, gradeLabel: grade.label,
                                       context: status, contextLabel: "Proposed 53")
-            let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
+            let actions = item.decision == .sign ? [] : [
+                Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot"),
+                Choice("focus", "Player file", option: "Roster")
+            ]
+            let previousWork = item.previousWork.map { $0 + "\n" } ?? ""
             let football = p.position == .k
-                ? "\(item.evidence)\n\n\(item.role) · \(item.rosterNote)"
-                : "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
+                ? "\(item.evidence)\n\n\(previousWork)\(item.role) · \(item.rosterNote)"
+                : "\(previousWork)\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
             return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
                          detail: "\(football)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
                          actions: actions, card: face)

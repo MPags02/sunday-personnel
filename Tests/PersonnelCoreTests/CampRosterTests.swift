@@ -2,6 +2,32 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testCutdownSeparatesPriorRegularSeasonAndCurrentCampForAnIncumbent() throws {
+        var game = Career(seed: 741)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        let safety = try XCTUnwrap(game.clubs[club].depth(at: .s).last)
+        func row(_ game: Career) throws -> CampPlayer {
+            try XCTUnwrap(game.campProjection(for: club).players.first { $0.id == safety.id })
+        }
+        var rookie = PlayerLine()
+        rookie.snaps = 317
+        rookie.specialSnaps = 291
+        game.statistics[safety.id] = rookie
+        var camp = PlayerLine()
+        camp.snaps = 9
+        camp.specialSnaps = 9
+        game.preseasonStatistics = [safety.id: camp]
+        let reviewed = try row(game)
+        XCTAssertEqual(reviewed.previousWork, "\(game.year) regular season · 26 defense · 291 special teams snaps")
+        XCTAssertTrue(reviewed.evidence.contains("9 snaps · 9 on special teams"))
+        game.statistics[safety.id]?.specialSnaps = nil
+        XCTAssertEqual(try row(game).previousWork, "\(game.year) regular season · 317 snaps")
+        game.statistics[safety.id] = PlayerLine()
+        XCTAssertNil(try row(game).previousWork)
+    }
+
     func testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction() throws {
         var game = Career(seed: 741)
         let club = game.openings[0]

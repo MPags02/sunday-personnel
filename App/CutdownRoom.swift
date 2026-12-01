@@ -40,6 +40,11 @@ struct CutdownRoom: View {
                                     DisclosureGroup {
                                         if item.athlete.position == .k {
                                             Text(item.evidence)
+                                        }
+                                        if let previousWork = item.previousWork {
+                                            Text(previousWork)
+                                        }
+                                        if item.athlete.position == .k {
                                             Text("\(item.role) · \(item.rosterNote)")
                                         } else {
                                             Text(item.rosterNote)
@@ -50,6 +55,9 @@ struct CutdownRoom: View {
                                         if item.decision != .sign {
                                             Button(item.protected ? "Let staff decide" : "Protect roster spot") {
                                                 store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
+                                            }
+                                            NavigationLink("Player file") {
+                                                AthleteCard(athlete: item.athlete, line: career.statistics[item.id], depthClub: club)
                                             }
                                         }
                                     } label: {
