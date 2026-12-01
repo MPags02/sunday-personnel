@@ -1,0 +1,27 @@
+import Foundation
+import PersonnelCore
+
+// Use the production fixture generator with a different valid division finish each year.
+var byClub = [Int: Set<Int>]()
+var byWeek = [Int: Int]()
+for year in 2026..<2058 {
+    let finish = (0..<32).map { index in
+        let division = index / 4
+        return division * 4 + (index % 4 + division + year) % 4
+    }
+    let games = CalendarMaker.regularSeason(year: year, finish: finish)
+    precondition(games.count == 272)
+    for team in 0..<32 {
+        let gamesPlayed = games.filter { $0.includes(team) }
+        let worked = Set(gamesPlayed.map(\.week))
+        let byes = Set(1...18).subtracting(worked)
+        precondition(gamesPlayed.count == 17 && worked.count == 17 && byes.count == 1)
+        let week = byes.first!
+        byClub[team, default: []].insert(week)
+        byWeek[week, default: 0] += 1
+    }
+}
+print("Team-seasons by bye week", byWeek.sorted { $0.key < $1.key })
+for (club, weeks) in byClub.sorted(by: { $0.key < $1.key }) {
+    print(club, weeks.sorted())
+}
