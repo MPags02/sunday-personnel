@@ -64,16 +64,15 @@ public enum CalendarMaker {
                 rounds[13].append(year.isMultiple(of: 2) ? (first, second) : (second, first))
             }
         }
-        // Stagger the midseason byes by splitting one round across two weeks.
         var fixtures: [Fixture] = []
         for (round, games) in rounds.enumerated() {
-            for (index, game) in games.enumerated() {
-                let extraWeek = round > 7 || (round == 7 && index.isMultiple(of: 2))
-                let week = round + (extraWeek ? 2 : 1)
+            // Leave Week 9 open for games moved from other clubs' bye weeks.
+            let week = round + (round >= 8 ? 2 : 1)
+            for game in games {
                 fixtures.append(Fixture(id: fixtures.count, week: week, home: game.0, away: game.1))
             }
         }
-        return fixtures
+        return ByeWeeks.spread(in: fixtures, year: year)
     }
 }
 
