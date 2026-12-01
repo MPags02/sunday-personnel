@@ -23,7 +23,13 @@ These players earned their opportunities in separate careers with different coac
 
 Cam Jurgens offers a real example of why the type of opportunity belongs in a scouting projection. His line coach Jeff Stoutland described how playing guard beside Jason Kelce let Jurgens hear live protection adjustments before he became the starting center. Bucky Brooks described how scouts use film and coached workouts to evaluate which limitations a tackle can improve. [Stoutland interview](https://www.philadelphiaeagles.com/news/3-and-out-jeff-stoutland-explains-why-cam-jurgens-was-able-to-replace-jason-kelce-at-center) · [Brooks on tackle evaluation](https://www.nfl.com/news/tricky-part-of-ot-evaluation-is-production-vs-potential-09000d5d81eead0b)
 
-**Design implication.** A draft file can name a skill, the evidence for it and an opportunity that could develop it. The next experiment should estimate that opportunity using only the roster available when the GM makes the pick, then check later outcomes. An exact future overall would imply substantially more information than this study measured.
+### Could a GM spot that opportunity before the draft?
+
+We reopened all six careers after the last free-agency round, before the first draft pick. For each club and position, we counted rostered veterans who had played at least 500 offensive or defensive snaps the previous year. Then we matched all 1,344 eventual picks to those rosters. The forecast covers 655 held-out players at offensive and defensive positions. Kicking specialists have a different path to playing time.
+
+Of 126 held-out offensive linemen, the 30 drafted into rooms with fewer established veterans than starting spots played a median 1,130 snaps in two years and gained 4.34 technique points. The other 96 played a median 925 snaps and gained 2.92. Across all positions, adding the roster count to the forecast moved average error from 0.9803 to 0.9802 points. Two classes improved slightly and one became worse.
+
+A draft card could show a GM which veterans a rookie must compete with. These six classes give little reason to narrow a skill projection merely because one projected spot is open. [Pre-draft competition results](pre-draft-opportunity.json)
 
 ### Reproduce
 
@@ -37,6 +43,9 @@ python record.py PersonnelEngine.exe career-output 735283 1
 python record.py PersonnelEngine.exe career-output 735397 2
 python record.py PersonnelEngine.exe career-output 735511 0
 python compare.py career-output held-out-draft-results.json
+python opportunity.py career-output --engine PersonnelEngine.exe --seed 621157
 ```
+
+Repeat the last command for each remaining seed. Run `python opportunity.py career-output --compare pre-draft-opportunity.json` to score the pre-draft roster counts. The room definition uses one starting QB, RB, TE and C, plus two each at WR, OT, OG, DT, EDGE, LB, CB and S. The 500-snap threshold and starting counts approximate a role.
 
 Skill values at entry and after the second season supply the outcome that the study scores. The draft-time predictors use only public rank, position group and age. The rank groups split at 64 and the age groups at 22. Groups with fewer than 20 training players fall back to their broader group. The workload diagnostic uses charted offensive or defensive scheme snaps, which excludes kicking and special-teams work. The receipt breaks out every skill, every held-out class and the first tackle drafted after pick 96 in each class. [Complete results](held-out-draft-results.json)

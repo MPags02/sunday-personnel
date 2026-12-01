@@ -1,0 +1,66 @@
+{
+  "training": 656,
+  "heldOut": 655,
+  "groups": {
+    "all": {
+      "fewerEstablishedThanStartingSpots": {
+        "players": 138,
+        "medianTwoYearPositionSnaps": 921.0,
+        "technique": 3.5995735545575798,
+        "awareness": 3.1409999893145653
+      },
+      "startingSpotsCovered": {
+        "players": 517,
+        "medianTwoYearPositionSnaps": 813,
+        "technique": 3.1699958957559318,
+        "awareness": 2.942316327085962
+      }
+    },
+    "OL": {
+      "fewerEstablishedThanStartingSpots": {
+        "players": 30,
+        "medianTwoYearPositionSnaps": 1129.5,
+        "technique": 4.3437277674050705,
+        "awareness": 3.3341640947058124
+      },
+      "startingSpotsCovered": {
+        "players": 96,
+        "medianTwoYearPositionSnaps": 925.0,
+        "technique": 2.9220782344311687,
+        "awareness": 2.7841843386825147
+      }
+    }
+  },
+  "publicInformation": {
+    "overall": 0.9803,
+    "byClass": {
+      "735283": 1.0286,
+      "735397": 0.9882,
+      "735511": 0.9227
+    },
+    "bySkill": {
+      "power": 0.8068,
+      "speed": 0.6923,
+      "technique": 1.7071,
+      "awareness": 1.4004,
+      "hands": 0.5917,
+      "stamina": 0.6837
+    }
+  },
+  "addingPreDraftCompetition": {
+    "overall": 0.9802,
+    "byClass": {
+      "735283": 1.0272,
+      "735397": 0.9907,
+      "735511": 0.9213
+    },
+    "bySkill": {
+      "power": 0.8048,
+      "speed": 0.6976,
+      "technique": 1.7018,
+      "awareness": 1.3976,
+      "hands": 0.5932,
+      "stamina": 0.6863
+    }
+  }
+}
