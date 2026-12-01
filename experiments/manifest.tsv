@@ -341,6 +341,7 @@ season-and-defense/credited-coaching-across-a-transfer.patch	8e668a44c4b18ccea26
 season-and-defense/dated-spring-roster-action-replay.patch	25bc63728b5fdbfcb466891df366fa647ab7cbef56f7af36b2725414d1fe6745	3
 season-and-defense/deep-held-runner-progress-after-helpers.patch	4aedcc09e44241e7b91219e83b077cdbf9ce1d3affcff3b3b1f7a9ecfa667e80	3
 season-and-defense/deep-held-runner-uses-real-linebacker-slot.patch	79189a65e10d72cb3fecf97f018cd04f845bf1ca8323eb3ce17e3192a523590f	3
+season-and-defense/defend-the-goal-on-a-quarterback-scramble.patch	d9a67eb5b44793849a56edc0dd258056259fe41090d27d82322238c1c2edb514	5
 season-and-defense/defended-depth-and-reached-interceptions-study.patch	6e3f14658f36fda796f2ad1b15e2120ab09255060aba80318fcb0cf325033f9f	5
 season-and-defense/defense-kick-trial.patch	c6cc51c462fe371a34752b17769a1e448a023664dd2c9ded08a3dbd24897f160	1
 season-and-defense/defensive-tries-final.patch	0a66659d99bc149ac006302c62e1d83103f7c838782d17b964097534e68e4d16	28
@@ -481,6 +482,7 @@ simulation/0001-Record-where-twenty-two-tight-end-careers-diverged-f.patch	6f04b
 simulation/0001-Scout-the-two-tight-ends-on-the-field-using-prior-ga.patch	8f39bee11e1e5a00dcd3da48077f3118da4eaf947b8b2bc466315582ec52cedb	10
 simulation/0001-Trial-the-attached-end-against-the-force-defender-on.patch	271e3156de5b5c97615884ca4192806b913b2791024adadd85bc7019dd29c144	5
 simulation/0001-Verify-the-measured-goal-line-in-two-reopened-Window.patch	14c130ace232161bec2ebf3ac20e1003936b3fea6b244cf7172eb1e3d6bc828a	1
+simulation/actual-draft-card-growth-after-two-more-seasons-and-the-rookie-file.patch	3b9f30175e3d556c242f980cbfad23fc1c95d594adf98bffd2b602edd0884f53	6
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
 simulation/actual-rushing-recoverer-and-forced-fumble-tackles.patch	77676afa2f96c539af677f51b677db6d48ccac1598c62481f424f23efc3fe7cc	15
 simulation/actual-seventeen-match-quarterback-patience-and-protection-controls.patch	689a28e6513ca2a4bf1af9e9490e4e99c5398c8ad3a70099d575ba63a85317e0	5
