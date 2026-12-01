@@ -1,0 +1,189 @@
+{
+  "comparedOpeners": [
+    {
+      "league": 72431,
+      "job": "0",
+      "teams": [
+        "Last game · Week 1",
+        "L 28–32 at Cypress City Kings"
+      ],
+      "previousClips": 3,
+      "currentClips": 4,
+      "finalChance": {
+        "display": [
+          "Q4 0:09",
+          "Magnolia Forge",
+          "Final chance · Complete · 9 yards",
+          "9"
+        ],
+        "facts": "Q4 0:09 · 1 & 10 · Opponent 26 · Magnolia Forge\nTarget: Joel Alvarez\nIn coverage: Nolan Bates",
+        "previouslyFiled": false
+      }
+    },
+    {
+      "league": 72431,
+      "job": "1",
+      "teams": [
+        "Last game · Week 1",
+        "W 26–16 at Silver Basin Comets"
+      ],
+      "previousClips": 4,
+      "currentClips": 4,
+      "finalChance": null
+    },
+    {
+      "league": 72431,
+      "job": "2",
+      "teams": [
+        "Last game · Week 1",
+        "L 13–24 vs. Lake City Herons"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": null
+    },
+    {
+      "league": 72433,
+      "job": "0",
+      "teams": [
+        "Last game · Week 1",
+        "L 14–17 at Mill Creek Foundry"
+      ],
+      "previousClips": 3,
+      "currentClips": 4,
+      "finalChance": {
+        "display": [
+          "Q4 0:12",
+          "Tidewater Ospreys",
+          "Final chance · Complete · 2 yards",
+          "2"
+        ],
+        "facts": "Q4 0:12 · 1 & 10 · Own 31 · Tidewater Ospreys\nTarget: Drew Little\nIn coverage: Troy Buckley",
+        "previouslyFiled": false
+      }
+    },
+    {
+      "league": 72433,
+      "job": "1",
+      "teams": [
+        "Last game · Week 1",
+        "L 3–37 at Atlantic Reach Sailors"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": null
+    },
+    {
+      "league": 72433,
+      "job": "2",
+      "teams": [
+        "Last game · Week 1",
+        "W 30–17 at Bayou Port Egrets"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": null
+    },
+    {
+      "league": 761281,
+      "job": "0",
+      "teams": [
+        "Last game · Week 1",
+        "W 19–13 vs. Eastgate Foxes"
+      ],
+      "previousClips": 3,
+      "currentClips": 4,
+      "finalChance": {
+        "display": [
+          "Q4 0:17",
+          "Eastgate Foxes",
+          "Final chance · Sack · loss of 5 yards",
+          "-5"
+        ],
+        "facts": "Q4 0:17 · 3 & 7 · Opponent 45 · Eastgate Foxes\nQuarterback: Luis Archer\nPressure: Mitchell Romero\nSack allowed: Mario Farley",
+        "previouslyFiled": false
+      }
+    },
+    {
+      "league": 761281,
+      "job": "1",
+      "teams": [
+        "Last game · Week 1",
+        "W 19–8 at Silver Basin Comets"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": null
+    },
+    {
+      "league": 761281,
+      "job": "2",
+      "teams": [
+        "Last game · Week 1",
+        "W 28–24 at Rain City Cedars"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": {
+        "display": [
+          "Q4 0:20",
+          "Rain City Cedars",
+          "Final chance · Sack · loss of 3 yards",
+          "-3"
+        ],
+        "facts": "Q4 0:20 · 3 & 10 · Own 38 · Rain City Cedars\nQuarterback: Hayden Archer\nPressure: Henry Alston\nSack charge: Extended play after first read",
+        "previouslyFiled": true
+      }
+    },
+    {
+      "league": 806621,
+      "job": "0",
+      "teams": [
+        "Last game · Week 1",
+        "L 13–28 vs. Iron Harbor Riveters"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": null
+    },
+    {
+      "league": 806621,
+      "job": "1",
+      "teams": [
+        "Last game · Week 1",
+        "L 9–14 at North Sound Orcas"
+      ],
+      "previousClips": 3,
+      "currentClips": 4,
+      "finalChance": {
+        "display": [
+          "Q4 0:55",
+          "Blue Ridge Lanterns",
+          "Final chance · Fumble · 4 yards",
+          "4"
+        ],
+        "facts": "Q4 0:55 · 3 & 5 · Own 25 · Blue Ridge Lanterns\nRunner: Louis Jordan\nRecovered by: Chris Mensah",
+        "previouslyFiled": false
+      }
+    },
+    {
+      "league": 806621,
+      "job": "2",
+      "teams": [
+        "Last game · Week 1",
+        "W 27–9 vs. Columbia Narrows"
+      ],
+      "previousClips": 3,
+      "currentClips": 3,
+      "finalChance": null
+    }
+  ],
+  "compactWindowsReview": "Selected: Final chance · Incomplete · turnover on downs\nQ4 0:54 · 4 & Goal · Opponent 3 · Atlantic Reach Sailors\nTarget: José Clarke\nIn coverage: Cole Gallagher\nVisible at 760x545; title 792,401,269,86; credits 792,498,269,84",
+  "tests": 27,
+  "desktop": "Windows desktop controls passed through 8 club picks, camp, a saved relaunch and retirement: Columbia Narrows   /   2027   /   Week 1   /   $12.71M cap room",
+  "independentThirtyGameStudy": "https://github.com/MPags02/sunday-personnel/tree/5371067951b9167722318a1573bdea8c4dd16d6d/Tools/Experiments/OpeningGameReview",
+  "fullNativeTestsOnPreviousWindowsRelease": 662,
+  "source": "6caabc65636abba529848c3d832a264cd7a7e668",
+  "windowsZipSha256": "bf8ad932fb5404d8121501417a63a57f640f9ceb2d7fc5770f1195cc46b20ba5",
+  "previousWindowsZipSha256": "763abc190ee7cc40e9f14e07a5e68d36d21d128263d341b6d7cc6be7e9840d36"
+}
