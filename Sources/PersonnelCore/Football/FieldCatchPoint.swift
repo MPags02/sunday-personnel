@@ -55,6 +55,13 @@ enum FieldCatchPoint {
         let defender: Athlete
         let distance: Double
         let markerTrackedBall: Bool
+        let position: RouteCatchRun.MarkerPosition
+
+        func relativeToBall(short: Double, across: Double) -> Self {
+            let forward = position.forward + short, lateral = position.lateral - across
+            return Self(defender: defender, distance: hypot(forward, lateral), markerTrackedBall: markerTrackedBall,
+                        position: .init(forward: forward, lateral: lateral, motion: position.motion))
+        }
     }
 
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
@@ -120,22 +127,26 @@ enum FieldCatchPoint {
             if helpRoom < room { room = helpRoom; nearest = helper }
         }
         guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
+        let position = RouteCatchRun.MarkerPosition.atRoute(receiver: receiver, defender: nearest, distance: room,
+                                                            vertical: vertical, air: air, shell: shell, lead: lead, seed: seed)
         return Arrival(defender: nearest, distance: room,
-                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial)
+                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
+                       position: position)
     }
 
-    /// A defender coming back from trail must get a hand to the near side of the receiver's catch radius.
+    /// Placement is relative to the route. The nearer shoulder depends on the marker's leverage.
     static func recoversToBall(_ arrival: Arrival, receiver: Athlete, placement: Double, seed: UInt64) -> Bool {
         let offset = 1.10 * sqrt(placement)
         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
         let bearing = 2 * Double.pi * draw.unit()
-        return reachesFromTrail(arrival, receiver: receiver, towardMarker: offset * cos(bearing), across: offset * sin(bearing))
+        return reachesBallFirst(arrival, receiver: receiver, short: offset * cos(bearing), across: offset * sin(bearing), receiverBack: 0)
     }
 
-    private static func reachesFromTrail(_ arrival: Arrival, receiver: Athlete, towardMarker: Double, across: Double) -> Bool {
+    static func reachesBallFirst(_ arrival: Arrival, receiver: Athlete, short: Double, across: Double, receiverBack: Double) -> Bool {
         guard arrival.markerTrackedBall else { return false }
-        guard towardMarker > arrival.distance / 2 else { return false }
-        let remaining = hypot(arrival.distance - towardMarker, across)
+        let remaining = hypot(arrival.position.forward + short, arrival.position.lateral - across)
+        let receiverDistance = hypot(short - receiverBack, across)
+        guard remaining < receiverDistance else { return false }
         let reach = max(0.45, min(0.90, 0.68 + (arrival.defender.skills.technique - receiver.skills.hands) * 0.003))
         return remaining <= reach
     }
@@ -143,7 +154,7 @@ enum FieldCatchPoint {
     /// On a short vertical throw, the receiver can slow his stride while the ball is still in flight.
     /// Sample the miss outside the original catch radius and keep both players on that same trajectory.
     static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete,
-                                   receiver: Athlete, marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool)? {
+                                   receiver: Athlete, marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool, atBall: Arrival?)? {
         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
         let bearing = 2 * Double.pi * draw.unit()
         let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique)
@@ -153,9 +164,10 @@ enum FieldCatchPoint {
         let reaction = 0.65 + 0.32 * draw.unit() - 0.004 * (receiver.skills.awareness - 68)
         let responding = max(0, flight - reaction)
         let braking = min(1.5, 0.5 * (4.0 + (receiver.skills.technique - 68) * 0.025) * responding * responding)
-        guard hypot(back - min(braking, back), across) <= 1.10 else { return nil }
-        let touched = marker.map { reachesFromTrail($0, receiver: receiver, towardMarker: back, across: across) } ?? false
-        return (max(1, Int(back.rounded())), touched)
+        let receiverBack = min(braking, back)
+        guard hypot(back - receiverBack, across) <= 1.10 else { return nil }
+        let touched = marker.map { reachesBallFirst($0, receiver: receiver, short: back, across: across, receiverBack: receiverBack) } ?? false
+        return (max(1, Int(back.rounded())), touched, marker?.relativeToBall(short: back, across: across))
     }
 
     /// The quarterback and receiver have completed their part of an otherwise catchable throw.

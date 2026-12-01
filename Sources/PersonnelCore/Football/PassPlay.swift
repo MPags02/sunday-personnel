@@ -743,6 +743,7 @@ public enum Passing {
                 receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed) else { return miss }
             air -= reach.short
             targetAirYards = air
+            arrival = reach.atBall
             if reach.touched {
                 miss.targetAirYards = air
                 miss.breakupByID = marker.id
@@ -803,7 +804,7 @@ public enum Passing {
                 let pattern = (secondTarget == nil ? primary : secondary)?.pattern
                 approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
                                                   vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
-                                                  air: air, shell: matchup.shell, lead: lead, seed: seed)
+                                                  air: air, lead: lead)
             } else {
                 approach = nil
             }

@@ -1,0 +1,262 @@
+{
+  "originalSix": {
+    "both-players": {
+      "seeds": [
+        39067,
+        51272,
+        61821,
+        72673,
+        83629,
+        94761
+      ],
+      "inField": {
+        "0\u20135": {
+          "broken": 1540,
+          "caught": 26044,
+          "directTouch": 1540,
+          "drops": 840,
+          "intercepted": 678,
+          "total": 35807
+        },
+        "13\u201319": {
+          "broken": 237,
+          "caught": 2323,
+          "directTouch": 201,
+          "drops": 68,
+          "failedInterception": 36,
+          "intercepted": 189,
+          "total": 4867
+        },
+        "20+": {
+          "broken": 412,
+          "caught": 3139,
+          "directTouch": 318,
+          "drops": 93,
+          "failedInterception": 94,
+          "intercepted": 476,
+          "total": 8633
+        },
+        "6\u201312": {
+          "broken": 1487,
+          "caught": 20744,
+          "directTouch": 1418,
+          "drops": 648,
+          "failedInterception": 69,
+          "intercepted": 774,
+          "total": 33297
+        },
+        "behind line": {
+          "broken": 674,
+          "caught": 12455,
+          "directTouch": 673,
+          "drops": 401,
+          "intercepted": 242,
+          "total": 15356,
+          "failedInterception": 1
+        }
+      },
+      "openDeepOriginalMarker": {
+        "broken": 159,
+        "caught": 678,
+        "directTouch": 118,
+        "drops": 25,
+        "failedInterception": 41,
+        "intercepted": 78,
+        "total": 1872
+      }
+    },
+    "shared-position": {
+      "seeds": [
+        39067,
+        51272,
+        61821,
+        72673,
+        83629,
+        94761
+      ],
+      "inField": {
+        "0\u20135": {
+          "broken": 1524,
+          "caught": 25934,
+          "directTouch": 1524,
+          "drops": 842,
+          "intercepted": 676,
+          "total": 35681
+        },
+        "13\u201319": {
+          "broken": 241,
+          "caught": 2341,
+          "directTouch": 206,
+          "drops": 71,
+          "failedInterception": 35,
+          "intercepted": 193,
+          "total": 4933
+        },
+        "20+": {
+          "broken": 399,
+          "caught": 3179,
+          "directTouch": 305,
+          "drops": 91,
+          "failedInterception": 94,
+          "intercepted": 474,
+          "total": 8639
+        },
+        "6\u201312": {
+          "broken": 1513,
+          "caught": 20670,
+          "directTouch": 1443,
+          "drops": 644,
+          "failedInterception": 70,
+          "intercepted": 783,
+          "total": 33245
+        },
+        "behind line": {
+          "broken": 665,
+          "caught": 12437,
+          "directTouch": 664,
+          "drops": 384,
+          "intercepted": 246,
+          "total": 15344,
+          "failedInterception": 1
+        }
+      },
+      "openDeepOriginalMarker": {
+        "broken": 139,
+        "caught": 703,
+        "directTouch": 100,
+        "drops": 24,
+        "failedInterception": 39,
+        "intercepted": 74,
+        "total": 1860
+      }
+    }
+  },
+  "previouslyHeldOutFour": {
+    "both-players": {
+      "seeds": [
+        134211,
+        204731,
+        315871,
+        425947
+      ],
+      "inField": {
+        "0\u20135": {
+          "broken": 1019,
+          "caught": 17294,
+          "directTouch": 1019,
+          "drops": 576,
+          "intercepted": 490,
+          "total": 23981
+        },
+        "13\u201319": {
+          "broken": 131,
+          "caught": 1390,
+          "directTouch": 103,
+          "drops": 46,
+          "failedInterception": 28,
+          "intercepted": 138,
+          "total": 2991
+        },
+        "20+": {
+          "broken": 282,
+          "caught": 1876,
+          "directTouch": 214,
+          "drops": 64,
+          "failedInterception": 68,
+          "intercepted": 294,
+          "total": 5268
+        },
+        "6\u201312": {
+          "broken": 956,
+          "caught": 14239,
+          "directTouch": 903,
+          "drops": 480,
+          "failedInterception": 53,
+          "intercepted": 516,
+          "total": 22789
+        },
+        "behind line": {
+          "broken": 457,
+          "caught": 7909,
+          "directTouch": 456,
+          "drops": 264,
+          "intercepted": 179,
+          "total": 9822,
+          "failedInterception": 1
+        }
+      },
+      "openDeepOriginalMarker": {
+        "broken": 100,
+        "caught": 413,
+        "directTouch": 68,
+        "drops": 17,
+        "failedInterception": 32,
+        "intercepted": 45,
+        "total": 1151
+      }
+    },
+    "shared-position": {
+      "seeds": [
+        134211,
+        204731,
+        315871,
+        425947
+      ],
+      "inField": {
+        "0\u20135": {
+          "broken": 1011,
+          "caught": 17171,
+          "directTouch": 1011,
+          "drops": 565,
+          "intercepted": 486,
+          "total": 23808
+        },
+        "13\u201319": {
+          "broken": 132,
+          "caught": 1394,
+          "directTouch": 103,
+          "drops": 47,
+          "failedInterception": 29,
+          "intercepted": 133,
+          "total": 2993
+        },
+        "20+": {
+          "broken": 275,
+          "caught": 1861,
+          "directTouch": 206,
+          "drops": 64,
+          "failedInterception": 69,
+          "intercepted": 283,
+          "total": 5253
+        },
+        "6\u201312": {
+          "broken": 923,
+          "caught": 14246,
+          "directTouch": 874,
+          "drops": 485,
+          "failedInterception": 49,
+          "intercepted": 526,
+          "total": 22761
+        },
+        "behind line": {
+          "broken": 465,
+          "caught": 7894,
+          "directTouch": 464,
+          "drops": 279,
+          "intercepted": 184,
+          "total": 9840,
+          "failedInterception": 1
+        }
+      },
+      "openDeepOriginalMarker": {
+        "broken": 87,
+        "caught": 414,
+        "directTouch": 54,
+        "drops": 13,
+        "failedInterception": 33,
+        "intercepted": 46,
+        "total": 1153
+      }
+    }
+  }
+}
