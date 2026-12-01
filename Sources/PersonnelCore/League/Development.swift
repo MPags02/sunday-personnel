@@ -150,7 +150,7 @@ enum DevelopmentWork {
     @discardableResult
     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
                       coach: StaffMember?, instruction: PlayerInstruction? = nil,
-                      shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil,
+                      shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
                       random: inout RandomSource) -> Int {
         let before = player.skills, pos = player.position
         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
@@ -159,9 +159,24 @@ enum DevelopmentWork {
         let fieldReps = max(0, season.snaps - teams)
         let ownReps = local.positionSnaps(at: pos)
         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
-        let assignmentReps = assignment(pos, local).count
-        let roleWork = specialist ? min(1, Double(ownReps) / 100)
-            : min(1, Double(ownReps) / 900 + Double(assignmentReps) / 180)
+        func assignmentWork(_ line: PlayerLine) -> Double {
+            let snaps = Double(line.positionSnaps(at: pos))
+            return specialist ? snaps / 100 : snaps / 900 + Double(assignment(pos, line).count) / 180
+        }
+        let roleWork = min(1, assignmentWork(local))
+        // Use each employer's film for the role that club actually taught.
+        // Multiplying all reps by the final staff's scheme would credit the wrong drills.
+        var splitWork: [(work: Double, teachers: PlayerInstruction)] = []
+        if let clubLines, let instruction, instruction.earlierWeeks == 0,
+           Set(instruction.terms.map { $0.staff.club }).count > 1 {
+            for club in clubLines.keys.sorted() {
+                let teachers = instruction.terms.filter { $0.staff.club == club }
+                guard !teachers.isEmpty else { continue }
+                let work = assignmentWork(clubLines[club]!)
+                if work > 0 { splitWork.append((work, PlayerInstruction(terms: teachers, earlierWeeks: 0))) }
+            }
+        }
+        let totalSplitWork = splitWork.reduce(0) { $0 + $1.work }
         let strength: (ClubInstruction) -> Double = { staff in
             Double((staff.teaching ?? 65) + (staff.specialty == pos ? 7 : 0)) / 65
         }
@@ -191,11 +206,18 @@ enum DevelopmentWork {
             (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
         ]
         for (skill, change) in changes {
-            let weightedRole = instruction?.average { staff in
+            let roleStrength: (ClubInstruction) -> Double = { staff in
                 let weight = staff.plan.map { PlayerRole.preferred(at: pos, in: $0).filmWeight(for: skill.key) } ?? 0
                 return weight * strength(staff)
-            } ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
-            let roleDrills = weightedRole * roleWork * practiceAccess
+            }
+            let roleDrills: Double
+            if totalSplitWork > 0 {
+                let weightedWork = splitWork.reduce(0) { $0 + $1.work * $1.teachers.average(roleStrength) }
+                roleDrills = weightedWork / max(1, totalSplitWork) * practiceAccess
+            } else {
+                let weightedRole = instruction?.average(roleStrength) ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
+                roleDrills = weightedRole * roleWork * practiceAccess
+            }
             let floor = skill == .speed ? 25.0 : 30.0
             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), before[keyPath: skill.key] + change + roleDrills))
         }
@@ -223,11 +245,11 @@ enum DevelopmentWork {
     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
                          plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
                          onPracticeSquad: Bool, recovering: Bool,
-                         shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil,
+                         shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
                          random: inout RandomSource) -> DevelopmentReview {
         let before = player.skills, pos = player.position, priorTiming = player.style.patience
         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
-                            recovering: recovering, fieldPractice: fieldPractice, random: &random)
+                            recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, random: &random)
         let staff = instruction?.reportingStaff(at: club)
         let observedPlan = staff == nil ? plan : staff?.plan
         let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"

@@ -1,0 +1,20 @@
+# A rookie, a veteran and a deadline trade
+
+The Windows protocol replays start a fresh Piedmont Copperwings career using seed 83751. In the 2027 draft select the first available linebacker, Elijah Daniels, then sign the rest of the class and finish camp. Daniels starts LB4 behind 32-year-old Kenneth Morgan. Two GM decisions promote either Daniels or Morgan to LB1 at the start of each subsequent season the GM still holds that job. The staff selects the scheme and substitutions. Each career plays through 2029 and reopens the three completed annual reviews. `summarize.py` records all six actual skill movements, the defensive and special-teams work, the role and the observation the GM can see.
+
+For a separate matched comparison, the GM trades Kareem Quinn for Jeremiah Lawson in Week 9 of that same 2027 opening. Lawson had 567 defensive snaps and 33 on special teams in Silver Basin. He plays 74 more on special teams after moving to the bottom of Piedmont's linebacker depth chart. The two careers duplicate the same Week 22 save, release or retain Lawson, advance one game week and reopen retention. Piedmont's football season was already over. The released engine changed his technique by 0.660 and awareness by 1.016 between these actions. It also changed the private assessor from Xavier Carter to Roman Owusu. The original player inputs, recorded jobs, teachers and health were identical. [Reproduction and acceptance criteria](https://github.com/MPags02/sunday-personnel/issues/130)
+
+Football context matters for a transferred player. Roquan Smith described learning Baltimore's concepts during his midseason move from Chicago and using his first full offseason to learn the terminology. That is a reason to preserve both prior work and time with the new staff. It does not supply a numerical training coefficient. [Baltimore Ravens' interview with Smith and his coordinator](https://www.baltimoreravens.com/news/mike-macdonald-says-roquan-smith-wear-green-dot-minicamp-day-2)
+
+The saved private skill values in this experiment explain the model. Its in-game scouting and coaching screens continue to use their ordinary evidence rules. [Existing potential design discussion](https://github.com/MPags02/sunday-personnel/issues/118)
+
+```text
+python cohort.py ENGINE NEW_PARENT_DIRECTORY prepare
+python cohort.py ENGINE SAME_PARENT_DIRECTORY rookie
+python cohort.py ENGINE SAME_PARENT_DIRECTORY veteran
+python cohort.py ENGINE SAME_PARENT_DIRECTORY reopen-rookie
+python cohort.py ENGINE SAME_PARENT_DIRECTORY reopen-veteran
+python summarize.py SAME_PARENT_DIRECTORY recorded-springs.json
+python transfer.py ENGINE SAME_PARENT_DIRECTORY/opening/GAME.career NEW_TRADE_DIRECTORY
+python transfer.py CANDIDATE_ENGINE NEW_TRADE_DIRECTORY/deadline/GAME.career NEW_COMPARISON --case NEW_TRADE_DIRECTORY/deadline/case.json
+```

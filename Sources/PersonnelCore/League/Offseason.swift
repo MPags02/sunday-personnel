@@ -74,6 +74,8 @@ public extension Career {
         let practicePlayers = Set((m.reserves?.practice ?? [:]).values.flatMap { $0.map(\.id) })
         let seasonPlans = clubs.map(\.plan)
         let teachers = clubs.map { staffMember(.development, club: $0.id) }
+        let lastReleases = m.releasingClubsForUnsignedPlayers(in: year, clubs: clubs)
+        let hasTeamLines = teamStatistics != nil
         var archive = playerHistory ?? [:]
         var medical = injuriesByPlayer
         let checkup = "Spring \(year + 1) · before retention"
@@ -145,9 +147,11 @@ public extension Career {
                 let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
+                let season = archive[p.id]?.last
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
-                                                        shareAway: away, fieldPractice: fieldPractice, random: &preparation)
+                                                        shareAway: away, fieldPractice: fieldPractice,
+                                                        clubLines: season?.workByClub(in: year, hasTeamLines: hasTeamLines), random: &preparation)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 fileReview(review, for: p, at: id, line: line)
                 m.contracts[p.id]?.payYear()
@@ -175,8 +179,13 @@ public extension Career {
             let line = statistics[p.id] ?? PlayerLine()
             let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: false)
             let season = archive[p.id]?.last
-            let formerClub = season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
-            let local = formerClub.flatMap { season?.splits?[$0] } ?? line
+            let instruction = seasonInstruction?.instruction(for: p.id)
+            let taughtAtDeparture = lastReleases[p.id].flatMap { releasedBy in
+                instruction?.terms.contains(where: { $0.staff.club == releasedBy }) == true ? releasedBy : nil
+            }
+            let formerClub = taughtAtDeparture ?? season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
+            let clubLines = season?.workByClub(in: year, hasTeamLines: hasTeamLines)
+            let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
                 if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
@@ -185,18 +194,19 @@ public extension Career {
                 }
                 return nil
             }
-            let instruction = seasonInstruction?.instruction(for: p.id)
             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
             let staff = instruction?.reportingStaff(at: formerClub ?? -1)
             let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1, files: practiceFiles)
             if let staff, staff.name != nil || staff.plan != nil {
                 let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
                                                       coach: coach, instruction: instruction, onPracticeSquad: false,
-                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice, random: &preparation)
+                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice,
+                                                      clubLines: clubLines, random: &preparation)
                 fileReview(review, for: p, at: staff.club, line: line)
             } else {
                 DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
-                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice, random: &preparation)
+                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice,
+                                      clubLines: clubLines, random: &preparation)
             }
             return p
         }
