@@ -195,15 +195,20 @@ def test_role_confidence(send):
     send("job", key=jobs["rows"][0]["key"])
     board = send("view", screen="Scouting")
     prospect = next(r for r in board["rows"] if r["scouting"]["name"] == "Hassan Stokes")
+    assert all("twoYearChange" not in rating for rating in prospect["scouting"]["ratings"])
     key = prospect["key"]
     send("film", screen="Scouting", key=key, option="Possession receiver")
     send("workout", screen="Scouting", key=key)
-    send("interview", screen="Scouting", key=key)
+    filed = send("interview", screen="Scouting", key=key)
+    ratings = next(r["scouting"]["ratings"] for r in filed["rows"] if r["key"] == key)
+    assert any("twoYearChange" in rating for rating in ratings)
+    assert all(("twoYearChange" in rating) == ("low" in rating) for rating in ratings)
     for role, confidence in [("Possession receiver", "Well supported"), ("Field stretcher", "Limited evidence")]:
         send("boardRole", screen="Scouting", key=key, option=role)
         send("load", key=jobs["careerID"])
         page = send("view", screen="Scouting")
         report = next(r["scouting"] for r in page["rows"] if r["key"] == key)
+        assert report["ratings"] == ratings
         assert report["brief"]["role"] == report["boardRole"] == role
         assert next(r["confidence"] for r in report["roles"] if r["name"] == role) == confidence
         assert report["confidence"] == "Developing"
