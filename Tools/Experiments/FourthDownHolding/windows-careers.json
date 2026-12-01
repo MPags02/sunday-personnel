@@ -1,0 +1,505 @@
+{
+  "careers": [
+    {
+      "seed": 28571,
+      "week": 8,
+      "play": 75,
+      "public": {
+        "input_sha256": "599fd48f88a18a596edb1ae02387314d5bb031aa135d943acac6b1773d30a7d3",
+        "user_club": 0,
+        "home": 0,
+        "away": 24,
+        "fixture": {
+          "year": 2026,
+          "week": 8,
+          "fixture": 112
+        },
+        "final": [
+          23,
+          13
+        ],
+        "quarter": 3,
+        "seconds": 759,
+        "offense": 24,
+        "spot": 78,
+        "needed": 1,
+        "play": 75,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Walter Dixon during the block. The down is replayed.",
+        "accepted_team_penalties": 5,
+        "film_result": [
+          "Q3 12:39",
+          "Blue Ridge Lanterns",
+          "Holding on Walter Dixon during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 3,
+          "offenseID": 24,
+          "spot": 68,
+          "down": 4,
+          "toGo": 11,
+          "kind": "fieldGoal"
+        },
+        "points_before_next_possession": 3
+      },
+      "original_with_observer": {
+        "input_sha256": "599fd48f88a18a596edb1ae02387314d5bb031aa135d943acac6b1773d30a7d3",
+        "user_club": 0,
+        "home": 0,
+        "away": 24,
+        "fixture": {
+          "year": 2026,
+          "week": 8,
+          "fixture": 112
+        },
+        "final": [
+          23,
+          13
+        ],
+        "quarter": 3,
+        "seconds": 759,
+        "offense": 24,
+        "spot": 78,
+        "needed": 1,
+        "play": 75,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": "incompletion",
+        "original_gain": 0,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Walter Dixon during the block. The down is replayed.",
+        "accepted_team_penalties": 5,
+        "film_result": [
+          "Q3 12:39",
+          "Blue Ridge Lanterns",
+          "Holding on Walter Dixon during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 3,
+          "offenseID": 24,
+          "spot": 68,
+          "down": 4,
+          "toGo": 11,
+          "kind": "fieldGoal"
+        },
+        "points_before_next_possession": 3
+      },
+      "candidate": {
+        "input_sha256": "599fd48f88a18a596edb1ae02387314d5bb031aa135d943acac6b1773d30a7d3",
+        "user_club": 0,
+        "home": 0,
+        "away": 24,
+        "fixture": {
+          "year": 2026,
+          "week": 8,
+          "fixture": 112
+        },
+        "final": [
+          20,
+          13
+        ],
+        "quarter": 3,
+        "seconds": 759,
+        "offense": 24,
+        "spot": 78,
+        "needed": 1,
+        "play": 75,
+        "kind": "incompletion",
+        "yards": 0,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": "Damian Diallo",
+        "runner": null,
+        "runner_game_totals": null,
+        "target": "Adam Cameron",
+        "quarterback_hit": "Silas Patel",
+        "detail": "The pass to Adam Cameron fell incomplete. The receiver won early and gave the quarterback a clean window. Levi Wilder stayed in and got a hand on Emmanuel Lindsey. Offensive holding on Walter Dixon, declined. Turnover on downs.",
+        "accepted_team_penalties": 3,
+        "film_result": [
+          "Q3 12:39",
+          "Blue Ridge Lanterns",
+          "Incomplete · turnover on downs",
+          "0"
+        ],
+        "flag_on_snap_chart": [
+          "Penalty declined: Offensive holding · Walter Dixon"
+        ],
+        "next": {
+          "quarter": 3,
+          "offenseID": 0,
+          "spot": 22,
+          "down": 1,
+          "toGo": 10,
+          "kind": "completion"
+        },
+        "points_before_next_possession": 0
+      }
+    },
+    {
+      "seed": 418937,
+      "week": 11,
+      "play": 163,
+      "public": {
+        "input_sha256": "fbdfee06d5f2cce9aa4f19bf2fbe8b0aad9041aa2d88eca801276f81bff76865",
+        "user_club": 23,
+        "home": 23,
+        "away": 12,
+        "fixture": {
+          "year": 2026,
+          "week": 11,
+          "fixture": 172
+        },
+        "final": [
+          14,
+          21
+        ],
+        "quarter": 4,
+        "seconds": 34,
+        "offense": 23,
+        "spot": 15,
+        "needed": 6,
+        "play": 163,
+        "kind": "offensivePenalty",
+        "yards": -7,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Rafael Phillips during the block. The down is replayed.",
+        "accepted_team_penalties": 8,
+        "film_result": [
+          "Q4 0:34",
+          "Mill Creek Foundry",
+          "Holding on Rafael Phillips during the block",
+          "-7"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 23,
+          "spot": 8,
+          "down": 4,
+          "toGo": 13,
+          "kind": "completion"
+        },
+        "points_before_next_possession": 0
+      },
+      "original_with_observer": {
+        "input_sha256": "fbdfee06d5f2cce9aa4f19bf2fbe8b0aad9041aa2d88eca801276f81bff76865",
+        "user_club": 23,
+        "home": 23,
+        "away": 12,
+        "fixture": {
+          "year": 2026,
+          "week": 11,
+          "fixture": 172
+        },
+        "final": [
+          14,
+          21
+        ],
+        "quarter": 4,
+        "seconds": 34,
+        "offense": 23,
+        "spot": 15,
+        "needed": 6,
+        "play": 163,
+        "kind": "offensivePenalty",
+        "yards": -7,
+        "original_kind": "scramble",
+        "original_gain": 5,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Rafael Phillips during the block. The down is replayed.",
+        "accepted_team_penalties": 8,
+        "film_result": [
+          "Q4 0:34",
+          "Mill Creek Foundry",
+          "Holding on Rafael Phillips during the block",
+          "-7"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 23,
+          "spot": 8,
+          "down": 4,
+          "toGo": 13,
+          "kind": "completion"
+        },
+        "points_before_next_possession": 0
+      },
+      "candidate": {
+        "input_sha256": "fbdfee06d5f2cce9aa4f19bf2fbe8b0aad9041aa2d88eca801276f81bff76865",
+        "user_club": 23,
+        "home": 23,
+        "away": 12,
+        "fixture": {
+          "year": 2026,
+          "week": 11,
+          "fixture": 172
+        },
+        "final": [
+          14,
+          21
+        ],
+        "quarter": 4,
+        "seconds": 34,
+        "offense": 23,
+        "spot": 15,
+        "needed": 6,
+        "play": 163,
+        "kind": "scramble",
+        "yards": 5,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": "William Moore",
+        "runner": "William Moore",
+        "runner_game_totals": {
+          "carries": 3,
+          "yards": 9
+        },
+        "target": null,
+        "quarterback_hit": "Tomas Hernández",
+        "detail": "William Moore scrambled. The quarterback escaped the rush and ran. The corner drove downhill and closed the early window. Offensive holding on Rafael Phillips, declined. Turnover on downs.",
+        "accepted_team_penalties": 7,
+        "film_result": [
+          "Q4 0:34",
+          "Mill Creek Foundry",
+          "QB scramble · 5 yards · turnover on downs",
+          "5"
+        ],
+        "flag_on_snap_chart": [
+          "Penalty declined: Offensive holding · Rafael Phillips"
+        ],
+        "next": {
+          "quarter": 4,
+          "offenseID": 12,
+          "spot": 80,
+          "down": 1,
+          "toGo": 10,
+          "kind": "kneel"
+        },
+        "points_before_next_possession": 0
+      }
+    },
+    {
+      "seed": 405793,
+      "week": 7,
+      "play": 105,
+      "public": {
+        "input_sha256": "a122ede5fb1ff8efae09617ce77de37e9bdc82de7db7ba1210a6cd94e6dbbaa1",
+        "user_club": 21,
+        "home": 20,
+        "away": 21,
+        "fixture": {
+          "year": 2026,
+          "week": 7,
+          "fixture": 10
+        },
+        "final": [
+          16,
+          15
+        ],
+        "quarter": 3,
+        "seconds": 4,
+        "offense": 21,
+        "spot": 37,
+        "needed": 1,
+        "play": 105,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Seth Barker during the block. The down is replayed.",
+        "accepted_team_penalties": 5,
+        "film_result": [
+          "Q3 0:04",
+          "Flint Hills Copperheads",
+          "Holding on Seth Barker during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 21,
+          "spot": 27,
+          "down": 4,
+          "toGo": 11,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      },
+      "original_with_observer": {
+        "input_sha256": "a122ede5fb1ff8efae09617ce77de37e9bdc82de7db7ba1210a6cd94e6dbbaa1",
+        "user_club": 21,
+        "home": 20,
+        "away": 21,
+        "fixture": {
+          "year": 2026,
+          "week": 7,
+          "fixture": 10
+        },
+        "final": [
+          16,
+          15
+        ],
+        "quarter": 3,
+        "seconds": 4,
+        "offense": 21,
+        "spot": 37,
+        "needed": 1,
+        "play": 105,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": "run",
+        "original_gain": 6,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Seth Barker during the block. The down is replayed.",
+        "accepted_team_penalties": 5,
+        "film_result": [
+          "Q3 0:04",
+          "Flint Hills Copperheads",
+          "Holding on Seth Barker during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 21,
+          "spot": 27,
+          "down": 4,
+          "toGo": 11,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      },
+      "candidate": {
+        "input_sha256": "a122ede5fb1ff8efae09617ce77de37e9bdc82de7db7ba1210a6cd94e6dbbaa1",
+        "user_club": 21,
+        "home": 20,
+        "away": 21,
+        "fixture": {
+          "year": 2026,
+          "week": 7,
+          "fixture": 10
+        },
+        "final": [
+          16,
+          15
+        ],
+        "quarter": 3,
+        "seconds": 4,
+        "offense": 21,
+        "spot": 37,
+        "needed": 1,
+        "play": 105,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Seth Barker during the block. The down is replayed.",
+        "accepted_team_penalties": 5,
+        "film_result": [
+          "Q3 0:04",
+          "Flint Hills Copperheads",
+          "Holding on Seth Barker during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 21,
+          "spot": 27,
+          "down": 4,
+          "toGo": 11,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      }
+    }
+  ],
+  "candidate_reopening_original_filed_game": {
+    "input_sha256": "1230798f916f819d48232c6633b714e945eb84d1be12555d3742b10449ad7dce",
+    "user_club": 0,
+    "home": 0,
+    "away": 24,
+    "fixture": {
+      "year": 2026,
+      "week": 8,
+      "fixture": 112
+    },
+    "final": [
+      23,
+      13
+    ],
+    "quarter": 3,
+    "seconds": 759,
+    "offense": 24,
+    "spot": 78,
+    "needed": 1,
+    "play": 75,
+    "kind": "offensivePenalty",
+    "yards": -10,
+    "original_kind": null,
+    "original_gain": null,
+    "passer": null,
+    "runner": null,
+    "target": null,
+    "quarterback_hit": null,
+    "detail": "Holding on Walter Dixon during the block. The down is replayed.",
+    "accepted_team_penalties": 5,
+    "film_result": [
+      "Q3 12:39",
+      "Blue Ridge Lanterns",
+      "Holding on Walter Dixon during the block",
+      "-10"
+    ],
+    "flag_on_snap_chart": [],
+    "next": {
+      "quarter": 3,
+      "offenseID": 24,
+      "spot": 68,
+      "down": 4,
+      "toGo": 11,
+      "kind": "fieldGoal"
+    },
+    "points_before_next_possession": 3
+  }
+}

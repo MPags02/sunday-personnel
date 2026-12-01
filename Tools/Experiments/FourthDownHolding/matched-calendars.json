@@ -1,0 +1,82 @@
+{
+  "seeds": [
+    28501,
+    91837,
+    71318,
+    962003,
+    405793,
+    1127017
+  ],
+  "games_per_version": 1632,
+  "original_points": 67561,
+  "candidate_points": 67473,
+  "paired_fourth_down": {
+    "converted / still accepted": 36,
+    "stopped / now declined": 20
+  },
+  "retained_result": {
+    "scramble": 1,
+    "run": 7,
+    "incompletion": 8,
+    "sack": 2,
+    "completion": 2
+  },
+  "flagged_positions": {
+    "OT": 56
+  },
+  "changed_winners": [
+    {
+      "seed": 405793,
+      "original": {
+        "away": 1,
+        "awayScore": 10,
+        "decision": "accepted",
+        "down": 4,
+        "fixture": 129,
+        "home": 26,
+        "homeScore": 17,
+        "kind": "offensivePenalty",
+        "listedPosition": "OT",
+        "namedBlocker": "Francisco Dunham",
+        "needed": 1,
+        "nextClub": 26,
+        "nextDown": 4,
+        "nextResult": "punt",
+        "nextSpot": 42,
+        "offense": 26,
+        "originalKind": "incompletion",
+        "originalYards": 0,
+        "play": 117,
+        "quarter": 4,
+        "seconds": 591,
+        "spot": 52,
+        "week": 10
+      },
+      "candidate": {
+        "away": 1,
+        "awayScore": 17,
+        "decision": "declined",
+        "down": 4,
+        "fixture": 129,
+        "home": 26,
+        "homeScore": 10,
+        "kind": "incompletion",
+        "listedPosition": "OT",
+        "namedBlocker": "Francisco Dunham",
+        "needed": 1,
+        "nextClub": 1,
+        "nextDown": 1,
+        "nextResult": "completion",
+        "nextSpot": 48,
+        "offense": 26,
+        "originalKind": "incompletion",
+        "originalYards": 0,
+        "play": 117,
+        "quarter": 4,
+        "seconds": 591,
+        "spot": 52,
+        "week": 10
+      }
+    }
+  ]
+}
