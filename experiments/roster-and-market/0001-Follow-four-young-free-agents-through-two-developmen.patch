@@ -1,0 +1,521 @@
+From c05f19fe880c4fb3da66c5f48bfd1436c292a9a0 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 05:40:09 -0600
+Subject: [PATCH] Follow four young free agents through two development reviews
+
+---
+ .../YoungFreeAgentDevelopment/README.md       |  36 +++++
+ .../all-observers.json                        |   1 +
+ .../archived-reviews.json                     | 147 ++++++++++++++++++
+ .../check_observers.swift                     |  47 ++++++
+ .../read_review.swift                         |  21 +++
+ .../six-signed-decisions.json.xz              | Bin 0 -> 6440 bytes
+ .../YoungFreeAgentDevelopment/two_reviews.py  |  75 +++++++++
+ 7 files changed, 327 insertions(+)
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/README.md
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/all-observers.json
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/archived-reviews.json
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/check_observers.swift
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/read_review.swift
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/six-signed-decisions.json.xz
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py
+
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/README.md b/Tools/Experiments/YoungFreeAgentDevelopment/README.md
+new file mode 100644
+index 0000000..48ab905
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/README.md
+@@ -0,0 +1,36 @@
++# Young free agents before two development reviews
++
++What could Cedar Falls see before guaranteeing $39M to 24-year-old quarterback Maxwell Malone? Its scout estimated his present overall at 73–89. He had no 2029 regular-season snaps but had completed 19 of 32 preseason passes for 252 yards and three touchdowns. His market card gave a prior-season work log. It showed no two-year projection for a young professional quarterback.
++
++## The same signed deal, two depth charts
++
++| Quarterback | Original report and signed deal | 2030 and 2031 attempts at original QB2 | Attempts after choosing QB1 |
++|---|---|---:|---:|
++| Maxwell Malone, age 24 | 73–89, competing to start. Two years at $26.30M per year with $39M guaranteed. | 11, 0 | 596, 459 |
++| Connor Dixon, age 24 | 81–85, starting workload, 993 recent position snaps. Two years at $39.50M per year with $55M guaranteed. | 53, 13 | 685, 640 |
++
++The first-place assignment was the ordinary signing-result action to move the quarterback ahead of Benjamin Okoro. A save and reload preserved each decision. The same recorded agreement, player and initial league underlie both depth charts for each passer. Injuries, repetitions, club results and later personnel decisions then diverged.
++
++* Malone stayed at QB2 on the original chart. His club recorded no clear change at either review. At QB1 it observed improved coverage processing after the first season, then improved ball placement and quicker pocket timing after the second.
++* Dixon’s original chart produced an observation of improved placement in the first year and no clear change in the second. The starter path produced two placement observations. In the internal measurements his coverage-processing rating already exceeded 97 of 99 at the offer. An unconditional promise of substantial improvement in that trait would have failed.
++* Cedar Falls knew former WR Anthony Hall at 98 overall from its own roster. He accepted a three-year $36.50M-per-year deal with $76.50M guaranteed in a six-club contest. The club recorded 181 and 248 targets and improvement in coverage reads both years. His displayed overall reached 99 after the second review.
++* Outside WR René Roberts was graded 82–86 before signing for $23.50M per year over two years, with $35M guaranteed. He received 102 and 151 targets. His employer observed improved coverage reads, then catching.
++
++Some GMs in these paths were dismissed after year two. The outgoing club’s private development review is retained in the QA receipts. The incoming GM did not receive the former employer’s observations. [Six actual offers, prices, original files and subsequent work](six-signed-decisions.json.xz) · [Private reports at both reviews](archived-reviews.json)
++
++## Check the outside clubs
++
++For each of the four original free agents, all 32 clubs were evaluated separately. Exactly one club knew each overall grade. The remaining 31 clubs saw seven different ranges for Dixon, 25 for Malone, six for Roberts and six for Hall. Cedar Falls included the previous employer’s private observation for Hall. The other clubs received public film. Changing only the random seed used for subsequent development left all 128 grade reads, private observations, salary estimates and planned rival bids identical. Some teams make a poor estimate. Six of the outside ranges missed Malone’s current grade of 72. [Complete observer results](all-observers.json)
++
++Green Bay’s quarterbacks coach Tom Clements described how the club used Jordan Love’s practice and preseason work to form expectations and then checked them against regular-season play. Love also described learning through scout-team practice while on the bench. A backup can develop while an outsider has little official film. [Coach’s account](https://www.packers.com/news/jordan-love-s-play-has-confirmed-packers-projections) · [Player’s account](https://www.packers.com/news/packers-qb-jordan-love-reflects-on-his-time-as-aaron-rodgers-backup-oct-22-2025)
++
++## Replay
++
++The frozen installed Windows game had SHA-256 `6943a7a9c212f329798dbdd792eeccdad174a05584ccdfcffee88a49e10840e9`. Use the [unmodified seed-551783 spring before bidding](https://github.com/MPags02/sunday-personnel/blob/ea5c5e3ae54a2a60e5665094995e0b97bc0a29b6/Tools/Experiments/BayouStartingJobs/bayou-2030-before-bids.career.xz). The user manages Cedar Falls, club 2. Each invocation opens a private copy.
++
++```powershell
++python -B two_reviews.py C:/game/engine/PersonnelEngine.exe bayou-2030-before-bids.career.xz Malone
++python -B two_reviews.py C:/game/engine/PersonnelEngine.exe bayou-2030-before-bids.career.xz Malone --promote
++```
++
++Repeat with `Dixon` for the second passer. Use `Hall` and `Roberts` without promotion for the receivers. Compile the two Swift observers against a source-matched testable PersonnelCore. They read a standard save directory. `check_observers.swift` takes an output filename, and `read_review.swift` takes a player ID.
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/all-observers.json b/Tools/Experiments/YoungFreeAgentDevelopment/all-observers.json
+new file mode 100644
+index 0000000..2d45eda
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/all-observers.json
+@@ -0,0 +1 @@
++[{"club":0,"band":"81–85","assessedGrade":85.27591961407573,"estimate":23100,"privateFindings":[],"agentEstimate":27950,"film":"993 recent position snaps","name":"Lake City Herons","gradeLabel":"Scout range","player":3026164,"role":0.26},{"agentEstimate":23450,"club":1,"name":"Iron Harbor Riveters","player":3026164,"role":0.15,"band":"82–85","assessedGrade":86.14704179458137,"gradeLabel":"Scout range","film":"993 recent position snaps · 993 snaps in your scheme","privateFindings":[],"estimate":21600},{"film":"993 recent position snaps","gradeLabel":"Scout range","estimate":42650,"agentEstimate":45050,"club":2,"player":3026164,"band":"81–85","role":1,"name":"Cedar Falls Elk","assessedGrade":85.21569436564148,"privateFindings":[]},{"estimate":45000,"film":"993 recent position snaps · 993 snaps in your scheme","gradeLabel":"Scout range","assessedGrade":87.19317249723485,"name":"Fox River Pilots","club":3,"band":"84–87","privateFindings":[],"agentEstimate":44050,"role":0.8939999999999999,"player":3026164},{"estimate":31650,"film":"993 recent position snaps · 993 snaps in your scheme","gradeLabel":"Scout range","assessedGrade":87.28867898498116,"club":4,"name":"Atlantic Reach Sailors","band":"83–86","privateFindings":[],"agentEstimate":23700,"role":0.41999999999999993,"player":3026164},{"estimate":51000,"film":"993 recent position snaps","gradeLabel":"Scout range","club":5,"name":"Port Union Beacons","assessedGrade":88.25652413853022,"band":"84–88","privateFindings":[],"agentEstimate":48150,"role":1,"player":3026164},{"estimate":22600,"film":"993 recent position snaps","gradeLabel":"Scout range","assessedGrade":83.71959183964974,"name":"Eastgate Foxes","club":6,"band":"83–87","privateFindings":[],"agentEstimate":35350,"role":0.356,"player":3026164},{"band":"81–85","club":7,"role":0.2919999999999999,"player":3026164,"estimate":23850,"privateFindings":[],"name":"Granite Coast Breakers","gradeLabel":"Scout range","agentEstimate":32450,"film":"993 recent position snaps","assessedGrade":85.23843628542582},{"estimate":50900,"film":"993 recent position snaps","gradeLabel":"Scout range","assessedGrade":88.2278644288649,"name":"Bayou Port Egrets","club":8,"band":"84–88","privateFindings":[],"agentEstimate":48100,"role":1,"player":3026164},{"assessedGrade":87.29801965832519,"club":9,"role":0.19599999999999995,"player":3026164,"estimate":25300,"privateFindings":[],"name":"Cypress City Kings","gradeLabel":"Scout range","agentEstimate":30750,"film":"993 recent position snaps · 993 snaps in your scheme","band":"83–86"},{"assessedGrade":87.24981681530824,"club":10,"role":0.16399999999999992,"player":3026164,"estimate":24150,"privateFindings":[],"name":"Gulf Landing Skippers","gradeLabel":"Scout range","agentEstimate":26050,"film":"993 recent position snaps · 993 snaps in your scheme","band":"84–87"},{"agentEstimate":25850,"film":"993 recent position snaps","gradeLabel":"Scout range","privateFindings":[],"player":3026164,"role":0.32399999999999995,"name":"Magnolia Forge","club":11,"assessedGrade":81.70846098166582,"band":"81–85","estimate":19150},{"club":12,"role":0.15,"estimate":21800,"gradeLabel":"Scout range","agentEstimate":33450,"film":"993 recent position snaps · 993 snaps in your scheme","player":3026164,"band":"83–86","name":"Red Mesa Bighorns","privateFindings":[],"assessedGrade":86.25799117600046},{"club":13,"role":0.5479999999999999,"estimate":27500,"gradeLabel":"Scout range","agentEstimate":36950,"film":"993 recent position snaps","player":3026164,"band":"83–87","name":"Silver Basin Comets","privateFindings":[],"assessedGrade":83.7202110881685},{"gradeLabel":"Scout range","estimate":26950,"privateFindings":[],"assessedGrade":87.22735728235308,"club":14,"role":0.26,"agentEstimate":26000,"band":"83–86","film":"993 recent position snaps · 993 snaps in your scheme","name":"Sun Valley Kestrels","player":3026164},{"band":"81–85","name":"High Desert Owls","assessedGrade":85.23869353334602,"role":0.19599999999999995,"film":"993 recent position snaps","privateFindings":[],"gradeLabel":"Scout range","agentEstimate":45100,"player":3026164,"estimate":21350,"club":15},{"club":16,"role":0.32399999999999995,"estimate":26750,"gradeLabel":"Scout range","agentEstimate":33450,"film":"993 recent position snaps","player":3026164,"band":"82–86","name":"North Sound Orcas","privateFindings":[],"assessedGrade":86.2657323179398},{"club":17,"agentEstimate":38700,"player":3026164,"band":"81–85","role":0.484,"privateFindings":[],"gradeLabel":"Scout range","assessedGrade":81.6685600859514,"estimate":22650,"name":"Rain City Cedars","film":"993 recent position snaps"},{"gradeLabel":"Scout range","name":"Cascade Ridge Stags","assessedGrade":86.28594279210199,"role":0.958,"player":3026164,"estimate":44350,"agentEstimate":35300,"film":"993 recent position snaps · 993 snaps in your scheme","privateFindings":[],"club":18,"band":"82–85"},{"agentEstimate":48050,"player":3026164,"name":"Columbia Narrows","band":"81–85","assessedGrade":85.20692414516336,"film":"993 recent position snaps","club":19,"gradeLabel":"Scout range","role":0.484,"estimate":28950,"privateFindings":[]},{"film":"993 recent position snaps","club":20,"player":3026164,"estimate":43450,"privateFindings":[],"name":"Prairie City Bison","agentEstimate":48200,"gradeLabel":"Scout range","assessedGrade":86.27415580594803,"role":0.9259999999999999,"band":"82–86"},{"assessedGrade":84.71786881018338,"name":"Flint Hills Copperheads","gradeLabel":"Scout range","role":1,"player":3026164,"estimate":41350,"agentEstimate":38850,"film":"993 recent position snaps","privateFindings":[],"club":21,"band":"84–88"},{"club":22,"agentEstimate":47850,"player":3026164,"band":"82–86","role":0.32399999999999995,"privateFindings":[],"gradeLabel":"Scout range","assessedGrade":86.24763949356957,"estimate":26750,"name":"Big Bend Rooks","film":"993 recent position snaps"},{"privateFindings":[],"assessedGrade":82.71831558492059,"agentEstimate":23450,"role":0.19599999999999995,"gradeLabel":"Scout range","band":"82–86","player":3026164,"estimate":17400,"film":"993 recent position snaps","club":23,"name":"Mill Creek Foundry"},{"gradeLabel":"Scout range","club":24,"privateFindings":[],"film":"993 recent position snaps","name":"Blue Ridge Lanterns","role":0.15,"assessedGrade":83.72110238782267,"player":3026164,"band":"83–87","agentEstimate":22600,"estimate":17450},{"club":25,"gradeLabel":"Known OVR","estimate":34400,"agentEstimate":43400,"privateFindings":["Improved · Coverage processing","Pocket timing · Gives the second route more time"],"player":3026164,"name":"Piedmont Copperwings","film":"On your roster last season · 993 recent position snaps","assessedGrade":87.29315769261285,"band":"85","role":0.516},{"agentEstimate":38900,"player":3026164,"band":"83–87","name":"Tidewater Ospreys","assessedGrade":83.73352954135642,"film":"993 recent position snaps","club":26,"gradeLabel":"Scout range","role":1,"estimate":38900,"privateFindings":[]},{"agentEstimate":27900,"player":3026164,"name":"Laurel City Swifts","band":"82–86","assessedGrade":86.25596259496416,"film":"993 recent position snaps","club":27,"gradeLabel":"Scout range","role":0.15,"estimate":21800,"privateFindings":[]},{"agentEstimate":38900,"name":"Golden Gate Seals","player":3026164,"band":"82–86","assessedGrade":82.74078454395571,"film":"993 recent position snaps","club":28,"gradeLabel":"Scout range","role":0.516,"estimate":25000,"privateFindings":[]},{"agentEstimate":17800,"name":"Pacific Point Terns","band":"81–85","player":3026164,"assessedGrade":81.71283050111927,"film":"993 recent position snaps","club":29,"gradeLabel":"Scout range","role":0.356,"estimate":19900,"privateFindings":[]},{"club":30,"gradeLabel":"Scout range","estimate":27050,"agentEstimate":35150,"privateFindings":[],"name":"Redwood City Lynx","player":3026164,"film":"993 recent position snaps","assessedGrade":88.21701223349753,"band":"84–88","role":0.19599999999999995},{"club":31,"gradeLabel":"Scout range","estimate":30000,"agentEstimate":24150,"privateFindings":[],"player":3026164,"name":"Channel Bay Otters","film":"993 recent position snaps","assessedGrade":88.26208883902181,"band":"84–88","role":0.2919999999999999},{"club":0,"gradeLabel":"Scout range","estimate":10250,"agentEstimate":7400,"privateFindings":[],"name":"Lake City Herons","player":3026188,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","assessedGrade":75.94930778518105,"band":"73–81","role":0.15},{"band":"61–73","player":3026188,"club":1,"name":"Iron Harbor Riveters","privateFindings":[],"role":0.15,"gradeLabel":"Scout range","agentEstimate":7400,"assessedGrade":65.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","estimate":4050},{"band":"73–89","player":3026188,"club":2,"name":"Cedar Falls Elk","privateFindings":[],"role":0.99,"gradeLabel":"Scout range","agentEstimate":8600,"assessedGrade":79.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","estimate":30300},{"assessedGrade":69.94930778518105,"club":3,"player":3026188,"estimate":6550,"name":"Fox River Pilots","gradeLabel":"Scout range","band":"67–75","agentEstimate":8200,"role":0.19599999999999995,"privateFindings":[],"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD"},{"band":"66–80","player":3026188,"club":4,"name":"Atlantic Reach Sailors","privateFindings":[],"role":0.15,"gradeLabel":"Scout range","agentEstimate":7400,"assessedGrade":71.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","estimate":7400},{"player":3026188,"assessedGrade":76.94930778518105,"club":5,"estimate":23000,"name":"Port Union Beacons","gradeLabel":"Scout range","band":"71–85","agentEstimate":15400,"role":0.8939999999999999,"privateFindings":[],"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD"},{"privateFindings":[],"player":3026188,"name":"Eastgate Foxes","agentEstimate":9800,"gradeLabel":"Scout range","assessedGrade":70.05069221481895,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":6,"band":"63–75","estimate":6200,"role":0.15},{"privateFindings":[],"player":3026188,"name":"Granite Coast Breakers","agentEstimate":7400,"gradeLabel":"Scout range","assessedGrade":70.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":7,"band":"65–79","estimate":6750,"role":0.15},{"privateFindings":[],"player":3026188,"name":"Bayou Port Egrets","agentEstimate":10300,"gradeLabel":"Scout range","assessedGrade":72.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":8,"band":"70–78","estimate":12350,"role":0.516},{"privateFindings":[],"player":3026188,"name":"Cypress City Kings","agentEstimate":7400,"gradeLabel":"Scout range","assessedGrade":64.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":9,"band":"59–73","estimate":3600,"role":0.15},{"privateFindings":[],"player":3026188,"name":"Gulf Landing Skippers","agentEstimate":7400,"gradeLabel":"Scout range","assessedGrade":65.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":10,"band":"60–74","estimate":4050,"role":0.15},{"privateFindings":[],"player":3026188,"name":"Magnolia Forge","agentEstimate":8800,"gradeLabel":"Scout range","assessedGrade":76.05069221481895,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":11,"band":"71–79","estimate":10300,"role":0.15},{"privateFindings":[],"player":3026188,"club":12,"role":0.15,"estimate":5600,"band":"64–76","gradeLabel":"Scout range","agentEstimate":7400,"name":"Red Mesa Bighorns","film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","assessedGrade":68.94930778518105},{"estimate":8100,"gradeLabel":"Known OVR","privateFindings":["No clear change observed"],"agentEstimate":10650,"film":"On your roster last season · 2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD · Your practices · 18 wk last season","club":13,"band":"72","role":0.15,"player":3026188,"assessedGrade":73.05069221481895,"name":"Silver Basin Comets"},{"assessedGrade":68.94930778518105,"privateFindings":[],"name":"Sun Valley Kestrels","player":3026188,"band":"65–75","role":0.15,"estimate":5600,"club":14,"gradeLabel":"Scout range","agentEstimate":7400,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD"},{"privateFindings":[],"player":3026188,"club":15,"role":0.15,"estimate":4550,"band":"64–72","gradeLabel":"Scout range","agentEstimate":8600,"name":"High Desert Owls","film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","assessedGrade":66.94930778518105},{"player":3026188,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","band":"68–80","name":"North Sound Orcas","gradeLabel":"Scout range","privateFindings":[],"agentEstimate":7400,"assessedGrade":72.94930778518105,"club":16,"role":0.15,"estimate":8050},{"estimate":6200,"gradeLabel":"Scout range","privateFindings":[],"agentEstimate":13100,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","club":17,"band":"64–74","role":0.15,"player":3026188,"assessedGrade":70.05069221481895,"name":"Rain City Cedars"},{"estimate":6450,"player":3026188,"privateFindings":[],"band":"64–76","gradeLabel":"Scout range","name":"Cascade Ridge Stags","club":18,"assessedGrade":68.94930778518105,"agentEstimate":7500,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","role":0.26},{"estimate":9750,"player":3026188,"privateFindings":[],"band":"70–80","club":19,"name":"Columbia Narrows","gradeLabel":"Scout range","assessedGrade":73.94930778518105,"agentEstimate":11300,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","role":0.22799999999999998},{"estimate":4050,"player":3026188,"privateFindings":[],"band":"63–71","gradeLabel":"Scout range","name":"Prairie City Bison","club":20,"assessedGrade":65.94930778518105,"agentEstimate":16400,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","role":0.15},{"estimate":4450,"player":3026188,"privateFindings":[],"band":"57–71","club":21,"gradeLabel":"Scout range","name":"Flint Hills Copperheads","assessedGrade":65.05069221481895,"agentEstimate":19200,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","role":0.2919999999999999},{"estimate":6150,"player":3026188,"privateFindings":[],"band":"65–77","club":22,"name":"Big Bend Rooks","gradeLabel":"Scout range","assessedGrade":69.94930778518105,"agentEstimate":9600,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","role":0.15},{"club":23,"role":0.15,"agentEstimate":8800,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","privateFindings":[],"assessedGrade":64.05069221481895,"estimate":3250,"gradeLabel":"Scout range","name":"Mill Creek Foundry","player":3026188,"band":"55–71"},{"band":"67–75","agentEstimate":8800,"privateFindings":[],"club":24,"gradeLabel":"Scout range","name":"Blue Ridge Lanterns","assessedGrade":72.05069221481895,"role":0.15,"player":3026188,"estimate":7450,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD"},{"privateFindings":[],"club":25,"name":"Piedmont Copperwings","estimate":13300,"assessedGrade":76.94930778518105,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","role":0.2919999999999999,"band":"73–83","gradeLabel":"Scout range","player":3026188,"agentEstimate":7900},{"club":26,"role":1,"agentEstimate":19700,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","privateFindings":[],"assessedGrade":71.05069221481895,"estimate":15250,"name":"Tidewater Ospreys","gradeLabel":"Scout range","player":3026188,"band":"65–75"},{"assessedGrade":67.94930778518105,"name":"Laurel City Swifts","gradeLabel":"Scout range","privateFindings":[],"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","agentEstimate":7400,"player":3026188,"club":27,"band":"65–73","role":0.15,"estimate":5050},{"band":"62–76","agentEstimate":11850,"privateFindings":[],"gradeLabel":"Scout range","club":28,"name":"Golden Gate Seals","assessedGrade":70.05069221481895,"role":0.15,"player":3026188,"estimate":6200,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD"},{"gradeLabel":"Scout range","club":29,"band":"60–74","assessedGrade":68.05069221481895,"role":0.15,"privateFindings":[],"player":3026188,"estimate":5100,"name":"Pacific Point Terns","film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","agentEstimate":8800},{"role":0.15,"estimate":6750,"name":"Redwood City Lynx","band":"65–79","player":3026188,"club":30,"assessedGrade":70.94930778518105,"agentEstimate":7500,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","privateFindings":[],"gradeLabel":"Scout range"},{"name":"Channel Bay Otters","gradeLabel":"Scout range","club":31,"agentEstimate":7400,"player":3026188,"estimate":6150,"band":"65–77","role":0.15,"film":"2029 preseason · 19\/32 comp\/att · 252 pass yd · 3 TD · 0 INT · 1 sack taken · 1 rush TD","privateFindings":[],"assessedGrade":69.94930778518105},{"gradeLabel":"Scout range","agentEstimate":34400,"privateFindings":[],"name":"Lake City Herons","assessedGrade":105.14081774081774,"player":3026004,"estimate":35600,"club":0,"film":"725 recent position snaps · 725 snaps in your scheme","role":1,"band":"98–99"},{"gradeLabel":"Scout range","agentEstimate":34300,"privateFindings":[],"name":"Iron Harbor Riveters","assessedGrade":105.14081774081774,"player":3026004,"estimate":35500,"club":1,"film":"725 recent position snaps","role":1,"band":"97–99"},{"club":2,"assessedGrade":105.14081774081774,"player":3026004,"gradeLabel":"Known OVR","name":"Cedar Falls Elk","band":"98","privateFindings":["Improved · Coverage reads"],"film":"On your roster last season · 725 recent position snaps","role":1,"estimate":35500,"agentEstimate":34300},{"gradeLabel":"Scout range","agentEstimate":34300,"privateFindings":[],"name":"Fox River Pilots","player":3026004,"assessedGrade":104.14081774081774,"estimate":34900,"club":3,"film":"725 recent position snaps","role":1,"band":"96–98"},{"film":"725 recent position snaps","name":"Atlantic Reach Sailors","assessedGrade":103.14081774081774,"club":4,"band":"95–97","role":1,"estimate":33750,"gradeLabel":"Scout range","agentEstimate":33750,"player":3026004,"privateFindings":[]},{"film":"725 recent position snaps · 725 snaps in your scheme","privateFindings":[],"offer":{"guaranteed":24443,"originalAnnual":28423,"salaries":[28423,28423]},"name":"Port Union Beacons","role":1,"band":"97–99","assessedGrade":105.14081774081774,"gradeLabel":"Scout range","estimate":35500,"agentEstimate":34300,"player":3026004,"club":5},{"gradeLabel":"Scout range","club":6,"name":"Eastgate Foxes","agentEstimate":34350,"player":3026004,"estimate":33300,"band":"96–98","role":0.9259999999999999,"film":"725 recent position snaps","privateFindings":[],"assessedGrade":104.14081774081774},{"club":7,"assessedGrade":105.14081774081774,"gradeLabel":"Scout range","player":3026004,"name":"Granite Coast Breakers","band":"97–99","privateFindings":[],"film":"725 recent position snaps · 725 snaps in your scheme","role":1,"estimate":34950,"agentEstimate":33750},{"club":8,"assessedGrade":104.14081774081774,"player":3026004,"gradeLabel":"Scout range","band":"97–98","name":"Bayou Port Egrets","privateFindings":[],"film":"725 recent position snaps · 725 snaps in your scheme","role":1,"estimate":34900,"agentEstimate":34300,"offer":{"salaries":[30884,30884,30884],"guaranteed":53738,"originalAnnual":30884}},{"gradeLabel":"Scout range","estimate":36000,"agentEstimate":34250,"player":3026004,"role":1,"band":"97–99","film":"725 recent position snaps","name":"Cypress City Kings","privateFindings":[],"club":9,"assessedGrade":106.14081774081774},{"assessedGrade":104.14081774081774,"estimate":34350,"agentEstimate":33750,"player":3026004,"role":1,"band":"96–98","film":"725 recent position snaps","name":"Gulf Landing Skippers","privateFindings":[],"club":10,"gradeLabel":"Scout range"},{"assessedGrade":106.14081774081774,"estimate":36100,"agentEstimate":34350,"player":3026004,"role":1,"band":"98–99","film":"725 recent position snaps","name":"Magnolia Forge","privateFindings":[],"club":11,"gradeLabel":"Scout range"},{"assessedGrade":106.14081774081774,"estimate":35500,"agentEstimate":33750,"player":3026004,"role":1,"band":"98–99","film":"725 recent position snaps","name":"Red Mesa Bighorns","privateFindings":[],"club":12,"gradeLabel":"Scout range"},{"name":"Silver Basin Comets","role":0.99,"estimate":34150,"agentEstimate":33750,"band":"96–98","player":3026004,"assessedGrade":104.14081774081774,"privateFindings":[],"film":"725 recent position snaps","gradeLabel":"Scout range","club":13},{"assessedGrade":104.14081774081774,"player":3026004,"role":1,"name":"Sun Valley Kestrels","estimate":34900,"agentEstimate":34300,"privateFindings":[],"club":14,"gradeLabel":"Scout range","film":"725 recent position snaps","band":"96–98"},{"player":3026004,"assessedGrade":105.14081774081774,"gradeLabel":"Scout range","film":"725 recent position snaps · 725 snaps in your scheme","band":"98–99","name":"High Desert Owls","privateFindings":[],"role":1,"agentEstimate":34200,"estimate":35400,"club":15},{"assessedGrade":104.14081774081774,"name":"North Sound Orcas","band":"97–98","estimate":34900,"film":"725 recent position snaps · 725 snaps in your scheme","privateFindings":[],"player":3026004,"club":16,"role":1,"gradeLabel":"Scout range","agentEstimate":34300},{"privateFindings":[],"band":"97–99","agentEstimate":34200,"gradeLabel":"Scout range","player":3026004,"assessedGrade":105.14081774081774,"club":17,"estimate":35400,"name":"Rain City Cedars","film":"725 recent position snaps","role":1},{"player":3026004,"assessedGrade":105.14081774081774,"gradeLabel":"Scout range","film":"725 recent position snaps","band":"97–99","name":"Cascade Ridge Stags","privateFindings":[],"role":1,"agentEstimate":34300,"estimate":35500,"club":18},{"band":"97–98","player":3026004,"role":1,"name":"Columbia Narrows","estimate":35700,"agentEstimate":34500,"privateFindings":[],"club":19,"gradeLabel":"Scout range","film":"725 recent position snaps · 725 snaps in your scheme","assessedGrade":105.14081774081774},{"gradeLabel":"Scout range","estimate":34350,"agentEstimate":33750,"club":20,"role":1,"name":"Prairie City Bison","assessedGrade":104.14081774081774,"player":3026004,"film":"725 recent position snaps · 725 snaps in your scheme","privateFindings":[],"band":"97–98"},{"privateFindings":[],"player":3026004,"role":1,"offer":{"originalAnnual":24085,"salaries":[24085,24085],"guaranteed":26011},"film":"725 recent position snaps","gradeLabel":"Scout range","name":"Flint Hills Copperheads","assessedGrade":106.14081774081774,"club":21,"agentEstimate":34300,"band":"97–99","estimate":36050},{"privateFindings":[],"band":"97–98","agentEstimate":33750,"gradeLabel":"Scout range","player":3026004,"assessedGrade":105.14081774081774,"club":22,"estimate":34950,"name":"Big Bend Rooks","film":"725 recent position snaps · 725 snaps in your scheme","role":1},{"assessedGrade":105.14081774081774,"band":"96–99","name":"Mill Creek Foundry","estimate":35500,"film":"725 recent position snaps","privateFindings":[],"player":3026004,"club":23,"role":1,"gradeLabel":"Scout range","agentEstimate":34300},{"gradeLabel":"Scout range","player":3026004,"name":"Blue Ridge Lanterns","estimate":34900,"band":"96–98","role":1,"assessedGrade":104.14081774081774,"agentEstimate":34300,"film":"725 recent position snaps","privateFindings":[],"offer":{"originalAnnual":30021,"salaries":[30021,30021,30021],"guaranteed":40528},"club":24},{"gradeLabel":"Scout range","player":3026004,"name":"Piedmont Copperwings","estimate":34900,"band":"96–98","role":1,"assessedGrade":104.14081774081774,"agentEstimate":34300,"film":"725 recent position snaps","privateFindings":[],"club":25},{"assessedGrade":105.14081774081774,"player":3026004,"gradeLabel":"Scout range","film":"725 recent position snaps","band":"97–99","name":"Tidewater Ospreys","privateFindings":[],"role":1,"agentEstimate":33750,"estimate":34950,"club":26},{"assessedGrade":105.14081774081774,"player":3026004,"role":1,"name":"Laurel City Swifts","estimate":35450,"agentEstimate":34250,"privateFindings":[],"offer":{"originalAnnual":12550,"salaries":[12550],"guaranteed":12550},"club":27,"gradeLabel":"Scout range","film":"725 recent position snaps · 725 snaps in your scheme","band":"97–98"},{"assessedGrade":105.14081774081774,"player":3026004,"role":1,"name":"Golden Gate Seals","estimate":35500,"agentEstimate":34300,"privateFindings":[],"club":28,"gradeLabel":"Scout range","film":"725 recent position snaps","band":"97–99"},{"assessedGrade":105.14081774081774,"player":3026004,"role":1,"name":"Pacific Point Terns","estimate":35500,"agentEstimate":34300,"privateFindings":[],"club":29,"gradeLabel":"Scout range","film":"725 recent position snaps","band":"97–99"},{"club":30,"name":"Redwood City Lynx","agentEstimate":34300,"gradeLabel":"Scout range","estimate":36050,"film":"725 recent position snaps · 725 snaps in your scheme","privateFindings":[],"band":"98–99","role":1,"assessedGrade":106.14081774081774,"player":3026004},{"band":"97–98","agentEstimate":34000,"gradeLabel":"Scout range","role":1,"assessedGrade":104.14081774081774,"name":"Channel Bay Otters","privateFindings":[],"player":3026004,"estimate":34600,"club":31,"film":"725 recent position snaps · 725 snaps in your scheme"},{"band":"80–84","agentEstimate":22650,"gradeLabel":"Scout range","role":1,"assessedGrade":88.51338154269685,"name":"Lake City Herons","privateFindings":[],"player":3026263,"estimate":21950,"club":0,"film":"615 recent position snaps"},{"band":"80–84","agentEstimate":22650,"gradeLabel":"Scout range","role":0.9833333333333333,"assessedGrade":88.51338154269685,"name":"Iron Harbor Riveters","privateFindings":[],"player":3026263,"estimate":21750,"club":1,"film":"615 recent position snaps"},{"band":"82–86","agentEstimate":22650,"gradeLabel":"Scout range","role":1,"assessedGrade":90.51338154269685,"name":"Cedar Falls Elk","privateFindings":[],"player":3026263,"estimate":23400,"club":2,"film":"615 recent position snaps"},{"name":"Fox River Pilots","club":3,"privateFindings":[],"role":1,"band":"80–84","estimate":21950,"player":3026263,"film":"615 recent position snaps","agentEstimate":22650,"gradeLabel":"Scout range","assessedGrade":88.51338154269685},{"privateFindings":[],"player":3026263,"role":0.5479999999999999,"name":"Atlantic Reach Sailors","assessedGrade":88.51338154269685,"agentEstimate":20100,"estimate":15500,"band":"80–84","film":"615 recent position snaps","club":4,"gradeLabel":"Scout range"},{"band":"80–84","estimate":21750,"privateFindings":[],"gradeLabel":"Scout range","assessedGrade":88.51338154269685,"club":5,"role":0.9833333333333333,"name":"Port Union Beacons","agentEstimate":22650,"player":3026263,"film":"615 recent position snaps","offer":{"originalAnnual":19911,"salaries":[19911,19911,19911],"guaranteed":41813}},{"agentEstimate":12650,"name":"Eastgate Foxes","estimate":10050,"player":3026263,"film":"615 recent position snaps","assessedGrade":87.34704455286398,"role":0.19599999999999995,"privateFindings":[],"gradeLabel":"Scout range","club":6,"band":"80–84"},{"agentEstimate":22650,"gradeLabel":"Scout range","band":"83–87","player":3026263,"role":0.5479999999999999,"club":7,"film":"615 recent position snaps","assessedGrade":91.51338154269685,"name":"Granite Coast Breakers","privateFindings":[],"estimate":16950},{"assessedGrade":90.51338154269685,"role":0.7593333333333333,"estimate":19700,"club":8,"agentEstimate":21800,"film":"615 recent position snaps","privateFindings":[],"offer":{"salaries":[18034,18034,18034,18034],"guaranteed":34625,"originalAnnual":18034},"gradeLabel":"Scout range","band":"82–86","name":"Bayou Port Egrets","player":3026263},{"assessedGrade":89.51338154269685,"role":1,"estimate":22650,"club":9,"agentEstimate":22250,"film":"615 recent position snaps","privateFindings":[],"gradeLabel":"Scout range","name":"Cypress City Kings","band":"81–85","player":3026263},{"band":"80–84","estimate":21950,"privateFindings":[],"gradeLabel":"Scout range","assessedGrade":88.51338154269685,"club":10,"role":1,"name":"Gulf Landing Skippers","agentEstimate":21500,"player":3026263,"film":"615 recent position snaps"},{"agentEstimate":21700,"name":"Magnolia Forge","estimate":17500,"player":3026263,"film":"615 recent position snaps","assessedGrade":87.34704455286398,"role":0.737,"privateFindings":[],"gradeLabel":"Scout range","club":11,"band":"80–84"},{"role":0.516,"gradeLabel":"Scout range","club":12,"assessedGrade":88.51338154269685,"player":3026263,"name":"Red Mesa Bighorns","agentEstimate":17700,"film":"615 recent position snaps","estimate":15000,"privateFindings":[],"band":"80–84"},{"agentEstimate":13150,"name":"Silver Basin Comets","estimate":10950,"player":3026263,"film":"615 recent position snaps","assessedGrade":87.34704455286398,"role":0.26,"privateFindings":[],"gradeLabel":"Scout range","club":13,"band":"80–84"},{"role":0.8873333333333334,"gradeLabel":"Scout range","club":14,"assessedGrade":91.51338154269685,"player":3026263,"name":"Sun Valley Kestrels","agentEstimate":22650,"film":"615 recent position snaps","estimate":22300,"privateFindings":[],"band":"83–87"},{"role":1,"player":3026263,"assessedGrade":88.51338154269685,"name":"High Desert Owls","band":"80–84","estimate":21950,"film":"615 recent position snaps","privateFindings":[],"agentEstimate":22650,"gradeLabel":"Scout range","club":15},{"assessedGrade":90.51338154269685,"role":1,"estimate":23400,"club":16,"agentEstimate":22650,"film":"615 recent position snaps","privateFindings":[],"gradeLabel":"Scout range","name":"North Sound Orcas","band":"82–86","player":3026263},{"assessedGrade":88.34704455286398,"role":1,"estimate":21850,"club":17,"agentEstimate":21850,"film":"615 recent position snaps · 615 snaps in your scheme","privateFindings":[],"gradeLabel":"Scout range","band":"82–85","name":"Rain City Cedars","player":3026263},{"assessedGrade":90.51338154269685,"role":1,"estimate":23400,"club":18,"agentEstimate":22650,"film":"615 recent position snaps","privateFindings":[],"gradeLabel":"Scout range","band":"82–86","name":"Cascade Ridge Stags","player":3026263},{"estimate":18200,"club":19,"agentEstimate":18200,"film":"615 recent position snaps","privateFindings":[],"band":"81–85","player":3026263,"name":"Columbia Narrows","assessedGrade":89.51338154269685,"gradeLabel":"Scout range","role":0.6953333333333334},{"estimate":17600,"club":20,"agentEstimate":21000,"film":"615 recent position snaps","privateFindings":[],"band":"80–84","player":3026263,"name":"Prairie City Bison","assessedGrade":88.51338154269685,"gradeLabel":"Scout range","role":0.6953333333333334},{"estimate":23250,"club":21,"agentEstimate":21850,"film":"615 recent position snaps","privateFindings":[],"band":"83–87","assessedGrade":90.34704455286398,"name":"Flint Hills Copperheads","player":3026263,"gradeLabel":"Scout range","role":1},{"estimate":18250,"club":22,"agentEstimate":20350,"film":"615 recent position snaps","privateFindings":[],"band":"82–86","assessedGrade":90.51338154269685,"player":3026263,"name":"Big Bend Rooks","gradeLabel":"Scout range","role":0.6633333333333333},{"estimate":22550,"club":23,"agentEstimate":21850,"film":"On your roster last season · 615 recent position snaps","privateFindings":["Improved · Route running"],"band":"84","player":3026263,"name":"Mill Creek Foundry","assessedGrade":89.34704455286398,"gradeLabel":"Known OVR","role":1},{"estimate":21900,"club":24,"agentEstimate":21850,"film":"615 recent position snaps","privateFindings":[],"band":"82–86","assessedGrade":89.34704455286398,"player":3026263,"name":"Blue Ridge Lanterns","gradeLabel":"Scout range","role":0.958},{"gradeLabel":"Scout range","agentEstimate":21500,"film":"615 recent position snaps","name":"Piedmont Copperwings","band":"81–85","assessedGrade":89.51338154269685,"player":3026263,"club":25,"role":0.5479999999999999,"privateFindings":[],"estimate":16000},{"gradeLabel":"Scout range","agentEstimate":21850,"film":"615 recent position snaps · 615 snaps in your scheme","name":"Tidewater Ospreys","band":"81–84","assessedGrade":87.34704455286398,"player":3026263,"club":26,"role":1,"privateFindings":[],"estimate":21100},{"gradeLabel":"Scout range","name":"Laurel City Swifts","band":"80–84","club":27,"privateFindings":[],"estimate":21950,"assessedGrade":88.51338154269685,"agentEstimate":22650,"player":3026263,"role":1,"film":"615 recent position snaps"},{"estimate":20250,"film":"615 recent position snaps · 615 snaps in your scheme","privateFindings":[],"role":0.8873333333333334,"club":28,"band":"81–84","assessedGrade":88.34704455286398,"player":3026263,"name":"Golden Gate Seals","agentEstimate":21850,"gradeLabel":"Scout range"},{"estimate":14900,"assessedGrade":87.34704455286398,"player":3026263,"privateFindings":[],"club":29,"gradeLabel":"Scout range","band":"80–84","role":0.5479999999999999,"agentEstimate":21750,"name":"Pacific Point Terns","film":"615 recent position snaps"},{"assessedGrade":91.51338154269685,"film":"615 recent position snaps","club":30,"role":1,"name":"Redwood City Lynx","band":"83–87","privateFindings":[],"player":3026263,"agentEstimate":22650,"estimate":24050,"gradeLabel":"Scout range"},{"assessedGrade":90.51338154269685,"film":"615 recent position snaps","estimate":23400,"name":"Channel Bay Otters","role":1,"band":"82–86","gradeLabel":"Scout range","agentEstimate":22650,"player":3026263,"club":31,"privateFindings":[]}]
+\ No newline at end of file
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/archived-reviews.json b/Tools/Experiments/YoungFreeAgentDevelopment/archived-reviews.json
+new file mode 100644
+index 0000000..717d1b6
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/archived-reviews.json
+@@ -0,0 +1,147 @@
++{
++  "3026004-36500-3-76500": [
++    {
++      "club": 2,
++      "outsideView": [],
++      "employerView": [
++        "Improved · Coverage reads"
++      ],
++      "year": 2030,
++      "snaps": 849,
++      "targets": 181,
++      "attempts": 0
++    },
++    {
++      "club": 2,
++      "outsideView": [],
++      "employerView": [
++        "Improved · Coverage reads"
++      ],
++      "year": 2031,
++      "snaps": 991,
++      "targets": 248,
++      "attempts": 0
++    }
++  ],
++  "3026164-39500-2-55000": [
++    {
++      "targets": 0,
++      "attempts": 53,
++      "employerView": [
++        "Improved · Ball placement"
++      ],
++      "year": 2030,
++      "club": 2,
++      "snaps": 86,
++      "outsideView": []
++    },
++    {
++      "employerView": [
++        "No clear change observed"
++      ],
++      "attempts": 13,
++      "targets": 0,
++      "year": 2031,
++      "club": 2,
++      "snaps": 21,
++      "outsideView": []
++    }
++  ],
++  "3026164-39500-2-55000-first": [
++    {
++      "snaps": 1065,
++      "year": 2030,
++      "attempts": 685,
++      "outsideView": [],
++      "club": 2,
++      "employerView": [
++        "Improved · Ball placement"
++      ],
++      "targets": 0
++    },
++    {
++      "snaps": 1013,
++      "attempts": 640,
++      "year": 2031,
++      "outsideView": [],
++      "club": 2,
++      "employerView": [
++        "Improved · Ball placement"
++      ],
++      "targets": 0
++    }
++  ],
++  "3026188-26300-2-39000": [
++    {
++      "snaps": 14,
++      "year": 2030,
++      "attempts": 11,
++      "employerView": [
++        "No clear change observed"
++      ],
++      "targets": 0,
++      "club": 2,
++      "outsideView": []
++    },
++    {
++      "snaps": 2,
++      "year": 2031,
++      "attempts": 0,
++      "employerView": [
++        "No clear change observed"
++      ],
++      "targets": 0,
++      "club": 2,
++      "outsideView": []
++    }
++  ],
++  "3026188-26300-2-39000-first": [
++    {
++      "targets": 0,
++      "snaps": 948,
++      "club": 2,
++      "employerView": [
++        "Improved · Coverage processing"
++      ],
++      "outsideView": [],
++      "attempts": 596,
++      "year": 2030
++    },
++    {
++      "targets": 0,
++      "snaps": 740,
++      "club": 2,
++      "employerView": [
++        "Improved · Ball placement",
++        "Pocket timing · Gets the ball out sooner when the first read is covered"
++      ],
++      "outsideView": [],
++      "attempts": 459,
++      "year": 2031
++    }
++  ],
++  "3026263-23500-2-35000": [
++    {
++      "outsideView": [],
++      "snaps": 788,
++      "attempts": 0,
++      "club": 2,
++      "year": 2030,
++      "targets": 102,
++      "employerView": [
++        "Improved · Coverage reads"
++      ]
++    },
++    {
++      "outsideView": [],
++      "snaps": 820,
++      "attempts": 0,
++      "club": 2,
++      "year": 2031,
++      "targets": 151,
++      "employerView": [
++        "Improved · Catching"
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/check_observers.swift b/Tools/Experiments/YoungFreeAgentDevelopment/check_observers.swift
+new file mode 100644
+index 0000000..80e57d5
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/check_observers.swift
+@@ -0,0 +1,47 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Readout: Codable, Equatable {
++    let player, club: Int
++    let name, gradeLabel, band: String
++    let assessedGrade, role: Double
++    let estimate, agentEstimate: Int
++    let film: String
++    let privateFindings: [String]
++    let offer: Deal?
++}
++
++func checked(_ original: Career) throws -> [Readout] {
++    var career = original
++    let m = career.market!
++    let targets = m.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
++    let plan = try career.rivalMarketPlan(in: m, priority: targets, user: career.userClub, limit: 90)
++    let observed = [3_026_164, 3_026_188, 3_026_004, 3_026_263]
++    var output: [Readout] = []
++    for playerID in observed {
++        let player = targets.first { $0.id == playerID }!
++        let review = career.priorSeasons(playerID).last { $0.development != nil }?.development
++        for club in career.clubs {
++            let s = career.proScoutingReport(for: player, observer: club.id)
++            let v = career.evaluation(of: player, for: club.id)
++            let personal = career.agentEvaluation(of: player, for: club.id)
++            let privateFindings = review?.observations(at: player.position, observer: club.id) ?? []
++            if review?.club != club.id { precondition(privateFindings.isEmpty) }
++            let offered = plan.searches.first { $0.club == club.id && $0.position == player.position }?
++                .candidates.first { $0.playerID == playerID }
++            output.append(Readout(player: playerID, club: club.id, name: club.name, gradeLabel: s.gradeLabel,
++                                  band: s.range, assessedGrade: v.projectedGrade, role: v.expectedRole,
++                                  estimate: v.estimate, agentEstimate: personal.estimate, film: s.film,
++                                  privateFindings: privateFindings, offer: offered?.deal))
++        }
++    }
++    return output
++}
++let disk = CareerDisk(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
++let g = try disk.load(try disk.ids()[0])
++let observations = try checked(g)
++var differentFuture = g
++differentFuture.developmentSeed = (g.developmentSeed ?? 0) ^ 0xa218ca3398ab253d
++let alternate = try checked(differentFuture)
++precondition(alternate == observations)
++try JSONEncoder().encode(observations).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/read_review.swift b/Tools/Experiments/YoungFreeAgentDevelopment/read_review.swift
+new file mode 100644
+index 0000000..bea829e
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/read_review.swift
+@@ -0,0 +1,21 @@
++import Foundation
++@testable import PersonnelCore
++
++let disk = CareerDisk(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
++let career = try disk.load(try disk.ids()[0])
++let id = Int(CommandLine.arguments[2])!
++let position: Position = [3_026_164, 3_026_188].contains(id) ? .qb : .wr
++struct Evidence: Codable {
++    let year, club, snaps, attempts, targets: Int
++    let employerView, outsideView: [String]
++}
++let reports = career.priorSeasons(id).compactMap { season -> Evidence? in
++    guard let review = season.development, season.year >= 2030 else { return nil }
++    let outside = review.observations(at: position, observer: review.club == 0 ? 1 : 0)
++    precondition(outside.isEmpty)
++    return Evidence(year: season.year, club: review.club, snaps: season.line.snaps,
++                    attempts: season.line.attempts, targets: season.line.targets,
++                    employerView: review.observations(at: position, observer: review.club),
++                    outsideView: outside)
++}
++print(String(decoding: try JSONEncoder().encode(reports), as: UTF8.self))
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/six-signed-decisions.json.xz b/Tools/Experiments/YoungFreeAgentDevelopment/six-signed-decisions.json.xz
+new file mode 100644
+index 0000000000000000000000000000000000000000..fdb16f0bbdfead53b4a106b30689e54ffd27dd7c
+GIT binary patch
+literal 6440
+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
+CHkRE0
+
+literal 0
+HcmV?d00001
+
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py b/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py
+new file mode 100644
+index 0000000..7b0e2e7
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py
+@@ -0,0 +1,75 @@
++"""Start with the filed 2030 spring, sign a real player, and reopen both development reviews."""
++import argparse
++import json
++import lzma
++import shutil
++import tempfile
++from pathlib import Path
++import runpy
++
++here = Path(__file__).resolve().parent
++runtime = runpy.run_path(str(here.parents[2] / "Windows/test-offer-comparison.py"))
++read = runtime["read_career"]
++cases = {
++    "Dixon": (3026164, 39500, 2, 55000), "Malone": (3026188, 26300, 2, 39000),
++    "Hall": (3026004, 36500, 3, 76500), "Roberts": (3026263, 23500, 2, 35000),
++}
++
++
++def play(executable, fixture, name, promote):
++    player, annual, years, guarantee = cases[name]
++    with tempfile.TemporaryDirectory() as temporary:
++        directory = Path(temporary)
++        original = directory / "initial"
++        with lzma.open(fixture) as source, original.open("wb") as target:
++            shutil.copyfileobj(source, target)
++        disk = original.rename(directory / (read(original, include_history=False)["id"] + ".career"))
++        with runtime["engine"](executable, directory) as send:
++            send("load", key=disk.stem)
++            def row(screen):
++                return next(entry for entry in send("view", screen=screen)["rows"] if entry["key"] == str(player))
++            before = row("Free agents")
++            offer = dict(key=str(player), option="Even", annual=annual, years=years, guaranteed=guarantee)
++            assert send("previewTerms", **offer)["offerCheck"]["canSubmit"]
++            send("offer", screen="Free agents", **offer)
++            send("resolve")
++            receipt = row("Bidding results")
++            send("load", key=disk.stem)
++            assert row("Bidding results")["detail"] == receipt["detail"]
++            print(json.dumps({"before": before["cells"], "signing": receipt["detail"]}, ensure_ascii=False))
++            if promote:
++                action = next(a for a in receipt["actions"] if a["code"] == "placeSigning")
++                send("placeSigning", screen="Bidding results", key=str(player), option=action["option"])
++                send("load", key=disk.stem)
++            for year in range(2):
++                for _ in range(5 if year == 0 else 6):
++                    send("resolve")
++                page = send("draft")
++                while page["phase"] == "Draft":
++                    page = send("pick", screen="Scouting", key=page["rows"][0]["key"])
++                send("finishPreseason")
++                send("camp")
++                send("next")
++                send("seasonEnd")
++                end = read(disk, include_history=False)
++                line = end["statistics"].get(str(player), {})
++                page = send("retention")
++                current = read(disk, include_history=False)
++                owner = next((c["id"] for c in current["clubs"] if any(p["id"] == player for p in c["players"])), None)
++                view = row("Roster")["reports"].get("development") if owner is not None and owner == current.get("userClub") else None
++                print(json.dumps({"year": end["year"], "snaps": line.get("snaps", 0), "attempts": line.get("attempts", 0),
++                                  "targets": line.get("targets", 0), "ownReview": view}, ensure_ascii=False))
++                if year == 0:
++                    if current.get("userClub") is None:
++                        send("job", key=page["rows"][0]["key"])
++                    send("freeAgency")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("fixture", type=Path)
++    parser.add_argument("player", choices=cases)
++    parser.add_argument("--promote", action="store_true")
++    args = parser.parse_args()
++    play(args.engine, args.fixture, args.player, args.promote)
