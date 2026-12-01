@@ -211,7 +211,9 @@ draft-and-special-teams/weekly.patch	85e079277a1756f3c4c4dab55d9fab523f2401417b7
 draft-and-special-teams/wr-deployment.patch	9737623b3b12ae55cb339d369001e5cdb31b9cbf98c074aa9c14df4732a9472d	3
 roster-and-market/0001-Compare-six-funded-coordinator-decisions-across-the-.patch	195dec37dc0a31248d6a695b055806d27f5c3aa923339dae6e6cf01f30a39a1c	11
 roster-and-market/0001-Credit-completed-game-assignments-to-the-staff-who-c.patch	2e7a1099d68cece845c3679f09bb50c49d63ce36539f8783ef111f752e758647	6
+roster-and-market/0001-Follow-two-funded-coordinator-reunions-and-two-choic.patch	b09cf88da947f0e91080704c81cd7a2c4daf61c1e66b0d7caabe4ea48d308ed4	6
 roster-and-market/0001-Interview-available-coordinators-from-the-staff-that.patch	1cd05a98ef65fe92593d406f0e8c2bb3006241747642b27ff04acaffd51ecc3c	2
+roster-and-market/0001-Let-former-head-coaches-return-to-coordinator-jobs-t.patch	dd2b2e33c89c9a2cd5bc514c6bdec2e4e9bd3db1e44b67fb382465df47691dfc	9
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
 roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
 roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patch	a2a6bc018bc4a570a70f3a51cdcb884cc3e795e6622f1b6cede985e4e17a456e	8
@@ -223,6 +225,7 @@ roster-and-market/0002-Follow-the-signed-receiver-into-his-next-market.patch	762
 roster-and-market/active-practice-foreground-trial.patch	335271337fbb40f9415074100e8916890305ddb428ba331753b2a6931dd0c914	4
 roster-and-market/archive-the-actual-cca83bd-quarterback-and-cofunded-market.patch	cfd83112b354e868c18c62959dd6e5cf6bce4ab3c44d1d4ad3c5d60e3ff91dcd	3
 roster-and-market/bid-live-offer.patch	1bbdaed4455a5d09fa4a512ef87e79347f648292abb1cdb32df9224ba35a028a	5
+roster-and-market/both-returning-coordinators-through-the-next-season.patch	1a4b8cb507e308a74a1fe37f84c8a89dbdee9cc50359a2a1f1bcb699efd332f8	7
 roster-and-market/calling-intent-core-context.patch	9b696a702373954510b39beddca57f4467443bb8d3eda58e7e74065bf6c019c3	1
 roster-and-market/camp-minimum-offer-agent-controls.patch	db41094480d34b4630c7c4366f23af1280e3b2ef608024e5a09fe0c3d494ae7b	1
 roster-and-market/camp-practice-interest-and-promotion.patch	fdea00820aeee7727e9a3a81a9d3d4bd0fe3397426688abeed1016e3c2e4b3cd	7
@@ -356,6 +359,7 @@ season-and-defense/clean-pocket-from-snap-and-pff-grades.patch	4da5cef89e6517223
 season-and-defense/clinched-division-and-six-matched-races.patch	408eb7ad44f173f2eec2ebf9b4e4f05059bf925c0a61d61bcbb572f66efb71da	8
 season-and-defense/club-owned-draft-files.patch	05c4f7ed7e2989c1eb84cad25be55cd6862198c8ecede1965ca8c5989c36fae9	7
 season-and-defense/coach-called-wr-jet-handoff.patch	831c4c1841f8cf0841debaf5ca1b59213134658bbdbea3247c937f424a652268	14
+season-and-defense/coach-called-wr-roles-and-season-study.patch	ea10b9036bb8ad1974dd8abe68074a22117d1d5aae022bc82b1877c5d67049fd	31
 season-and-defense/coach-try-final.patch	2a4dc3d18471860ff90d4e7a90f75a22633803633c4b3b3844fcebb407040e98	8
 season-and-defense/coach-try-preview.patch	d8440a83f794f3847e86cb4a48e71a6249693077d35181c57505ed14820d46fc	8
 season-and-defense/coach-try-release.patch	13843b3692925dfe76f5ea8876174d2c321525f65176defbc5ef2c871eb0c614	8

@@ -1,0 +1,442 @@
+From 2036a68cab70990994906ab2d29a0cb01402ecc0 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 01:23:27 -0600
+Subject: [PATCH] Let former head coaches return to coordinator jobs they
+ worked at the club
+
+---
+ App/FrontOfficeRooms.swift                    | 12 ++-
+ .../League/ReturningCoordinator.swift         | 32 +++++++
+ Sources/PersonnelCore/League/Staff.swift      |  6 +-
+ .../PersonnelCore/League/StaffHiring.swift    |  7 +-
+ .../CoordinatorReturnTests.swift              | 92 +++++++++++++++++++
+ Windows/Engine/CoordinatorOpeningPage.swift   | 26 +++++-
+ Windows/Engine/Pages.swift                    |  4 +
+ Windows/Engine/main.swift                     |  2 +-
+ Windows/test-returning-coordinators.py        | 88 ++++++++++++++++++
+ 9 files changed, 259 insertions(+), 10 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/ReturningCoordinator.swift
+ create mode 100644 Tests/PersonnelCoreTests/CoordinatorReturnTests.swift
+ create mode 100644 Windows/test-returning-coordinators.py
+
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 8befe53..5cee9f3 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -118,14 +118,14 @@ private struct StaffSearch: View {
+                             }.navigationTitle("Available coordinators")
+                         }
+                     }
+-                    ForEach(front.candidates.filter { $0.role == role }) { candidate in
++                    ForEach(front.coordinatorCandidates(for: role, at: club)) { candidate in
+                         NavigationLink {
+                             StaffHireReview(person: candidate, route: .available(candidate.id, as: role))
+                         } label: {
+                             VStack(alignment: .leading, spacing: 5) {
+                                 Text(candidate.name).font(.headline)
+-                                Text(candidate.jobProfile)
+-                                Text("\(money(candidate.salary))/yr Â· \(candidate.recordSummary)")
++                                Text(candidate.role == role ? candidate.jobProfile : "Former \(role.rawValue.lowercased()) here")
++                                Text("\(money(candidate.salary(as: role)))/yr · \(candidate.recordSummary)")
+                                     .font(.caption).foregroundStyle(.secondary)
+                             }
+                         }
+@@ -152,12 +152,16 @@ private struct StaffHireReview: View {
+         List {
+             if let game = store.career, let preview = game.previewStaffHire(route) {
+                 Section("Appointment") {
++                    if case .available = route, person.role == .head, route.role != .head,
++                       let club = game.userClub, let incumbent = game.staffMember(route.role, club: club) {
++                        Text("Replaces \(incumbent.name)")
++                    }
+                     ForEach(preview.summary, id: \.self) { Text($0) }
+                     Button("Appoint \(person.name)") {
+                         store.edit { try $0.fillStaffJob(route) }
+                     }.disabled(!preview.canHire)
+                 }
+-                Section("Current job") {
++                Section(person.role == .head && route.role != .head ? "Most recent job" : "Current job") {
+                     if let job = game.actingCoordinatorJobs.first(where: { $0.interim == person.id }) {
+                         Text(job.coverage(in: game))
+                     } else {
+diff --git a/Sources/PersonnelCore/League/ReturningCoordinator.swift b/Sources/PersonnelCore/League/ReturningCoordinator.swift
+new file mode 100644
+index 0000000..33b174a
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ReturningCoordinator.swift
+@@ -0,0 +1,32 @@
++extension StaffRole {
++    var isCoordinator: Bool { self == .offense || self == .defense || self == .special }
++}
++
++extension StaffMember {
++    mutating func recordCoordinatorService(at club: Int) {
++        guard role.isCoordinator, coordinatorService?[club] != role else { return }
++        if coordinatorService == nil { coordinatorService = [:] }
++        coordinatorService?[club] = role
++    }
++}
++
++extension StaffOffice {
++    /// An available former head may consider the coordinator job he previously worked here.
++    public func returningRole(for person: StaffMember, at club: Int) -> StaffRole? {
++        guard person.role == .head else { return nil }
++        if let role = person.coordinatorService?[club] { return role }
++        if person.defensiveCallRecords?.contains(where: { $0.club == club && $0.games > 0 }) == true {
++            return .defense
++        }
++        // Older files can identify a named coordinator appointment followed by a head job in a later season.
++        let jobs = (appointments ?? []).filter { $0.person == person.id }
++        for (job, next) in zip(jobs, jobs.dropFirst()).reversed() {
++            if job.club == club, job.role.isCoordinator, job.acting != true, next.year > job.year { return job.role }
++        }
++        return nil
++    }
++
++    public func coordinatorCandidates(for role: StaffRole, at club: Int) -> [StaffMember] {
++        candidates.filter { $0.role == role || (role.isCoordinator && returningRole(for: $0, at: club) == role) }
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index c1d603b..029d156 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -48,6 +48,7 @@ public struct StaffMember: Identifiable, Equatable, Codable {
+     public var mentor: String?
+     public var scoutingRegion: String { ["North", "West", "South", "East"][id % 4] }
+     public var wins = 0, games = 0
++    var coordinatorService: [Int: StaffRole]?
+     var missingTenureGames: Bool?
+     public internal(set) var playoffRecord: StaffPlayoffRecord?
+     var defensiveCallRecords: [CoordinatorCallRecord]?
+@@ -57,7 +58,8 @@ public struct StaffMember: Identifiable, Equatable, Codable {
+         let regular = missingTenureGames == true ? record + " · Earlier games unverified" : record
+         return [regular, playoffRecord?.summary].compactMap { $0 }.joined(separator: " · ")
+     }
+-    public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
++    public var salary: Int { salary(as: role) }
++    public func salary(as job: StaffRole) -> Int { job.base + (teaching + adaptation + evaluation - 150) * job.base / 150 }
+ 
+     static func generate(_ id: Int, _ role: StaffRole, random: inout RandomSource) -> Self {
+         StaffMember(id: id, name: RosterFactory.name(using: &random), role: role,
+@@ -119,6 +121,7 @@ public struct StaffOffice: Codable, Equatable {
+         }
+         for club in [fixture.home, fixture.away] {
+             for index in staffs[club].indices {
++                staffs[club][index].recordCoordinatorService(at: club)
+                 staffs[club][index].games += 1
+                 if fixture.winner == club { staffs[club][index].wins += 1 }
+                 if staffs[club][index].role == .defense {
+@@ -137,6 +140,7 @@ public struct StaffOffice: Codable, Equatable {
+         guard (19...22).contains(fixture.week), fixture.winner != nil else { return }
+         for club in [fixture.home, fixture.away] {
+             for index in staffs[club].indices {
++                staffs[club][index].recordCoordinatorService(at: club)
+                 var record = staffs[club][index].playoffRecord ?? StaffPlayoffRecord()
+                 record.record(fixture, for: club)
+                 staffs[club][index].playoffRecord = record
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index 4f8305b..1b0e03a 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -81,7 +81,8 @@ extension StaffOffice {
+         case let .available(id, role):
+             guard let i = candidates.firstIndex(where: { $0.id == id }) else { return nil }
+             hire = candidates[i]
+-            guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
++            guard hire.role == role || (role == .head && hire.role.isCoordinator)
++                || returningRole(for: hire, at: club) == role else { return nil }
+             next.candidates.remove(at: i)
+         case let .confirmActing(id, role):
+             guard actingCoordinators?.contains(where: { $0.club == club && $0.role == role && $0.interim == id }) == true,
+@@ -92,7 +93,9 @@ extension StaffOffice {
+                   [.offense, .defense, .special].contains(staffs[source][i].role),
+                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
+             hire = staffs[source][i]
+-            guard let assistant = candidates.filter({ $0.role == hire.role }).min(by: { $0.salary < $1.salary }) else { return nil }
++            let eligible = coordinatorCandidates(for: hire.role, at: source)
++            guard var assistant = eligible.min(by: { $0.salary(as: hire.role) < $1.salary(as: hire.role) }) else { return nil }
++            assistant.role = hire.role
+             next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
+             next.staffs[source][i] = assistant
+             next.candidates.removeAll { $0.id == assistant.id }
+diff --git a/Tests/PersonnelCoreTests/CoordinatorReturnTests.swift b/Tests/PersonnelCoreTests/CoordinatorReturnTests.swift
+new file mode 100644
+index 0000000..be279a6
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CoordinatorReturnTests.swift
+@@ -0,0 +1,92 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class CoordinatorReturnTests: XCTestCase {
++    func testCoordinatorCanReturnAfterActualServiceButOnlyAtHisFormerClub() throws {
++        var game = Career(seed: 51671)
++        let source = game.openings[0]
++        try game.acceptJob(source)
++        try game.advanceWeek()
++        var front = try XCTUnwrap(game.staffOffice)
++        let coordinator = try XCTUnwrap(front.staffs[source].first { $0.role == .offense })
++        XCTAssertEqual(coordinator.coordinatorService?[source], .offense)
++        XCTAssertNil(front.staffs[source].first { $0.role == .head }?.coordinatorService)
++        let destination = (source + 1) % game.clubs.count
++        front.budgets[source] = 30_000
++        front.budgets[destination] = 30_000
++        XCTAssertTrue(front.promote(coordinator.id, from: source, to: destination, year: game.year))
++        XCTAssertNil(front.appointment(.available(coordinator.id, as: .offense), at: source, year: game.year))
++        let outsideHead = try XCTUnwrap(front.candidates.first { $0.role == .head })
++        front = try XCTUnwrap(front.appointment(.available(outsideHead.id, as: .head), at: destination, year: game.year)).office
++        front = try JSONDecoder().decode(StaffOffice.self, from: JSONEncoder().encode(front))
++        let available = try XCTUnwrap(front.candidates.first { $0.id == coordinator.id })
++        XCTAssertEqual(available.role, .head)
++        XCTAssertEqual(front.returningRole(for: available, at: source), .offense)
++        XCTAssertNil(front.returningRole(for: available, at: destination))
++        XCTAssertNil(front.appointment(.available(coordinator.id, as: .defense), at: source, year: game.year))
++        XCTAssertNil(front.appointment(.available(coordinator.id, as: .offense), at: destination, year: game.year))
++        game.staffOffice = front
++        let head = game.staffMember(.head, club: source)
++        let preview = try XCTUnwrap(game.previewStaffHire(.available(coordinator.id, as: .offense)))
++        XCTAssertEqual(preview.hire.salary, coordinator.salary)
++        XCTAssertLessThan(preview.hire.salary, available.salary)
++        try game.hire(available.id, for: .offense)
++        XCTAssertEqual(game.staffMember(.head, club: source), head)
++        XCTAssertEqual(game.staffMember(.offense, club: source)?.id, available.id)
++        XCTAssertEqual(game.staffOffice?.payroll(at: source), preview.payroll)
++    }
++
++    func testLegacyReturnNeedsAFiledCoordinatorJobAndStillHasToFitTheBudget() throws {
++        var game = Career(seed: 84217)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        var front = try XCTUnwrap(game.staffOffice)
++        let head = try XCTUnwrap(front.candidates.first { $0.role == .head })
++        XCTAssertNil(front.returningRole(for: head, at: club))
++        var charted = head
++        var calls = CoordinatorCallRecord(year: 2026, club: club, firstWeek: 4, lastWeek: 4)
++        calls.games = 1
++        charted.defensiveCallRecords = [calls]
++        XCTAssertEqual(front.returningRole(for: charted, at: club), .defense)
++        XCTAssertNil(front.returningRole(for: charted, at: club + 1))
++        var old = head
++        old.role = .defense
++        front.record(old, at: club, from: nil, year: 2026)
++        front.record(head, at: club + 1, from: club, year: 2026)
++        XCTAssertNil(front.returningRole(for: head, at: club))
++        front.record(old, at: club, from: nil, year: 2027)
++        front.record(head, at: club + 1, from: nil, year: 2028)
++        XCTAssertEqual(front.returningRole(for: head, at: club), .defense)
++        XCTAssertNil(front.returningRole(for: head, at: club + 1))
++        let incumbent = try XCTUnwrap(front.staffs[club].first { $0.role == .defense })
++        front.budgets[club] = front.payroll(at: club) - incumbent.salary + head.salary(as: .defense) - 1
++        game.staffOffice = front
++        let preview = try XCTUnwrap(game.previewStaffHire(.available(head.id, as: .defense)))
++        XCTAssertFalse(preview.canHire)
++        XCTAssertThrowsError(try game.hire(head.id, for: .defense)) { XCTAssertEqual($0 as? StaffError, .budget) }
++        XCTAssertEqual(game.staffOffice, front)
++        front.appointments?[2].acting = true
++        XCTAssertNil(front.returningRole(for: head, at: club))
++    }
++
++    func testFundedReplacementUsesHisCoordinatorPayAndReturnsOnePersonOnly() throws {
++        let game = Career(seed: 73153)
++        var office = try XCTUnwrap(game.staffOffice)
++        let club = 3, destination = 8
++        let original = try XCTUnwrap(office.staffs[club].first { $0.role == .defense })
++        let available = try XCTUnwrap(office.candidates.firstIndex { $0.role == .head })
++        office.candidates[available].coordinatorService = [club: .defense]
++        office.candidates[available].teaching = 46
++        office.candidates[available].adaptation = 46
++        office.candidates[available].evaluation = 46
++        let former = office.candidates[available]
++        office.budgets[club] = office.payroll(at: club) - original.salary + former.salary(as: .defense)
++        office.budgets[destination] = 30_000
++        XCTAssertTrue(office.promote(original.id, from: club, to: destination, year: game.year))
++        XCTAssertEqual(office.staffs[club].first { $0.role == .defense }?.id, former.id)
++        XCTAssertEqual(office.payroll(at: club), office.budgets[club])
++        XCTAssertFalse(office.candidates.contains { $0.id == former.id })
++        XCTAssertEqual(office.staffs.flatMap { $0 }.filter { $0.id == former.id }.count, 1)
++    }
++}
+diff --git a/Windows/Engine/CoordinatorOpeningPage.swift b/Windows/Engine/CoordinatorOpeningPage.swift
+index 583f672..4c2ea14 100644
+--- a/Windows/Engine/CoordinatorOpeningPage.swift
++++ b/Windows/Engine/CoordinatorOpeningPage.swift
+@@ -1,5 +1,26 @@
+ import Foundation
+ 
++func returningCoordinatorPage(_ game: Career, screen: String) -> Page {
++    var page = Page(screen: screen, title: "Coordinator return", subtitle: "",
++                    columns: ["Coach", "Returning job", "Salary"])
++    page.actions = [Choice("navigate", "Back to staff", option: "Staff")]
++    guard let club = game.userClub, let office = game.staffOffice,
++          let id = screen.split(separator: "/").last.flatMap({ Int($0) }),
++          let person = office.candidates.first(where: { $0.id == id }),
++          let role = office.returningRole(for: person, at: club),
++          let incumbent = office.staffs[club].first(where: { $0.role == role }),
++          let preview = game.previewStaffHire(.available(id, as: role)) else {
++        page.subtitle = "This appointment is unavailable."
++        return page
++    }
++    page.title = person.name
++    page.subtitle = "Previously held this job at \(game.clubs[club].name) · Replaces \(incumbent.name)"
++    let action = Choice("hire", "Hire as \(role.rawValue.lowercased())", option: role.rawValue,
++                        confirm: "Replace \(incumbent.name) with \(person.name) as \(role.rawValue.lowercased())?")
++    page.rows = [Entry(key: String(id), cells: [person.name, role.rawValue, money(preview.hire.salary)],
++                       detail: preview.summary.joined(separator: "\n"), actions: preview.canHire ? [action] : [])]
++    return page
++}
+ 
+ func coordinatorOpeningRow(_ job: ActingCoordinator, game: Career, cells: [String]) -> Entry {
+     Entry(key: "Opening/\(job.interim)", cells: cells,
+@@ -20,7 +41,7 @@ func coordinatorOpeningPage(_ game: Career, screen: String) -> Page {
+     }
+     page.title = job.role.rawValue
+     page.subtitle = job.departure(in: game)
+-    let candidates = [acting] + office.candidates.filter { $0.role == job.role }
++    let candidates = [acting] + office.coordinatorCandidates(for: job.role, at: job.club)
+     for person in candidates {
+         let current = person.id == id
+         let route: StaffHireRoute = current ? .confirmActing(id, as: job.role) : .available(person.id, as: job.role)
+@@ -29,7 +50,8 @@ func coordinatorOpeningPage(_ game: Career, screen: String) -> Page {
+         let action = Choice("chooseCoordinator", "Appoint permanently", option: String(id),
+                             confirm: "Appoint \(person.name) as permanent \(job.role.rawValue.lowercased())?")
+         page.rows.append(Entry(key: String(person.id),
+-                               cells: [person.name, current ? "Acting" : "Available", money(person.salary)],
++                               cells: [person.name, current ? "Acting" : (person.role == job.role ? "Available" : "Former coordinator here"),
++                                       money(preview.hire.salary)],
+                                detail: detail.joined(separator: "\n"), actions: preview.canHire ? [action] : []))
+     }
+     return page
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index e314032..fc002b1 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -85,6 +85,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
+     case "Staff": p = staffPage(g, t, m)
+     case "Head coach interviews": p = availableHeadCoachPage(g)
++    case let route where route.hasPrefix("Return to staff/"): p = returningCoordinatorPage(g, screen: route)
+     case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
+     case "Trade calls": p = tradePage(g, t)
+     case "Waiver wire report": p = weeklyWaiverPage(g, t)
+@@ -786,6 +787,9 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+             interview.focusKey = String(member.id)
+             row.actions.append(interview)
+         }
++        if let role = office.returningRole(for: member, at: t.id) {
++            row.actions.append(Choice("navigate", "Review \(role.rawValue.lowercased()) job", option: "Return to staff/\(member.id)"))
++        }
+         p.rows.append(row)
+     }
+     if [.retention,.freeAgency,.draft,.camp].contains(m.phase) {
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 0c7d4ea..645a758 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -387,7 +387,7 @@ func respond(_ r: Request) throws -> Page {
+     case "hire":
+         guard let role = StaffRole(rawValue: r.option ?? "") else { throw StaffError.unavailable }
+         try game.hire(id, for: role)
+-        if destination == "Head coach interviews" { destination = "Staff" }
++        if destination == "Head coach interviews" || destination.hasPrefix("Return to staff/") { destination = "Staff" }
+     case "headCoach":
+         guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
+         try game.appointHeadCoach(id, from: source)
+diff --git a/Windows/test-returning-coordinators.py b/Windows/test-returning-coordinators.py
+new file mode 100644
+index 0000000..d763839
+--- /dev/null
++++ b/Windows/test-returning-coordinators.py
+@@ -0,0 +1,88 @@
++"""Replay Ellis Berry's original club reunion or an older Hayden Gaines checkpoint."""
++import argparse
++from pathlib import Path
++import runpy
++import shutil
++import tempfile
++
++
++helpers = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine, read = helpers["engine"], helpers["read_career"]
++
++
++def fox_river(executable, saves):
++    with engine(executable, saves) as send:
++        page = send("new", seed=51671)
++        file = saves / (page["careerID"] + ".career")
++        send("job", key=page["rows"][0]["key"])
++        for _ in range(5):
++            send("seasonEnd")
++            page = send("retention")
++            state = read(file, include_history=False)
++            if state["year"] == 2030:
++                return file
++            if not isinstance(state.get("userClub"), int):
++                send("job", key=page["rows"][0]["key"])
++            send("freeAgency")
++            for _ in range(6):
++                send("resolve")
++            page = send("draft")
++            while page["phase"] == "Draft":
++                page = send("pick", screen="Scouting", key=page["rows"][0]["key"])
++            send("finishPreseason")
++            send("camp")
++            send("next")
++    raise AssertionError("Fox River checkpoint was not reached")
++
++
++def test(executable, source, saves, coach_id, role, expected_salary):
++    before = read(source, include_history=False)
++    destination = saves / (before["id"] + ".career")
++    shutil.copyfile(source, destination)
++    club = before["userClub"]
++    original = {person["role"]: person for person in before["staffOffice"]["staffs"][club]}
++    route = "Return to staff/" + str(coach_id)
++    with engine(executable, saves) as send:
++        send("load", key=destination.stem)
++        staff = send("view", screen="Staff")
++        available = next(row for row in staff["rows"] if row["key"] == str(coach_id))
++        assert any(action.get("option") == route for action in available["actions"]), available
++        preview = send("view", screen=route)
++        assert original[role]["name"] in preview["subtitle"]
++        offer = preview["rows"][0]
++        assert offer["cells"][1:] == [role, expected_salary], offer
++        assert any(action["code"] == "hire" and action["option"] == role for action in offer["actions"])
++        print("Review", preview["subtitle"], offer["cells"], offer["detail"], sep="\n")
++        answer = send("hire", screen=route, key=str(coach_id), option=role)
++        assert answer["screen"] == "Staff"
++    with engine(executable, saves) as send:
++        send("load", key=destination.stem)
++        closed = send("view", screen=route)
++        assert not closed["rows"] and not any(action["code"] == "hire" for action in closed["actions"])
++    final = read(destination, include_history=False)
++    new = {p["role"]: p for p in final["staffOffice"]["staffs"][club]}
++    assert new[role]["id"] == coach_id
++    assert all(new[job]["id"] == person["id"] for job, person in original.items() if job != role)
++    assert [p["id"] for p in final["clubs"][club]["players"]] == [p["id"] for p in before["clubs"][club]["players"]]
++    assert not any(person["id"] == coach_id for person in final["staffOffice"]["candidates"])
++    print("Reopened", new[role]["name"], role, final["clubs"][club]["plan"]["offense"], final["clubs"][club]["plan"]["defense"])
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("--source-engine", type=Path, help="Original 50ee53d Windows build used for seed 51671")
++    parser.add_argument("--career", type=Path)
++    parser.add_argument("--gaines", action="store_true", help="Use the 2050 Silver Basin review instead of Fox River")
++    args = parser.parse_args()
++    if args.gaines and not args.career:
++        parser.error("--gaines requires the Silver Basin career checkpoint")
++    with tempfile.TemporaryDirectory() as directory:
++        root = Path(directory)
++        original = root / "original"
++        original.mkdir()
++        scratch = root / "trial"
++        scratch.mkdir()
++        source = args.career or fox_river(args.source_engine or args.engine, original)
++        witness = (266, "Defensive coordinator", "$1.92M") if args.gaines else (230, "Offensive coordinator", "$1.52M")
++        test(args.engine, source, scratch, *witness)
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,631 @@
+From 30c5e002e9c0f3b426ca42382b67ca5267016d25 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 01:24:33 -0600
+Subject: [PATCH 1/2] Follow two funded coordinator reunions and two choices to
+ retain the staff
+
+---
+ Tools/Experiments/CoordinatorReturn/README.md |  12 ++
+ Tools/Experiments/CoordinatorReturn/follow.py |  78 ++++++++++++
+ .../receipts/completed-berry-hire.json        | 114 ++++++++++++++++++
+ .../receipts/completed-berry-retain.json      | 114 ++++++++++++++++++
+ .../receipts/completed-gaines-hire.json       | 114 ++++++++++++++++++
+ .../receipts/completed-gaines-retain.json     | 114 ++++++++++++++++++
+ 6 files changed, 546 insertions(+)
+ create mode 100644 Tools/Experiments/CoordinatorReturn/README.md
+ create mode 100644 Tools/Experiments/CoordinatorReturn/follow.py
+ create mode 100644 Tools/Experiments/CoordinatorReturn/receipts/completed-berry-hire.json
+ create mode 100644 Tools/Experiments/CoordinatorReturn/receipts/completed-berry-retain.json
+ create mode 100644 Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-hire.json
+ create mode 100644 Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-retain.json
+
+diff --git a/Tools/Experiments/CoordinatorReturn/README.md b/Tools/Experiments/CoordinatorReturn/README.md
+new file mode 100644
+index 0000000..996e9be
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorReturn/README.md
+@@ -0,0 +1,12 @@
++# Coming back to the coordinator job
++
++The real GM was able to retain his staff or hire a known former coordinator without replacing the head coach. Both transactions fit the existing staff budget. Both roles, installments and full player depth charts survived a Windows process restart. [Original blocked hires and sources](https://github.com/MPags02/sunday-personnel/issues/161)
++
++| Saved review | Declined the reunion | Approved the reunion |
++| --- | --- | --- |
++| Fox River, 2030 | Leandro Turner stayed; 2031 record 11–6. QB Noah Fernández had 423 attempts, 2,632 yards and 23 sacks. | Ellis Berry returned to call spread for Amari Romero. Record 8–9. Fernández had 621 attempts, 3,914 yards and 49 sacks. |
++| Silver Basin, 2050 | Sterling Hampton stayed; 2051 record 6–10–1, 370 points allowed. | Hayden Gaines returned as DC under Jordan Morris. Record 7–10, 333 points allowed. Gaines' record advanced from 85 to 102 regular-season games. |
++
++These are two independent next seasons after ordinary free agency, drafting, camp and scheduling. They illustrate consequences a GM can see, including a disappointing record with increased passing production. Roster transactions and game draws can diverge. The comparison does not isolate the value of changing the coordinator.
++
++The [transaction regression](../../../Windows/test-returning-coordinators.py) can regenerate Fox River's spring from the original `50ee53d` Windows release and seed 51671, or use a copied opening checkpoint. For the full-season comparison, run `follow.py ENGINE CHECKPOINT 230 "Offensive coordinator"` on that review. For the older 84217 Silver Basin review after 2050, use coach 266 and `"Defensive coordinator"`. Production/test revision `2036a68`. Each branch uses a new temporary saves directory.
+diff --git a/Tools/Experiments/CoordinatorReturn/follow.py b/Tools/Experiments/CoordinatorReturn/follow.py
+new file mode 100644
+index 0000000..9412a44
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorReturn/follow.py
+@@ -0,0 +1,78 @@
++"""Compare retaining the current coordinator with bringing a former one back, through Week 23."""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++import tempfile
++
++
++support = runpy.run_path(str(Path(__file__).resolve().parents[3] / "Windows/test-offer-comparison.py"))
++engine, read = support["engine"], support["read_career"]
++
++
++def snapshot(state, club, role):
++    staff = {person["role"]: person for person in state["staffOffice"]["staffs"][club]}
++    plan = state["clubs"][club]["plan"]
++    return dict(year=state["year"], week=state["week"], head=staff["Head coach"]["name"], coordinator=staff[role]["name"],
++                games=staff[role]["games"], wins=staff[role]["wins"], team=state["clubs"][club]["name"],
++                offense=plan["offense"], defense=plan["defense"], user=state.get("userClub"))
++
++
++def play(executable, source, saves, candidate, role, hire):
++    initial = read(source, include_history=False)
++    saves.mkdir()
++    career = saves / (initial["id"] + ".career")
++    shutil.copyfile(source, career)
++    club = initial["userClub"]
++    with engine(executable, saves) as send:
++        page = send("load", key=career.stem)
++        if hire:
++            page = send("hire", screen="Return to staff/" + str(candidate), key=str(candidate), option=role)
++        if initial["market"]["phase"] == "Season review":
++            page = send("retention")
++        if not isinstance(read(career, include_history=False).get("userClub"), int):
++            send("job", key=page["rows"][0]["key"])
++        send("freeAgency")
++        for _ in range(6):
++            send("resolve")
++        page = send("draft")
++        while page["phase"] == "Draft":
++            page = send("pick", screen="Scouting", key=page["rows"][0]["key"])
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        opening = read(career, include_history=False)
++        send("seasonEnd")
++    with engine(executable, saves) as send:
++        send("load", key=career.stem)
++    following = read(career, include_history=False)
++    players = []
++    next_roster = {p["id"] for p in opening["clubs"][club]["players"]}
++    for position, metrics in [("QB", ["attempts", "passYards", "sacksTaken"]), ("WR", ["targets", "receivingYards"]),
++                              ("CB", ["snaps", "passBreakups"]), ("EDGE", ["snaps", "pressures"])]:
++        returning = [p for p in initial["clubs"][club]["players"] if p["id"] in next_roster and p["position"] == position]
++        if not returning:
++            continue
++        def line(state, player):
++            stats = state["teamStatistics"].get(str(club), {}).get(str(player["id"]), {})
++            return [stats.get(key, 0) for key in metrics]
++        player = max(returning, key=lambda person: line(initial, person)[0])
++        players.append(dict(name=player["name"], position=position, metrics=metrics,
++                            previous=line(initial, player), next=line(following, player)))
++    ending = next(s for s in following["history"][-1]["standings"] if s["id"] == club)
++    return dict(before=snapshot(initial, club, role), opening=snapshot(opening, club, role), end=snapshot(following, club, role),
++                record={k: ending[k] for k in ("wins", "losses", "ties", "pointsFor", "pointsAgainst")}, players=players)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("career", type=Path)
++    parser.add_argument("candidate", type=int)
++    parser.add_argument("role")
++    args = parser.parse_args()
++    with tempfile.TemporaryDirectory() as directory:
++        for label in ("retain", "hire"):
++            result = play(args.engine, args.career, Path(directory) / label, args.candidate, args.role, label == "hire")
++            print(label, json.dumps(result, indent=2))
+diff --git a/Tools/Experiments/CoordinatorReturn/receipts/completed-berry-hire.json b/Tools/Experiments/CoordinatorReturn/receipts/completed-berry-hire.json
+new file mode 100644
+index 0000000..1c3fd27
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorReturn/receipts/completed-berry-hire.json
+@@ -0,0 +1,114 @@
++{
++  "before": {
++    "year": 2030,
++    "week": 23,
++    "head": "Amari Romero",
++    "coordinator": "Leandro Turner",
++    "games": 34,
++    "wins": 11,
++    "team": "Fox River Pilots",
++    "offense": "Wide zone",
++    "defense": "Disguised zone",
++    "user": 3
++  },
++  "opening": {
++    "year": 2031,
++    "week": 1,
++    "head": "Amari Romero",
++    "coordinator": "Ellis Berry",
++    "games": 51,
++    "wins": 32,
++    "team": "Fox River Pilots",
++    "offense": "Spread vertical",
++    "defense": "Disguised zone",
++    "user": 3
++  },
++  "end": {
++    "year": 2031,
++    "week": 23,
++    "head": "Amari Romero",
++    "coordinator": "Ellis Berry",
++    "games": 68,
++    "wins": 40,
++    "team": "Fox River Pilots",
++    "offense": "Spread vertical",
++    "defense": "Disguised zone",
++    "user": 3
++  },
++  "record": {
++    "wins": 8,
++    "losses": 9,
++    "ties": 0,
++    "pointsFor": 368,
++    "pointsAgainst": 334
++  },
++  "players": [
++    {
++      "name": "Noah Fern\u00e1ndez",
++      "position": "QB",
++      "metrics": [
++        "attempts",
++        "passYards",
++        "sacksTaken"
++      ],
++      "previous": [
++        0,
++        0,
++        0
++      ],
++      "next": [
++        621,
++        3914,
++        49
++      ]
++    },
++    {
++      "name": "Jamal Graham",
++      "position": "WR",
++      "metrics": [
++        "targets",
++        "receivingYards"
++      ],
++      "previous": [
++        0,
++        0
++      ],
++      "next": [
++        137,
++        938
++      ]
++    },
++    {
++      "name": "Joel Gibbs",
++      "position": "CB",
++      "metrics": [
++        "snaps",
++        "passBreakups"
++      ],
++      "previous": [
++        0,
++        0
++      ],
++      "next": [
++        1135,
++        1
++      ]
++    },
++    {
++      "name": "Quentin Evans",
++      "position": "EDGE",
++      "metrics": [
++        "snaps",
++        "pressures"
++      ],
++      "previous": [
++        0,
++        0
++      ],
++      "next": [
++        877,
++        17
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/CoordinatorReturn/receipts/completed-berry-retain.json b/Tools/Experiments/CoordinatorReturn/receipts/completed-berry-retain.json
+new file mode 100644
+index 0000000..e71ab28
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorReturn/receipts/completed-berry-retain.json
+@@ -0,0 +1,114 @@
++{
++  "before": {
++    "year": 2030,
++    "week": 23,
++    "head": "Amari Romero",
++    "coordinator": "Leandro Turner",
++    "games": 34,
++    "wins": 11,
++    "team": "Fox River Pilots",
++    "offense": "Wide zone",
++    "defense": "Disguised zone",
++    "user": 3
++  },
++  "opening": {
++    "year": 2031,
++    "week": 1,
++    "head": "Amari Romero",
++    "coordinator": "Leandro Turner",
++    "games": 34,
++    "wins": 11,
++    "team": "Fox River Pilots",
++    "offense": "Wide zone",
++    "defense": "Disguised zone",
++    "user": 3
++  },
++  "end": {
++    "year": 2031,
++    "week": 23,
++    "head": "Amari Romero",
++    "coordinator": "Leandro Turner",
++    "games": 51,
++    "wins": 22,
++    "team": "Fox River Pilots",
++    "offense": "Wide zone",
++    "defense": "Disguised zone",
++    "user": 3
++  },
++  "record": {
++    "wins": 11,
++    "losses": 6,
++    "ties": 0,
++    "pointsFor": 396,
++    "pointsAgainst": 373
++  },
++  "players": [
++    {
++      "name": "Noah Fern\u00e1ndez",
++      "position": "QB",
++      "metrics": [
++        "attempts",
++        "passYards",
++        "sacksTaken"
++      ],
++      "previous": [
++        0,
++        0,
++        0
++      ],
++      "next": [
++        423,
++        2632,
++        23
++      ]
++    },
++    {
++      "name": "Jamal Graham",
++      "position": "WR",
++      "metrics": [
++        "targets",
++        "receivingYards"
++      ],
++      "previous": [
++        0,
++        0
++      ],
++      "next": [
++        99,
++        707
++      ]
++    },
++    {
++      "name": "Joel Gibbs",
++      "position": "CB",
++      "metrics": [
++        "snaps",
++        "passBreakups"
++      ],
++      "previous": [
++        0,
++        0
++      ],
++      "next": [
++        1077,
++        0
++      ]
++    },
++    {
++      "name": "Quentin Evans",
++      "position": "EDGE",
++      "metrics": [
++        "snaps",
++        "pressures"
++      ],
++      "previous": [
++        0,
++        0
++      ],
++      "next": [
++        794,
++        14
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-hire.json b/Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-hire.json
+new file mode 100644
+index 0000000..4fbb1ba
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-hire.json
+@@ -0,0 +1,114 @@
++{
++  "before": {
++    "year": 2050,
++    "week": 23,
++    "head": "Jordan Morris",
++    "coordinator": "Sterling Hampton",
++    "games": 255,
++    "wins": 122,
++    "team": "Silver Basin Comets",
++    "offense": "Spread vertical",
++    "defense": "Disguised zone",
++    "user": 13
++  },
++  "opening": {
++    "year": 2051,
++    "week": 1,
++    "head": "Jordan Morris",
++    "coordinator": "Hayden Gaines",
++    "games": 85,
++    "wins": 53,
++    "team": "Silver Basin Comets",
++    "offense": "Spread vertical",
++    "defense": "Split safeties",
++    "user": 13
++  },
++  "end": {
++    "year": 2051,
++    "week": 23,
++    "head": "Jordan Morris",
++    "coordinator": "Hayden Gaines",
++    "games": 102,
++    "wins": 60,
++    "team": "Silver Basin Comets",
++    "offense": "Spread vertical",
++    "defense": "Split safeties",
++    "user": 13
++  },
++  "record": {
++    "wins": 7,
++    "losses": 10,
++    "ties": 0,
++    "pointsFor": 316,
++    "pointsAgainst": 333
++  },
++  "players": [
++    {
++      "name": "Darius Hampton",
++      "position": "QB",
++      "metrics": [
++        "attempts",
++        "passYards",
++        "sacksTaken"
++      ],
++      "previous": [
++        623,
++        4104,
++        84
++      ],
++      "next": [
++        548,
++        3960,
++        69
++      ]
++    },
++    {
++      "name": "Edwin Dixon",
++      "position": "WR",
++      "metrics": [
++        "targets",
++        "receivingYards"
++      ],
++      "previous": [
++        96,
++        551
++      ],
++      "next": [
++        74,
++        479
++      ]
++    },
++    {
++      "name": "Juli\u00e1n Ortiz",
++      "position": "CB",
++      "metrics": [
++        "snaps",
++        "passBreakups"
++      ],
++      "previous": [
++        1117,
++        9
++      ],
++      "next": [
++        1189,
++        5
++      ]
++    },
++    {
++      "name": "Nolan Carey",
++      "position": "EDGE",
++      "metrics": [
++        "snaps",
++        "pressures"
++      ],
++      "previous": [
++        1024,
++        12
++      ],
++      "next": [
++        991,
++        20
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-retain.json b/Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-retain.json
+new file mode 100644
+index 0000000..a40713e
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorReturn/receipts/completed-gaines-retain.json
+@@ -0,0 +1,114 @@
++{
++  "before": {
++    "year": 2050,
++    "week": 23,
++    "head": "Jordan Morris",
++    "coordinator": "Sterling Hampton",
++    "games": 255,
++    "wins": 122,
++    "team": "Silver Basin Comets",
++    "offense": "Spread vertical",
++    "defense": "Disguised zone",
++    "user": 13
++  },
++  "opening": {
++    "year": 2051,
++    "week": 1,
++    "head": "Jordan Morris",
++    "coordinator": "Sterling Hampton",
++    "games": 255,
++    "wins": 122,
++    "team": "Silver Basin Comets",
++    "offense": "Spread vertical",
++    "defense": "Disguised zone",
++    "user": 13
++  },
++  "end": {
++    "year": 2051,
++    "week": 23,
++    "head": "Jordan Morris",
++    "coordinator": "Sterling Hampton",
++    "games": 272,
++    "wins": 128,
++    "team": "Silver Basin Comets",
++    "offense": "Spread vertical",
++    "defense": "Disguised zone",
++    "user": 13
++  },
++  "record": {
++    "wins": 6,
++    "losses": 10,
++    "ties": 1,
++    "pointsFor": 274,
++    "pointsAgainst": 370
++  },
++  "players": [
++    {
++      "name": "Darius Hampton",
++      "position": "QB",
++      "metrics": [
++        "attempts",
++        "passYards",
++        "sacksTaken"
++      ],
++      "previous": [
++        623,
++        4104,
++        84
++      ],
++      "next": [
++        574,
++        3767,
++        70
++      ]
++    },
++    {
++      "name": "Edwin Dixon",
++      "position": "WR",
++      "metrics": [
++        "targets",
++        "receivingYards"
++      ],
++      "previous": [
++        96,
++        551
++      ],
++      "next": [
++        75,
++        489
++      ]
++    },
++    {
++      "name": "Juli\u00e1n Ortiz",
++      "position": "CB",
++      "metrics": [
++        "snaps",
++        "passBreakups"
++      ],
++      "previous": [
++        1117,
++        9
++      ],
++      "next": [
++        1109,
++        3
++      ]
++    },
++    {
++      "name": "Nolan Carey",
++      "position": "EDGE",
++      "metrics": [
++        "snaps",
++        "pressures"
++      ],
++      "previous": [
++        1024,
++        12
++      ],
++      "next": [
++        836,
++        13
++      ]
++    }
++  ]
++}
+-- 
+2.51.0.windows.1
+
+
+From e2365b117949a580c542e0996283c398304cd85a Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 01:24:51 -0600
+Subject: [PATCH 2/2] Clarify what persisted after a game restart
+
+---
+ Tools/Experiments/CoordinatorReturn/README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Tools/Experiments/CoordinatorReturn/README.md b/Tools/Experiments/CoordinatorReturn/README.md
+index 996e9be..586fe13 100644
+--- a/Tools/Experiments/CoordinatorReturn/README.md
++++ b/Tools/Experiments/CoordinatorReturn/README.md
+@@ -1,6 +1,6 @@
+ # Coming back to the coordinator job
+ 
+-The real GM was able to retain his staff or hire a known former coordinator without replacing the head coach. Both transactions fit the existing staff budget. Both roles, installments and full player depth charts survived a Windows process restart. [Original blocked hires and sources](https://github.com/MPags02/sunday-personnel/issues/161)
++The real GM was able to retain his staff or hire a known former coordinator without replacing the head coach. Both transactions fit the existing staff budget. The appointments, installed schemes and full player depth charts survived a Windows process restart. [Original blocked hires and sources](https://github.com/MPags02/sunday-personnel/issues/161)
+ 
+ | Saved review | Declined the reunion | Approved the reunion |
+ | --- | --- | --- |
+-- 
+2.51.0.windows.1
+

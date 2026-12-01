@@ -1,0 +1,4126 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 005c92c..d4eef68 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -275,7 +275,8 @@ public struct FootballGame {
+             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
+                 && !(event.kind == .run && event.tackle?.assistID != nil)
+-            let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
++            let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
++                : (event.runRead?.openStop?.forcedOut ?? routineExit)
+             if outOfBounds { event.ranOutOfBounds = true }
+             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
+             if !outOfBounds || !sidelineStopsClock {
+@@ -638,6 +639,28 @@ public struct FootballGame {
+             event.readOption = option
+         } else {
+             event.chartedHandoff = true
++            var motion = RandomSource(seed: random.state ^ 0xeef1a34289d407c1)
++            if let sweep = JetSweep.call(in: group, plan: offense, down: down, toGo: lineToGain - spot,
++                                         wear: wear, random: &motion) {
++                event.receiverMotion = sweep.chart
++                if sweep.handoff {
++                    let under = event.personnel?.underCenter ?? (motion.unit() < (offense.offense == .zone ? 0.62 : 0.35))
++                    event.personnel?.underCenter = under
++                    let result = sweep.carry(underCenter: under, safetyDown: safetyDown,
++                        shell: rosters[1 - side].club.plan.defense, yardsToGoal: 100 - spot, random: &motion)
++                    event.handoffConcept = nil
++                    event.receiverMotion = result.chart
++                    event.carrierID = sweep.receiver.id
++                    event.yards = result.yards
++                    event.kind = .run
++                    event.detail = "\(sweep.receiver.name) took the jet handoff."
++                    if let id = result.chart.finisherID,
++                       let recoverer = group.defense.first(where: { $0.id == id }) {
++                        finishCarry(sweep.receiver, recoverer: recoverer, event: &event)
++                    }
++                    return
++                }
++            }
+             event.shortYardage?.assign(in: group, zone: zone, option: nil, draw: track.unit())
+         }
+         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
+@@ -720,7 +743,8 @@ public struct FootballGame {
+                 assigned: event.shortYardage != nil || event.readOption != nil, seed: fitDraw.state)
+             read.backsideBlock = backside?.block
+             let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
+-                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside)
++                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside,
++                                                  chasedMotion: event.receiverMotion?.edgeFollowed == true)
+             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
+                                         scraping: event.readOption?.scrapeID, draw: &fitDraw)
+             func matchup(_ defender: Athlete) -> LinebackerRunFit {
+@@ -858,6 +882,7 @@ public struct FootballGame {
+         event.personnel?.underCenter = nil
+         event.sneak = nil
+         event.chartedHandoff = nil
++        event.receiverMotion = nil
+         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
+         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
+         spot += event.yards
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index b10d518..4d350eb 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -47,6 +47,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var runRead: RunRead?
+     var handoffConcept: HandoffConcept?
+     public var readOption: ReadOption?
++    public var receiverMotion: ReceiverMotion?
+     public var shortYardage: ShortYardageFront?
+     public var sneak: QuarterbackSneak?
+     public var chartedHandoff: Bool?
+@@ -541,7 +542,8 @@ public struct GameRecord: Codable, Equatable {
+                 players[id, default: PlayerLine()].specialSnaps = prior + 1
+             }
+         }
+-        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil || event.sneak != nil {
++        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil
++            || event.sneak != nil || event.receiverMotion?.handoff == true {
+             for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
+                 players[id, default: PlayerLine()].coverageCharted = true
+             }
+@@ -619,8 +621,9 @@ public struct GameRecord: Codable, Equatable {
+         }
+         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
+            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
+-            let wideZone = event.handoffConcept.map { $0 == .wideZone && event.readOption?.kept != true }
+-                ?? (attack == .zone && event.sneak == nil)
++            let wideZone = event.receiverMotion?.handoff != true && (event.handoffConcept.map {
++                $0 == .wideZone && event.readOption?.kept != true
++            } ?? (attack == .zone && event.sneak == nil))
+             let zone = wideZone ? 1 : 0
+             chart(runner) { $0.carries += 1; $0.wideZone += zone }
+             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index af3541e..2cf5207 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -120,6 +120,7 @@ public struct StaffPlan: Equatable, Codable {
+     public var recovery: Double?
+     public var extraProtection: Double?
+     public var sneakPreference: Double?
++    var receiverMotionPreference: Double?
+     var fourthDownWillingness: Double?
+     public var blitzRate: Double?
+     public var nickelRate: Double?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index ec972fe..58877b3 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -194,12 +194,28 @@ public extension PlayEvent {
+             switch kind {
+             case .run, .kneel, .fumble:
+                 let title: String
+-                if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
++                if receiverMotion?.handoff == true { title = kind == .fumble ? "Jet handoff · fumble" : "Jet handoff" }
++                else if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
+                 else if let readOption {
+                     title = (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "")
+                 } else { title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble") }
+                 film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
+                 film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
++                if let motion = receiverMotion {
++                    if motion.handoff, let blocker = motion.blockerID, let force = motion.forceID, let sealed = motion.sealed {
++                        film.chart.append(FilmFact(label: "Perimeter block",
++                            value: "\(name(blocker)) vs \(name(force)) · " + (sealed ? "sealed" : "force stayed outside")))
++                        if let tackle = motion.tackleID, let pinned = motion.edgeSealed {
++                            film.chart.append(FilmFact(label: "Edge block",
++                                value: "\(name(tackle)) vs \(name(motion.edgeID)) · " + (pinned ? "sealed inside" : "edge stayed free")))
++                        }
++                        if let stop = motion.finisherID, stop != motion.firstContact?.defenderID,
++                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop))) }
++                    } else if !motion.handoff {
++                        film.chart.append(FilmFact(label: "Jet fake", value: "\(name(motion.receiverID)) · "
++                            + name(motion.edgeID) + (motion.edgeFollowed ? " widened" : " held the edge")))
++                    }
++                }
+                 if let read = readOption {
+                     film.credits.append(FilmFact(label: "Read defender", value: "\(name(read.edgeID)) · \(read.edge.rawValue)"))
+                     let readResult = read.correct ? "Correct" : "Wrong read"
+diff --git a/Sources/PersonnelCore/Football/ReadOption.swift b/Sources/PersonnelCore/Football/ReadOption.swift
+index 1475ddc..e6e0a22 100644
+--- a/Sources/PersonnelCore/Football/ReadOption.swift
++++ b/Sources/PersonnelCore/Football/ReadOption.swift
+@@ -79,5 +79,7 @@ public struct ReadOption: Codable, Equatable {
+ }
+ 
+ public extension PlayEvent {
+-    var firstRunContact: RunRead.Contact? { sneak?.firstContact ?? runRead?.firstContact ?? readOption?.firstContact }
++    var firstRunContact: RunRead.Contact? {
++        sneak?.firstContact ?? runRead?.firstContact ?? readOption?.firstContact ?? receiverMotion?.firstContact
++    }
+ }
+diff --git a/Sources/PersonnelCore/Football/ReceiverMotion.swift b/Sources/PersonnelCore/Football/ReceiverMotion.swift
+new file mode 100644
+index 0000000..750622f
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ReceiverMotion.swift
+@@ -0,0 +1,186 @@
++import Foundation
++
++/// A receiver crossed the formation before the exchange. A decoy never gains a rushing attempt.
++public struct ReceiverMotion: Equatable, Codable {
++    public let receiverID, edgeID: Int
++    public let handoff, edgeFollowed: Bool
++    public var blockerID, forceID: Int?
++    public var sealed: Bool?
++    public var tackleID: Int?
++    public var edgeSealed: Bool?
++    public var firstContact: RunRead.Contact?
++    public var finisherID: Int?
++    public var leftField: Bool?
++}
++
++extension Athlete {
++    var sweepFit: Double {
++        skills.speed * 0.49 + skills.awareness * 0.23 + skills.power * 0.16 + skills.hands * 0.12
++    }
++}
++
++struct JetSweep {
++    let receiver, lead, force, edge, tackle, support, backside: Athlete
++    let insideFit, farSafety: Athlete
++    let handoff, follows, left: Bool
++
++    /// Align a real receiver off the line on the back's run side. His motion threatens the other edge.
++    static func call(in group: Formation, plan: StaffPlan, down: Int, toGo: Int, wear: [Int: Double],
++                     random: inout RandomSource) -> JetSweep? {
++        guard group.passer.position == .qb, down < 4 || toGo > 1 else { return nil }
++        let left = group.tackle.id == group.offense[6].id
++        let candidates = [group.offense[left ? 8 : 7], group.offense[10]].filter { $0.position == .wr }
++        guard let best = candidates.map(\.sweepFit).max() else { return nil }
++        let practice = plan.receiverMotionPreference ?? 0.5
++        let attack: Double
++        switch plan.offense {
++        case .zone: attack = 1.38
++        case .quick: attack = 1.14
++        case .spread: attack = 0.97
++        case .protected: attack = 0.70
++        }
++        let personnel = exp(min(1.15, max(-1.1, (best - 73) * 0.073)))
++        let motion = min(0.19, 0.047 * attack * (0.27 + 2.25 * practice * practice) * personnel)
++        guard random.unit() < motion else { return nil }
++        let weights = candidates.map {
++            exp(($0.sweepFit - best) * 0.15) * (group.offense[10].id == $0.id ? 1.22 : 1)
++                / (1 + wear[$0.id, default: 0])
++        }
++        let ticket = random.unit() * weights.reduce(0,+)
++        let receiver = ticket < weights[0] ? candidates[0] : candidates[candidates.count - 1]
++        let edge = group.defense[left ? 3 : 0]
++        let gives = random.unit() < 0.32
++        let follows = random.unit() < min(0.72,max(0.16,0.53 + (edge.style.vertical - 0.5) * 0.38
++            - (edge.skills.awareness - 67) * 0.008))
++        let lead = group.offense[left ? 7 : 8]
++        let force = group.defense[left ? 7 : 8]
++        return JetSweep(receiver: receiver, lead: lead, force: force, edge: edge,
++                        tackle: group.offense[left ? 2 : 6], support: group.defense[left ? 9 : 10],
++                        backside: group.defense[left ? 8 : 7],
++                        insideFit: group.defense[left ? 5 : (group.personnel.nickel ? 4 : 6)],
++                        farSafety: group.defense[left ? 10 : 9], handoff: gives, follows: follows, left: left)
++    }
++
++    var chart: ReceiverMotion {
++        ReceiverMotion(receiverID: receiver.id, edgeID: edge.id, handoff: handoff, edgeFollowed: follows)
++    }
++
++    private struct Pursuer {
++        let player: Athlete
++        let width, depth, ready, lateralSpeed, verticalSpeed: Double
++
++        func reaches(_ width: Double, _ depth: Double, at time: Double) -> Bool {
++            guard time >= ready else { return false }
++            let lateral = width - self.width, vertical = depth - self.depth
++            let distance = hypot(lateral, vertical)
++            guard distance > 0.72 else { return true }
++            let initial = (lateral * lateralSpeed + vertical * verticalSpeed) / distance
++            let top = max(5.7, 7.3 + (player.skills.speed - 69) * 0.056)
++            let acceleration = max(2.8, 4.4 + (player.skills.speed - 69) * 0.037)
++            let elapsed = time - ready
++            let building = min(elapsed, (top - initial) / acceleration)
++            let travel = initial * building + 0.5 * acceleration * building * building + top * (elapsed - building)
++            return distance <= 0.72 + travel
++        }
++    }
++
++    /// Race the ball and the actual front, force and pursuit players to the same landmarks.
++    func carry(underCenter: Bool, safetyDown: Bool, shell: Coverage, yardsToGoal: Int,
++               random: inout RandomSource) -> (yards: Int, chart: ReceiverMotion) {
++        var film = chart
++        let exchange = (underCenter ? 0.42 : 0.67) + random.unit() * 0.48
++        let mesh = (underCenter ? 2.30 : 3.55) + random.unit() * 1.10
++        let corner = 7.4 + random.unit() * 4.1
++        let turnDepth = -0.55 + random.unit() * 2.7
++        let diagonally = hypot(corner, turnDepth + mesh)
++        let crossSpeed = max(4, 5.80 + (receiver.skills.speed - 69) * 0.046 + random.unit() * 1.45)
++        let toTurn = diagonally / crossSpeed
++        let upfield = max(4.6, 6.65 + (receiver.skills.speed - 69) * 0.060 + random.unit() * 1.4)
++        let drift = 0.12 + random.unit() * 0.38
++        let sideline = 23.6 + random.unit() * 6.1
++
++        let reach = tackle.skills.technique * 0.55 + tackle.skills.speed * 0.45
++        let shed = edge.skills.technique * 0.57 + edge.skills.power * 0.43
++        // The tackle attempts to get his helmet across the end's outside shoulder.
++        // A defender who takes his first step at the back must redirect before widening.
++        let outsideShoulder = 0.45 + random.unit() * 0.7
++        let tackleTime = 0.13 + (1.05 + outsideShoulder) / (2.55 + reach * 0.016)
++            + random.unit() * 0.23
++        let edgeTime = 0.10 + outsideShoulder / (2.50 + shed * 0.017)
++            + (follows ? 0.09 : 0.37) + random.unit() * 0.53
++        let pinned = tackleTime < edgeTime
++        film.tackleID = tackle.id
++        film.edgeSealed = pinned
++        let edgeDelay = max(0.26, 0.53 + random.unit() * 1.37 + (reach - shed) * 0.016
++                            + (follows ? -0.25 : 0.32))
++        let forceWidth = 7.1 + random.unit() * 4.0
++        let forceDepth = (shell == .press ? 0.5 : 2.4) + random.unit() * 3.9
++        let contact = lead.skills.technique * 0.42 + lead.skills.power * 0.40 + lead.skills.awareness * 0.18
++        let escape = force.skills.technique * 0.45 + force.skills.power * 0.32 + force.skills.awareness * 0.23
++        let seal = random.unit() < min(0.84, max(0.18, 0.59 + (contact - escape) * 0.014))
++        film.blockerID = lead.id
++        film.forceID = force.id
++        film.sealed = seal
++        let rolled = safetyDown && left
++        let safDepth = min(Double(yardsToGoal) + 1, (rolled ? 5.2 : 9.0) + random.unit() * 6)
++        let near = Pursuer(player: edge, width: pinned ? 3.35 : 4.5, depth: follows ? -0.45 : 0.7,
++                           ready: edgeDelay + (pinned ? 1.20 : 0),
++                           lateralSpeed: pinned ? -0.6 : (follows ? 2.1 : 0.25), verticalSpeed: -0.5)
++        let contain = Pursuer(player: force, width: forceWidth, depth: forceDepth,
++                              ready: seal ? 1.68 + random.unit() * 1.6 : 0.42 + random.unit() * 0.7,
++                              lateralSpeed: seal ? -0.3 : 0.6, verticalSpeed: seal ? 0.2 : -0.55)
++        let deep = Pursuer(player: support, width: 4.8 + random.unit() * 5, depth: safDepth,
++                           ready: 1.00 + random.unit() * 0.95 + (74 - support.skills.awareness) * 0.011,
++                           lateralSpeed: 0.5, verticalSpeed: rolled ? -0.9 : 1.2)
++        let chase = Pursuer(player: backside, width: -3.5 - random.unit() * 3.5, depth: 1.5 + random.unit() * 3,
++                            ready: shell == .press ? 0.52 : 1.30,
++                            lateralSpeed: shell == .press ? 2.4 : 0.5, verticalSpeed: 0.2)
++        let scrape = Pursuer(player: insideFit, width: 2.1 + random.unit() * 1.9,
++                             depth: 3.8 + random.unit() * 0.8,
++                             ready: 1.05 + random.unit() * 1.10 + (73 - insideFit.skills.awareness) * 0.011,
++                             lateralSpeed: 0.7, verticalSpeed: -0.5)
++        let farDepth = min(Double(yardsToGoal) + 1, (safetyDown && !left ? 5.8 : 11.2) + random.unit() * 4.6)
++        let cross = Pursuer(player: farSafety, width: -3.5 - random.unit() * 3.5,
++                            depth: farDepth, ready: 1.2 + random.unit() * 0.95,
++                            lateralSpeed: 0.6, verticalSpeed: safetyDown && !left ? -0.8 : 0.9)
++        let pursuit = [near, contain, scrape, deep, chase, cross]
++        var tried = Set<Int>()
++        var time = 0.10
++        while true {
++            let width, depth: Double
++            if time < toTurn {
++                width = corner * time / toTurn
++                depth = -mesh + (turnDepth + mesh) * time / toTurn
++            } else {
++                let past = (time - toTurn) * upfield
++                depth = turnDepth + past
++                width = corner + past * drift
++            }
++            if depth >= Double(yardsToGoal) { return (yardsToGoal, film) }
++            if width >= sideline {
++                film.leftField = true
++                return (min(yardsToGoal - 1, Int(depth.rounded())), film)
++            }
++            for opponent in pursuit where !tried.contains(opponent.player.id) && opponent.reaches(width, depth, at: exchange + time) {
++                let tackler = opponent.player
++                tried.insert(tackler.id)
++                let difference = receiver.skills.power * 0.42 + receiver.skills.speed * 0.38 + receiver.skills.awareness * 0.20
++                    - tackler.skills.technique * 0.52 - tackler.skills.power * 0.27 - tackler.skills.speed * 0.21
++                let beaten = random.unit() < min(0.38, max(0.05, 0.18 + difference * 0.006))
++                if film.firstContact == nil {
++                    let mark = Int(depth.rounded())
++                    film.firstContact = RunRead.Contact(defenderID: tackler.id, escaped: beaten,
++                                                        yardsFromLine: mark >= yardsToGoal - 100 ? mark : nil)
++                }
++                if !beaten {
++                    let forward = time < toTurn ? crossSpeed * (turnDepth + mesh) / diagonally : upfield
++                    let travel = max(0, 0.26 + forward * (0.13 + 0.40 * random.unit()) + difference * 0.019)
++                    let mark = min(yardsToGoal, Int((depth + travel).rounded()))
++                    if mark < yardsToGoal { film.finisherID = tackler.id }
++                    return (mark, film)
++                }
++            }
++            time += 0.10
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/ReceiverRotation.swift b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+index 38ff851..a9a6c3d 100644
+--- a/Sources/PersonnelCore/Football/ReceiverRotation.swift
++++ b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+@@ -98,6 +98,9 @@ extension AvailableRoster {
+ 
+ extension PlayEvent {
+     func receiverExertion(_ id: Int) -> Double {
++        if let motion = receiverMotion, motion.receiverID == id {
++            return motion.handoff ? 0.43 + min(0.18, Double(max(0, yards)) * 0.006) : 0.28
++        }
+         guard let pass else { return 0.21 }
+         // A long-developing play takes more out of every receiver who releases.
+         let time = min(1, max(0, (pass.actionTime - 1.2) / 2))
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index 4f7419b..74184f7 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -12,7 +12,8 @@ struct RunFitArrival {
+     let fitWidth, fitDepth: Double
+ 
+     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
+-                            optionGive: Bool, draw: Double, backside: BacksideRunBlock.Decision? = nil) -> Track {
++                            optionGive: Bool, draw: Double, backside: BacksideRunBlock.Decision? = nil,
++                            chasedMotion: Bool = false) -> Track {
+         if let assigned = front?.track { return assigned == .outside ? .outside : .inside }
+         if optionGive { return .inside }
+         let left = group.tackle.id == group.offense[2].id
+@@ -20,7 +21,11 @@ struct RunFitArrival {
+             let guardSkills = group.offense[left ? 5 : 3].skills, tackle = group.defense[left ? 1 : 2].skills
+             let cutoff = (guardSkills.technique + guardSkills.speed - tackle.power - tackle.technique) / 2
+             let edgeHold = group.edge.skills.power - group.tackle.skills.technique
+-            if draw < chance(0.40 + cutoff * 0.008 + edgeHold * 0.006 + (backside?.cutbackChange ?? 0)) { return .cutback }
++            // When the backside edge follows jet motion, the gap inside him opens for the pressing back.
++            let widenedEdge = chasedMotion ? 0.12 : 0
++            if draw < chance(0.40 + cutoff * 0.008 + edgeHold * 0.006 + (backside?.cutbackChange ?? 0) + widenedEdge) {
++                return .cutback
++            }
+         }
+         if zone, read.lane == .open {
+             let contain = (group.edge.skills.speed + group.edge.skills.power) / 2
+diff --git a/Sources/PersonnelCore/Football/RunRead.swift b/Sources/PersonnelCore/Football/RunRead.swift
+index 9dbb43f..717c5e1 100644
+--- a/Sources/PersonnelCore/Football/RunRead.swift
++++ b/Sources/PersonnelCore/Football/RunRead.swift
+@@ -96,7 +96,8 @@ public struct RunRead: Codable, Equatable {
+ 
+ extension PlayEvent {
+     var carriedTackleAcrossGoal: Bool {
+-        runRead?.firstContact?.yardsFromLine != nil && runRead?.firstContact?.escaped == false
++        let wrap = runRead?.firstContact ?? receiverMotion?.firstContact
++        return wrap?.yardsFromLine != nil && wrap?.escaped == false
+             && kind == .run && scoringTeam == offenseID && points >= 6
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/RushUsage.swift b/Sources/PersonnelCore/Football/RushUsage.swift
+index b710027..d431b0e 100644
+--- a/Sources/PersonnelCore/Football/RushUsage.swift
++++ b/Sources/PersonnelCore/Football/RushUsage.swift
+@@ -30,9 +30,10 @@ public struct RushUsage: Codable, Equatable {
+     public private(set) var contactYards: ContactYards?
+     /// A subset of scrambles, recorded only when the progression and exit were charted.
+     public private(set) var cleanPocketRuns: RushProduction?
++    public private(set) var receiverSweeps: RushProduction?
+     public var runs: [RushingType: RushProduction] = [:]
+     public var reads = 0, gives = 0, right = 0, late = 0
+-    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns }
++    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns, receiverSweeps }
+     public init() {}
+ 
+     // Older clients can still open a career that contains sneaks. Keep the new
+@@ -41,6 +42,7 @@ public struct RushUsage: Codable, Equatable {
+         let box = try decoder.container(keyedBy: CodingKeys.self)
+         contactYards = try box.decodeIfPresent(ContactYards.self, forKey: .contactYards)
+         cleanPocketRuns = try box.decodeIfPresent(RushProduction.self, forKey: .cleanPocketRuns)
++        receiverSweeps = try box.decodeIfPresent(RushProduction.self, forKey: .receiverSweeps)
+         runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
+         if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
+         reads = try box.decode(Int.self, forKey: .reads)
+@@ -53,6 +55,7 @@ public struct RushUsage: Codable, Equatable {
+         var box = encoder.container(keyedBy: CodingKeys.self)
+         try box.encodeIfPresent(contactYards, forKey: .contactYards)
+         try box.encodeIfPresent(cleanPocketRuns, forKey: .cleanPocketRuns)
++        try box.encodeIfPresent(receiverSweeps, forKey: .receiverSweeps)
+         var earlierTypes = runs
+         try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
+         try box.encode(earlierTypes, forKey: .runs)
+@@ -69,7 +72,7 @@ public struct RushUsage: Codable, Equatable {
+         if option.late { late += 1 }
+     }
+     mutating func recordCarry(_ type: RushingType, play: PlayEvent) {
+-        if let before = play.runRead?.firstContact?.yardsFromLine {
++        if let before = play.runRead?.firstContact?.yardsFromLine ?? play.receiverMotion?.firstContact?.yardsFromLine {
+             var split = contactYards ?? ContactYards()
+             split.add(ContactYards(carries: 1, before: before, after: play.yards - before))
+             contactYards = split
+@@ -78,6 +81,11 @@ public struct RushUsage: Codable, Equatable {
+         let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
+                                     touchdowns: score ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
+         runs[type, default: RushProduction()].add(result)
++        if play.receiverMotion?.handoff == true {
++            var sweeps = receiverSweeps ?? RushProduction()
++            sweeps.add(result)
++            receiverSweeps = sweeps
++        }
+         if type == .scramble, play.pass?.ranFromCleanPocket == true {
+             var work = cleanPocketRuns ?? RushProduction()
+             work.add(result)
+@@ -85,6 +93,11 @@ public struct RushUsage: Codable, Equatable {
+         }
+     }
+     mutating func add(_ other: Self) {
++        if let incoming = other.receiverSweeps {
++            var sweeps = receiverSweeps ?? RushProduction()
++            sweeps.add(incoming)
++            receiverSweeps = sweeps
++        }
+         if let recorded = other.cleanPocketRuns {
+             var work = cleanPocketRuns ?? RushProduction()
+             work.add(recorded)
+@@ -137,6 +150,9 @@ extension PlayerLine {
+     var rushUsageFacts: [String] {
+         guard let usage = rushUsage else { return [] }
+         var facts: [String] = []
++        if let sweeps = usage.receiverSweeps, sweeps.carries > 0 {
++            facts.append("Jet handoffs · \(sweeps.carries) · \(sweeps.firstDowns) first \(sweeps.firstDowns == 1 ? "down" : "downs")")
++        }
+         if let split = usage.contactYards, split.carries > 0 {
+             let count = Double(split.carries)
+             let before = String(format: "%.1f", Double(split.before) / count)
+diff --git a/Sources/PersonnelCore/Football/TackleCredit.swift b/Sources/PersonnelCore/Football/TackleCredit.swift
+index 0f8544e..b0c0eca 100644
+--- a/Sources/PersonnelCore/Football/TackleCredit.swift
++++ b/Sources/PersonnelCore/Football/TackleCredit.swift
+@@ -89,7 +89,7 @@ extension PlayEvent {
+         case .completion:
+             break // The actual receiving-run resolver provided the player who completed the stop.
+         case .run:
+-            let first = runRead?.openStop?.defenderID ?? firstRunTacklerID
++            let first = receiverMotion?.finisherID ?? runRead?.openStop?.defenderID ?? firstRunTacklerID
+             if tackle?.playerID != first { tackle = first.map { TackleCredit(playerID: $0) } }
+         case .scramble:
+             if let id = pass?.scrambleTacklerID { tackle = TackleCredit(playerID: id) }
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 28ac663..289aa3f 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -171,6 +171,11 @@ public struct StaffOffice: Codable, Equatable {
+ }
+ 
+ extension StaffMember {
++    var receiverMotionPreference: Double {
++        var preference = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0x9525072fe8c81e05)
++        return preference.unit()
++    }
++
+     var fourthDownWillingness: Double {
+         var tendency = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0xb63a40eb571fd28c)
+         return tendency.unit()
+@@ -239,6 +244,7 @@ public extension Career {
+         }
+         clubs[id].plan.offense = caller.attack
+         clubs[id].plan.sneakPreference = caller.sneakPreference
++        clubs[id].plan.receiverMotionPreference = caller.receiverMotionPreference
+         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
+         clubs[id].plan.defense = dc.defense
+         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index feabdaf..cbfb3a2 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -29,6 +29,9 @@ public extension Career {
+         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
++        if team.plan.receiverMotionPreference == nil {
++            team.plan.receiverMotionPreference = staffOffice?.offensiveCaller(at: id)?.receiverMotionPreference
++        }
+         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
+         let adjustment = team.plan.adaptation ?? 0.5
+         let coordinator = staffMember(.defense, club: id)
+diff --git a/Tests/PersonnelCoreTests/ReceiverMotionTests.swift b/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
+new file mode 100644
+index 0000000..4c8eabc
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
+@@ -0,0 +1,129 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceiverMotionTests: XCTestCase {
++    private func group(seed: UInt64 = 3012, heavy: Bool = false) throws -> Formation {
++        let teams = Career(seed: seed).clubs
++        return Formation(attackers: try AvailableRoster(teams[4]), defenders: try AvailableRoster(teams[10]),
++            nickel: true, heavy: heavy, targetDraw: 0.2, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++    }
++
++    func testCallerSelectsOnlyAvailableReceiversAndARealDestinationBlocker() throws {
++        let three = try group(), heavy = try group(heavy: true)
++        var eager = StaffPlan(offense: .zone, defense: .quarters), sparse = eager
++        eager.receiverMotionPreference = 0.95
++        sparse.receiverMotionPreference = 0.05
++        var many = 0, few = 0, runners = Set<Int>()
++        for seed in UInt64(0)..<9_000 {
++            var a = RandomSource(seed: seed), b = a, c = a
++            if let motion = JetSweep.call(in: three, plan: eager, down: 2, toGo: 8, wear: [:], random: &a) {
++                if motion.handoff { many += 1; runners.insert(motion.receiver.id) }
++                XCTAssertEqual(motion.receiver.position, .wr)
++                XCTAssertTrue(three.offense.contains { $0.id == motion.receiver.id })
++                XCTAssertNotEqual(motion.receiver.id, motion.lead.id)
++                XCTAssertNotEqual(motion.edge.id, motion.force.id)
++            }
++            if JetSweep.call(in: three, plan: sparse, down: 2, toGo: 8, wear: [:], random: &b)?.handoff == true {
++                few += 1
++            }
++            if let motion = JetSweep.call(in: heavy, plan: eager, down: 2, toGo: 8, wear: [:], random: &c) {
++                XCTAssertEqual(motion.receiver.id, heavy.offense[7].id)
++                XCTAssertNotEqual(motion.receiver.id, heavy.offense[10].id)
++            }
++        }
++        XCTAssertGreaterThan(many, few * 3)
++        XCTAssertEqual(runners.count, 2)
++    }
++
++    func testTheOutsideBlockAndTheForcePlayerChangeNetYards() throws {
++        let formation = try group()
++        var draw = RandomSource(seed: 44)
++        let plan = StaffPlan(offense: .zone, defense: .quarters)
++        let motion = try XCTUnwrap((0..<2_000).lazy.compactMap { _ in
++            JetSweep.call(in: formation, plan: plan, down: 1, toGo: 10, wear: [:], random: &draw)
++        }.first(where: \.handoff))
++        func sweep(blocker: Double, force: Double) -> JetSweep {
++            var lead = motion.lead, contain = motion.force
++            lead.skills.technique = blocker; lead.skills.power = blocker
++            contain.skills.technique = force; contain.skills.power = force
++            return JetSweep(receiver: motion.receiver, lead: lead, force: contain, edge: motion.edge,
++                            tackle: motion.tackle, support: motion.support, backside: motion.backside,
++                            insideFit: motion.insideFit, farSafety: motion.farSafety,
++                            handoff: true, follows: motion.follows, left: motion.left)
++        }
++        let won = sweep(blocker: 95,force: 45), lost = sweep(blocker: 45,force: 95)
++        var heldBlocks = 0, lostBlocks = 0, goodYards = 0, badYards = 0
++        for seed in UInt64(0)..<1_000 {
++            var a = RandomSource(seed: seed), b = a
++            let good = won.carry(underCenter: true, safetyDown: false, shell: .quarters, yardsToGoal: 75, random: &a)
++            let bad = lost.carry(underCenter: true, safetyDown: false, shell: .quarters, yardsToGoal: 75, random: &b)
++            heldBlocks += good.chart.sealed == true ? 1 : 0
++            lostBlocks += bad.chart.sealed == true ? 1 : 0
++            goodYards += good.yards
++            badYards += bad.yards
++            XCTAssertEqual(good.chart.blockerID, won.lead.id)
++            XCTAssertEqual(good.chart.forceID, won.force.id)
++            if let id = good.chart.finisherID { XCTAssertTrue(formation.defense.contains { $0.id == id }) }
++        }
++        XCTAssertGreaterThan(heldBlocks, lostBlocks)
++        XCTAssertGreaterThan(goodYards, badYards)
++    }
++
++    func testInjuredReceiverLeavesTheMotionPackageAndOldFilmHasNoNewAssignment() throws {
++        let league = Career(seed: 3012)
++        var offense = league.clubs[4]
++        let original = try group(heavy: true).offense[7]
++        let index = try XCTUnwrap(offense.players.firstIndex { $0.id == original.id })
++        offense.players[index].weeksOut = 4
++        let replacements = Formation(attackers: try AvailableRoster(offense), defenders: try AvailableRoster(league.clubs[10]),
++            nickel: true, heavy: true, targetDraw: 0.2, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++        let relief = replacements.offense[7]
++        XCTAssertNotEqual(relief.id, original.id)
++        var staff = StaffPlan(offense: .zone, defense: .quarters)
++        staff.receiverMotionPreference = 0.99
++        var random = RandomSource(seed: 913)
++        let call = try XCTUnwrap((0..<2_000).lazy.compactMap { _ in
++            JetSweep.call(in: replacements, plan: staff, down: 2, toGo: 8, wear: [:], random: &random)
++        }.first(where: \.handoff))
++        XCTAssertEqual(call.receiver.id, relief.id)
++        let result = call.carry(underCenter: false, safetyDown: false, shell: .press, yardsToGoal: 45, random: &random)
++        let encoded = try JSONEncoder().encode(result.chart)
++        XCTAssertEqual(try JSONDecoder().decode(ReceiverMotion.self, from: encoded), result.chart)
++        var game = try FootballGame(home: offense, away: league.clubs[10], seed: 827)
++        let event = try XCTUnwrap(game.finish().events.first)
++        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String:Any])
++        old.removeValue(forKey: "receiverMotion")
++        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: old))
++        XCTAssertNil(restored.receiverMotion)
++    }
++
++    func testLostReceiverHandoffSurvivesReopeningAndChangesPossessionAtTheBall() throws {
++        let seed: UInt64 = 962003
++        var career = Career(seed: seed)
++        try career.acceptJob(career.openings[0])
++        let date = try XCTUnwrap(career.schedule.first { $0.id == 25 })
++        let home = career.weeklyPlan(for: date.home, against: date.away).team
++        let away = career.weeklyPlan(for: date.away, against: date.home).team
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(date.id))
++        let stored = try JSONEncoder().encode(game.finish())
++        let box = try JSONDecoder().decode(GameRecord.self, from: stored)
++        let index = try XCTUnwrap(box.events.firstIndex { $0.receiverMotion?.handoff == true && $0.kind == .fumble })
++        let play = box.events[index]
++        let runner = try XCTUnwrap(play.carrierID)
++        let motion = try XCTUnwrap(play.receiverMotion)
++        XCTAssertEqual(motion.receiverID, runner)
++        XCTAssertEqual(motion.finisherID, play.defenderID)
++        XCTAssertNotNil(play.defenderID)
++        XCTAssertNil(play.tackle)
++        XCTAssertNil(play.passerID)
++        XCTAssertNil(play.targetID)
++        let next = box.events[index+1]
++        XCTAssertNotEqual(play.offenseID, next.offenseID)
++        XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
++        let runs = box.events.filter { $0.receiverMotion?.handoff == true && $0.carrierID == runner }
++        XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.carries, runs.count)
++        XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.yards, runs.reduce(0) { $0 + $1.yards })
++        XCTAssertTrue(play.film(name: String.init).result.contains("fumble"))
++        XCTAssertFalse(box.events.filter { $0.kind == .offensivePenalty }.contains { $0.receiverMotion != nil })
++    }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/README.md b/Tools/Experiments/ReceiverRushingRoles/README.md
+index 040b672..e8731a3 100644
+--- a/Tools/Experiments/ReceiverRushingRoles/README.md
++++ b/Tools/Experiments/ReceiverRushingRoles/README.md
+@@ -23,3 +23,42 @@ swiftc -O -I "$PRODUCTS/Modules" main.swift "$PRODUCTS"/PersonnelCore.build/*.o
+ ./receiver-rushing 962003 405793 1127017
+ python nfl.py /path/to/rosters-and-play-by-play
+ ```
++
++## A coach-called jet handoff
++
++The trial gives a moving receiver a real exchange, or lets the back keep the ball while the motion receiver takes the edge defender with him. The offensive coordinator chooses whether to install and call it. The available wideouts, lineups, fatigue and offensive scheme affect who gets the ball. On the handoff, an actual tackle works across the edge defender and another receiver tries to seal the force player. A linebacker and the safeties can beat the runner to his path, and a runner can escape an initial contact. Both blockers and their opponents appear in the optional snap chart. The gamebook counts a credited handoff as a rush and records the actual ball carrier on the fake. [Runtime and tests](https://github.com/MPags02/sunday-personnel/commit/57d0b80496bc3f74899cc8539ea9495b60f30e85)
++
++Green Bay's film identifies the outside receiver's seal, the motion runner and the defender who lost leverage. In the NFL's 2022 tracking sample, 206 penalty-free WR handoffs had a recorded exchange. On 104, the runner was already moving at least three yards per second across the field around the snap. His median exchange came 0.8 seconds later and 3.35 yards behind the line. Cooper Kupp had seven of these handoffs and Chase Claypool had six. The motion threshold is a measurable proxy, and the sample covers nine weeks. [Packers game film](https://www.packers.com/news/what-you-might-ve-missed-the-power-of-subtle-influence) · [NFL Big Data Bowl 2024 tracking and definitions](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data) · [Tracking results](handoffs.json)
++
++| Sample | Carries | Median yards | Yards/carry | Losses | Gains of 20+ | Gains of 40+ |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: |
++| NFL receiver crossing at the snap | 104 | 4 | 7.87 | 14 | 7 | 3 |
++| Three calibration schedules | 694 | 4 | 7.07 | 76 | 43 | 22 |
++| Five held-out schedules | 1,297 | 3 | 6.02 | 166 | 62 | 23 |
++
++The earlier four-defender trial produced a one-yard median and an EDGE first contact on 372 of 658 charted hits. No inside linebacker could get there. In the held-out six-defender trial, there were 415 EDGE, 80 LB, 532 CB and 246 S first contacts. A sealed perimeter produced 8.35 yards per carry against 2.42 when the force player kept outside leverage. On the same original three 272-game schedules, total official carries went from 38,027 RB and 5,752 QB to 37,266 RB, 5,820 QB and 824 WR. The other two held-out schedules use new seeds. [Four-defender control](https://github.com/MPags02/sunday-personnel/commit/f7d2b2987faadb8534dcf9c1ab64ae9aa02f6ec0) · [Calibration](trained-schedules.json) · [Held-out outcomes and named film](held-out-schedules.json)
++
++### Advancing careers and Windows games
++
++Two ordinary leagues ran from 2026 through 2037 with weekly injuries, hires, personnel changes, draft classes and retirement. Across 24 seasons, 7,204 jet handoffs gained 43,420 yards and 351 touchdowns. Annual volume ranged from 183 to 355 (median 308), across 29–32 clubs. The median participating receiver carried twice. Another 33 carries went to listed wideouts on other assignments. A receiver can fill in for an unavailable back. All charted sweep totals reconciled between the regular-season box, individual season archive and club totals. [Seed 6026](career-6026.json) · [Seed 91837](career-91837.json)
++
++Arjun Hansen had 22 carries for 122 yards plus 120 catches for Iron Harbor in 2030, and 146 jet carries through 2037. No leader in these 24 seasons reached Deebo Samuel's 59 official 2021 rushes across all of his NFL rushing roles. The dedicated backfield or hybrid receiver role and other WR runs remain open. [Hansen's career](career-91837.json) · [Samuel's official production](https://www.nfl.com/players/deebo-samuel/stats/career)
++
++With Sun Valley, promoting Russell Hayes from WR4 to WR2 raised his year-end total from 22 catches on 28 targets and one 14-yard carry to 74 on 104 and three carries for two yards. Both season lines were visible on his depth card after reopening. In Atlantic Reach's max-protection offense, promoting Hassan Burgess from WR3 to WR1 earned him zero jet carries either way. Its opponent's film in Week 5 showed Zachary Reed's 21-yard touchdown at Q4 1:25, Mason Castillo sealing Colby Guzmán and Devin Thompson sealing Carter Jackson inside. The replay checks the contributing player film, game, club and archived regular-season stats. [Sun Valley WR4](sun-valley-wr4.json) · [Sun Valley WR2](sun-valley-wr2.json) · [Atlantic Reach WR3](atlantic-reach-wr3.json) · [Atlantic Reach WR1](atlantic-reach-wr1.json)
++
++During the five held-out schedules there were eight lost sweep fumbles. The observer checks the actual recoverer and, when another snap follows in the same quarter, the receiving club and spot. Columbia Narrows' Benjamin Watson lost the ball to Parker Cook on a three-yard handoff in fixture 25 of seed 962003. The native regression reopens the game record and follows the next offense. Two prior 2028 Windows saves reopened with all 142 original plays and 1,639 season lines apiece and identical file hashes.
++
++Run the tracking observer with DuckDB installed and the competition's tracking, plays, players and tackles CSV files. The three Swift observers build against the candidate module using the same compile command above, substituting the chosen source or product. A Windows replay requires the packaged engine and a fresh save folder.
++
++```sh
++python handoffs.py /path/to/2022-tracking
++./sweep-calendar 28501 843917 71318 > calibration.json
++./sweep-calendar 962003 405793 1127017 303881 678911 > held-out.json
++python summary.py schedules held-out.json
++./receiver-career 6026 12 > career.json
++python summary.py career career.json
++python gm_replay.py /path/to/PersonnelEngine.exe /tmp/atlantic
++python gm_replay.py /path/to/PersonnelEngine.exe /tmp/atlantic-wr1 --promote
++python gm_replay.py /path/to/PersonnelEngine.exe /tmp/sun-valley --years 1 --seed 1127017 --club 14 --rank 4 --promote
++python legacy.py /path/to/PersonnelEngine.exe /path/to/old.career /tmp/legacy-copy
++```
+diff --git a/Tools/Experiments/ReceiverRushingRoles/atlantic-reach-wr1.json b/Tools/Experiments/ReceiverRushingRoles/atlantic-reach-wr1.json
+new file mode 100644
+index 0000000..624e2a2
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/atlantic-reach-wr1.json
+@@ -0,0 +1,138 @@
++{
++  "depth_choice": [
++    "Hassan Burgess",
++    "WR3",
++    "54–66",
++    "27",
++    "1 yr · $1.10M/yr"
++  ],
++  "promoted": true,
++  "seasons": [
++    {
++      "year": 2026,
++      "games": 17,
++      "film": {
++        "fake": 17,
++        "loss": 2,
++        "gain": 7
++      },
++      "club": 4,
++      "selected": {},
++      "depth": [
++        "Hassan Burgess",
++        "WR1",
++        "56",
++        "27",
++        "1 yr · $1.10M/yr"
++      ],
++      "reopened_season_stats": []
++    },
++    {
++      "year": 2027,
++      "games": 17,
++      "film": {
++        "fake": 32,
++        "gain": 11,
++        "loss": 1,
++        "touchdown": 2
++      },
++      "club": 4,
++      "selected": {},
++      "depth": null,
++      "reopened_season_stats": []
++    },
++    {
++      "year": 2028,
++      "games": 17,
++      "film": {
++        "fake": 17,
++        "gain": 12,
++        "loss": 2
++      },
++      "club": 4,
++      "selected": {},
++      "depth": null,
++      "reopened_season_stats": []
++    }
++  ],
++  "film": {
++    "fake": {
++      "year": 2026,
++      "date": 1,
++      "id": 2,
++      "name": "Roman Burns",
++      "cells": [
++        "Q1 14:07",
++        "Atlantic Reach Sailors",
++        "Run · 1 yard",
++        "1"
++      ],
++      "credits": "Q1 14:07 · 2 & 6 · Own 41 · Atlantic Reach Sailors\nRunner: Diego King",
++      "chart": [
++        "Jet fake: Roman Burns · Carter Malone held the edge",
++        "Blocking: Downhill · Block developing",
++        "Runner's read: Got downhill immediately · Inside",
++        "First contact: Pablo Owusu · contact before exit · 1 yd after",
++        "Offensive scheme: Max protection"
++      ]
++    },
++    "loss": {
++      "year": 2026,
++      "date": 2,
++      "id": 92,
++      "name": "Mason Monroe",
++      "cells": [
++        "Q3 8:36",
++        "Eastgate Foxes",
++        "Jet handoff · loss of 1 yard",
++        "-1"
++      ],
++      "credits": "Q3 8:36 · 3 & 3 · Own 23 · Eastgate Foxes\nRunner: Mason Monroe",
++      "chart": [
++        "Perimeter block: Eric Okoro vs Colby Guzmán · sealed",
++        "Edge block: Edwin Malone vs Connor Greene · edge stayed free",
++        "First contact: Connor Greene · tackle made · 1 yd after",
++        "Offense: Wide zone · shotgun"
++      ]
++    },
++    "gain": {
++      "year": 2026,
++      "date": 3,
++      "id": 60,
++      "name": "Asa Chang",
++      "cells": [
++        "Q2 1:19",
++        "Granite Coast Breakers",
++        "Jet handoff · 13 yards",
++        "13"
++      ],
++      "credits": "Q2 1:19 · 1 & 10 · Opponent 43 · Granite Coast Breakers\nRunner: Asa Chang\nTimeout: Granite Coast Breakers",
++      "chart": [
++        "Perimeter block: Rowan Frost vs Eli Richardson · sealed",
++        "Edge block: Louis Sanders vs Cameron Jordan · sealed inside",
++        "First contact: Aidan Rivera · tackle made · 3 yd after",
++        "Offense: Wide zone · under center"
++      ]
++    },
++    "touchdown": {
++      "year": 2027,
++      "date": 17,
++      "id": 86,
++      "name": "Cameron Stokes",
++      "cells": [
++        "Q3 10:53",
++        "Eastgate Foxes",
++        "Jet handoff · 5 yards · touchdown",
++        "5"
++      ],
++      "credits": "Q3 10:53 · 2 & Goal · Opponent 5 · Eastgate Foxes\nRunner: Cameron Stokes",
++      "chart": [
++        "Perimeter block: Parker Taylor vs André Beasley · sealed",
++        "Edge block: Lance Patel vs Carter Jackson · edge stayed free",
++        "First contact: Clifton Cameron · through contact for TD · 3 yd after",
++        "Extra point: Good",
++        "Offense: Wide zone · shotgun"
++      ]
++    }
++  }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/atlantic-reach-wr3.json b/Tools/Experiments/ReceiverRushingRoles/atlantic-reach-wr3.json
+new file mode 100644
+index 0000000..bccf72c
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/atlantic-reach-wr3.json
+@@ -0,0 +1,137 @@
++{
++  "depth_choice": [
++    "Hassan Burgess",
++    "WR3",
++    "54–66",
++    "27",
++    "1 yr · $1.10M/yr"
++  ],
++  "promoted": false,
++  "seasons": [
++    {
++      "year": 2026,
++      "games": 17,
++      "film": {
++        "fake": 21,
++        "gain": 4,
++        "touchdown": 1
++      },
++      "club": 4,
++      "selected": {},
++      "depth": [
++        "Hassan Burgess",
++        "WR3",
++        "56",
++        "27",
++        "1 yr · $1.10M/yr"
++      ],
++      "reopened_season_stats": []
++    },
++    {
++      "year": 2027,
++      "games": 17,
++      "film": {
++        "touchdown": 1,
++        "fake": 30,
++        "gain": 5,
++        "loss": 1
++      },
++      "club": 4,
++      "selected": {},
++      "depth": null,
++      "reopened_season_stats": []
++    },
++    {
++      "year": 2028,
++      "games": 17,
++      "film": {
++        "gain": 13,
++        "fake": 16,
++        "loss": 1
++      },
++      "club": 4,
++      "selected": {},
++      "depth": null,
++      "reopened_season_stats": []
++    }
++  ],
++  "film": {
++    "fake": {
++      "year": 2026,
++      "date": 1,
++      "id": 2,
++      "name": "Darius Carey",
++      "cells": [
++        "Q1 14:07",
++        "Atlantic Reach Sailors",
++        "Run · 1 yard",
++        "1"
++      ],
++      "credits": "Q1 14:07 · 2 & 6 · Own 41 · Atlantic Reach Sailors\nRunner: Diego King",
++      "chart": [
++        "Jet fake: Darius Carey · Carter Malone held the edge",
++        "Blocking: Downhill · Block developing",
++        "Runner's read: Got downhill immediately · Inside",
++        "First contact: Pablo Owusu · contact before exit · 1 yd after",
++        "Offensive scheme: Max protection"
++      ]
++    },
++    "gain": {
++      "year": 2026,
++      "date": 2,
++      "id": 87,
++      "name": "Mason Monroe",
++      "cells": [
++        "Q3 14:53",
++        "Eastgate Foxes",
++        "Jet handoff · 1 yard",
++        "1"
++      ],
++      "credits": "Q3 14:53 · 1 & 10 · Own 15 · Eastgate Foxes\nRunner: Mason Monroe",
++      "chart": [
++        "Perimeter block: Eric Okoro vs Colby Guzmán · force stayed outside",
++        "Edge block: Edwin Malone vs Carter Jackson · edge stayed free",
++        "First contact: Carter Jackson · tackle made · 2 yd after",
++        "Offense: Wide zone · under center"
++      ]
++    },
++    "touchdown": {
++      "year": 2026,
++      "date": 5,
++      "id": 147,
++      "name": "Zachary Reed",
++      "cells": [
++        "Q4 1:25",
++        "Silver Basin Comets",
++        "Jet handoff · 21 yards · touchdown",
++        "21"
++      ],
++      "credits": "Q4 1:25 · 2 & 6 · Opponent 21 · Silver Basin Comets\nRunner: Zachary Reed",
++      "chart": [
++        "Perimeter block: Mason Castillo vs Colby Guzmán · sealed",
++        "Edge block: Devin Thompson vs Carter Jackson · sealed inside",
++        "Extra point: Good",
++        "Offense: Wide zone · under center"
++      ]
++    },
++    "loss": {
++      "year": 2027,
++      "date": 18,
++      "id": 5,
++      "name": "Ezra Jefferson",
++      "cells": [
++        "Q1 12:11",
++        "Granite Coast Breakers",
++        "Jet handoff · loss of 1 yard",
++        "-1"
++      ],
++      "credits": "Q1 12:11 · 3 & 7 · Opponent 25 · Granite Coast Breakers\nRunner: Ezra Jefferson",
++      "chart": [
++        "Perimeter block: Kai Spencer vs Marcus Boyd · sealed",
++        "Edge block: Jeremiah Price vs Cameron Jordan · edge stayed free",
++        "First contact: Cameron Jordan · tackle made · 1 yd after",
++        "Offense: Wide zone · shotgun"
++      ]
++    }
++  }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/career-6026.json b/Tools/Experiments/ReceiverRushingRoles/career-6026.json
+new file mode 100644
+index 0000000..3ade6a0
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/career-6026.json
+@@ -0,0 +1,612 @@
++{
++  "years": [
++    {
++      "year": 2026,
++      "carries": 230,
++      "yards": 1543,
++      "touchdowns": 14,
++      "other_WR_rushes": 23,
++      "receivers": 73,
++      "clubs": 32,
++      "top": {
++        "age": 34,
++        "carries": 17,
++        "catches": 102,
++        "club": "Magnolia Forge",
++        "firstDowns": 6,
++        "id": 1108,
++        "name": "Kwame Barker",
++        "touchdowns": 0,
++        "yards": 159
++      }
++    },
++    {
++      "year": 2027,
++      "carries": 289,
++      "yards": 2025,
++      "touchdowns": 13,
++      "other_WR_rushes": 0,
++      "receivers": 92,
++      "clubs": 32,
++      "top": {
++        "age": 35,
++        "carries": 13,
++        "catches": 87,
++        "club": "Magnolia Forge",
++        "firstDowns": 8,
++        "id": 1108,
++        "name": "Kwame Barker",
++        "touchdowns": 0,
++        "yards": 164
++      }
++    },
++    {
++      "year": 2028,
++      "carries": 287,
++      "yards": 1638,
++      "touchdowns": 20,
++      "other_WR_rushes": 1,
++      "receivers": 91,
++      "clubs": 31,
++      "top": {
++        "age": 31,
++        "carries": 13,
++        "catches": 74,
++        "club": "Rain City Cedars",
++        "firstDowns": 2,
++        "id": 1708,
++        "name": "Cedric Craig",
++        "touchdowns": 1,
++        "yards": 71
++      }
++    },
++    {
++      "year": 2029,
++      "carries": 311,
++      "yards": 1880,
++      "touchdowns": 19,
++      "other_WR_rushes": 0,
++      "receivers": 99,
++      "clubs": 31,
++      "top": {
++        "age": 37,
++        "carries": 19,
++        "catches": 66,
++        "club": "Magnolia Forge",
++        "firstDowns": 6,
++        "id": 1108,
++        "name": "Kwame Barker",
++        "touchdowns": 0,
++        "yards": 116
++      }
++    },
++    {
++      "year": 2030,
++      "carries": 341,
++      "yards": 2040,
++      "touchdowns": 16,
++      "other_WR_rushes": 1,
++      "receivers": 87,
++      "clubs": 32,
++      "top": {
++        "age": 25,
++        "carries": 14,
++        "catches": 43,
++        "club": "Port Union Beacons",
++        "firstDowns": 8,
++        "id": 3027005,
++        "name": "Lincoln Aguilar",
++        "touchdowns": 1,
++        "yards": 83
++      }
++    },
++    {
++      "year": 2031,
++      "carries": 328,
++      "yards": 2136,
++      "touchdowns": 12,
++      "other_WR_rushes": 1,
++      "receivers": 90,
++      "clubs": 31,
++      "top": {
++        "age": 27,
++        "carries": 20,
++        "catches": 90,
++        "club": "Port Union Beacons",
++        "firstDowns": 9,
++        "id": 3028167,
++        "name": "Isaac Jackson",
++        "touchdowns": 0,
++        "yards": 131
++      }
++    },
++    {
++      "year": 2032,
++      "carries": 274,
++      "yards": 1764,
++      "touchdowns": 16,
++      "other_WR_rushes": 0,
++      "receivers": 90,
++      "clubs": 32,
++      "top": {
++        "age": 29,
++        "carries": 14,
++        "catches": 79,
++        "club": "North Sound Orcas",
++        "firstDowns": 8,
++        "id": 3027057,
++        "name": "Kenneth Coleman",
++        "touchdowns": 1,
++        "yards": 136
++      }
++    },
++    {
++      "year": 2033,
++      "carries": 289,
++      "yards": 1738,
++      "touchdowns": 14,
++      "other_WR_rushes": 0,
++      "receivers": 82,
++      "clubs": 30,
++      "top": {
++        "age": 28,
++        "carries": 14,
++        "catches": 43,
++        "club": "Magnolia Forge",
++        "firstDowns": 0,
++        "id": 3029004,
++        "name": "Victor Blair",
++        "touchdowns": 0,
++        "yards": 26
++      }
++    },
++    {
++      "year": 2034,
++      "carries": 305,
++      "yards": 2414,
++      "touchdowns": 19,
++      "other_WR_rushes": 0,
++      "receivers": 85,
++      "clubs": 31,
++      "top": {
++        "age": 34,
++        "carries": 15,
++        "catches": 72,
++        "club": "Cascade Ridge Stags",
++        "firstDowns": 5,
++        "id": 1809,
++        "name": "Marcel Washington",
++        "touchdowns": 0,
++        "yards": 74
++      }
++    },
++    {
++      "year": 2035,
++      "carries": 340,
++      "yards": 2589,
++      "touchdowns": 23,
++      "other_WR_rushes": 0,
++      "receivers": 82,
++      "clubs": 32,
++      "top": {
++        "age": 24,
++        "carries": 22,
++        "catches": 60,
++        "club": "Lake City Herons",
++        "firstDowns": 10,
++        "id": 3032150,
++        "name": "Arthur Martin",
++        "touchdowns": 1,
++        "yards": 168
++      }
++    },
++    {
++      "year": 2036,
++      "carries": 336,
++      "yards": 2383,
++      "touchdowns": 21,
++      "other_WR_rushes": 0,
++      "receivers": 88,
++      "clubs": 32,
++      "top": {
++        "age": 25,
++        "carries": 13,
++        "catches": 82,
++        "club": "Rain City Cedars",
++        "firstDowns": 6,
++        "id": 3031124,
++        "name": "Xavier Diallo",
++        "touchdowns": 2,
++        "yards": 142
++      }
++    },
++    {
++      "year": 2037,
++      "carries": 355,
++      "yards": 2501,
++      "touchdowns": 13,
++      "other_WR_rushes": 0,
++      "receivers": 88,
++      "clubs": 32,
++      "top": {
++        "age": 23,
++        "carries": 15,
++        "catches": 70,
++        "club": "Cedar Falls Elk",
++        "firstDowns": 6,
++        "id": 3035202,
++        "name": "Heath Wynn",
++        "touchdowns": 0,
++        "yards": 99
++      }
++    }
++  ],
++  "career_leaders": [
++    {
++      "name": "Marcel Washington",
++      "career_carries": 127,
++      "seasons": [
++        {
++          "year": 2026,
++          "age": 26,
++          "carries": 6,
++          "catches": 51,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 4,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 24
++        },
++        {
++          "year": 2027,
++          "age": 27,
++          "carries": 13,
++          "catches": 66,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 3,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 51
++        },
++        {
++          "year": 2028,
++          "age": 28,
++          "carries": 6,
++          "catches": 43,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 2,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 34
++        },
++        {
++          "year": 2029,
++          "age": 29,
++          "carries": 14,
++          "catches": 65,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 7,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 4,
++          "yards": 133
++        },
++        {
++          "year": 2030,
++          "age": 30,
++          "carries": 7,
++          "catches": 52,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 0,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 29
++        },
++        {
++          "year": 2031,
++          "age": 31,
++          "carries": 11,
++          "catches": 89,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 2,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 61
++        },
++        {
++          "year": 2032,
++          "age": 32,
++          "carries": 11,
++          "catches": 68,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 5,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 64
++        },
++        {
++          "year": 2033,
++          "age": 33,
++          "carries": 7,
++          "catches": 85,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 3,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 2,
++          "yards": 77
++        },
++        {
++          "year": 2034,
++          "age": 34,
++          "carries": 15,
++          "catches": 72,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 5,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 74
++        },
++        {
++          "year": 2035,
++          "age": 35,
++          "carries": 17,
++          "catches": 59,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 4,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 49
++        },
++        {
++          "year": 2036,
++          "age": 36,
++          "carries": 8,
++          "catches": 57,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 0,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 16
++        },
++        {
++          "year": 2037,
++          "age": 37,
++          "carries": 12,
++          "catches": 65,
++          "club": "Cascade Ridge Stags",
++          "firstDowns": 1,
++          "id": 1809,
++          "name": "Marcel Washington",
++          "touchdowns": 0,
++          "yards": 25
++        }
++      ]
++    },
++    {
++      "name": "Xavier Diallo",
++      "career_carries": 77,
++      "seasons": [
++        {
++          "year": 2031,
++          "age": 20,
++          "carries": 11,
++          "catches": 91,
++          "club": "Rain City Cedars",
++          "firstDowns": 3,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 1,
++          "yards": 33
++        },
++        {
++          "year": 2032,
++          "age": 21,
++          "carries": 8,
++          "catches": 101,
++          "club": "Rain City Cedars",
++          "firstDowns": 1,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 0,
++          "yards": 47
++        },
++        {
++          "year": 2033,
++          "age": 22,
++          "carries": 12,
++          "catches": 109,
++          "club": "Rain City Cedars",
++          "firstDowns": 4,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 1,
++          "yards": 63
++        },
++        {
++          "year": 2034,
++          "age": 23,
++          "carries": 8,
++          "catches": 95,
++          "club": "Rain City Cedars",
++          "firstDowns": 4,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 2,
++          "yards": 52
++        },
++        {
++          "year": 2035,
++          "age": 24,
++          "carries": 13,
++          "catches": 112,
++          "club": "Rain City Cedars",
++          "firstDowns": 6,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 1,
++          "yards": 137
++        },
++        {
++          "year": 2036,
++          "age": 25,
++          "carries": 13,
++          "catches": 82,
++          "club": "Rain City Cedars",
++          "firstDowns": 6,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 2,
++          "yards": 142
++        },
++        {
++          "year": 2037,
++          "age": 26,
++          "carries": 12,
++          "catches": 86,
++          "club": "Rain City Cedars",
++          "firstDowns": 5,
++          "id": 3031124,
++          "name": "Xavier Diallo",
++          "touchdowns": 1,
++          "yards": 100
++        }
++      ]
++    },
++    {
++      "name": "Kenneth Coleman",
++      "career_carries": 70,
++      "seasons": [
++        {
++          "year": 2027,
++          "age": 24,
++          "carries": 7,
++          "catches": 86,
++          "club": "Golden Gate Seals",
++          "firstDowns": 6,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 1,
++          "yards": 115
++        },
++        {
++          "year": 2028,
++          "age": 25,
++          "carries": 7,
++          "catches": 66,
++          "club": "Golden Gate Seals",
++          "firstDowns": 3,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 0,
++          "yards": 77
++        },
++        {
++          "year": 2029,
++          "age": 26,
++          "carries": 5,
++          "catches": 91,
++          "club": "Golden Gate Seals",
++          "firstDowns": 5,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 1,
++          "yards": 130
++        },
++        {
++          "year": 2030,
++          "age": 27,
++          "carries": 4,
++          "catches": 71,
++          "club": "Golden Gate Seals",
++          "firstDowns": 3,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 1,
++          "yards": 25
++        },
++        {
++          "year": 2031,
++          "age": 28,
++          "carries": 7,
++          "catches": 44,
++          "club": "North Sound Orcas",
++          "firstDowns": 4,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 0,
++          "yards": 97
++        },
++        {
++          "year": 2032,
++          "age": 29,
++          "carries": 14,
++          "catches": 79,
++          "club": "North Sound Orcas",
++          "firstDowns": 8,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 1,
++          "yards": 136
++        },
++        {
++          "year": 2033,
++          "age": 30,
++          "carries": 5,
++          "catches": 91,
++          "club": "North Sound Orcas",
++          "firstDowns": 1,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 0,
++          "yards": 33
++        },
++        {
++          "year": 2034,
++          "age": 31,
++          "carries": 6,
++          "catches": 94,
++          "club": "North Sound Orcas",
++          "firstDowns": 3,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 0,
++          "yards": 61
++        },
++        {
++          "year": 2035,
++          "age": 32,
++          "carries": 9,
++          "catches": 87,
++          "club": "North Sound Orcas",
++          "firstDowns": 4,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 1,
++          "yards": 65
++        },
++        {
++          "year": 2036,
++          "age": 33,
++          "carries": 6,
++          "catches": 91,
++          "club": "North Sound Orcas",
++          "firstDowns": 3,
++          "id": 3027057,
++          "name": "Kenneth Coleman",
++          "touchdowns": 1,
++          "yards": 51
++        }
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/career-91837.json b/Tools/Experiments/ReceiverRushingRoles/career-91837.json
+new file mode 100644
+index 0000000..4db48fb
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/career-91837.json
+@@ -0,0 +1,636 @@
++{
++  "years": [
++    {
++      "year": 2026,
++      "carries": 183,
++      "yards": 888,
++      "touchdowns": 10,
++      "other_WR_rushes": 0,
++      "receivers": 62,
++      "clubs": 29,
++      "top": {
++        "age": 29,
++        "carries": 15,
++        "catches": 80,
++        "club": "Rain City Cedars",
++        "firstDowns": 7,
++        "id": 1708,
++        "name": "Theo Ahmed",
++        "touchdowns": 2,
++        "yards": 77
++      }
++    },
++    {
++      "year": 2027,
++      "carries": 247,
++      "yards": 1127,
++      "touchdowns": 16,
++      "other_WR_rushes": 0,
++      "receivers": 84,
++      "clubs": 31,
++      "top": {
++        "age": 22,
++        "carries": 14,
++        "catches": 75,
++        "club": "Iron Harbor Riveters",
++        "firstDowns": 5,
++        "id": 1209,
++        "name": "Wes Rhodes-Smith",
++        "touchdowns": 1,
++        "yards": 47
++      }
++    },
++    {
++      "year": 2028,
++      "carries": 251,
++      "yards": 1157,
++      "touchdowns": 6,
++      "other_WR_rushes": 0,
++      "receivers": 83,
++      "clubs": 30,
++      "top": {
++        "age": 31,
++        "carries": 14,
++        "catches": 116,
++        "club": "Rain City Cedars",
++        "firstDowns": 5,
++        "id": 1710,
++        "name": "Mason Jackson",
++        "touchdowns": 0,
++        "yards": 58
++      }
++    },
++    {
++      "year": 2029,
++      "carries": 267,
++      "yards": 1220,
++      "touchdowns": 5,
++      "other_WR_rushes": 1,
++      "receivers": 83,
++      "clubs": 29,
++      "top": {
++        "age": 24,
++        "carries": 20,
++        "catches": 87,
++        "club": "Iron Harbor Riveters",
++        "firstDowns": 5,
++        "id": 3027164,
++        "name": "Arjun Hansen",
++        "touchdowns": 0,
++        "yards": 95
++      }
++    },
++    {
++      "year": 2030,
++      "carries": 343,
++      "yards": 1900,
++      "touchdowns": 14,
++      "other_WR_rushes": 0,
++      "receivers": 96,
++      "clubs": 32,
++      "top": {
++        "age": 25,
++        "carries": 22,
++        "catches": 120,
++        "club": "Iron Harbor Riveters",
++        "firstDowns": 6,
++        "id": 3027164,
++        "name": "Arjun Hansen",
++        "touchdowns": 0,
++        "yards": 122
++      }
++    },
++    {
++      "year": 2031,
++      "carries": 295,
++      "yards": 1710,
++      "touchdowns": 18,
++      "other_WR_rushes": 0,
++      "receivers": 80,
++      "clubs": 30,
++      "top": {
++        "age": 26,
++        "carries": 15,
++        "catches": 90,
++        "club": "Cypress City Kings",
++        "firstDowns": 8,
++        "id": 3027129,
++        "name": "Darnell Abbott",
++        "touchdowns": 4,
++        "yards": 187
++      }
++    },
++    {
++      "year": 2032,
++      "carries": 331,
++      "yards": 1833,
++      "touchdowns": 12,
++      "other_WR_rushes": 2,
++      "receivers": 93,
++      "clubs": 32,
++      "top": {
++        "age": 27,
++        "carries": 15,
++        "catches": 60,
++        "club": "Iron Harbor Riveters",
++        "firstDowns": 4,
++        "id": 3027164,
++        "name": "Arjun Hansen",
++        "touchdowns": 0,
++        "yards": 87
++      }
++    },
++    {
++      "year": 2033,
++      "carries": 311,
++      "yards": 1269,
++      "touchdowns": 8,
++      "other_WR_rushes": 0,
++      "receivers": 92,
++      "clubs": 32,
++      "top": {
++        "age": 28,
++        "carries": 16,
++        "catches": 75,
++        "club": "Iron Harbor Riveters",
++        "firstDowns": 6,
++        "id": 3027164,
++        "name": "Arjun Hansen",
++        "touchdowns": 0,
++        "yards": 94
++      }
++    },
++    {
++      "year": 2034,
++      "carries": 324,
++      "yards": 1937,
++      "touchdowns": 14,
++      "other_WR_rushes": 0,
++      "receivers": 89,
++      "clubs": 30,
++      "top": {
++        "age": 29,
++        "carries": 19,
++        "catches": 96,
++        "club": "Cypress City Kings",
++        "firstDowns": 9,
++        "id": 3027129,
++        "name": "Darnell Abbott",
++        "touchdowns": 3,
++        "yards": 170
++      }
++    },
++    {
++      "year": 2035,
++      "carries": 324,
++      "yards": 1873,
++      "touchdowns": 19,
++      "other_WR_rushes": 1,
++      "receivers": 92,
++      "clubs": 31,
++      "top": {
++        "age": 26,
++        "carries": 15,
++        "catches": 71,
++        "club": "Columbia Narrows",
++        "firstDowns": 7,
++        "id": 3029144,
++        "name": "Alexander Anderson",
++        "touchdowns": 1,
++        "yards": 97
++      }
++    },
++    {
++      "year": 2036,
++      "carries": 344,
++      "yards": 2124,
++      "touchdowns": 12,
++      "other_WR_rushes": 0,
++      "receivers": 84,
++      "clubs": 31,
++      "top": {
++        "age": 27,
++        "carries": 18,
++        "catches": 70,
++        "club": "Columbia Narrows",
++        "firstDowns": 5,
++        "id": 3029144,
++        "name": "Alexander Anderson",
++        "touchdowns": 1,
++        "yards": 72
++      }
++    },
++    {
++      "year": 2037,
++      "carries": 299,
++      "yards": 1731,
++      "touchdowns": 17,
++      "other_WR_rushes": 3,
++      "receivers": 80,
++      "clubs": 29,
++      "top": {
++        "age": 31,
++        "carries": 12,
++        "catches": 108,
++        "club": "Mill Creek Foundry",
++        "firstDowns": 6,
++        "id": 3027006,
++        "name": "Liam Esparza",
++        "touchdowns": 1,
++        "yards": 121
++      }
++    }
++  ],
++  "career_leaders": [
++    {
++      "name": "Arjun Hansen",
++      "career_carries": 146,
++      "seasons": [
++        {
++          "year": 2027,
++          "age": 22,
++          "carries": 7,
++          "catches": 57,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 1,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 24
++        },
++        {
++          "year": 2028,
++          "age": 23,
++          "carries": 11,
++          "catches": 87,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 5,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 42
++        },
++        {
++          "year": 2029,
++          "age": 24,
++          "carries": 20,
++          "catches": 87,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 5,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 95
++        },
++        {
++          "year": 2030,
++          "age": 25,
++          "carries": 22,
++          "catches": 120,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 6,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 122
++        },
++        {
++          "year": 2031,
++          "age": 26,
++          "carries": 13,
++          "catches": 87,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 5,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 83
++        },
++        {
++          "year": 2032,
++          "age": 27,
++          "carries": 15,
++          "catches": 60,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 4,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 87
++        },
++        {
++          "year": 2033,
++          "age": 28,
++          "carries": 16,
++          "catches": 75,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 6,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 94
++        },
++        {
++          "year": 2034,
++          "age": 29,
++          "carries": 11,
++          "catches": 71,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 4,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 1,
++          "yards": 42
++        },
++        {
++          "year": 2035,
++          "age": 30,
++          "carries": 11,
++          "catches": 71,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 4,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 45
++        },
++        {
++          "year": 2036,
++          "age": 31,
++          "carries": 13,
++          "catches": 79,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 5,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 72
++        },
++        {
++          "year": 2037,
++          "age": 32,
++          "carries": 7,
++          "catches": 78,
++          "club": "Iron Harbor Riveters",
++          "firstDowns": 2,
++          "id": 3027164,
++          "name": "Arjun Hansen",
++          "touchdowns": 0,
++          "yards": 27
++        }
++      ]
++    },
++    {
++      "name": "Darnell Abbott",
++      "career_carries": 113,
++      "seasons": [
++        {
++          "year": 2027,
++          "age": 22,
++          "carries": 4,
++          "catches": 93,
++          "club": "Cypress City Kings",
++          "firstDowns": 2,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 1,
++          "yards": 38
++        },
++        {
++          "year": 2028,
++          "age": 23,
++          "carries": 11,
++          "catches": 82,
++          "club": "Cypress City Kings",
++          "firstDowns": 5,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 1,
++          "yards": 72
++        },
++        {
++          "year": 2029,
++          "age": 24,
++          "carries": 12,
++          "catches": 82,
++          "club": "Cypress City Kings",
++          "firstDowns": 4,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 1,
++          "yards": 83
++        },
++        {
++          "year": 2030,
++          "age": 25,
++          "carries": 7,
++          "catches": 93,
++          "club": "Cypress City Kings",
++          "firstDowns": 4,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 0,
++          "yards": 46
++        },
++        {
++          "year": 2031,
++          "age": 26,
++          "carries": 15,
++          "catches": 90,
++          "club": "Cypress City Kings",
++          "firstDowns": 8,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 4,
++          "yards": 187
++        },
++        {
++          "year": 2032,
++          "age": 27,
++          "carries": 11,
++          "catches": 90,
++          "club": "Cypress City Kings",
++          "firstDowns": 4,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 1,
++          "yards": 49
++        },
++        {
++          "year": 2033,
++          "age": 28,
++          "carries": 8,
++          "catches": 112,
++          "club": "Cypress City Kings",
++          "firstDowns": 3,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 0,
++          "yards": 57
++        },
++        {
++          "year": 2034,
++          "age": 29,
++          "carries": 19,
++          "catches": 96,
++          "club": "Cypress City Kings",
++          "firstDowns": 9,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 3,
++          "yards": 170
++        },
++        {
++          "year": 2035,
++          "age": 30,
++          "carries": 14,
++          "catches": 101,
++          "club": "Cypress City Kings",
++          "firstDowns": 2,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 0,
++          "yards": 49
++        },
++        {
++          "year": 2036,
++          "age": 31,
++          "carries": 7,
++          "catches": 101,
++          "club": "Cypress City Kings",
++          "firstDowns": 3,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 0,
++          "yards": 34
++        },
++        {
++          "year": 2037,
++          "age": 32,
++          "carries": 5,
++          "catches": 114,
++          "club": "Silver Basin Comets",
++          "firstDowns": 3,
++          "id": 3027129,
++          "name": "Darnell Abbott",
++          "touchdowns": 1,
++          "yards": 41
++        }
++      ]
++    },
++    {
++      "name": "Alexander Anderson",
++      "career_carries": 95,
++      "seasons": [
++        {
++          "year": 2029,
++          "age": 20,
++          "carries": 9,
++          "catches": 113,
++          "club": "High Desert Owls",
++          "firstDowns": 3,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 0,
++          "yards": 40
++        },
++        {
++          "year": 2030,
++          "age": 21,
++          "carries": 3,
++          "catches": 102,
++          "club": "High Desert Owls",
++          "firstDowns": 1,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 0,
++          "yards": 1
++        },
++        {
++          "year": 2031,
++          "age": 22,
++          "carries": 4,
++          "catches": 113,
++          "club": "High Desert Owls",
++          "firstDowns": 0,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 0,
++          "yards": 7
++        },
++        {
++          "year": 2032,
++          "age": 23,
++          "carries": 6,
++          "catches": 113,
++          "club": "High Desert Owls",
++          "firstDowns": 2,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 0,
++          "yards": 13
++        },
++        {
++          "year": 2033,
++          "age": 24,
++          "carries": 11,
++          "catches": 49,
++          "club": "Columbia Narrows",
++          "firstDowns": 3,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 1,
++          "yards": 67
++        },
++        {
++          "year": 2034,
++          "age": 25,
++          "carries": 18,
++          "catches": 98,
++          "club": "Columbia Narrows",
++          "firstDowns": 4,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 1,
++          "yards": 171
++        },
++        {
++          "year": 2035,
++          "age": 26,
++          "carries": 15,
++          "catches": 71,
++          "club": "Columbia Narrows",
++          "firstDowns": 7,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 1,
++          "yards": 97
++        },
++        {
++          "year": 2036,
++          "age": 27,
++          "carries": 18,
++          "catches": 70,
++          "club": "Columbia Narrows",
++          "firstDowns": 5,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 1,
++          "yards": 72
++        },
++        {
++          "year": 2037,
++          "age": 28,
++          "carries": 11,
++          "catches": 69,
++          "club": "Columbia Narrows",
++          "firstDowns": 4,
++          "id": 3029144,
++          "name": "Alexander Anderson",
++          "touchdowns": 0,
++          "yards": 53
++        }
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/career.swift b/Tools/Experiments/ReceiverRushingRoles/career.swift
+new file mode 100644
+index 0000000..f8a73b6
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/career.swift
+@@ -0,0 +1,77 @@
++import Foundation
++import PersonnelCore
++
++struct Runner: Codable {
++    let id: Int
++    let name, club: String
++    let age, carries, yards, touchdowns, firstDowns, catches: Int
++}
++
++struct Year: Codable {
++    let year: Int
++    var carries = 0, yards = 0, touchdowns = 0, otherWRRushes = 0
++    var clubs = [String:Int](), receivers = [Runner]()
++}
++
++@inline(never)
++func report(_ career: Career) -> Year {
++    var current = Year(year: career.year)
++    let people = career.currentPersonnel()
++    for (id,line) in career.statistics {
++        guard let file = career.playerHistory?[id]?.last(where: { $0.year == career.year }),
++              file.position == .wr, line.rushes > 0 else { continue }
++        let sweeps = line.rushUsage?.receiverSweeps
++        guard file.line.rushUsage?.receiverSweeps == sweeps else { fatalError("Archive \(id) \(career.year)") }
++        // A depleted backfield can use a listed WR at RB. Only the recorded sweep was this motion handoff.
++        let runs = Array((line.rushUsage?.runs ?? [:]).values)
++        precondition(runs.reduce(0) { $0 + $1.carries } == line.rushes)
++        precondition(runs.reduce(0) { $0 + $1.yards } == line.rushYards)
++        precondition(runs.reduce(0) { $0 + $1.touchdowns } == line.rushTD)
++        current.otherWRRushes += line.rushes - (sweeps?.carries ?? 0)
++        guard let sweeps else { continue }
++        let club = career.clubs[file.club].name
++        current.carries += sweeps.carries
++        current.yards += sweeps.yards
++        current.touchdowns += sweeps.touchdowns
++        for (team,players) in career.teamStatistics ?? [:] {
++            if let carries = players[id]?.rushUsage?.receiverSweeps?.carries, carries > 0 {
++                current.clubs[career.clubs[team].name,default:0] += carries
++            }
++        }
++        current.receivers.append(Runner(id:id, name:file.name ?? String(id),club:club,age:people[id]?.player.age ?? 0,
++            carries:sweeps.carries,yards:sweeps.yards,touchdowns:sweeps.touchdowns,firstDowns:sweeps.firstDowns,catches:line.catches))
++    }
++    guard current.carries == current.clubs.values.reduce(0,+) else { fatalError("Club split \(current.year) \(current.carries), \(current.clubs)") }
++    current.receivers.sort { $0.carries == $1.carries ? $0.id < $1.id : $0.carries > $1.carries }
++    return current
++}
++
++@inline(never)
++func offseason(_ career: inout Career) throws {
++    try career.openRetention()
++    if career.userClub == nil { try career.acceptJob(career.openings[0]) }
++    let club = career.userClub!
++    try career.openFreeAgency()
++    for _ in 0..<6 { try career.resolveMarketRound() }
++    try career.beginDraft()
++    while career.market?.phase == .draft {
++        let best = career.draft!.board.filter { $0.teamID == nil }.max {
++            $0.report(observer: club).high < $1.report(observer: club).high
++        }!
++        try career.chooseProspect(best.id)
++    }
++    try career.completeCampRoster(for: club)
++    try career.startNextSeason()
++}
++let seed = UInt64(CommandLine.arguments[1])!
++let years = Int(CommandLine.arguments[2])!
++var career = Career(seed: seed), seasons = [Year]()
++try career.acceptJob(career.openings[0])
++for season in 0..<years {
++    for _ in 0..<22 { try career.advanceWeek() }
++    seasons.append(report(career))
++    if season + 1 < years { try offseason(&career) }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++print(String(decoding: try encoder.encode(seasons), as: UTF8.self))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/gm_replay.py b/Tools/Experiments/ReceiverRushingRoles/gm_replay.py
+new file mode 100644
+index 0000000..4b103e7
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/gm_replay.py
+@@ -0,0 +1,202 @@
++"""Advance an ordinary signed GM career and reopen its weekly WR rushing film and official ledgers."""
++
++import argparse
++from collections import Counter, defaultdict
++import json
++from pathlib import Path
++import runpy
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def chart(line):
++    use = (line.get("rushUsage") or {}).get("receiverSweeps") or {}
++    return Counter(
++        {
++            key: use.get(key, 0)
++            for key in ("carries", "yards", "touchdowns", "firstDowns")
++        }
++    )
++
++
++def check_week(send, game, user, year, found, season, inspect):
++    work = defaultdict(Counter)
++    for play in game["events"]:
++        motion = play.get("receiverMotion")
++        if not motion:
++            continue
++        receiver = motion["receiverID"]
++        assert (
++            receiver in play["offensiveUnit"]
++            and motion["edgeID"] in play["defensiveUnit"]
++        )
++        if motion["handoff"]:
++            assert (
++                play["carrierID"] == receiver
++                and play.get("passerID") is None
++                and play.get("targetID") is None
++            )
++            assert (
++                motion["blockerID"] in play["offensiveUnit"]
++                and motion["forceID"] in play["defensiveUnit"]
++            )
++            td = int(
++                play["points"] >= 6 and play.get("scoringTeam") == play["offenseID"]
++            )
++            result = Counter(
++                carries=1,
++                yards=play["yards"],
++                touchdowns=td,
++                firstDowns=int(td or play["firstDown"]),
++            )
++            work[str(receiver)].update(result)
++            if user == play["offenseID"]:
++                season[str(receiver)].update(result)
++            kind = (
++                "fumble"
++                if play["kind"] == "fumble"
++                else "touchdown"
++                if td
++                else "loss"
++                if play["yards"] < 0
++                else "gain"
++            )
++        else:
++            kind = "fake"
++            assert play.get("carrierID") != receiver
++        found[kind] += 1
++        if kind in inspect:
++            continue
++        page = send("view", screen=f"Box/{play['offenseID']}/player/{receiver}")
++        row = next(r for r in page["rows"] if r["key"] == str(play["id"]))
++        chart_text = " ".join(row.get("snapChart", []))
++        if kind == "fake":
++            assert "Jet fake" in chart_text, row
++        else:
++            assert (
++                "Jet handoff" in str(row)
++                and "Perimeter block" in chart_text
++                and "Edge block" in chart_text
++            ), row
++        inspect[kind] = {
++            "year": year,
++            "date": game["playedFixture"]["scheduled"]["week"],
++            "id": play["id"],
++            "name": page["title"],
++            "cells": row["cells"],
++            "credits": row.get("detail"),
++            "chart": row.get("snapChart"),
++        }
++    for player, line in game["players"].items():
++        assert chart(line) == work[player], (year, player, chart(line), work[player])
++
++
++def replay(binary, folder, years, promote, seed, club, rank):
++    folder.mkdir(parents=True)
++    history, examples = [], {}
++    with engine(binary, folder) as send:
++        opening = send("new", seed=seed)
++        save = folder / (opening["careerID"] + ".career")
++        send("job", key=str(club))
++        current = read_career(save, include_history=False)
++        people = {str(p["id"]): p for p in current["clubs"][club]["players"]}
++        roster = send("view", screen="Roster")
++        receivers = [r for r in roster["rows"] if people[r["key"]]["position"] == "WR"]
++        selected = receivers[rank - 1]
++        if promote:
++            for _ in range(2):
++                send("raise", screen="Roster", key=selected["key"])
++        for year in range(2026, 2026 + years):
++            season, found, games = defaultdict(Counter), Counter(), set()
++            for _ in range(18):
++                send("week")
++                state = read_career(save, include_history=False)
++                book = state.get("latestGame")
++                if not book:
++                    continue
++                date = book["playedFixture"]["scheduled"]
++                if date["year"] == year and date["week"] not in games:
++                    games.add(date["week"])
++                    check_week(
++                        send, book, state["userClub"], year, found, season, examples
++                    )
++            assert len(games) == 17
++            send("seasonEnd")
++            send("load", key=save.stem)
++            state = read_career(save)
++            local = state["teamStatistics"][str(state["userClub"])]
++            for player, line in local.items():
++                assert chart(line) == season[player], (
++                    year,
++                    player,
++                    chart(line),
++                    season[player],
++                )
++            for player, line in state["statistics"].items():
++                if chart(line)["carries"]:
++                    archived = next(
++                        r for r in state["playerHistory"][player] if r["year"] == year
++                    )
++                    assert chart(archived["line"]) == chart(line)
++            own = send("view", screen="Roster")
++            row = next((r for r in own["rows"] if r["key"] == selected["key"]), None)
++            history.append(
++                {
++                    "year": year,
++                    "games": len(games),
++                    "film": dict(found),
++                    "club": state["userClub"],
++                    "selected": dict(season[selected["key"]]),
++                    "depth": row["cells"] if row else None,
++                    "reopened_season_stats": [
++                        t
++                        for t in (row or {}).get("detail", "").splitlines()
++                        if "rush yd" in t
++                    ],
++                }
++            )
++            print(year, found, flush=True)
++            if year + 1 < 2026 + years:
++                advance_offseason(send, save.stem, year)
++    (folder / "receipts.json").write_text(
++        json.dumps(
++            {
++                "depth_choice": selected["cells"],
++                "seed": seed,
++                "club": club,
++                "promoted": promote,
++                "seasons": history,
++                "film": examples,
++            },
++            indent=2,
++            ensure_ascii=False,
++        )
++        + "\n",
++        encoding="utf-8",
++    )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("fresh_directory", type=Path)
++    cli.add_argument("--years", type=int, default=3)
++    cli.add_argument("--promote", action="store_true")
++    cli.add_argument("--seed", type=int, default=28501)
++    cli.add_argument("--club", type=int, default=4)
++    cli.add_argument("--rank", type=int, default=3)
++    opts = cli.parse_args()
++    replay(
++        opts.engine.resolve(),
++        opts.fresh_directory.resolve(),
++        opts.years,
++        opts.promote,
++        opts.seed,
++        opts.club,
++        opts.rank,
++    )
+diff --git a/Tools/Experiments/ReceiverRushingRoles/handoffs.json b/Tools/Experiments/ReceiverRushingRoles/handoffs.json
+new file mode 100644
+index 0000000..386fab6
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/handoffs.json
+@@ -0,0 +1,201 @@
++{
++  "with_snap": 219,
++  "handoffs": {
++    "plays": 206,
++    "medians": {
++      "snapSpeed": 3.01,
++      "snapDepth": -2.86,
++      "snapWidth": 5.41,
++      "acrossAtSnap": 3.45,
++      "meshSeconds": 1.0,
++      "meshDepth": -4.1,
++      "meshWidth": 0.87,
++      "playResult": 4.0
++    },
++    "losses": 35,
++    "twenty_plus": 11,
++    "forty_plus": 4,
++    "touchdown_descriptions": 12,
++    "yards_per_carry": 6.38,
++    "most_handoffs": [
++      [
++        "Deebo Samuel",
++        24
++      ],
++      [
++        "Curtis Samuel",
++        18
++      ],
++      [
++        "Chase Claypool",
++        7
++      ],
++      [
++        "Braxton Berrios",
++        7
++      ],
++      [
++        "Devin Duvernay",
++        7
++      ],
++      [
++        "Cooper Kupp",
++        7
++      ],
++      [
++        "Tyreek Hill",
++        5
++      ],
++      [
++        "Brandon Powell",
++        5
++      ]
++    ]
++  },
++  "moving_across_at_snap": {
++    "plays": 104,
++    "medians": {
++      "snapSpeed": 5.85,
++      "snapDepth": -2.86,
++      "snapWidth": 5.41,
++      "acrossAtSnap": 6.13,
++      "meshSeconds": 0.8,
++      "meshDepth": -3.35,
++      "meshWidth": 0.52,
++      "playResult": 4.0
++    },
++    "losses": 14,
++    "twenty_plus": 7,
++    "forty_plus": 3,
++    "touchdown_descriptions": 10,
++    "yards_per_carry": 7.87,
++    "most_handoffs": [
++      [
++        "Cooper Kupp",
++        7
++      ],
++      [
++        "Chase Claypool",
++        6
++      ],
++      [
++        "Curtis Samuel",
++        5
++      ],
++      [
++        "Braxton Berrios",
++        5
++      ],
++      [
++        "Devin Duvernay",
++        5
++      ],
++      [
++        "Julio Jones",
++        3
++      ],
++      [
++        "Ja'Marr Chase",
++        3
++      ],
++      [
++        "Equanimeous St. Brown",
++        3
++      ]
++    ]
++  },
++  "nearest_credited_contact_on_moving_handoffs": {
++    "recorded": 76,
++    "by_depth": {
++      "behind": 25,
++      "8+": 13,
++      "3\u20137": 14,
++      "0\u20132": 24
++    },
++    "by_position": {
++      "CB": 22,
++      "OLB": 16,
++      "FS": 13,
++      "DE": 12,
++      "ILB": 8,
++      "SS": 5
++    }
++  },
++  "witnesses": [
++    {
++      "gameId": 2022091102,
++      "playId": 145,
++      "runner": "Brandon Aiyuk",
++      "playResult": 7,
++      "offenseFormation": "SINGLEBACK",
++      "playDescription": "(13:30) B.Aiyuk left end to 50 for 7 yards (R.Smith).",
++      "snapWidth": -6.89,
++      "snapSpeed": 5.95,
++      "acrossAtSnap": 6.25,
++      "snapDepth": -3.24,
++      "meshSeconds": 0.8,
++      "meshWidth": -1.33,
++      "meshDepth": -3.44
++    },
++    {
++      "gameId": 2022091102,
++      "playId": 1265,
++      "runner": "Deebo Samuel",
++      "playResult": -2,
++      "offenseFormation": "SHOTGUN",
++      "playDescription": "(11:00) (Shotgun) D.Samuel left end to CHI 6 for -2 yards (J.Johnson, M.Adams).",
++      "snapWidth": 6.69,
++      "snapSpeed": 5.73,
++      "acrossAtSnap": -5.2,
++      "snapDepth": -3.76,
++      "meshSeconds": 1.2,
++      "meshWidth": -1.29,
++      "meshDepth": -6.5
++    },
++    {
++      "gameId": 2022091103,
++      "playId": 1105,
++      "runner": "Chase Claypool",
++      "playResult": 15,
++      "offenseFormation": "SHOTGUN",
++      "playDescription": "(12:29) (Shotgun) C.Claypool right end to CIN 41 for 15 yards (J.Bates; G.Pratt).",
++      "snapWidth": -5.23,
++      "snapSpeed": 6.6,
++      "acrossAtSnap": 6.55,
++      "snapDepth": -3.92,
++      "meshSeconds": 1.1,
++      "meshWidth": 2.44,
++      "meshDepth": -4.63
++    },
++    {
++      "gameId": 2022091103,
++      "playId": 1228,
++      "runner": "Chase Claypool",
++      "playResult": 0,
++      "offenseFormation": "JUMBO",
++      "playDescription": "(9:31) C.Claypool left tackle to CIN 1 for no gain (T.Hendrickson).",
++      "snapWidth": 3.72,
++      "snapSpeed": 2.94,
++      "acrossAtSnap": -3.5,
++      "snapDepth": -2.02,
++      "meshSeconds": 0.7,
++      "meshWidth": 0.48,
++      "meshDepth": -2.68
++    },
++    {
++      "gameId": 2022091103,
++      "playId": 3126,
++      "runner": "Chase Claypool",
++      "playResult": 3,
++      "offenseFormation": "SHOTGUN",
++      "playDescription": "(7:38) (Shotgun) C.Claypool right end to PIT 37 for 3 yards (C.Awuzie).",
++      "snapWidth": -7.1,
++      "snapSpeed": 5.99,
++      "acrossAtSnap": 6.15,
++      "snapDepth": -2.87,
++      "meshSeconds": 1.1,
++      "meshWidth": 0.59,
++      "meshDepth": -4.25
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/handoffs.py b/Tools/Experiments/ReceiverRushingRoles/handoffs.py
+new file mode 100644
+index 0000000..1430abc
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/handoffs.py
+@@ -0,0 +1,128 @@
++"""Find tracked WR handoffs and separate a receiver already traveling across the field at the snap."""
++
++import argparse
++import json
++from collections import Counter
++from pathlib import Path
++from statistics import median
++
++import duckdb
++
++
++def study(folder):
++    db = duckdb.connect()
++    for name in ("plays", "tracking", "players", "tackles"):
++        stem = "tracking_all_weeks" if name == "tracking" else name
++        p = folder / (stem + ".parq")
++        if p.exists():
++            db.read_parquet(str(p)).create_view(name)
++        else:
++            csv = "tracking_week_*.csv" if name == "tracking" else name + ".csv"
++            db.read_csv(str(folder / csv), na_values=["", "NA"]).create_view(name)
++    result = db.execute("""
++    with wr as (
++        select p.*,b.displayName as runner from plays p join players b on b.nflId=p.ballCarrierId
++        where b.position='WR' and p.passResult is null and p.foulName1 is null
++    ), frames as (
++        select p.gameId,p.playId,
++            min(t.frameId) filter(where event in ('ball_snap','autoevent_ballsnap')) snap,
++            min(t.frameId) filter(where event='handoff') mesh
++        from wr p join tracking t using(gameId,playId) group by all
++    )
++    select p.gameId,p.playId,p.runner,p.playResult,p.offenseFormation,p.playDescription,
++        r.y-ball.y as snapWidth,r.s as snapSpeed,(r1.y-r.y)*5 as acrossAtSnap,
++        if(r.playDirection='right',1,-1)*(r.x-p.absoluteYardlineNumber) snapDepth,
++        (f.mesh-f.snap)/10.0 as meshSeconds,m.y-ball.y as meshWidth,
++        if(r.playDirection='right',1,-1)*(m.x-p.absoluteYardlineNumber) as meshDepth
++    from wr p join frames f using(gameId,playId)
++    join tracking r on f.gameId=r.gameId and f.playId=r.playId and r.frameId=f.snap and r.nflId=p.ballCarrierId
++    join tracking r1 on f.gameId=r1.gameId and f.playId=r1.playId and r1.frameId=f.snap+2 and r1.nflId=p.ballCarrierId
++    join tracking ball on f.gameId=ball.gameId and f.playId=ball.playId and ball.frameId=f.snap and ball.club='football'
++    left join tracking m on f.gameId=m.gameId and f.playId=m.playId and m.frameId=f.mesh and m.nflId=p.ballCarrierId
++    order by p.gameId,p.playId
++    """)
++    columns = [field[0] for field in result.description]
++    rows = [dict(zip(columns, row)) for row in result.fetchall()]
++    handoffs = [
++        r for r in rows if r["meshSeconds"] is not None and r["meshSeconds"] >= 0
++    ]
++    moving = [r for r in handoffs if abs(r["acrossAtSnap"]) >= 3]
++    db.execute("create temp table motions(gameId bigint,playId bigint)")
++    db.executemany(
++        "insert into motions values (?,?)", [(r["gameId"], r["playId"]) for r in moving]
++    )
++    initial = db.execute("""
++    with hits as (
++      select t.gameId,t.playId,p.ballCarrierId,p.defensiveTeam,p.playResult,
++          if(t.playDirection='right',1,-1)*(t.x-p.absoluteYardlineNumber) depth,t.x,t.y,t.frameId
++      from motions m join plays p using(gameId,playId) join tracking t using(gameId,playId)
++      where t.nflId=p.ballCarrierId and t.event='first_contact'
++      qualify row_number() over(partition by t.gameId,t.playId order by t.frameId)=1
++    ), nearest as (
++      select h.*,a.position,sqrt(pow(t.x-h.x,2)+pow(t.y-h.y,2)) distance,t.nflId
++      from hits h join tracking t using(gameId,playId,frameId)
++      join players a on a.nflId=t.nflId where t.club=h.defensiveTeam
++      qualify row_number() over(partition by t.gameId,t.playId order by distance,t.nflId)=1
++    ) select n.depth,n.position,n.playResult from nearest n join tackles k using(gameId,playId,nflId)
++      where n.distance<=1.5 and (k.tackle=1 or k.assist=1 or k.pff_missedTackle=1)
++    """).fetchall()
++    depths = Counter(
++        "behind" if d < -0.5 else "0–2" if d < 2.5 else "3–7" if d < 7.5 else "8+"
++        for d, _, _ in initial
++    )
++    firsts = Counter(position for _, position, _ in initial)
++
++    def summary(group):
++        measures = (
++            "snapSpeed",
++            "snapDepth",
++            "snapWidth",
++            "acrossAtSnap",
++            "meshSeconds",
++            "meshDepth",
++            "meshWidth",
++            "playResult",
++        )
++        wide = {"snapWidth", "acrossAtSnap", "meshWidth"}
++        return {
++            "plays": len(group),
++            "medians": {
++                key: round(
++                    median(abs(r[key]) if key in wide else r[key] for r in group), 2
++                )
++                for key in measures
++            }
++            if group
++            else {},
++            "losses": sum(r["playResult"] < 0 for r in group),
++            "twenty_plus": sum(r["playResult"] >= 20 for r in group),
++            "forty_plus": sum(r["playResult"] >= 40 for r in group),
++            "touchdown_descriptions": sum(
++                "TOUCHDOWN" in r["playDescription"] for r in group
++            ),
++            "yards_per_carry": round(
++                sum(r["playResult"] for r in group) / len(group), 2
++            ),
++            "most_handoffs": Counter(r["runner"] for r in group).most_common(8),
++        }
++
++    return {
++        "with_snap": len(rows),
++        "handoffs": summary(handoffs),
++        "moving_across_at_snap": summary(moving),
++        "nearest_credited_contact_on_moving_handoffs": {
++            "recorded": len(initial),
++            "by_depth": dict(depths),
++            "by_position": dict(firsts),
++        },
++        "witnesses": [
++            {k: round(v, 2) if isinstance(v, float) else v for k, v in r.items()}
++            for r in moving[:5]
++        ],
++    }
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("data", type=Path)
++    print(json.dumps(study(cli.parse_args().data), indent=2))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/held-out-schedules.json b/Tools/Experiments/ReceiverRushingRoles/held-out-schedules.json
+new file mode 100644
+index 0000000..3dbe32c
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/held-out-schedules.json
+@@ -0,0 +1,366 @@
++{
++  "games": 1360,
++  "points": 56792,
++  "per_club_handoffs": {
++    "zero": 7,
++    "median": 5.0,
++    "p90": 20,
++    "max": 33
++  },
++  "calls": {
++    "Max protection": {
++      "carries": 295,
++      "mean": 6.18,
++      "median": 3,
++      "losses": 36,
++      "gains_0_to_2": 108,
++      "gains_3_to_7": 56,
++      "gains_8_to_19": 80,
++      "gains_20_to_39": 9,
++      "gains_40_plus": 6,
++      "td": 24,
++      "fumbles": 3
++    },
++    "Quick game": {
++      "carries": 437,
++      "mean": 6.26,
++      "median": 3,
++      "losses": 61,
++      "gains_0_to_2": 144,
++      "gains_3_to_7": 99,
++      "gains_8_to_19": 111,
++      "gains_20_to_39": 12,
++      "gains_40_plus": 10,
++      "td": 29,
++      "fumbles": 2
++    },
++    "Spread vertical": {
++      "carries": 238,
++      "mean": 5.69,
++      "median": 3.5,
++      "losses": 31,
++      "gains_0_to_2": 82,
++      "gains_3_to_7": 51,
++      "gains_8_to_19": 65,
++      "gains_20_to_39": 7,
++      "gains_40_plus": 2,
++      "td": 10,
++      "fumbles": 2
++    },
++    "Wide zone": {
++      "carries": 327,
++      "mean": 5.8,
++      "median": 3,
++      "losses": 38,
++      "gains_0_to_2": 121,
++      "gains_3_to_7": 68,
++      "gains_8_to_19": 84,
++      "gains_20_to_39": 11,
++      "gains_40_plus": 5,
++      "td": 16,
++      "fumbles": 1
++    },
++    "all": {
++      "carries": 1297,
++      "mean": 6.02,
++      "median": 3,
++      "losses": 166,
++      "gains_0_to_2": 455,
++      "gains_3_to_7": 274,
++      "gains_8_to_19": 340,
++      "gains_20_to_39": 39,
++      "gains_40_plus": 23,
++      "td": 79,
++      "fumbles": 8
++    },
++    "edge stayed": {
++      "carries": 680,
++      "mean": 7.7,
++      "median": 6.0,
++      "losses": 25,
++      "gains_0_to_2": 206,
++      "gains_3_to_7": 180,
++      "gains_8_to_19": 229,
++      "gains_20_to_39": 24,
++      "gains_40_plus": 16,
++      "td": 47,
++      "fumbles": 6
++    },
++    "edge widened": {
++      "carries": 617,
++      "mean": 4.17,
++      "median": 1,
++      "losses": 141,
++      "gains_0_to_2": 249,
++      "gains_3_to_7": 94,
++      "gains_8_to_19": 111,
++      "gains_20_to_39": 15,
++      "gains_40_plus": 7,
++      "td": 32,
++      "fumbles": 2
++    },
++    "first CB": {
++      "carries": 532,
++      "mean": 4.64,
++      "median": 3.0,
++      "losses": 16,
++      "gains_0_to_2": 239,
++      "gains_3_to_7": 171,
++      "gains_8_to_19": 95,
++      "gains_20_to_39": 8,
++      "gains_40_plus": 3,
++      "td": 15,
++      "fumbles": 3
++    },
++    "first EDGE": {
++      "carries": 415,
++      "mean": 1.8,
++      "median": 0,
++      "losses": 149,
++      "gains_0_to_2": 197,
++      "gains_3_to_7": 25,
++      "gains_8_to_19": 39,
++      "gains_20_to_39": 1,
++      "gains_40_plus": 4,
++      "td": 7,
++      "fumbles": 2
++    },
++    "first LB": {
++      "carries": 80,
++      "mean": 6.45,
++      "median": 6.0,
++      "losses": 1,
++      "gains_0_to_2": 11,
++      "gains_3_to_7": 48,
++      "gains_8_to_19": 19,
++      "gains_20_to_39": 0,
++      "gains_40_plus": 1,
++      "td": 2,
++      "fumbles": 2
++    },
++    "first S": {
++      "carries": 246,
++      "mean": 14.86,
++      "median": 12.0,
++      "losses": 0,
++      "gains_0_to_2": 4,
++      "gains_3_to_7": 22,
++      "gains_8_to_19": 183,
++      "gains_20_to_39": 26,
++      "gains_40_plus": 11,
++      "td": 38,
++      "fumbles": 1
++    },
++    "first contact 0–2": {
++      "carries": 374,
++      "mean": 4.27,
++      "median": 2.0,
++      "losses": 0,
++      "gains_0_to_2": 192,
++      "gains_3_to_7": 135,
++      "gains_8_to_19": 39,
++      "gains_20_to_39": 5,
++      "gains_40_plus": 3,
++      "td": 15,
++      "fumbles": 4
++    },
++    "first contact 3–7": {
++      "carries": 253,
++      "mean": 9.53,
++      "median": 8,
++      "losses": 0,
++      "gains_0_to_2": 0,
++      "gains_3_to_7": 109,
++      "gains_8_to_19": 129,
++      "gains_20_to_39": 10,
++      "gains_40_plus": 5,
++      "td": 16,
++      "fumbles": 2
++    },
++    "first contact 8+": {
++      "carries": 154,
++      "mean": 17.43,
++      "median": 14.0,
++      "losses": 0,
++      "gains_0_to_2": 0,
++      "gains_3_to_7": 0,
++      "gains_8_to_19": 127,
++      "gains_20_to_39": 19,
++      "gains_40_plus": 8,
++      "td": 23,
++      "fumbles": 0
++    },
++    "first contact behind": {
++      "carries": 492,
++      "mean": 1.41,
++      "median": 0.0,
++      "losses": 166,
++      "gains_0_to_2": 259,
++      "gains_3_to_7": 22,
++      "gains_8_to_19": 41,
++      "gains_20_to_39": 1,
++      "gains_40_plus": 3,
++      "td": 8,
++      "fumbles": 2
++    },
++    "force outside": {
++      "carries": 510,
++      "mean": 2.42,
++      "median": 1.0,
++      "losses": 73,
++      "gains_0_to_2": 309,
++      "gains_3_to_7": 84,
++      "gains_8_to_19": 37,
++      "gains_20_to_39": 5,
++      "gains_40_plus": 2,
++      "td": 9,
++      "fumbles": 3
++    },
++    "open field": {
++      "carries": 1142,
++      "mean": 6.3,
++      "median": 3.0,
++      "losses": 147,
++      "gains_0_to_2": 396,
++      "gains_3_to_7": 230,
++      "gains_8_to_19": 307,
++      "gains_20_to_39": 39,
++      "gains_40_plus": 23,
++      "td": 28,
++      "fumbles": 7
++    },
++    "red zone": {
++      "carries": 155,
++      "mean": 3.98,
++      "median": 2,
++      "losses": 19,
++      "gains_0_to_2": 59,
++      "gains_3_to_7": 44,
++      "gains_8_to_19": 33,
++      "gains_20_to_39": 0,
++      "gains_40_plus": 0,
++      "td": 51,
++      "fumbles": 1
++    },
++    "sealed": {
++      "carries": 787,
++      "mean": 8.35,
++      "median": 7,
++      "losses": 93,
++      "gains_0_to_2": 146,
++      "gains_3_to_7": 190,
++      "gains_8_to_19": 303,
++      "gains_20_to_39": 34,
++      "gains_40_plus": 21,
++      "td": 70,
++      "fumbles": 5
++    }
++  },
++  "seasons": {
++    "1127017": {
++      "carries": 288,
++      "qb": 2018,
++      "rb": 12382,
++      "fakes": 548,
++      "positive_clubs": 28,
++      "carriers": 76,
++      "top_receivers": {
++        "James Bellamy #1108": 17,
++        "Edgar Gates #608": 16,
++        "Chase Ross #312": 14
++      },
++      "film": {
++        "fumble": "Fixture 152, week 11, play 42, Cascade Ridge Stags — Jet handoff · fumble · 1 yard | Runner: Lance Abbott | Recovered by: Cedric Daniels | Perimeter block: Donovan Clay vs Emilio Hart · force stayed outside | Edge block: Curtis Serrano vs Cedric Daniels · edge stayed free | First contact: Cedric Daniels · contact before fumble · 2 yd after | Offense: Quick game · shotgun",
++        "fumble restart": "Fixture 152, play 42, 33 + 1, new offense 8 at its 66",
++        "gain": "Fixture 0, week 1, play 55, Lake City Herons — Jet handoff · 6 yards | Runner: Ian Chapman | Perimeter block: Axel Davis vs Nico Douglas · sealed | Edge block: Jackson Lee vs Calvin Marshall · sealed inside | First contact: Laurence Cobb · tackle made · 3 yd after | Run support: Ezra Choi | Offense: Max protection · shotgun",
++        "long": "Fixture 13, week 1, play 2, Tidewater Ospreys — Jet handoff · 42 yards | Runner: Edgar Gates | Perimeter block: Alonzo Tanner vs Brian Ibrahim · sealed | Edge block: Kai Pierce vs Felix Miller · sealed inside | Finish: Out of bounds | Offense: Wide zone · under center",
++        "loss": "Fixture 36, week 3, play 146, Magnolia Forge — Jet handoff · loss of 1 yard | Runner: Cameron Clarke | Timeout: Defense | Perimeter block: James Bellamy vs Emilio Hart · sealed | Edge block: Bryce Caldwell vs Carter Barker · edge stayed free | First contact: Carter Barker · tackle made · 2 yd after | Offense: Quick game · shotgun",
++        "score": "Fixture 13, week 1, play 15, Tidewater Ospreys — Jet handoff · 7 yards · touchdown | Runner: Edgar Gates | Perimeter block: Alonzo Tanner vs Brian Ibrahim · sealed | Edge block: Kai Pierce vs Felix Miller · sealed inside | First contact: Curtis Tanner · through contact for TD · 2 yd after | Run support: Julian Jones | Extra point: Good | Offense: Wide zone · shotgun"
++      }
++    },
++    "303881": {
++      "carries": 277,
++      "qb": 1714,
++      "rb": 12401,
++      "fakes": 483,
++      "positive_clubs": 32,
++      "carriers": 82,
++      "top_receivers": {
++        "Corey Durán #408": 16,
++        "Amir Corbett #510": 15,
++        "Jay Hall #309": 15
++      },
++      "film": {
++        "fumble": "Fixture 167, week 12, play 95, Granite Coast Breakers — Jet handoff · fumble · 0 yards | Runner: Ryan Avery | Recovered by: Damon Sanders | Perimeter block: Quincy Walker vs Diego Washington · sealed | Edge block: Morgan Berry vs Damon Sanders · edge stayed free | First contact: Damon Sanders · contact before fumble · 1 yd after | Offense: Max protection · under center | Dime back: Garrett Dixon | Inside end: Landon Price",
++        "fumble restart": "Fixture 266, play 1, 19 + 1, new offense 23 at its 80",
++        "gain": "Fixture 1, week 1, play 140, Fox River Pilots — Jet handoff · 15 yards | Runner: Jay Hall | Perimeter block: Micah Hines vs Joshua Morgan · sealed | Edge block: Mateo Patel vs Darius James · sealed inside | First contact: Chris Gibbs · tackle made · 4 yd after | Offense: Max protection · under center",
++        "long": "Fixture 36, week 3, play 47, Magnolia Forge — Jet handoff · 50 yards | Runner: Leandro Frost | Perimeter block: Heath Chen vs Victor Lindsey · sealed | Edge block: Eric Patel vs Tariq Gibbs · edge stayed free | First contact: Tariq Gibbs · tackle broken · 52 yd after | Run support: Cyrus Irving | Finish: Out of bounds | Offense: Quick game · shotgun",
++        "loss": "Fixture 3, week 1, play 124, Eastgate Foxes — Jet handoff · loss of 1 yard | Runner: Eli Douglas | Perimeter block: Kelvin Reese vs Cedric Diallo · sealed | Edge block: Kelvin Mason vs Reuben Albright · edge stayed free | First contact: Reuben Albright · tackle made · 1 yd after | Offense: Spread vertical · under center",
++        "score": "Fixture 2, week 1, play 22, Atlantic Reach Sailors — Jet handoff · 7 yards · touchdown | Runner: Corey Durán | Perimeter block: Warren Fitzgerald vs Xavier Finch · sealed | Edge block: Jonah Richardson vs Dominic Lowe · sealed inside | First contact: Marcel Hayward · tackle broken · 2 yd after | Extra point: Good | Offense: Quick game · shotgun"
++      }
++    },
++    "405793": {
++      "carries": 261,
++      "qb": 1839,
++      "rb": 12337,
++      "fakes": 458,
++      "positive_clubs": 32,
++      "carriers": 81,
++      "top_receivers": {
++        "Chris Malone #708": 13,
++        "Jay Palmer #1508": 13,
++        "Aidan Fox #1608": 12
++      },
++      "film": {
++        "fumble": "Fixture 119, week 8, play 4, Granite Coast Breakers — Jet handoff · fumble · 5 yards | Runner: Chris Malone | Recovered by: Malachi Booker | Perimeter block: Darius Bowen vs Everett Booker · sealed | Edge block: George Duarte vs Benjamin Guzmán · sealed inside | First contact: Malachi Booker · contact before fumble · 4 yd after | Offense: Quick game · shotgun",
++        "fumble restart": "Fixture 158, play 137, 59 + 2, new offense 20 at its 39",
++        "gain": "Fixture 1, week 1, play 114, Cedar Falls Elk — Jet handoff · 11 yards | Runner: Finn Miller | Perimeter block: Quincy Carr vs Diego Foster · sealed | Edge block: Calvin Scott vs Harold Chapman · sealed inside | First contact: Aaron Hamilton · tackle made · 1 yd after | Offense: Quick game · shotgun",
++        "long": "Fixture 185, week 13, play 154, North Sound Orcas — Jet handoff · 52 yards | Runner: Franklin Duarte | Perimeter block: Aidan Fox vs Leon Washington · sealed | Edge block: Zachary Holmes vs Ethan White · edge stayed free | First contact: Colby Miller · tackle broken · 43 yd after | Finish: Out of bounds | Offense: Spread vertical · under center",
++        "loss": "Fixture 3, week 1, play 20, Granite Coast Breakers — Jet handoff · loss of 1 yard | Runner: Darius Bowen | Perimeter block: Chris Malone vs Beau Malone · sealed | Edge block: George Duarte vs Zachary Romero · edge stayed free | First contact: Zachary Romero · tackle made · 1 yd after | Offense: Quick game · under center",
++        "score": "Fixture 31, week 2, play 38, Channel Bay Otters — Jet handoff · 10 yards · touchdown | Runner: Arjun Norris | Perimeter block: Brandon Corbett vs Taylor Henderson · sealed | Edge block: Austin Hamilton vs Jacob Duarte · sealed inside | Extra point: Good | Offense: Quick game · shotgun"
++      }
++    },
++    "678911": {
++      "carries": 196,
++      "qb": 2245,
++      "rb": 12585,
++      "fakes": 470,
++      "positive_clubs": 29,
++      "carriers": 74,
++      "top_receivers": {
++        "Omar Dixon #312": 12,
++        "Warren Barrett #1109": 8,
++        "Aidan White #1708": 7
++      },
++      "film": {
++        "fumble": "Fixture 247, week 17, play 136, High Desert Owls — Jet handoff · fumble · 7 yards | Runner: Jordan Morris | Recovered by: Cedric Avery | Perimeter block: Sebastian Dalton vs Cedric Avery · sealed | Edge block: Bennett Ross vs Owen Collins · sealed inside | First contact: Cedric Avery · contact before fumble · 2 yd after | Offense: Wide zone · under center",
++        "fumble restart": "Fixture 247, play 136, 22 + 7, new offense 13 at its 71",
++        "gain": "Fixture 1, week 1, play 97, Fox River Pilots — Jet handoff · 13 yards | Runner: Zachary Lam | Perimeter block: Omar Dixon vs Aidan Blair · sealed | Edge block: Logan Holland vs Ethan Ross · sealed inside | First contact: Chris Monroe · tackle made · 5 yd after | Offense: Max protection · under center",
++        "long": "Fixture 36, week 3, play 145, Magnolia Forge — Jet handoff · 25 yards | Runner: Warren Barrett | Tackle: Carter Byrd | Perimeter block: Devin Jordan vs Lance Caldwell · sealed | Edge block: George Patel vs Grant Alvarez · sealed inside | First contact: Dallas Russell · tackle broken · 15 yd after | Offense: Wide zone · shotgun",
++        "loss": "Fixture 17, week 2, play 107, Fox River Pilots — Jet handoff · loss of 1 yard | Runner: Ronan Baptiste | Perimeter block: Omar Dixon vs Nico Ross · sealed | Edge block: Logan Holland vs Ronan Smith · edge stayed free | First contact: Ronan Smith · tackle made · 1 yd after | Offense: Max protection · shotgun",
++        "score": "Fixture 35, week 3, play 10, Eastgate Foxes — Jet handoff · 7 yards · touchdown | Runner: Daniel Foster | Perimeter block: Colby Greene vs Kai Ward · sealed | Edge block: Jay Lee vs Troy Wilder · sealed inside | First contact: Kofi Bishop · through contact for TD · 1 yd after | Extra point: Good | Offense: Max protection · shotgun"
++      }
++    },
++    "962003": {
++      "carries": 275,
++      "qb": 1963,
++      "rb": 12547,
++      "fakes": 659,
++      "positive_clubs": 32,
++      "carriers": 89,
++      "top_receivers": {
++        "Anthony Lee #108": 14,
++        "Barrett Bryant #2211": 12,
++        "Carlos Ibrahim #2208": 11
++      },
++      "film": {
++        "fumble": "Fixture 25, week 2, play 118, Columbia Narrows — Jet handoff · fumble · 3 yards | Runner: Benjamin Watson | Recovered by: Parker Cook | Perimeter block: Edwin Fisher vs Charles Bates · sealed | Edge block: Samir Bates vs Dallas Chen · sealed inside | First contact: Parker Cook · contact before fumble · 1 yd after | Offense: Spread vertical · shotgun",
++        "fumble restart": "Fixture 271, play 48, 87 + 6, new offense 29 at its 7",
++        "gain": "Fixture 0, week 1, play 134, Iron Harbor Riveters — Jet handoff · 11 yards | Runner: Anthony Lee | Perimeter block: Spencer Thompson vs Anton Clarke · sealed | Edge block: Paul Bates vs Owen Carr · sealed inside | First contact: Joel Baldwin · tackle made · 4 yd after | Offense: Wide zone · shotgun",
++        "long": "Fixture 3, week 1, play 122, Eastgate Foxes — Jet handoff · 31 yards | Runner: Ricardo O'Brien | Tackle: Bryce Walden | Perimeter block: Carter Rhodes-Smith vs Parker Ellington · sealed | Edge block: Theo Irving vs Alonzo Beasley · sealed inside | First contact: Julian Barrett · tackle broken · 26 yd after | Offense: Spread vertical · shotgun",
++        "loss": "Fixture 33, week 3, play 90, Cedar Falls Elk — Jet handoff · loss of 1 yard | Runner: Finn Chang | Perimeter block: Aidan Baldwin vs Nelson Bernard · sealed | Edge block: Jonathan Freeman vs Samuel Lowe · edge stayed free | First contact: Samuel Lowe · tackle made · 0 yd after | Run support: Mason Mensah | Offense: Max protection · under center",
++        "score": "Fixture 24, week 2, play 68, North Sound Orcas — Jet handoff · 13 yards · touchdown | Runner: Hunter Hughes | Perimeter block: DeAndre Okafor vs Dorian Aguilar · sealed | Edge block: Ezra Bell vs Spencer Hart · sealed inside | First contact: Nico James · tackle broken · 0 yd after | Extra point: Good | Offense: Wide zone · shotgun"
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/legacy.py b/Tools/Experiments/ReceiverRushingRoles/legacy.py
+new file mode 100644
+index 0000000..33905b6
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/legacy.py
+@@ -0,0 +1,50 @@
++"""Open copies of uncharted careers. Reading their existing film and roster must not change either."""
++
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import shutil
++
++from gm_replay import engine, read_career
++
++
++def reopen(binary, original, destination):
++    destination.mkdir(parents=True)
++    copied = destination / original.name
++    shutil.copyfile(original, copied)
++    before = hashlib.sha256(copied.read_bytes()).hexdigest()
++    state = read_career(copied, include_history=False)
++    book = state.get("latestGame") or {}
++    plays = book.get("events", [])
++    assert all("receiverMotion" not in p for p in plays)
++    assert all(
++        "receiverSweeps" not in l.get("rushUsage", {})
++        for l in state["statistics"].values()
++    )
++    with engine(binary.resolve(), destination.resolve()) as send:
++        send("load", key=copied.stem)
++        replies = [send("view", screen="Roster")]
++        if plays:
++            replies.append(send("view", screen="Film"))
++        assert "Jet handoff" not in json.dumps(replies)
++    assert hashlib.sha256(copied.read_bytes()).hexdigest() == before
++    print(
++        json.dumps(
++            {
++                "year": state["year"],
++                "events": len(plays),
++                "player_lines": len(state["statistics"]),
++                "unchanged_sha256": before,
++            }
++        )
++    )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("binary", type=Path)
++    cli.add_argument("source", type=Path)
++    cli.add_argument("new_copy_directory", type=Path)
++    args = cli.parse_args()
++    reopen(args.binary, args.source, args.new_copy_directory)
+diff --git a/Tools/Experiments/ReceiverRushingRoles/openings.swift b/Tools/Experiments/ReceiverRushingRoles/openings.swift
+new file mode 100644
+index 0000000..a0ec844
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/openings.swift
+@@ -0,0 +1,15 @@
++import Foundation
++import PersonnelCore
++
++// Screen prospective normal jobs for clubs whose incumbent coach actually uses receiver motion.
++for value in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(value)!
++    let career = Career(seed: seed)
++    for club in career.openings {
++        let team = career.weeklyPlan(for: club, against: (club + 1) % career.clubs.count).team
++        let receivers = team.depth(at: .wr).prefix(5).map {
++            "\($0.id) \($0.name) (speed \(Int($0.skills.speed)), awareness \(Int($0.skills.awareness)))"
++        }
++        print("\(seed) \(club) \(team.name) | \(team.plan.offense.rawValue) | \(receivers.joined(separator: ", "))")
++    }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/summary.py b/Tools/Experiments/ReceiverRushingRoles/summary.py
+new file mode 100644
+index 0000000..808a8b2
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/summary.py
+@@ -0,0 +1,107 @@
++"""Compare rushing-role distributions in full schedules and advancing careers."""
++
++import argparse
++import json
++from collections import Counter
++from pathlib import Path
++from statistics import median
++
++
++def outcome(runs):
++    count = len(runs)
++    return {
++        "carries": count,
++        "mean": round(sum(runs) / count, 2) if count else None,
++        "median": median(runs) if runs else None,
++        "losses": sum(g < 0 for g in runs),
++        "gains_0_to_2": sum(0 <= g <= 2 for g in runs),
++        "gains_3_to_7": sum(3 <= g <= 7 for g in runs),
++        "gains_8_to_19": sum(8 <= g <= 19 for g in runs),
++        "gains_20_to_39": sum(20 <= g <= 39 for g in runs),
++        "gains_40_plus": sum(g >= 40 for g in runs),
++    }
++
++
++def summarize_games(seasons):
++    buckets = {}
++    for season in seasons.values():
++        for name, group in season["pairs"].items():
++            total = buckets.setdefault(name, {"gains": [], "td": 0, "fumbles": 0})
++            total["gains"].extend(group["distance"])
++            total["td"] += group["touchdowns"]
++            total["fumbles"] += group["fumbles"]
++    clubs = []
++    for season in seasons.values():
++        clubs.extend(season["teams"].values())
++        clubs.extend([0] * (32 - len(season["teams"])))
++    clubs.sort()
++    return {
++        "games": sum(s["games"] for s in seasons.values()),
++        "points": sum(s["points"] for s in seasons.values()),
++        "per_club_handoffs": {
++            "zero": clubs.count(0),
++            "median": median(clubs),
++            "p90": clubs[int(0.90 * (len(clubs) - 1))],
++            "max": max(clubs),
++        },
++        "calls": {
++            name: {**outcome(g["gains"]), "td": g["td"], "fumbles": g["fumbles"]}
++            for name, g in sorted(buckets.items())
++        },
++        "seasons": {
++            seed: {
++                "carries": s["wrCarries"],
++                "qb": s["qbCarries"],
++                "rb": s["rbCarries"],
++                "fakes": s["fakes"],
++                "positive_clubs": len(s["teams"]),
++                "carriers": len(s["players"]),
++                "top_receivers": dict(Counter(s["players"]).most_common(3)),
++                "film": s["samples"],
++            }
++            for seed, s in seasons.items()
++        },
++    }
++
++
++def summarize_career(seasons):
++    total = Counter()
++    for season in seasons:
++        for receiver in season["receivers"]:
++            total[(receiver["id"], receiver["name"])] += receiver["carries"]
++    leaders = []
++    for (id, name), carries in total.most_common(3):
++        rows = []
++        for season in seasons:
++            for receiver in season["receivers"]:
++                if receiver["id"] == id:
++                    rows.append({"year": season["year"], **receiver})
++        leaders.append({"name": name, "career_carries": carries, "seasons": rows})
++    return {
++        "years": [
++            {
++                "year": s["year"],
++                "carries": s["carries"],
++                "yards": s["yards"],
++                "touchdowns": s["touchdowns"],
++                "other_WR_rushes": s["otherWRRushes"],
++                "receivers": len(s["receivers"]),
++                "clubs": len(s["clubs"]),
++                "top": s["receivers"][0],
++            }
++            for s in seasons
++        ],
++        "career_leaders": leaders,
++    }
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("kind", choices=["schedules", "career"])
++    parser.add_argument("source", type=Path)
++    args = parser.parse_args()
++    rows = json.loads(args.source.read_text(encoding="utf-8-sig"))
++    answer = (
++        summarize_games(rows) if args.kind == "schedules" else summarize_career(rows)
++    )
++    print(json.dumps(answer, indent=2, ensure_ascii=False))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/sun-valley-wr2.json b/Tools/Experiments/ReceiverRushingRoles/sun-valley-wr2.json
+new file mode 100644
+index 0000000..0260844
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/sun-valley-wr2.json
+@@ -0,0 +1,102 @@
++{
++  "depth_choice": [
++    "Russell Hayes",
++    "WR4",
++    "72–80",
++    "28",
++    "2 yr · $5.80M/yr"
++  ],
++  "seed": 1127017,
++  "club": 14,
++  "promoted": true,
++  "seasons": [
++    {
++      "year": 2026,
++      "games": 17,
++      "film": {
++        "fake": 27,
++        "loss": 2,
++        "gain": 15
++      },
++      "club": 14,
++      "selected": {
++        "carries": 3,
++        "yards": 2,
++        "touchdowns": 0,
++        "firstDowns": 0
++      },
++      "depth": [
++        "Russell Hayes",
++        "WR2",
++        "76",
++        "28",
++        "2 yr · $5.80M/yr"
++      ],
++      "reopened_season_stats": [
++        "2026 · 3 car · 2 rush yd · 74/104 rec/tgt · 914 rec yd · 4 scrimmage TD"
++      ]
++    }
++  ],
++  "film": {
++    "fake": {
++      "year": 2026,
++      "date": 1,
++      "id": 40,
++      "name": "Sterling Shah",
++      "cells": [
++        "Q2 13:12",
++        "Sun Valley Kestrels",
++        "Run · 6 yards",
++        "6"
++      ],
++      "credits": "Q2 13:12 · 3 & 1 · Own 18 · Sun Valley Kestrels\nRunner: André Owens",
++      "chart": [
++        "Jet fake: Sterling Shah · Manuel Khan widened",
++        "Defensive front: Pinched inside",
++        "Outside block: Dominic Gates vs Marcel Banks",
++        "Blocking: Wide zone · Crease open",
++        "Runner's read: Got downhill immediately · Outside",
++        "First contact: Luca Brown · tackle made · 1 yd after",
++        "Offensive scheme: Quick game · under center"
++      ]
++    },
++    "loss": {
++      "year": 2026,
++      "date": 2,
++      "id": 59,
++      "name": "Drew Cook",
++      "cells": [
++        "Q2 8:42",
++        "Red Mesa Bighorns",
++        "Jet handoff · loss of 1 yard",
++        "-1"
++      ],
++      "credits": "Q2 8:42 · 3 & 6 · Own 38 · Red Mesa Bighorns\nRunner: Drew Cook",
++      "chart": [
++        "Perimeter block: Isaiah Blackwell vs Dallas Fisher · sealed",
++        "Edge block: Tyler McBride vs Omar Thompson · edge stayed free",
++        "First contact: Omar Thompson · tackle made · 2 yd after",
++        "Offense: Spread vertical · shotgun"
++      ]
++    },
++    "gain": {
++      "year": 2026,
++      "date": 4,
++      "id": 137,
++      "name": "Russell Hayes",
++      "cells": [
++        "Q4 4:48",
++        "Sun Valley Kestrels",
++        "Jet handoff · 2 yards",
++        "2"
++      ],
++      "credits": "Q4 4:48 · 1 & 10 · Own 29 · Sun Valley Kestrels\nRunner: Russell Hayes",
++      "chart": [
++        "Perimeter block: Ronan Morris vs David Chang · force stayed outside",
++        "Edge block: Dominic Gates vs Dante Malone · sealed inside",
++        "First contact: David Chang · tackle made · 2 yd after",
++        "Offense: Quick game · under center"
++      ]
++    }
++  }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/sun-valley-wr4.json b/Tools/Experiments/ReceiverRushingRoles/sun-valley-wr4.json
+new file mode 100644
+index 0000000..bf8ddf0
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/sun-valley-wr4.json
+@@ -0,0 +1,122 @@
++{
++  "depth_choice": [
++    "Russell Hayes",
++    "WR4",
++    "72–80",
++    "28",
++    "2 yr · $5.80M/yr"
++  ],
++  "seed": 1127017,
++  "club": 14,
++  "promoted": false,
++  "seasons": [
++    {
++      "year": 2026,
++      "games": 17,
++      "film": {
++        "fake": 44,
++        "gain": 18,
++        "touchdown": 1,
++        "loss": 2
++      },
++      "club": 14,
++      "selected": {
++        "carries": 1,
++        "yards": 14,
++        "touchdowns": 0,
++        "firstDowns": 1
++      },
++      "depth": [
++        "Russell Hayes",
++        "WR4",
++        "76",
++        "28",
++        "2 yr · $5.80M/yr"
++      ],
++      "reopened_season_stats": [
++        "2026 · 1 car · 14 rush yd · 22/28 rec/tgt · 246 rec yd · 4 scrimmage TD"
++      ]
++    }
++  ],
++  "film": {
++    "fake": {
++      "year": 2026,
++      "date": 1,
++      "id": 39,
++      "name": "Tomas Stokes",
++      "cells": [
++        "Q2 14:51",
++        "Sun Valley Kestrels",
++        "Run · 3 yards",
++        "3"
++      ],
++      "credits": "Q2 14:51 · 1 & 10 · Own 16 · Sun Valley Kestrels\nRunner: Raymond Chen",
++      "chart": [
++        "Jet fake: Tomas Stokes · Manuel Khan widened",
++        "Blocking: Wide zone · Block developing",
++        "Runner's read: Got downhill immediately · Inside",
++        "First contact: Luca Brown · tackle made · 1 yd after",
++        "Offensive scheme: Quick game"
++      ]
++    },
++    "gain": {
++      "year": 2026,
++      "date": 1,
++      "id": 130,
++      "name": "Russell Baker",
++      "cells": [
++        "Q4 11:23",
++        "High Desert Owls",
++        "Jet handoff · 20 yards",
++        "20"
++      ],
++      "credits": "Q4 11:23 · 1 & 10 · Own 49 · High Desert Owls\nRunner: Russell Baker\nTackle: Landon Fisher",
++      "chart": [
++        "Perimeter block: Jason Avery vs Ian Clemons · sealed",
++        "Edge block: Ezra Dennis vs Aidan Murphy · sealed inside",
++        "First contact: Kendall Francis · tackle broken · 13 yd after",
++        "Offense: Quick game · shotgun"
++      ]
++    },
++    "touchdown": {
++      "year": 2026,
++      "date": 3,
++      "id": 15,
++      "name": "Tomas Stokes",
++      "cells": [
++        "Q1 8:13",
++        "Sun Valley Kestrels",
++        "Jet handoff · 20 yards · touchdown",
++        "20"
++      ],
++      "credits": "Q1 8:13 · 1 & 10 · Opponent 20 · Sun Valley Kestrels\nRunner: Tomas Stokes",
++      "chart": [
++        "Perimeter block: Russell Hayes vs Jesse Carroll · sealed",
++        "Edge block: William Holland vs Solomon Harris · sealed inside",
++        "First contact: Sebastian Marín · tackle broken · 13 yd after",
++        "Extra point: Good",
++        "Offense: Quick game · under center"
++      ]
++    },
++    "loss": {
++      "year": 2026,
++      "date": 5,
++      "id": 78,
++      "name": "Tomas Stokes",
++      "cells": [
++        "Q3 14:54",
++        "Sun Valley Kestrels",
++        "Jet handoff · loss of 1 yard",
++        "-1"
++      ],
++      "credits": "Q3 14:54 · 1 & 10 · Own 23 · Sun Valley Kestrels\nRunner: Tomas Stokes",
++      "chart": [
++        "Perimeter block: Sterling Shah vs Ellis Dunham · sealed",
++        "Edge block: Emmanuel Cobb vs Silas Griffin · edge stayed free",
++        "First contact: Silas Griffin · tackle made · 1 yd after",
++        "Offense: Quick game · shotgun",
++        "Dime back: Cole Soto"
++      ]
++    }
++  }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/sweep_calendar.swift b/Tools/Experiments/ReceiverRushingRoles/sweep_calendar.swift
+new file mode 100644
+index 0000000..0c73310
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/sweep_calendar.swift
+@@ -0,0 +1,106 @@
++import Foundation
++import PersonnelCore
++
++struct Rushing: Codable {
++    var count = 0, yards = 0, touchdowns = 0, losses = 0, twenty = 0, forty = 0, fumbles = 0
++    var distance = [Int]()
++    mutating func add(_ play: PlayEvent) {
++        count += 1
++        yards += play.yards
++        touchdowns += play.scoringTeam == play.offenseID && play.points >= 6 ? 1 : 0
++        losses += play.yards < 0 ? 1 : 0
++        twenty += play.yards >= 20 ? 1 : 0
++        forty += play.yards >= 40 ? 1 : 0
++        fumbles += play.kind == .fumble ? 1 : 0
++        distance.append(play.yards)
++    }
++}
++
++struct Calendar: Codable {
++    var games = 0, points = 0, rbCarries = 0, qbCarries = 0, wrCarries = 0
++    var fakes = 0, follows = 0, pairs = [String: Rushing](), samples = [String: String]()
++    var teams = [String: Int](), players = [String: Int]()
++}
++
++var result = [String: Calendar]()
++for argument in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(argument)!
++    var league = Career(seed: seed), report = Calendar()
++    try league.acceptJob(league.openings[0])
++    for fixture in league.schedule where fixture.week <= 18 {
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let roster = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        let box = game.finish()
++        report.games += 1
++        report.points += box.homePoints + box.awayPoints
++        var carries = [Int:Int](), yards = [Int:Int]()
++        for (index,p) in box.events.enumerated() {
++            guard let motion = p.receiverMotion, let runner = roster[motion.receiverID] else { continue }
++            precondition(p.offensiveUnit.contains(motion.receiverID) && runner.position == .wr)
++            precondition(p.defensiveUnit.contains(motion.edgeID))
++            if !motion.handoff {
++                precondition(p.carrierID != runner.id)
++                report.fakes += 1
++                report.follows += motion.edgeFollowed ? 1 : 0
++                continue
++            }
++            precondition(p.carrierID == runner.id && p.targetID == nil && p.passerID == nil)
++            precondition(p.kind == .run || p.kind == .fumble)
++            precondition(p.offensiveUnit.contains(motion.blockerID!) && motion.blockerID != runner.id)
++            precondition(p.defensiveUnit.contains(motion.forceID!))
++            if p.kind == .fumble {
++                precondition(p.defenderID == motion.finisherID && p.tackle == nil)
++                if index + 1 < box.events.count {
++                    let next = box.events[index + 1]
++                    if next.quarter == p.quarter && next.kind != .kickoff {
++                        precondition(next.offenseID != p.offenseID)
++                        precondition(next.spot == (p.spot + p.yards >= 100 ? 20 : max(1,100-p.spot-p.yards)))
++                        report.samples["fumble restart"] = "Fixture \(fixture.id), play \(p.id), \(p.spot) + \(p.yards), "
++                            + "new offense \(next.offenseID) at its \(next.spot)"
++                    }
++                }
++            }
++            let team = p.offenseID == home.id ? home : away
++            report.teams[team.name, default:0] += 1
++            report.players["\(runner.name) #\(runner.id)", default:0] += 1
++            carries[runner.id, default:0] += 1
++            yards[runner.id, default:0] += p.yards
++            for group in ["all", team.plan.offense.rawValue, motion.sealed == true ? "sealed" : "force outside",
++                          motion.edgeFollowed ? "edge widened" : "edge stayed", p.spot >= 80 ? "red zone" : "open field"] {
++                report.pairs[group,default:Rushing()].add(p)
++            }
++            if let hit = motion.firstContact, let defender = roster[hit.defenderID] {
++                report.pairs["first " + defender.position.rawValue, default:Rushing()].add(p)
++                if let depth = hit.yardsFromLine {
++                    let band = depth < 0 ? "behind" : depth < 3 ? "0–2" : depth < 8 ? "3–7" : "8+"
++                    report.pairs["first contact " + band,default:Rushing()].add(p)
++                }
++            }
++            let category = p.kind == .fumble ? "fumble" : p.points >= 6 ? "score" : p.yards >= 20 ? "long" : p.yards < 0 ? "loss" : "gain"
++            if report.samples[category] == nil {
++                let film = p.film(name: { roster[$0]?.name ?? String($0) })
++                report.samples[category] = "Fixture \(fixture.id), week \(fixture.week), play \(p.id), \(team.name) — "
++                    + ([film.result] + (film.credits + film.chart).map(\.line)).joined(separator: " | ")
++            }
++        }
++        for (id,line) in box.players where line.rushes > 0 {
++            switch roster[id]!.position {
++            case .qb: report.qbCarries += line.rushes
++            case .rb: report.rbCarries += line.rushes
++            case .wr:
++                report.wrCarries += line.rushes
++                precondition(carries[id] == line.rushes && yards[id] == line.rushYards)
++                precondition(line.rushUsage?.receiverSweeps?.carries == line.rushes
++                             && line.rushUsage?.receiverSweeps?.yards == line.rushYards
++                             && line.rushUsage?.receiverSweeps?.touchdowns == line.rushTD)
++            default: break
++            }
++        }
++    }
++    result[argument] = report
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++print(String(decoding: try encoder.encode(result), as: UTF8.self))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/trained-schedules.json b/Tools/Experiments/ReceiverRushingRoles/trained-schedules.json
+new file mode 100644
+index 0000000..92234a3
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/trained-schedules.json
+@@ -0,0 +1,322 @@
++{
++  "games": 816,
++  "points": 34441,
++  "per_club_handoffs": {
++    "zero": 9,
++    "median": 4.5,
++    "p90": 16,
++    "max": 40
++  },
++  "calls": {
++    "Max protection": {
++      "carries": 53,
++      "mean": 5.17,
++      "median": 3,
++      "losses": 12,
++      "gains_0_to_2": 13,
++      "gains_3_to_7": 18,
++      "gains_8_to_19": 8,
++      "gains_20_to_39": 0,
++      "gains_40_plus": 2,
++      "td": 2,
++      "fumbles": 0
++    },
++    "Quick game": {
++      "carries": 144,
++      "mean": 6.03,
++      "median": 4.0,
++      "losses": 19,
++      "gains_0_to_2": 47,
++      "gains_3_to_7": 32,
++      "gains_8_to_19": 39,
++      "gains_20_to_39": 4,
++      "gains_40_plus": 3,
++      "td": 9,
++      "fumbles": 1
++    },
++    "Spread vertical": {
++      "carries": 169,
++      "mean": 7.19,
++      "median": 4,
++      "losses": 17,
++      "gains_0_to_2": 60,
++      "gains_3_to_7": 37,
++      "gains_8_to_19": 45,
++      "gains_20_to_39": 3,
++      "gains_40_plus": 7,
++      "td": 9,
++      "fumbles": 1
++    },
++    "Wide zone": {
++      "carries": 328,
++      "mean": 7.78,
++      "median": 5.0,
++      "losses": 28,
++      "gains_0_to_2": 98,
++      "gains_3_to_7": 71,
++      "gains_8_to_19": 107,
++      "gains_20_to_39": 14,
++      "gains_40_plus": 10,
++      "td": 24,
++      "fumbles": 0
++    },
++    "all": {
++      "carries": 694,
++      "mean": 7.07,
++      "median": 4.0,
++      "losses": 76,
++      "gains_0_to_2": 218,
++      "gains_3_to_7": 158,
++      "gains_8_to_19": 199,
++      "gains_20_to_39": 21,
++      "gains_40_plus": 22,
++      "td": 44,
++      "fumbles": 2
++    },
++    "edge stayed": {
++      "carries": 378,
++      "mean": 8.56,
++      "median": 6.0,
++      "losses": 12,
++      "gains_0_to_2": 102,
++      "gains_3_to_7": 102,
++      "gains_8_to_19": 136,
++      "gains_20_to_39": 12,
++      "gains_40_plus": 14,
++      "td": 25,
++      "fumbles": 1
++    },
++    "edge widened": {
++      "carries": 316,
++      "mean": 5.29,
++      "median": 1.0,
++      "losses": 64,
++      "gains_0_to_2": 116,
++      "gains_3_to_7": 56,
++      "gains_8_to_19": 63,
++      "gains_20_to_39": 9,
++      "gains_40_plus": 8,
++      "td": 19,
++      "fumbles": 1
++    },
++    "first CB": {
++      "carries": 302,
++      "mean": 5.4,
++      "median": 3.0,
++      "losses": 12,
++      "gains_0_to_2": 122,
++      "gains_3_to_7": 105,
++      "gains_8_to_19": 52,
++      "gains_20_to_39": 5,
++      "gains_40_plus": 6,
++      "td": 10,
++      "fumbles": 1
++    },
++    "first EDGE": {
++      "carries": 184,
++      "mean": 1.8,
++      "median": 0.0,
++      "losses": 64,
++      "gains_0_to_2": 86,
++      "gains_3_to_7": 21,
++      "gains_8_to_19": 10,
++      "gains_20_to_39": 1,
++      "gains_40_plus": 2,
++      "td": 4,
++      "fumbles": 1
++    },
++    "first LB": {
++      "carries": 41,
++      "mean": 6.39,
++      "median": 6,
++      "losses": 0,
++      "gains_0_to_2": 5,
++      "gains_3_to_7": 20,
++      "gains_8_to_19": 16,
++      "gains_20_to_39": 0,
++      "gains_40_plus": 0,
++      "td": 0,
++      "fumbles": 0
++    },
++    "first S": {
++      "carries": 156,
++      "mean": 16.04,
++      "median": 12.0,
++      "losses": 0,
++      "gains_0_to_2": 2,
++      "gains_3_to_7": 9,
++      "gains_8_to_19": 120,
++      "gains_20_to_39": 12,
++      "gains_40_plus": 13,
++      "td": 23,
++      "fumbles": 0
++    },
++    "first contact 0–2": {
++      "carries": 196,
++      "mean": 5.3,
++      "median": 3.0,
++      "losses": 0,
++      "gains_0_to_2": 92,
++      "gains_3_to_7": 76,
++      "gains_8_to_19": 19,
++      "gains_20_to_39": 5,
++      "gains_40_plus": 4,
++      "td": 9,
++      "fumbles": 1
++    },
++    "first contact 3–7": {
++      "carries": 159,
++      "mean": 10.84,
++      "median": 8,
++      "losses": 0,
++      "gains_0_to_2": 0,
++      "gains_3_to_7": 55,
++      "gains_8_to_19": 92,
++      "gains_20_to_39": 5,
++      "gains_40_plus": 7,
++      "td": 9,
++      "fumbles": 0
++    },
++    "first contact 8+": {
++      "carries": 93,
++      "mean": 17.61,
++      "median": 13,
++      "losses": 0,
++      "gains_0_to_2": 0,
++      "gains_3_to_7": 0,
++      "gains_8_to_19": 78,
++      "gains_20_to_39": 7,
++      "gains_40_plus": 8,
++      "td": 14,
++      "fumbles": 0
++    },
++    "first contact behind": {
++      "carries": 235,
++      "mean": 1.4,
++      "median": 0,
++      "losses": 76,
++      "gains_0_to_2": 123,
++      "gains_3_to_7": 24,
++      "gains_8_to_19": 9,
++      "gains_20_to_39": 1,
++      "gains_40_plus": 2,
++      "td": 5,
++      "fumbles": 1
++    },
++    "force outside": {
++      "carries": 264,
++      "mean": 3.21,
++      "median": 1.0,
++      "losses": 36,
++      "gains_0_to_2": 147,
++      "gains_3_to_7": 53,
++      "gains_8_to_19": 20,
++      "gains_20_to_39": 5,
++      "gains_40_plus": 3,
++      "td": 9,
++      "fumbles": 2
++    },
++    "open field": {
++      "carries": 608,
++      "mean": 7.5,
++      "median": 5.0,
++      "losses": 69,
++      "gains_0_to_2": 180,
++      "gains_3_to_7": 136,
++      "gains_8_to_19": 180,
++      "gains_20_to_39": 21,
++      "gains_40_plus": 22,
++      "td": 19,
++      "fumbles": 2
++    },
++    "red zone": {
++      "carries": 86,
++      "mean": 4.02,
++      "median": 2.0,
++      "losses": 7,
++      "gains_0_to_2": 38,
++      "gains_3_to_7": 22,
++      "gains_8_to_19": 19,
++      "gains_20_to_39": 0,
++      "gains_40_plus": 0,
++      "td": 25,
++      "fumbles": 0
++    },
++    "sealed": {
++      "carries": 430,
++      "mean": 9.45,
++      "median": 7.0,
++      "losses": 40,
++      "gains_0_to_2": 71,
++      "gains_3_to_7": 105,
++      "gains_8_to_19": 179,
++      "gains_20_to_39": 16,
++      "gains_40_plus": 19,
++      "td": 35,
++      "fumbles": 0
++    }
++  },
++  "seasons": {
++    "28501": {
++      "carries": 248,
++      "qb": 2061,
++      "rb": 12653,
++      "fakes": 558,
++      "positive_clubs": 27,
++      "carriers": 69,
++      "top_receivers": {
++        "Mason Castillo #1308": 15,
++        "Malcolm Dunham #1310": 14,
++        "Isaac Booker #2510": 12
++      },
++      "film": {
++        "fumble": "Fixture 201, week 14, play 20, Piedmont Copperwings — Jet handoff · fumble · 0 yards | Runner: Isaac Booker | Recovered by: Hunter Durán | Perimeter block: Gregory Bradford vs Chris Sanders · force stayed outside | Edge block: Logan Castillo vs Hunter Durán · edge stayed free | First contact: Hunter Durán · contact before fumble · 2 yd after | Run support: Noah Park | Offense: Spread vertical · shotgun",
++        "fumble restart": "Fixture 201, play 20, 67 + 0, new offense 23 at its 33",
++        "gain": "Fixture 0, week 1, play 94, Lake City Herons — Jet handoff · 12 yards | Runner: Felix Carey | Tackle: Marcel McKenzie | Perimeter block: Sterling Davis vs Jeremy Butler · force stayed outside | Edge block: Malachi Bowen vs Alec Taylor · sealed inside | First contact: Jeremy Butler · tackle broken · 12 yd after | Offense: Wide zone · under center",
++        "long": "Fixture 6, week 1, play 2, Silver Basin Comets — Jet handoff · 23 yards | Runner: Mason Castillo | Tackle: Abraham Bryant | Perimeter block: Zachary Reed vs Rowan Okafor · sealed | Edge block: Devin Thompson vs André Jones · sealed inside | First contact: Tristan Myers · tackle broken · 16 yd after | Offense: Wide zone · under center",
++        "loss": "Fixture 3, week 1, play 7, Granite Coast Breakers — Jet handoff · loss of 1 yard · turnover on downs | Runner: Asa Chang | Perimeter block: Rowan Frost vs Ethan Serrano · sealed | Edge block: Louis Sanders vs Charles Mitchell · edge stayed free | First contact: Charles Mitchell · tackle made · 1 yd after | Offense: Wide zone · under center",
++        "score": "Fixture 23, week 2, play 57, Silver Basin Comets — Jet handoff · 13 yards · touchdown | Runner: Mason Castillo | Perimeter block: Malcolm Dunham vs Cecil Jefferson · sealed | Edge block: Cyrus Gates vs Leo Burgess · edge stayed free | First contact: Marcel King · tackle broken · 9 yd after | Extra point: Good | Offense: Wide zone · shotgun | Dime back: Logan Monroe"
++      }
++    },
++    "71318": {
++      "carries": 239,
++      "qb": 2113,
++      "rb": 12756,
++      "fakes": 529,
++      "positive_clubs": 31,
++      "carriers": 81,
++      "top_receivers": {
++        "Bryce Hernández #2409": 18,
++        "Maxwell Scott #608": 12,
++        "Chris Ford #2408": 10
++      },
++      "film": {
++        "fumble": "Fixture 82, week 6, play 18, Cedar Falls Elk — Jet handoff · fumble · 2 yards | Runner: Sterling Foster | Recovered by: Edwin Lane | Perimeter block: Eli Jennings vs Edwin Lane · force stayed outside | Edge block: Cameron Reed vs David Foster · sealed inside | First contact: Edwin Lane · contact before fumble · 1 yd after | Run support: Samuel Rivera | Offense: Quick game · under center",
++        "fumble restart": "Fixture 82, play 18, 59 + 2, new offense 8 at its 39",
++        "gain": "Fixture 0, week 1, play 17, Lake City Herons — Jet handoff · 0 yards | Runner: Brian Hill | Perimeter block: Garrett Bishop vs Samir Delgado · force stayed outside | Edge block: Hunter Dixon vs Julián Harlan · sealed inside | First contact: Samir Delgado · tackle made · 1 yd after | Offense: Spread vertical · under center",
++        "long": "Fixture 12, week 1, play 150, Blue Ridge Lanterns — Jet handoff · 22 yards | Runner: Chris Ford | Tackle: René Coleman | Perimeter block: Bryce Hernández vs Malcolm Reynolds · sealed | Edge block: Jabari Smith vs Kurt Choi · sealed inside | First contact: Gideon King · tackle broken · 15 yd after | Offense: Wide zone · under center | Dime back: Kurt Sanders | Inside end: Sebastian Liu",
++        "loss": "Fixture 10, week 1, play 66, Flint Hills Copperheads — Jet handoff · loss of 1 yard | Runner: Orlando Hill | Perimeter block: Jeremy McKenzie vs Ethan Kim · force stayed outside | Edge block: Troy Fields vs Noel Aguilar · sealed inside | First contact: Ethan Kim · tackle made · 0 yd after | Run support: Adam Ingram | Offense: Max protection · shotgun | Two-minute warning: 2:00",
++        "score": "Fixture 12, week 1, play 113, Blue Ridge Lanterns — Jet handoff · 2 yards · touchdown | Runner: Bryce Hernández | Perimeter block: Chris Ford vs Jonah Russell · force stayed outside | Edge block: Alec Corbett vs Mario Holt · edge stayed free | First contact: Mario Holt · tackle broken · 3 yd after | Run support: Gideon King | Extra point: Good | Offense: Wide zone · under center"
++      }
++    },
++    "843917": {
++      "carries": 207,
++      "qb": 1972,
++      "rb": 11634,
++      "fakes": 451,
++      "positive_clubs": 29,
++      "carriers": 71,
++      "top_receivers": {
++        "Mohamed Finch #1708": 13,
++        "Julián Fowler #2509": 12,
++        "Barrett Soto #108": 9
++      },
++      "film": {
++        "gain": "Fixture 3, week 1, play 10, Granite Coast Breakers — Jet handoff · 1 yard | Runner: Donovan McKenzie | Perimeter block: Nico Douglas vs Cody Williams · force stayed outside | Edge block: Alonzo Price vs Edwin Alston · edge stayed free | First contact: Cody Williams · tackle made · 1 yd after | Offense: Spread vertical · under center",
++        "long": "Fixture 65, week 5, play 33, Iron Harbor Riveters — Jet handoff · 62 yards | Runner: Barrett Soto | Perimeter block: Charles Ellis vs Mitchell Emery · force stayed outside | Edge block: Reuben Turner vs Marcus Carroll · edge stayed free | First contact: Mitchell Emery · tackle broken · 61 yd after | Finish: Out of bounds | Offense: Wide zone · under center | Dime back: Mario Flores",
++        "loss": "Fixture 24, week 2, play 95, Cascade Ridge Stags — Jet handoff · loss of 2 yards | Runner: Diego Nelson | Perimeter block: Cedric Spencer vs Kelvin Garza · force stayed outside | Edge block: Hunter Gallagher vs Mario Holt · edge stayed free | First contact: Mario Holt · tackle made · 1 yd after | Run support: Jesse Bradford | Offense: Quick game · shotgun",
++        "score": "Fixture 23, week 2, play 107, High Desert Owls — Jet handoff · 28 yards · touchdown | Runner: Micah Sawyer | Perimeter block: Samir Baldwin vs Easton Rivera · sealed | Edge block: Jabari Logan vs Lorenzo Duarte · sealed inside | First contact: James Reed · tackle broken · 22 yd after | Extra point: Good | Offense: Spread vertical · under center"
++      }
++    }
++  }
++}
