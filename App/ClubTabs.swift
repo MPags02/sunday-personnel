@@ -712,7 +712,7 @@ struct GameRoom: View {
                 } else {
                     ForEach(game.events.filter { play in
                         if let playerID { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
-                        return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
+                        return !highlights || play.isHighlight
                     }) { play in
                         FilmRow(play: play, club: career.clubs[play.filmClubID].name,
                                 film: play.film(name: name, focus: playerID == nil ? nil : .sacks, clubName: { career.clubs[$0].name }))

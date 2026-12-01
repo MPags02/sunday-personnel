@@ -49,7 +49,7 @@ struct BroadcastRoom: View {
                             cursor = game.events[cursor...].firstIndex { $0.offenseID != next.offenseID } ?? game.events.count
                         }
                         Button("Next highlight") {
-                            let index = game.events[cursor...].firstIndex { $0.points > 0 || $0.yards >= 20 || $0.onside != nil || [.fumble,.interception].contains($0.kind) }
+                            let index = game.events[cursor...].firstIndex { $0.isHighlight }
                             cursor = index.map { $0 + 1 } ?? game.events.count
                         }
                         Button("Final whistle") { cursor = game.events.count }
