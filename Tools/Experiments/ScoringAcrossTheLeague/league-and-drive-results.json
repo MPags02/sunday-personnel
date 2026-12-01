@@ -1,0 +1,250 @@
+{
+  "publicStartingGame": {
+    "leagues": 24,
+    "clubSeasons": 768,
+    "teamGames": 13056,
+    "fixtures": 6528,
+    "regularSeasonTotals": {
+      "attempts": 441204,
+      "carries": 351260,
+      "completions": 272890,
+      "fg": 21839,
+      "fgAttempts": 25782,
+      "interceptions": 10464,
+      "passTD": 16759,
+      "passYards": 2887550,
+      "pat": 24174,
+      "patAttempts": 25398,
+      "points": 254459,
+      "punts": 62844,
+      "rushTD": 9387,
+      "rushYards": 1548829,
+      "sacks": 30477
+    },
+    "perTeamGame": {
+      "attempts": 33.7932,
+      "carries": 26.9041,
+      "completions": 20.9015,
+      "fg": 1.6727,
+      "fgAttempts": 1.9747,
+      "interceptions": 0.8015,
+      "passTD": 1.2836,
+      "passYards": 221.1665,
+      "pat": 1.8516,
+      "patAttempts": 1.9453,
+      "points": 19.4898,
+      "punts": 4.8134,
+      "rushTD": 0.719,
+      "rushYards": 118.6297,
+      "sacks": 2.3343
+    },
+    "sackPct": 6.461,
+    "rushYardsPerCarry": 4.409,
+    "seasonPoints": {
+      "minimum": 96,
+      "below200": 51,
+      "below236": 111,
+      "tenthPercentile": 219,
+      "median": 325.0,
+      "ninetiethPercentile": 458,
+      "maximum": 597
+    },
+    "featuredGames": 408,
+    "featuredPossessions": {
+      "end of period or possession": 710,
+      "field goal": 1391,
+      "fourth down stopped": 365,
+      "missed field goal": 270,
+      "offensive touchdown": 1540,
+      "punt": 4210,
+      "turnover": 909,
+      "opponent score": 37
+    },
+    "possessionsStartingAtOwn20OrDeeper": {
+      "end of period or possession": 153,
+      "field goal": 208,
+      "fourth down stopped": 90,
+      "missed field goal": 51,
+      "offensive touchdown": 243,
+      "punt": 1247,
+      "turnover": 216,
+      "opponent score": 37
+    },
+    "possessionsWithASnapInsideOpponent20": {
+      "end of period or possession": 67,
+      "field goal": 760,
+      "fourth down stopped": 62,
+      "missed field goal": 45,
+      "offensive touchdown": 1270,
+      "turnover": 126
+    }
+  },
+  "sixPersonnelChanges": {
+    "leagues": 24,
+    "clubSeasons": 768,
+    "teamGames": 13056,
+    "fixtures": 6528,
+    "regularSeasonTotals": {
+      "attempts": 441090,
+      "carries": 351189,
+      "completions": 272887,
+      "fg": 21731,
+      "fgAttempts": 25703,
+      "interceptions": 10497,
+      "passTD": 16622,
+      "passYards": 2882276,
+      "pat": 23988,
+      "patAttempts": 25207,
+      "points": 252853,
+      "punts": 63130,
+      "rushTD": 9310,
+      "rushYards": 1545802,
+      "sacks": 30343
+    },
+    "perTeamGame": {
+      "attempts": 33.7845,
+      "carries": 26.8987,
+      "completions": 20.9013,
+      "fg": 1.6644,
+      "fgAttempts": 1.9687,
+      "interceptions": 0.804,
+      "passTD": 1.2731,
+      "passYards": 220.7626,
+      "pat": 1.8373,
+      "patAttempts": 1.9307,
+      "points": 19.3668,
+      "punts": 4.8353,
+      "rushTD": 0.7131,
+      "rushYards": 118.3978,
+      "sacks": 2.3241
+    },
+    "sackPct": 6.436,
+    "rushYardsPerCarry": 4.402,
+    "seasonPoints": {
+      "minimum": 81,
+      "below200": 52,
+      "below236": 113,
+      "tenthPercentile": 220,
+      "median": 323.0,
+      "ninetiethPercentile": 454,
+      "maximum": 597
+    },
+    "featuredGames": 408,
+    "featuredPossessions": {
+      "end of period or possession": 711,
+      "field goal": 1399,
+      "fourth down stopped": 381,
+      "missed field goal": 253,
+      "offensive touchdown": 1500,
+      "punt": 4187,
+      "turnover": 916,
+      "opponent score": 34
+    },
+    "possessionsStartingAtOwn20OrDeeper": {
+      "end of period or possession": 157,
+      "field goal": 202,
+      "fourth down stopped": 87,
+      "missed field goal": 44,
+      "offensive touchdown": 236,
+      "punt": 1259,
+      "turnover": 228,
+      "opponent score": 34
+    },
+    "possessionsWithASnapInsideOpponent20": {
+      "end of period or possession": 70,
+      "field goal": 747,
+      "fourth down stopped": 70,
+      "missed field goal": 34,
+      "offensive touchdown": 1243,
+      "turnover": 131
+    }
+  },
+  "official": {
+    "standings": [
+      {
+        "year": 2022,
+        "teamGames": 542,
+        "points": 11860,
+        "pointsPerTeamGame": 21.8819,
+        "lowestSeasonPoints": 287,
+        "highestSeasonPoints": 496,
+        "source": "https://www.nfl.com/standings/league/2022/REG"
+      },
+      {
+        "year": 2023,
+        "teamGames": 544,
+        "points": 11842,
+        "pointsPerTeamGame": 21.7684,
+        "lowestSeasonPoints": 236,
+        "highestSeasonPoints": 509,
+        "source": "https://www.nfl.com/standings/league/2023/REG"
+      },
+      {
+        "year": 2024,
+        "teamGames": 544,
+        "points": 12464,
+        "pointsPerTeamGame": 22.9118,
+        "lowestSeasonPoints": 258,
+        "highestSeasonPoints": 564,
+        "source": "https://www.nfl.com/standings/league/2024/REG"
+      },
+      {
+        "year": 2025,
+        "teamGames": 544,
+        "points": 12519,
+        "pointsPerTeamGame": 23.0129,
+        "lowestSeasonPoints": 241,
+        "highestSeasonPoints": 518,
+        "source": "https://www.nfl.com/standings/league/2025/REG"
+      }
+    ],
+    "passing": {
+      "source": "https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all",
+      "counts": {
+        "attempts": 17811,
+        "passTD": 809,
+        "interceptions": 387,
+        "sacks": 1314
+      }
+    },
+    "rushing": {
+      "source": "https://www.nfl.com/stats/team-stats/offense/rushing/2024/reg/all",
+      "counts": {
+        "carries": 14687,
+        "rushTD": 511,
+        "yards": 65174
+      }
+    },
+    "kicking": {
+      "source": "https://www.nfl.com/stats/team-stats/special-teams/field-goals/2024/reg/all",
+      "counts": {
+        "fg": 937,
+        "fgAttempts": 1115
+      }
+    },
+    "punting": {
+      "source": "https://www.nfl.com/stats/team-stats/special-teams/punts/2024/reg/all",
+      "counts": {
+        "punts": 2034
+      }
+    }
+  },
+  "rawSourceSHA256": {
+    "publicStartingGame": "05e8281670432d9d5dc7cdd325890e8c43e4ca7f6055252b41bd36f077f84e80",
+    "sixPersonnelChanges": "d8a87ecdf4fbb21ce095d59d136f41f6f4aef2e0cdc2fcdf622ca8dfcd99affd"
+  },
+  "nfl2024PerTeamGame": {
+    "attempts": 32.7408,
+    "passTD": 1.4871,
+    "interceptions": 0.7114,
+    "sacks": 2.4154,
+    "carries": 26.9982,
+    "rushTD": 0.9393,
+    "yards": 119.8051,
+    "fg": 1.7224,
+    "fgAttempts": 2.0496,
+    "punts": 3.739,
+    "points": 22.9118
+  },
+  "nfl2024SackPct": 6.871
+}
