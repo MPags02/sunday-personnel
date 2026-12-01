@@ -212,6 +212,7 @@ public struct Career: Codable, Equatable, Identifiable {
             var match = try FootballGame(home: home.team, away: away.team,
                                          seed: random.next(), playoff: week > 18)
             var game = match.finish()
+            if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
             observeMedicalAbsences(in: game)
             for play in game.events {
@@ -315,6 +316,10 @@ public struct Career: Codable, Equatable, Identifiable {
 extension PlayerLine {
     mutating func add(_ game: Self) {
         addDefensiveSpecialTeamsStats(game)
+        if let filed = game.schemeSnaps {
+            if schemeSnaps == nil { schemeSnaps = filed }
+            else { schemeSnaps?.merge(filed, uniquingKeysWith: +) }
+        }
         snaps += game.snaps
         attempts += game.attempts
         if let count = game.spikes { spikes = (spikes ?? 0) + count }
