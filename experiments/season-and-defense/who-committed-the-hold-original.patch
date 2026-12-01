@@ -1,0 +1,1902 @@
+diff --git a/Tools/Experiments/WhoCommittedTheHold/README.md b/Tools/Experiments/WhoCommittedTheHold/README.md
+new file mode 100644
+index 0000000..9b733db
+--- /dev/null
++++ b/Tools/Experiments/WhoCommittedTheHold/README.md
+@@ -0,0 +1,40 @@
++# Who committed offensive holding?
++
++Across 51 games played from three real signed GM jobs, all 104 offensive holding penalties named a tackle. Channel Bay’s Darnell Carey and Columbia Narrows’ Cecil Hayward were each flagged 12 times. The released engine names the formation’s tackle every time it calls a scrimmage hold. A player card or gamebook therefore gives a distorted picture of who struggled on these blocks. [Issue #169](https://github.com/MPags02/sunday-personnel/issues/169)
++
++| First job, 2026 | Seed | Games | Holds naming a tackle | Holds naming anyone else |
++| --- | ---: | ---: | ---: | ---: |
++| Channel Bay Otters | 310967 | 17 | 35 | 0 |
++| Columbia Narrows | 581201 | 17 | 46 | 0 |
++| Cedar Falls Elk | 702351 | 17 | 23 | 0 |
++
++Each job was signed from the opening screen and advanced one week at a time. The observer matched each named player to the 11 on the field, checked his roster position and opened the ordinary Film page. Both clubs’ plays count. The 104 flags included 50 on first down, 35 on second, 13 on third and six on fourth. The three careers were reopened at season’s end. The studied Windows engine has SHA-256 `52a871e2269d154893b12051acceb2f2c4491ef8c9145cbd358199de79cbaf5c`. [All 104 filed flags](windows-careers.json)
++
++A separate extract of 2021–25 NFL regular-season play-by-play and same-year roster positions found 2,808 identifiable single-foul offensive holding calls from scrimmage. This includes 2,383 accepted and 425 declined.
++
++| Named player's roster role | Calls |
++| --- | ---: |
++| Tackle | 999 |
++| Guard | 776 |
++| Center | 366 |
++| Tight end | 367 |
++| Wide receiver | 227 |
++| Running back | 42 |
++| Fullback | 13 |
++| Unmatched | 18 |
++
++The extract excludes kicks and multiple/offsetting fouls. The listed role comes from the same-season roster. The actual NFL play text seldom identifies the defender being restrained or the offensive assignment. For example, the Texans declined a hold on Dallas TE Luke Schoonmaker and accepted a later flag on OT Asim Richards. Rule 12 considers the block and its effects at the point of attack. [NFL results by down and position](nfl-results.json) · [NFL Rule 12](https://media.nfl.com/content/dam/communications/Official%20Playing%20Rules/2025%20Official%20Playing%20Rules.pdf#page=52) · [Houston–Dallas official gamebook](https://static.www.nfl.com/image/upload/v1732015858/gamecenter/ae9d82c3-1312-11ef-afd1-646009f18b2e.pdf#page=12) · [nflverse source files](https://github.com/nflverse/nflverse-data/releases)
++
++## Replay
++
++Set `$engine` to the absolute path of the Windows PersonnelEngine.exe. Each call creates a separate career in a fresh directory.
++
++```powershell
++$study = 'Tools/Experiments/WhoCommittedTheHold'
++python -X utf8 "$study/season.py" $engine channel 310967
++python -X utf8 "$study/season.py" $engine columbia 581201
++python -X utf8 "$study/season.py" $engine cedar 702351
++python -X utf8 "$study/nfl.py" path/to/season-csv-files
++```
++
++The football comparison uses `play_by_play_YYYY.csv.gz` and `roster_YYYY.csv` for each of the five years. The observer is based on [485d196](https://github.com/MPags02/sunday-personnel/commit/485d1960fc80982214689f6e70439361e99a044b).
+diff --git a/Tools/Experiments/WhoCommittedTheHold/nfl-results.json b/Tools/Experiments/WhoCommittedTheHold/nfl-results.json
+new file mode 100644
+index 0000000..9f73bf5
+--- /dev/null
++++ b/Tools/Experiments/WhoCommittedTheHold/nfl-results.json
+@@ -0,0 +1,120 @@
++{
++  "seasons": [
++    "2021",
++    "2022",
++    "2023",
++    "2024",
++    "2025"
++  ],
++  "denominator": 2808,
++  "decisions": {
++    "accepted": 2383,
++    "declined": 425
++  },
++  "roster_positions": {
++    "WR": 227,
++    "G": 776,
++    "C": 366,
++    "TE": 367,
++    "T": 999,
++    "unmatched": 18,
++    "RB": 42,
++    "FB": 13
++  },
++  "by_down": {
++    "1": {
++      "WR": 126,
++      "C": 158,
++      "T": 410,
++      "TE": 213,
++      "G": 361,
++      "unmatched": 3,
++      "RB": 12,
++      "FB": 11
++    },
++    "2": {
++      "G": 244,
++      "TE": 120,
++      "T": 321,
++      "C": 134,
++      "WR": 79,
++      "RB": 14,
++      "FB": 2,
++      "unmatched": 4
++    },
++    "3": {
++      "C": 69,
++      "G": 161,
++      "T": 249,
++      "TE": 29,
++      "WR": 22,
++      "RB": 16,
++      "unmatched": 10
++    },
++    "4": {
++      "T": 19,
++      "G": 10,
++      "C": 5,
++      "TE": 5,
++      "unmatched": 1
++    }
++  },
++  "first_witness_by_role": {
++    "WR": {
++      "game": "2021_01_ARI_TEN",
++      "play": 181,
++      "flagged": "R.Moore",
++      "team": "ARI",
++      "role": "WR"
++    },
++    "G": {
++      "game": "2021_01_ARI_TEN",
++      "play": 343,
++      "flagged": "J.Pugh",
++      "team": "ARI",
++      "role": "G"
++    },
++    "C": {
++      "game": "2021_01_BAL_LV",
++      "play": 193,
++      "flagged": "A.James",
++      "team": "LV",
++      "role": "C"
++    },
++    "TE": {
++      "game": "2021_01_BAL_LV",
++      "play": 2975,
++      "flagged": "E.Tomlinson",
++      "team": "BAL",
++      "role": "TE"
++    },
++    "T": {
++      "game": "2021_01_BAL_LV",
++      "play": 3780,
++      "flagged": "A.Leatherwood",
++      "team": "LV",
++      "role": "T"
++    },
++    "unmatched": {
++      "game": "2021_09_TEN_LA",
++      "play": 3141,
++      "flagged": "B.Hart",
++      "team": "TEN",
++      "role": "unmatched"
++    },
++    "RB": {
++      "game": "2021_10_DET_PIT",
++      "play": 4662,
++      "flagged": "D.Swift",
++      "team": "DET",
++      "role": "RB"
++    },
++    "FB": {
++      "game": "2021_17_JAX_NE",
++      "play": 222,
++      "flagged": "Jak.Johnson",
++      "team": "NE",
++      "role": "FB"
++    }
++  }
++}
+diff --git a/Tools/Experiments/WhoCommittedTheHold/nfl.py b/Tools/Experiments/WhoCommittedTheHold/nfl.py
+new file mode 100644
+index 0000000..9b311df
+--- /dev/null
++++ b/Tools/Experiments/WhoCommittedTheHold/nfl.py
+@@ -0,0 +1,52 @@
++"""Count flags by roster position on single-foul NFL scrimmage plays with identifiable blockers."""
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import re
++import sys
++
++FLAG = re.compile(r"penalty on ([A-Z]+)-(?:\d+-)?([\w.' -]+), offensive holding, (declined|\d+ yards?)", re.I)
++def name_key(s):
++    return re.sub(r"[^a-z]","",s.casefold())
++
++def study(root):
++    roles, name_ids = {}, defaultdict(set)
++    for path in sorted(root.glob("roster_202[1-5].csv")):
++        with path.open(encoding="utf-8-sig") as roster:
++            for p in csv.DictReader(roster):
++                year, pid = p["season"], p["gsis_id"]
++                if not pid: continue
++                roles[year,pid] = p["depth_chart_position"] or p["position"]
++                for first in [p["first_name"],p["football_name"]]:
++                    if first and p["last_name"]:
++                        name_ids[year,p["team"],name_key(first[0]+p["last_name"])].add(pid)
++    counts, positions, by_down, known_flags = Counter(), Counter(), defaultdict(Counter), {}
++    seasons=set()
++    for path in sorted(root.glob("play_by_play_202[1-5].csv.gz")):
++        with gzip.open(path,"rt",encoding="utf-8-sig",newline="") as file:
++            for p in csv.DictReader(file):
++                year, text, team = p["season"], p["desc"], p["posteam"]
++                if p["season_type"]!="REG" or p["down"] not in ("1","2","3","4"): continue
++                match=FLAG.search(text)
++                if not match or match[1].upper()!=team or len(re.findall("penalty on ",text,re.I))!=1: continue
++                if re.search(r"\bpunt(?:s|ed|er)?\b|field goal|extra point|kickoff|kicks? off|offset",text,re.I): continue
++                decision="declined" if match[3].lower()=="declined" else "accepted"
++                pid=p["penalty_player_id"] if decision=="accepted" else None
++                if not pid:
++                    candidates=name_ids[year,team,name_key(match[2])]
++                    if len(candidates)==1: pid=next(iter(candidates))
++                position=roles.get((year,pid),"unmatched")
++                seasons.add(year)
++                counts[decision]+=1
++                positions[position]+=1
++                by_down[p["down"]][position]+=1
++                if position not in known_flags:
++                    known_flags[position]={"game":p["game_id"],"play":int(p["play_id"]),
++                                            "flagged":match[2],"team":team,"role":position}
++    assert len(seasons)==5 and sum(counts.values())==sum(positions.values())
++    return {"seasons":sorted(seasons),"denominator":sum(counts.values()),"decisions":counts,"roster_positions":positions,"by_down":by_down,"first_witness_by_role":known_flags}
++
++if __name__=="__main__":
++    print(json.dumps(study(Path(sys.argv[1])),indent=2))
+diff --git a/Tools/Experiments/WhoCommittedTheHold/season.py b/Tools/Experiments/WhoCommittedTheHold/season.py
+new file mode 100644
+index 0000000..633d18c
+--- /dev/null
++++ b/Tools/Experiments/WhoCommittedTheHold/season.py
+@@ -0,0 +1,68 @@
++"""Inspect the named blocker on every holding flag from a normal signed Windows season."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import runpy
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def audit(binary, output, seed):
++    output.mkdir(parents=True)
++    flags, fixtures, counts = [], set(), Counter()
++    with engine(binary, output) as send:
++        jobs = send("new", seed=seed)
++        key = jobs["careerID"]
++        send("job", key=jobs["rows"][0]["key"])
++        save = output / (key + ".career")
++        for week in range(1, 19):
++            send("week")
++            state = read_career(save, include_history=False)
++            game = state.get("latestGame")
++            if not game:
++                continue
++            fixture = game["playedFixture"]["scheduled"]
++            if fixture["week"] != week or fixture["fixture"] in fixtures:
++                continue
++            fixtures.add(fixture["fixture"])
++            players = {p["id"]: p for club in state["clubs"] for p in club["players"]}
++            calls = [p for p in game["events"] if "holding on" in p["detail"].lower()]
++            if not calls:
++                continue
++            film = {r["key"]: r for r in send("view", screen="Film")["rows"]}
++            for p in calls:
++                team = p["offenseID"]
++                names = [players[i] for i in p["offensiveUnit"] if i in players and any(
++                    ending.format(players[i]["name"]) in p["detail"]
++                    for ending in ("Holding on {} during the block.", "Offensive holding on {}, declined.")
++                )]
++                assert len(names) == 1, p["detail"]
++                person = names[0]
++                accepted = p["kind"] == "offensivePenalty"
++                row = film[str(p["id"])]
++                assert any(person["name"] in item for item in row["cells"] + (row.get("snapChart") or []))
++                counts[person["position"]] += 1
++                flags.append({"week":week,"fixture":fixture["fixture"],"quarter":p["quarter"],
++                              "seconds":p["seconds"],"play":p["id"],"down":p["down"],
++                              "offense":team,"club":film[str(p["id"])]["cells"][1],
++                              "id":person["id"],"name":person["name"],"position":person["position"],
++                              "flag":p["detail"],"accepted":accepted})
++        send("load",key=key)
++        state = read_career(save, include_history=False)
++        assert state["userClub"] is not None and len(fixtures)==17
++    return {"seed":seed,"club":state["userClub"],"games":len(fixtures),"positions":counts,"flags":flags}
++
++
++if __name__ == "__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("binary",type=Path)
++    parser.add_argument("fresh",type=Path)
++    parser.add_argument("seed",type=int)
++    args=parser.parse_args()
++    print(json.dumps(audit(args.binary.resolve(),args.fresh.resolve(),args.seed),indent=2))
+diff --git a/Tools/Experiments/WhoCommittedTheHold/windows-careers.json b/Tools/Experiments/WhoCommittedTheHold/windows-careers.json
+new file mode 100644
+index 0000000..752dd4d
+--- /dev/null
++++ b/Tools/Experiments/WhoCommittedTheHold/windows-careers.json
+@@ -0,0 +1,1592 @@
++[
++  {
++    "seed": 310967,
++    "club": 31,
++    "games": 17,
++    "positions": {
++      "OT": 35
++    },
++    "flags": [
++      {
++        "week": 1,
++        "fixture": 211,
++        "quarter": 3,
++        "seconds": 172,
++        "play": 102,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 1618,
++        "name": "Nolan Dunham",
++        "position": "OT",
++        "flag": "Holding on Nolan Dunham during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 1,
++        "fixture": 211,
++        "quarter": 4,
++        "seconds": 608,
++        "play": 119,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 1,
++        "fixture": 211,
++        "quarter": 4,
++        "seconds": 68,
++        "play": 145,
++        "down": 1,
++        "offense": 3,
++        "club": "Fox River Pilots",
++        "id": 3026058,
++        "name": "Keith Albright",
++        "position": "OT",
++        "flag": "Holding on Keith Albright during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 2,
++        "fixture": 164,
++        "quarter": 1,
++        "seconds": 314,
++        "play": 21,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 46,
++        "quarter": 2,
++        "seconds": 120,
++        "play": 61,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 15,
++        "quarter": 3,
++        "seconds": 524,
++        "play": 86,
++        "down": 2,
++        "offense": 30,
++        "club": "Redwood City Lynx",
++        "id": 3017,
++        "name": "Amir Cameron",
++        "position": "OT",
++        "flag": "Holding on Amir Cameron during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 15,
++        "quarter": 4,
++        "seconds": 690,
++        "play": 114,
++        "down": 1,
++        "offense": 30,
++        "club": "Redwood City Lynx",
++        "id": 3017,
++        "name": "Amir Cameron",
++        "position": "OT",
++        "flag": "Holding on Amir Cameron during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 15,
++        "quarter": 4,
++        "seconds": 683,
++        "play": 115,
++        "down": 1,
++        "offense": 30,
++        "club": "Redwood City Lynx",
++        "id": 3017,
++        "name": "Amir Cameron",
++        "position": "OT",
++        "flag": "Holding on Amir Cameron during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 5,
++        "fixture": 134,
++        "quarter": 2,
++        "seconds": 105,
++        "play": 70,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 1618,
++        "name": "Nolan Dunham",
++        "position": "OT",
++        "flag": "Holding on Nolan Dunham during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 5,
++        "fixture": 134,
++        "quarter": 2,
++        "seconds": 72,
++        "play": 76,
++        "down": 1,
++        "offense": 6,
++        "club": "Eastgate Foxes",
++        "id": 2217,
++        "name": "Arthur Jones",
++        "position": "OT",
++        "flag": "Holding on Arthur Jones during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 6,
++        "fixture": 93,
++        "quarter": 1,
++        "seconds": 743,
++        "play": 5,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 1618,
++        "name": "Nolan Dunham",
++        "position": "OT",
++        "flag": "Holding on Nolan Dunham during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 6,
++        "fixture": 93,
++        "quarter": 3,
++        "seconds": 18,
++        "play": 124,
++        "down": 1,
++        "offense": 21,
++        "club": "Flint Hills Copperheads",
++        "id": 4060,
++        "name": "Remy Robinson",
++        "position": "OT",
++        "flag": "Holding on Remy Robinson during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 7,
++        "fixture": 108,
++        "quarter": 2,
++        "seconds": 79,
++        "play": 64,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 8,
++        "fixture": 149,
++        "quarter": 2,
++        "seconds": 253,
++        "play": 51,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 8,
++        "fixture": 149,
++        "quarter": 3,
++        "seconds": 400,
++        "play": 87,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 207,
++        "quarter": 1,
++        "seconds": 656,
++        "play": 11,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 207,
++        "quarter": 3,
++        "seconds": 608,
++        "play": 85,
++        "down": 3,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 207,
++        "quarter": 4,
++        "seconds": 229,
++        "play": 130,
++        "down": 1,
++        "offense": 17,
++        "club": "Rain City Cedars",
++        "id": 1718,
++        "name": "Amir Bernard",
++        "position": "OT",
++        "flag": "Holding on Amir Bernard during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 10,
++        "fixture": 191,
++        "quarter": 4,
++        "seconds": 491,
++        "play": 122,
++        "down": 4,
++        "offense": 26,
++        "club": "Tidewater Ospreys",
++        "id": 2620,
++        "name": "Simon Irving",
++        "position": "OT",
++        "flag": "Holding on Simon Irving during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 10,
++        "fixture": 191,
++        "quarter": 4,
++        "seconds": 46,
++        "play": 144,
++        "down": 3,
++        "offense": 26,
++        "club": "Tidewater Ospreys",
++        "id": 2620,
++        "name": "Simon Irving",
++        "position": "OT",
++        "flag": "Holding on Simon Irving during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 11,
++        "fixture": 119,
++        "quarter": 2,
++        "seconds": 816,
++        "play": 34,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 11,
++        "fixture": 119,
++        "quarter": 3,
++        "seconds": 403,
++        "play": 95,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 255,
++        "quarter": 1,
++        "seconds": 419,
++        "play": 19,
++        "down": 2,
++        "offense": 29,
++        "club": "Pacific Point Terns",
++        "id": 2918,
++        "name": "George Hayes",
++        "position": "OT",
++        "flag": "Holding on George Hayes during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 255,
++        "quarter": 2,
++        "seconds": 366,
++        "play": 55,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 255,
++        "quarter": 4,
++        "seconds": 537,
++        "play": 132,
++        "down": 3,
++        "offense": 29,
++        "club": "Pacific Point Terns",
++        "id": 2920,
++        "name": "Dominic Turner",
++        "position": "OT",
++        "flag": "Holding on Dominic Turner during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 255,
++        "quarter": 4,
++        "seconds": 397,
++        "play": 138,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 13,
++        "fixture": 78,
++        "quarter": 1,
++        "seconds": 838,
++        "play": 5,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 13,
++        "fixture": 78,
++        "quarter": 2,
++        "seconds": 80,
++        "play": 75,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 13,
++        "fixture": 78,
++        "quarter": 3,
++        "seconds": 830,
++        "play": 91,
++        "down": 1,
++        "offense": 22,
++        "club": "Big Bend Rooks",
++        "id": 2220,
++        "name": "Andr\u00e9 Singh",
++        "position": "OT",
++        "flag": "Holding on Andr\u00e9 Singh during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 31,
++        "quarter": 1,
++        "seconds": 234,
++        "play": 25,
++        "down": 3,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 31,
++        "quarter": 4,
++        "seconds": 707,
++        "play": 124,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 270,
++        "quarter": 2,
++        "seconds": 680,
++        "play": 39,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 270,
++        "quarter": 3,
++        "seconds": 557,
++        "play": 88,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed. Dallas Rhodes-Smith left the game injured.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 270,
++        "quarter": 4,
++        "seconds": 774,
++        "play": 112,
++        "down": 2,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 820,
++        "name": "Darnell Carey",
++        "position": "OT",
++        "flag": "Holding on Darnell Carey during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 270,
++        "quarter": 5,
++        "seconds": 349,
++        "play": 158,
++        "down": 1,
++        "offense": 31,
++        "club": "Channel Bay Otters",
++        "id": 3120,
++        "name": "Kai O'Neill",
++        "position": "OT",
++        "flag": "Holding on Kai O'Neill during the block. The down is replayed.",
++        "accepted": true
++      }
++    ]
++  },
++  {
++    "seed": 581201,
++    "club": 19,
++    "games": 17,
++    "positions": {
++      "OT": 46
++    },
++    "flags": [
++      {
++        "week": 1,
++        "fixture": 25,
++        "quarter": 3,
++        "seconds": 661,
++        "play": 86,
++        "down": 2,
++        "offense": 17,
++        "club": "Rain City Cedars",
++        "id": 1718,
++        "name": "Noah Evans",
++        "position": "OT",
++        "flag": "Holding on Noah Evans during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 2,
++        "fixture": 206,
++        "quarter": 3,
++        "seconds": 771,
++        "play": 81,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 2,
++        "fixture": 206,
++        "quarter": 4,
++        "seconds": 94,
++        "play": 155,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 168,
++        "quarter": 1,
++        "seconds": 228,
++        "play": 24,
++        "down": 3,
++        "offense": 8,
++        "club": "Bayou Port Egrets",
++        "id": 817,
++        "name": "Kofi Soto",
++        "position": "OT",
++        "flag": "Holding on Kofi Soto during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 168,
++        "quarter": 3,
++        "seconds": 536,
++        "play": 91,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 168,
++        "quarter": 4,
++        "seconds": 626,
++        "play": 126,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 168,
++        "quarter": 4,
++        "seconds": 576,
++        "play": 129,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 59,
++        "quarter": 1,
++        "seconds": 557,
++        "play": 12,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 59,
++        "quarter": 1,
++        "seconds": 246,
++        "play": 25,
++        "down": 3,
++        "offense": 27,
++        "club": "Laurel City Swifts",
++        "id": 3026180,
++        "name": "Leandro Griffin",
++        "position": "OT",
++        "flag": "Holding on Leandro Griffin during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 59,
++        "quarter": 1,
++        "seconds": 73,
++        "play": 31,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 59,
++        "quarter": 4,
++        "seconds": 263,
++        "play": 129,
++        "down": 2,
++        "offense": 27,
++        "club": "Laurel City Swifts",
++        "id": 3026180,
++        "name": "Leandro Griffin",
++        "position": "OT",
++        "flag": "Holding on Leandro Griffin during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 5,
++        "fixture": 123,
++        "quarter": 1,
++        "seconds": 117,
++        "play": 29,
++        "down": 1,
++        "offense": 11,
++        "club": "Magnolia Forge",
++        "id": 1118,
++        "name": "Asa Duncan",
++        "position": "OT",
++        "flag": "Holding on Asa Duncan during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 5,
++        "fixture": 123,
++        "quarter": 2,
++        "seconds": 649,
++        "play": 45,
++        "down": 3,
++        "offense": 11,
++        "club": "Magnolia Forge",
++        "id": 1119,
++        "name": "Rafael Archer",
++        "position": "OT",
++        "flag": "Holding on Rafael Archer during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 5,
++        "fixture": 123,
++        "quarter": 4,
++        "seconds": 263,
++        "play": 125,
++        "down": 2,
++        "offense": 11,
++        "club": "Magnolia Forge",
++        "id": 1119,
++        "name": "Rafael Archer",
++        "position": "OT",
++        "flag": "Holding on Rafael Archer during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 6,
++        "fixture": 91,
++        "quarter": 2,
++        "seconds": 353,
++        "play": 51,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 6,
++        "fixture": 91,
++        "quarter": 3,
++        "seconds": 583,
++        "play": 81,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 7,
++        "fixture": 40,
++        "quarter": 2,
++        "seconds": 310,
++        "play": 60,
++        "down": 2,
++        "offense": 16,
++        "club": "North Sound Orcas",
++        "id": 1620,
++        "name": "Drew Clarke",
++        "position": "OT",
++        "flag": "Holding on Drew Clarke during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 7,
++        "fixture": 40,
++        "quarter": 4,
++        "seconds": 351,
++        "play": 142,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 8,
++        "fixture": 186,
++        "quarter": 2,
++        "seconds": 73,
++        "play": 67,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 8,
++        "fixture": 186,
++        "quarter": 3,
++        "seconds": 610,
++        "play": 90,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 8,
++        "fixture": 186,
++        "quarter": 3,
++        "seconds": 32,
++        "play": 111,
++        "down": 4,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 8,
++        "fixture": 186,
++        "quarter": 4,
++        "seconds": 250,
++        "play": 134,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 9,
++        "quarter": 1,
++        "seconds": 707,
++        "play": 7,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed. Fernando Farley left the game injured.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 9,
++        "quarter": 2,
++        "seconds": 169,
++        "play": 58,
++        "down": 1,
++        "offense": 18,
++        "club": "Cascade Ridge Stags",
++        "id": 3026011,
++        "name": "Avery Gallagher",
++        "position": "OT",
++        "flag": "Holding on Avery Gallagher during the block. The down is replayed. Jesse Morgan left the game injured.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 9,
++        "quarter": 3,
++        "seconds": 888,
++        "play": 75,
++        "down": 1,
++        "offense": 18,
++        "club": "Cascade Ridge Stags",
++        "id": 1820,
++        "name": "Mason Joseph",
++        "position": "OT",
++        "flag": "Holding on Mason Joseph during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 9,
++        "quarter": 3,
++        "seconds": 231,
++        "play": 102,
++        "down": 1,
++        "offense": 18,
++        "club": "Cascade Ridge Stags",
++        "id": 1820,
++        "name": "Mason Joseph",
++        "position": "OT",
++        "flag": "Holding on Mason Joseph during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 10,
++        "fixture": 249,
++        "quarter": 2,
++        "seconds": 858,
++        "play": 39,
++        "down": 4,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 10,
++        "fixture": 249,
++        "quarter": 4,
++        "seconds": 162,
++        "play": 147,
++        "down": 4,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed. Connor Blake left the game injured.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 138,
++        "quarter": 4,
++        "seconds": 873,
++        "play": 125,
++        "down": 1,
++        "offense": 10,
++        "club": "Gulf Landing Skippers",
++        "id": 2117,
++        "name": "Jesse Corbett",
++        "position": "OT",
++        "flag": "Holding on Jesse Corbett during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 138,
++        "quarter": 4,
++        "seconds": 270,
++        "play": 146,
++        "down": 1,
++        "offense": 10,
++        "club": "Gulf Landing Skippers",
++        "id": 2117,
++        "name": "Jesse Corbett",
++        "position": "OT",
++        "flag": "Holding on Jesse Corbett during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 138,
++        "quarter": 4,
++        "seconds": 114,
++        "play": 153,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1920,
++        "name": "Leandro Patel",
++        "position": "OT",
++        "flag": "Holding on Leandro Patel during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 13,
++        "fixture": 75,
++        "quarter": 1,
++        "seconds": 15,
++        "play": 35,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 14,
++        "fixture": 233,
++        "quarter": 4,
++        "seconds": 487,
++        "play": 124,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 214,
++        "quarter": 1,
++        "seconds": 256,
++        "play": 23,
++        "down": 2,
++        "offense": 4,
++        "club": "Atlantic Reach Sailors",
++        "id": 417,
++        "name": "Hunter Hughes",
++        "position": "OT",
++        "flag": "Holding on Hunter Hughes during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 214,
++        "quarter": 3,
++        "seconds": 684,
++        "play": 78,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 214,
++        "quarter": 3,
++        "seconds": 592,
++        "play": 81,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 214,
++        "quarter": 3,
++        "seconds": 153,
++        "play": 97,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 17,
++        "fixture": 107,
++        "quarter": 1,
++        "seconds": 868,
++        "play": 4,
++        "down": 3,
++        "offense": 26,
++        "club": "Tidewater Ospreys",
++        "id": 2617,
++        "name": "Rory Ingram",
++        "position": "OT",
++        "flag": "Holding on Rory Ingram during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 17,
++        "fixture": 107,
++        "quarter": 1,
++        "seconds": 841,
++        "play": 8,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 17,
++        "fixture": 107,
++        "quarter": 1,
++        "seconds": 502,
++        "play": 20,
++        "down": 1,
++        "offense": 26,
++        "club": "Tidewater Ospreys",
++        "id": 2620,
++        "name": "Terrence Jackson",
++        "position": "OT",
++        "flag": "Holding on Terrence Jackson during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 17,
++        "fixture": 107,
++        "quarter": 4,
++        "seconds": 579,
++        "play": 128,
++        "down": 3,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1917,
++        "name": "Rashad Okafor",
++        "position": "OT",
++        "flag": "Holding on Rashad Okafor during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 17,
++        "fixture": 107,
++        "quarter": 4,
++        "seconds": 311,
++        "play": 138,
++        "down": 2,
++        "offense": 26,
++        "club": "Tidewater Ospreys",
++        "id": 2620,
++        "name": "Terrence Jackson",
++        "position": "OT",
++        "flag": "Holding on Terrence Jackson during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 17,
++        "fixture": 107,
++        "quarter": 4,
++        "seconds": 155,
++        "play": 146,
++        "down": 2,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 264,
++        "quarter": 2,
++        "seconds": 610,
++        "play": 40,
++        "down": 3,
++        "offense": 16,
++        "club": "North Sound Orcas",
++        "id": 1620,
++        "name": "Drew Clarke",
++        "position": "OT",
++        "flag": "Holding on Drew Clarke during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 264,
++        "quarter": 3,
++        "seconds": 10,
++        "play": 101,
++        "down": 1,
++        "offense": 19,
++        "club": "Columbia Narrows",
++        "id": 1918,
++        "name": "Cecil Hayward",
++        "position": "OT",
++        "flag": "Holding on Cecil Hayward during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 264,
++        "quarter": 4,
++        "seconds": 48,
++        "play": 137,
++        "down": 2,
++        "offense": 16,
++        "club": "North Sound Orcas",
++        "id": 1620,
++        "name": "Drew Clarke",
++        "position": "OT",
++        "flag": "Holding on Drew Clarke during the block. The down is replayed.",
++        "accepted": true
++      }
++    ]
++  },
++  {
++    "seed": 702351,
++    "club": 2,
++    "games": 17,
++    "positions": {
++      "OT": 23
++    },
++    "flags": [
++      {
++        "week": 1,
++        "fixture": 257,
++        "quarter": 3,
++        "seconds": 854,
++        "play": 76,
++        "down": 2,
++        "offense": 1,
++        "club": "Iron Harbor Riveters",
++        "id": 3120,
++        "name": "Colby Fowler",
++        "position": "OT",
++        "flag": "Holding on Colby Fowler during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 2,
++        "fixture": 98,
++        "quarter": 3,
++        "seconds": 57,
++        "play": 101,
++        "down": 2,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 2,
++        "fixture": 98,
++        "quarter": 4,
++        "seconds": 59,
++        "play": 135,
++        "down": 4,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed. Hassan Blackwell left the game injured.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 225,
++        "quarter": 3,
++        "seconds": 857,
++        "play": 85,
++        "down": 1,
++        "offense": 3,
++        "club": "Fox River Pilots",
++        "id": 317,
++        "name": "Brandon Abbott",
++        "position": "OT",
++        "flag": "Holding on Brandon Abbott during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 3,
++        "fixture": 225,
++        "quarter": 4,
++        "seconds": 170,
++        "play": 149,
++        "down": 1,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 4,
++        "fixture": 50,
++        "quarter": 3,
++        "seconds": 297,
++        "play": 100,
++        "down": 1,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 5,
++        "fixture": 211,
++        "quarter": 2,
++        "seconds": 358,
++        "play": 53,
++        "down": 1,
++        "offense": 28,
++        "club": "Golden Gate Seals",
++        "id": 1819,
++        "name": "Ricardo Harris",
++        "position": "OT",
++        "flag": "Holding on Ricardo Harris during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 6,
++        "fixture": 66,
++        "quarter": 3,
++        "seconds": 601,
++        "play": 92,
++        "down": 2,
++        "offense": 11,
++        "club": "Magnolia Forge",
++        "id": 3026207,
++        "name": "Jesse Hill",
++        "position": "OT",
++        "flag": "Holding on Jesse Hill during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 6,
++        "fixture": 66,
++        "quarter": 3,
++        "seconds": 255,
++        "play": 105,
++        "down": 2,
++        "offense": 11,
++        "club": "Magnolia Forge",
++        "id": 1117,
++        "name": "Sterling Wynn",
++        "position": "OT",
++        "flag": "Holding on Sterling Wynn during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 179,
++        "quarter": 3,
++        "seconds": 417,
++        "play": 96,
++        "down": 3,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 9,
++        "fixture": 179,
++        "quarter": 4,
++        "seconds": 37,
++        "play": 149,
++        "down": 1,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 218,
++        "name": "Isaiah Jackson",
++        "position": "OT",
++        "flag": "Holding on Isaiah Jackson during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 10,
++        "fixture": 130,
++        "quarter": 1,
++        "seconds": 408,
++        "play": 19,
++        "down": 1,
++        "offense": 27,
++        "club": "Laurel City Swifts",
++        "id": 4004,
++        "name": "Ren\u00e9 Daniels",
++        "position": "OT",
++        "flag": "Holding on Ren\u00e9 Daniels during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 33,
++        "quarter": 1,
++        "seconds": 210,
++        "play": 25,
++        "down": 4,
++        "offense": 1,
++        "club": "Iron Harbor Riveters",
++        "id": 3120,
++        "name": "Colby Fowler",
++        "position": "OT",
++        "flag": "Holding on Colby Fowler during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 33,
++        "quarter": 2,
++        "seconds": 874,
++        "play": 40,
++        "down": 3,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 12,
++        "fixture": 33,
++        "quarter": 3,
++        "seconds": 450,
++        "play": 105,
++        "down": 1,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 14,
++        "fixture": 199,
++        "quarter": 1,
++        "seconds": 378,
++        "play": 22,
++        "down": 2,
++        "offense": 13,
++        "club": "Silver Basin Comets",
++        "id": 1318,
++        "name": "Morgan Hale",
++        "position": "OT",
++        "flag": "Holding on Morgan Hale during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 14,
++        "fixture": 199,
++        "quarter": 5,
++        "seconds": 507,
++        "play": 156,
++        "down": 2,
++        "offense": 13,
++        "club": "Silver Basin Comets",
++        "id": 1318,
++        "name": "Morgan Hale",
++        "position": "OT",
++        "flag": "Holding on Morgan Hale during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 15,
++        "fixture": 114,
++        "quarter": 4,
++        "seconds": 549,
++        "play": 137,
++        "down": 2,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 218,
++        "name": "Isaiah Jackson",
++        "position": "OT",
++        "flag": "Holding on Isaiah Jackson during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 16,
++        "fixture": 240,
++        "quarter": 1,
++        "seconds": 894,
++        "play": 1,
++        "down": 1,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 218,
++        "name": "Isaiah Jackson",
++        "position": "OT",
++        "flag": "Holding on Isaiah Jackson during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 16,
++        "fixture": 240,
++        "quarter": 1,
++        "seconds": 386,
++        "play": 20,
++        "down": 2,
++        "offense": 0,
++        "club": "Lake City Herons",
++        "id": 20,
++        "name": "Troy Reese",
++        "position": "OT",
++        "flag": "Holding on Troy Reese during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 16,
++        "fixture": 240,
++        "quarter": 3,
++        "seconds": 509,
++        "play": 89,
++        "down": 2,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 16,
++        "fixture": 240,
++        "quarter": 4,
++        "seconds": 438,
++        "play": 125,
++        "down": 3,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 217,
++        "name": "Levi Young",
++        "position": "OT",
++        "flag": "Holding on Levi Young during the block. The down is replayed.",
++        "accepted": true
++      },
++      {
++        "week": 18,
++        "fixture": 16,
++        "quarter": 2,
++        "seconds": 640,
++        "play": 50,
++        "down": 1,
++        "offense": 2,
++        "club": "Cedar Falls Elk",
++        "id": 218,
++        "name": "Isaiah Jackson",
++        "position": "OT",
++        "flag": "Holding on Isaiah Jackson during the block. The down is replayed.",
++        "accepted": true
++      }
++    ]
++  }
++]

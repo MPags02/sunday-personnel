@@ -1,0 +1,502 @@
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+index 07fc1de..3415a5f 100644
+--- a/Sources/PersonnelCore/Football/FieldCatchPoint.swift
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -55,6 +55,13 @@ enum FieldCatchPoint {
+         let defender: Athlete
+         let distance: Double
+         let markerTrackedBall: Bool
++        let position: RouteCatchRun.MarkerPosition
++
++        func relativeToBall(short: Double, across: Double) -> Self {
++            let forward = position.forward + short, lateral = position.lateral - across
++            return Self(defender: defender, distance: hypot(forward, lateral), markerTrackedBall: markerTrackedBall,
++                        position: .init(forward: forward, lateral: lateral, motion: position.motion))
++        }
+     }
+ 
+     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
+@@ -120,22 +127,26 @@ enum FieldCatchPoint {
+             if helpRoom < room { room = helpRoom; nearest = helper }
+         }
+         guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
++        let position = RouteCatchRun.MarkerPosition.atRoute(receiver: receiver, defender: nearest, distance: room,
++                                                            vertical: vertical, air: air, shell: shell, lead: lead, seed: seed)
+         return Arrival(defender: nearest, distance: room,
+-                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial)
++                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
++                       position: position)
+     }
+ 
+-    /// A defender coming back from trail must get a hand to the near side of the receiver's catch radius.
++    /// Placement is relative to the route. The nearer shoulder depends on the marker's leverage.
+     static func recoversToBall(_ arrival: Arrival, receiver: Athlete, placement: Double, seed: UInt64) -> Bool {
+         let offset = 1.10 * sqrt(placement)
+         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+         let bearing = 2 * Double.pi * draw.unit()
+-        return reachesFromTrail(arrival, receiver: receiver, towardMarker: offset * cos(bearing), across: offset * sin(bearing))
++        return reachesBallFirst(arrival, receiver: receiver, short: offset * cos(bearing), across: offset * sin(bearing), receiverBack: 0)
+     }
+ 
+-    private static func reachesFromTrail(_ arrival: Arrival, receiver: Athlete, towardMarker: Double, across: Double) -> Bool {
++    static func reachesBallFirst(_ arrival: Arrival, receiver: Athlete, short: Double, across: Double, receiverBack: Double) -> Bool {
+         guard arrival.markerTrackedBall else { return false }
+-        guard towardMarker > arrival.distance / 2 else { return false }
+-        let remaining = hypot(arrival.distance - towardMarker, across)
++        let remaining = hypot(arrival.position.forward + short, arrival.position.lateral - across)
++        let receiverDistance = hypot(short - receiverBack, across)
++        guard remaining < receiverDistance else { return false }
+         let reach = max(0.45, min(0.90, 0.68 + (arrival.defender.skills.technique - receiver.skills.hands) * 0.003))
+         return remaining <= reach
+     }
+@@ -143,7 +154,7 @@ enum FieldCatchPoint {
+     /// On a short vertical throw, the receiver can slow his stride while the ball is still in flight.
+     /// Sample the miss outside the original catch radius and keep both players on that same trajectory.
+     static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete,
+-                                   receiver: Athlete, marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool)? {
++                                   receiver: Athlete, marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool, atBall: Arrival?)? {
+         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+         let bearing = 2 * Double.pi * draw.unit()
+         let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique)
+@@ -153,9 +164,10 @@ enum FieldCatchPoint {
+         let reaction = 0.65 + 0.32 * draw.unit() - 0.004 * (receiver.skills.awareness - 68)
+         let responding = max(0, flight - reaction)
+         let braking = min(1.5, 0.5 * (4.0 + (receiver.skills.technique - 68) * 0.025) * responding * responding)
+-        guard hypot(back - min(braking, back), across) <= 1.10 else { return nil }
+-        let touched = marker.map { reachesFromTrail($0, receiver: receiver, towardMarker: back, across: across) } ?? false
+-        return (max(1, Int(back.rounded())), touched)
++        let receiverBack = min(braking, back)
++        guard hypot(back - receiverBack, across) <= 1.10 else { return nil }
++        let touched = marker.map { reachesBallFirst($0, receiver: receiver, short: back, across: across, receiverBack: receiverBack) } ?? false
++        return (max(1, Int(back.rounded())), touched, marker?.relativeToBall(short: back, across: across))
+     }
+ 
+     /// The quarterback and receiver have completed their part of an otherwise catchable throw.
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 28a1faf..7bf4aaf 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -743,6 +743,7 @@ public enum Passing {
+                 receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed) else { return miss }
+             air -= reach.short
+             targetAirYards = air
++            arrival = reach.atBall
+             if reach.touched {
+                 miss.targetAirYards = air
+                 miss.breakupByID = marker.id
+@@ -803,7 +804,7 @@ public enum Passing {
+                 let pattern = (secondTarget == nil ? primary : secondary)?.pattern
+                 approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
+                                                   vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
+-                                                  air: air, shell: matchup.shell, lead: lead, seed: seed)
++                                                  air: air, lead: lead)
+             } else {
+                 approach = nil
+             }
+diff --git a/Sources/PersonnelCore/Football/RouteCatchRun.swift b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+index 95fa6dc..b9ee7d0 100644
+--- a/Sources/PersonnelCore/Football/RouteCatchRun.swift
++++ b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+@@ -1,18 +1,12 @@
+ import Foundation
+ 
+ enum RouteCatchRun {
+-    struct Contact {
+-        let minimum, room: Double
+-        let square: Double
+-        let passedMarker: Bool
+-        let leverage: CatchLeverage
++    struct MarkerPosition {
++        let forward, lateral, motion: Double
+ 
+-        init(receiver: Athlete, marker: FieldCatchPoint.Arrival, placement: Double, vertical: Bool,
+-             pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, shell: Coverage, lead: Double, seed: UInt64) {
+-            let defender = marker.defender
+-            let distance = marker.distance
++        static func atRoute(receiver: Athlete, defender: Athlete, distance: Double, vertical: Bool,
++                            air: Int, shell: Coverage, lead: Double, seed: UInt64) -> Self {
+             var path = RandomSource(seed: seed ^ 0xdc6733219a103875)
+-            // A defender is likelier to be trailing a long stem, particularly in man coverage.
+             let stem = min(1, max(0, Double(air - 9) / 15))
+             let shortTrail = shell == .press ? 0.10 : 0.07
+             let fullTrail = vertical ? 0.69 : (shell == .press ? 0.36 : 0.23)
+@@ -20,10 +14,27 @@ enum RouteCatchRun {
+             let trailing = path.unit() < shortTrail + (fullTrail - shortTrail) * stem + headStart
+             let bearing = 0.15 + 0.85 * path.unit()
+             let forward = distance * (trailing ? -bearing : bearing)
++            // The transverse axis points toward the defender. A throw can land on either side.
++            let lateral = sqrt(max(0, distance * distance - forward * forward))
++            return Self(forward: forward, lateral: lateral, motion: path.unit())
++        }
++    }
++
++    struct Contact {
++        let minimum, room: Double
++        let square: Double
++        let passedMarker: Bool
++        let leverage: CatchLeverage
++
++        init(receiver: Athlete, marker: FieldCatchPoint.Arrival, placement: Double, vertical: Bool,
++             pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, lead: Double) {
++            let defender = marker.defender
++            let distance = marker.distance
++            let forward = marker.position.forward
+             if forward < -0.30 { leverage = .trailing }
+             else if forward > 0.30 { leverage = .inFront }
+             else { leverage = .alongside }
+-            let motion = path.unit()
++            let motion = marker.position.motion
+             let depth = min(1.0, max(0, Double(air - 12) / 16.0))
+             let likelyInStride: Double
+             switch pattern {
+@@ -48,7 +59,7 @@ enum RouteCatchRun {
+             let trail = min(1, max(0, 0.5 - forward * 0.67))
+             let closing = max(0.70, 1.00 + (defender.skills.speed - receiver.skills.speed) * 0.012)
+             let near = min(1, max(0, (1.65 - distance) / 1.40))
+-            let width = sqrt(max(0, distance * distance - forward * forward))
++            let width = abs(marker.position.lateral)
+             let excess = max(0, distance - 1.4)
+             // A marker beside the runner can wrap him. A trailing marker outside arm's
+             // reach first has to close the gap while the receiver is still moving.
+diff --git a/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift b/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift
+index 6c8abc5..d3b7057 100644
+--- a/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift
++++ b/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift
+@@ -2,13 +2,39 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class RecoveryToShortThrowTests: XCTestCase {
++    private func arrival(_ corner: Athlete, forward: Double, across: Double = 0, watching: Bool = true) -> FieldCatchPoint.Arrival {
++        .init(defender: corner, distance: hypot(forward, across), markerTrackedBall: watching,
++              position: .init(forward: forward, lateral: across, motion: 0.5))
++    }
++
++    func testAReachableBallDependsOnBothPlayersAndTheSideOfTheRoute() throws {
++        let clubs = Career(seed: 39067).clubs
++        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
++        let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
++        let behind = arrival(corner, forward: -1.4)
++        let ahead = arrival(corner, forward: 1.4)
++        let alongside = arrival(corner, forward: 0, across: 1.4)
++        func touches(_ location: FieldCatchPoint.Arrival, short: Double, across: Double, receiverBack: Double = 0) -> Bool {
++            FieldCatchPoint.reachesBallFirst(location, receiver: receiver, short: short, across: across, receiverBack: receiverBack)
++        }
++        XCTAssertTrue(touches(behind, short: 1.1, across: 0))
++        XCTAssertFalse(touches(ahead, short: 1.1, across: 0))
++        XCTAssertFalse(touches(behind, short: 1.1, across: 0, receiverBack: 1))
++        XCTAssertTrue(touches(alongside, short: 0, across: 1.1))
++        XCTAssertFalse(touches(alongside, short: 0, across: -1.1))
++        let atBall = behind.relativeToBall(short: 1.1, across: 0.2)
++        XCTAssertEqual(atBall.position.forward, -0.3, accuracy: 0.00001)
++        XCTAssertEqual(atBall.position.lateral, -0.2, accuracy: 0.00001)
++        XCTAssertEqual(atBall.distance, hypot(0.3, 0.2), accuracy: 0.00001)
++    }
++
+     func testTrackingAndPlacementDetermineWhetherTheTrailingDefenderCanTouchTheBall() throws {
+         let clubs = Career(seed: 39067).clubs
+         let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+         let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+-        let watching = FieldCatchPoint.Arrival(defender: corner, distance: 0.85, markerTrackedBall: true)
+-        let turned = FieldCatchPoint.Arrival(defender: corner, distance: 0.85, markerTrackedBall: false)
+-        let outsideReach = FieldCatchPoint.Arrival(defender: corner, distance: 1.99, markerTrackedBall: true)
++        let watching = arrival(corner, forward: -0.85)
++        let turned = arrival(corner, forward: -0.85, watching: false)
++        let outsideReach = arrival(corner, forward: -1.99)
+         var touched = 0
+         for seed: UInt64 in 0..<500 {
+             if FieldCatchPoint.recoversToBall(watching, receiver: receiver, placement: 0.8, seed: seed) { touched += 1 }
+@@ -25,7 +51,7 @@ final class RecoveryToShortThrowTests: XCTestCase {
+         let qb = try XCTUnwrap(clubs[0].depth(at: .qb).first)
+         let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+         let geometry = ThrowGeometry(depthBehindLine: 7, lateralDistance: 12, airYards: 28)
+-        let marker = FieldCatchPoint.Arrival(defender: corner, distance: 1.50, markerTrackedBall: true)
++        let marker = arrival(corner, forward: -1.50)
+         var fielded = 0, disputed = 0
+         for seed: UInt64 in 0..<500 {
+             let location = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: 1.6, quarterback: qb,
+diff --git a/Tools/Experiments/PrimaryMarkerLeverage/README.md b/Tools/Experiments/PrimaryMarkerLeverage/README.md
+new file mode 100644
+index 0000000..fd4ed47
+--- /dev/null
++++ b/Tools/Experiments/PrimaryMarkerLeverage/README.md
+@@ -0,0 +1,12 @@
++# The defender’s position on a short throw
++
++The receiver, defender and ball share one position on the field. A defender playing in front of the receiver has a different reach on an underthrow from one trailing him. When the receiver brakes toward the throw, his own distance to the ball also changes. If he catches it, the first tackler approaches from the recorded side and distance at that spot.
++
++We replayed the existing ten calendars, 272 regular-season fixtures in each. The figures below count targets of at least 20 air yards that arrive short of the goal line. Each percentage uses that version’s actual targets, since a changed outcome can alter the rest of its game. The JSON also isolates open WR and TE targets where their original defender recovered to the ball.
++
++| Calendar | Prior trial catches | New catches | Prior trial breakups | New breakups |
++| --- | ---: | ---: | ---: | ---: |
++| Original six | 36.36% | 36.80% | 4.77% | 4.62% |
++| Other four | 35.61% | 35.43% | 5.35% | 5.24% |
++
++The shared position fixed the direction from which the defender can reach the ball. League breakups still fell short of the 15.6% NFL reference in both samples. This trial remains on its own branch. [Original observer, denominators and field sample](https://github.com/MPags02/sunday-personnel/tree/5c22586d558116dcecdf5f382ff49a6d8d3ca8df/Tools/Experiments/PrimaryCoverageRecovery) · [Counts by target depth](catch-results.json)
+diff --git a/Tools/Experiments/PrimaryMarkerLeverage/catch-results.json b/Tools/Experiments/PrimaryMarkerLeverage/catch-results.json
+new file mode 100644
+index 0000000..5aec3e4
+--- /dev/null
++++ b/Tools/Experiments/PrimaryMarkerLeverage/catch-results.json
+@@ -0,0 +1,262 @@
++{
++  "originalSix": {
++    "both-players": {
++      "seeds": [
++        39067,
++        51272,
++        61821,
++        72673,
++        83629,
++        94761
++      ],
++      "inField": {
++        "0\u20135": {
++          "broken": 1540,
++          "caught": 26044,
++          "directTouch": 1540,
++          "drops": 840,
++          "intercepted": 678,
++          "total": 35807
++        },
++        "13\u201319": {
++          "broken": 237,
++          "caught": 2323,
++          "directTouch": 201,
++          "drops": 68,
++          "failedInterception": 36,
++          "intercepted": 189,
++          "total": 4867
++        },
++        "20+": {
++          "broken": 412,
++          "caught": 3139,
++          "directTouch": 318,
++          "drops": 93,
++          "failedInterception": 94,
++          "intercepted": 476,
++          "total": 8633
++        },
++        "6\u201312": {
++          "broken": 1487,
++          "caught": 20744,
++          "directTouch": 1418,
++          "drops": 648,
++          "failedInterception": 69,
++          "intercepted": 774,
++          "total": 33297
++        },
++        "behind line": {
++          "broken": 674,
++          "caught": 12455,
++          "directTouch": 673,
++          "drops": 401,
++          "intercepted": 242,
++          "total": 15356,
++          "failedInterception": 1
++        }
++      },
++      "openDeepOriginalMarker": {
++        "broken": 159,
++        "caught": 678,
++        "directTouch": 118,
++        "drops": 25,
++        "failedInterception": 41,
++        "intercepted": 78,
++        "total": 1872
++      }
++    },
++    "shared-position": {
++      "seeds": [
++        39067,
++        51272,
++        61821,
++        72673,
++        83629,
++        94761
++      ],
++      "inField": {
++        "0\u20135": {
++          "broken": 1524,
++          "caught": 25934,
++          "directTouch": 1524,
++          "drops": 842,
++          "intercepted": 676,
++          "total": 35681
++        },
++        "13\u201319": {
++          "broken": 241,
++          "caught": 2341,
++          "directTouch": 206,
++          "drops": 71,
++          "failedInterception": 35,
++          "intercepted": 193,
++          "total": 4933
++        },
++        "20+": {
++          "broken": 399,
++          "caught": 3179,
++          "directTouch": 305,
++          "drops": 91,
++          "failedInterception": 94,
++          "intercepted": 474,
++          "total": 8639
++        },
++        "6\u201312": {
++          "broken": 1513,
++          "caught": 20670,
++          "directTouch": 1443,
++          "drops": 644,
++          "failedInterception": 70,
++          "intercepted": 783,
++          "total": 33245
++        },
++        "behind line": {
++          "broken": 665,
++          "caught": 12437,
++          "directTouch": 664,
++          "drops": 384,
++          "intercepted": 246,
++          "total": 15344,
++          "failedInterception": 1
++        }
++      },
++      "openDeepOriginalMarker": {
++        "broken": 139,
++        "caught": 703,
++        "directTouch": 100,
++        "drops": 24,
++        "failedInterception": 39,
++        "intercepted": 74,
++        "total": 1860
++      }
++    }
++  },
++  "previouslyHeldOutFour": {
++    "both-players": {
++      "seeds": [
++        134211,
++        204731,
++        315871,
++        425947
++      ],
++      "inField": {
++        "0\u20135": {
++          "broken": 1019,
++          "caught": 17294,
++          "directTouch": 1019,
++          "drops": 576,
++          "intercepted": 490,
++          "total": 23981
++        },
++        "13\u201319": {
++          "broken": 131,
++          "caught": 1390,
++          "directTouch": 103,
++          "drops": 46,
++          "failedInterception": 28,
++          "intercepted": 138,
++          "total": 2991
++        },
++        "20+": {
++          "broken": 282,
++          "caught": 1876,
++          "directTouch": 214,
++          "drops": 64,
++          "failedInterception": 68,
++          "intercepted": 294,
++          "total": 5268
++        },
++        "6\u201312": {
++          "broken": 956,
++          "caught": 14239,
++          "directTouch": 903,
++          "drops": 480,
++          "failedInterception": 53,
++          "intercepted": 516,
++          "total": 22789
++        },
++        "behind line": {
++          "broken": 457,
++          "caught": 7909,
++          "directTouch": 456,
++          "drops": 264,
++          "intercepted": 179,
++          "total": 9822,
++          "failedInterception": 1
++        }
++      },
++      "openDeepOriginalMarker": {
++        "broken": 100,
++        "caught": 413,
++        "directTouch": 68,
++        "drops": 17,
++        "failedInterception": 32,
++        "intercepted": 45,
++        "total": 1151
++      }
++    },
++    "shared-position": {
++      "seeds": [
++        134211,
++        204731,
++        315871,
++        425947
++      ],
++      "inField": {
++        "0\u20135": {
++          "broken": 1011,
++          "caught": 17171,
++          "directTouch": 1011,
++          "drops": 565,
++          "intercepted": 486,
++          "total": 23808
++        },
++        "13\u201319": {
++          "broken": 132,
++          "caught": 1394,
++          "directTouch": 103,
++          "drops": 47,
++          "failedInterception": 29,
++          "intercepted": 133,
++          "total": 2993
++        },
++        "20+": {
++          "broken": 275,
++          "caught": 1861,
++          "directTouch": 206,
++          "drops": 64,
++          "failedInterception": 69,
++          "intercepted": 283,
++          "total": 5253
++        },
++        "6\u201312": {
++          "broken": 923,
++          "caught": 14246,
++          "directTouch": 874,
++          "drops": 485,
++          "failedInterception": 49,
++          "intercepted": 526,
++          "total": 22761
++        },
++        "behind line": {
++          "broken": 465,
++          "caught": 7894,
++          "directTouch": 464,
++          "drops": 279,
++          "intercepted": 184,
++          "total": 9840,
++          "failedInterception": 1
++        }
++      },
++      "openDeepOriginalMarker": {
++        "broken": 87,
++        "caught": 414,
++        "directTouch": 54,
++        "drops": 13,
++        "failedInterception": 33,
++        "intercepted": 46,
++        "total": 1153
++      }
++    }
++  }
++}

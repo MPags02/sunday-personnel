@@ -1,0 +1,2633 @@
+From 7045ed88362fbb7b9273fe329bff67f91d124016 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 03:53:40 -0600
+Subject: [PATCH] Validate exceptional line movement across 24 untouched drafts
+ and two played rookies
+
+---
+ .../IndividualScoutRanges/README.md           |  15 +
+ .../IndividualScoutRanges/archive.py          |  33 +
+ .../IndividualScoutRanges/reconcile.py        |  37 +
+ .../results/measured-discovery.json           | 727 ++++++++++++++++++
+ .../results/measured-holdout.json             | 727 ++++++++++++++++++
+ .../results/measured-unseen.json              | 727 ++++++++++++++++++
+ .../results/old-rookie-3027243.json           |  21 +
+ .../results/old-rookie-3027255.json           |  21 +
+ .../results/paired-88326.json                 |  61 ++
+ .../results/paired-88328.json                 |  73 ++
+ .../results/paired-88371.json                 |  61 ++
+ .../IndividualScoutRanges/results/qa.json     |  21 +
+ 12 files changed, 2524 insertions(+)
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/archive.py
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/reconcile.py
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/measured-discovery.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/measured-holdout.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/measured-unseen.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027243.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027255.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/paired-88326.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/paired-88328.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/paired-88371.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/qa.json
+
+diff --git a/Tools/Experiments/IndividualScoutRanges/README.md b/Tools/Experiments/IndividualScoutRanges/README.md
+index 567214c..03d71f1 100644
+--- a/Tools/Experiments/IndividualScoutRanges/README.md
++++ b/Tools/Experiments/IndividualScoutRanges/README.md
+@@ -28,3 +28,18 @@ swiftc -O -I $products -L $products -lPersonnelCore ranges.swift -o "$study/rang
+ & "$study/ranges.exe" "$study/discovery.tsv" 88321 88332
+ & "$study/ranges.exe" "$study/holdout.tsv" 88371 88388
+ ```
++
++### Position and individual evidence
++
++The original adjustment at `8b7dea0` centered film on typical line movement. It improved the 18 held-out leagues on average but missed too many genuinely quick linemen above the upper limit. The second trial at `0aee44b` lets the range extend in the direction supported by the prospect's own observations. The allowance shrinks with the proportion of the estimate supplied by the public positional baseline. A pure workout, interview, other trait, or other position retains its existing read. It adds no visible rows or labels.
++
++| Independent classes | Sparse line films | Mean bias before / after | Mean absolute error before / after | Actual skill outside interval before / after | Mean interval width before / after |
++| --- | ---: | ---: | ---: | ---: | ---: |
++| 18 held out of initial fit | 316 | +6.49 / +1.14 | 8.20 / 6.52 | 84 / 31 | 22.8 / 25.2 |
++| 24 untouched until final design | 392 | +6.20 / +0.89 | 8.58 / 6.83 | 105 / 39 | 23.0 / 25.7 |
++
++The 24 untouched classes contained 94 linemen at least 18 points faster than usual for their whole-player grade. Their overall misses stayed at 16, distributed differently: 4 low and 12 high before, 1 low and 15 high after. Their average absolute error rose from 5.19 to 6.12. Among the 33 unusually quick guards, upper misses rose from eight to ten; among the 16 unusually quick tackles, from zero to one. Workouts provide an independent way to distinguish these exceptions. All 120,014 held-out control rows outside the affected source, trait and position combination had identical ranges.
++
++On Blue Ridge’s actual pick 80, Acosta's film range changed from 47–69 to 42–64 and his cross-checked range from 40–56 to 35–53 (actual 35). Boyd’s 92-block film remained misleading, changing from 38–52 to 35–50 and his cross-check from 43–55 to 41–53 (actual 55). Both replays produced identical normal calendars and individual season lines. Two previously filed rookie reports reopened unchanged. On a third scout board, both Sun Valley outliers’ actual movement remained in the filed bands: tackle Mohamed Cobb tested at 65, inside 37–67 on thirteen movement reps and 52–71 after the workout; guard Clayton Baptiste was 76, inside 57–78 then 63–79.
++
++To compare ordinary control and candidate builds, run `ranges.swift` against each native library then run `python compare.py original.tsv candidate.tsv results.json`. Final independent seeds were 88501–88524. `reconcile.py` checks the Windows report pair, all filed visits, every team game score, and the named player's complete season line. `archive.py` opens separate copies of an old season-end file in each Windows engine and checks that its dated draft history still contains the same original measured ranges. `results/qa.json` identifies the source, packaged executable and native test results. Actual private minimum-size UI bounds are retained separately under issue #168.
+diff --git a/Tools/Experiments/IndividualScoutRanges/archive.py b/Tools/Experiments/IndividualScoutRanges/archive.py
+new file mode 100644
+index 0000000..f45b80f
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/archive.py
+@@ -0,0 +1,33 @@
++"""Check a previous release's recorded draft-night report in both Windows engines."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import read_career, session
++
++
++def seen(engine, save, key):
++    state = read_career(save, include_history=False)
++    with tempfile.TemporaryDirectory() as scratch:
++        folder = Path(scratch)
++        shutil.copyfile(save, folder / (state["id"] + ".career"))
++        with session(engine, folder, state["id"]) as send:
++            page = send("view", screen="Roster")
++            row = next(row for row in page["rows"] if row["key"] == key)
++            report = row["reports"]
++            return {"draft": report["draft"], "overview": report["draftOverview"]}
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for arg in ("original", "candidate", "save", "result"): cli.add_argument(arg, type=Path)
++    cli.add_argument("player_id")
++    a = cli.parse_args()
++    original = seen(a.original.resolve(), a.save.resolve(), a.player_id)
++    reviewed = seen(a.candidate.resolve(), a.save.resolve(), a.player_id)
++    assert original == reviewed and any("Movement speed" in line for line in original["draft"])
++    a.result.write_text(json.dumps(reviewed, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
+diff --git a/Tools/Experiments/IndividualScoutRanges/reconcile.py b/Tools/Experiments/IndividualScoutRanges/reconcile.py
+new file mode 100644
+index 0000000..a0bda2d
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/reconcile.py
+@@ -0,0 +1,37 @@
++"""Reconcile every recorded rookie game, role opportunity, and prospect reading across two versions."""
++import argparse
++import json
++from pathlib import Path
++
++
++def read(file):
++    return json.loads(file.read_text(encoding="utf8"))
++
++
++def compare(a, b):
++    before, after = read(a / "visits.json"), read(b / "visits.json")
++    assert before["seed"] == after["seed"] and before["clock"] == after["clock"]
++    rows = []
++    for key, original in before["pairs"].items():
++        candidate = after["pairs"][key]
++        assert original["film"]["visits"] == candidate["film"]["visits"]
++        assert original["withWorkout"]["visits"] == candidate["withWorkout"]["visits"]
++        record = {"player": original["film"]["player"]}
++        for label, case in [("original", original), ("candidate", candidate)]:
++            record[label] = {study: [case[study]["skills"]["low"], case[study]["skills"]["high"]] for study in ["film","withWorkout"]}
++            record[label]["filmTakeaway"] = case["film"]["role"]["takeaway"]
++            record[label]["checkedTakeaway"] = case["withWorkout"]["role"]["takeaway"]
++        if (a / f"rookie-{key}.json").exists():
++            old, new = read(a / f"rookie-{key}.json"), read(b / f"rookie-{key}.json")
++            for item in ("pick", "default", "opening", "games", "line"): assert old[item] == new[item]
++            record["identicalRegularSeasonGames"] = len(old["games"])
++            record["pro"] = new["draft"]
++        rows.append(record)
++    return {"seed": before["seed"], "club": before["club"], "clock": before["clock"], "reports": rows}
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for arg in ("original", "candidate", "destination"): cli.add_argument(arg, type=Path)
++    a = cli.parse_args()
++    a.destination.write_text(json.dumps(compare(a.original, a.candidate), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/measured-discovery.json b/Tools/Experiments/IndividualScoutRanges/results/measured-discovery.json
+new file mode 100644
+index 0000000..1e2c5c2
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/measured-discovery.json
+@@ -0,0 +1,727 @@
++{
++  "filedRatingsCompared": 61693,
++  "unaffectedControls": 59953,
++  "bandsChanged": 1730,
++  "groups": {
++    "All line | All three | 1-30 reps": {
++      "original": {
++        "n": 202,
++        "bias": 2.7723,
++        "mae": 4.2327,
++        "belowRange": 27,
++        "aboveRange": 1,
++        "meanWidth": 15.099
++      },
++      "candidate": {
++        "n": 202,
++        "bias": 0.203,
++        "mae": 3.6782,
++        "belowRange": 2,
++        "aboveRange": 3,
++        "meanWidth": 16.3564
++      }
++    },
++    "All line | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 129,
++        "bias": 4.1434,
++        "mae": 4.5388,
++        "belowRange": 28,
++        "aboveRange": 1,
++        "meanWidth": 12.7829
++      },
++      "candidate": {
++        "n": 129,
++        "bias": 1.6279,
++        "mae": 2.9845,
++        "belowRange": 7,
++        "aboveRange": 1,
++        "meanWidth": 13.9225
++      }
++    },
++    "All line | All three | 150+ reps": {
++      "original": {
++        "n": 252,
++        "bias": 1.4782,
++        "mae": 2.7202,
++        "belowRange": 19,
++        "aboveRange": 2,
++        "meanWidth": 10.8929
++      },
++      "candidate": {
++        "n": 252,
++        "bias": 0.1528,
++        "mae": 2.4504,
++        "belowRange": 8,
++        "aboveRange": 5,
++        "meanWidth": 11.5595
++      }
++    },
++    "All line | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 33,
++        "bias": -1.7576,
++        "mae": 3.0303,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 12.4242
++      },
++      "candidate": {
++        "n": 33,
++        "bias": -2.8182,
++        "mae": 3.5455,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 14.0606
++      }
++    },
++    "All line | All three | All": {
++      "original": {
++        "n": 870,
++        "bias": 1.9385,
++        "mae": 3.4638,
++        "belowRange": 85,
++        "aboveRange": 12,
++        "meanWidth": 12.7253
++      },
++      "candidate": {
++        "n": 870,
++        "bias": 0.0839,
++        "mae": 3.0644,
++        "belowRange": 22,
++        "aboveRange": 26,
++        "meanWidth": 13.5816
++      }
++    },
++    "All line | Film only | 1-30 reps": {
++      "original": {
++        "n": 202,
++        "bias": 6.4827,
++        "mae": 8.1213,
++        "belowRange": 52,
++        "aboveRange": 0,
++        "meanWidth": 23.0248
++      },
++      "candidate": {
++        "n": 202,
++        "bias": 0.8267,
++        "mae": 6.6782,
++        "belowRange": 11,
++        "aboveRange": 8,
++        "meanWidth": 25.604
++      }
++    },
++    "All line | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 129,
++        "bias": 7.6938,
++        "mae": 8.0659,
++        "belowRange": 44,
++        "aboveRange": 0,
++        "meanWidth": 17.0155
++      },
++      "candidate": {
++        "n": 129,
++        "bias": 3.2636,
++        "mae": 4.7364,
++        "belowRange": 16,
++        "aboveRange": 0,
++        "meanWidth": 18.7597
++      }
++    },
++    "All line | Film only | 150+ reps": {
++      "original": {
++        "n": 252,
++        "bias": 1.9107,
++        "mae": 3.5218,
++        "belowRange": 27,
++        "aboveRange": 1,
++        "meanWidth": 13.0516
++      },
++      "candidate": {
++        "n": 252,
++        "bias": 0.0079,
++        "mae": 3.131,
++        "belowRange": 10,
++        "aboveRange": 2,
++        "meanWidth": 14
++      }
++    },
++    "All line | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 33,
++        "bias": -2.4242,
++        "mae": 4.7273,
++        "belowRange": 1,
++        "aboveRange": 2,
++        "meanWidth": 16
++      },
++      "candidate": {
++        "n": 33,
++        "bias": -4.1667,
++        "mae": 5.4697,
++        "belowRange": 0,
++        "aboveRange": 4,
++        "meanWidth": 18.3333
++      }
++    },
++    "All line | Film only | All": {
++      "original": {
++        "n": 870,
++        "bias": 3.5115,
++        "mae": 5.5598,
++        "belowRange": 141,
++        "aboveRange": 13,
++        "meanWidth": 17.0529
++      },
++      "candidate": {
++        "n": 870,
++        "bias": 0.1701,
++        "mae": 4.7517,
++        "belowRange": 47,
++        "aboveRange": 46,
++        "meanWidth": 18.5977
++      }
++    },
++    "C | All three | 1-30 reps": {
++      "original": {
++        "n": 36,
++        "bias": 2.9444,
++        "mae": 4.1111,
++        "belowRange": 5,
++        "aboveRange": 0,
++        "meanWidth": 14.8889
++      },
++      "candidate": {
++        "n": 36,
++        "bias": 0.4306,
++        "mae": 3.7917,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 16.4167
++      }
++    },
++    "C | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 18,
++        "bias": 3.2778,
++        "mae": 3.6111,
++        "belowRange": 2,
++        "aboveRange": 0,
++        "meanWidth": 12.3333
++      },
++      "candidate": {
++        "n": 18,
++        "bias": 0.8611,
++        "mae": 2.4167,
++        "belowRange": 2,
++        "aboveRange": 0,
++        "meanWidth": 13.6111
++      }
++    },
++    "C | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 2,
++        "bias": 0.0,
++        "mae": 1.0,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 13
++      },
++      "candidate": {
++        "n": 2,
++        "bias": -0.75,
++        "mae": 0.75,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 14.5
++      }
++    },
++    "C | All three | All": {
++      "original": {
++        "n": 123,
++        "bias": 2.0325,
++        "mae": 3.3496,
++        "belowRange": 10,
++        "aboveRange": 1,
++        "meanWidth": 12.7642
++      },
++      "candidate": {
++        "n": 123,
++        "bias": 0.1545,
++        "mae": 3.0407,
++        "belowRange": 5,
++        "aboveRange": 1,
++        "meanWidth": 13.7398
++      }
++    },
++    "C | Film only | 1-30 reps": {
++      "original": {
++        "n": 36,
++        "bias": 5.5,
++        "mae": 7.5,
++        "belowRange": 8,
++        "aboveRange": 0,
++        "meanWidth": 22.8333
++      },
++      "candidate": {
++        "n": 36,
++        "bias": 0.375,
++        "mae": 7.2917,
++        "belowRange": 3,
++        "aboveRange": 1,
++        "meanWidth": 25.3056
++      }
++    },
++    "C | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 18,
++        "bias": 6.6111,
++        "mae": 6.9444,
++        "belowRange": 5,
++        "aboveRange": 0,
++        "meanWidth": 15.5556
++      },
++      "candidate": {
++        "n": 18,
++        "bias": 2.6944,
++        "mae": 4.0833,
++        "belowRange": 3,
++        "aboveRange": 0,
++        "meanWidth": 17.6111
++      }
++    },
++    "C | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 2,
++        "bias": -4.0,
++        "mae": 4.0,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 17
++      },
++      "candidate": {
++        "n": 2,
++        "bias": -6.0,
++        "mae": 6.0,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 20
++      }
++    },
++    "C | Film only | All": {
++      "original": {
++        "n": 123,
++        "bias": 3.4593,
++        "mae": 5.4106,
++        "belowRange": 20,
++        "aboveRange": 2,
++        "meanWidth": 17.3252
++      },
++      "candidate": {
++        "n": 123,
++        "bias": -0.0325,
++        "mae": 5.1382,
++        "belowRange": 8,
++        "aboveRange": 4,
++        "meanWidth": 18.9919
++      }
++    },
++    "DT | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 33,
++        "bias": 3.0303,
++        "mae": 3.3939,
++        "belowRange": 3,
++        "aboveRange": 0,
++        "meanWidth": 12.303
++      },
++      "candidate": {
++        "n": 33,
++        "bias": 0.7727,
++        "mae": 2.3485,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 13.303
++      }
++    },
++    "DT | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 12,
++        "bias": -2.25,
++        "mae": 2.4167,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 11.3333
++      },
++      "candidate": {
++        "n": 12,
++        "bias": -3.2083,
++        "mae": 3.2083,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 12.75
++      }
++    },
++    "DT | All three | All": {
++      "original": {
++        "n": 224,
++        "bias": 1.3817,
++        "mae": 2.846,
++        "belowRange": 11,
++        "aboveRange": 1,
++        "meanWidth": 12.1027
++      },
++      "candidate": {
++        "n": 224,
++        "bias": -0.2812,
++        "mae": 2.5893,
++        "belowRange": 1,
++        "aboveRange": 7,
++        "meanWidth": 12.8661
++      }
++    },
++    "DT | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 33,
++        "bias": 4.7879,
++        "mae": 5.3333,
++        "belowRange": 6,
++        "aboveRange": 0,
++        "meanWidth": 15.5152
++      },
++      "candidate": {
++        "n": 33,
++        "bias": 1.3182,
++        "mae": 3.197,
++        "belowRange": 1,
++        "aboveRange": 0,
++        "meanWidth": 16.8788
++      }
++    },
++    "DT | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 12,
++        "bias": -3.0833,
++        "mae": 3.75,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 14.1667
++      },
++      "candidate": {
++        "n": 12,
++        "bias": -4.3333,
++        "mae": 4.6667,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 16.1667
++      }
++    },
++    "DT | Film only | All": {
++      "original": {
++        "n": 224,
++        "bias": 2.0737,
++        "mae": 3.9978,
++        "belowRange": 16,
++        "aboveRange": 1,
++        "meanWidth": 15.4062
++      },
++      "candidate": {
++        "n": 224,
++        "bias": -0.6049,
++        "mae": 3.4308,
++        "belowRange": 3,
++        "aboveRange": 4,
++        "meanWidth": 16.6384
++      }
++    },
++    "OG | All three | 1-30 reps": {
++      "original": {
++        "n": 99,
++        "bias": 2.9545,
++        "mae": 4.3384,
++        "belowRange": 16,
++        "aboveRange": 0,
++        "meanWidth": 15.2828
++      },
++      "candidate": {
++        "n": 99,
++        "bias": 0.3232,
++        "mae": 3.6364,
++        "belowRange": 1,
++        "aboveRange": 2,
++        "meanWidth": 16.5657
++      }
++    },
++    "OG | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 42,
++        "bias": 4.7976,
++        "mae": 5.1071,
++        "belowRange": 12,
++        "aboveRange": 0,
++        "meanWidth": 13.0238
++      },
++      "candidate": {
++        "n": 42,
++        "bias": 2.0952,
++        "mae": 3.2143,
++        "belowRange": 1,
++        "aboveRange": 0,
++        "meanWidth": 14.381
++      }
++    },
++    "OG | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 9,
++        "bias": -2.8889,
++        "mae": 4.2222,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 12.8889
++      },
++      "candidate": {
++        "n": 9,
++        "bias": -4.0556,
++        "mae": 4.8333,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 14.5556
++      }
++    },
++    "OG | All three | All": {
++      "original": {
++        "n": 314,
++        "bias": 2.0764,
++        "mae": 3.7548,
++        "belowRange": 40,
++        "aboveRange": 5,
++        "meanWidth": 13.0255
++      },
++      "candidate": {
++        "n": 314,
++        "bias": 0.1417,
++        "mae": 3.3392,
++        "belowRange": 10,
++        "aboveRange": 13,
++        "meanWidth": 13.9459
++      }
++    },
++    "OG | Film only | 1-30 reps": {
++      "original": {
++        "n": 99,
++        "bias": 7.1465,
++        "mae": 8.4495,
++        "belowRange": 27,
++        "aboveRange": 0,
++        "meanWidth": 23.0606
++      },
++      "candidate": {
++        "n": 99,
++        "bias": 1.3788,
++        "mae": 6.5101,
++        "belowRange": 5,
++        "aboveRange": 3,
++        "meanWidth": 26.0505
++      }
++    },
++    "OG | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 42,
++        "bias": 9.3214,
++        "mae": 9.7024,
++        "belowRange": 18,
++        "aboveRange": 0,
++        "meanWidth": 17.9286
++      },
++      "candidate": {
++        "n": 42,
++        "bias": 4.3333,
++        "mae": 5.5476,
++        "belowRange": 6,
++        "aboveRange": 0,
++        "meanWidth": 20.0476
++      }
++    },
++    "OG | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 9,
++        "bias": -3.8889,
++        "mae": 5.0,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 16.4444
++      },
++      "candidate": {
++        "n": 9,
++        "bias": -5.7222,
++        "mae": 6.1667,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 19
++      }
++    },
++    "OG | Film only | All": {
++      "original": {
++        "n": 314,
++        "bias": 4.0637,
++        "mae": 6.2643,
++        "belowRange": 61,
++        "aboveRange": 6,
++        "meanWidth": 17.6242
++      },
++      "candidate": {
++        "n": 314,
++        "bias": 0.5175,
++        "mae": 5.2914,
++        "belowRange": 22,
++        "aboveRange": 22,
++        "meanWidth": 19.4745
++      }
++    },
++    "OT | All three | 1-30 reps": {
++      "original": {
++        "n": 67,
++        "bias": 2.4104,
++        "mae": 4.1418,
++        "belowRange": 6,
++        "aboveRange": 1,
++        "meanWidth": 14.9403
++      },
++      "candidate": {
++        "n": 67,
++        "bias": -0.097,
++        "mae": 3.6791,
++        "belowRange": 1,
++        "aboveRange": 1,
++        "meanWidth": 16.0149
++      }
++    },
++    "OT | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 36,
++        "bias": 4.8333,
++        "mae": 5.3889,
++        "belowRange": 11,
++        "aboveRange": 1,
++        "meanWidth": 13.1667
++      },
++      "candidate": {
++        "n": 36,
++        "bias": 2.25,
++        "mae": 3.5833,
++        "belowRange": 4,
++        "aboveRange": 1,
++        "meanWidth": 14.1111
++      }
++    },
++    "OT | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 10,
++        "bias": -0.5,
++        "mae": 3.1,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 13.2
++      },
++      "candidate": {
++        "n": 10,
++        "bias": -1.65,
++        "mae": 3.35,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 15.1
++      }
++    },
++    "OT | All three | All": {
++      "original": {
++        "n": 209,
++        "bias": 2.2727,
++        "mae": 3.756,
++        "belowRange": 24,
++        "aboveRange": 5,
++        "meanWidth": 12.9187
++      },
++      "candidate": {
++        "n": 209,
++        "bias": 0.3469,
++        "mae": 3.1746,
++        "belowRange": 6,
++        "aboveRange": 5,
++        "meanWidth": 13.7081
++      }
++    },
++    "OT | Film only | 1-30 reps": {
++      "original": {
++        "n": 67,
++        "bias": 6.0299,
++        "mae": 7.9701,
++        "belowRange": 17,
++        "aboveRange": 0,
++        "meanWidth": 23.0746
++      },
++      "candidate": {
++        "n": 67,
++        "bias": 0.2537,
++        "mae": 6.597,
++        "belowRange": 3,
++        "aboveRange": 4,
++        "meanWidth": 25.1045
++      }
++    },
++    "OT | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 36,
++        "bias": 9.0,
++        "mae": 9.2222,
++        "belowRange": 15,
++        "aboveRange": 0,
++        "meanWidth": 18.0556
++      },
++      "candidate": {
++        "n": 36,
++        "bias": 4.0833,
++        "mae": 5.5278,
++        "belowRange": 6,
++        "aboveRange": 0,
++        "meanWidth": 19.5556
++      }
++    },
++    "OT | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 10,
++        "bias": 0.0,
++        "mae": 5.8,
++        "belowRange": 1,
++        "aboveRange": 1,
++        "meanWidth": 17.6
++      },
++      "candidate": {
++        "n": 10,
++        "bias": -2.2,
++        "mae": 5.7,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 20
++      }
++    },
++    "OT | Film only | All": {
++      "original": {
++        "n": 209,
++        "bias": 4.2536,
++        "mae": 6.2632,
++        "belowRange": 44,
++        "aboveRange": 4,
++        "meanWidth": 17.799
++      },
++      "candidate": {
++        "n": 209,
++        "bias": 0.5981,
++        "mae": 5.1292,
++        "belowRange": 14,
++        "aboveRange": 16,
++        "meanWidth": 19.1483
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/measured-holdout.json b/Tools/Experiments/IndividualScoutRanges/results/measured-holdout.json
+new file mode 100644
+index 0000000..94d4639
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/measured-holdout.json
+@@ -0,0 +1,727 @@
++{
++  "filedRatingsCompared": 92345,
++  "unaffectedControls": 89605,
++  "bandsChanged": 2719,
++  "groups": {
++    "All line | All three | 1-30 reps": {
++      "original": {
++        "n": 316,
++        "bias": 2.8085,
++        "mae": 4.1978,
++        "belowRange": 41,
++        "aboveRange": 2,
++        "meanWidth": 14.5791
++      },
++      "candidate": {
++        "n": 316,
++        "bias": 0.4193,
++        "mae": 3.5174,
++        "belowRange": 7,
++        "aboveRange": 7,
++        "meanWidth": 15.7373
++      }
++    },
++    "All line | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 208,
++        "bias": 4.0264,
++        "mae": 4.4351,
++        "belowRange": 43,
++        "aboveRange": 0,
++        "meanWidth": 12.274
++      },
++      "candidate": {
++        "n": 208,
++        "bias": 1.5986,
++        "mae": 2.9447,
++        "belowRange": 6,
++        "aboveRange": 0,
++        "meanWidth": 13.5529
++      }
++    },
++    "All line | All three | 150+ reps": {
++      "original": {
++        "n": 405,
++        "bias": 1.3111,
++        "mae": 2.7185,
++        "belowRange": 29,
++        "aboveRange": 3,
++        "meanWidth": 10.3654
++      },
++      "candidate": {
++        "n": 405,
++        "bias": 0.1136,
++        "mae": 2.442,
++        "belowRange": 9,
++        "aboveRange": 8,
++        "meanWidth": 10.9185
++      }
++    },
++    "All line | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 76,
++        "bias": -0.8684,
++        "mae": 2.7895,
++        "belowRange": 0,
++        "aboveRange": 3,
++        "meanWidth": 12.2632
++      },
++      "candidate": {
++        "n": 76,
++        "bias": -1.7368,
++        "mae": 3.0,
++        "belowRange": 0,
++        "aboveRange": 6,
++        "meanWidth": 13.8684
++      }
++    },
++    "All line | All three | All": {
++      "original": {
++        "n": 1370,
++        "bias": 1.9365,
++        "mae": 3.4606,
++        "belowRange": 153,
++        "aboveRange": 16,
++        "meanWidth": 12.3168
++      },
++      "candidate": {
++        "n": 1370,
++        "bias": 0.2051,
++        "mae": 3.0562,
++        "belowRange": 42,
++        "aboveRange": 37,
++        "meanWidth": 13.1387
++      }
++    },
++    "All line | Film only | 1-30 reps": {
++      "original": {
++        "n": 316,
++        "bias": 6.4889,
++        "mae": 8.1978,
++        "belowRange": 81,
++        "aboveRange": 3,
++        "meanWidth": 22.769
++      },
++      "candidate": {
++        "n": 316,
++        "bias": 1.1377,
++        "mae": 6.5206,
++        "belowRange": 18,
++        "aboveRange": 13,
++        "meanWidth": 25.1614
++      }
++    },
++    "All line | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 208,
++        "bias": 7.5312,
++        "mae": 7.9688,
++        "belowRange": 84,
++        "aboveRange": 0,
++        "meanWidth": 16.7356
++      },
++      "candidate": {
++        "n": 208,
++        "bias": 3.2572,
++        "mae": 4.9688,
++        "belowRange": 25,
++        "aboveRange": 2,
++        "meanWidth": 18.5048
++      }
++    },
++    "All line | Film only | 150+ reps": {
++      "original": {
++        "n": 405,
++        "bias": 2.0309,
++        "mae": 3.5938,
++        "belowRange": 45,
++        "aboveRange": 8,
++        "meanWidth": 12.4173
++      },
++      "candidate": {
++        "n": 405,
++        "bias": 0.2815,
++        "mae": 3.0914,
++        "belowRange": 11,
++        "aboveRange": 12,
++        "meanWidth": 13.2296
++      }
++    },
++    "All line | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 76,
++        "bias": -1.6118,
++        "mae": 3.625,
++        "belowRange": 0,
++        "aboveRange": 4,
++        "meanWidth": 16.4342
++      },
++      "candidate": {
++        "n": 76,
++        "bias": -3.3158,
++        "mae": 4.3947,
++        "belowRange": 0,
++        "aboveRange": 5,
++        "meanWidth": 19.1053
++      }
++    },
++    "All line | Film only | All": {
++      "original": {
++        "n": 1370,
++        "bias": 3.6139,
++        "mae": 5.4956,
++        "belowRange": 237,
++        "aboveRange": 29,
++        "meanWidth": 16.6803
++      },
++      "candidate": {
++        "n": 1370,
++        "bias": 0.4318,
++        "mae": 4.6967,
++        "belowRange": 70,
++        "aboveRange": 63,
++        "meanWidth": 18.1394
++      }
++    },
++    "C | All three | 1-30 reps": {
++      "original": {
++        "n": 58,
++        "bias": 2.4483,
++        "mae": 3.7931,
++        "belowRange": 5,
++        "aboveRange": 1,
++        "meanWidth": 14.5517
++      },
++      "candidate": {
++        "n": 58,
++        "bias": 0.069,
++        "mae": 2.9828,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 15.8276
++      }
++    },
++    "C | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 30,
++        "bias": 3.4333,
++        "mae": 3.9,
++        "belowRange": 6,
++        "aboveRange": 0,
++        "meanWidth": 12.8
++      },
++      "candidate": {
++        "n": 30,
++        "bias": 0.7667,
++        "mae": 2.7,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 14.3333
++      }
++    },
++    "C | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 15,
++        "bias": -0.8667,
++        "mae": 3.1333,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 12.9333
++      },
++      "candidate": {
++        "n": 15,
++        "bias": -1.7333,
++        "mae": 3.1333,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 14.6667
++      }
++    },
++    "C | All three | All": {
++      "original": {
++        "n": 162,
++        "bias": 1.8148,
++        "mae": 3.3457,
++        "belowRange": 14,
++        "aboveRange": 3,
++        "meanWidth": 12.5926
++      },
++      "candidate": {
++        "n": 162,
++        "bias": -0.0586,
++        "mae": 2.9784,
++        "belowRange": 2,
++        "aboveRange": 5,
++        "meanWidth": 13.5988
++      }
++    },
++    "C | Film only | 1-30 reps": {
++      "original": {
++        "n": 58,
++        "bias": 6.5259,
++        "mae": 8.2672,
++        "belowRange": 15,
++        "aboveRange": 1,
++        "meanWidth": 22.5345
++      },
++      "candidate": {
++        "n": 58,
++        "bias": 1.4397,
++        "mae": 5.6983,
++        "belowRange": 3,
++        "aboveRange": 1,
++        "meanWidth": 24.8793
++      }
++    },
++    "C | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 30,
++        "bias": 7.6167,
++        "mae": 8.2167,
++        "belowRange": 10,
++        "aboveRange": 0,
++        "meanWidth": 18.0333
++      },
++      "candidate": {
++        "n": 30,
++        "bias": 2.6333,
++        "mae": 5.0667,
++        "belowRange": 4,
++        "aboveRange": 1,
++        "meanWidth": 20
++      }
++    },
++    "C | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 15,
++        "bias": -2.7667,
++        "mae": 3.9667,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 17.8
++      },
++      "candidate": {
++        "n": 15,
++        "bias": -4.7333,
++        "mae": 5.2667,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 20.5333
++      }
++    },
++    "C | Film only | All": {
++      "original": {
++        "n": 162,
++        "bias": 3.6327,
++        "mae": 5.9846,
++        "belowRange": 29,
++        "aboveRange": 5,
++        "meanWidth": 17.3272
++      },
++      "candidate": {
++        "n": 162,
++        "bias": 0.2006,
++        "mae": 4.9352,
++        "belowRange": 8,
++        "aboveRange": 7,
++        "meanWidth": 18.9938
++      }
++    },
++    "DT | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 66,
++        "bias": 3.4394,
++        "mae": 3.8636,
++        "belowRange": 10,
++        "aboveRange": 0,
++        "meanWidth": 11.4242
++      },
++      "candidate": {
++        "n": 66,
++        "bias": 1.3712,
++        "mae": 2.6591,
++        "belowRange": 1,
++        "aboveRange": 0,
++        "meanWidth": 12.4091
++      }
++    },
++    "DT | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 20,
++        "bias": -2.1,
++        "mae": 2.7,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 11.6
++      },
++      "candidate": {
++        "n": 20,
++        "bias": -2.825,
++        "mae": 3.125,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 12.95
++      }
++    },
++    "DT | All three | All": {
++      "original": {
++        "n": 402,
++        "bias": 1.7587,
++        "mae": 3.0274,
++        "belowRange": 36,
++        "aboveRange": 2,
++        "meanWidth": 11.791
++      },
++      "candidate": {
++        "n": 402,
++        "bias": 0.2251,
++        "mae": 2.6057,
++        "belowRange": 8,
++        "aboveRange": 5,
++        "meanWidth": 12.4701
++      }
++    },
++    "DT | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 66,
++        "bias": 5.5455,
++        "mae": 5.8485,
++        "belowRange": 22,
++        "aboveRange": 0,
++        "meanWidth": 14.6061
++      },
++      "candidate": {
++        "n": 66,
++        "bias": 2.2424,
++        "mae": 3.6818,
++        "belowRange": 5,
++        "aboveRange": 0,
++        "meanWidth": 16.0303
++      }
++    },
++    "DT | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 20,
++        "bias": -2.25,
++        "mae": 3.15,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 14.9
++      },
++      "candidate": {
++        "n": 20,
++        "bias": -3.575,
++        "mae": 4.075,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 17.05
++      }
++    },
++    "DT | Film only | All": {
++      "original": {
++        "n": 402,
++        "bias": 2.8134,
++        "mae": 4.2114,
++        "belowRange": 46,
++        "aboveRange": 5,
++        "meanWidth": 15.0249
++      },
++      "candidate": {
++        "n": 402,
++        "bias": 0.2313,
++        "mae": 3.5075,
++        "belowRange": 10,
++        "aboveRange": 10,
++        "meanWidth": 16.1642
++      }
++    },
++    "OG | All three | 1-30 reps": {
++      "original": {
++        "n": 114,
++        "bias": 2.7851,
++        "mae": 4.364,
++        "belowRange": 16,
++        "aboveRange": 0,
++        "meanWidth": 14.4298
++      },
++      "candidate": {
++        "n": 114,
++        "bias": 0.3816,
++        "mae": 3.7061,
++        "belowRange": 4,
++        "aboveRange": 4,
++        "meanWidth": 15.5351
++      }
++    },
++    "OG | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 52,
++        "bias": 4.2308,
++        "mae": 4.6154,
++        "belowRange": 12,
++        "aboveRange": 0,
++        "meanWidth": 12.6923
++      },
++      "candidate": {
++        "n": 52,
++        "bias": 1.6731,
++        "mae": 2.9038,
++        "belowRange": 2,
++        "aboveRange": 0,
++        "meanWidth": 14.1154
++      }
++    },
++    "OG | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 30,
++        "bias": -0.8,
++        "mae": 2.8,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 12.4
++      },
++      "candidate": {
++        "n": 30,
++        "bias": -1.7667,
++        "mae": 3.1,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 14.0667
++      }
++    },
++    "OG | All three | All": {
++      "original": {
++        "n": 381,
++        "bias": 1.7822,
++        "mae": 3.6142,
++        "belowRange": 44,
++        "aboveRange": 5,
++        "meanWidth": 12.4987
++      },
++      "candidate": {
++        "n": 381,
++        "bias": -0.0079,
++        "mae": 3.2572,
++        "belowRange": 13,
++        "aboveRange": 17,
++        "meanWidth": 13.4068
++      }
++    },
++    "OG | Film only | 1-30 reps": {
++      "original": {
++        "n": 114,
++        "bias": 5.9693,
++        "mae": 7.943,
++        "belowRange": 28,
++        "aboveRange": 1,
++        "meanWidth": 22.5877
++      },
++      "candidate": {
++        "n": 114,
++        "bias": 0.443,
++        "mae": 6.8114,
++        "belowRange": 8,
++        "aboveRange": 6,
++        "meanWidth": 25.1842
++      }
++    },
++    "OG | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 52,
++        "bias": 9.1346,
++        "mae": 9.5577,
++        "belowRange": 25,
++        "aboveRange": 0,
++        "meanWidth": 17.8077
++      },
++      "candidate": {
++        "n": 52,
++        "bias": 4.2115,
++        "mae": 5.75,
++        "belowRange": 9,
++        "aboveRange": 1,
++        "meanWidth": 20
++      }
++    },
++    "OG | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 30,
++        "bias": -1.0833,
++        "mae": 4.0833,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 16.5667
++      },
++      "candidate": {
++        "n": 30,
++        "bias": -2.8333,
++        "mae": 4.7,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 19.3333
++      }
++    },
++    "OG | Film only | All": {
++      "original": {
++        "n": 381,
++        "bias": 3.4226,
++        "mae": 5.8163,
++        "belowRange": 65,
++        "aboveRange": 10,
++        "meanWidth": 17.2861
++      },
++      "candidate": {
++        "n": 381,
++        "bias": -0.0472,
++        "mae": 5.2362,
++        "belowRange": 23,
++        "aboveRange": 27,
++        "meanWidth": 18.9921
++      }
++    },
++    "OT | All three | 1-30 reps": {
++      "original": {
++        "n": 144,
++        "bias": 2.9722,
++        "mae": 4.2292,
++        "belowRange": 20,
++        "aboveRange": 1,
++        "meanWidth": 14.7083
++      },
++      "candidate": {
++        "n": 144,
++        "bias": 0.5903,
++        "mae": 3.5833,
++        "belowRange": 3,
++        "aboveRange": 1,
++        "meanWidth": 15.8611
++      }
++    },
++    "OT | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 60,
++        "bias": 4.7917,
++        "mae": 5.175,
++        "belowRange": 15,
++        "aboveRange": 0,
++        "meanWidth": 12.5833
++      },
++      "candidate": {
++        "n": 60,
++        "bias": 2.2,
++        "mae": 3.4167,
++        "belowRange": 3,
++        "aboveRange": 0,
++        "meanWidth": 13.9333
++      }
++    },
++    "OT | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 11,
++        "bias": 1.1818,
++        "mae": 2.4545,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 12.1818
++      },
++      "candidate": {
++        "n": 11,
++        "bias": 0.3182,
++        "mae": 2.3182,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 13.9091
++      }
++    },
++    "OT | All three | All": {
++      "original": {
++        "n": 425,
++        "bias": 2.2894,
++        "mae": 3.7765,
++        "belowRange": 59,
++        "aboveRange": 6,
++        "meanWidth": 12.5459
++      },
++      "candidate": {
++        "n": 425,
++        "bias": 0.4776,
++        "mae": 3.3318,
++        "belowRange": 19,
++        "aboveRange": 10,
++        "meanWidth": 13.3553
++      }
++    },
++    "OT | Film only | 1-30 reps": {
++      "original": {
++        "n": 144,
++        "bias": 6.8854,
++        "mae": 8.3715,
++        "belowRange": 38,
++        "aboveRange": 1,
++        "meanWidth": 23.0069
++      },
++      "candidate": {
++        "n": 144,
++        "bias": 1.566,
++        "mae": 6.6215,
++        "belowRange": 7,
++        "aboveRange": 6,
++        "meanWidth": 25.2569
++      }
++    },
++    "OT | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 60,
++        "bias": 8.2833,
++        "mae": 8.8,
++        "belowRange": 27,
++        "aboveRange": 0,
++        "meanWidth": 17.5
++      },
++      "candidate": {
++        "n": 60,
++        "bias": 3.8583,
++        "mae": 5.6583,
++        "belowRange": 7,
++        "aboveRange": 0,
++        "meanWidth": 19.1833
++      }
++    },
++    "OT | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 11,
++        "bias": -0.3182,
++        "mae": 2.7727,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 17
++      },
++      "candidate": {
++        "n": 11,
++        "bias": -2.2273,
++        "mae": 2.9545,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 20.2727
++      }
++    },
++    "OT | Film only | All": {
++      "original": {
++        "n": 425,
++        "bias": 4.5353,
++        "mae": 6.2365,
++        "belowRange": 97,
++        "aboveRange": 9,
++        "meanWidth": 17.4565
++      },
++      "candidate": {
++        "n": 425,
++        "bias": 1.1388,
++        "mae": 5.2471,
++        "belowRange": 29,
++        "aboveRange": 19,
++        "meanWidth": 18.9176
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/measured-unseen.json b/Tools/Experiments/IndividualScoutRanges/results/measured-unseen.json
+new file mode 100644
+index 0000000..4341d2c
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/measured-unseen.json
+@@ -0,0 +1,727 @@
++{
++  "filedRatingsCompared": 123324,
++  "unaffectedControls": 120014,
++  "bandsChanged": 3279,
++  "groups": {
++    "All line | All three | 1-30 reps": {
++      "original": {
++        "n": 392,
++        "bias": 2.5727,
++        "mae": 4.2411,
++        "belowRange": 52,
++        "aboveRange": 3,
++        "meanWidth": 14.7628
++      },
++      "candidate": {
++        "n": 392,
++        "bias": 0.2564,
++        "mae": 3.6033,
++        "belowRange": 12,
++        "aboveRange": 6,
++        "meanWidth": 16.0179
++      }
++    },
++    "All line | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 244,
++        "bias": 4.5943,
++        "mae": 4.8566,
++        "belowRange": 61,
++        "aboveRange": 0,
++        "meanWidth": 12.7541
++      },
++      "candidate": {
++        "n": 244,
++        "bias": 2.0123,
++        "mae": 3.0369,
++        "belowRange": 13,
++        "aboveRange": 2,
++        "meanWidth": 14.0082
++      }
++    },
++    "All line | All three | 150+ reps": {
++      "original": {
++        "n": 478,
++        "bias": 1.3347,
++        "mae": 2.7364,
++        "belowRange": 36,
++        "aboveRange": 2,
++        "meanWidth": 10.7573
++      },
++      "candidate": {
++        "n": 478,
++        "bias": 0.0251,
++        "mae": 2.4958,
++        "belowRange": 11,
++        "aboveRange": 12,
++        "meanWidth": 11.4059
++      }
++    },
++    "All line | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 94,
++        "bias": -1.2287,
++        "mae": 3.1862,
++        "belowRange": 2,
++        "aboveRange": 6,
++        "meanWidth": 12.7128
++      },
++      "candidate": {
++        "n": 94,
++        "bias": -2.133,
++        "mae": 3.484,
++        "belowRange": 1,
++        "aboveRange": 7,
++        "meanWidth": 14.4149
++      }
++    },
++    "All line | All three | All": {
++      "original": {
++        "n": 1655,
++        "bias": 1.9196,
++        "mae": 3.4785,
++        "belowRange": 164,
++        "aboveRange": 16,
++        "meanWidth": 12.6224
++      },
++      "candidate": {
++        "n": 1655,
++        "bias": 0.1604,
++        "mae": 3.071,
++        "belowRange": 51,
++        "aboveRange": 47,
++        "meanWidth": 13.5245
++      }
++    },
++    "All line | Film only | 1-30 reps": {
++      "original": {
++        "n": 392,
++        "bias": 6.1964,
++        "mae": 8.5765,
++        "belowRange": 97,
++        "aboveRange": 8,
++        "meanWidth": 23.0102
++      },
++      "candidate": {
++        "n": 392,
++        "bias": 0.8929,
++        "mae": 6.8342,
++        "belowRange": 19,
++        "aboveRange": 20,
++        "meanWidth": 25.7194
++      }
++    },
++    "All line | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 244,
++        "bias": 8.6332,
++        "mae": 8.9078,
++        "belowRange": 97,
++        "aboveRange": 1,
++        "meanWidth": 17.6598
++      },
++      "candidate": {
++        "n": 244,
++        "bias": 3.8996,
++        "mae": 5.0553,
++        "belowRange": 26,
++        "aboveRange": 2,
++        "meanWidth": 19.6516
++      }
++    },
++    "All line | Film only | 150+ reps": {
++      "original": {
++        "n": 478,
++        "bias": 2.1496,
++        "mae": 3.9048,
++        "belowRange": 59,
++        "aboveRange": 7,
++        "meanWidth": 13.249
++      },
++      "candidate": {
++        "n": 478,
++        "bias": 0.228,
++        "mae": 3.3996,
++        "belowRange": 20,
++        "aboveRange": 18,
++        "meanWidth": 14.2218
++      }
++    },
++    "All line | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 94,
++        "bias": -2.3191,
++        "mae": 5.1915,
++        "belowRange": 4,
++        "aboveRange": 12,
++        "meanWidth": 17.6383
++      },
++      "candidate": {
++        "n": 94,
++        "bias": -4.4149,
++        "mae": 6.117,
++        "belowRange": 1,
++        "aboveRange": 15,
++        "meanWidth": 20.5106
++      }
++    },
++    "All line | Film only | All": {
++      "original": {
++        "n": 1655,
++        "bias": 3.826,
++        "mae": 5.8955,
++        "belowRange": 304,
++        "aboveRange": 38,
++        "meanWidth": 17.3474
++      },
++      "candidate": {
++        "n": 1655,
++        "bias": 0.5257,
++        "mae": 4.9275,
++        "belowRange": 92,
++        "aboveRange": 79,
++        "meanWidth": 19.0042
++      }
++    },
++    "C | All three | 1-30 reps": {
++      "original": {
++        "n": 89,
++        "bias": 2.2584,
++        "mae": 3.9775,
++        "belowRange": 8,
++        "aboveRange": 0,
++        "meanWidth": 14.809
++      },
++      "candidate": {
++        "n": 89,
++        "bias": -0.0674,
++        "mae": 3.3258,
++        "belowRange": 1,
++        "aboveRange": 2,
++        "meanWidth": 16.1124
++      }
++    },
++    "C | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 34,
++        "bias": 4.4559,
++        "mae": 4.75,
++        "belowRange": 8,
++        "aboveRange": 0,
++        "meanWidth": 13.0882
++      },
++      "candidate": {
++        "n": 34,
++        "bias": 1.5882,
++        "mae": 2.7353,
++        "belowRange": 1,
++        "aboveRange": 1,
++        "meanWidth": 14.4706
++      }
++    },
++    "C | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 15,
++        "bias": -0.5667,
++        "mae": 3.7667,
++        "belowRange": 1,
++        "aboveRange": 1,
++        "meanWidth": 13.1333
++      },
++      "candidate": {
++        "n": 15,
++        "bias": -1.4,
++        "mae": 3.6,
++        "belowRange": 1,
++        "aboveRange": 2,
++        "meanWidth": 14.6667
++      }
++    },
++    "C | All three | All": {
++      "original": {
++        "n": 247,
++        "bias": 2.0628,
++        "mae": 3.5405,
++        "belowRange": 27,
++        "aboveRange": 1,
++        "meanWidth": 12.9919
++      },
++      "candidate": {
++        "n": 247,
++        "bias": 0.2247,
++        "mae": 3.1154,
++        "belowRange": 10,
++        "aboveRange": 9,
++        "meanWidth": 13.9717
++      }
++    },
++    "C | Film only | 1-30 reps": {
++      "original": {
++        "n": 89,
++        "bias": 5.5618,
++        "mae": 7.8652,
++        "belowRange": 19,
++        "aboveRange": 1,
++        "meanWidth": 23.0562
++      },
++      "candidate": {
++        "n": 89,
++        "bias": 0.1461,
++        "mae": 6.5393,
++        "belowRange": 3,
++        "aboveRange": 3,
++        "meanWidth": 25.7303
++      }
++    },
++    "C | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 34,
++        "bias": 9.7794,
++        "mae": 10.0147,
++        "belowRange": 14,
++        "aboveRange": 0,
++        "meanWidth": 18.7353
++      },
++      "candidate": {
++        "n": 34,
++        "bias": 4.75,
++        "mae": 5.7794,
++        "belowRange": 4,
++        "aboveRange": 0,
++        "meanWidth": 20.6176
++      }
++    },
++    "C | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 15,
++        "bias": -0.8333,
++        "mae": 5.3667,
++        "belowRange": 2,
++        "aboveRange": 2,
++        "meanWidth": 17.8
++      },
++      "candidate": {
++        "n": 15,
++        "bias": -2.6667,
++        "mae": 6.0667,
++        "belowRange": 1,
++        "aboveRange": 2,
++        "meanWidth": 20.8
++      }
++    },
++    "C | Film only | All": {
++      "original": {
++        "n": 247,
++        "bias": 4.3219,
++        "mae": 6.3016,
++        "belowRange": 53,
++        "aboveRange": 5,
++        "meanWidth": 18.0283
++      },
++      "candidate": {
++        "n": 247,
++        "bias": 0.8219,
++        "mae": 5.2632,
++        "belowRange": 20,
++        "aboveRange": 10,
++        "meanWidth": 19.7085
++      }
++    },
++    "DT | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 78,
++        "bias": 3.7244,
++        "mae": 3.8782,
++        "belowRange": 12,
++        "aboveRange": 0,
++        "meanWidth": 12.1923
++      },
++      "candidate": {
++        "n": 78,
++        "bias": 1.391,
++        "mae": 2.5064,
++        "belowRange": 2,
++        "aboveRange": 0,
++        "meanWidth": 13.2692
++      }
++    },
++    "DT | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 30,
++        "bias": -0.8,
++        "mae": 2.7333,
++        "belowRange": 1,
++        "aboveRange": 1,
++        "meanWidth": 12.2
++      },
++      "candidate": {
++        "n": 30,
++        "bias": -1.6833,
++        "mae": 3.05,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 13.9667
++      }
++    },
++    "DT | All three | All": {
++      "original": {
++        "n": 493,
++        "bias": 1.8185,
++        "mae": 3.1166,
++        "belowRange": 36,
++        "aboveRange": 1,
++        "meanWidth": 12.1846
++      },
++      "candidate": {
++        "n": 493,
++        "bias": 0.1613,
++        "mae": 2.7394,
++        "belowRange": 9,
++        "aboveRange": 9,
++        "meanWidth": 13.0446
++      }
++    },
++    "DT | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 78,
++        "bias": 6.6859,
++        "mae": 6.8397,
++        "belowRange": 22,
++        "aboveRange": 0,
++        "meanWidth": 16.0128
++      },
++      "candidate": {
++        "n": 78,
++        "bias": 2.8269,
++        "mae": 3.9295,
++        "belowRange": 6,
++        "aboveRange": 0,
++        "meanWidth": 17.7051
++      }
++    },
++    "DT | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 30,
++        "bias": -1.5333,
++        "mae": 3.9333,
++        "belowRange": 1,
++        "aboveRange": 2,
++        "meanWidth": 15.9333
++      },
++      "candidate": {
++        "n": 30,
++        "bias": -3.05,
++        "mae": 4.2833,
++        "belowRange": 0,
++        "aboveRange": 2,
++        "meanWidth": 18.7
++      }
++    },
++    "DT | Film only | All": {
++      "original": {
++        "n": 493,
++        "bias": 3.0801,
++        "mae": 4.8103,
++        "belowRange": 66,
++        "aboveRange": 5,
++        "meanWidth": 16.0183
++      },
++      "candidate": {
++        "n": 493,
++        "bias": 0.2424,
++        "mae": 3.9807,
++        "belowRange": 16,
++        "aboveRange": 13,
++        "meanWidth": 17.5396
++      }
++    },
++    "OG | All three | 1-30 reps": {
++      "original": {
++        "n": 164,
++        "bias": 2.7165,
++        "mae": 4.3567,
++        "belowRange": 26,
++        "aboveRange": 2,
++        "meanWidth": 14.6402
++      },
++      "candidate": {
++        "n": 164,
++        "bias": 0.3841,
++        "mae": 3.5427,
++        "belowRange": 4,
++        "aboveRange": 3,
++        "meanWidth": 15.8902
++      }
++    },
++    "OG | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 71,
++        "bias": 5.2042,
++        "mae": 5.5423,
++        "belowRange": 20,
++        "aboveRange": 0,
++        "meanWidth": 13.0282
++      },
++      "candidate": {
++        "n": 71,
++        "bias": 2.4859,
++        "mae": 3.3592,
++        "belowRange": 3,
++        "aboveRange": 1,
++        "meanWidth": 14.4648
++      }
++    },
++    "OG | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 33,
++        "bias": -2.0606,
++        "mae": 3.4545,
++        "belowRange": 0,
++        "aboveRange": 4,
++        "meanWidth": 12.7273
++      },
++      "candidate": {
++        "n": 33,
++        "bias": -3.0,
++        "mae": 3.9697,
++        "belowRange": 0,
++        "aboveRange": 5,
++        "meanWidth": 14.3636
++      }
++    },
++    "OG | All three | All": {
++      "original": {
++        "n": 461,
++        "bias": 1.9403,
++        "mae": 3.6063,
++        "belowRange": 51,
++        "aboveRange": 7,
++        "meanWidth": 12.718
++      },
++      "candidate": {
++        "n": 461,
++        "bias": 0.1681,
++        "mae": 3.103,
++        "belowRange": 12,
++        "aboveRange": 12,
++        "meanWidth": 13.6594
++      }
++    },
++    "OG | Film only | 1-30 reps": {
++      "original": {
++        "n": 164,
++        "bias": 6.2287,
++        "mae": 9.3018,
++        "belowRange": 45,
++        "aboveRange": 7,
++        "meanWidth": 22.9573
++      },
++      "candidate": {
++        "n": 164,
++        "bias": 0.8079,
++        "mae": 7.3628,
++        "belowRange": 8,
++        "aboveRange": 11,
++        "meanWidth": 25.5305
++      }
++    },
++    "OG | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 71,
++        "bias": 9.9789,
++        "mae": 10.5,
++        "belowRange": 34,
++        "aboveRange": 1,
++        "meanWidth": 18.6338
++      },
++      "candidate": {
++        "n": 71,
++        "bias": 4.5563,
++        "mae": 5.6408,
++        "belowRange": 9,
++        "aboveRange": 2,
++        "meanWidth": 20.831
++      }
++    },
++    "OG | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 33,
++        "bias": -4.4091,
++        "mae": 7.4394,
++        "belowRange": 1,
++        "aboveRange": 8,
++        "meanWidth": 18.9394
++      },
++      "candidate": {
++        "n": 33,
++        "bias": -7.2424,
++        "mae": 9.0909,
++        "belowRange": 0,
++        "aboveRange": 10,
++        "meanWidth": 21.4545
++      }
++    },
++    "OG | Film only | All": {
++      "original": {
++        "n": 461,
++        "bias": 4.1573,
++        "mae": 6.7082,
++        "belowRange": 101,
++        "aboveRange": 18,
++        "meanWidth": 18.102
++      },
++      "candidate": {
++        "n": 461,
++        "bias": 0.5727,
++        "mae": 5.5488,
++        "belowRange": 27,
++        "aboveRange": 29,
++        "meanWidth": 19.8698
++      }
++    },
++    "OT | All three | 1-30 reps": {
++      "original": {
++        "n": 139,
++        "bias": 2.6043,
++        "mae": 4.2734,
++        "belowRange": 18,
++        "aboveRange": 1,
++        "meanWidth": 14.8777
++      },
++      "candidate": {
++        "n": 139,
++        "bias": 0.3129,
++        "mae": 3.8525,
++        "belowRange": 7,
++        "aboveRange": 1,
++        "meanWidth": 16.1079
++      }
++    },
++    "OT | All three | 12+ below usual movement for grade": {
++      "original": {
++        "n": 61,
++        "bias": 5.0738,
++        "mae": 5.3689,
++        "belowRange": 21,
++        "aboveRange": 0,
++        "meanWidth": 12.9672
++      },
++      "candidate": {
++        "n": 61,
++        "bias": 2.4918,
++        "mae": 3.5082,
++        "belowRange": 7,
++        "aboveRange": 0,
++        "meanWidth": 14.1639
++      }
++    },
++    "OT | All three | 18+ above usual movement for grade": {
++      "original": {
++        "n": 16,
++        "bias": -0.9375,
++        "mae": 2.9375,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 13.25
++      },
++      "candidate": {
++        "n": 16,
++        "bias": -1.875,
++        "mae": 3.1875,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 15.125
++      }
++    },
++    "OT | All three | All": {
++      "original": {
++        "n": 454,
++        "bias": 1.9306,
++        "mae": 3.7081,
++        "belowRange": 50,
++        "aboveRange": 7,
++        "meanWidth": 12.7996
++      },
++      "candidate": {
++        "n": 454,
++        "bias": 0.1167,
++        "mae": 3.3744,
++        "belowRange": 20,
++        "aboveRange": 17,
++        "meanWidth": 13.6652
++      }
++    },
++    "OT | Film only | 1-30 reps": {
++      "original": {
++        "n": 139,
++        "bias": 6.5647,
++        "mae": 8.1763,
++        "belowRange": 33,
++        "aboveRange": 0,
++        "meanWidth": 23.0432
++      },
++      "candidate": {
++        "n": 139,
++        "bias": 1.4712,
++        "mae": 6.3993,
++        "belowRange": 8,
++        "aboveRange": 6,
++        "meanWidth": 25.9353
++      }
++    },
++    "OT | Film only | 12+ below usual movement for grade": {
++      "original": {
++        "n": 61,
++        "bias": 8.918,
++        "mae": 9.082,
++        "belowRange": 27,
++        "aboveRange": 0,
++        "meanWidth": 18.0328
++      },
++      "candidate": {
++        "n": 61,
++        "bias": 4.0328,
++        "mae": 5.4098,
++        "belowRange": 7,
++        "aboveRange": 0,
++        "meanWidth": 20.2295
++      }
++    },
++    "OT | Film only | 18+ above usual movement for grade": {
++      "original": {
++        "n": 16,
++        "bias": -0.875,
++        "mae": 2.75,
++        "belowRange": 0,
++        "aboveRange": 0,
++        "meanWidth": 18
++      },
++      "candidate": {
++        "n": 16,
++        "bias": -2.7812,
++        "mae": 3.4688,
++        "belowRange": 0,
++        "aboveRange": 1,
++        "meanWidth": 21.6875
++      }
++    },
++    "OT | Film only | All": {
++      "original": {
++        "n": 454,
++        "bias": 4.0297,
++        "mae": 6.0275,
++        "belowRange": 84,
++        "aboveRange": 10,
++        "meanWidth": 17.6542
++      },
++      "candidate": {
++        "n": 454,
++        "bias": 0.6244,
++        "mae": 5.1421,
++        "belowRange": 29,
++        "aboveRange": 27,
++        "meanWidth": 19.3326
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027243.json b/Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027243.json
+new file mode 100644
+index 0000000..1c260ae
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027243.json
+@@ -0,0 +1,21 @@
++{
++  "draft": [
++    "Pick #80 · Blue Ridge Lanterns · Delta Grove",
++    "2027 draft-night projection · Movement blocker 50–64",
++    "Draft-night source · Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
++    "Had protection help on 148 of 519 pass sets. Worked inside combinations in the run game.",
++    "Pass protector · 371 unassisted pass sets on film",
++    "Movement blocker · 92 reach blocks on film",
++    "Movement blocker · Eli Myers · 2026 · Week 1\nReach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
++    "Position workout · Mitchell Alexander · 2026 · Week 2\nAnchor strength was a concern.",
++    "Anchor strength · 49–63 · 2-year change +1 to +2 · Movement blocker film (92 reps) + Position workout",
++    "Movement speed · 43–55 · 2-year change 0 to +2 · Movement blocker film (92 reps) + Position workout",
++    "Stamina · 61–91 · 2-year change +1 to +2 · Position workout",
++    "2027 rookie workload regular season · 913 snaps · 42 on special teams · 190 charted pass blocks · 417 run-blocking snaps (199 wide zone) · 187/190 charted pass sets without chip contact · Interior line assists · 10 received · 9 given"
++  ],
++  "overview": [
++    "2027 draft · Movement blocker",
++    "Can arrive late on outside runs.",
++    "2027 regular season · 417 run-blocking snaps (199 wide zone)"
++  ]
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027255.json b/Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027255.json
+new file mode 100644
+index 0000000..a325a51
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/old-rookie-3027255.json
+@@ -0,0 +1,21 @@
++{
++  "draft": [
++    "Pick #80 · Blue Ridge Lanterns · Ironwood",
++    "2027 draft-night projection · Movement blocker 51–67",
++    "Draft-night source · Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
++    "Had protection help on 23 of 249 pass sets. Worked inside combinations in the run game.",
++    "Pass protector · 226 unassisted pass sets on film",
++    "Movement blocker · 20 reach blocks on film",
++    "Movement blocker · Eli Myers · 2026 · Week 1\nReach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20",
++    "Position workout · Mitchell Alexander · 2026 · Week 2\nAnchor strength stood out more than speed.",
++    "Anchor strength · 62–80 · 2-year change +1 to +2 · Movement blocker film (20 reps) + Position workout",
++    "Movement speed · 40–56 · 2-year change 0 to +2 · Movement blocker film (20 reps) + Position workout",
++    "Stamina · 66–96 · 2-year change +1 to +3 · Position workout",
++    "2027 rookie workload regular season · 1052 snaps · 64 on special teams · 237 charted pass blocks · 451 run-blocking snaps (179 wide zone) · 234/237 charted pass sets without chip contact · 2 missed chips · Interior line assists · 15 received · 8 given"
++  ],
++  "overview": [
++    "2027 draft · Movement blocker",
++    "Can he reach the defender on a stretch run?",
++    "2027 regular season · 451 run-blocking snaps (179 wide zone)"
++  ]
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/paired-88326.json b/Tools/Experiments/IndividualScoutRanges/results/paired-88326.json
+new file mode 100644
+index 0000000..dda0e96
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/paired-88326.json
+@@ -0,0 +1,61 @@
++{
++  "seed": 88326,
++  "club": "Sun Valley Kestrels",
++  "clock": "On the clock  ·  Round 1, pick 7 overall  ·  Next club pick #39  ·  6 scouting visits left.\n4 years · $4.66M/yr · $18.64M guaranteed",
++  "reports": [
++    {
++      "player": "Everett Grant",
++      "original": {
++        "film": [
++          67,
++          89
++        ],
++        "withWorkout": [
++          57,
++          71
++        ],
++        "filmTakeaway": "Keeps the running lane open.",
++        "checkedTakeaway": "Keeps the running lane open."
++      },
++      "candidate": {
++        "film": [
++          61,
++          84
++        ],
++        "withWorkout": [
++          52,
++          68
++        ],
++        "filmTakeaway": "Keeps the running lane open.",
++        "checkedTakeaway": "Keeps the running lane open."
++      }
++    },
++    {
++      "player": "Jeremiah Burns",
++      "original": {
++        "film": [
++          64,
++          80
++        ],
++        "withWorkout": [
++          66,
++          80
++        ],
++        "filmTakeaway": "Keeps the running lane open.",
++        "checkedTakeaway": "Keeps the running lane open."
++      },
++      "candidate": {
++        "film": [
++          61,
++          77
++        ],
++        "withWorkout": [
++          64,
++          79
++        ],
++        "filmTakeaway": "Keeps the running lane open.",
++        "checkedTakeaway": "Keeps the running lane open."
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/paired-88328.json b/Tools/Experiments/IndividualScoutRanges/results/paired-88328.json
+new file mode 100644
+index 0000000..4393caa
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/paired-88328.json
+@@ -0,0 +1,73 @@
++{
++  "seed": 88328,
++  "club": "Blue Ridge Lanterns",
++  "clock": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed",
++  "reports": [
++    {
++      "player": "Samir Acosta",
++      "original": {
++        "film": [
++          47,
++          69
++        ],
++        "withWorkout": [
++          40,
++          56
++        ],
++        "filmTakeaway": "Can he reach the defender on a stretch run?",
++        "checkedTakeaway": "Can he reach the defender on a stretch run?"
++      },
++      "candidate": {
++        "film": [
++          42,
++          64
++        ],
++        "withWorkout": [
++          35,
++          53
++        ],
++        "filmTakeaway": "Can arrive late on outside runs.",
++        "checkedTakeaway": "Can arrive late on outside runs."
++      },
++      "identicalRegularSeasonGames": 17,
++      "pro": [
++        "2027 draft · Movement blocker",
++        "Can arrive late on outside runs.",
++        "2027 regular season · 451 run-blocking snaps (179 wide zone)"
++      ]
++    },
++    {
++      "player": "Hugo Boyd",
++      "original": {
++        "film": [
++          38,
++          52
++        ],
++        "withWorkout": [
++          43,
++          55
++        ],
++        "filmTakeaway": "Can arrive late on outside runs.",
++        "checkedTakeaway": "Can arrive late on outside runs."
++      },
++      "candidate": {
++        "film": [
++          35,
++          50
++        ],
++        "withWorkout": [
++          41,
++          53
++        ],
++        "filmTakeaway": "Can arrive late on outside runs.",
++        "checkedTakeaway": "Can arrive late on outside runs."
++      },
++      "identicalRegularSeasonGames": 17,
++      "pro": [
++        "2027 draft · Movement blocker",
++        "Can arrive late on outside runs.",
++        "2027 regular season · 417 run-blocking snaps (199 wide zone)"
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/paired-88371.json b/Tools/Experiments/IndividualScoutRanges/results/paired-88371.json
+new file mode 100644
+index 0000000..a8604f7
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/paired-88371.json
+@@ -0,0 +1,61 @@
++{
++  "seed": 88371,
++  "club": "Sun Valley Kestrels",
++  "clock": "On the clock  ·  Round 4, pick 104 overall  ·  Next club pick #136  ·  6 scouting visits left.\n4 years · $0.84M/yr · $1.68M guaranteed",
++  "reports": [
++    {
++      "player": "Mohamed Cobb",
++      "original": {
++        "film": [
++          44,
++          68
++        ],
++        "withWorkout": [
++          55,
++          71
++        ],
++        "filmTakeaway": "Can he reach the defender on a stretch run?",
++        "checkedTakeaway": "Can he reach the defender on a stretch run?"
++      },
++      "candidate": {
++        "film": [
++          37,
++          67
++        ],
++        "withWorkout": [
++          52,
++          71
++        ],
++        "filmTakeaway": "Can he reach the defender on a stretch run?",
++        "checkedTakeaway": "Can he reach the defender on a stretch run?"
++      }
++    },
++    {
++      "player": "Clayton Baptiste",
++      "original": {
++        "film": [
++          60,
++          78
++        ],
++        "withWorkout": [
++          65,
++          79
++        ],
++        "filmTakeaway": "Can he reach the defender on a stretch run?",
++        "checkedTakeaway": "Can he reach the defender on a stretch run?"
++      },
++      "candidate": {
++        "film": [
++          57,
++          78
++        ],
++        "withWorkout": [
++          63,
++          79
++        ],
++        "filmTakeaway": "Can he reach the defender on a stretch run?",
++        "checkedTakeaway": "Can he reach the defender on a stretch run?"
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/qa.json b/Tools/Experiments/IndividualScoutRanges/results/qa.json
+new file mode 100644
+index 0000000..0be127e
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/qa.json
+@@ -0,0 +1,21 @@
++{
++  "source": "0aee44b479cb5993e702fa5e7a544b8853181f22",
++  "base": "44a750b4f1681d856af3788bb999cd9c92c0554f",
++  "zip": "9634D1AE826EFE395A011C49FC97E8E1542158607D61F19527741644A32E984A",
++  "exe": "1CE5C545F621506F41CA34AA2222E785129927E647156457DE16CB38B700250B",
++  "nativePassed": 56,
++  "historical2026BinaryResumed": true,
++  "Windows": [
++    "Season review reached",
++    "All 6 draftees kept their faces from their college cards to the pro roster.",
++    "Rafael Burke returned to C1 after releasing Santiago Taylor. Damon Salazar stayed on the roster.",
++    "All owned picks, camp cutdown, year two, retirement and the read-only archive passed."
++  ],
++  "exactWeeklyGameCalendars": 2,
++  "prospectSkillChecks": 14688,
++  "newHoldoutSeeds": [
++    88501,
++    88524
++  ],
++  "macBuild": "Not run on this Windows host"
++}
+-- 
+2.51.0.windows.1
+

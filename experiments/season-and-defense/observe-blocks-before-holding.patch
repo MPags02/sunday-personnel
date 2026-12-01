@@ -1,0 +1,25 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 8fbcac6..9424487 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -893,6 +893,7 @@ public struct FootballGame {
+         let interfered = event.pass?.target != nil && targetOpen == true
+             && [.incompletion,.interception].contains(originalKind)
+         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
++            event.snapBeforeHolding = [event]
+             event.kind = .offensivePenalty
+             event.yards = -min(10, spot / 2)
+             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index dcbf371..10a35fe 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -14,6 +14,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var quarter, seconds, offenseID, down, toGo, spot: Int
+     public var kind: PlayKind
+     public var yards: Int
++    // Research builds alone preserve the underlying snap whose official statistics are wiped out.
++    public var snapBeforeHolding: [PlayEvent]?
+     public var spike: Bool?
+     public var passerID, carrierID, targetID, defenderID: Int?
+     public var firstReadID, blockerID, rusherID: Int?

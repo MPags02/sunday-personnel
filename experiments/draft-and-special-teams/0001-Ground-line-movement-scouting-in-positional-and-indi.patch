@@ -1,0 +1,157 @@
+From 0aee44b479cb5993e702fa5e7a544b8853181f22 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 03:52:12 -0600
+Subject: [PATCH] Ground line movement scouting in positional and individual
+ evidence
+
+---
+ .../PersonnelCore/Football/Personnel.swift    |  7 ++++
+ .../Football/RosterFactory.swift              |  3 +-
+ .../PersonnelCore/League/SkillScouting.swift  | 16 +++++++--
+ .../LineMovementScoutingTests.swift           | 34 +++++++++++++++++++
+ .../ProspectScoutingBriefTests.swift          | 15 +++++++-
+ 5 files changed, 69 insertions(+), 6 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/LineMovementScoutingTests.swift
+
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 2cf5207..c0ed0df 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -5,6 +5,13 @@ public enum Position: String, CaseIterable, Codable, Identifiable {
+     case edge = "EDGE", dt = "DT", lb = "LB", cb = "CB", s = "S", k = "K", p = "P"
+     public var id: Self { self }
+ 
++    var typicalSpeedAdjustment: Double {
++        switch self {
++        case .ot, .og, .c, .dt: return -Skills.lineMovementOffset
++        default: return 0
++        }
++    }
++
+     public var rosterSize: Int {
+         switch self {
+         case .qb: return 3
+diff --git a/Sources/PersonnelCore/Football/RosterFactory.swift b/Sources/PersonnelCore/Football/RosterFactory.swift
+index d7ad848..b703d28 100644
+--- a/Sources/PersonnelCore/Football/RosterFactory.swift
++++ b/Sources/PersonnelCore/Football/RosterFactory.swift
+@@ -66,8 +66,7 @@ public enum RosterFactory {
+         func rating(_ draw: Double, offset: Double = 0) -> Double {
+             min(99, max(30, (level + (draw - 0.5) * 32 + offset).rounded()))
+         }
+-        let speedOffset: Double = [.ot, .og, .c, .dt].contains(position) ? -Skills.lineMovementOffset : 0
+-        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: speedOffset),
++        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: position.typicalSpeedAdjustment),
+                             technique: rating(random.unit()), awareness: rating(random.unit()),
+                             hands: rating(random.unit()), stamina: rating(random.unit()))
+         var style = Tendencies(vertical: random.unit(), risk: random.unit(), patience: random.unit())
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index bd8e018..298b40b 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -209,15 +209,25 @@ extension Prospect {
+             }
+             // A tiny college sample is anchored by the broad personnel file.
+             // Workouts and legacy reports retain their original standalone estimates.
++            var movementRangeAdjustment = 0
+             if let tapeObserver {
+                 let priorWeight = 10_000.0 / (15 * 15)
+-                weighted += Double(Evaluation.grade(athlete, observer: tapeObserver)) * priorWeight
++                let broad = Double(Evaluation.grade(athlete, observer: tapeObserver))
++                let prior = rating == .speed ? max(30, broad + athlete.position.typicalSpeedAdjustment) : broad
++                if prior < broad {
++                    // Let the observed movement support an exception to the positional norm.
++                    // More measured reps leave less of the band dependent on that norm.
++                    let observedDifference = weighted / total - prior
++                    let possibleDifference = min(broad - prior, max(prior - broad, observedDifference))
++                    movementRangeAdjustment = Int((possibleDifference * priorWeight / (total + priorWeight)).rounded())
++                }
++                weighted += prior * priorWeight
+                 total += priorWeight
+             }
+             let center = min(99, max(25, Int((weighted / total).rounded())))
+             let radius = max(3, Int((12 / sqrt(total / 100)).rounded()))
+-            return ScoutedRating(id: rating.rawValue, label: label, low: max(25, center - radius),
+-                                 high: min(99, center + radius), evidence: sources.joined(separator: " + "))
++            return ScoutedRating(id: rating.rawValue, label: label, low: max(25, center - radius + min(0, movementRangeAdjustment)),
++                                 high: min(99, center + radius + max(0, movementRangeAdjustment)), evidence: sources.joined(separator: " + "))
+         }
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/LineMovementScoutingTests.swift b/Tests/PersonnelCoreTests/LineMovementScoutingTests.swift
+new file mode 100644
+index 0000000..4a85511
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/LineMovementScoutingTests.swift
+@@ -0,0 +1,34 @@
++import XCTest
++@testable import PersonnelCore
++
++final class LineMovementScoutingTests: XCTestCase {
++    func testAReachChartUsesTypicalGuardMovementButStillAllowsAnAthleticException() throws {
++        var career = try Career.firstAppointment(seed: 88_328)
++        let club = try XCTUnwrap(career.openings.first)
++        try career.acceptJob(club)
++        let role = PlayerRole.options(at: .og)[1]
++        let prospect = try XCTUnwrap(career.draft?.board.first { $0.athlete.name == "Samir Acosta" })
++        let chart = try XCTUnwrap(prospect.assignment(for: role))
++        XCTAssertEqual(chart.reps, 20)
++        func movement(_ game: Career) throws -> ScoutedRating {
++            let current = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
++            return try XCTUnwrap(current.individualRatings(observer: club).first { $0.label == "Movement speed" })
++        }
++        XCTAssertNil(try movement(career).low)
++        var workout = career
++        try workout.scout(prospect.id, method: .workout)
++        let drill = try movement(workout)
++        XCTAssertEqual(drill.evidence, "Position workout")
++        try career.scout(prospect.id, method: .film, roleName: role.name)
++        let filmed = try movement(career)
++        XCTAssertEqual(filmed.low, 42)
++        XCTAssertEqual(filmed.high, 64)
++        XCTAssertTrue(filmed.evidence.contains("20 reps"))
++        try career.scout(prospect.id, method: .workout)
++        let both = try movement(career)
++        XCTAssertLessThan(try XCTUnwrap(both.high) - XCTUnwrap(both.low), 22)
++        XCTAssertTrue(both.evidence.contains(drill.evidence))
++        XCTAssertEqual(Position.dt.typicalSpeedAdjustment, Position.og.typicalSpeedAdjustment)
++        XCTAssertEqual(Position.edge.typicalSpeedAdjustment, 0)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+index 72b5510..b90772b 100644
+--- a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
++++ b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+@@ -59,15 +59,28 @@ final class ProspectScoutingBriefTests: XCTestCase {
+         let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.name == "Darius Logan" })
+         let player = try XCTUnwrap(game.draft?.board[index])
+         let role = PlayerRole.options(at: .c)[1]
++        var conflicting = game
+         try game.scout(player.id, method: .film, roleName: role.name)
+         try game.scout(player.id, method: .workout)
+         let file = try XCTUnwrap(game.draft?.board[index])
+         let read = file.scoutingBrief(for: role, observer: club)
+-        XCTAssertEqual(read.takeaway, "Keeps the running lane open. Scouts disagree on his movement speed.")
++        XCTAssertEqual(read.takeaway, "Keeps the running lane open. Check his movement speed.")
+         let mixed = try XCTUnwrap(read.concern)
+         XCTAssertTrue(mixed.contains("workout movement speed 35–51"))
+         XCTAssertTrue(mixed.contains("6/8 reach blocks"))
+         XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
++
++        // Logan's six positive cues in eight reps are compatible with a slow workout.
++        // Give this second scout a genuinely contrary chart; retain the same player and test.
++        let chart = try XCTUnwrap(player.collegeAssignments?.firstIndex { $0.roleName == role.name })
++        conflicting.draft?.board[index].collegeAssignments?[chart] = CollegeAssignment(
++            roleName: role.name, unit: "reach blocks", reps: 13, wins: 12, primaryWins: 12, supportingWins: 13)
++        try conflicting.scout(player.id, method: .film, roleName: role.name)
++        try conflicting.scout(player.id, method: .workout)
++        let counter = try XCTUnwrap(conflicting.draft?.board[index]).scoutingBrief(for: role, observer: club)
++        XCTAssertTrue(counter.takeaway.contains("Scouts disagree on his movement speed."), counter.takeaway)
++        XCTAssertTrue(counter.concern?.contains("12/13 reach blocks") == true)
++        XCTAssertTrue(counter.concern?.contains("workout movement speed 35–51") == true)
+     }
+ 
+     func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAFirmAnchor() throws {
+-- 
+2.51.0.windows.1
+
