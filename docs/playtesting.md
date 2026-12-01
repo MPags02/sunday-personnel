@@ -42,6 +42,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 
 | Shipped change | Evidence in the repository |
 | --- | --- |
+| Open both teams’ playoff boxes. Free kicks after safeties, live draft trade prices, coaches’ receiving projections and already-signed extensions are visible in the game. | [Six playoff brackets, paired seasons, draft trades and actual Windows cards](playtests/reopened-playoff-brackets-free-kicks-draft-deals-and-contract-cards.json) |
 | Prairie City can see how much signing room a franchise tag leaves. When Ellington's tag was $650,000 out of reach, Morris still fit. | [Two GM decisions, a historical tag and the compact Windows cards](playtests/franchise-tag-before-and-after-two-extensions.json) · [Resolved franchise-tag finding](https://github.com/MPags02/sunday-personnel/issues/101) |
 | Cedar Falls moved Henry Grant over a guard on 21 snaps. In free agency, Pedro Nguyen’s file shows receiving work and both return jobs. | [Player film, individual lines over four replayed seasons, three spring markets and two Windows cards](playtests/interior-edge-and-two-way-return-files.json) |
 | A coordinator can match three-receiver or two-tight-end personnel and send a fourth corner or third safety onto the field in dime. In the Golden Gate save Leandro Berry earned 97 snaps in that job. | [Two full league schedules, individual assignments and three saved staff files](playtests/coordinator-dime-assignments-and-week-nine-update.json) · [NFL personnel research](https://github.com/MPags02/sunday-personnel/issues/92) |

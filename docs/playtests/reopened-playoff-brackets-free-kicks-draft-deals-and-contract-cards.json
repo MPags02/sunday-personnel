@@ -1,0 +1,2559 @@
+{
+  "source": "7fc494b1a56b3098626f8a38eb69c897ae91b642",
+  "priorSource": "7e00ffa797d0f6e367ace617a2dc05ab210ab23c",
+  "windowsZipSha256": "d33ea454c50fb295a17e7f11ffed25186d32cde5a5167b56ab49449df78c8095",
+  "native": {
+    "wholeSuiteBeforeContractAndBoxViews": 534,
+    "passedInOriginalRun": 533,
+    "originalFailingTest": "EndgameTests.testRecoveredBallStartsTheRightDriveAndWalkoffTouchdownsEndAtSix",
+    "reason": "The preexisting onside recovery assertion always used the 35. A safety kick starts at the 20.",
+    "endgameAndFreeKickRetestPassed": 7,
+    "staffOffersAndRestartIntegrationPassed": 35,
+    "finalPackageFocusedPassed": 66
+  },
+  "windows": {
+    "engineDraftPicks": 6,
+    "desktopDraftPicks": 7,
+    "saveReopenAndRetirement": true
+  },
+  "sixPlayoffCareers": {
+    "career-31967-0": [
+      {
+        "week": 19,
+        "fixture": 272,
+        "matchup": [
+          "#7 Bayou Port Egrets",
+          "#2 Lake City Herons",
+          "24–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Bayou Port Egrets",
+          "Lake City Herons"
+        ],
+        "firstVisitor": "Jeremiah Alvarez",
+        "passerLine": {
+          "attempts": 33,
+          "completions": 22,
+          "passYards": 254,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 86
+      },
+      {
+        "week": 19,
+        "fixture": 273,
+        "matchup": [
+          "#6 Magnolia Forge",
+          "#3 Sun Valley Kestrels",
+          "19–9 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Magnolia Forge",
+          "Sun Valley Kestrels"
+        ],
+        "firstVisitor": "Donovan Holmes",
+        "passerLine": {
+          "attempts": 38,
+          "completions": 28,
+          "passYards": 278,
+          "passTD": 1
+        },
+        "teamTotals": 16,
+        "playerLines": 87
+      },
+      {
+        "week": 19,
+        "fixture": 274,
+        "matchup": [
+          "#5 Granite Coast Breakers",
+          "#4 Atlantic Reach Sailors",
+          "35–36 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Granite Coast Breakers",
+          "Atlantic Reach Sailors"
+        ],
+        "firstVisitor": "Jay Fisher",
+        "passerLine": {
+          "attempts": 51,
+          "completions": 37,
+          "passYards": 451,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 19,
+        "fixture": 275,
+        "matchup": [
+          "#7 Channel Bay Otters",
+          "#2 Laurel City Swifts",
+          "17–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Channel Bay Otters",
+          "Laurel City Swifts"
+        ],
+        "firstVisitor": "Reuben Barnes",
+        "passerLine": {
+          "attempts": 38,
+          "completions": 23,
+          "passYards": 185,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 82
+      },
+      {
+        "week": 19,
+        "fixture": 276,
+        "matchup": [
+          "#6 Blue Ridge Lanterns",
+          "#3 Pacific Point Terns",
+          "14–12 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Blue Ridge Lanterns",
+          "Pacific Point Terns"
+        ],
+        "firstVisitor": "Simon White",
+        "passerLine": {
+          "attempts": 33,
+          "completions": 19,
+          "passYards": 209,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 91
+      },
+      {
+        "week": 19,
+        "fixture": 277,
+        "matchup": [
+          "#5 Tidewater Ospreys",
+          "#4 Mill Creek Foundry",
+          "45–9 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Tidewater Ospreys",
+          "Mill Creek Foundry"
+        ],
+        "firstVisitor": "Jonathan Cook",
+        "passerLine": {
+          "attempts": 26,
+          "completions": 19,
+          "passYards": 242,
+          "passTD": 4
+        },
+        "teamTotals": 15,
+        "playerLines": 94
+      },
+      {
+        "week": 20,
+        "fixture": 279,
+        "matchup": [
+          "#4 Atlantic Reach Sailors",
+          "#2 Lake City Herons",
+          "26–17 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Atlantic Reach Sailors",
+          "Lake City Herons"
+        ],
+        "firstVisitor": "Cole Flores",
+        "passerLine": {
+          "attempts": 39,
+          "completions": 26,
+          "passYards": 241,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 20,
+        "fixture": 278,
+        "matchup": [
+          "#6 Magnolia Forge",
+          "#1 Cypress City Kings",
+          "26–36 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Magnolia Forge",
+          "Cypress City Kings"
+        ],
+        "firstVisitor": "Donovan Holmes",
+        "passerLine": {
+          "attempts": 48,
+          "completions": 33,
+          "passYards": 286,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 93
+      },
+      {
+        "week": 20,
+        "fixture": 280,
+        "matchup": [
+          "#6 Blue Ridge Lanterns",
+          "#1 Rain City Cedars",
+          "35–30 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Blue Ridge Lanterns",
+          "Rain City Cedars"
+        ],
+        "firstVisitor": "Simon White",
+        "passerLine": {
+          "attempts": 37,
+          "completions": 20,
+          "passYards": 400,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 20,
+        "fixture": 281,
+        "matchup": [
+          "#5 Tidewater Ospreys",
+          "#2 Laurel City Swifts",
+          "24–16 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Tidewater Ospreys",
+          "Laurel City Swifts"
+        ],
+        "firstVisitor": "Jonathan Cook",
+        "passerLine": {
+          "attempts": 42,
+          "completions": 30,
+          "passYards": 309,
+          "passTD": 2
+        },
+        "teamTotals": 16,
+        "playerLines": 89
+      },
+      {
+        "week": 21,
+        "fixture": 282,
+        "matchup": [
+          "#4 Atlantic Reach Sailors",
+          "#1 Cypress City Kings",
+          "17–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Atlantic Reach Sailors",
+          "Cypress City Kings"
+        ],
+        "firstVisitor": "Cole Flores",
+        "passerLine": {
+          "attempts": 43,
+          "completions": 26,
+          "passYards": 244,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 21,
+        "fixture": 283,
+        "matchup": [
+          "#6 Blue Ridge Lanterns",
+          "#5 Tidewater Ospreys",
+          "28–38 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Blue Ridge Lanterns",
+          "Tidewater Ospreys"
+        ],
+        "firstVisitor": "Simon White",
+        "passerLine": {
+          "attempts": 42,
+          "completions": 26,
+          "passYards": 328,
+          "passTD": 4
+        },
+        "teamTotals": 15,
+        "playerLines": 92
+      },
+      {
+        "week": 22,
+        "fixture": 284,
+        "matchup": [
+          "#5 Tidewater Ospreys",
+          "#1 Cypress City Kings",
+          "6–10 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Tidewater Ospreys",
+          "Cypress City Kings"
+        ],
+        "firstVisitor": "Jonathan Cook",
+        "passerLine": {
+          "attempts": 35,
+          "completions": 22,
+          "passYards": 136,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      }
+    ],
+    "career-38370-2": [
+      {
+        "week": 19,
+        "fixture": 275,
+        "matchup": [
+          "#7 Tidewater Ospreys",
+          "#2 Columbia Narrows",
+          "22–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Tidewater Ospreys",
+          "Columbia Narrows"
+        ],
+        "firstVisitor": "Rory Shah",
+        "passerLine": {
+          "attempts": 36,
+          "completions": 20,
+          "passYards": 206,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 87
+      },
+      {
+        "week": 19,
+        "fixture": 272,
+        "matchup": [
+          "#7 Fox River Pilots",
+          "#2 Sun Valley Kestrels",
+          "3–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Fox River Pilots",
+          "Sun Valley Kestrels"
+        ],
+        "firstVisitor": "Mason Stokes",
+        "passerLine": {
+          "attempts": 35,
+          "completions": 21,
+          "passYards": 154,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 86
+      },
+      {
+        "week": 19,
+        "fixture": 273,
+        "matchup": [
+          "#6 Lake City Herons",
+          "#3 Eastgate Foxes",
+          "9–38 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Lake City Herons",
+          "Eastgate Foxes"
+        ],
+        "firstVisitor": "Carlos Bernard",
+        "passerLine": {
+          "attempts": 29,
+          "completions": 11,
+          "passYards": 159,
+          "passTD": 0
+        },
+        "teamTotals": 16,
+        "playerLines": 87
+      },
+      {
+        "week": 19,
+        "fixture": 274,
+        "matchup": [
+          "#5 Gulf Landing Skippers",
+          "#4 Iron Harbor Riveters",
+          "23–18 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Gulf Landing Skippers",
+          "Iron Harbor Riveters"
+        ],
+        "firstVisitor": "Russell Moore",
+        "passerLine": {
+          "attempts": 31,
+          "completions": 24,
+          "passYards": 246,
+          "passTD": 1
+        },
+        "teamTotals": 16,
+        "playerLines": 85
+      },
+      {
+        "week": 19,
+        "fixture": 276,
+        "matchup": [
+          "#6 Flint Hills Copperheads",
+          "#3 Mill Creek Foundry",
+          "14–7 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Flint Hills Copperheads",
+          "Mill Creek Foundry"
+        ],
+        "firstVisitor": "Lance Hardy",
+        "passerLine": {
+          "attempts": 29,
+          "completions": 22,
+          "passYards": 247,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 82
+      },
+      {
+        "week": 19,
+        "fixture": 277,
+        "matchup": [
+          "#5 Pacific Point Terns",
+          "#4 Laurel City Swifts",
+          "17–14 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Pacific Point Terns",
+          "Laurel City Swifts"
+        ],
+        "firstVisitor": "Joshua Alvarez",
+        "passerLine": {
+          "attempts": 30,
+          "completions": 23,
+          "passYards": 219,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 93
+      },
+      {
+        "week": 20,
+        "fixture": 281,
+        "matchup": [
+          "#5 Pacific Point Terns",
+          "#2 Columbia Narrows",
+          "29–22 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Pacific Point Terns",
+          "Columbia Narrows"
+        ],
+        "firstVisitor": "Joshua Alvarez",
+        "passerLine": {
+          "attempts": 26,
+          "completions": 16,
+          "passYards": 177,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 20,
+        "fixture": 278,
+        "matchup": [
+          "#5 Gulf Landing Skippers",
+          "#1 Bayou Port Egrets",
+          "10–40 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Gulf Landing Skippers",
+          "Bayou Port Egrets"
+        ],
+        "firstVisitor": "Russell Moore",
+        "passerLine": {
+          "attempts": 38,
+          "completions": 21,
+          "passYards": 186,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 20,
+        "fixture": 279,
+        "matchup": [
+          "#3 Eastgate Foxes",
+          "#2 Sun Valley Kestrels",
+          "28–20 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Eastgate Foxes",
+          "Sun Valley Kestrels"
+        ],
+        "firstVisitor": "Adrian Okafor",
+        "passerLine": {
+          "attempts": 33,
+          "completions": 21,
+          "passYards": 151,
+          "passTD": 1
+        },
+        "teamTotals": 16,
+        "playerLines": 92
+      },
+      {
+        "week": 20,
+        "fixture": 280,
+        "matchup": [
+          "#6 Flint Hills Copperheads",
+          "#1 Golden Gate Seals",
+          "7–20 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Flint Hills Copperheads",
+          "Golden Gate Seals"
+        ],
+        "firstVisitor": "Lance Hardy",
+        "passerLine": {
+          "attempts": 34,
+          "completions": 21,
+          "passYards": 210,
+          "passTD": 1
+        },
+        "teamTotals": 16,
+        "playerLines": 84
+      },
+      {
+        "week": 21,
+        "fixture": 282,
+        "matchup": [
+          "#3 Eastgate Foxes",
+          "#1 Bayou Port Egrets",
+          "6–34 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Eastgate Foxes",
+          "Bayou Port Egrets"
+        ],
+        "firstVisitor": "Adrian Okafor",
+        "passerLine": {
+          "attempts": 32,
+          "completions": 22,
+          "passYards": 219,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 21,
+        "fixture": 283,
+        "matchup": [
+          "#5 Pacific Point Terns",
+          "#1 Golden Gate Seals",
+          "14–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Pacific Point Terns",
+          "Golden Gate Seals"
+        ],
+        "firstVisitor": "Joshua Alvarez",
+        "passerLine": {
+          "attempts": 31,
+          "completions": 19,
+          "passYards": 117,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 22,
+        "fixture": 284,
+        "matchup": [
+          "#1 Golden Gate Seals",
+          "#1 Bayou Port Egrets",
+          "20–13 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Golden Gate Seals",
+          "Bayou Port Egrets"
+        ],
+        "firstVisitor": "Marcel Gates",
+        "passerLine": {
+          "attempts": 36,
+          "completions": 26,
+          "passYards": 210,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 84
+      }
+    ],
+    "career-40823-1": [
+      {
+        "week": 19,
+        "fixture": 275,
+        "matchup": [
+          "#7 Golden Gate Seals",
+          "#2 Big Bend Rooks",
+          "31–21 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Golden Gate Seals",
+          "Big Bend Rooks"
+        ],
+        "firstVisitor": "Carter Morgan",
+        "passerLine": {
+          "attempts": 32,
+          "completions": 20,
+          "passYards": 228,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 91
+      },
+      {
+        "week": 19,
+        "fixture": 272,
+        "matchup": [
+          "#7 Sun Valley Kestrels",
+          "#2 Lake City Herons",
+          "20–13 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Sun Valley Kestrels",
+          "Lake City Herons"
+        ],
+        "firstVisitor": "Silas Marshall",
+        "passerLine": {
+          "attempts": 31,
+          "completions": 22,
+          "passYards": 284,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 19,
+        "fixture": 273,
+        "matchup": [
+          "#6 Granite Coast Breakers",
+          "#3 Red Mesa Bighorns",
+          "50–28 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Granite Coast Breakers",
+          "Red Mesa Bighorns"
+        ],
+        "firstVisitor": "Dallas Aguilar",
+        "passerLine": {
+          "attempts": 34,
+          "completions": 22,
+          "passYards": 282,
+          "passTD": 4
+        },
+        "teamTotals": 15,
+        "playerLines": 85
+      },
+      {
+        "week": 19,
+        "fixture": 274,
+        "matchup": [
+          "#5 Bayou Port Egrets",
+          "#4 Port Union Beacons",
+          "16–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Bayou Port Egrets",
+          "Port Union Beacons"
+        ],
+        "firstVisitor": "Marcus Barnes",
+        "passerLine": {
+          "attempts": 27,
+          "completions": 17,
+          "passYards": 196,
+          "passTD": 0
+        },
+        "teamTotals": 16,
+        "playerLines": 83
+      },
+      {
+        "week": 19,
+        "fixture": 276,
+        "matchup": [
+          "#6 Channel Bay Otters",
+          "#3 Laurel City Swifts",
+          "31–22 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Channel Bay Otters",
+          "Laurel City Swifts"
+        ],
+        "firstVisitor": "Orlando Grant",
+        "passerLine": {
+          "attempts": 17,
+          "completions": 13,
+          "passYards": 287,
+          "passTD": 4
+        },
+        "teamTotals": 15,
+        "playerLines": 83
+      },
+      {
+        "week": 19,
+        "fixture": 277,
+        "matchup": [
+          "#5 Pacific Point Terns",
+          "#4 North Sound Orcas",
+          "17–7 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Pacific Point Terns",
+          "North Sound Orcas"
+        ],
+        "firstVisitor": "Brian Graham",
+        "passerLine": {
+          "attempts": 26,
+          "completions": 14,
+          "passYards": 122,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 93
+      },
+      {
+        "week": 20,
+        "fixture": 280,
+        "matchup": [
+          "#7 Golden Gate Seals",
+          "#1 Redwood City Lynx",
+          "25–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Golden Gate Seals",
+          "Redwood City Lynx"
+        ],
+        "firstVisitor": "Carter Morgan",
+        "passerLine": {
+          "attempts": 29,
+          "completions": 23,
+          "passYards": 256,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 87
+      },
+      {
+        "week": 20,
+        "fixture": 278,
+        "matchup": [
+          "#7 Sun Valley Kestrels",
+          "#1 Gulf Landing Skippers",
+          "26–34 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Sun Valley Kestrels",
+          "Gulf Landing Skippers"
+        ],
+        "firstVisitor": "Silas Marshall",
+        "passerLine": {
+          "attempts": 36,
+          "completions": 21,
+          "passYards": 267,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 20,
+        "fixture": 279,
+        "matchup": [
+          "#6 Granite Coast Breakers",
+          "#4 Port Union Beacons",
+          "32–31 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Granite Coast Breakers",
+          "Port Union Beacons"
+        ],
+        "firstVisitor": "Dallas Aguilar",
+        "passerLine": {
+          "attempts": 27,
+          "completions": 19,
+          "passYards": 216,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 86
+      },
+      {
+        "week": 20,
+        "fixture": 281,
+        "matchup": [
+          "#6 Channel Bay Otters",
+          "#5 Pacific Point Terns",
+          "30–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Channel Bay Otters",
+          "Pacific Point Terns"
+        ],
+        "firstVisitor": "Orlando Grant",
+        "passerLine": {
+          "attempts": 43,
+          "completions": 30,
+          "passYards": 316,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 84
+      },
+      {
+        "week": 21,
+        "fixture": 283,
+        "matchup": [
+          "#7 Golden Gate Seals",
+          "#6 Channel Bay Otters",
+          "13–30 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Golden Gate Seals",
+          "Channel Bay Otters"
+        ],
+        "firstVisitor": "Carter Morgan",
+        "passerLine": {
+          "attempts": 29,
+          "completions": 17,
+          "passYards": 199,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 87
+      },
+      {
+        "week": 21,
+        "fixture": 282,
+        "matchup": [
+          "#6 Granite Coast Breakers",
+          "#1 Gulf Landing Skippers",
+          "21–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Granite Coast Breakers",
+          "Gulf Landing Skippers"
+        ],
+        "firstVisitor": "Dallas Aguilar",
+        "passerLine": {
+          "attempts": 43,
+          "completions": 28,
+          "passYards": 265,
+          "passTD": 3
+        },
+        "teamTotals": 16,
+        "playerLines": 87
+      },
+      {
+        "week": 22,
+        "fixture": 284,
+        "matchup": [
+          "#6 Channel Bay Otters",
+          "#1 Gulf Landing Skippers",
+          "25–22 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Channel Bay Otters",
+          "Gulf Landing Skippers"
+        ],
+        "firstVisitor": "Orlando Grant",
+        "passerLine": {
+          "attempts": 22,
+          "completions": 9,
+          "passYards": 129,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 85
+      }
+    ],
+    "career-45173-0": [
+      {
+        "week": 19,
+        "fixture": 272,
+        "matchup": [
+          "#7 Cedar Falls Elk",
+          "#2 Sun Valley Kestrels",
+          "13–45 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Cedar Falls Elk",
+          "Sun Valley Kestrels"
+        ],
+        "firstVisitor": "Jay Byrd",
+        "passerLine": {
+          "attempts": 40,
+          "completions": 22,
+          "passYards": 272,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 87
+      },
+      {
+        "week": 19,
+        "fixture": 273,
+        "matchup": [
+          "#6 Silver Basin Comets",
+          "#3 Atlantic Reach Sailors",
+          "22–13 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Silver Basin Comets",
+          "Atlantic Reach Sailors"
+        ],
+        "firstVisitor": "Nelson Alexander",
+        "passerLine": {
+          "attempts": 34,
+          "completions": 19,
+          "passYards": 317,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 86
+      },
+      {
+        "week": 19,
+        "fixture": 274,
+        "matchup": [
+          "#5 Iron Harbor Riveters",
+          "#4 Magnolia Forge",
+          "10–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Iron Harbor Riveters",
+          "Magnolia Forge"
+        ],
+        "firstVisitor": "Diego Curtis",
+        "passerLine": {
+          "attempts": 43,
+          "completions": 29,
+          "passYards": 333,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 19,
+        "fixture": 275,
+        "matchup": [
+          "#7 Rain City Cedars",
+          "#2 Redwood City Lynx",
+          "20–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Rain City Cedars",
+          "Redwood City Lynx"
+        ],
+        "firstVisitor": "Zachary Hansen",
+        "passerLine": {
+          "attempts": 36,
+          "completions": 24,
+          "passYards": 279,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 19,
+        "fixture": 276,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#3 Flint Hills Copperheads",
+          "24–17 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Flint Hills Copperheads"
+        ],
+        "firstVisitor": "Fernando Williams",
+        "passerLine": {
+          "attempts": 51,
+          "completions": 32,
+          "passYards": 267,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 19,
+        "fixture": 277,
+        "matchup": [
+          "#5 Channel Bay Otters",
+          "#4 Laurel City Swifts",
+          "19–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Channel Bay Otters",
+          "Laurel City Swifts"
+        ],
+        "firstVisitor": "Cameron Bowen",
+        "passerLine": {
+          "attempts": 32,
+          "completions": 23,
+          "passYards": 259,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 85
+      },
+      {
+        "week": 20,
+        "fixture": 278,
+        "matchup": [
+          "#6 Silver Basin Comets",
+          "#1 Fox River Pilots",
+          "24–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Silver Basin Comets",
+          "Fox River Pilots"
+        ],
+        "firstVisitor": "Nelson Alexander",
+        "passerLine": {
+          "attempts": 40,
+          "completions": 24,
+          "passYards": 303,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 20,
+        "fixture": 279,
+        "matchup": [
+          "#4 Magnolia Forge",
+          "#2 Sun Valley Kestrels",
+          "9–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Magnolia Forge",
+          "Sun Valley Kestrels"
+        ],
+        "firstVisitor": "Levi Martin",
+        "passerLine": {
+          "attempts": 37,
+          "completions": 20,
+          "passYards": 182,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 20,
+        "fixture": 280,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#1 Cascade Ridge Stags",
+          "24–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Cascade Ridge Stags"
+        ],
+        "firstVisitor": "Fernando Williams",
+        "passerLine": {
+          "attempts": 50,
+          "completions": 29,
+          "passYards": 289,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 20,
+        "fixture": 281,
+        "matchup": [
+          "#4 Laurel City Swifts",
+          "#2 Redwood City Lynx",
+          "16–13 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Laurel City Swifts",
+          "Redwood City Lynx"
+        ],
+        "firstVisitor": "Anthony Craig",
+        "passerLine": {
+          "attempts": 38,
+          "completions": 25,
+          "passYards": 230,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 21,
+        "fixture": 282,
+        "matchup": [
+          "#6 Silver Basin Comets",
+          "#2 Sun Valley Kestrels",
+          "20–14 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Silver Basin Comets",
+          "Sun Valley Kestrels"
+        ],
+        "firstVisitor": "Nelson Alexander",
+        "passerLine": {
+          "attempts": 34,
+          "completions": 22,
+          "passYards": 245,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 21,
+        "fixture": 283,
+        "matchup": [
+          "#4 Laurel City Swifts",
+          "#1 Cascade Ridge Stags",
+          "22–25 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Laurel City Swifts",
+          "Cascade Ridge Stags"
+        ],
+        "firstVisitor": "Anthony Craig",
+        "passerLine": {
+          "attempts": 28,
+          "completions": 20,
+          "passYards": 161,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 22,
+        "fixture": 284,
+        "matchup": [
+          "#1 Cascade Ridge Stags",
+          "#6 Silver Basin Comets",
+          "6–10 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Cascade Ridge Stags",
+          "Silver Basin Comets"
+        ],
+        "firstVisitor": "Christian Chang",
+        "passerLine": {
+          "attempts": 60,
+          "completions": 32,
+          "passYards": 268,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      }
+    ],
+    "career-51832-0": [
+      {
+        "week": 19,
+        "fixture": 275,
+        "matchup": [
+          "#7 Laurel City Swifts",
+          "#2 Blue Ridge Lanterns",
+          "15–13 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Laurel City Swifts",
+          "Blue Ridge Lanterns"
+        ],
+        "firstVisitor": "Levi Barnes",
+        "passerLine": {
+          "attempts": 25,
+          "completions": 17,
+          "passYards": 179,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 19,
+        "fixture": 272,
+        "matchup": [
+          "#7 Bayou Port Egrets",
+          "#2 Red Mesa Bighorns",
+          "21–13 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Bayou Port Egrets",
+          "Red Mesa Bighorns"
+        ],
+        "firstVisitor": "Rafael Aldridge",
+        "passerLine": {
+          "attempts": 40,
+          "completions": 23,
+          "passYards": 203,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 86
+      },
+      {
+        "week": 19,
+        "fixture": 273,
+        "matchup": [
+          "#6 Fox River Pilots",
+          "#3 Cypress City Kings",
+          "31–14 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Fox River Pilots",
+          "Cypress City Kings"
+        ],
+        "firstVisitor": "Donovan Harlan",
+        "passerLine": {
+          "attempts": 40,
+          "completions": 27,
+          "passYards": 254,
+          "passTD": 3
+        },
+        "teamTotals": 16,
+        "playerLines": 88
+      },
+      {
+        "week": 19,
+        "fixture": 274,
+        "matchup": [
+          "#5 Lake City Herons",
+          "#4 Port Union Beacons",
+          "30–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Lake City Herons",
+          "Port Union Beacons"
+        ],
+        "firstVisitor": "Tyler Williams",
+        "passerLine": {
+          "attempts": 23,
+          "completions": 15,
+          "passYards": 252,
+          "passTD": 2
+        },
+        "teamTotals": 16,
+        "playerLines": 86
+      },
+      {
+        "week": 19,
+        "fixture": 276,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#3 Columbia Narrows",
+          "27–9 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Columbia Narrows"
+        ],
+        "firstVisitor": "Hunter Holt",
+        "passerLine": {
+          "attempts": 27,
+          "completions": 19,
+          "passYards": 233,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 91
+      },
+      {
+        "week": 19,
+        "fixture": 277,
+        "matchup": [
+          "#5 Mill Creek Foundry",
+          "#4 Redwood City Lynx",
+          "7–9 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Mill Creek Foundry",
+          "Redwood City Lynx"
+        ],
+        "firstVisitor": "Franklin Richardson",
+        "passerLine": {
+          "attempts": 28,
+          "completions": 18,
+          "passYards": 204,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 20,
+        "fixture": 278,
+        "matchup": [
+          "#7 Bayou Port Egrets",
+          "#1 Iron Harbor Riveters",
+          "7–40 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Bayou Port Egrets",
+          "Iron Harbor Riveters"
+        ],
+        "firstVisitor": "Rafael Aldridge",
+        "passerLine": {
+          "attempts": 28,
+          "completions": 11,
+          "passYards": 79,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 92
+      },
+      {
+        "week": 20,
+        "fixture": 279,
+        "matchup": [
+          "#6 Fox River Pilots",
+          "#5 Lake City Herons",
+          "17–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Fox River Pilots",
+          "Lake City Herons"
+        ],
+        "firstVisitor": "Donovan Harlan",
+        "passerLine": {
+          "attempts": 39,
+          "completions": 25,
+          "passYards": 252,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 20,
+        "fixture": 280,
+        "matchup": [
+          "#7 Laurel City Swifts",
+          "#1 Prairie City Bison",
+          "20–30 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Laurel City Swifts",
+          "Prairie City Bison"
+        ],
+        "firstVisitor": "Levi Barnes",
+        "passerLine": {
+          "attempts": 28,
+          "completions": 19,
+          "passYards": 246,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 92
+      },
+      {
+        "week": 20,
+        "fixture": 281,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#4 Redwood City Lynx",
+          "24–10 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Redwood City Lynx"
+        ],
+        "firstVisitor": "Hunter Holt",
+        "passerLine": {
+          "attempts": 21,
+          "completions": 16,
+          "passYards": 121,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 21,
+        "fixture": 282,
+        "matchup": [
+          "#5 Lake City Herons",
+          "#1 Iron Harbor Riveters",
+          "17–21 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Lake City Herons",
+          "Iron Harbor Riveters"
+        ],
+        "firstVisitor": "Tyler Williams",
+        "passerLine": {
+          "attempts": 36,
+          "completions": 27,
+          "passYards": 243,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 21,
+        "fixture": 283,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#1 Prairie City Bison",
+          "20–32 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Prairie City Bison"
+        ],
+        "firstVisitor": "Nelson Perry",
+        "passerLine": {
+          "attempts": 32,
+          "completions": 20,
+          "passYards": 214,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 22,
+        "fixture": 284,
+        "matchup": [
+          "#1 Prairie City Bison",
+          "#1 Iron Harbor Riveters",
+          "24–31 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Prairie City Bison",
+          "Iron Harbor Riveters"
+        ],
+        "firstVisitor": "Nathan Alexander",
+        "passerLine": {
+          "attempts": 25,
+          "completions": 13,
+          "passYards": 188,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 94
+      }
+    ],
+    "career-91327-0": [
+      {
+        "week": 19,
+        "fixture": 272,
+        "matchup": [
+          "#7 Port Union Beacons",
+          "#2 Atlantic Reach Sailors",
+          "8–20 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Port Union Beacons",
+          "Atlantic Reach Sailors"
+        ],
+        "firstVisitor": "Jackson Evans",
+        "passerLine": {
+          "attempts": 35,
+          "completions": 22,
+          "passYards": 239,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 90
+      },
+      {
+        "week": 19,
+        "fixture": 273,
+        "matchup": [
+          "#6 Sun Valley Kestrels",
+          "#3 Red Mesa Bighorns",
+          "19–23 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Sun Valley Kestrels",
+          "Red Mesa Bighorns"
+        ],
+        "firstVisitor": "Kelvin Ford",
+        "passerLine": {
+          "attempts": 51,
+          "completions": 31,
+          "passYards": 289,
+          "passTD": 0
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 19,
+        "fixture": 274,
+        "matchup": [
+          "#5 Cypress City Kings",
+          "#4 Iron Harbor Riveters",
+          "38–7 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Cypress City Kings",
+          "Iron Harbor Riveters"
+        ],
+        "firstVisitor": "Miles Gibson",
+        "passerLine": {
+          "attempts": 39,
+          "completions": 29,
+          "passYards": 335,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 89
+      },
+      {
+        "week": 19,
+        "fixture": 275,
+        "matchup": [
+          "#7 Mill Creek Foundry",
+          "#2 Columbia Narrows",
+          "26–31 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Mill Creek Foundry",
+          "Columbia Narrows"
+        ],
+        "firstVisitor": "Curtis Buckley",
+        "passerLine": {
+          "attempts": 56,
+          "completions": 33,
+          "passYards": 319,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 19,
+        "fixture": 276,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#3 Redwood City Lynx",
+          "21–20 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Redwood City Lynx"
+        ],
+        "firstVisitor": "Harold Barker",
+        "passerLine": {
+          "attempts": 30,
+          "completions": 16,
+          "passYards": 183,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 19,
+        "fixture": 277,
+        "matchup": [
+          "#5 Golden Gate Seals",
+          "#4 Prairie City Bison",
+          "37–27 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Golden Gate Seals",
+          "Prairie City Bison"
+        ],
+        "firstVisitor": "Gregory Ortiz",
+        "passerLine": {
+          "attempts": 31,
+          "completions": 22,
+          "passYards": 260,
+          "passTD": 2
+        },
+        "teamTotals": 16,
+        "playerLines": 90
+      },
+      {
+        "week": 20,
+        "fixture": 278,
+        "matchup": [
+          "#5 Cypress City Kings",
+          "#1 Gulf Landing Skippers",
+          "23–34 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Cypress City Kings",
+          "Gulf Landing Skippers"
+        ],
+        "firstVisitor": "Miles Gibson",
+        "passerLine": {
+          "attempts": 42,
+          "completions": 28,
+          "passYards": 268,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 93
+      },
+      {
+        "week": 20,
+        "fixture": 279,
+        "matchup": [
+          "#3 Red Mesa Bighorns",
+          "#2 Atlantic Reach Sailors",
+          "37–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Red Mesa Bighorns",
+          "Atlantic Reach Sailors"
+        ],
+        "firstVisitor": "Kenneth Caldwell",
+        "passerLine": {
+          "attempts": 32,
+          "completions": 20,
+          "passYards": 322,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 20,
+        "fixture": 280,
+        "matchup": [
+          "#6 Big Bend Rooks",
+          "#1 Blue Ridge Lanterns",
+          "10–17 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Big Bend Rooks",
+          "Blue Ridge Lanterns"
+        ],
+        "firstVisitor": "Harold Barker",
+        "passerLine": {
+          "attempts": 31,
+          "completions": 20,
+          "passYards": 223,
+          "passTD": 1
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      },
+      {
+        "week": 20,
+        "fixture": 281,
+        "matchup": [
+          "#5 Golden Gate Seals",
+          "#2 Columbia Narrows",
+          "24–52 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Golden Gate Seals",
+          "Columbia Narrows"
+        ],
+        "firstVisitor": "Gregory Ortiz",
+        "passerLine": {
+          "attempts": 40,
+          "completions": 26,
+          "passYards": 324,
+          "passTD": 3
+        },
+        "teamTotals": 15,
+        "playerLines": 86
+      },
+      {
+        "week": 21,
+        "fixture": 282,
+        "matchup": [
+          "#3 Red Mesa Bighorns",
+          "#1 Gulf Landing Skippers",
+          "28–35 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Red Mesa Bighorns",
+          "Gulf Landing Skippers"
+        ],
+        "firstVisitor": "Kenneth Caldwell",
+        "passerLine": {
+          "attempts": 33,
+          "completions": 20,
+          "passYards": 287,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 92
+      },
+      {
+        "week": 21,
+        "fixture": 283,
+        "matchup": [
+          "#2 Columbia Narrows",
+          "#1 Blue Ridge Lanterns",
+          "38–24 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Box score",
+          "Columbia Narrows",
+          "Blue Ridge Lanterns"
+        ],
+        "firstVisitor": "Gabriel Hawkins",
+        "passerLine": {
+          "attempts": 24,
+          "completions": 17,
+          "passYards": 263,
+          "passTD": 2
+        },
+        "teamTotals": 15,
+        "playerLines": 85
+      },
+      {
+        "week": 22,
+        "fixture": 284,
+        "matchup": [
+          "#2 Columbia Narrows",
+          "#1 Gulf Landing Skippers",
+          "35–14 · Final"
+        ],
+        "canOpen": true,
+        "actions": [
+          "Open game film",
+          "Columbia Narrows",
+          "Gulf Landing Skippers"
+        ],
+        "firstVisitor": "Gabriel Hawkins",
+        "passerLine": {
+          "attempts": 22,
+          "completions": 13,
+          "passYards": 236,
+          "passTD": 4
+        },
+        "teamTotals": 15,
+        "playerLines": 88
+      }
+    ]
+  },
+  "playoffTotals": {
+    "teamTotals": 1181,
+    "playerLines": 6891
+  },
+  "twoPairedCareerSeasons": {
+    "new": {
+      "before": [
+        {
+          "week": 1,
+          "snap": 73,
+          "score": "Francisco Hansen sacked Morgan Owens. The rush beat the release on the short concept. Safety.",
+          "quarter": 2,
+          "clock": 39,
+          "points": 2,
+          "scoringClub": 1,
+          "next": "Brennan Reese beat Ian Avery to Desmond Myers's track.",
+          "nextQuarter": 2,
+          "nextKind": "run",
+          "nextSpot": 35,
+          "returned": null,
+          "freeKick": null,
+          "subsequentSpot": 37,
+          "subsequentClub": 1
+        },
+        {
+          "week": 7,
+          "snap": 29,
+          "score": "Clayton Benton sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Christian Evans took the deep assignment on Darius Mercer. Chase Conley stepped forward after repeated gains on the ground. Safety.",
+          "quarter": 1,
+          "clock": 235,
+          "points": 2,
+          "scoringClub": 11,
+          "next": "Donovan Holmes found Matthew Nelson. The defender stayed attached through the short route. Casey Jordan stayed in and got a hand on Francisco Ellington.",
+          "nextQuarter": 1,
+          "nextKind": "completion",
+          "nextSpot": 35,
+          "returned": null,
+          "freeKick": null,
+          "subsequentSpot": 46,
+          "subsequentClub": 11
+        }
+      ],
+      "after": [
+        {
+          "week": 1,
+          "snap": 73,
+          "score": "Francisco Hansen sacked Morgan Owens. The rush beat the release on the short concept. Safety.",
+          "quarter": 2,
+          "clock": 39,
+          "points": 2,
+          "scoringClub": 1,
+          "next": "Alexander Quinn returned the safety kick 27 yards.",
+          "nextQuarter": 2,
+          "nextKind": "kickoff",
+          "nextSpot": 12,
+          "returned": 27,
+          "freeKick": {
+            "kickingClub": 0,
+            "kickerID": 52,
+            "distance": 68
+          },
+          "subsequentSpot": 39,
+          "subsequentClub": 1
+        },
+        {
+          "week": 15,
+          "snap": 10,
+          "score": "Blake Aguilar sacked Kofi Beck. The rush beat the release on the short concept. Safety.",
+          "quarter": 1,
+          "clock": 696,
+          "points": 2,
+          "scoringClub": 0,
+          "next": "Noah Gates returned the safety kick 23 yards.",
+          "nextQuarter": 1,
+          "nextKind": "kickoff",
+          "nextSpot": 2,
+          "returned": 23,
+          "freeKick": {
+            "kickingClub": 28,
+            "kickerID": 2852,
+            "distance": 78
+          },
+          "subsequentSpot": 25,
+          "subsequentClub": 0
+        }
+      ]
+    },
+    "bayou": {
+      "before": [
+        {
+          "week": 1,
+          "snap": 115,
+          "score": "Cedric Craig sacked Tyler Williams. The rush beat the release on the short concept. Safety.",
+          "quarter": 3,
+          "clock": 43,
+          "points": 2,
+          "scoringClub": 1,
+          "next": "Tristan Logan found Raymond Abbott. Protection held and the receiver separated downfield. Kurt Robinson stayed in and got a hand on Curtis Tanner.",
+          "nextQuarter": 3,
+          "nextKind": "completion",
+          "nextSpot": 35,
+          "returned": null,
+          "freeKick": null,
+          "subsequentSpot": 75,
+          "subsequentClub": 1
+        },
+        {
+          "week": 11,
+          "snap": 47,
+          "score": "Avery Carey beat Russell Sanders to Chris Burke's track. Safety.",
+          "quarter": 2,
+          "clock": 698,
+          "points": 2,
+          "scoringClub": 18,
+          "next": "Christian Felton scrambled. The quarterback escaped the rush and ran. Malcolm Gilbert stayed in and got a hand on Curtis Tanner.",
+          "nextQuarter": 2,
+          "nextKind": "scramble",
+          "nextSpot": 35,
+          "returned": null,
+          "freeKick": null,
+          "subsequentSpot": 37,
+          "subsequentClub": 18
+        }
+      ],
+      "after": [
+        {
+          "week": 1,
+          "snap": 115,
+          "score": "Cedric Craig sacked Tyler Williams. The rush beat the release on the short concept. Safety.",
+          "quarter": 3,
+          "clock": 43,
+          "points": 2,
+          "scoringClub": 1,
+          "next": "Liam Castillo returned the safety kick 19 yards.",
+          "nextQuarter": 3,
+          "nextKind": "kickoff",
+          "nextSpot": 17,
+          "returned": 19,
+          "freeKick": {
+            "kickingClub": 0,
+            "kickerID": 3028034,
+            "distance": 63
+          },
+          "subsequentSpot": 36,
+          "subsequentClub": 1
+        },
+        {
+          "week": 6,
+          "snap": 160,
+          "score": "Gabriel Butler sacked Tyler Williams. The rush interrupted the move to the second receiver. Micah Bryant took the deep assignment on Keane Morales. Avery Conley stayed in and got a hand on Amir Butler. Safety.",
+          "quarter": 4,
+          "clock": 8,
+          "points": 2,
+          "scoringClub": 6,
+          "next": "Trailing by 19 with 1 timeout, Lake City Herons declared an onside kick. Levi Craig kicked and Xavier Rollins secured the bounce after 13 yards. Eastgate Foxes took over at the opponent's 33-yard line.",
+          "nextQuarter": 4,
+          "nextKind": "kickoff",
+          "nextSpot": 67,
+          "returned": null,
+          "freeKick": {
+            "kickingClub": 0,
+            "kickerID": 3028034
+          },
+          "subsequentSpot": 67,
+          "subsequentClub": 6
+        },
+        {
+          "week": 13,
+          "snap": 31,
+          "score": "Noel Bennett sacked Tyler Williams. The rush got home while the quarterback waited on the deep route. Jonah Reynolds stayed in and got a hand on Logan Caldwell. Safety.",
+          "quarter": 1,
+          "clock": 110,
+          "points": 2,
+          "scoringClub": 8,
+          "next": "Andrés Bryant returned the safety kick 18 yards.",
+          "nextQuarter": 1,
+          "nextKind": "kickoff",
+          "nextSpot": 12,
+          "returned": 18,
+          "freeKick": {
+            "kickingClub": 0,
+            "kickerID": 3028034,
+            "distance": 68
+          },
+          "subsequentSpot": 30,
+          "subsequentClub": 8
+        }
+      ]
+    }
+  },
+  "reopenedSafetyAndReturn": {
+    "week": 1,
+    "scoreboard": [
+      11,
+      22
+    ],
+    "rows": [
+      {
+        "cells": [
+          "Q3 0:49",
+          "Iron Harbor Riveters",
+          "Sack · loss of 3 yards · safety",
+          "-3"
+        ],
+        "details": "Q3 0:49 · Iron Harbor Riveters\nQuarterback: Tyler Williams\nPressure: Cedric Craig\nSack allowed: Calvin Guzmán",
+        "chart": [
+          "Protection adjustment: Quicker throw with an outlet",
+          "Also pressured: Hassan Perry",
+          "Blitz: Jason Emery · Interior",
+          "Blitz protection: Curtis Chang",
+          "First read: Tomas Corbett",
+          "QB decision: 1.95 s",
+          "Route ready: 2.07 s",
+          "Rush lane: Interior",
+          "Pressure arrival: 1.95 s",
+          "Offense: Quick game",
+          "Coverage: Pressure man"
+        ]
+      },
+      {
+        "cells": [
+          "Q3 0:43",
+          "Iron Harbor Riveters",
+          "Safety kick · 19-yard return",
+          "19"
+        ],
+        "details": "Q3 0:43 · Iron Harbor Riveters\nReturner: Liam Castillo\nKicker: Levi Craig",
+        "chart": [
+          "Kick: 63 yards from own 20",
+          "Receiving spot: Own 36"
+        ]
+      }
+    ],
+    "archiveHasScore": true,
+    "archiveHasNextPlay": true
+  },
+  "roundThreeTradeControls": {
+    "picks": {
+      "before": [
+        "Port Union Beacons values its 2027 R3 · #82 pick above this return.",
+        "Send · 2027 R3 · #66 · Sun Valley Kestrels   /   Receive · 2027 R3 · #82 · Port Union Beacons, 2027 R4 · #114 · Port Union Beacons [('tradeCounter', 'Review counteroffer'), ('navigate', 'Back to trade partners')]",
+        "reopened 66"
+      ],
+      "after": [
+        "Next turn #82 · 16 picks before you",
+        "Send · 2027 R3 · #66 · Sun Valley Kestrels   /   Receive · 2027 R3 · #82 · Port Union Beacons, 2027 R4 · #114 · Port Union Beacons [('completeProposal', 'Complete trade'), ('navigate', 'Back to trade partners')]",
+        "Selected Esteban Cabrera Port Union Beacons for [82, 114]",
+        "reopened 82"
+      ]
+    },
+    "player": {
+      "before": [
+        "Port Union Beacons values its 2027 R3 · #82 pick above this return.",
+        "Send · 2027 R3 · #66 · Sun Valley Kestrels, Hugo Barker   /   Receive · 2027 R3 · #82 · Port Union Beacons, 2027 R4 · #114 · Port Union Beacons [('tradeCounter', 'Review counteroffer'), ('navigate', 'Back to trade partners')]",
+        "reopened 66"
+      ],
+      "after": [
+        "Next turn #82 · 16 picks before you",
+        "Send · 2027 R3 · #66 · Sun Valley Kestrels, Hugo Barker   /   Receive · 2027 R3 · #82 · Port Union Beacons, 2027 R4 · #114 · Port Union Beacons [('completeProposal', 'Complete trade'), ('navigate', 'Back to trade partners')]",
+        "Selected Esteban Cabrera Port Union Beacons for [82, 114]",
+        "reopened 82"
+      ]
+    },
+    "counter": {
+      "before": [
+        "Port Union Beacons values its 2027 R3 · #82 pick above this return.",
+        "Send · 2027 R3 · #66 · Sun Valley Kestrels   /   Receive · 2027 R3 · #82 · Port Union Beacons, 2027 R4 · #114 · Port Union Beacons, 2027 R6 · #178 · Port Union Beacons [('tradeCounter', 'Review counteroffer'), ('navigate', 'Back to trade partners')]",
+        "reopened 66"
+      ],
+      "after": [
+        "Port Union Beacons values its 2027 R3 · #82 pick above this return.",
+        "Send · 2027 R3 · #66 · Sun Valley Kestrels   /   Receive · 2027 R3 · #82 · Port Union Beacons, 2027 R4 · #114 · Port Union Beacons, 2027 R6 · #178 · Port Union Beacons [('tradeCounter', 'Review counteroffer'), ('navigate', 'Back to trade partners')]",
+        "reopened 66"
+      ]
+    }
+  },
+  "staffOfferComparisons": [
+    {
+      "start": "prairie-staff-229",
+      "role": "Field stretcher",
+      "playcaller": "Spread vertical · OC Ezra Bishop",
+      "termsAfterReload": {
+        "player": "Morgan Bryant",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $51,410,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "39.1 early",
+          "4.7 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "prairie-staff-231",
+      "role": "Possession receiver",
+      "playcaller": "Quick game · OC Beau Walker",
+      "termsAfterReload": {
+        "player": "Morgan Bryant",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $51,410,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "43.4 early",
+          "0.8 downfield"
+        ],
+        "accepted": false,
+        "contract": {
+          "salaries": [],
+          "guaranteed": 0,
+          "originalAnnual": 8250
+        },
+        "counter": {
+          "salaries": [
+            14820,
+            12350,
+            9880
+          ],
+          "guaranteed": 37050,
+          "originalAnnual": 12350
+        }
+      }
+    },
+    {
+      "start": "prairie-staff-232",
+      "role": "Field stretcher",
+      "playcaller": "Max protection · OC Taylor Williams",
+      "termsAfterReload": {
+        "player": "Morgan Bryant",
+        "budget": {
+          "canSubmit": true,
+          "summary": "2027 cap charge $11,350,000 · $51,410,000 signing room left"
+        },
+        "rates": [
+          "31.7 early",
+          "4.8 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "prairie-head-229",
+      "role": "Field stretcher",
+      "playcaller": "Max protection · HC Heath Washington",
+      "termsAfterReload": {
+        "player": "Morgan Bryant",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $51,410,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "31.7 early",
+          "4.8 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "prairie-head-231",
+      "role": "Field stretcher",
+      "playcaller": "Max protection · HC Heath Washington",
+      "termsAfterReload": {
+        "player": "Morgan Bryant",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $51,410,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "31.7 early",
+          "4.8 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "prairie-staff-229",
+      "role": "Field stretcher",
+      "playcaller": "Spread vertical · OC Ezra Bishop",
+      "termsAfterReload": {
+        "player": "Curtis Conley",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $51,410,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "37.7 early",
+          "4.0 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "others-50136-230",
+      "role": "Possession receiver",
+      "playcaller": "Quick game · OC Kenneth Lindsey",
+      "termsAfterReload": {
+        "player": "Jesse Fisher",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $59,457,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "32.3 early",
+          "4.5 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "others-78621-229",
+      "role": "In-line blocker",
+      "playcaller": "Max protection · OC Troy Gray",
+      "termsAfterReload": {
+        "player": "Silas Mercer",
+        "budget": {
+          "summary": "2027 cap charge $11,350,000 · $69,150,000 signing room left",
+          "canSubmit": true
+        },
+        "rates": [
+          "27.0 early",
+          "5.3 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    },
+    {
+      "start": "others-78621-232",
+      "role": "Receiving tight end",
+      "playcaller": "Quick game · OC Harold Little",
+      "termsAfterReload": {
+        "player": "Silas Mercer",
+        "budget": {
+          "canSubmit": true,
+          "summary": "2027 cap charge $11,350,000 · $69,150,000 signing room left"
+        },
+        "rates": [
+          "38.6 early",
+          "2.3 downfield"
+        ],
+        "accepted": true,
+        "contract": {
+          "salaries": [
+            11350
+          ],
+          "guaranteed": 11350,
+          "originalAnnual": 11350
+        },
+        "counter": null
+      }
+    }
+  ],
+  "futureContractsAfterMoves": [
+    {
+      "case": "before-shop-extended",
+      "room": "Roster",
+      "player": "Morgan Bryant",
+      "signedTerms": [
+        "1 yr · $20.00M/yr",
+        "+ 3 yr extension"
+      ]
+    },
+    {
+      "case": "before-shop-one-year",
+      "room": "Roster",
+      "player": "Morgan Bryant",
+      "signedTerms": [
+        "1 yr · $20.00M/yr"
+      ]
+    },
+    {
+      "case": "compare-trade",
+      "room": "Club/1",
+      "player": "Morgan Bryant",
+      "signedTerms": [
+        "$11.11M",
+        "+ 3 yr extension"
+      ]
+    },
+    {
+      "case": "audit-compare-trade",
+      "room": "Club/1",
+      "player": "Morgan Bryant",
+      "signedTerms": [
+        "$11.60M"
+      ]
+    },
+    {
+      "case": "audit-compare-keep",
+      "room": "Roster",
+      "player": "Morgan Bryant",
+      "signedTerms": [
+        "3 yr · $14.50M/yr"
+      ]
+    },
+    {
+      "case": "audit-compare-release",
+      "room": "Club/16",
+      "player": "Morgan Bryant",
+      "signedTerms": [
+        "$0.00M"
+      ]
+    }
+  ],
+  "desktopCards": {
+    "glyph-others-50136-230-Jesse-Fisher.log": [
+      "Roster Jesse Fisher · Possession receiver",
+      "Jesse Fisher · Projected role · Possession receiver · viewport 0,0,644,364.99 at offset 0 · glyphs 20,227.27,0,18.62 to 230.053333333333,227.27,0,18.62",
+      "Jesse Fisher · Quick game · OC Kenneth Lindsey · viewport 0,0,644,364.99 at offset 0 · glyphs 20,245.89,0,18.62 to 221.96,245.89,0,18.62"
+    ],
+    "glyph-others-78621-229-Silas-Mercer.log": [
+      "Roster Silas Mercer · In-line blocker",
+      "Silas Mercer · Projected role · In-line blocker · viewport 0,0,644,364.99 at offset 0 · glyphs 20,227.27,0,18.62 to 200.386666666667,227.27,0,18.62",
+      "Silas Mercer · Max protection · OC Troy Gray · viewport 0,0,644,364.99 at offset 0 · glyphs 20,245.89,0,18.62 to 199.186666666667,245.89,0,18.62"
+    ],
+    "glyph-prairie-head-231-Morgan-Bryant.log": [
+      "Roster Morgan Bryant · Field stretcher",
+      "Morgan Bryant · Projected role · Field stretcher · viewport 0,0,644,364.99 at offset 0 · glyphs 20,227.27,0,18.62 to 199.046666666667,227.27,0,18.62",
+      "Morgan Bryant · Max protection · HC Heath Washington · viewport 0,0,644,364.99 at offset 0 · glyphs 20,245.89,0,18.62 to 254.09,245.89,0,18.62"
+    ],
+    "glyph-prairie-staff-229-Curtis-Conley.log": [
+      "Roster Curtis Conley · Field stretcher",
+      "Curtis Conley · Projected role · Field stretcher · viewport 0,0,644,364.99 at offset 0 · glyphs 20,227.27,0,18.62 to 199.046666666667,227.27,0,18.62",
+      "Curtis Conley · Spread vertical · OC Ezra Bishop · viewport 0,0,644,364.99 at offset 0 · glyphs 20,245.89,0,18.62 to 207.536666666667,245.89,0,18.62"
+    ],
+    "glyph-prairie-staff-229-Morgan-Bryant.log": [
+      "Roster Morgan Bryant · Field stretcher",
+      "Morgan Bryant · Projected role · Field stretcher · viewport 0,0,644,364.99 at offset 0 · glyphs 20,227.27,0,18.62 to 199.046666666667,227.27,0,18.62",
+      "Morgan Bryant · Spread vertical · OC Ezra Bishop · viewport 0,0,644,364.99 at offset 0 · glyphs 20,245.89,0,18.62 to 207.536666666667,245.89,0,18.62"
+    ],
+    "final-glyph-audit-compare-keep-760.log": [
+      "Column 0",
+      "Text Morgan Bryant",
+      "Column 1",
+      "Text WR2",
+      "Column 2",
+      "Text 78–82",
+      "Column 4",
+      "Text 3 yr · $14.50M/yr",
+      "Morgan Bryant · bounds 0,0,133.321100917431,50 · first 49,5.88,0,18.62 · last 83.7133333333333,24.5,0,18.62",
+      "Cell 132 × 50 text 3 yr · $14.50M/yr",
+      "3 yr · $14.50M/yr · bounds 0,0,132,50 · first 10,15.19,0,18.62 · last 109.293333333333,15.19,0,18.62",
+      "3 yr · $14.50M/yr · bounds 0,0,268.678899082569,228.956666666667 · first 245.956666666667,40.2766666666667,0,17.29 · last 148.206666666667,57.5666666666667,0,17.29"
+    ],
+    "final-glyph-before-shop-extended-1200.log": [
+      "Column 0",
+      "Text Morgan Bryant",
+      "Column 1",
+      "Text WR2",
+      "Column 2",
+      "Text 78–80",
+      "Column 3",
+      "Text 26",
+      "Column 4",
+      "Text 1 yr · $20.00M/yr",
+      "+ 3 yr extension",
+      "Morgan Bryant · bounds 0,0,251.599942729385,50 · first 49,15.19,0,18.62 · last 136.476666666667,15.19,0,18.62",
+      "Cell 161.899093582387 × 50 text 1 yr · $20.00M/yr",
+      "+ 3 yr extension",
+      "1 yr · $20.00M/yr · bounds 0,0,161.899093582387,50 · first 10,5.88,0,18.62 · last 109.293333333333,5.88,0,18.62",
+      "1 yr · $20.00M/yr · bounds 0,0,470.51376146789,531.196666666667 · first 216.460917431193,166.3,0,22.61 · last 339.020917431193,166.3,0,22.61",
+      "+ 3 yr extension · bounds 0,0,161.899093582387,50 · first 10,24.5,0,18.62 · last 101.53,24.5,0,18.62",
+      "+ 3 yr extension · bounds 0,0,470.51376146789,531.196666666667 · first 216.460917431193,188.91,0,22.61 · last 331.117584097859,188.91,0,22.61"
+    ],
+    "final-glyph-before-shop-extended-760.log": [
+      "Column 0",
+      "Text Morgan Bryant",
+      "Column 1",
+      "Text WR2",
+      "Column 2",
+      "Text 78–80",
+      "Column 4",
+      "Text 1 yr · $20.00M/yr",
+      "+ 3 yr extension",
+      "Morgan Bryant · bounds 0,0,133.321100917431,50 · first 49,5.88,0,18.62 · last 83.7133333333333,24.5,0,18.62",
+      "Cell 132 × 50 text 1 yr · $20.00M/yr",
+      "+ 3 yr extension",
+      "1 yr · $20.00M/yr · bounds 0,0,132,50 · first 10,5.88,0,18.62 · last 109.293333333333,5.88,0,18.62",
+      "1 yr · $20.00M/yr · bounds 0,0,268.678899082569,263.956666666667 · first 245.956666666667,40.2766666666667,0,17.29 · last 149.92,57.5666666666667,0,17.29",
+      "+ 3 yr extension · bounds 0,0,132,50 · first 10,24.5,0,18.62 · last 101.53,24.5,0,18.62",
+      "+ 3 yr extension · bounds 0,0,268.678899082569,263.956666666667 · first 65,74.8566666666667,0,17.29 · last 152.676666666667,74.8566666666667,0,17.29"
+    ],
+    "final-glyph-before-shop-one-year-760.log": [
+      "Column 0",
+      "Text Morgan Bryant",
+      "Column 1",
+      "Text WR2",
+      "Column 2",
+      "Text 78–80",
+      "Column 4",
+      "Text 1 yr · $20.00M/yr",
+      "Morgan Bryant · bounds 0,0,133.321100917431,50 · first 49,5.88,0,18.62 · last 83.7133333333333,24.5,0,18.62",
+      "Cell 132 × 50 text 1 yr · $20.00M/yr",
+      "1 yr · $20.00M/yr · bounds 0,0,132,50 · first 10,15.19,0,18.62 · last 109.293333333333,15.19,0,18.62",
+      "1 yr · $20.00M/yr · bounds 0,0,268.678899082569,263.956666666667 · first 245.956666666667,40.2766666666667,0,17.29 · last 149.92,57.5666666666667,0,17.29"
+    ]
+  }
+}
