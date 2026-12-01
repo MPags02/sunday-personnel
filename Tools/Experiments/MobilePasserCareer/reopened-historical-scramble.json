@@ -1,0 +1,57 @@
+{
+  "week": 1,
+  "fixture": 11,
+  "play": 36,
+  "down": 1,
+  "toGo": 10,
+  "spot": 60,
+  "yards": 7,
+  "firstDown": false,
+  "rows": [
+    {
+      "screen": "Film",
+      "columns": [
+        "Quarter",
+        "Club",
+        "Result",
+        "Yards"
+      ],
+      "cells": [
+        "Q1 0:25",
+        "Big Bend Rooks",
+        "QB scramble \u00b7 7 yards",
+        "7"
+      ]
+    },
+    {
+      "screen": "Box/22/player/2201",
+      "columns": [
+        "Quarter",
+        "Club",
+        "Result",
+        "Yards"
+      ],
+      "cells": [
+        "Q1 0:25",
+        "Big Bend Rooks",
+        "QB scramble \u00b7 7 yards",
+        "7"
+      ]
+    },
+    {
+      "screen": "Box/22/stat/Rushing yards",
+      "columns": [
+        "Quarter",
+        "Club",
+        "Result",
+        "Yards"
+      ],
+      "cells": [
+        "Q1 0:25",
+        "Big Bend Rooks",
+        "QB scramble \u00b7 7 yards",
+        "7"
+      ]
+    }
+  ]
+}

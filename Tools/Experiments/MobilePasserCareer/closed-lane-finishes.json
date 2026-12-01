@@ -1,0 +1,91 @@
+{
+  "616121" : {
+    "actualScrambleTackles" : 415,
+    "afterYards" : 6277,
+    "beforeYards" : 6535,
+    "dropbacks" : 19879,
+    "exits" : 79,
+    "games" : 272,
+    "lossesByDown" : {
+      "2" : 8
+    },
+    "newConversions" : 299,
+    "newScores" : 12,
+    "oldConversions" : 307,
+    "oldScores" : 13,
+    "pressures" : 5046,
+    "sackYards" : 7688,
+    "sacks" : 1279,
+    "scrambles" : 817,
+    "slideGain" : {
+      "11" : 2,
+      "12" : 3,
+      "13" : 5,
+      "14" : 5,
+      "15" : 8,
+      "16" : 8,
+      "17" : 6,
+      "18" : 4,
+      "19" : 2,
+      "3" : 22,
+      "4" : 22,
+      "5" : 33,
+      "6" : 17,
+      "7" : 15,
+      "8" : 3
+    },
+    "slides" : 155,
+    "slidesByDown" : {
+      "1" : 66,
+      "2" : 44,
+      "3" : 44,
+      "4" : 1
+    }
+  },
+  "84217" : {
+    "actualScrambleTackles" : 354,
+    "afterYards" : 5041,
+    "beforeYards" : 5231,
+    "dropbacks" : 20255,
+    "exits" : 65,
+    "games" : 272,
+    "lossesByDown" : {
+      "1" : 3,
+      "2" : 2
+    },
+    "newConversions" : 224,
+    "newScores" : 8,
+    "oldConversions" : 229,
+    "oldScores" : 9,
+    "pressures" : 5415,
+    "sackYards" : 8937,
+    "sacks" : 1506,
+    "scrambles" : 671,
+    "slideGain" : {
+      "10" : 1,
+      "11" : 1,
+      "12" : 2,
+      "13" : 6,
+      "14" : 5,
+      "15" : 7,
+      "16" : 7,
+      "17" : 2,
+      "18" : 4,
+      "19" : 4,
+      "3" : 14,
+      "4" : 23,
+      "5" : 29,
+      "6" : 31,
+      "7" : 11,
+      "8" : 2,
+      "9" : 1
+    },
+    "slides" : 150,
+    "slidesByDown" : {
+      "1" : 56,
+      "2" : 57,
+      "3" : 34,
+      "4" : 3
+    }
+  }
+}

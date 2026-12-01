@@ -1,0 +1,781 @@
+{
+  "seasons": [
+    {
+      "seed": "seed-29426",
+      "year": 2026,
+      "passer": "Zachary Chang",
+      "age": 34,
+      "openingClub": "Cascade Ridge Stags",
+      "playedFor": [
+        "Cascade Ridge Stags"
+      ],
+      "GMClub": 18,
+      "openingSpeed": 69.0,
+      "openingAwareness": 71.0,
+      "openingPatience": 0.3436246259216822,
+      "downfieldPreference": 0.5886676582911845,
+      "pressure": 111,
+      "sacks": 33,
+      "attempts": 479,
+      "spikes": 3,
+      "firstReads": {
+        "deep": 83,
+        "short": 435,
+        "deepPressures": 45,
+        "shortPressures": 66,
+        "attempts": 476
+      },
+      "carries": {
+        "Kneels": {
+          "carries": 8,
+          "yards": -8,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 8,
+          "yards": 37,
+          "firstDowns": 4,
+          "touchdowns": 1,
+          "contacts": 6
+        },
+        "Scrambles": {
+          "carries": 9,
+          "yards": 64,
+          "firstDowns": 4,
+          "touchdowns": 0,
+          "contacts": 0
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-29426",
+      "year": 2027,
+      "passer": "Zachary Chang",
+      "age": 35,
+      "openingClub": "Cascade Ridge Stags",
+      "playedFor": [
+        "Cascade Ridge Stags"
+      ],
+      "GMClub": 18,
+      "openingSpeed": 68.0928030951833,
+      "openingAwareness": 74.52387565799103,
+      "openingPatience": 0.3342177620163568,
+      "downfieldPreference": 0.5629444898335367,
+      "pressure": 119,
+      "sacks": 26,
+      "attempts": 482,
+      "spikes": 3,
+      "firstReads": {
+        "deep": 81,
+        "short": 437,
+        "deepPressures": 48,
+        "shortPressures": 71,
+        "attempts": 479
+      },
+      "carries": {
+        "Scrambles": {
+          "carries": 13,
+          "yards": 75,
+          "firstDowns": 3,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Kneels": {
+          "carries": 5,
+          "yards": -5,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 5,
+          "yards": 16,
+          "firstDowns": 1,
+          "touchdowns": 0,
+          "contacts": 3
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-29426",
+      "year": 2028,
+      "passer": "Zachary Chang",
+      "age": 36,
+      "openingClub": null,
+      "playedFor": [],
+      "GMClub": 18,
+      "openingSpeed": 65.73549248244748,
+      "openingAwareness": 78.00445661917671,
+      "openingPatience": 0.33005416651946706,
+      "downfieldPreference": 0.5395957676950565,
+      "pressure": 0,
+      "sacks": 0,
+      "attempts": 0,
+      "spikes": 0,
+      "firstReads": null,
+      "carries": {},
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-29426",
+      "year": 2029,
+      "passer": "Zachary Chang",
+      "age": 37,
+      "openingClub": null,
+      "playedFor": [],
+      "GMClub": 18,
+      "openingSpeed": 64.18260067959987,
+      "openingAwareness": 78.19157486966547,
+      "openingPatience": 0.33005416651946706,
+      "downfieldPreference": 0.5395957676950565,
+      "pressure": 0,
+      "sacks": 0,
+      "attempts": 0,
+      "spikes": 0,
+      "firstReads": null,
+      "carries": {},
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-46351",
+      "year": 2026,
+      "passer": "Edgar Powell",
+      "age": 23,
+      "openingClub": "Laurel City Swifts",
+      "playedFor": [
+        "Laurel City Swifts"
+      ],
+      "GMClub": 27,
+      "openingSpeed": 94.0,
+      "openingAwareness": 91.0,
+      "openingPatience": 0.5017968327086705,
+      "downfieldPreference": 0.8267713628685435,
+      "pressure": 191,
+      "sacks": 29,
+      "attempts": 643,
+      "spikes": 4,
+      "firstReads": {
+        "deep": 247,
+        "short": 462,
+        "deepPressures": 130,
+        "shortPressures": 61,
+        "attempts": 639
+      },
+      "carries": {
+        "Kneels": {
+          "carries": 10,
+          "yards": -10,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 75,
+          "yards": 444,
+          "firstDowns": 23,
+          "touchdowns": 2,
+          "contacts": 55
+        },
+        "Scrambles": {
+          "carries": 41,
+          "yards": 369,
+          "firstDowns": 22,
+          "touchdowns": 2,
+          "contacts": 0
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-46351",
+      "year": 2027,
+      "passer": "Edgar Powell",
+      "age": 24,
+      "openingClub": "Laurel City Swifts",
+      "playedFor": [
+        "Laurel City Swifts"
+      ],
+      "GMClub": 27,
+      "openingSpeed": 95.13075040874712,
+      "openingAwareness": 92.99768862430024,
+      "openingPatience": 0.4872055040373418,
+      "downfieldPreference": 0.8177604905706563,
+      "pressure": 173,
+      "sacks": 27,
+      "attempts": 539,
+      "spikes": 1,
+      "firstReads": {
+        "deep": 186,
+        "short": 418,
+        "deepPressures": 103,
+        "shortPressures": 70,
+        "attempts": 538
+      },
+      "carries": {
+        "Designed keeps": {
+          "carries": 61,
+          "yards": 429,
+          "firstDowns": 21,
+          "touchdowns": 2,
+          "contacts": 38
+        },
+        "Kneels": {
+          "carries": 8,
+          "yards": -8,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Scrambles": {
+          "carries": 39,
+          "yards": 307,
+          "firstDowns": 16,
+          "touchdowns": 1,
+          "contacts": 0
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-46351",
+      "year": 2028,
+      "passer": "Edgar Powell",
+      "age": 25,
+      "openingClub": "Red Mesa Bighorns",
+      "playedFor": [
+        "Red Mesa Bighorns"
+      ],
+      "GMClub": 27,
+      "openingSpeed": 95.36124715736037,
+      "openingAwareness": 94.737566477451,
+      "openingPatience": 0.4848118287155016,
+      "downfieldPreference": 0.8096853627037035,
+      "pressure": 101,
+      "sacks": 15,
+      "attempts": 583,
+      "spikes": 5,
+      "firstReads": {
+        "deep": 137,
+        "short": 475,
+        "deepPressures": 57,
+        "shortPressures": 44,
+        "attempts": 578
+      },
+      "carries": {
+        "Kneels": {
+          "carries": 12,
+          "yards": -12,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 79,
+          "yards": 519,
+          "firstDowns": 27,
+          "touchdowns": 3,
+          "contacts": 52
+        },
+        "Scrambles": {
+          "carries": 19,
+          "yards": 119,
+          "firstDowns": 7,
+          "touchdowns": 1,
+          "contacts": 0
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-46351",
+      "year": 2029,
+      "passer": "Edgar Powell",
+      "age": 26,
+      "openingClub": "Tidewater Ospreys",
+      "playedFor": [
+        "Tidewater Ospreys"
+      ],
+      "GMClub": 27,
+      "openingSpeed": 95.40379731362248,
+      "openingAwareness": 96.33271899109269,
+      "openingPatience": 0.506642447892651,
+      "downfieldPreference": 0.7797042409414813,
+      "pressure": 144,
+      "sacks": 22,
+      "attempts": 634,
+      "spikes": 4,
+      "firstReads": {
+        "deep": 238,
+        "short": 439,
+        "deepPressures": 101,
+        "shortPressures": 43,
+        "attempts": 630
+      },
+      "carries": {
+        "Scrambles": {
+          "carries": 25,
+          "yards": 181,
+          "firstDowns": 12,
+          "touchdowns": 2,
+          "contacts": 0
+        },
+        "Kneels": {
+          "carries": 15,
+          "yards": -15,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 83,
+          "yards": 487,
+          "firstDowns": 31,
+          "touchdowns": 3,
+          "contacts": 48
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-72251",
+      "year": 2026,
+      "passer": "Eric Hart",
+      "age": 32,
+      "openingClub": "Big Bend Rooks",
+      "playedFor": [
+        "Big Bend Rooks"
+      ],
+      "GMClub": 22,
+      "openingSpeed": 95.0,
+      "openingAwareness": 73.0,
+      "openingPatience": 0.8863851954304407,
+      "downfieldPreference": 0.5791875449259497,
+      "pressure": 198,
+      "sacks": 57,
+      "attempts": 584,
+      "spikes": 8,
+      "firstReads": {
+        "deep": 127,
+        "short": 559,
+        "deepPressures": 75,
+        "shortPressures": 123,
+        "attempts": 576
+      },
+      "carries": {
+        "Kneels": {
+          "carries": 9,
+          "yards": -9,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Scrambles": {
+          "carries": 53,
+          "yards": 519,
+          "firstDowns": 26,
+          "touchdowns": 3,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 88,
+          "yards": 500,
+          "firstDowns": 31,
+          "touchdowns": 2,
+          "contacts": 68
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-72251",
+      "year": 2027,
+      "passer": "Eric Hart",
+      "age": 33,
+      "openingClub": "Big Bend Rooks",
+      "playedFor": [
+        "Big Bend Rooks"
+      ],
+      "GMClub": 22,
+      "openingSpeed": 93.84886780480663,
+      "openingAwareness": 74.6772227703787,
+      "openingPatience": 0.8600727972403954,
+      "downfieldPreference": 0.590135162059837,
+      "pressure": 193,
+      "sacks": 53,
+      "attempts": 581,
+      "spikes": 1,
+      "firstReads": {
+        "deep": 159,
+        "short": 521,
+        "deepPressures": 103,
+        "shortPressures": 90,
+        "attempts": 580
+      },
+      "carries": {
+        "Designed keeps": {
+          "carries": 73,
+          "yards": 414,
+          "firstDowns": 22,
+          "touchdowns": 3,
+          "contacts": 52
+        },
+        "Kneels": {
+          "carries": 3,
+          "yards": -3,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Scrambles": {
+          "carries": 47,
+          "yards": 332,
+          "firstDowns": 17,
+          "touchdowns": 2,
+          "contacts": 0
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-72251",
+      "year": 2028,
+      "passer": "Eric Hart",
+      "age": 34,
+      "openingClub": "Big Bend Rooks",
+      "playedFor": [
+        "Big Bend Rooks"
+      ],
+      "GMClub": 22,
+      "openingSpeed": 93.0086067331215,
+      "openingAwareness": 76.63279646926625,
+      "openingPatience": 0.86167711751885,
+      "downfieldPreference": 0.600337499104225,
+      "pressure": 197,
+      "sacks": 52,
+      "attempts": 607,
+      "spikes": 4,
+      "firstReads": {
+        "deep": 151,
+        "short": 541,
+        "deepPressures": 91,
+        "shortPressures": 106,
+        "attempts": 603
+      },
+      "carries": {
+        "Scrambles": {
+          "carries": 37,
+          "yards": 255,
+          "firstDowns": 12,
+          "touchdowns": 0,
+          "contacts": 0
+        },
+        "Designed keeps": {
+          "carries": 68,
+          "yards": 439,
+          "firstDowns": 27,
+          "touchdowns": 3,
+          "contacts": 49
+        },
+        "Kneels": {
+          "carries": 2,
+          "yards": -2,
+          "firstDowns": 0,
+          "touchdowns": 0,
+          "contacts": 0
+        }
+      },
+      "featuredBooks": 17
+    },
+    {
+      "seed": "seed-72251",
+      "year": 2029,
+      "passer": "Eric Hart",
+      "age": 35,
+      "openingClub": null,
+      "playedFor": [],
+      "GMClub": 22,
+      "openingSpeed": 91.25449104171105,
+      "openingAwareness": 78.52612054176149,
+      "openingPatience": 0.8494943090126882,
+      "downfieldPreference": 0.6098452924344373,
+      "pressure": 0,
+      "sacks": 0,
+      "attempts": 0,
+      "spikes": 0,
+      "firstReads": null,
+      "carries": {},
+      "featuredBooks": 17
+    }
+  ],
+  "featuredGames": 204,
+  "featuredGameTotals": {
+    "scrambles": 587,
+    "pressuredScrambles": 587,
+    "scrambleYards": 4686,
+    "scrambleSlides": 113,
+    "scrambleTackles": 296,
+    "scrambleExits": 52,
+    "scrambleConversions": 244,
+    "sacks": 809,
+    "sackYardsLost": 4877,
+    "optionKeeps": 774,
+    "optionSlides": 207,
+    "slideYards": 921,
+    "slidesOnDown2": 38,
+    "convertedSlidesOnDown2": 19,
+    "slidesOnDown3": 25,
+    "convertedSlidesOnDown3": 19,
+    "slidesOnDown1": 48,
+    "slidesOnDown4": 2,
+    "convertedSlidesOnDown4": 2,
+    "convertedSlidesOnDown1": 22
+  },
+  "perFeaturedSeason": {
+    "seed-29426 2026": {
+      "scrambles": 32,
+      "pressuredScrambles": 32,
+      "scrambleYards": 242,
+      "scrambleSlides": 6,
+      "scrambleTackles": 19,
+      "scrambleExits": 3,
+      "scrambleConversions": 10,
+      "sacks": 73,
+      "sackYardsLost": 463,
+      "optionKeeps": 32,
+      "optionSlides": 6,
+      "slideYards": 52,
+      "slidesOnDown2": 1,
+      "convertedSlidesOnDown2": 1,
+      "slidesOnDown3": 2,
+      "convertedSlidesOnDown3": 1,
+      "slidesOnDown1": 2,
+      "convertedSlidesOnDown1": 0,
+      "slidesOnDown4": 1,
+      "convertedSlidesOnDown4": 1
+    },
+    "seed-29426 2027": {
+      "sacks": 73,
+      "sackYardsLost": 431,
+      "scrambles": 36,
+      "pressuredScrambles": 36,
+      "scrambleYards": 242,
+      "scrambleSlides": 7,
+      "scrambleTackles": 21,
+      "scrambleExits": 2,
+      "scrambleConversions": 11,
+      "slideYards": 39,
+      "slidesOnDown1": 4,
+      "convertedSlidesOnDown1": 1,
+      "optionKeeps": 23,
+      "optionSlides": 7,
+      "slidesOnDown2": 2,
+      "convertedSlidesOnDown2": 0,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1
+    },
+    "seed-29426 2028": {
+      "sacks": 67,
+      "sackYardsLost": 410,
+      "optionKeeps": 60,
+      "optionSlides": 12,
+      "scrambles": 32,
+      "pressuredScrambles": 32,
+      "scrambleYards": 237,
+      "scrambleSlides": 4,
+      "scrambleTackles": 19,
+      "scrambleExits": 3,
+      "scrambleConversions": 15,
+      "slideYards": 22,
+      "slidesOnDown1": 1,
+      "convertedSlidesOnDown1": 0,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1,
+      "slidesOnDown2": 2,
+      "convertedSlidesOnDown2": 2
+    },
+    "seed-29426 2029": {
+      "scrambles": 30,
+      "pressuredScrambles": 30,
+      "scrambleYards": 220,
+      "scrambleSlides": 7,
+      "scrambleTackles": 16,
+      "scrambleExits": 2,
+      "scrambleConversions": 12,
+      "slideYards": 43,
+      "slidesOnDown3": 3,
+      "convertedSlidesOnDown3": 2,
+      "sacks": 31,
+      "sackYardsLost": 193,
+      "optionKeeps": 35,
+      "optionSlides": 9,
+      "slidesOnDown2": 2,
+      "convertedSlidesOnDown2": 0,
+      "slidesOnDown1": 2,
+      "convertedSlidesOnDown1": 1
+    },
+    "seed-46351 2026": {
+      "sacks": 75,
+      "sackYardsLost": 425,
+      "optionKeeps": 89,
+      "optionSlides": 21,
+      "scrambles": 71,
+      "pressuredScrambles": 71,
+      "scrambleYards": 595,
+      "scrambleSlides": 14,
+      "scrambleTackles": 29,
+      "scrambleExits": 7,
+      "scrambleConversions": 34,
+      "slideYards": 97,
+      "slidesOnDown1": 5,
+      "convertedSlidesOnDown1": 2,
+      "slidesOnDown2": 8,
+      "convertedSlidesOnDown2": 6,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1
+    },
+    "seed-46351 2027": {
+      "sacks": 56,
+      "sackYardsLost": 342,
+      "scrambles": 57,
+      "pressuredScrambles": 57,
+      "scrambleYards": 498,
+      "scrambleSlides": 10,
+      "scrambleTackles": 28,
+      "scrambleExits": 4,
+      "scrambleConversions": 25,
+      "slideYards": 104,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1,
+      "optionKeeps": 88,
+      "optionSlides": 30,
+      "slidesOnDown1": 4,
+      "convertedSlidesOnDown1": 3,
+      "slidesOnDown2": 4,
+      "convertedSlidesOnDown2": 2,
+      "slidesOnDown4": 1,
+      "convertedSlidesOnDown4": 1
+    },
+    "seed-46351 2028": {
+      "sacks": 49,
+      "sackYardsLost": 304,
+      "scrambles": 40,
+      "pressuredScrambles": 40,
+      "scrambleYards": 311,
+      "scrambleSlides": 7,
+      "scrambleTackles": 21,
+      "scrambleExits": 4,
+      "scrambleConversions": 18,
+      "optionKeeps": 38,
+      "optionSlides": 12,
+      "slideYards": 68,
+      "slidesOnDown1": 3,
+      "convertedSlidesOnDown1": 3,
+      "slidesOnDown3": 4,
+      "convertedSlidesOnDown3": 4
+    },
+    "seed-46351 2029": {
+      "scrambles": 38,
+      "pressuredScrambles": 38,
+      "scrambleYards": 318,
+      "scrambleSlides": 12,
+      "scrambleTackles": 20,
+      "scrambleExits": 1,
+      "scrambleConversions": 17,
+      "optionKeeps": 31,
+      "optionSlides": 9,
+      "slideYards": 108,
+      "slidesOnDown2": 5,
+      "convertedSlidesOnDown2": 4,
+      "slidesOnDown1": 6,
+      "convertedSlidesOnDown1": 2,
+      "sacks": 40,
+      "sackYardsLost": 227,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1
+    },
+    "seed-72251 2026": {
+      "sacks": 90,
+      "sackYardsLost": 559,
+      "optionKeeps": 115,
+      "optionSlides": 29,
+      "scrambles": 78,
+      "pressuredScrambles": 78,
+      "scrambleYards": 706,
+      "scrambleSlides": 13,
+      "scrambleTackles": 31,
+      "scrambleExits": 16,
+      "scrambleConversions": 34,
+      "slideYards": 132,
+      "slidesOnDown3": 4,
+      "convertedSlidesOnDown3": 1,
+      "slidesOnDown1": 5,
+      "convertedSlidesOnDown1": 5,
+      "slidesOnDown2": 4,
+      "convertedSlidesOnDown2": 2
+    },
+    "seed-72251 2027": {
+      "scrambles": 64,
+      "pressuredScrambles": 64,
+      "scrambleYards": 452,
+      "scrambleSlides": 14,
+      "scrambleTackles": 36,
+      "scrambleExits": 1,
+      "scrambleConversions": 25,
+      "sacks": 82,
+      "sackYardsLost": 510,
+      "optionKeeps": 108,
+      "optionSlides": 30,
+      "slideYards": 113,
+      "slidesOnDown1": 7,
+      "convertedSlidesOnDown1": 2,
+      "slidesOnDown3": 5,
+      "convertedSlidesOnDown3": 4,
+      "slidesOnDown2": 2,
+      "convertedSlidesOnDown2": 1
+    },
+    "seed-72251 2028": {
+      "sacks": 76,
+      "sackYardsLost": 447,
+      "scrambles": 54,
+      "pressuredScrambles": 54,
+      "scrambleYards": 460,
+      "scrambleSlides": 7,
+      "scrambleTackles": 28,
+      "scrambleExits": 4,
+      "scrambleConversions": 25,
+      "optionKeeps": 90,
+      "optionSlides": 24,
+      "slideYards": 56,
+      "slidesOnDown2": 3,
+      "convertedSlidesOnDown2": 1,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1,
+      "slidesOnDown1": 3,
+      "convertedSlidesOnDown1": 1
+    },
+    "seed-72251 2029": {
+      "sacks": 97,
+      "sackYardsLost": 566,
+      "optionKeeps": 65,
+      "optionSlides": 18,
+      "scrambles": 55,
+      "pressuredScrambles": 55,
+      "scrambleYards": 405,
+      "scrambleSlides": 12,
+      "scrambleTackles": 28,
+      "scrambleExits": 5,
+      "scrambleConversions": 18,
+      "slideYards": 87,
+      "slidesOnDown2": 5,
+      "convertedSlidesOnDown2": 0,
+      "slidesOnDown1": 6,
+      "convertedSlidesOnDown1": 2,
+      "slidesOnDown3": 1,
+      "convertedSlidesOnDown3": 1
+    }
+  }
+}

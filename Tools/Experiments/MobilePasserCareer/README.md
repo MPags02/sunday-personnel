@@ -28,3 +28,22 @@ python nfl.py NFL_TRACKING_PARQUET_FOLDER NFL_PBP_CSV_GZ_FOLDER PARTICIPATION_PA
 ```
 
 For `main.swift`, build PersonnelCore with testable symbols and link the study against that module. Copy `2026-opening.checkpoint` to an empty directory under the career’s original `UUID.career` filename. Run the executable with that directory, the quarterback’s ID, the later speed and patience from `public-careers.json`, and an output JSON filename. The runner stops if even one featured play differs from its normal saved gamebook. The season simulator for the published controls was `3771efd`.
+
+Hart took a sack on 25.3% of his charted pressures at his original speed and 26.3% at his later speed. The median loss stayed six yards and the 90th percentile stayed nine. The early-outlet and patient arms produced 18.2% and 24.8% sacks per pressure. Powell’s two speeds both produced 13.2%, and Chang’s decline moved his rate from 23.7% to 24.2%. The raw loss histograms are in each passer’s matched file above.
+
+## Testing the finish of a scramble
+
+The first trial allowed a slide on seeing the nearest defender approach, including plays where the runner already had the edge. Across 544 games it surrendered eight of 24 potential scramble scores and 74 of 521 first downs. The revised decision uses the defender’s actual closing angle. A QB who clears the underneath defender keeps his runway. A high safety who reaches the path farther downfield presents another decision. The quarterback can stay up near the marker or goal line or when an inbounds finish would consume the final clock. [First trial](projected-first-defender-trial.json) · [Revised trial](closed-lane-finishes.json)
+
+In two calendars the revised version produced 305 slides on 1,488 scrambles (20.5%). Its median slide gained six yards. Across all 40,134 matched passing plays, the release time, pressure time, passing decision and scramble decision remained identical. The quarterback gave up 448 total scramble yards compared with running on, including 13 first downs, all on first or second down, and two touchdowns. The same snap comparisons preserved 2,785 sacks for 16,625 yards. Each slide ended inbounds with no credited physical tackle and lower contact exposure for the passer. [Per-season and per-down results](closed-lane-finishes.json)
+
+Reopening the Windows gamebook showed Big Bend’s Eric Hart sliding for 19 yards on third-and-one in the fourth quarter. Film, his individual snap list and the team rushing box all showed the finish in their result column. The same package reopened an older seven-yard Hart scramble with its original description on all three screens. [Slide on the three screens](reopened-scramble-slide.json) · [Older game](reopened-historical-scramble.json)
+
+The three complete four-season Windows replays produced 113 slides on 587 scrambles (19.3%) across 204 featured games, alongside 296 named tackles, 52 sideline exits and 207 slides on 774 designed keeps. Nineteen of 25 third-down slides converted and both fourth-down slides converted. All 113 remained inbounds without a score or contact tackle. The original careers had no scramble slides on 594 plays. The two career sets took different paths after plays changed field position and exposure, so the exact same-call comparison above measures the effect of the finish itself. [All twelve reopened seasons](slide-careers.json)
+
+```text
+python film.py ENGINE WEEK_ONE_FILE NEW_DIRECTORY rendered-slide.json --slide
+python film.py ENGINE OLD_GAMEBOOK NEW_DIRECTORY rendered-old.json --reopen-only
+```
+
+Compile `postescape.swift` against testable PersonnelCore symbols from the candidate. Give the executable an output JSON filename. Each completed dropback reuses the same ball seed, personnel and play call with and without the slide choice. The 2024 participation pressure flags cited above are courtesy of FTN Data via nflverse. The 2022 participation flags are courtesy of NFL Next Gen Stats via nflverse. [Data attribution](https://nflreadr.nflverse.com/reference/load_participation.html)

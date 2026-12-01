@@ -1,0 +1,57 @@
+{
+  "week": 1,
+  "fixture": 11,
+  "play": 117,
+  "down": 3,
+  "toGo": 1,
+  "spot": 76,
+  "yards": 19,
+  "firstDown": true,
+  "rows": [
+    {
+      "screen": "Film",
+      "columns": [
+        "Quarter",
+        "Club",
+        "Result",
+        "Yards"
+      ],
+      "cells": [
+        "Q4 12:51",
+        "Big Bend Rooks",
+        "QB scramble \u00b7 19 yards \u00b7 slide",
+        "19"
+      ]
+    },
+    {
+      "screen": "Box/22/player/2201",
+      "columns": [
+        "Quarter",
+        "Club",
+        "Result",
+        "Yards"
+      ],
+      "cells": [
+        "Q4 12:51",
+        "Big Bend Rooks",
+        "QB scramble \u00b7 19 yards \u00b7 slide",
+        "19"
+      ]
+    },
+    {
+      "screen": "Box/22/stat/Rushing yards",
+      "columns": [
+        "Quarter",
+        "Club",
+        "Result",
+        "Yards"
+      ],
+      "cells": [
+        "Q4 12:51",
+        "Big Bend Rooks",
+        "QB scramble \u00b7 19 yards \u00b7 slide",
+        "19"
+      ]
+    }
+  ]
+}
