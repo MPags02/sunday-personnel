@@ -1,3 +1,5 @@
+import Foundation
+
 struct ScrambleSituation {
     let down, distance: Int
     let mustKeepGoing: Bool
@@ -38,6 +40,51 @@ struct QuarterbackEscape {
     }
 
     var isOpen: Bool { room >= crossing }
+
+    /// An already covered progression can outlast a block. Start the run only while
+    /// the QB can still clear the neighboring shoulder without a defender reaching him.
+    static func afterCoveredReads(_ matchup: PassMatchup, ready: Double, depth: Double, edge: Double,
+                                  inside: Double, extra: Double, interiorFirst: Bool, seed: UInt64)
+        -> (path: Self, decision: Double, depth: Double)? {
+        guard let front = matchup.rushPersonnel, let situation = matchup.scrambleSituation,
+              !situation.mustKeepGoing, (!matchup.finalPassingChance || situation.down == 4), let support = matchup.scrambleSupport,
+              matchup.screen == nil else { return nil }
+        let qb = matchup.quarterback
+        var draw = RandomSource(seed: seed ^ 0xca7146d513b2f807)
+        let scan = 2.05 + sqrt(draw.unit()) * 2.30 + qb.style.patience * 0.82 - (qb.skills.awareness - 70) * 0.004
+        let decision = max(ready + 0.16, scan)
+        let threat = min(edge, inside, extra)
+        guard decision < threat else { return nil }
+        let first = extra < min(edge, inside) ? matchup.blitz?.rusher : (interiorFirst ? front.inside : front.edge)
+        let lane = Self(interiorFirst: interiorFirst, edge: edge, inside: inside, extra: extra,
+                        pressure: decision, matchup: matchup, firstRusher: first)
+        // A wide end stretches the crease inside. A tight end leaves room for a QB
+        // to circle him, but getting around a wide defender takes additional steps.
+        let edgeOffset = 3.65 + matchup.edgeWidth * 3.25
+        let insideOffset = matchup.interiorShade == true ? 1.75 : 1.10
+        let lateral = lane.lane == .interior ? (edgeOffset + insideOffset) / 2 : edgeOffset + 1.1
+        let runningSpeed = max(3.5, 5.3 + (qb.skills.speed - 70) * 0.060)
+        // He can step up while scanning only as long as the inside block holds.
+        // The first danger on a blitz through the A gap also closes that space.
+        let insideThreat = matchup.blitz?.lane == .interior ? min(inside, extra) : inside
+        let timeToStep = max(0, min(decision - ready, insideThreat - decision - 0.3))
+        let climb = min(3.4, timeToStep * runningSpeed * 0.48)
+        let takeoffDepth = max(1.5, depth - climb)
+        let lineTime = hypot(lateral, takeoffDepth) / runningSpeed
+        let firstStep = max(lane.crossing, lineTime * 0.47)
+        guard lane.room > lineTime, decision + firstStep < threat else { return nil }
+        if lane.lane == .interior && edgeOffset - insideOffset <= 2.8 { return nil }
+        let defender = lane.lane == .interior ? support.middle : support.edge
+        let visibleGain = (matchup.shell == .quarters ? 5.0 : 3.0)
+            + min(2, lane.room - lineTime) + (qb.skills.speed - defender.skills.speed) * 0.07
+        let needed = min(situation.distance, matchup.yardsToGoal)
+        if situation.down == 4 && visibleGain < Double(needed) { return nil }
+        let conversion = situation.down == 3 ? min(0.15, max(-0.33, (visibleGain - Double(needed)) * 0.05)) : 0
+        let willingness = 0.51 + (qb.skills.speed - 70) * 0.013 - (qb.style.risk - 0.5) * 0.40
+            + (qb.skills.awareness - 70) * 0.003 + conversion
+        guard draw.unit() < chance(willingness) else { return nil }
+        return (lane, decision, takeoffDepth)
+    }
 
     func clearsRush(qb: Athlete, sawPressure: Bool, draw: Double) -> Bool {
         let balance = (qb.skills.power - 68) * 0.002

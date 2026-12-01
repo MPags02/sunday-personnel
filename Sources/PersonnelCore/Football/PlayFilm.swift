@@ -66,7 +66,9 @@ public extension PlayEvent {
             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
             case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
             case .sacked: film.result = "Sack · loss of \(distance)"
-            case .scrambled: film.result = pass.scrambleSlide == true ? "QB scramble · \(distance) · slide" : "QB scramble · \(distance)"
+            case .scrambled:
+                let play = pass.ranFromCleanPocket == true ? "Clean-pocket scramble" : "QB scramble"
+                film.result = "\(play) · \(distance)" + (pass.scrambleSlide == true ? " · slide" : "")
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
@@ -174,7 +176,10 @@ public extension PlayEvent {
             film.chart.append(FilmFact(label: pass.secondRead == nil ? "Route ready" : "First route ready", value: String(format: "%.2f s", pass.routeTime)))
             if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
-            if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
+            if let lane = pass.scrambleLane {
+                let detail = pass.cleanPocketRunDepth.map { lane.rawValue + String(format: " · from %.1f yd deep", $0) } ?? lane.rawValue
+                film.chart.append(FilmFact(label: "Escape lane", value: detail))
+            }
             if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
         } else if let kick = onside {
             let restart = safetyKick == nil ? "Onside kick" : "Onside safety kick"

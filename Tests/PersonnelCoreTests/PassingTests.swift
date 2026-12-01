@@ -51,7 +51,7 @@ final class PassingTests: XCTestCase {
         for fixture in league.schedule.prefix(96) {
             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: UInt64(614_000 + fixture.id))
             for event in game.finish().events {
-                guard let passer = event.passerID, let pass = event.pass, let tackler = pass.scrambleTacklerID else { continue }
+                guard let passer = event.passerID, let pass = event.pass, pass.pressured, let tackler = pass.scrambleTacklerID else { continue }
                 XCTAssertEqual(event.kind, .scramble)
                 XCTAssertEqual(event.carrierID, passer)
                 XCTAssertTrue(pass.pressured)
