@@ -11,7 +11,14 @@ public struct ShortYardageFront: Codable, Equatable {
     public private(set) var blockerID, defenderID: Int?
     public struct PerimeterBlock: Codable, Equatable {
         public let blockerID, defenderID: Int
-        let leverage: Double
+
+        func leverage(in group: Formation) -> Double {
+            guard let attached = group.offense.first(where: { $0.id == blockerID }),
+                  let force = group.defense.first(where: { $0.id == defenderID }) else { return 0 }
+            let seal = attached.skills.power * 0.45 + attached.skills.technique * 0.35 + attached.skills.speed * 0.20
+            let shed = force.skills.power * 0.45 + force.skills.awareness * 0.35 + force.skills.speed * 0.20
+            return min(0.16, max(-0.16, (seal - shed) * 0.005))
+        }
     }
     public private(set) var perimeterBlock: PerimeterBlock?
 
@@ -62,10 +69,7 @@ public struct ShortYardageFront: Codable, Equatable {
                 let shoulder = left ? 5 : (group.personnel.nickel ? 4 : 6)
                 let force = group.defense[shoulder]
                 if attached.position == .te, [.lb, .s, .cb].contains(force.position) {
-                    let seal = attached.skills.power * 0.45 + attached.skills.technique * 0.35 + attached.skills.speed * 0.20
-                    let shed = force.skills.power * 0.45 + force.skills.awareness * 0.35 + force.skills.speed * 0.20
-                    perimeterBlock = PerimeterBlock(blockerID: attached.id, defenderID: force.id,
-                                                    leverage: min(0.16, max(-0.16, (seal - shed) * 0.005)))
+                    perimeterBlock = PerimeterBlock(blockerID: attached.id, defenderID: force.id)
                 }
             }
         } else {
@@ -90,7 +94,7 @@ public struct ShortYardageFront: Codable, Equatable {
             let contain = end.power * 0.55 + end.speed * 0.45
             return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002
                 - 0.09 - proximity * 0.11 - (group.edge.style.vertical - 0.5) * 0.34 + (pinched ? 0.05 : 0)
-                + (perimeterBlock?.leverage ?? 0)
+                + (perimeterBlock?.leverage(in: group) ?? 0)
         }
         let left = group.edge.id == group.defense[3].id
         let guardSkills = group.offense[left ? 3 : 5].skills, center = group.offense[4].skills

@@ -5,6 +5,10 @@ struct Comparison: Codable {
     var opportunities = 0, identicalEvents = 0, changedYards = 0, changedCarrier = 0
     var namedAsBlocker = 0
 }
+struct FiledShoulderBlock: Decodable {
+    struct Assignment: Decodable { let blockerID: Int }
+    let perimeterBlock: Assignment?
+}
 struct DifferentHandoff: Codable {
     let home, away, tightEnd: String
     let seed: UInt64
@@ -41,6 +45,7 @@ for i in 0..<iterations {
         let relevant = samePersonnel && first.personnel?.twoTightEnds == true && first.offensiveUnit.contains(player)
         if relevant {
             var groups = [String]()
+            var perimeterBlocker: Int?
             if first.runRead != nil && second.runRead != nil && first.readOption?.kept != true && second.readOption?.kept != true {
                 groups.append("Handoffs")
                 if first != second && result.differentHandoffs.count < 12 {
@@ -51,7 +56,11 @@ for i in 0..<iterations {
                 }
                 if first.handoffConcept == .wideZone { groups.append("Wide zone handoffs") }
                 if first.spot >= 95 || first.toGo <= 2 { groups.append("Short yardage or inside five handoffs") }
-                if first.shortYardage?.track == .outside { groups.append("Marked outside short-yardage handoffs") }
+                if let front = first.shortYardage, front.track == .outside {
+                    groups.append("Marked outside short-yardage handoffs")
+                    let filed = try JSONDecoder().decode(FiledShoulderBlock.self, from: JSONEncoder().encode(front))
+                    perimeterBlocker = filed.perimeterBlock?.blockerID
+                }
             } else if first.pass != nil && second.pass != nil {
                 groups.append("Passes")
                 if first.pass?.pickup?.playerID == player { groups.append("Named pass protection by this end") }
@@ -62,7 +71,8 @@ for i in 0..<iterations {
                 if first == second { count.identicalEvents += 1 }
                 if first.yards != second.yards { count.changedYards += 1 }
                 if first.carrierID != second.carrierID { count.changedCarrier += 1 }
-                if first.blockerID == player || first.shortYardage?.blockerID == player || first.pass?.pickup?.playerID == player {
+                if first.blockerID == player || first.shortYardage?.blockerID == player ||
+                    first.pass?.pickup?.playerID == player || perimeterBlocker == player {
                     count.namedAsBlocker += 1
                 }
                 result.groups[key] = count
