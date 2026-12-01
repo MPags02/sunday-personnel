@@ -381,7 +381,7 @@ try {
     SearchBoard 'Scouting time'
     Click calendarPreference
     (WaitControl 'Four weeks' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Click focus
+    (WaitControl 'Scout prospect' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     if ((WaitControl FamilyName).Current.Name -ne $second -or (WaitControl CardBio).Current.Name -notmatch '^QB ') {
         throw 'Calendar did not open the pinned QB across the saved receiver filter.'
     }
