@@ -64,6 +64,18 @@ final class CareerFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
+    /// The offer from the club with the most cap room, so a minimum contract fits after a release.
+    private func roomiestJob(in app: XCUIApplication) throws -> XCUIElement {
+        XCTAssertTrue(firstJob(in: app).waitForExistence(timeout: 60))
+        let jobs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).allElementsBoundByIndex
+        let rooms = try jobs.map { job in
+            let text = try XCTUnwrap(job.label.range(of: "-?[$]-?[0-9.,]+(?=m cap room)", options: .regularExpression), job.label)
+            return (id: job.identifier,
+                    room: try XCTUnwrap(Double(job.label[text].filter { !"$,".contains($0) }), job.label))
+        }
+        return app.buttons[try XCTUnwrap(rooms.max { $0.room < $1.room }).id]
+    }
+
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "26901"
@@ -161,32 +173,50 @@ final class CareerFlowTests: XCTestCase {
             field.tap()
         }
         openSearch()
-        field.typeText("nolan caldwell")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
-        let prospect = rows.matching(NSPredicate(format: "label CONTAINS 'Nolan Caldwell'")).firstMatch
+        // Each class is different, so find a school with a late-round prospect and at least one other.
+        let late = rows.matching(NSPredicate(format: "label CONTAINS 'Rounds 6' OR label CONTAINS '· Round 7'")).firstMatch
+        var school = "", lateLabel = ""
+        for candidate in ["St. Arden", "Kingsport", "Port Union", "Briar Hill", "Ironwood", "Red Clay", "Copper Ridge", "Silver Pines"] {
+            field.typeText(candidate.lowercased())
+            if rows.element(boundBy: 1).waitForExistence(timeout: 5), late.exists {
+                school = candidate
+                lateLabel = late.label
+                break
+            }
+            app.buttons["clear-prospect-query"].tap()
+        }
+        XCTAssertFalse(school.isEmpty, "No searched school has a late-round prospect and another player.")
+        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains(school) })
+        let name = try XCTUnwrap(lateLabel.components(separatedBy: " · ").dropFirst().first, lateLabel)
+        let query = name.lowercased()
+        app.buttons["clear-prospect-query"].tap()
+        field.typeText(query)
+        let prospect = rows.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(prospect.waitForExistence(timeout: 10))
-        XCTAssertEqual(rows.count, 1)
+        let single = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in rows.count == 1 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [single], timeout: 10), .completed, "Searching \(name) must leave one prospect.")
         XCTAssertTrue(prospect.isHittable)
-        XCTAssertTrue(prospect.label.contains("Rounds 6"), prospect.label)
+        XCTAssertEqual(prospect.label, lateLabel)
         capture("Find a late-round prospect", in: app)
         prospect.tap()
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
         app.buttons["Back to board"].tap()
         XCTAssertTrue(prospect.waitForExistence(timeout: 10))
         XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(field.value as? String, "nolan caldwell")
+        XCTAssertEqual(field.value as? String, query)
         field.tap()
         app.buttons["clear-prospect-query"].tap()
-        field.typeText("st. arden")
+        field.typeText(school.lowercased())
         XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
-        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains("St. Arden") })
+        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains(school) })
         search.tap()
         let pinned = app.segmentedControls["board-list"].buttons["Pinned"]
         XCTAssertTrue(pinned.waitForExistence(timeout: 10))
         pinned.tap()
         XCTAssertTrue(pinned.isSelected)
         openSearch()
-        field.typeText("nolan caldwell")
+        field.typeText(query)
         XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
                       "Searching a pinned board must exclude unpinned prospects.")
         XCTAssertFalse(prospect.exists)
@@ -199,11 +229,11 @@ final class CareerFlowTests: XCTestCase {
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         app.buttons["Start a career"].tap()
-        tap(firstJob(in: app), app: app)
+        tap(try roomiestJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
-        // The top receiver's asking price exceeds this club's cap room.
+        // The top receiver can cost more than the club's cap room.
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).element(boundBy: 1)
         XCTAssertTrue(player.waitForExistence(timeout: 10))
         XCTAssertTrue(player.label.contains("WR · ") && player.label.contains(" OVR"), player.label)
@@ -278,7 +308,7 @@ final class CareerFlowTests: XCTestCase {
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         app.buttons["Start a career"].tap()
-        tap(firstJob(in: app), app: app)
+        tap(try roomiestJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         tap(app.buttons["Advance week 1"], app: app)
         awaitIdle(app)
@@ -361,7 +391,19 @@ final class CareerFlowTests: XCTestCase {
         }
         tap(retain, app: app)
         awaitIdle(app)
-        if jobs.exists { tap(jobs, app: app); awaitIdle(app) }
+        // The owner can dismiss the GM after the season. The tab bar returns once he takes another job.
+        let nextJob = firstJob(in: app)
+        let team = app.tabBars.buttons["Team"].firstMatch
+        let decided = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in nextJob.exists || team.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [decided], timeout: 20), .completed)
+        if nextJob.exists {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Dismissed by '")).firstMatch.exists,
+                          "The job board must explain the owner's decision.")
+            capture("Job offers after a dismissal", in: app)
+            tap(nextJob, app: app)
+            tap(jobs, app: app)
+            awaitIdle(app)
+        }
         selectTab("Team", in: app)
         let passer = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
         tap(passer, app: app)
@@ -739,13 +781,26 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
         tap(app.buttons["depth-position"], app: app)
         tap(app.buttons["OT"], app: app)
-        let starter = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'OT1'")).firstMatch
-        tap(starter, app: app)
+        // A rookie has no earlier season, so use the first listed tackle who played in both.
         let season = app.buttons["player-season-headline"]
-        XCTAssertTrue(season.waitForExistence(timeout: 10))
-        let firstWeek = season.label
-        tap(app.buttons["Career history"], app: app)
         let total = app.staticTexts["career-protection-total"]
+        let previous = app.staticTexts.matching(NSPredicate(format:
+            "label CONTAINS 'charted pass block' AND NOT label BEGINSWITH 'Career regular season'")).firstMatch
+        var firstWeek = ""
+        for slot in 1...4 {
+            let tackle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "OT\(slot)")).firstMatch
+            guard tackle.waitForExistence(timeout: 5) else { break }
+            tap(tackle, app: app)
+            if season.waitForExistence(timeout: 10), season.label.contains("charted pass block") {
+                let played = season.label
+                tap(app.buttons["Career history"], app: app)
+                XCTAssertTrue(total.waitForExistence(timeout: 10))
+                if previous.waitForExistence(timeout: 3) { firstWeek = played; break }
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        XCTAssertFalse(firstWeek.isEmpty, "No listed tackle played both this week and last season.")
         assertVisibleWithoutScrolling(total, in: app)
         let counts = total.label.replacingOccurrences(of: "Career regular season · ", with: "")
         XCTAssertTrue(counts.contains("sack") && counts.contains("charted pass block"), counts)
@@ -754,9 +809,6 @@ final class CareerFlowTests: XCTestCase {
             return try XCTUnwrap(Int(text[match].prefix { $0 != " " }.replacingOccurrences(of: ",", with: "")), text)
         }
         // The league plays a full season before the GM is hired, and that work counts toward the career total.
-        let previous = app.staticTexts.matching(NSPredicate(format:
-            "label CONTAINS 'charted pass block' AND NOT label BEGINSWITH 'Career regular season'")).firstMatch
-        XCTAssertTrue(previous.waitForExistence(timeout: 10))
         XCTAssertEqual(try chartedBlocks(counts), try chartedBlocks(firstWeek) + chartedBlocks(previous.label),
                        "\(counts) | \(firstWeek) | \(previous.label)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
