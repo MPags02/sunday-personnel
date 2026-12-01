@@ -1,0 +1,82 @@
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 0559377..0571d94 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -245,9 +245,25 @@ public struct Career: Codable, Equatable, Identifiable {
+             let fixture = schedule[index]
+             let home = weeklyPlan(for: fixture.home, against: fixture.away)
+             let away = weeklyPlan(for: fixture.away, against: fixture.home)
++            let fixtureSeed = random.next()
+             var match = try FootballGame(home: home.team, away: away.team,
+-                                         seed: random.next(), playoff: week > 18)
++                                         seed: fixtureSeed, playoff: week > 18)
+             var game = match.finish()
++            if week <= 18, fixture.includes(8),
++               year == Int(ProcessInfo.processInfo.environment["BAYOU_MARKET_YEAR"] ?? "2030"),
++               let location = ProcessInfo.processInfo.environment["BAYOU_MARKET_GAMEBOOKS"] {
++                struct WeeklyPlanAndResult: Encodable {
++                    let week: Int
++                    let fixture: Fixture
++                    let seed: UInt64
++                    let home, away: GameClub
++                    let game: GameRecord
++                }
++                let record = WeeklyPlanAndResult(week: week, fixture: fixture, seed: fixtureSeed,
++                                                 home: home.team, away: away.team, game: game)
++                let file = URL(fileURLWithPath: location).appendingPathComponent("week-\(week).json")
++                try JSONEncoder().encode(record).write(to: file)
++            }
+             if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
+             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
+             observeMedicalAbsences(in: game)
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 0b4ac36..543bbe3 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -621,6 +621,20 @@ public extension Career {
+             m.lastUpgradeReviewWeek = week
+         }
+         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
++        // Counterfactual in the filed 2030 Bayou market. Only the club's spending order changes.
++        let mode = ProcessInfo.processInfo.environment["BAYOU_MARKET_TRIAL"]
++        let subject = 3_026_219, buyer = 8
++        let firstOffer = searches.first { $0.club == buyer && $0.position == .qb }?.candidates.first
++        var savedOffer: MarketOffer?
++        if (mode == "planned" || mode == "one-year"), freeAgency, year == 2029, m.round == 1,
++           var offer = firstOffer, offer.playerID == subject, let athlete = agents[subject] {
++            precondition(offer.deal.salaries == [49_550, 49_550, 49_550, 49_550])
++            precondition(offer.deal.guaranteed == 97_118)
++            if mode == "one-year" { offer.deal = try Deal(annual: 42_950, years: 1, guaranteed: 42_950, shape: .even) }
++            let initial = assessMarketBids([offer], for: athlete, user: user, filled: [], ledger: m)
++            precondition(initial.funded.first?.meetsAsk == true)
++            savedOffer = offer
++        }
+         let rank = Dictionary(uniqueKeysWithValues: priority.enumerated().map { ($1.id, $0) })
+         var userOffers = holdOffers ? [] : m.offers
+         var outcomes: [Int: BidOutcome] = [:]
+@@ -661,7 +675,24 @@ public extension Career {
+             let remaining = bids.keys.filter { !requested.contains($0) }.sorted { rank[$0]! < rank[$1]! }
+             userOffers = []
+             for pid in preferred + remaining {
+-                guard let player = agents[pid], let offers = bids[pid] else { continue }
++                guard let player = agents[pid], var offers = bids[pid] else { continue }
++                if let held = savedOffer {
++                    if pid == subject {
++                        if let ix = offers.firstIndex(where: { $0.clubID == buyer }) { offers[ix] = held }
++                        savedOffer = nil
++                    } else if let ix = offers.firstIndex(where: { $0.clubID == buyer }) {
++                        // Each earlier signing may proceed if both jobs remain payable in every year.
++                        let other = offers[ix]
++                        precondition(other.releasing == nil)
++                        var roster = clubs[buyer]
++                        roster.players.append(player)
++                        var spending = m
++                        spending.contracts[pid] = other.deal
++                        let room = offerRoom(in: spending, opening: SigningOpening(club: roster),
++                                             position: .qb, years: held.deal.years)
++                        if !held.deal.fits(room: room) { offers.remove(at: ix) }
++                    }
++                }
+                 let interested = pursuers[pid] ?? []
+                 var followups: [Int: (id: Int, note: String)] = [:]
+                 for bid in interested {

@@ -1,0 +1,98 @@
+{
+  "control0": {
+    "quarterbackRoom": [
+      61268,
+      81338,
+      89246,
+      188210
+    ],
+    "committed": [
+      172762,
+      136532,
+      109464,
+      0
+    ],
+    "club": "Bayou Port Egrets",
+    "cap": 255000
+  },
+  "control1": {
+    "cap": 255000,
+    "committed": [
+      232492,
+      162982,
+      109464,
+      0
+    ],
+    "quarterbackRoom": [
+      3788,
+      54888,
+      89246,
+      188210
+    ],
+    "club": "Bayou Port Egrets"
+  },
+  "planned0": {
+    "club": "Bayou Port Egrets",
+    "committed": [
+      172762,
+      136532,
+      109464,
+      0
+    ],
+    "quarterbackRoom": [
+      61268,
+      81338,
+      89246,
+      188210
+    ],
+    "cap": 255000
+  },
+  "planned1": {
+    "club": "Bayou Port Egrets",
+    "cap": 255000,
+    "committed": [
+      231962,
+      186082,
+      159014,
+      49550
+    ],
+    "quarterbackRoom": [
+      3568,
+      31788,
+      39696,
+      139410
+    ]
+  },
+  "one-year0": {
+    "club": "Bayou Port Egrets",
+    "cap": 255000,
+    "committed": [
+      172762,
+      136532,
+      109464,
+      0
+    ],
+    "quarterbackRoom": [
+      61268,
+      81338,
+      89246,
+      188210
+    ]
+  },
+  "one-year1": {
+    "cap": 255000,
+    "club": "Bayou Port Egrets",
+    "committed": [
+      229081,
+      149901,
+      122833,
+      0
+    ],
+    "quarterbackRoom": [
+      6449,
+      68719,
+      76627,
+      188210
+    ]
+  }
+}

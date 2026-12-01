@@ -1,0 +1,1773 @@
+{
+  "released": [
+    {
+      "spring": {
+        "year": 2030,
+        "phase": "Free agency",
+        "jobs": {
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 8,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                30528,
+                30528,
+                30528
+              ],
+              "guaranteed": 45792,
+              "originalAnnual": 30528
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 8,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                26450
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 26450
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 8,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                1850,
+                1850,
+                1850
+              ],
+              "guaranteed": 3700,
+              "originalAnnual": 1850
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 22,
+            "contract": {
+              "salaries": [
+                890,
+                890
+              ],
+              "guaranteed": 890,
+              "originalAnnual": 890
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422
+        ],
+        "points": 385,
+        "allowed": 367,
+        "wins": 8
+      },
+      "end": {
+        "year": 2031,
+        "phase": "Season review",
+        "jobs": {
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 8,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0,
+                30528,
+                30528
+              ],
+              "guaranteed": 15264,
+              "originalAnnual": 30528,
+              "activeSalary": {
+                "seasonRate": 30528,
+                "bookedSalary": 30528,
+                "bookedGuarantee": 45792,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1039,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 8,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 26450,
+              "activeSalary": {
+                "seasonRate": 26450,
+                "bookedSalary": 26450,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1175,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 8,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                0,
+                1850,
+                1850
+              ],
+              "guaranteed": 1850,
+              "originalAnnual": 1850,
+              "activeSalary": {
+                "seasonRate": 1850,
+                "bookedSalary": 1850,
+                "bookedGuarantee": 3700,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1090,
+            "attempts": 580,
+            "passing": 4125
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 22,
+            "contract": {
+              "salaries": [
+                0,
+                890
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890,
+              "activeSalary": {
+                "seasonRate": 890,
+                "bookedSalary": 890,
+                "bookedGuarantee": 890,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 4,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422
+        ],
+        "points": 413,
+        "allowed": 232,
+        "wins": 17
+      }
+    },
+    {
+      "spring": {
+        "year": 2031,
+        "phase": "Free agency",
+        "jobs": {
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 8,
+            "age": 28,
+            "contract": {
+              "salaries": [
+                30528,
+                30528
+              ],
+              "guaranteed": 15264,
+              "originalAnnual": 30528
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 8,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                31740
+              ],
+              "guaranteed": 31740,
+              "originalAnnual": 31740
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 8,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                1850,
+                1850
+              ],
+              "guaranteed": 1850,
+              "originalAnnual": 1850
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 23,
+            "contract": {
+              "salaries": [
+                890
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422
+        ],
+        "points": 413,
+        "allowed": 232,
+        "wins": 17
+      },
+      "end": {
+        "year": 2032,
+        "phase": "Season review",
+        "jobs": {
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 8,
+            "age": 28,
+            "contract": {
+              "salaries": [
+                0,
+                30528
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 30528,
+              "activeSalary": {
+                "seasonRate": 30528,
+                "bookedSalary": 30528,
+                "bookedGuarantee": 15264,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1073,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 8,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 31740,
+              "activeSalary": {
+                "seasonRate": 31740,
+                "bookedSalary": 31740,
+                "bookedGuarantee": 31740,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1140,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 8,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                0,
+                1850
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1850,
+              "activeSalary": {
+                "seasonRate": 1850,
+                "bookedSalary": 1850,
+                "bookedGuarantee": 1850,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1047,
+            "attempts": 587,
+            "passing": 4101
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 23,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890,
+              "activeSalary": {
+                "seasonRate": 890,
+                "bookedSalary": 890,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 18,
+            "attempts": 8,
+            "passing": 30
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422
+        ],
+        "points": 377,
+        "allowed": 295,
+        "wins": 12
+      }
+    },
+    {
+      "spring": {
+        "year": 2032,
+        "phase": "Free agency",
+        "jobs": {
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 8,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                30528
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 30528
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 8,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                1850
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1850
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422,
+          3026261,
+          3029149
+        ],
+        "points": 377,
+        "allowed": 295,
+        "wins": 12
+      },
+      "end": {
+        "year": 2033,
+        "phase": "Season review",
+        "jobs": {
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 8,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 30528,
+              "activeSalary": {
+                "seasonRate": 30528,
+                "bookedSalary": 30528,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1219,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 8,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1850,
+              "activeSalary": {
+                "seasonRate": 1850,
+                "bookedSalary": 1850,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 795,
+            "attempts": 403,
+            "passing": 3044
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          3026261,
+          2422,
+          3029149
+        ],
+        "points": 362,
+        "allowed": 365,
+        "wins": 8
+      }
+    }
+  ],
+  "planned": [
+    {
+      "spring": {
+        "year": 2030,
+        "phase": "Free agency",
+        "jobs": {
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 7,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                27208,
+                27208,
+                27208
+              ],
+              "guaranteed": 40812,
+              "originalAnnual": 27208
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026219": {
+            "name": "Solomon Boyd",
+            "club": 8,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                49550,
+                49550,
+                49550
+              ],
+              "guaranteed": 47568,
+              "originalAnnual": 49550
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 22,
+            "contract": {
+              "salaries": [
+                890,
+                890
+              ],
+              "guaranteed": 890,
+              "originalAnnual": 890
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                19900,
+                19900,
+                19900
+              ],
+              "guaranteed": 33431,
+              "originalAnnual": 19900
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 26,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                1820,
+                1820,
+                1820
+              ],
+              "guaranteed": 3640,
+              "originalAnnual": 1820
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          2422
+        ],
+        "points": 515,
+        "allowed": 312,
+        "wins": 15
+      },
+      "end": {
+        "year": 2031,
+        "phase": "Season review",
+        "jobs": {
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 7,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0,
+                27208,
+                27208
+              ],
+              "guaranteed": 13604,
+              "originalAnnual": 27208,
+              "activeSalary": {
+                "seasonRate": 27208,
+                "bookedSalary": 27208,
+                "bookedGuarantee": 40812,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 962,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026219": {
+            "name": "Solomon Boyd",
+            "club": 8,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                0,
+                49550,
+                49550
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 49550,
+              "activeSalary": {
+                "seasonRate": 49550,
+                "bookedSalary": 49550,
+                "bookedGuarantee": 47568,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1128,
+            "attempts": 645,
+            "passing": 4857
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 22,
+            "contract": {
+              "salaries": [
+                0,
+                890
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890,
+              "activeSalary": {
+                "seasonRate": 890,
+                "bookedSalary": 890,
+                "bookedGuarantee": 890,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 4,
+            "attempts": 1,
+            "passing": 7
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0,
+                19900,
+                19900
+              ],
+              "guaranteed": 13531,
+              "originalAnnual": 19900,
+              "activeSalary": {
+                "seasonRate": 19900,
+                "bookedSalary": 19900,
+                "bookedGuarantee": 33431,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1103,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 26,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                0,
+                1820,
+                1820
+              ],
+              "guaranteed": 1820,
+              "originalAnnual": 1820,
+              "activeSalary": {
+                "seasonRate": 1820,
+                "bookedSalary": 1820,
+                "bookedGuarantee": 3640,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1062,
+            "attempts": 597,
+            "passing": 4453
+          }
+        },
+        "stillAvailable": [
+          2422
+        ],
+        "points": 444,
+        "allowed": 355,
+        "wins": 11
+      }
+    },
+    {
+      "spring": {
+        "year": 2031,
+        "phase": "Free agency",
+        "jobs": {
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 7,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                27208,
+                27208
+              ],
+              "guaranteed": 13604,
+              "originalAnnual": 27208
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026219": {
+            "name": "Solomon Boyd",
+            "club": 8,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                49550,
+                49550
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 49550
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 23,
+            "contract": {
+              "salaries": [
+                890
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 28,
+            "contract": {
+              "salaries": [
+                19900,
+                19900
+              ],
+              "guaranteed": 13531,
+              "originalAnnual": 19900
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 26,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                1820,
+                1820
+              ],
+              "guaranteed": 1820,
+              "originalAnnual": 1820
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          2422
+        ],
+        "points": 444,
+        "allowed": 355,
+        "wins": 11
+      },
+      "end": {
+        "year": 2032,
+        "phase": "Season review",
+        "jobs": {
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 7,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                0,
+                27208
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 27208,
+              "activeSalary": {
+                "seasonRate": 27208,
+                "bookedSalary": 27208,
+                "bookedGuarantee": 13604,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1064,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026219": {
+            "name": "Solomon Boyd",
+            "club": 8,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                0,
+                49550
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 49550,
+              "activeSalary": {
+                "seasonRate": 49550,
+                "bookedSalary": 49550,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 320,
+            "attempts": 187,
+            "passing": 1309
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 23,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890,
+              "activeSalary": {
+                "seasonRate": 890,
+                "bookedSalary": 890,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 728,
+            "attempts": 428,
+            "passing": 3200
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 28,
+            "contract": {
+              "salaries": [
+                0,
+                19900
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 19900,
+              "activeSalary": {
+                "seasonRate": 19900,
+                "bookedSalary": 19900,
+                "bookedGuarantee": 13531,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1199,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 26,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                0,
+                1820
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1820,
+              "activeSalary": {
+                "seasonRate": 1820,
+                "bookedSalary": 1820,
+                "bookedGuarantee": 1820,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1078,
+            "attempts": 579,
+            "passing": 4436
+          }
+        },
+        "stillAvailable": [
+          2422
+        ],
+        "points": 437,
+        "allowed": 434,
+        "wins": 8
+      }
+    },
+    {
+      "spring": {
+        "year": 2032,
+        "phase": "Free agency",
+        "jobs": {
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 7,
+            "age": 31,
+            "contract": {
+              "salaries": [
+                27208
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 27208
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026219": {
+            "name": "Solomon Boyd",
+            "club": 8,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                49550
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 49550
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                19900
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 19900
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 26,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                1820
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1820
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          2422,
+          3029149
+        ],
+        "points": 437,
+        "allowed": 434,
+        "wins": 8
+      },
+      "end": {
+        "year": 2033,
+        "phase": "Season review",
+        "jobs": {
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 7,
+            "age": 31,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 27208,
+              "activeSalary": {
+                "seasonRate": 27208,
+                "bookedSalary": 27208,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1041,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026219": {
+            "name": "Solomon Boyd",
+            "club": 8,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 49550,
+              "activeSalary": {
+                "seasonRate": 49550,
+                "bookedSalary": 49550,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1046,
+            "attempts": 599,
+            "passing": 4713
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 19900,
+              "activeSalary": {
+                "seasonRate": 19900,
+                "bookedSalary": 19900,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 929,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 26,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1820,
+              "activeSalary": {
+                "seasonRate": 1820,
+                "bookedSalary": 1820,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1082,
+            "attempts": 635,
+            "passing": 4912
+          }
+        },
+        "stillAvailable": [
+          2422,
+          3029149
+        ],
+        "points": 442,
+        "allowed": 323,
+        "wins": 12
+      }
+    }
+  ],
+  "one-year": [
+    {
+      "spring": {
+        "year": 2030,
+        "phase": "Free agency",
+        "jobs": {
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 5,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                1640,
+                1640,
+                1640
+              ],
+              "guaranteed": 3280,
+              "originalAnnual": 1640
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 22,
+            "contract": {
+              "salaries": [
+                890,
+                890
+              ],
+              "guaranteed": 890,
+              "originalAnnual": 890
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                19900,
+                19900,
+                19900
+              ],
+              "guaranteed": 33431,
+              "originalAnnual": 19900
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 31,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                31579,
+                31579,
+                31579
+              ],
+              "guaranteed": 47368,
+              "originalAnnual": 31579
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          2422,
+          3026219
+        ],
+        "points": 463,
+        "allowed": 352,
+        "wins": 12
+      },
+      "end": {
+        "year": 2031,
+        "phase": "Season review",
+        "jobs": {
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 5,
+            "age": 25,
+            "contract": {
+              "salaries": [
+                0,
+                1640,
+                1640
+              ],
+              "guaranteed": 1640,
+              "originalAnnual": 1640,
+              "activeSalary": {
+                "seasonRate": 1640,
+                "bookedSalary": 1640,
+                "bookedGuarantee": 3280,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1113,
+            "attempts": 473,
+            "passing": 3560
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 22,
+            "contract": {
+              "salaries": [
+                0,
+                890
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890,
+              "activeSalary": {
+                "seasonRate": 890,
+                "bookedSalary": 890,
+                "bookedGuarantee": 890,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0,
+                19900,
+                19900
+              ],
+              "guaranteed": 13531,
+              "originalAnnual": 19900,
+              "activeSalary": {
+                "seasonRate": 19900,
+                "bookedSalary": 19900,
+                "bookedGuarantee": 33431,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1219,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 31,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0,
+                31579,
+                31579
+              ],
+              "guaranteed": 15789,
+              "originalAnnual": 31579,
+              "activeSalary": {
+                "seasonRate": 31579,
+                "bookedSalary": 31579,
+                "bookedGuarantee": 47368,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1228,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422
+        ],
+        "points": 480,
+        "allowed": 375,
+        "wins": 12
+      }
+    },
+    {
+      "spring": {
+        "year": 2031,
+        "phase": "Free agency",
+        "jobs": {
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 5,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                1640,
+                1640
+              ],
+              "guaranteed": 1640,
+              "originalAnnual": 1640
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 23,
+            "contract": {
+              "salaries": [
+                890
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 28,
+            "contract": {
+              "salaries": [
+                19900,
+                19900
+              ],
+              "guaranteed": 13531,
+              "originalAnnual": 19900
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 31,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                31579,
+                31579
+              ],
+              "guaranteed": 15789,
+              "originalAnnual": 31579
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          2422
+        ],
+        "points": 480,
+        "allowed": 375,
+        "wins": 12
+      },
+      "end": {
+        "year": 2032,
+        "phase": "Season review",
+        "jobs": {
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 5,
+            "age": 26,
+            "contract": {
+              "salaries": [
+                0,
+                1640
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1640,
+              "activeSalary": {
+                "seasonRate": 1640,
+                "bookedSalary": 1640,
+                "bookedGuarantee": 1640,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1053,
+            "attempts": 461,
+            "passing": 3117
+          },
+          "3029149": {
+            "name": "Nathan Cross",
+            "club": 8,
+            "age": 23,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 890,
+              "activeSalary": {
+                "seasonRate": 890,
+                "bookedSalary": 890,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 4,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 28,
+            "contract": {
+              "salaries": [
+                0,
+                19900
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 19900,
+              "activeSalary": {
+                "seasonRate": 19900,
+                "bookedSalary": 19900,
+                "bookedGuarantee": 13531,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1431,
+            "attempts": 0,
+            "passing": 0
+          },
+          "2422": {
+            "name": "Louis Jackson",
+            "club": 27,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 4736,
+              "activeSalary": {
+                "seasonRate": 4736,
+                "bookedSalary": 3684,
+                "bookedGuarantee": 3684,
+                "firstWeek": 5
+              }
+            },
+            "snaps": 124,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 31,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                0,
+                31579
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 31579,
+              "activeSalary": {
+                "seasonRate": 31579,
+                "bookedSalary": 31579,
+                "bookedGuarantee": 15789,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1027,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219
+        ],
+        "points": 488,
+        "allowed": 381,
+        "wins": 11
+      }
+    },
+    {
+      "spring": {
+        "year": 2032,
+        "phase": "Free agency",
+        "jobs": {
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 5,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                1640
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1640
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                19900
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 19900
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "2422": {
+            "name": "Louis Jackson",
+            "club": 27,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                9601,
+                9601
+              ],
+              "guaranteed": 9601,
+              "originalAnnual": 9601
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 31,
+            "age": 31,
+            "contract": {
+              "salaries": [
+                31579
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 31579
+            },
+            "snaps": 0,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          3029149
+        ],
+        "points": 488,
+        "allowed": 381,
+        "wins": 11
+      },
+      "end": {
+        "year": 2033,
+        "phase": "Season review",
+        "jobs": {
+          "3030082": {
+            "name": "Cameron Grant",
+            "club": 5,
+            "age": 27,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 1640,
+              "activeSalary": {
+                "seasonRate": 1640,
+                "bookedSalary": 1640,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1106,
+            "attempts": 459,
+            "passing": 3634
+          },
+          "1846": {
+            "name": "Samuel Quinn",
+            "club": 24,
+            "age": 29,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 19900,
+              "activeSalary": {
+                "seasonRate": 19900,
+                "bookedSalary": 19900,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1093,
+            "attempts": 0,
+            "passing": 0
+          },
+          "2422": {
+            "name": "Louis Jackson",
+            "club": 27,
+            "age": 30,
+            "contract": {
+              "salaries": [
+                0,
+                9601
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 9601,
+              "activeSalary": {
+                "seasonRate": 9601,
+                "bookedSalary": 9601,
+                "bookedGuarantee": 9601,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 764,
+            "attempts": 0,
+            "passing": 0
+          },
+          "3026261": {
+            "name": "Walter Brooks",
+            "club": 31,
+            "age": 31,
+            "contract": {
+              "salaries": [
+                0
+              ],
+              "guaranteed": 0,
+              "originalAnnual": 31579,
+              "activeSalary": {
+                "seasonRate": 31579,
+                "bookedSalary": 31579,
+                "bookedGuarantee": 0,
+                "firstWeek": 1
+              }
+            },
+            "snaps": 1186,
+            "attempts": 0,
+            "passing": 0
+          }
+        },
+        "stillAvailable": [
+          3026219,
+          3029149
+        ],
+        "points": 430,
+        "allowed": 418,
+        "wins": 11
+      }
+    }
+  ],
+  "BoydMedicalHistory": [
+    {
+      "year": 2026,
+      "week": 5,
+      "club": 21,
+      "expectedWeeks": 5,
+      "preseason": false,
+      "followUp": {
+        "position": "QB",
+        "otherStarters": [],
+        "adjustment": -1,
+        "reviewed": true,
+        "elapsed": 4,
+        "clearance": "After 2026 Week 9",
+        "games": 4,
+        "cover": {},
+        "chartedCover": {
+          "2102": {
+            "name": "Daniel Berry",
+            "snaps": 243
+          }
+        }
+      },
+      "exit": {
+        "clock": "Q1 5:20",
+        "next": {
+          "job": "QB",
+          "id": 2102,
+          "name": "Daniel Berry"
+        }
+      }
+    },
+    {
+      "year": 2029,
+      "week": 10,
+      "club": 21,
+      "expectedWeeks": 0,
+      "preseason": false,
+      "exit": {
+        "clock": "Q1 3:05",
+        "next": {
+          "job": "QB",
+          "id": 3028238,
+          "name": "Donovan Taylor"
+        }
+      }
+    },
+    {
+      "year": 2030,
+      "week": 11,
+      "club": 8,
+      "expectedWeeks": 0,
+      "preseason": false,
+      "exit": {
+        "clock": "Q1 9:12",
+        "next": {
+          "job": "QB",
+          "id": 3029149,
+          "name": "Nathan Cross"
+        }
+      }
+    },
+    {
+      "year": 2031,
+      "week": 20,
+      "club": 8,
+      "expectedWeeks": 4,
+      "preseason": false,
+      "followUp": {
+        "position": "QB",
+        "otherStarters": [],
+        "adjustment": -1,
+        "reviewed": true,
+        "elapsed": 3,
+        "clearance": "Spring 2032 · before retention",
+        "games": 0,
+        "cover": {}
+      },
+      "exit": {
+        "clock": "Q2 3:44",
+        "next": {
+          "job": "QB",
+          "id": 3029149,
+          "name": "Nathan Cross"
+        }
+      }
+    },
+    {
+      "year": 2032,
+      "week": 5,
+      "club": 8,
+      "expectedWeeks": 22,
+      "preseason": false,
+      "followUp": {
+        "position": "QB",
+        "otherStarters": [],
+        "adjustment": 0,
+        "reviewed": true,
+        "elapsed": 22,
+        "clearance": "Spring 2033 · before retention",
+        "games": 12,
+        "cover": {},
+        "chartedCover": {
+          "3029149": {
+            "name": "Nathan Cross",
+            "snaps": 706
+          },
+          "3026087": {
+            "name": "Devon Tanner",
+            "snaps": 3
+          },
+          "3027082": {
+            "name": "Beau Gates",
+            "snaps": 6
+          },
+          "3028267": {
+            "name": "James Alvarez",
+            "snaps": 2
+          },
+          "2108": {
+            "name": "Connor Banks",
+            "snaps": 1
+          }
+        }
+      },
+      "exit": {
+        "clock": "Q4 6:55",
+        "next": {
+          "job": "QB",
+          "id": 3029149,
+          "name": "Nathan Cross"
+        }
+      }
+    }
+  ]
+}
