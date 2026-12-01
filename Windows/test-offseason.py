@@ -227,7 +227,8 @@ def test_role_confidence(send):
         send("load", key=jobs["careerID"])
         page = send("view", screen="Scouting")
         report = next(r["scouting"] for r in page["rows"] if r["key"] == key)
-        assert report["ratings"] == ratings
+        assert sorted(report["ratings"], key=lambda r: r["id"]) == sorted(ratings, key=lambda r: r["id"])
+        assert report["ratings"][0]["label"] == ("Catching" if role == "Possession receiver" else "Speed")
         assert report["brief"]["role"] == report["boardRole"] == role
         assert next(r["confidence"] for r in report["roles"] if r["name"] == role) == confidence
         assert report["confidence"] == "Developing"
