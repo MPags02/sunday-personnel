@@ -66,8 +66,10 @@ struct CollegeProgram {
             let yards = Double(carries) * (4.1 + (p.skills.speed + p.skills.power - 130) / 50 + noise * 1.4)
             let job = offense == .zone ? "Pressed the edge before choosing a cutback" : "Read the first crease between the tackles"
             let zone = Int(Double(carries) * ((offense == .zone ? 0.81 : 0.21) + noise * 0.23))
-            return ("\(job). Shared the backfield on \(runSnaps - carries) other running downs.", "\(carries) carries · \(Int(yards)) yards",
-                    assignments(zone, "zone carries", carries - zone, "gap-scheme carries"))
+            var jobs = assignments(zone, "zone carries", carries - zone, "gap-scheme carries")
+            jobs.append(BackfieldProtectionTape.chart(p, school: self, passingSnaps: passSnaps))
+            return ("\(job). Shared the backfield on \(runSnaps - carries) other running downs.",
+                    "\(carries) carries · \(Int(yards)) yards", jobs)
         case .ot, .og, .c:
             let help = Int(Double(passSnaps) * ((offense == .protected ? 0.77 : 0.16) + noise * 0.26))
             let reach = Int(Double(runSnaps) * ((offense == .zone ? 0.70 : 0.17) + noise * 0.20))

@@ -69,6 +69,7 @@ public struct ScoutAssignment: Identifiable {
     public let firstLook, crossCheck: [String]
     var chartsRushTiming = false
     var chartsRunFits = false
+    var chartsPickups = false
     public var id: String { roleName ?? method.rawValue }
     public var coverage: [String] {
         var lines: [String] = []
@@ -76,6 +77,7 @@ public struct ScoutAssignment: Identifiable {
         if !crossCheck.isEmpty { lines.append("Cross-check · " + crossCheck.joined(separator: ", ")) }
         if chartsRushTiming { lines.append("Chart when he presses a block or gets downhill.") }
         if chartsRunFits { lines.append("Chart contact depth and first-contact stops.") }
+        if chartsPickups { lines.append("Chart which assigned rushers he gets in front of.") }
         return lines
     }
 }
@@ -89,7 +91,9 @@ public extension Prospect {
     /// Plan from the public tape inventory and previously filed sources alone.
     var scoutingAssignments: [ScoutAssignment] {
         guard teamID == nil else { return [] }
-        let roles = PlayerRole.options(at: athlete.position).filter { !$0.chartsRunFits || assignment(for: $0) != nil }
+        let roles = PlayerRole.options(at: athlete.position).filter {
+            (!$0.chartsRunFits && !$0.chartsBackfieldProtection) || assignment(for: $0) != nil
+        }
         let skills = PersonnelSkill.report(at: athlete.position)
         var choices: [(ScoutMethod, PlayerRole?)] = roles.filter { assignment(for: $0)?.reps != 0 }.map { (.film, $0) }
         choices += [(.workout, nil), (.interview, nil)]
@@ -109,8 +113,10 @@ public extension Prospect {
             return ScoutAssignment(method: method, roleName: role?.name,
                                    firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
                                    crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 },
-                                   chartsRushTiming: athlete.position == .rb && role.flatMap { assignment(for: $0) } != nil,
-                                   chartsRunFits: role?.chartsRunFits == true)
+                                   chartsRushTiming: athlete.position == .rb && role?.chartsBackfieldProtection == false
+                                       && role.flatMap { assignment(for: $0) } != nil,
+                                   chartsRunFits: role?.chartsRunFits == true,
+                                   chartsPickups: role?.chartsBackfieldProtection == true)
         }
     }
 

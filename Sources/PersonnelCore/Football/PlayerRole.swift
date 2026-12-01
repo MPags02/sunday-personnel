@@ -28,6 +28,10 @@ public struct PlayerRole {
                                     "Reached the lane late and allowed yards after contact."))
     var chartsRunFits: Bool { name == Self.runFit.name }
 
+    static let backfieldProtection = Self("Backfield protection", "Pick up the rusher before he reaches the quarterback.",
+                                          \.awareness, \.technique, film: ("Got into the rusher's path.", "Missed the assigned rusher."))
+    var chartsBackfieldProtection: Bool { name == Self.backfieldProtection.name }
+
     /// A workout can inform a solo set even though the college hand/recognition cues
     /// did not measure an athletic trait. Use neutral opponent alignment for a draft grade.
     func protectionWorkout(at position: Position) -> [(skill: PersonnelSkill, offset: Double, share: Double)] {
@@ -42,11 +46,14 @@ public struct PlayerRole {
     }
 
     func execution(on player: Athlete) -> Double {
+        if chartsBackfieldProtection { return player.passProtectionHelp }
         if chartsRunFits { return player.skills.awareness * 0.5 + (player.skills.power + player.skills.technique) * 0.25 }
         return player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
     }
 
     func filmWeight(for skill: KeyPath<Skills, Double>) -> Double {
+        // A contacted rusher tests recognition, technique and strength together.
+        if chartsBackfieldProtection { return 0 }
         // First contact depends jointly on strength and technique. The chart can isolate the read.
         if chartsRunFits { return skill == \.awareness ? 1 : 0 }
         if skill == primary { return 1 }
@@ -60,6 +67,10 @@ public struct PlayerRole {
     }
 
     func contribution(of skill: PersonnelSkill) -> Double {
+        if chartsBackfieldProtection {
+            if skill == .awareness { return 0.36 }
+            return skill == .power || skill == .technique ? 0.32 : 0
+        }
         if chartsRunFits {
             if skill == .awareness { return 0.5 }
             return skill == .power || skill == .technique ? 0.25 : 0
@@ -125,7 +136,7 @@ public struct PlayerRole {
                                 "Committed outside before the cutback developed.")),
                     Self("Power runner", "Hit the first crease and sustain contact behind the guards.", \.power, \.technique, \.patience, -1,
                          film: ("Stayed square behind the puller and carried the first tackler forward.",
-                                "Lost momentum at first contact in a narrow crease."))]
+                                "Lost momentum at first contact in a narrow crease.")), .backfieldProtection]
         case .ot,.og,.c:
             let passSet = position == .ot ? "Protect the corner against the edge rush." : "Hold the inside of the pocket against pressure."
             return [Self("Pass protector", passSet, \.technique, \.awareness,
