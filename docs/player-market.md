@@ -20,7 +20,11 @@ Use a clean, open first read with unassisted protection against a standard four-
 
 ### Free-agent scouting in the game
 
-The board shows the buying club’s overall range, projected workload and annual salary estimate. The file cites position snaps and one dated assignment when the film supports it. Signing and reopening the save preserve the estimate. A recent starter can have a narrow overall range while an aspect of his game remains untested. In North Sound’s 2031 market, WR Darius Singh showed **77–85 · Starter workload**, followed by 771 position snaps in 2029 and two catches on ten deep targets. [Four tested markets](playtests/free-agent-scouting-in-four-markets.json)
+A club knows the current overall of a free agent it carried on its active roster or injured reserve during the last completed season, including a reserve with zero game snaps. A midseason trade can give both former clubs that knowledge. The market board, offer and filed bidding result use the same assessment. A club that signs an unfamiliar free agent in March brings its existing scouting report into camp.
+
+For other players, regular-season position snaps tighten the range. Earlier seasons can corroborate the best old tape, with less weight after a layoff. A club gets additional confidence from actual snaps in the offensive or defensive system it now runs. Switching coaches changes which tape is familiar. The grade itself still measures the same player. Older saves can establish a prior club from dated roster or game evidence. Scheme credit starts with games that recorded the installed system.
+
+For an unfamiliar free agent, the board shows the buying club’s overall range, projected workload and annual salary estimate. The file cites position snaps and one dated assignment when the film supports it. Signing and reopening the save preserve the estimate. A recent starter can have a narrow overall range while an aspect of his game remains untested. In North Sound’s 2031 market, WR Darius Singh showed **77–85 · Starter workload**, followed by 771 position snaps in 2029 and two catches on ten deep targets. [Four tested markets](playtests/free-agent-scouting-in-four-markets.json)
 
 In spring, a player can have starter-level ability and still face a competition. If the current coach prefers a signed incumbent, the report says “Competing to start” and names him in the offer. The GM sets the depth chart. The Windows board also lets the GM combine an exact position with a name search. [Playing time across six markets](playtests/spring-workload-competition.json)
 
