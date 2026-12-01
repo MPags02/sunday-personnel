@@ -48,6 +48,7 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var mentor: String?
     public var scoutingRegion: String { ["North", "West", "South", "East"][id % 4] }
     public var wins = 0, games = 0
+    var coordinatorService: [Int: StaffRole]?
     var missingTenureGames: Bool?
     public internal(set) var playoffRecord: StaffPlayoffRecord?
     var defensiveCallRecords: [CoordinatorCallRecord]?
@@ -57,7 +58,8 @@ public struct StaffMember: Identifiable, Equatable, Codable {
         let regular = missingTenureGames == true ? record + " · Earlier games unverified" : record
         return [regular, playoffRecord?.summary].compactMap { $0 }.joined(separator: " · ")
     }
-    public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
+    public var salary: Int { salary(as: role) }
+    public func salary(as job: StaffRole) -> Int { job.base + (teaching + adaptation + evaluation - 150) * job.base / 150 }
 
     static func generate(_ id: Int, _ role: StaffRole, random: inout RandomSource) -> Self {
         StaffMember(id: id, name: RosterFactory.name(using: &random), role: role,
@@ -119,6 +121,7 @@ public struct StaffOffice: Codable, Equatable {
         }
         for club in [fixture.home, fixture.away] {
             for index in staffs[club].indices {
+                staffs[club][index].recordCoordinatorService(at: club)
                 staffs[club][index].games += 1
                 if fixture.winner == club { staffs[club][index].wins += 1 }
                 if staffs[club][index].role == .defense {
@@ -137,6 +140,7 @@ public struct StaffOffice: Codable, Equatable {
         guard (19...22).contains(fixture.week), fixture.winner != nil else { return }
         for club in [fixture.home, fixture.away] {
             for index in staffs[club].indices {
+                staffs[club][index].recordCoordinatorService(at: club)
                 var record = staffs[club][index].playoffRecord ?? StaffPlayoffRecord()
                 record.record(fixture, for: club)
                 staffs[club][index].playoffRecord = record

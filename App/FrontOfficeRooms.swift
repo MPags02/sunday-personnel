@@ -118,14 +118,14 @@ private struct StaffSearch: View {
                             }.navigationTitle("Available coordinators")
                         }
                     }
-                    ForEach(front.candidates.filter { $0.role == role }) { candidate in
+                    ForEach(front.coordinatorCandidates(for: role, at: club)) { candidate in
                         NavigationLink {
                             StaffHireReview(person: candidate, route: .available(candidate.id, as: role))
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(candidate.name).font(.headline)
-                                Text(candidate.jobProfile)
-                                Text("\(money(candidate.salary))/yr Â· \(candidate.recordSummary)")
+                                Text(candidate.role == role ? candidate.jobProfile : "Former \(role.rawValue.lowercased()) here")
+                                Text("\(money(candidate.salary(as: role)))/yr · \(candidate.recordSummary)")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -152,12 +152,16 @@ private struct StaffHireReview: View {
         List {
             if let game = store.career, let preview = game.previewStaffHire(route) {
                 Section("Appointment") {
+                    if case .available = route, person.role == .head, route.role != .head,
+                       let club = game.userClub, let incumbent = game.staffMember(route.role, club: club) {
+                        Text("Replaces \(incumbent.name)")
+                    }
                     ForEach(preview.summary, id: \.self) { Text($0) }
                     Button("Appoint \(person.name)") {
                         store.edit { try $0.fillStaffJob(route) }
                     }.disabled(!preview.canHire)
                 }
-                Section("Current job") {
+                Section(person.role == .head && route.role != .head ? "Most recent job" : "Current job") {
                     if let job = game.actingCoordinatorJobs.first(where: { $0.interim == person.id }) {
                         Text(job.coverage(in: game))
                     } else {
