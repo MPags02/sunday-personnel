@@ -1,6 +1,6 @@
 # Coming back to the coordinator job
 
-The real GM was able to retain his staff or hire a known former coordinator without replacing the head coach. Both transactions fit the existing staff budget. Both roles, installments and full player depth charts survived a Windows process restart. [Original blocked hires and sources](https://github.com/MPags02/sunday-personnel/issues/161)
+The real GM was able to retain his staff or hire a known former coordinator without replacing the head coach. Both transactions fit the existing staff budget. The appointments, installed schemes and full player depth charts survived a Windows process restart. [Original blocked hires and sources](https://github.com/MPags02/sunday-personnel/issues/161)
 
 | Saved review | Declined the reunion | Approved the reunion |
 | --- | --- | --- |
