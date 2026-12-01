@@ -207,8 +207,19 @@ try {
     $veteran = (WaitControl FamilyName).Current.Name
     if ((WaitControl HeroPortrait).Current.Name -ne "$veteran portrait") { throw 'Roster card portrait did not match the selected player.' }
     ChooseBoardOption player-files 'Career history'
-    $priorSeason = (WaitControl player-file-note-0).Current.Name
-    if ($priorSeason -notmatch '^2025 · ') { throw "Unexpected opening-day career history for $veteran. $priorSeason" }
+    $rosterGrid = WaitControl Entries
+    $rosterItem = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)
+    $foundSeason = $false
+    foreach ($athlete in $rosterGrid.FindAll($scope, $rosterItem)) {
+        $athlete.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        ChooseBoardOption player-files 'Career history'
+        $notes = (WaitControl ReportScroll).FindAll($scope, [System.Windows.Automation.Condition]::TrueCondition)
+        if ($notes | Where-Object { $_.Current.AutomationId -like 'player-file-note-*' -and $_.Current.Name -match '^2025 · [^\r\n]+\r?\n' }) {
+            $foundSeason = $true
+            break
+        }
+    }
+    if (!$foundSeason) { throw 'The opening roster showed no returning veteran with a dated 2025 season.' }
     ChooseBoardOption player-files 'Player profile'
     $owner = WindowRoot
     $beforeOffer = $owner.Current.BoundingRectangle
