@@ -1,0 +1,1719 @@
+{
+  "19842" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 20068,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 13
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 32
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 33,
+        "slides" : 9,
+        "touchdowns" : 0,
+        "yards" : 254
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 25
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 18
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 31,
+        "slides" : 3,
+        "touchdowns" : 9,
+        "yards" : 260
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 6,
+        "runs" : 13,
+        "slides" : 3,
+        "touchdowns" : 1,
+        "yards" : 85
+      },
+      "pressure 21+" : {
+        "firstDowns" : 228,
+        "runs" : 617,
+        "slides" : 141,
+        "touchdowns" : 0,
+        "yards" : 4588
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 5,
+        "yards" : 87
+      }
+    },
+    "points" : 10990,
+    "pressures" : 4946,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 13
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 32
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 33,
+        "slides" : 9,
+        "touchdowns" : 0,
+        "yards" : 254
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 25
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 18
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 31,
+        "slides" : 3,
+        "touchdowns" : 9,
+        "yards" : 260
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 6,
+        "runs" : 13,
+        "slides" : 3,
+        "touchdowns" : 1,
+        "yards" : 85
+      },
+      "pressure 21+" : {
+        "firstDowns" : 228,
+        "runs" : 617,
+        "slides" : 141,
+        "touchdowns" : 0,
+        "yards" : 4588
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 5,
+        "yards" : 87
+      }
+    },
+    "sackYards" : 7418,
+    "sacks" : 1231,
+    "sameDecisions" : 728,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 663,
+    "unknownStops" : 0
+  },
+  "29426" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 19253,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 19
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 10
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 6
+      },
+      "clean 21+" : {
+        "firstDowns" : 8,
+        "runs" : 20,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 175
+      },
+      "clean 6-10" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 6
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 22
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 10,
+        "runs" : 24,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 165
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 110
+      },
+      "pressure 21+" : {
+        "firstDowns" : 227,
+        "runs" : 609,
+        "slides" : 117,
+        "touchdowns" : 1,
+        "yards" : 4732
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 56
+      }
+    },
+    "points" : 10838,
+    "pressures" : 4836,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 19
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 10
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 6
+      },
+      "clean 21+" : {
+        "firstDowns" : 8,
+        "runs" : 20,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 175
+      },
+      "clean 6-10" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 6
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 22
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 10,
+        "runs" : 24,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 165
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 110
+      },
+      "pressure 21+" : {
+        "firstDowns" : 227,
+        "runs" : 609,
+        "slides" : 117,
+        "touchdowns" : 1,
+        "yards" : 4732
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 56
+      }
+    },
+    "sackYards" : 7469,
+    "sacks" : 1250,
+    "sameDecisions" : 692,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 644,
+    "unknownStops" : 0
+  },
+  "35791" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 19638,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 12
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 22
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 30,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 248
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 9
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 11
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 8,
+        "runs" : 18,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 137
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 9,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 67
+      },
+      "pressure 21+" : {
+        "firstDowns" : 249,
+        "runs" : 659,
+        "slides" : 144,
+        "touchdowns" : 1,
+        "yards" : 4869
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 7,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 37
+      }
+    },
+    "points" : 9872,
+    "pressures" : 4958,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 12
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 22
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 30,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 248
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 9
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 11
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 8,
+        "runs" : 18,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 137
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 9,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 67
+      },
+      "pressure 21+" : {
+        "firstDowns" : 249,
+        "runs" : 659,
+        "slides" : 144,
+        "touchdowns" : 1,
+        "yards" : 4869
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 7,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 37
+      }
+    },
+    "sackYards" : 7676,
+    "sacks" : 1278,
+    "sameDecisions" : 736,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 698,
+    "unknownStops" : 0
+  },
+  "46351" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 20225,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 9
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 14
+      },
+      "clean 21+" : {
+        "firstDowns" : 7,
+        "runs" : 22,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 152
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 6
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 8,
+        "runs" : 10,
+        "slides" : 0,
+        "touchdowns" : 8,
+        "yards" : 35
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 15,
+        "runs" : 35,
+        "slides" : 8,
+        "touchdowns" : 5,
+        "yards" : 254
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 11,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 83
+      },
+      "pressure 21+" : {
+        "firstDowns" : 254,
+        "runs" : 739,
+        "slides" : 152,
+        "touchdowns" : 1,
+        "yards" : 5380
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 12,
+        "slides" : 1,
+        "touchdowns" : 6,
+        "yards" : 72
+      }
+    },
+    "points" : 11179,
+    "pressures" : 5266,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 9
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 14
+      },
+      "clean 21+" : {
+        "firstDowns" : 7,
+        "runs" : 22,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 152
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 6
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 8,
+        "runs" : 10,
+        "slides" : 0,
+        "touchdowns" : 8,
+        "yards" : 35
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 15,
+        "runs" : 35,
+        "slides" : 8,
+        "touchdowns" : 5,
+        "yards" : 254
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 11,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 83
+      },
+      "pressure 21+" : {
+        "firstDowns" : 254,
+        "runs" : 739,
+        "slides" : 152,
+        "touchdowns" : 1,
+        "yards" : 5380
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 12,
+        "slides" : 1,
+        "touchdowns" : 6,
+        "yards" : 72
+      }
+    },
+    "sackYards" : 8560,
+    "sacks" : 1429,
+    "sameDecisions" : 833,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 773,
+    "unknownStops" : 0
+  },
+  "49581" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 19814,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 8
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 41
+      },
+      "clean 21+" : {
+        "firstDowns" : 12,
+        "runs" : 27,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 213
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 16
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 18
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 17,
+        "runs" : 41,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 310
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 9,
+        "runs" : 19,
+        "slides" : 7,
+        "touchdowns" : 1,
+        "yards" : 149
+      },
+      "pressure 21+" : {
+        "firstDowns" : 281,
+        "runs" : 754,
+        "slides" : 133,
+        "touchdowns" : 0,
+        "yards" : 5687
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 43
+      }
+    },
+    "points" : 10110,
+    "pressures" : 5559,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 8
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 41
+      },
+      "clean 21+" : {
+        "firstDowns" : 12,
+        "runs" : 27,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 213
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 16
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 18
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 17,
+        "runs" : 41,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 310
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 9,
+        "runs" : 19,
+        "slides" : 7,
+        "touchdowns" : 1,
+        "yards" : 149
+      },
+      "pressure 21+" : {
+        "firstDowns" : 281,
+        "runs" : 754,
+        "slides" : 133,
+        "touchdowns" : 0,
+        "yards" : 5687
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 43
+      }
+    },
+    "sackYards" : 8341,
+    "sacks" : 1404,
+    "sameDecisions" : 863,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 800,
+    "unknownStops" : 0
+  },
+  "616121" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 19167,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 3
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 29
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 17
+      },
+      "clean 21+" : {
+        "firstDowns" : 17,
+        "runs" : 42,
+        "slides" : 15,
+        "touchdowns" : 0,
+        "yards" : 316
+      },
+      "clean 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 49
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 14,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 14,
+        "yards" : 39
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 35,
+        "slides" : 4,
+        "touchdowns" : 9,
+        "yards" : 281
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 2,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 89
+      },
+      "pressure 21+" : {
+        "firstDowns" : 278,
+        "runs" : 718,
+        "slides" : 155,
+        "touchdowns" : 1,
+        "yards" : 5567
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 9,
+        "slides" : 2,
+        "touchdowns" : 3,
+        "yards" : 48
+      }
+    },
+    "points" : 10325,
+    "pressures" : 4884,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 3
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 29
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 17
+      },
+      "clean 21+" : {
+        "firstDowns" : 17,
+        "runs" : 42,
+        "slides" : 15,
+        "touchdowns" : 0,
+        "yards" : 316
+      },
+      "clean 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 49
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 14,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 14,
+        "yards" : 39
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 35,
+        "slides" : 4,
+        "touchdowns" : 9,
+        "yards" : 281
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 2,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 89
+      },
+      "pressure 21+" : {
+        "firstDowns" : 278,
+        "runs" : 718,
+        "slides" : 155,
+        "touchdowns" : 1,
+        "yards" : 5567
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 9,
+        "slides" : 2,
+        "touchdowns" : 3,
+        "yards" : 48
+      }
+    },
+    "sackYards" : 7591,
+    "sacks" : 1250,
+    "sameDecisions" : 845,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 775,
+    "unknownStops" : 0
+  },
+  "72251" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 20110,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 20
+      },
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 4
+      },
+      "clean 21+" : {
+        "firstDowns" : 22,
+        "runs" : 49,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 407
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 16
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 11,
+        "runs" : 11,
+        "slides" : 0,
+        "touchdowns" : 11,
+        "yards" : 31
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 37,
+        "slides" : 9,
+        "touchdowns" : 4,
+        "yards" : 256
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 8,
+        "runs" : 19,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 161
+      },
+      "pressure 21+" : {
+        "firstDowns" : 286,
+        "runs" : 711,
+        "slides" : 139,
+        "touchdowns" : 2,
+        "yards" : 5745
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 12,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 9,
+        "yards" : 96
+      }
+    },
+    "points" : 11026,
+    "pressures" : 4862,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 20
+      },
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 4
+      },
+      "clean 21+" : {
+        "firstDowns" : 22,
+        "runs" : 49,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 407
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 16
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 11,
+        "runs" : 11,
+        "slides" : 0,
+        "touchdowns" : 11,
+        "yards" : 31
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 37,
+        "slides" : 9,
+        "touchdowns" : 4,
+        "yards" : 256
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 8,
+        "runs" : 19,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 161
+      },
+      "pressure 21+" : {
+        "firstDowns" : 286,
+        "runs" : 711,
+        "slides" : 139,
+        "touchdowns" : 2,
+        "yards" : 5745
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 12,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 9,
+        "yards" : 96
+      }
+    },
+    "sackYards" : 7568,
+    "sacks" : 1264,
+    "sameDecisions" : 855,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 780,
+    "unknownStops" : 0
+  },
+  "8322" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 20250,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 6
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 21
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 11
+      },
+      "clean 21+" : {
+        "firstDowns" : 12,
+        "runs" : 35,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 289
+      },
+      "clean 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 24
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 20
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 29,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 215
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 11,
+        "runs" : 20,
+        "slides" : 5,
+        "touchdowns" : 1,
+        "yards" : 155
+      },
+      "pressure 21+" : {
+        "firstDowns" : 219,
+        "runs" : 602,
+        "slides" : 126,
+        "touchdowns" : 1,
+        "yards" : 4528
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 7,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 6,
+        "yards" : 86
+      }
+    },
+    "points" : 10387,
+    "pressures" : 5043,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 6
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 21
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 11
+      },
+      "clean 21+" : {
+        "firstDowns" : 12,
+        "runs" : 35,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 289
+      },
+      "clean 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 24
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 20
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 29,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 215
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 11,
+        "runs" : 20,
+        "slides" : 5,
+        "touchdowns" : 1,
+        "yards" : 155
+      },
+      "pressure 21+" : {
+        "firstDowns" : 219,
+        "runs" : 602,
+        "slides" : 126,
+        "touchdowns" : 1,
+        "yards" : 4528
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 7,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 6,
+        "yards" : 86
+      }
+    },
+    "sackYards" : 7985,
+    "sacks" : 1321,
+    "sameDecisions" : 716,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 659,
+    "unknownStops" : 0
+  },
+  "84217" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 20150,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 7
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 34,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 302
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 24
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 29
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 7,
+        "runs" : 24,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 174
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 6,
+        "runs" : 13,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 119
+      },
+      "pressure 21+" : {
+        "firstDowns" : 255,
+        "runs" : 680,
+        "slides" : 141,
+        "touchdowns" : 0,
+        "yards" : 5030
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 44
+      }
+    },
+    "points" : 10741,
+    "pressures" : 5493,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 7
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 34,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 302
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 24
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 29
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 7,
+        "runs" : 24,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 174
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 6,
+        "runs" : 13,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 119
+      },
+      "pressure 21+" : {
+        "firstDowns" : 255,
+        "runs" : 680,
+        "slides" : 141,
+        "touchdowns" : 0,
+        "yards" : 5030
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 44
+      }
+    },
+    "sackYards" : 8772,
+    "sacks" : 1466,
+    "sameDecisions" : 771,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 727,
+    "unknownStops" : 0
+  },
+  "862" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 20490,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 2
+      },
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 18
+      },
+      "clean 21+" : {
+        "firstDowns" : 17,
+        "runs" : 38,
+        "slides" : 12,
+        "touchdowns" : 0,
+        "yards" : 285
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 32
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 21
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 34,
+        "slides" : 6,
+        "touchdowns" : 3,
+        "yards" : 242
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 3,
+        "touchdowns" : 1,
+        "yards" : 101
+      },
+      "pressure 21+" : {
+        "firstDowns" : 247,
+        "runs" : 666,
+        "slides" : 138,
+        "touchdowns" : 0,
+        "yards" : 4874
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 11,
+        "slides" : 2,
+        "touchdowns" : 2,
+        "yards" : 63
+      }
+    },
+    "points" : 11269,
+    "pressures" : 5230,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 2
+      },
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 18
+      },
+      "clean 21+" : {
+        "firstDowns" : 17,
+        "runs" : 38,
+        "slides" : 12,
+        "touchdowns" : 0,
+        "yards" : 285
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 32
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 21
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 34,
+        "slides" : 6,
+        "touchdowns" : 3,
+        "yards" : 242
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 3,
+        "touchdowns" : 1,
+        "yards" : 101
+      },
+      "pressure 21+" : {
+        "firstDowns" : 247,
+        "runs" : 666,
+        "slides" : 138,
+        "touchdowns" : 0,
+        "yards" : 4874
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 11,
+        "slides" : 2,
+        "touchdowns" : 2,
+        "yards" : 63
+      }
+    },
+    "sackYards" : 8444,
+    "sacks" : 1408,
+    "sameDecisions" : 780,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 721,
+    "unknownStops" : 0
+  },
+  "94132" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+
+    ],
+    "dropbacks" : 19475,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 2
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 23
+      },
+      "clean 21+" : {
+        "firstDowns" : 16,
+        "runs" : 34,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 314
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 19
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 28
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 9,
+        "runs" : 26,
+        "slides" : 4,
+        "touchdowns" : 2,
+        "yards" : 191
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 15,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 105
+      },
+      "pressure 21+" : {
+        "firstDowns" : 248,
+        "runs" : 692,
+        "slides" : 136,
+        "touchdowns" : 0,
+        "yards" : 5179
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 6,
+        "yards" : 105
+      }
+    },
+    "points" : 10822,
+    "pressures" : 5038,
+    "preventedTD" : 0,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 2
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 23
+      },
+      "clean 21+" : {
+        "firstDowns" : 16,
+        "runs" : 34,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 314
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 19
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 28
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 9,
+        "runs" : 26,
+        "slides" : 4,
+        "touchdowns" : 2,
+        "yards" : 191
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 15,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 105
+      },
+      "pressure 21+" : {
+        "firstDowns" : 248,
+        "runs" : 692,
+        "slides" : 136,
+        "touchdowns" : 0,
+        "yards" : 5179
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 6,
+        "yards" : 105
+      }
+    },
+    "sackYards" : 7873,
+    "sacks" : 1312,
+    "sameDecisions" : 798,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 741,
+    "unknownStops" : 0
+  }
+}

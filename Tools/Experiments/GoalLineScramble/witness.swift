@@ -30,6 +30,5 @@ for fixture in league.schedule where selected[fixture.id] != nil {
     let formerPlay = Passing.resolve(former,seed:seed)
     print("Game \(fixture.id) play \(event.id) \(event.downAndSpot), Q\(event.quarter) \(event.seconds), \(describe(look.quarterback)), \(event.yards) yd / \(event.points) points. Prior \(formerPlay.result.rawValue) \(formerPlay.yards) yd.")
     print("  \(look.shell) \(pass.scrambleLane!.rawValue) lane, \(pass.actionTime)s, \(pass.cleanPocketRunDepth!) yd deep. Underneath \(describe(cover)). High \(describe(high)).")
-    print("  Beat underneath defender? \(beats<overtake). Geometric range of estimated first-meeting spot \(lowerBoundFirst)–\(upperBoundFirst), goal \(look.yardsToGoal); contact \(String(describing: event.tackle))")
+    print("  Beat underneath defender? \(beats<overtake). Geometric range of estimated first-meeting spot \(lowerBoundFirst)–\(upperBoundFirst), goal \(look.yardsToGoal); tackle \(String(describing: event.tackle)), slide \(pass.scrambleSlide == true), exit \(event.ranOutOfBounds == true)")
 }
-

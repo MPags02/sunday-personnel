@@ -1,0 +1,1102 @@
+{
+  "seed": 72251,
+  "club": 22,
+  "pregameReplays": [
+    {
+      "week": 9,
+      "firstChangedSnap": 56,
+      "previousSummariesIdentical": 56,
+      "originalScore": [
+        16,
+        22
+      ],
+      "candidateScore": [
+        14,
+        29
+      ],
+      "original": [
+        {
+          "id": 56,
+          "offense": 14,
+          "passer": 1403,
+          "down": 2,
+          "toGo": 1,
+          "goal": 5,
+          "yards": 5,
+          "points": 7,
+          "clock": [
+            2,
+            223
+          ],
+          "pressured": true,
+          "tackle": null,
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q2 3:43",
+              "Sun Valley Kestrels",
+              "QB scramble \u00b7 5 yards \u00b7 touchdown",
+              "5"
+            ],
+            "detail": "Q2 3:43 \u00b7 2 & 1 \u00b7 Opponent 5 \u00b7 Sun Valley Kestrels\nQuarterback: Jordan Chen\nPressure: Brian Wynn",
+            "snapChart": [
+              "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+              "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+              "First read: Luca Tanner",
+              "Blocker: Emilio Serrano",
+              "Second read: Spencer Gibson \u00b7 Rush arrived first",
+              "QB decision: 2.76 s",
+              "First route ready: 2.24 s",
+              "Rush lane: Edge",
+              "Pressure arrival: 2.76 s",
+              "Escape lane: Interior",
+              "Extra point: Good",
+              "Offense: Spread vertical",
+              "Coverage: Split safeties"
+            ]
+          },
+          "boxViews": {
+            "Box/14/player/1403": {
+              "cells": [
+                "Q2 3:43",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 5 yards \u00b7 touchdown",
+                "5"
+              ],
+              "chart": [
+                "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+                "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+                "First read: Luca Tanner",
+                "Blocker: Emilio Serrano",
+                "Second read: Spencer Gibson \u00b7 Rush arrived first",
+                "QB decision: 2.76 s",
+                "First route ready: 2.24 s",
+                "Rush lane: Edge",
+                "Pressure arrival: 2.76 s",
+                "Escape lane: Interior",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ]
+            },
+            "Box/14/stat/Rushing yards": {
+              "cells": [
+                "Q2 3:43",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 5 yards \u00b7 touchdown",
+                "5"
+              ],
+              "chart": [
+                "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+                "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+                "First read: Luca Tanner",
+                "Blocker: Emilio Serrano",
+                "Second read: Spencer Gibson \u00b7 Rush arrived first",
+                "QB decision: 2.76 s",
+                "First route ready: 2.24 s",
+                "Rush lane: Edge",
+                "Pressure arrival: 2.76 s",
+                "Escape lane: Interior",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ]
+            }
+          }
+        },
+        {
+          "id": 110,
+          "offense": 14,
+          "passer": 1403,
+          "down": 3,
+          "toGo": 4,
+          "goal": 11,
+          "yards": 7,
+          "points": 0,
+          "clock": [
+            4,
+            900
+          ],
+          "pressured": true,
+          "tackle": {
+            "playerID": 2244
+          },
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q4 15:00",
+              "Sun Valley Kestrels",
+              "QB scramble \u00b7 7 yards",
+              "7"
+            ],
+            "detail": "Q4 15:00 \u00b7 3 & 4 \u00b7 Opponent 11 \u00b7 Sun Valley Kestrels\nQuarterback: Jordan Chen\nPressure: Orlando Chang",
+            "snapChart": [
+              "Blitz: Orlando Chang \u00b7 Interior",
+              "Blitz protection: Abraham Hayes",
+              "Rotated into coverage: Daniel Bellamy",
+              "First read: Pablo Scott",
+              "Second read: Francisco Taylor \u00b7 Rush arrived first",
+              "QB decision: 2.31 s",
+              "First route ready: 2.04 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 2.31 s",
+              "Escape lane: Edge",
+              "Tackle: Seth Campbell",
+              "Offense: Spread vertical",
+              "Coverage: Pressure man"
+            ]
+          },
+          "boxViews": {
+            "Box/14/player/1403": {
+              "cells": [
+                "Q4 15:00",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 7 yards",
+                "7"
+              ],
+              "chart": [
+                "Blitz: Orlando Chang \u00b7 Interior",
+                "Blitz protection: Abraham Hayes",
+                "Rotated into coverage: Daniel Bellamy",
+                "First read: Pablo Scott",
+                "Second read: Francisco Taylor \u00b7 Rush arrived first",
+                "QB decision: 2.31 s",
+                "First route ready: 2.04 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.31 s",
+                "Escape lane: Edge",
+                "Tackle: Seth Campbell",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/14/stat/Rushing yards": {
+              "cells": [
+                "Q4 15:00",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 7 yards",
+                "7"
+              ],
+              "chart": [
+                "Blitz: Orlando Chang \u00b7 Interior",
+                "Blitz protection: Abraham Hayes",
+                "Rotated into coverage: Daniel Bellamy",
+                "First read: Pablo Scott",
+                "Second read: Francisco Taylor \u00b7 Rush arrived first",
+                "QB decision: 2.31 s",
+                "First route ready: 2.04 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.31 s",
+                "Escape lane: Edge",
+                "Tackle: Seth Campbell",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/22/player/2244": {
+              "cells": [
+                "Q4 15:00",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 7 yards",
+                "7"
+              ],
+              "chart": [
+                "Blitz: Orlando Chang \u00b7 Interior",
+                "Blitz protection: Abraham Hayes",
+                "Rotated into coverage: Daniel Bellamy",
+                "First read: Pablo Scott",
+                "Second read: Francisco Taylor \u00b7 Rush arrived first",
+                "QB decision: 2.31 s",
+                "First route ready: 2.04 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.31 s",
+                "Escape lane: Edge",
+                "Tackle: Seth Campbell",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            }
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "id": 56,
+          "offense": 14,
+          "passer": 1403,
+          "down": 2,
+          "toGo": 1,
+          "goal": 5,
+          "yards": 3,
+          "points": 0,
+          "clock": [
+            2,
+            223
+          ],
+          "pressured": true,
+          "tackle": {
+            "playerID": 2248
+          },
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q2 3:43",
+              "Sun Valley Kestrels",
+              "QB scramble \u00b7 3 yards",
+              "3"
+            ],
+            "detail": "Q2 3:43 \u00b7 2 & 1 \u00b7 Opponent 5 \u00b7 Sun Valley Kestrels\nQuarterback: Jordan Chen\nPressure: Brian Wynn",
+            "snapChart": [
+              "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+              "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+              "First read: Luca Tanner",
+              "Blocker: Emilio Serrano",
+              "Second read: Spencer Gibson \u00b7 Rush arrived first",
+              "QB decision: 2.76 s",
+              "First route ready: 2.24 s",
+              "Rush lane: Edge",
+              "Pressure arrival: 2.76 s",
+              "Escape lane: Interior",
+              "Pursuit tackle: Arthur Chen",
+              "Offense: Spread vertical",
+              "Coverage: Split safeties"
+            ]
+          },
+          "boxViews": {
+            "Box/14/player/1403": {
+              "cells": [
+                "Q2 3:43",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+                "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+                "First read: Luca Tanner",
+                "Blocker: Emilio Serrano",
+                "Second read: Spencer Gibson \u00b7 Rush arrived first",
+                "QB decision: 2.76 s",
+                "First route ready: 2.24 s",
+                "Rush lane: Edge",
+                "Pressure arrival: 2.76 s",
+                "Escape lane: Interior",
+                "Pursuit tackle: Arthur Chen",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ]
+            },
+            "Box/14/stat/Rushing yards": {
+              "cells": [
+                "Q2 3:43",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+                "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+                "First read: Luca Tanner",
+                "Blocker: Emilio Serrano",
+                "Second read: Spencer Gibson \u00b7 Rush arrived first",
+                "QB decision: 2.76 s",
+                "First route ready: 2.24 s",
+                "Rush lane: Edge",
+                "Pressure arrival: 2.76 s",
+                "Escape lane: Interior",
+                "Pursuit tackle: Arthur Chen",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ]
+            },
+            "Box/22/player/2248": {
+              "cells": [
+                "Q2 3:43",
+                "Sun Valley Kestrels",
+                "QB scramble \u00b7 3 yards",
+                "3"
+              ],
+              "chart": [
+                "Line help: Sterling Cameron with Ren\u00e9 Lowe vs. Keane Quinn",
+                "Pickup: Cameron Reese vs. Brian Wynn \u00b7 missed",
+                "First read: Luca Tanner",
+                "Blocker: Emilio Serrano",
+                "Second read: Spencer Gibson \u00b7 Rush arrived first",
+                "QB decision: 2.76 s",
+                "First route ready: 2.24 s",
+                "Rush lane: Edge",
+                "Pressure arrival: 2.76 s",
+                "Escape lane: Interior",
+                "Pursuit tackle: Arthur Chen",
+                "Offense: Spread vertical",
+                "Coverage: Split safeties"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "week": 16,
+      "firstChangedSnap": 109,
+      "previousSummariesIdentical": 109,
+      "originalScore": [
+        30,
+        27
+      ],
+      "candidateScore": [
+        37,
+        24
+      ],
+      "original": [
+        {
+          "id": 109,
+          "offense": 22,
+          "passer": 2201,
+          "down": 2,
+          "toGo": 2,
+          "goal": 7,
+          "yards": 7,
+          "points": 7,
+          "clock": [
+            3,
+            101
+          ],
+          "pressured": true,
+          "tackle": null,
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q3 1:41",
+              "Big Bend Rooks",
+              "QB scramble \u00b7 7 yards \u00b7 touchdown",
+              "7"
+            ],
+            "detail": "Q3 1:41 \u00b7 2 & 2 \u00b7 Opponent 7 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart\nPressure: Alonzo Barker",
+            "snapChart": [
+              "Blitz: Alonzo Barker \u00b7 Interior",
+              "Blitz protection: Free rusher",
+              "Rotated into coverage: Amari Harlan",
+              "First read: David Malone",
+              "Second read: Barrett Baker \u00b7 Rush arrived first",
+              "QB decision: 2.23 s",
+              "First route ready: 2.01 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 2.23 s",
+              "Escape lane: Edge",
+              "Extra point: Good",
+              "Offense: Spread vertical",
+              "Coverage: Pressure man"
+            ]
+          },
+          "boxViews": {
+            "Box/22/player/2201": {
+              "cells": [
+                "Q3 1:41",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 7 yards \u00b7 touchdown",
+                "7"
+              ],
+              "chart": [
+                "Blitz: Alonzo Barker \u00b7 Interior",
+                "Blitz protection: Free rusher",
+                "Rotated into coverage: Amari Harlan",
+                "First read: David Malone",
+                "Second read: Barrett Baker \u00b7 Rush arrived first",
+                "QB decision: 2.23 s",
+                "First route ready: 2.01 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.23 s",
+                "Escape lane: Edge",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/22/stat/Rushing yards": {
+              "cells": [
+                "Q3 1:41",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 7 yards \u00b7 touchdown",
+                "7"
+              ],
+              "chart": [
+                "Blitz: Alonzo Barker \u00b7 Interior",
+                "Blitz protection: Free rusher",
+                "Rotated into coverage: Amari Harlan",
+                "First read: David Malone",
+                "Second read: Barrett Baker \u00b7 Rush arrived first",
+                "QB decision: 2.23 s",
+                "First route ready: 2.01 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.23 s",
+                "Escape lane: Edge",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            }
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "id": 109,
+          "offense": 22,
+          "passer": 2201,
+          "down": 2,
+          "toGo": 2,
+          "goal": 7,
+          "yards": 1,
+          "points": 0,
+          "clock": [
+            3,
+            101
+          ],
+          "pressured": true,
+          "tackle": {
+            "playerID": 2348
+          },
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q3 1:41",
+              "Big Bend Rooks",
+              "QB scramble \u00b7 1 yard",
+              "1"
+            ],
+            "detail": "Q3 1:41 \u00b7 2 & 2 \u00b7 Opponent 7 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart\nPressure: Alonzo Barker\nInjured: Alonzo Barker",
+            "snapChart": [
+              "Blitz: Alonzo Barker \u00b7 Interior",
+              "Blitz protection: Free rusher",
+              "Rotated into coverage: Amari Harlan",
+              "First read: David Malone",
+              "Second read: Barrett Baker \u00b7 Rush arrived first",
+              "QB decision: 2.23 s",
+              "First route ready: 2.01 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 2.23 s",
+              "Escape lane: Edge",
+              "Pursuit tackle: Mitchell Chapman",
+              "Offense: Spread vertical",
+              "Coverage: Pressure man"
+            ]
+          },
+          "boxViews": {
+            "Box/22/player/2201": {
+              "cells": [
+                "Q3 1:41",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 1 yard",
+                "1"
+              ],
+              "chart": [
+                "Blitz: Alonzo Barker \u00b7 Interior",
+                "Blitz protection: Free rusher",
+                "Rotated into coverage: Amari Harlan",
+                "First read: David Malone",
+                "Second read: Barrett Baker \u00b7 Rush arrived first",
+                "QB decision: 2.23 s",
+                "First route ready: 2.01 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.23 s",
+                "Escape lane: Edge",
+                "Pursuit tackle: Mitchell Chapman",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/22/stat/Rushing yards": {
+              "cells": [
+                "Q3 1:41",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 1 yard",
+                "1"
+              ],
+              "chart": [
+                "Blitz: Alonzo Barker \u00b7 Interior",
+                "Blitz protection: Free rusher",
+                "Rotated into coverage: Amari Harlan",
+                "First read: David Malone",
+                "Second read: Barrett Baker \u00b7 Rush arrived first",
+                "QB decision: 2.23 s",
+                "First route ready: 2.01 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.23 s",
+                "Escape lane: Edge",
+                "Pursuit tackle: Mitchell Chapman",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/23/player/2348": {
+              "cells": [
+                "Q3 1:41",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 1 yard",
+                "1"
+              ],
+              "chart": [
+                "Blitz: Alonzo Barker \u00b7 Interior",
+                "Blitz protection: Free rusher",
+                "Rotated into coverage: Amari Harlan",
+                "First read: David Malone",
+                "Second read: Barrett Baker \u00b7 Rush arrived first",
+                "QB decision: 2.23 s",
+                "First route ready: 2.01 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 2.23 s",
+                "Escape lane: Edge",
+                "Pursuit tackle: Mitchell Chapman",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "firstChangedSnap": null,
+      "previousSummariesIdentical": 156,
+      "originalScore": [
+        24,
+        14
+      ],
+      "candidateScore": [
+        24,
+        14
+      ],
+      "original": [
+        {
+          "id": 130,
+          "offense": 22,
+          "passer": 2201,
+          "down": 3,
+          "toGo": 4,
+          "goal": 17,
+          "yards": 17,
+          "points": 7,
+          "clock": [
+            4,
+            458
+          ],
+          "pressured": true,
+          "tackle": null,
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q4 7:38",
+              "Big Bend Rooks",
+              "QB scramble \u00b7 17 yards \u00b7 touchdown",
+              "17"
+            ],
+            "detail": "Q4 7:38 \u00b7 3 & 4 \u00b7 Opponent 17 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart\nPressure: Jabari Cook",
+            "snapChart": [
+              "Blitz: Jabari Cook \u00b7 Interior",
+              "Blitz protection: Harold Owens",
+              "Rotated into coverage: Louis Blair",
+              "Deep safety: Dorian Wynn",
+              "First read: David Malone",
+              "Second read: Jeremy O'Brien \u00b7 Rush arrived first",
+              "QB decision: 3.38 s",
+              "First route ready: 3.20 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 3.38 s",
+              "Escape lane: Edge",
+              "Extra point: Good",
+              "Offense: Spread vertical",
+              "Coverage: Pressure man"
+            ]
+          },
+          "boxViews": {
+            "Box/22/player/2201": {
+              "cells": [
+                "Q4 7:38",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 17 yards \u00b7 touchdown",
+                "17"
+              ],
+              "chart": [
+                "Blitz: Jabari Cook \u00b7 Interior",
+                "Blitz protection: Harold Owens",
+                "Rotated into coverage: Louis Blair",
+                "Deep safety: Dorian Wynn",
+                "First read: David Malone",
+                "Second read: Jeremy O'Brien \u00b7 Rush arrived first",
+                "QB decision: 3.38 s",
+                "First route ready: 3.20 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 3.38 s",
+                "Escape lane: Edge",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/22/stat/Rushing yards": {
+              "cells": [
+                "Q4 7:38",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 17 yards \u00b7 touchdown",
+                "17"
+              ],
+              "chart": [
+                "Blitz: Jabari Cook \u00b7 Interior",
+                "Blitz protection: Harold Owens",
+                "Rotated into coverage: Louis Blair",
+                "Deep safety: Dorian Wynn",
+                "First read: David Malone",
+                "Second read: Jeremy O'Brien \u00b7 Rush arrived first",
+                "QB decision: 3.38 s",
+                "First route ready: 3.20 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 3.38 s",
+                "Escape lane: Edge",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            }
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "id": 130,
+          "offense": 22,
+          "passer": 2201,
+          "down": 3,
+          "toGo": 4,
+          "goal": 17,
+          "yards": 17,
+          "points": 7,
+          "clock": [
+            4,
+            458
+          ],
+          "pressured": true,
+          "tackle": null,
+          "slide": false,
+          "film": {
+            "cells": [
+              "Q4 7:38",
+              "Big Bend Rooks",
+              "QB scramble \u00b7 17 yards \u00b7 touchdown",
+              "17"
+            ],
+            "detail": "Q4 7:38 \u00b7 3 & 4 \u00b7 Opponent 17 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart\nPressure: Jabari Cook",
+            "snapChart": [
+              "Blitz: Jabari Cook \u00b7 Interior",
+              "Blitz protection: Harold Owens",
+              "Rotated into coverage: Louis Blair",
+              "Deep safety: Dorian Wynn",
+              "First read: David Malone",
+              "Second read: Jeremy O'Brien \u00b7 Rush arrived first",
+              "QB decision: 3.38 s",
+              "First route ready: 3.20 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 3.38 s",
+              "Escape lane: Edge",
+              "Extra point: Good",
+              "Offense: Spread vertical",
+              "Coverage: Pressure man"
+            ]
+          },
+          "boxViews": {
+            "Box/22/player/2201": {
+              "cells": [
+                "Q4 7:38",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 17 yards \u00b7 touchdown",
+                "17"
+              ],
+              "chart": [
+                "Blitz: Jabari Cook \u00b7 Interior",
+                "Blitz protection: Harold Owens",
+                "Rotated into coverage: Louis Blair",
+                "Deep safety: Dorian Wynn",
+                "First read: David Malone",
+                "Second read: Jeremy O'Brien \u00b7 Rush arrived first",
+                "QB decision: 3.38 s",
+                "First route ready: 3.20 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 3.38 s",
+                "Escape lane: Edge",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            },
+            "Box/22/stat/Rushing yards": {
+              "cells": [
+                "Q4 7:38",
+                "Big Bend Rooks",
+                "QB scramble \u00b7 17 yards \u00b7 touchdown",
+                "17"
+              ],
+              "chart": [
+                "Blitz: Jabari Cook \u00b7 Interior",
+                "Blitz protection: Harold Owens",
+                "Rotated into coverage: Louis Blair",
+                "Deep safety: Dorian Wynn",
+                "First read: David Malone",
+                "Second read: Jeremy O'Brien \u00b7 Rush arrived first",
+                "QB decision: 3.38 s",
+                "First route ready: 3.20 s",
+                "Rush lane: Interior",
+                "Pressure arrival: 3.38 s",
+                "Escape lane: Edge",
+                "Extra point: Good",
+                "Offense: Spread vertical",
+                "Coverage: Pressure man"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "independentFreshSeasons": {
+    "original": {
+      "featuredGames": 17,
+      "scores": [
+        [
+          1,
+          [
+            24,
+            41
+          ]
+        ],
+        [
+          2,
+          [
+            24,
+            30
+          ]
+        ],
+        [
+          3,
+          [
+            31,
+            31
+          ]
+        ],
+        [
+          4,
+          [
+            30,
+            10
+          ]
+        ],
+        [
+          5,
+          [
+            27,
+            15
+          ]
+        ],
+        [
+          6,
+          [
+            14,
+            28
+          ]
+        ],
+        [
+          7,
+          [
+            24,
+            27
+          ]
+        ],
+        [
+          9,
+          [
+            16,
+            22
+          ]
+        ],
+        [
+          10,
+          [
+            33,
+            6
+          ]
+        ],
+        [
+          11,
+          [
+            13,
+            21
+          ]
+        ],
+        [
+          12,
+          [
+            26,
+            40
+          ]
+        ],
+        [
+          13,
+          [
+            10,
+            31
+          ]
+        ],
+        [
+          14,
+          [
+            10,
+            22
+          ]
+        ],
+        [
+          15,
+          [
+            19,
+            16
+          ]
+        ],
+        [
+          16,
+          [
+            30,
+            27
+          ]
+        ],
+        [
+          17,
+          [
+            27,
+            30
+          ]
+        ],
+        [
+          18,
+          [
+            24,
+            14
+          ]
+        ]
+      ],
+      "chartedScramblesFromOpponent17OrCloser": [
+        {
+          "week": 6,
+          "passer": 2803,
+          "goal": 10,
+          "gain": 10,
+          "pressure": true,
+          "score": true,
+          "tackler": null
+        },
+        {
+          "week": 9,
+          "passer": 1403,
+          "goal": 5,
+          "gain": 5,
+          "pressure": true,
+          "score": true,
+          "tackler": null
+        },
+        {
+          "week": 9,
+          "passer": 1403,
+          "goal": 11,
+          "gain": 7,
+          "pressure": true,
+          "score": false,
+          "tackler": {
+            "playerID": 2244
+          }
+        },
+        {
+          "week": 10,
+          "passer": 1301,
+          "goal": 16,
+          "gain": 10,
+          "pressure": true,
+          "score": false,
+          "tackler": null
+        },
+        {
+          "week": 16,
+          "passer": 2201,
+          "goal": 7,
+          "gain": 7,
+          "pressure": true,
+          "score": true,
+          "tackler": null
+        },
+        {
+          "week": 18,
+          "passer": 2201,
+          "goal": 17,
+          "gain": 17,
+          "pressure": true,
+          "score": true,
+          "tackler": null
+        }
+      ]
+    },
+    "candidate": {
+      "featuredGames": 17,
+      "scores": [
+        [
+          1,
+          [
+            24,
+            41
+          ]
+        ],
+        [
+          2,
+          [
+            24,
+            30
+          ]
+        ],
+        [
+          3,
+          [
+            31,
+            31
+          ]
+        ],
+        [
+          4,
+          [
+            30,
+            10
+          ]
+        ],
+        [
+          5,
+          [
+            27,
+            15
+          ]
+        ],
+        [
+          6,
+          [
+            28,
+            31
+          ]
+        ],
+        [
+          7,
+          [
+            24,
+            27
+          ]
+        ],
+        [
+          9,
+          [
+            8,
+            13
+          ]
+        ],
+        [
+          10,
+          [
+            20,
+            6
+          ]
+        ],
+        [
+          11,
+          [
+            31,
+            28
+          ]
+        ],
+        [
+          12,
+          [
+            20,
+            31
+          ]
+        ],
+        [
+          13,
+          [
+            33,
+            20
+          ]
+        ],
+        [
+          14,
+          [
+            34,
+            35
+          ]
+        ],
+        [
+          15,
+          [
+            20,
+            22
+          ]
+        ],
+        [
+          16,
+          [
+            31,
+            10
+          ]
+        ],
+        [
+          17,
+          [
+            26,
+            42
+          ]
+        ],
+        [
+          18,
+          [
+            26,
+            23
+          ]
+        ]
+      ],
+      "chartedScramblesFromOpponent17OrCloser": [
+        {
+          "week": 6,
+          "passer": 2803,
+          "goal": 10,
+          "gain": 7,
+          "pressure": true,
+          "score": false,
+          "tackler": null
+        },
+        {
+          "week": 12,
+          "passer": 2201,
+          "goal": 3,
+          "gain": 1,
+          "pressure": true,
+          "score": false,
+          "tackler": {
+            "playerID": 2650
+          }
+        },
+        {
+          "week": 14,
+          "passer": 2201,
+          "goal": 11,
+          "gain": 5,
+          "pressure": true,
+          "score": false,
+          "tackler": {
+            "playerID": 2548
+          }
+        }
+      ]
+    }
+  }
+}

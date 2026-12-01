@@ -1,0 +1,1758 @@
+{
+  "19842" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "5\/44 Marcel Rivera, 2 & 6 · Opponent 14, 7 yd, tackler 0.",
+      "38\/37 Nolan Russell, 1 & 10 · Opponent 14, 5 yd, tackler 0.",
+      "45\/94 Tyler McCall, 3 & Goal · Opponent 2, 1 yd, tackler 2544.",
+      "62\/4 Jeremy Graham, 1 & 10 · Opponent 14, 6 yd, tackler 0.",
+      "80\/141 Isaac Caldwell, 3 & 3 · Opponent 6, 5 yd, tackler 49.",
+      "117\/121 Kendall McKenzie, 3 & Goal · Opponent 6, 2 yd, tackler 2949.",
+      "121\/125 Quentin Lee, 1 & 10 · Opponent 12, 5 yd, tackler 1751.",
+      "140\/60 Daniel Stokes, 1 & Goal · Opponent 5, 2 yd, tackler 1248.",
+      "178\/16 Kendall McKenzie, 2 & 2 · Opponent 4, 1 yd, tackler 344.",
+      "195\/36 Santiago Banks, 3 & 4 · Opponent 13, 6 yd, tackler 1051."
+    ],
+    "dropbacks" : 20051,
+    "games" : 272,
+    "newSafetyStops" : 7,
+    "newSlides" : 3,
+    "newUnderneathStops" : 3,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 13
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 32
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 33,
+        "slides" : 9,
+        "touchdowns" : 0,
+        "yards" : 254
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 25
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 18
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 32,
+        "slides" : 3,
+        "touchdowns" : 10,
+        "yards" : 275
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 7,
+        "runs" : 13,
+        "slides" : 4,
+        "touchdowns" : 1,
+        "yards" : 93
+      },
+      "pressure 21+" : {
+        "firstDowns" : 226,
+        "runs" : 621,
+        "slides" : 140,
+        "touchdowns" : 0,
+        "yards" : 4599
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 17,
+        "slides" : 2,
+        "touchdowns" : 5,
+        "yards" : 91
+      }
+    },
+    "points" : 10925,
+    "pressures" : 4959,
+    "preventedTD" : 13,
+    "protectedStops" : 3,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 11
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 32
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 33,
+        "slides" : 9,
+        "touchdowns" : 0,
+        "yards" : 254
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 23
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 3,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 11
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 11,
+        "runs" : 32,
+        "slides" : 6,
+        "touchdowns" : 3,
+        "yards" : 230
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 7,
+        "runs" : 13,
+        "slides" : 4,
+        "touchdowns" : 1,
+        "yards" : 93
+      },
+      "pressure 21+" : {
+        "firstDowns" : 226,
+        "runs" : 621,
+        "slides" : 140,
+        "touchdowns" : 0,
+        "yards" : 4599
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 17,
+        "slides" : 2,
+        "touchdowns" : 2,
+        "yards" : 85
+      }
+    },
+    "sackYards" : 7362,
+    "sacks" : 1222,
+    "sameDecisions" : 734,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 667,
+    "unknownStops" : 0
+  },
+  "29426" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "48\/136 Nelson Harlan, 2 & Goal · Opponent 3, 1 yd, tackler 842.",
+      "89\/143 Miles Avery, 2 & Goal · Opponent 3, 1 yd, tackler 2749.",
+      "165\/63 Miles Burke, 1 & Goal · Opponent 3, 1 yd, tackler 2848.",
+      "176\/16 Damian Gaines, 3 & Goal · Opponent 3, 1 yd, tackler 38.",
+      "189\/14 Finn Ingram, 1 & Goal · Opponent 10, 5 yd, tackler 3149.",
+      "248\/151 Zachary Chang, 3 & 4 · Opponent 5, 2 yd, tackler 1651.",
+      "253\/9 Finn Ingram, 2 & Goal · Opponent 6, 3 yd, tackler 2539."
+    ],
+    "dropbacks" : 19250,
+    "games" : 272,
+    "newSafetyStops" : 2,
+    "newSlides" : 0,
+    "newUnderneathStops" : 5,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 19
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 10
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 6
+      },
+      "clean 21+" : {
+        "firstDowns" : 8,
+        "runs" : 20,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 174
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 22
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 10,
+        "runs" : 24,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 165
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 110
+      },
+      "pressure 21+" : {
+        "firstDowns" : 225,
+        "runs" : 608,
+        "slides" : 114,
+        "touchdowns" : 1,
+        "yards" : 4730
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 60
+      }
+    },
+    "points" : 10847,
+    "pressures" : 4849,
+    "preventedTD" : 7,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 3,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 14
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 10
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 6
+      },
+      "clean 21+" : {
+        "firstDowns" : 8,
+        "runs" : 20,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 174
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 16
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 9,
+        "runs" : 24,
+        "slides" : 5,
+        "touchdowns" : 2,
+        "yards" : 156
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 110
+      },
+      "pressure 21+" : {
+        "firstDowns" : 225,
+        "runs" : 608,
+        "slides" : 114,
+        "touchdowns" : 1,
+        "yards" : 4730
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 52
+      }
+    },
+    "sackYards" : 7536,
+    "sacks" : 1259,
+    "sameDecisions" : 690,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 643,
+    "unknownStops" : 0
+  },
+  "35791" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "64\/48 Garrett Reid, 3 & Goal · Opponent 3, 1 yd, tackler 949.",
+      "94\/55 Isaac Benton, 1 & Goal · Opponent 3, 1 yd, tackler 0.",
+      "240\/117 Anton Bellamy, 1 & Goal · Opponent 5, 2 yd, tackler 43."
+    ],
+    "dropbacks" : 19628,
+    "games" : 272,
+    "newSafetyStops" : 0,
+    "newSlides" : 0,
+    "newUnderneathStops" : 2,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 12
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 22
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 30,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 248
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 9
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 11
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 8,
+        "runs" : 19,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 143
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 9,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 67
+      },
+      "pressure 21+" : {
+        "firstDowns" : 249,
+        "runs" : 656,
+        "slides" : 144,
+        "touchdowns" : 1,
+        "yards" : 4855
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 7,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 37
+      }
+    },
+    "points" : 9868,
+    "pressures" : 4959,
+    "preventedTD" : 3,
+    "protectedStops" : 2,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 3,
+        "runs" : 5,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 7
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 22
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 30,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 248
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 9
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 9
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 8,
+        "runs" : 19,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 142
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 9,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 67
+      },
+      "pressure 21+" : {
+        "firstDowns" : 249,
+        "runs" : 656,
+        "slides" : 144,
+        "touchdowns" : 1,
+        "yards" : 4855
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 7,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 36
+      }
+    },
+    "sackYards" : 7669,
+    "sacks" : 1276,
+    "sameDecisions" : 734,
+    "sidelineExits" : 1,
+    "unchangedBeyondGoalArea" : 695,
+    "unknownStops" : 0
+  },
+  "46351" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "69\/30 Ahmad Patterson, 2 & 4 · Opponent 5, 1 yd, tackler 1449.",
+      "85\/133 Ahmad Patterson, 2 & Goal · Opponent 8, 3 yd, tackler 1549.",
+      "88\/128 Adam Berry, 2 & 3 · Opponent 6, 3 yd, tackler 0.",
+      "220\/148 Luis Roberts, 3 & 11 · Opponent 13, 6 yd, tackler 1451.",
+      "245\/37 Jonah Coleman, 2 & 4 · Opponent 8, 4 yd, tackler 0."
+    ],
+    "dropbacks" : 20222,
+    "games" : 272,
+    "newSafetyStops" : 3,
+    "newSlides" : 2,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 9
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 14
+      },
+      "clean 21+" : {
+        "firstDowns" : 7,
+        "runs" : 21,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 148
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 6
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 9,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 30
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 15,
+        "runs" : 36,
+        "slides" : 8,
+        "touchdowns" : 5,
+        "yards" : 261
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 11,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 83
+      },
+      "pressure 21+" : {
+        "firstDowns" : 254,
+        "runs" : 742,
+        "slides" : 152,
+        "touchdowns" : 1,
+        "yards" : 5392
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 12,
+        "slides" : 1,
+        "touchdowns" : 6,
+        "yards" : 72
+      }
+    },
+    "points" : 11174,
+    "pressures" : 5274,
+    "preventedTD" : 5,
+    "protectedStops" : 4,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 9
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 14
+      },
+      "clean 21+" : {
+        "firstDowns" : 7,
+        "runs" : 21,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 148
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 3
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 9,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 26
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 36,
+        "slides" : 8,
+        "touchdowns" : 4,
+        "yards" : 248
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 11,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 83
+      },
+      "pressure 21+" : {
+        "firstDowns" : 254,
+        "runs" : 742,
+        "slides" : 152,
+        "touchdowns" : 1,
+        "yards" : 5392
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 12,
+        "slides" : 2,
+        "touchdowns" : 4,
+        "yards" : 63
+      }
+    },
+    "sackYards" : 8585,
+    "sacks" : 1432,
+    "sameDecisions" : 835,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 775,
+    "unknownStops" : 0
+  },
+  "49581" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "78\/10 Griffin Davis, 3 & Goal · Opponent 5, 2 yd, tackler 3149.",
+      "99\/170 Raymond Serrano, 4 & Goal · Opponent 3, 2 yd, tackler 348.",
+      "102\/111 René Blair, 3 & 4 · Opponent 7, 2 yd, tackler 1349.",
+      "164\/147 Laurence Adeyemi, 2 & Goal · Opponent 9, 5 yd, tackler 448."
+    ],
+    "dropbacks" : 19799,
+    "games" : 272,
+    "newSafetyStops" : 3,
+    "newSlides" : 0,
+    "newUnderneathStops" : 1,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 8
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 41
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 26,
+        "slides" : 7,
+        "touchdowns" : 0,
+        "yards" : 206
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 16
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 18
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 16,
+        "runs" : 40,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 299
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 9,
+        "runs" : 19,
+        "slides" : 7,
+        "touchdowns" : 1,
+        "yards" : 149
+      },
+      "pressure 21+" : {
+        "firstDowns" : 281,
+        "runs" : 753,
+        "slides" : 134,
+        "touchdowns" : 0,
+        "yards" : 5677
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 43
+      }
+    },
+    "points" : 10063,
+    "pressures" : 5554,
+    "preventedTD" : 4,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 8
+      },
+      "clean 11-17" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 41
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 26,
+        "slides" : 7,
+        "touchdowns" : 0,
+        "yards" : 206
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 16
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 14
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 40,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 282
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 9,
+        "runs" : 19,
+        "slides" : 7,
+        "touchdowns" : 1,
+        "yards" : 149
+      },
+      "pressure 21+" : {
+        "firstDowns" : 281,
+        "runs" : 753,
+        "slides" : 134,
+        "touchdowns" : 0,
+        "yards" : 5677
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 31
+      }
+    },
+    "sackYards" : 8363,
+    "sacks" : 1404,
+    "sameDecisions" : 860,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 798,
+    "unknownStops" : 0
+  },
+  "616121" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "0\/59 Patrick Okoro, 1 & 10 · Opponent 16, 7 yd, tackler 148.",
+      "1\/18 Rafael Patterson, 1 & Goal · Opponent 2, 1 yd, tackler 236.",
+      "45\/55 Carlos Berry, 3 & Goal · Opponent 4, 2 yd, tackler 2651.",
+      "112\/11 Patrick Okoro, 3 & Goal · Opponent 6, 1 yd, tackler 0.",
+      "125\/29 Warren Sanders, 3 & 5 · Opponent 9, 5 yd, tackler 2150.",
+      "175\/143 Terrence Murphy, 3 & 7 · Opponent 17, 8 yd, tackler 0.",
+      "179\/63 Kurt Morgan, 3 & Goal · Opponent 5, 3 yd, tackler 536.",
+      "184\/8 Ronan O'Neill, 3 & 8 · Opponent 14, 6 yd, tackler 2349.",
+      "194\/67 Gregory Beasley, 3 & 7 · Opponent 13, 4 yd, tackler 450.",
+      "216\/119 Alonzo Hernández, 3 & 10 · Opponent 12, 4 yd, tackler 1050."
+    ],
+    "dropbacks" : 19172,
+    "games" : 272,
+    "newSafetyStops" : 7,
+    "newSlides" : 1,
+    "newUnderneathStops" : 2,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 3
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 29
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 17
+      },
+      "clean 21+" : {
+        "firstDowns" : 16,
+        "runs" : 40,
+        "slides" : 15,
+        "touchdowns" : 0,
+        "yards" : 300
+      },
+      "clean 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 49
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 14,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 14,
+        "yards" : 39
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 17,
+        "runs" : 38,
+        "slides" : 5,
+        "touchdowns" : 9,
+        "yards" : 298
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 2,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 89
+      },
+      "pressure 21+" : {
+        "firstDowns" : 277,
+        "runs" : 715,
+        "slides" : 154,
+        "touchdowns" : 1,
+        "yards" : 5567
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 10,
+        "slides" : 2,
+        "touchdowns" : 4,
+        "yards" : 54
+      }
+    },
+    "points" : 10271,
+    "pressures" : 4898,
+    "preventedTD" : 11,
+    "protectedStops" : 5,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 3
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 29
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 17
+      },
+      "clean 21+" : {
+        "firstDowns" : 16,
+        "runs" : 40,
+        "slides" : 15,
+        "touchdowns" : 0,
+        "yards" : 300
+      },
+      "clean 6-10" : {
+        "firstDowns" : 5,
+        "runs" : 7,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 45
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 11,
+        "runs" : 14,
+        "slides" : 0,
+        "touchdowns" : 11,
+        "yards" : 34
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 11,
+        "runs" : 38,
+        "slides" : 6,
+        "touchdowns" : 3,
+        "yards" : 241
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 2,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 89
+      },
+      "pressure 21+" : {
+        "firstDowns" : 277,
+        "runs" : 715,
+        "slides" : 154,
+        "touchdowns" : 1,
+        "yards" : 5567
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 10,
+        "slides" : 2,
+        "touchdowns" : 3,
+        "yards" : 48
+      }
+    },
+    "sackYards" : 7615,
+    "sacks" : 1252,
+    "sameDecisions" : 844,
+    "sidelineExits" : 1,
+    "unchangedBeyondGoalArea" : 770,
+    "unknownStops" : 0
+  },
+  "72251" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "19\/6 Carter Carter, 1 & Goal · Opponent 7, 4 yd, tackler 748.",
+      "110\/22 Eric Hart, 3 & Goal · Opponent 6, 3 yd, tackler 0.",
+      "116\/156 Patrick Salazar, 2 & Goal · Opponent 7, 3 yd, tackler 448.",
+      "120\/180 Christian Hernández, 2 & Goal · Opponent 6, 3 yd, tackler 1637.",
+      "144\/144 Jacob Wynn, 3 & Goal · Opponent 4, 1 yd, tackler 2636.",
+      "174\/72 Jordan Chen, 3 & Goal · Opponent 14, 9 yd, tackler 0.",
+      "175\/41 Eric Hart, 2 & Goal · Opponent 5, 2 yd, tackler 0.",
+      "177\/122 Rory Knight, 2 & Goal · Opponent 4, 1 yd, tackler 446.",
+      "203\/40 Eric Hart, 3 & Goal · Opponent 4, 2 yd, tackler 0.",
+      "263\/33 Jordan Chen, 1 & Goal · Opponent 3, 1 yd, tackler 0."
+    ],
+    "dropbacks" : 20117,
+    "games" : 272,
+    "newSafetyStops" : 2,
+    "newSlides" : 0,
+    "newUnderneathStops" : 3,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 20
+      },
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 4
+      },
+      "clean 21+" : {
+        "firstDowns" : 22,
+        "runs" : 49,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 407
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 2,
+        "yards" : 22
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 11,
+        "runs" : 11,
+        "slides" : 0,
+        "touchdowns" : 11,
+        "yards" : 31
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 36,
+        "slides" : 9,
+        "touchdowns" : 4,
+        "yards" : 249
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 7,
+        "runs" : 18,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 145
+      },
+      "pressure 21+" : {
+        "firstDowns" : 288,
+        "runs" : 714,
+        "slides" : 138,
+        "touchdowns" : 2,
+        "yards" : 5757
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 12,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 9,
+        "yards" : 96
+      }
+    },
+    "points" : 11010,
+    "pressures" : 4872,
+    "preventedTD" : 10,
+    "protectedStops" : 2,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 3,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 14
+      },
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 1,
+        "touchdowns" : 0,
+        "yards" : 4
+      },
+      "clean 21+" : {
+        "firstDowns" : 22,
+        "runs" : 49,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 407
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 18
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 8,
+        "runs" : 11,
+        "slides" : 0,
+        "touchdowns" : 8,
+        "yards" : 24
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 11,
+        "runs" : 36,
+        "slides" : 10,
+        "touchdowns" : 3,
+        "yards" : 235
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 7,
+        "runs" : 18,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 145
+      },
+      "pressure 21+" : {
+        "firstDowns" : 288,
+        "runs" : 714,
+        "slides" : 138,
+        "touchdowns" : 2,
+        "yards" : 5757
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 9,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 6,
+        "yards" : 85
+      }
+    },
+    "sackYards" : 7571,
+    "sacks" : 1266,
+    "sameDecisions" : 857,
+    "sidelineExits" : 5,
+    "unchangedBeyondGoalArea" : 782,
+    "unknownStops" : 0
+  },
+  "8322" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "13\/91 Hassan Duarte, 1 & 10 · Opponent 15, 11 yd, tackler 2648.",
+      "34\/82 Roman Holt, 2 & 5 · Opponent 6, 3 yd, tackler 437.",
+      "38\/108 Carson Diallo, 2 & Goal · Opponent 4, 1 yd, tackler 1248.",
+      "67\/136 Samir Baldwin, 1 & Goal · Opponent 6, 4 yd, tackler 837.",
+      "90\/138 Ian Torres, 1 & Goal · Opponent 10, 3 yd, tackler 0.",
+      "102\/99 Cedric Soto, 3 & 2 · Opponent 4, 1 yd, tackler 648.",
+      "107\/32 Kendall Lam, 1 & Goal · Opponent 8, 3 yd, tackler 2649.",
+      "111\/126 Jesse Pierce, 2 & 6 · Opponent 11, 5 yd, tackler 0.",
+      "175\/67 Jackson Abbott, 3 & Goal · Opponent 6, 3 yd, tackler 1550.",
+      "186\/122 Ian Torres, 1 & Goal · Opponent 3, 1 yd, tackler 2337."
+    ],
+    "dropbacks" : 20272,
+    "games" : 272,
+    "newSafetyStops" : 4,
+    "newSlides" : 2,
+    "newUnderneathStops" : 4,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 6
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 21
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 11
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 34,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 274
+      },
+      "clean 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 24
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 20
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 14,
+        "runs" : 29,
+        "slides" : 5,
+        "touchdowns" : 5,
+        "yards" : 215
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 11,
+        "runs" : 20,
+        "slides" : 5,
+        "touchdowns" : 1,
+        "yards" : 155
+      },
+      "pressure 21+" : {
+        "firstDowns" : 219,
+        "runs" : 606,
+        "slides" : 128,
+        "touchdowns" : 1,
+        "yards" : 4543
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 7,
+        "runs" : 13,
+        "slides" : 1,
+        "touchdowns" : 6,
+        "yards" : 86
+      }
+    },
+    "points" : 10327,
+    "pressures" : 5067,
+    "preventedTD" : 11,
+    "protectedStops" : 3,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 3
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 21
+      },
+      "clean 18-20" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 11
+      },
+      "clean 21+" : {
+        "firstDowns" : 11,
+        "runs" : 34,
+        "slides" : 10,
+        "touchdowns" : 0,
+        "yards" : 274
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 18
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 4,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 4,
+        "yards" : 15
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 13,
+        "runs" : 29,
+        "slides" : 6,
+        "touchdowns" : 3,
+        "yards" : 205
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 11,
+        "runs" : 20,
+        "slides" : 5,
+        "touchdowns" : 1,
+        "yards" : 155
+      },
+      "pressure 21+" : {
+        "firstDowns" : 219,
+        "runs" : 606,
+        "slides" : 128,
+        "touchdowns" : 1,
+        "yards" : 4543
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 13,
+        "slides" : 2,
+        "touchdowns" : 2,
+        "yards" : 68
+      }
+    },
+    "sackYards" : 8046,
+    "sacks" : 1329,
+    "sameDecisions" : 719,
+    "sidelineExits" : 1,
+    "unchangedBeyondGoalArea" : 662,
+    "unknownStops" : 0
+  },
+  "84217" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "51\/14 Griffin Hill, 3 & Goal · Opponent 5, 3 yd, tackler 349.",
+      "90\/117 Barrett Park, 2 & Goal · Opponent 7, 5 yd, tackler 2449.",
+      "130\/36 Quincy Mercer, 3 & Goal · Opponent 14, 13 yd, tackler 249.",
+      "168\/126 Drew Nash, 3 & Goal · Opponent 5, 2 yd, tackler 1951.",
+      "215\/28 Barrett Park, 3 & Goal · Opponent 2, 1 yd, tackler 0.",
+      "251\/10 Jeremiah Ellis, 1 & Goal · Opponent 5, 2 yd, tackler 2151.",
+      "266\/144 Jeremiah Ellis, 3 & 3 · Opponent 4, 1 yd, tackler 2048."
+    ],
+    "dropbacks" : 20195,
+    "games" : 272,
+    "newSafetyStops" : 6,
+    "newSlides" : 0,
+    "newUnderneathStops" : 0,
+    "originalOnSameCall" : {
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 7
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 34,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 302
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 24
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 8,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 8,
+        "yards" : 33
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 7,
+        "runs" : 25,
+        "slides" : 3,
+        "touchdowns" : 2,
+        "yards" : 180
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 6,
+        "runs" : 14,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 128
+      },
+      "pressure 21+" : {
+        "firstDowns" : 255,
+        "runs" : 685,
+        "slides" : 140,
+        "touchdowns" : 0,
+        "yards" : 5024
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 44
+      }
+    },
+    "points" : 10672,
+    "pressures" : 5524,
+    "preventedTD" : 7,
+    "protectedStops" : 0,
+    "rushing" : {
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 1,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 7
+      },
+      "clean 21+" : {
+        "firstDowns" : 15,
+        "runs" : 34,
+        "slides" : 8,
+        "touchdowns" : 0,
+        "yards" : 302
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 4,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 22
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 3,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 21
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 5,
+        "runs" : 25,
+        "slides" : 4,
+        "touchdowns" : 1,
+        "yards" : 164
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 6,
+        "runs" : 14,
+        "slides" : 3,
+        "touchdowns" : 0,
+        "yards" : 128
+      },
+      "pressure 21+" : {
+        "firstDowns" : 255,
+        "runs" : 685,
+        "slides" : 140,
+        "touchdowns" : 0,
+        "yards" : 5024
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 3,
+        "yards" : 42
+      }
+    },
+    "sackYards" : 8801,
+    "sacks" : 1470,
+    "sameDecisions" : 779,
+    "sidelineExits" : 1,
+    "unchangedBeyondGoalArea" : 733,
+    "unknownStops" : 0
+  },
+  "862" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "14\/134 Maxwell Acosta, 2 & Goal · Opponent 3, 2 yd, tackler 2936.",
+      "50\/123 Ethan Cortez, 2 & 10 · Opponent 13, 6 yd, tackler 249.",
+      "135\/97 Hayden Wilder, 2 & 8 · Opponent 16, 7 yd, tackler 2851.",
+      "135\/148 Maxwell Acosta, 1 & Goal · Opponent 7, 3 yd, tackler 750.",
+      "214\/155 William McCall, 2 & Goal · Opponent 7, 5 yd, tackler 436.",
+      "250\/8 Amir Gao, 1 & Goal · Opponent 9, 2 yd, tackler 0."
+    ],
+    "dropbacks" : 20494,
+    "games" : 272,
+    "newSafetyStops" : 3,
+    "newSlides" : 0,
+    "newUnderneathStops" : 2,
+    "originalOnSameCall" : {
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 18
+      },
+      "clean 21+" : {
+        "firstDowns" : 17,
+        "runs" : 38,
+        "slides" : 12,
+        "touchdowns" : 0,
+        "yards" : 285
+      },
+      "clean 6-10" : {
+        "firstDowns" : 3,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 3,
+        "yards" : 32
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 6,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 6,
+        "yards" : 17
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 12,
+        "runs" : 33,
+        "slides" : 6,
+        "touchdowns" : 3,
+        "yards" : 235
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 3,
+        "touchdowns" : 1,
+        "yards" : 101
+      },
+      "pressure 21+" : {
+        "firstDowns" : 250,
+        "runs" : 668,
+        "slides" : 139,
+        "touchdowns" : 0,
+        "yards" : 4890
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 12,
+        "slides" : 2,
+        "touchdowns" : 3,
+        "yards" : 70
+      }
+    },
+    "points" : 11275,
+    "pressures" : 5242,
+    "preventedTD" : 6,
+    "protectedStops" : 1,
+    "rushing" : {
+      "clean 11-17" : {
+        "firstDowns" : 0,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 13
+      },
+      "clean 18-20" : {
+        "firstDowns" : 0,
+        "runs" : 3,
+        "slides" : 0,
+        "touchdowns" : 0,
+        "yards" : 18
+      },
+      "clean 21+" : {
+        "firstDowns" : 17,
+        "runs" : 38,
+        "slides" : 12,
+        "touchdowns" : 0,
+        "yards" : 285
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 4,
+        "slides" : 1,
+        "touchdowns" : 2,
+        "yards" : 30
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 6,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 16
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 7,
+        "runs" : 33,
+        "slides" : 6,
+        "touchdowns" : 1,
+        "yards" : 198
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 5,
+        "runs" : 14,
+        "slides" : 3,
+        "touchdowns" : 1,
+        "yards" : 101
+      },
+      "pressure 21+" : {
+        "firstDowns" : 250,
+        "runs" : 668,
+        "slides" : 139,
+        "touchdowns" : 0,
+        "yards" : 4890
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 4,
+        "runs" : 12,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 58
+      }
+    },
+    "sackYards" : 8483,
+    "sacks" : 1417,
+    "sameDecisions" : 780,
+    "sidelineExits" : 1,
+    "unchangedBeyondGoalArea" : 723,
+    "unknownStops" : 0
+  },
+  "94132" : {
+    "changedBeyondGoalArea" : 0,
+    "counterexamples" : [
+      "51\/19 Carson Brooks, 3 & Goal · Opponent 5, 2 yd, tackler 1137.",
+      "73\/143 Nathan Ortiz, 2 & 2 · Opponent 9, 3 yd, tackler 1748.",
+      "126\/142 Tristan Foster, 2 & 13 · Opponent 17, 9 yd, tackler 1451.",
+      "136\/15 Ronan Martin, 3 & Goal · Opponent 4, 2 yd, tackler 1749.",
+      "152\/70 Ronan Martin, 2 & Goal · Opponent 10, 9 yd, tackler 1849.",
+      "163\/12 Beau Mason, 1 & 10 · Opponent 14, 7 yd, tackler 0."
+    ],
+    "dropbacks" : 19473,
+    "games" : 272,
+    "newSafetyStops" : 4,
+    "newSlides" : 1,
+    "newUnderneathStops" : 1,
+    "originalOnSameCall" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 2
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 23
+      },
+      "clean 21+" : {
+        "firstDowns" : 16,
+        "runs" : 34,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 314
+      },
+      "clean 6-10" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 19
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 7,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 7,
+        "yards" : 28
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 10,
+        "runs" : 27,
+        "slides" : 4,
+        "touchdowns" : 2,
+        "yards" : 198
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 15,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 105
+      },
+      "pressure 21+" : {
+        "firstDowns" : 250,
+        "runs" : 697,
+        "slides" : 135,
+        "touchdowns" : 0,
+        "yards" : 5199
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 6,
+        "yards" : 105
+      }
+    },
+    "points" : 10823,
+    "pressures" : 5050,
+    "preventedTD" : 6,
+    "protectedStops" : 1,
+    "rushing" : {
+      "clean 1-5" : {
+        "firstDowns" : 2,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 2,
+        "yards" : 2
+      },
+      "clean 11-17" : {
+        "firstDowns" : 1,
+        "runs" : 3,
+        "slides" : 1,
+        "touchdowns" : 1,
+        "yards" : 23
+      },
+      "clean 21+" : {
+        "firstDowns" : 16,
+        "runs" : 34,
+        "slides" : 6,
+        "touchdowns" : 0,
+        "yards" : 314
+      },
+      "clean 6-10" : {
+        "firstDowns" : 1,
+        "runs" : 2,
+        "slides" : 0,
+        "touchdowns" : 1,
+        "yards" : 18
+      },
+      "pressure 1-5" : {
+        "firstDowns" : 5,
+        "runs" : 8,
+        "slides" : 0,
+        "touchdowns" : 5,
+        "yards" : 23
+      },
+      "pressure 11-17" : {
+        "firstDowns" : 8,
+        "runs" : 27,
+        "slides" : 5,
+        "touchdowns" : 0,
+        "yards" : 173
+      },
+      "pressure 18-20" : {
+        "firstDowns" : 4,
+        "runs" : 15,
+        "slides" : 2,
+        "touchdowns" : 0,
+        "yards" : 105
+      },
+      "pressure 21+" : {
+        "firstDowns" : 250,
+        "runs" : 697,
+        "slides" : 135,
+        "touchdowns" : 0,
+        "yards" : 5199
+      },
+      "pressure 6-10" : {
+        "firstDowns" : 6,
+        "runs" : 16,
+        "slides" : 2,
+        "touchdowns" : 5,
+        "yards" : 98
+      }
+    },
+    "sackYards" : 7905,
+    "sacks" : 1318,
+    "sameDecisions" : 804,
+    "sidelineExits" : 0,
+    "unchangedBeyondGoalArea" : 746,
+    "unknownStops" : 0
+  }
+}

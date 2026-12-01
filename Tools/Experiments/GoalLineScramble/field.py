@@ -16,7 +16,7 @@ def field_area(yards_to_goal):
     return "own-side to opponent 21"
 
 
-def compare(engine, gamebooks, participation):
+def compare(engine, gamebooks, participation, pressured=False):
     samples = defaultdict(lambda: defaultdict(list))
 
     def add(label, goal, gain, score, first):
@@ -25,7 +25,7 @@ def compare(engine, gamebooks, participation):
 
     with engine.open() as src:
         for row in csv.reader(src, delimiter="\t"):
-            if row[4] == "scrambled" and row[5] == "0":
+            if row[4] == "scrambled" and row[5] == ("1" if pressured else "0"):
                 gain = int(row[6])
                 add("candidate", 100-int(row[12]), gain, int(row[7]) >= 6, gain >= int(row[11]))
 
@@ -41,7 +41,7 @@ def compare(engine, gamebooks, participation):
                         or play["play_type"] != "run" or play["qb_scramble"] != "1"):
                     continue
                 key = int(play["old_game_id"]), int(play["play_id"])
-                if pressures.get(key) is False:
+                if pressures.get(key) is pressured:
                     add("2023-25 NFL", int(play["yardline_100"]), int(play["yards_gained"]),
                         play["rush_touchdown"] == "1", play["first_down_rush"] == "1")
 
@@ -59,5 +59,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare ordinary scrambles by distance from the goal line.")
     for name in ["engine", "gamebooks", "participation", "output"]:
         parser.add_argument(name, type=Path)
+    parser.add_argument("--pressured",action="store_true")
     args = parser.parse_args()
-    args.output.write_text(json.dumps(compare(args.engine,args.gamebooks,args.participation),indent=2)+"\n")
+    args.output.write_text(json.dumps(compare(args.engine,args.gamebooks,args.participation,args.pressured),indent=2)+"\n")
