@@ -1,0 +1,86 @@
+[
+  {
+    "blocks" : 1,
+    "club" : 12,
+    "id" : 1213,
+    "name" : "Bryce Ingram",
+    "otherRuns" : 0,
+    "routes" : 1,
+    "seed" : 6026,
+    "snaps" : 12,
+    "sweeps" : 0,
+    "targets" : 0
+  },
+  {
+    "blocks" : 1,
+    "club" : 1,
+    "id" : 112,
+    "name" : "Jack McCall",
+    "otherRuns" : 0,
+    "routes" : 7,
+    "seed" : 76177,
+    "snaps" : 152,
+    "sweeps" : 0,
+    "targets" : 0
+  },
+  {
+    "blocks" : 0,
+    "club" : 4,
+    "id" : 413,
+    "name" : "Pedro Banks",
+    "otherRuns" : 0,
+    "routes" : 2,
+    "seed" : 91837,
+    "snaps" : 117,
+    "sweeps" : 1,
+    "targets" : 0
+  },
+  {
+    "blocks" : 2,
+    "club" : 1,
+    "id" : 113,
+    "name" : "Nelson Benton",
+    "otherRuns" : 0,
+    "routes" : 1,
+    "seed" : 422071,
+    "snaps" : 154,
+    "sweeps" : 0,
+    "targets" : 0
+  },
+  {
+    "blocks" : 0,
+    "club" : 4,
+    "id" : 412,
+    "name" : "Emmanuel Byrd",
+    "otherRuns" : 0,
+    "routes" : 2,
+    "seed" : 608311,
+    "snaps" : 61,
+    "sweeps" : 1,
+    "targets" : 0
+  },
+  {
+    "blocks" : 1,
+    "club" : 14,
+    "id" : 1413,
+    "name" : "Thomas Robinson",
+    "otherRuns" : 0,
+    "routes" : 0,
+    "seed" : 845001,
+    "snaps" : 10,
+    "sweeps" : 0,
+    "targets" : 0
+  },
+  {
+    "blocks" : 1,
+    "club" : 16,
+    "id" : 1613,
+    "name" : "Terrence Harris",
+    "otherRuns" : 0,
+    "routes" : 1,
+    "seed" : 1127017,
+    "snaps" : 29,
+    "sweeps" : 0,
+    "targets" : 0
+  }
+]
