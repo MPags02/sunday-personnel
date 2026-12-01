@@ -22,3 +22,17 @@ python nfl.py NFLVERSE_PBP_AND_ROSTER_DIR nfl.json
 ```
 
 Compile main.swift against a testing-enabled release PersonnelCore library and module. Supply an optional numeric offset to replay another 272 fixtures. The recorded files give the named player and unit outcomes, individual season highs, position totals and every week's opponent. [Simulation finding](https://github.com/MPags02/sunday-personnel/issues/125) · [Film finding](https://github.com/MPags02/sunday-personnel/issues/124)
+
+## Reached interception trial
+
+In trial `ddd5249` an assigned defender who reaches an off-target ball can secure it or knock it away. With identical throws, changing the defender's catching skill from 45 to 90 produced 2,534 and 2,746 interceptions on 105,149 throws. The released engine gave both defenders 2,608 interceptions in 105,073 throws. All quarterback read, pressure-time, release-time and depth comparisons within each engine passed. Across two calendars, 2,439 full matchup/ball-seed pairs with a named arriving defender were identical between builds. Sixteen passes went from incomplete to intercepted and one went the other way. All 952 receiver catches in those pairs remained catches.
+
+The trial raised natural league interceptions from 3,548 on 150,916 attempts to 3,644 on 150,992 attempts over 2,176 games. Each calendar had more interceptions. This first model remains experimental. On 212 identical eligible plays in two designated calibration calendars the real defenders' average hands rating was 75.1. With their actual ratings, the first model yielded 170 picks compared with the original 155. Moving the neutral point from a 65-handed defender at one yard to a 75-handed defender at 0.6 yards yielded 155 on the same plays. These are simulator calibration choices. The other six calendars are held aside for evaluation.
+
+The `throwDepth.fieldDepth` table excludes end-zone targets on both sides. On released 20-plus-yard throws aimed short of the goal line, 281 of 9,646 had a credited non-interception breakup (2.9%). Across the five NFL seasons, 1,378 of 8,845 did (15.6%). Completion rates were 31.9% and 38.4%. The pass-breakup difference remains with plenty of incompletions to inspect. Mere proximity to a receiver provides insufficient evidence to assign a breakup. [NFL Next Gen Stats on defender assignment and ball-path leverage](https://www.nfl.com/news/next-gen-stats-new-advanced-metrics-you-need-to-know-for-the-2025-nfl-season)
+
+To reproduce `matched-calendars.json`, supply original and candidate observer output at each offset in `compare.py`. Use the names `calendar-{original,candidate}-OFFSET.json`. For offsets 0 and 51499 pass `exact-{original,candidate}-OFFSET.json` as the observer’s second argument to save matchup hashes. Also build the trial observer with `-D SECURE_SWEEP` and pass `sweep-OFFSET.json`. This records the same reached opportunities with just the assigned marker's hands shifted in six steps. The unmodified core observer supplies `field-depth-OFFSET.json`. `nfl.py` supplies `nfl-field-depth.json`. Run `season.py` under each package to write `club-CLUB-ROLE.json` and `candidate-CLUB-ROLE.json` for clubs 3 and 13, with roles `control` and `promoted`.
+
+```text
+python compare.py RESULTS_DIRECTORY matched-calendars.json
+```
