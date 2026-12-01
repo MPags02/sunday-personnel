@@ -529,7 +529,14 @@ final class FootballGameTests: XCTestCase {
             for snap in plays {
                 observed.insert(snap.kind)
                 XCTAssertTrue((1...4).contains(snap.down))
-                XCTAssertTrue((1...99).contains(snap.spot))
+                if let kick = snap.kickoffPlacement, kick.finish == .returned {
+                    XCTAssertEqual(snap.kind, .kickoff)
+                    XCTAssertEqual(snap.spot, kick.fieldedAt)
+                    XCTAssertTrue((-9...20).contains(snap.spot))
+                    XCTAssertNotNil(snap.returnerID)
+                } else {
+                    XCTAssertTrue((1...99).contains(snap.spot))
+                }
                 XCTAssertGreaterThan(snap.toGo, 0)
                 XCTAssertLessThanOrEqual(snap.spot + snap.toGo, 100)
                 if !snap.offensiveUnit.isEmpty {
@@ -537,6 +544,11 @@ final class FootballGameTests: XCTestCase {
                 }
             }
             for (prior, next) in zip(plays, plays.dropFirst()) where prior.quarter == next.quarter {
+                if let kick = prior.kickoffPlacement, kick.finish == .returned, prior.points == 0 {
+                    let gain = try XCTUnwrap(prior.returnYards)
+                    XCTAssertEqual(next.spot, prior.spot + gain)
+                    XCTAssertEqual(next.offenseID, prior.offenseID)
+                }
                 if prior.kind == .kickoff && prior.returnerID == nil && prior.onside == nil { XCTAssertEqual(next.seconds, prior.seconds) }
                 else { XCTAssertLessThan(next.seconds, prior.seconds) }
             }
@@ -557,12 +569,21 @@ final class FootballGameTests: XCTestCase {
         home.move(starterID, to: 0)
         func checkStarter(_ expected: Int, for club: GameClub) throws {
             var game = try FootballGame(home: club, away: away, seed: 170)
+            var active = expected
             var withdrawn = false
             var played = false
             for event in game.finish().events where event.offenseID == club.id {
+                if let change = event.quarterbackChange {
+                    XCTAssertEqual(change.outgoingID, active)
+                    XCTAssertTrue(club.depth(at: .qb).contains { $0.id == change.incomingID && $0.weeksOut == 0 })
+                    active = change.incomingID
+                }
                 if let passer = event.passerID {
                     if withdrawn { XCTAssertNotEqual(passer, expected) }
-                    else { XCTAssertEqual(passer, expected); played = true }
+                    else {
+                        XCTAssertEqual(passer, active)
+                        if passer == expected { played = true }
+                    }
                 }
                 if event.injuredID == expected { withdrawn = true }
             }
