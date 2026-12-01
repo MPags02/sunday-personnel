@@ -141,6 +141,7 @@ public struct Career: Codable, Equatable, Identifiable {
         statistics = [:]
         random = rng
         prepareManagement()
+        market?.recordedFromOpening = true
         inheritRecentDeals()
     }
 
@@ -255,6 +256,7 @@ public struct Career: Codable, Equatable, Identifiable {
             history.append(SeasonFinish(year: year, champion: winner,
                                         runnerUp: title.home == winner ? title.away : title.home,
                                         standings: Standings.table(schedule)))
+            fileCompetitiveRosters()
             market?.phase = .review
             recordFinalDraftSlots()
             archiveStatistics()
