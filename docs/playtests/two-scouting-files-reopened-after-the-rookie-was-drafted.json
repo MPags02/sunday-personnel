@@ -1,0 +1,159 @@
+{
+  "reopenedRookies": [
+    {
+      "name": "Dallas Fox",
+      "draftDay": [
+        {
+          "label": "Anchor strength",
+          "low": 49,
+          "high": 69,
+          "id": 0,
+          "evidence": "Position workout",
+          "twoYearChange": "+1 to +3"
+        },
+        {
+          "high": 88,
+          "id": 2,
+          "evidence": "Pass protector film (122 reps)",
+          "twoYearChange": "+3 to +7",
+          "low": 74,
+          "label": "Hand technique"
+        },
+        {
+          "evidence": "Pass protector film (122 reps)",
+          "twoYearChange": "+4 to +6",
+          "high": 82,
+          "id": 3,
+          "label": "Pressure recognition",
+          "low": 66
+        },
+        {
+          "evidence": "Position workout",
+          "high": 73,
+          "low": 53,
+          "id": 1,
+          "label": "Movement speed",
+          "twoYearChange": "+1 to +2"
+        },
+        {
+          "twoYearChange": "+1 to +3",
+          "low": 56,
+          "label": "Stamina",
+          "high": 80,
+          "evidence": "Position workout",
+          "id": 5
+        }
+      ],
+      "reopenedOriginalFile": [
+        "Pick #60 · Cedar Falls Elk · Canyon Fork",
+        "2027 draft-night projection · Pass protector 65–79",
+        "Draft-night source · Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
+        "Had protection help on 27 of 149 pass sets. Reached defenders laterally in the run game.",
+        "Pass protector · 122 unassisted pass sets on film",
+        "Movement blocker · 180 reach blocks on film",
+        "Pass protector · Landon Bishop · 2026 · Week 1\nUnassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+        "Position workout · Theo Fowler · 2026 · Week 1\nSpeed and strength are still uncertain.",
+        "Anchor strength · 49–69 · 2-year change +1 to +3 · Position workout",
+        "Hand technique · 74–88 · 2-year change +3 to +7 · Pass protector film (122 reps)",
+        "Pressure recognition · 66–82 · 2-year change +4 to +6 · Pass protector film (122 reps)",
+        "Movement speed · 53–73 · 2-year change +1 to +2 · Position workout",
+        "Stamina · 56–80 · 2-year change +1 to +3 · Position workout"
+      ],
+      "currentRangesRecovered": 5,
+      "growthRangesRecovered": 5
+    },
+    {
+      "name": "Russell Dennis",
+      "draftDay": [
+        {
+          "low": 83,
+          "evidence": "Position workout",
+          "id": 0,
+          "twoYearChange": "0 to +2",
+          "label": "Anchor strength",
+          "high": 99
+        },
+        {
+          "low": 58,
+          "evidence": "Pass protector film (42 reps)",
+          "id": 2,
+          "twoYearChange": "+2 to +8",
+          "label": "Hand technique",
+          "high": 76
+        },
+        {
+          "low": 60,
+          "evidence": "Pass protector film (42 reps)",
+          "id": 3,
+          "twoYearChange": "+2 to +6",
+          "label": "Pressure recognition",
+          "high": 80
+        },
+        {
+          "low": 49,
+          "evidence": "Position workout",
+          "id": 1,
+          "twoYearChange": "0 to +2",
+          "label": "Movement speed",
+          "high": 65
+        },
+        {
+          "low": 48,
+          "evidence": "Position workout",
+          "id": 5,
+          "twoYearChange": "+1 to +3",
+          "label": "Stamina",
+          "high": 68
+        }
+      ],
+      "reopenedOriginalFile": [
+        "Pick #42 · Bayou Port Egrets · Sagebrush State",
+        "2027 draft-night projection · Pass protector 66–82",
+        "Draft-night source · Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+        "Had protection help on 348 of 390 pass sets. Worked inside combinations in the run game.",
+        "Pass protector · 42 unassisted pass sets on film",
+        "Movement blocker · 104 reach blocks on film",
+        "Pass protector · Diego Clay · 2027 · Draft\nUnassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
+        "Position workout · Joel Allen · 2027 · Draft\nAnchor strength stood out more than speed.",
+        "Anchor strength · 83–99 · 2-year change 0 to +2 · Position workout",
+        "Hand technique · 58–76 · 2-year change +2 to +8 · Pass protector film (42 reps)",
+        "Pressure recognition · 60–80 · 2-year change +2 to +6 · Pass protector film (42 reps)",
+        "Movement speed · 49–65 · 2-year change 0 to +2 · Position workout",
+        "Stamina · 48–68 · 2-year change +1 to +3 · Position workout"
+      ],
+      "currentRangesRecovered": 5,
+      "growthRangesRecovered": 5
+    }
+  ],
+  "historicalRookie": {
+    "name": "Dallas Fox",
+    "phase": "Season review",
+    "file": [
+      "Pick #60 · Cedar Falls Elk · Canyon Fork",
+      "2027 draft-night projection · Pass protector 65–81",
+      "Draft-night source · Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
+      "Had protection help on 27 of 149 pass sets. Reached defenders laterally in the run game.",
+      "Pass protector · 122 unassisted pass sets on film",
+      "Movement blocker · 180 reach blocks on film",
+      "Pass protector · Landon Bishop · 2026 · Week 1\nUnassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+      "Position workout · Theo Fowler · 2026 · Week 1\nSpeed and strength are still uncertain.",
+      "Anchor strength · 49–69 · Position workout",
+      "Hand technique · 74–88 · Pass protector film (122 reps)",
+      "Pressure recognition · 66–82 · Pass protector film (122 reps)",
+      "Movement speed · 53–73 · Position workout",
+      "Stamina · 56–80 · Position workout",
+      "2027 rookie workload regular season · 1181 snaps · 63 on special teams · 406 charted pass blocks · 323 run-blocking snaps (100 wide zone) · 348/406 charted pass sets without chip contact · 28 missed chips"
+    ]
+  },
+  "windowsDesktop": {
+    "previousFullRun": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Cascade Ridge Stags   /   2027   /   Week 1   /   $38.70M cap room",
+    "previousGame": "ccd4ec8",
+    "thisBuild": "The roster UI reopened the new draft data. The full saved offseason, retirement and archive ran through the packaged engine."
+  },
+  "focusedNativeChecks": 14,
+  "twoClubCheck": "Each GM recovered only the grades filed in his office, through a disk save and a new job.",
+  "visibleWindowsRosterFile": "Hand technique · 74–88 · 2-year change +3 to +7 · Pass protector film (122 reps)",
+  "source": "ca4d9365109c98cd9646725243e1323568175a1e",
+  "windowsZipSha256": "0af5bf3376cf2431fd4184afb65967012fa78f48978962e713f1a94f5b179dc8",
+  "previousWindowsZipSha256": "51ed649dac28b829e4a0abbf192d40926ac4a671fbad9c541e4d730604447a43"
+}
