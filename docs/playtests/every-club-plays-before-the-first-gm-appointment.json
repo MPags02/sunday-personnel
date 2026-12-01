@@ -1,0 +1,723 @@
+{
+  "ordinaryWindowsCareers": [
+    {
+      "seed": 826053,
+      "hiringYear": 2026,
+      "previousYear": 2025,
+      "priorGamebooks": 285,
+      "openingSeconds": 10.72,
+      "openingBytes": 14206684,
+      "jobs": [
+        {
+          "club": "Cascade Ridge Stags",
+          "reason": "Ownership opened the job after the club finished 4–12–1.",
+          "knownFreeAgents": 5,
+          "rosterWithLastSeason": 46,
+          "roster": 53,
+          "market": 220,
+          "freeAgentsWithLastSeason": 160,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Rain City Cedars at Cascade Ridge Stags",
+            "30–16"
+          ],
+          "outsiderBox": {
+            "player": "Gregory Fowler",
+            "game": [
+              "2025 · Week 15",
+              "L 7–13 vs. Granite Coast Breakers",
+              "0 sacks allowed · 14 pass-blocking snaps"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 415/683 comp/att · 4564 pass yd · 22 TD · 19 INT · 45 sacks taken · 2 rush TD",
+            "1113 snaps"
+          ]
+        },
+        {
+          "club": "Cypress City Kings",
+          "reason": "The incumbent accepted a senior advisory role after camp.",
+          "knownFreeAgents": 4,
+          "rosterWithLastSeason": 44,
+          "roster": 53,
+          "market": 220,
+          "freeAgentsWithLastSeason": 160,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Cypress City Kings at Gulf Landing Skippers",
+            "9–20"
+          ],
+          "outsiderBox": {
+            "player": "Gregory Fowler",
+            "game": [
+              "2025 · Week 15",
+              "L 7–13 vs. Granite Coast Breakers",
+              "0 sacks allowed · 14 pass-blocking snaps"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 335/531 comp/att · 3889 pass yd · 20 TD · 6 INT · 31 sacks taken · 9 rush TD",
+            "1079 snaps"
+          ]
+        },
+        {
+          "club": "Magnolia Forge",
+          "reason": "Ownership opened the job after the club finished 15–2.",
+          "knownFreeAgents": 3,
+          "rosterWithLastSeason": 43,
+          "roster": 53,
+          "market": 220,
+          "freeAgentsWithLastSeason": 160,
+          "archiveRows": 19,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Bayou Port Egrets at Magnolia Forge",
+            "7–37"
+          ],
+          "outsiderBox": {
+            "player": "Gregory Fowler",
+            "game": [
+              "2025 · Week 15",
+              "L 7–13 vs. Granite Coast Breakers",
+              "0 sacks allowed · 14 pass-blocking snaps"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 414/592 comp/att · 4127 pass yd · 28 TD · 15 INT · 20 sacks taken · 3 rush TD",
+            "1109 snaps"
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 826177,
+      "hiringYear": 2026,
+      "previousYear": 2025,
+      "priorGamebooks": 285,
+      "openingSeconds": 10.52,
+      "openingBytes": 14165217,
+      "jobs": [
+        {
+          "club": "Pacific Point Terns",
+          "reason": "Ownership opened the job after the club finished 3–14.",
+          "knownFreeAgents": 6,
+          "rosterWithLastSeason": 47,
+          "roster": 53,
+          "market": 199,
+          "freeAgentsWithLastSeason": 164,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Pacific Point Terns at Redwood City Lynx",
+            "35–34"
+          ],
+          "outsiderBox": {
+            "player": "Ethan Aldridge",
+            "game": [
+              "2025 · Week 18",
+              "L 19–27 vs. Cypress City Kings",
+              "4/4 FG · 54 yd long · 1/1 XP"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 36/53 comp/att · 368 pass yd · 2 TD · 3 INT · 2 sacks taken · 2 rush TD",
+            "115 snaps"
+          ]
+        },
+        {
+          "club": "Big Bend Rooks",
+          "reason": "Ownership opened the job after the club finished 8–9.",
+          "knownFreeAgents": 7,
+          "rosterWithLastSeason": 39,
+          "roster": 53,
+          "market": 199,
+          "freeAgentsWithLastSeason": 164,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Flint Hills Copperheads at Big Bend Rooks",
+            "41–28"
+          ],
+          "outsiderBox": {
+            "player": "Spencer Ahmed",
+            "game": [
+              "2025 · Week 5",
+              "L 10–16 vs. Blue Ridge Lanterns",
+              "0 INT · 0 PD"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · Read option · 0 keeps / 2 gives · 1/2 correct · 0 late",
+            "4 snaps"
+          ]
+        },
+        {
+          "club": "Redwood City Lynx",
+          "reason": "Ownership opened the job after the club finished 10–7.",
+          "knownFreeAgents": 7,
+          "rosterWithLastSeason": 44,
+          "roster": 53,
+          "market": 199,
+          "freeAgentsWithLastSeason": 164,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Pacific Point Terns at Redwood City Lynx",
+            "35–34"
+          ],
+          "outsiderBox": {
+            "player": "Spencer Ahmed",
+            "game": [
+              "2025 · Week 5",
+              "L 10–16 vs. Blue Ridge Lanterns",
+              "0 INT · 0 PD"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 179/353 comp/att · 2594 pass yd · 13 TD · 9 INT · 28 sacks taken · 3 rush TD",
+            "715 snaps"
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 826529,
+      "hiringYear": 2026,
+      "previousYear": 2025,
+      "priorGamebooks": 285,
+      "openingSeconds": 10.67,
+      "openingBytes": 14246820,
+      "jobs": [
+        {
+          "club": "Pacific Point Terns",
+          "reason": "The previous GM retired after running the draft.",
+          "knownFreeAgents": 5,
+          "rosterWithLastSeason": 42,
+          "roster": 53,
+          "market": 218,
+          "freeAgentsWithLastSeason": 153,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Pacific Point Terns at Redwood City Lynx",
+            "14–20"
+          ],
+          "outsiderBox": {
+            "player": "Fernando Bradford",
+            "game": [
+              "2025 · Week 18",
+              "W 37–17 at Cedar Falls Elk",
+              "1 INT · 1 PD"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · Read option · 0 keeps / 3 gives · 3/3 correct · 0 late",
+            "6 snaps"
+          ],
+          "secondOpeningDay": 2027,
+          "secondOpeningBytes": 17163680
+        },
+        {
+          "club": "Cascade Ridge Stags",
+          "reason": "Ownership opened the job after the club finished 6–10–1.",
+          "knownFreeAgents": 4,
+          "rosterWithLastSeason": 46,
+          "roster": 53,
+          "market": 218,
+          "freeAgentsWithLastSeason": 153,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Rain City Cedars at Cascade Ridge Stags",
+            "17–23"
+          ],
+          "outsiderBox": {
+            "player": "Fernando Bradford",
+            "game": [
+              "2025 · Week 18",
+              "W 37–17 at Cedar Falls Elk",
+              "1 INT · 1 PD"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 295/488 comp/att · 2710 pass yd · 18 TD · 12 INT · 48 sacks taken",
+            "1087 snaps"
+          ]
+        },
+        {
+          "club": "Gulf Landing Skippers",
+          "reason": "Ownership opened the job after the club finished 8–8–1.",
+          "knownFreeAgents": 8,
+          "rosterWithLastSeason": 44,
+          "roster": 53,
+          "market": 218,
+          "freeAgentsWithLastSeason": 153,
+          "archiveRows": 18,
+          "exampleBook": [
+            "2025 · Week 18",
+            "Cypress City Kings at Gulf Landing Skippers",
+            "17–13"
+          ],
+          "outsiderBox": {
+            "player": "Fernando Bradford",
+            "game": [
+              "2025 · Week 18",
+              "W 37–17 at Cedar Falls Elk",
+              "1 INT · 1 PD"
+            ]
+          },
+          "seasonCard": [
+            "2025 regular season · 286/436 comp/att · 2873 pass yd · 17 TD · 8 INT · 19 sacks taken · 7 rush TD",
+            "1004 snaps"
+          ]
+        }
+      ]
+    }
+  ],
+  "neutralLeagueStudy": [
+    {
+      "seed": 826529,
+      "seconds": 8.336410522460938,
+      "playoffGames": 13,
+      "regularGames": 272,
+      "openings": [
+        {
+          "departure": "The previous GM retired after running the draft.",
+          "mandate": "Build a competitive roster",
+          "team": "Pacific Point Terns",
+          "previousWins": 1
+        },
+        {
+          "mandate": "Finish with a winning record",
+          "departure": "Ownership opened the job after the club finished 6–10–1.",
+          "team": "Cascade Ridge Stags",
+          "previousWins": 6
+        },
+        {
+          "departure": "Ownership opened the job after the club finished 8–8–1.",
+          "team": "Gulf Landing Skippers",
+          "previousWins": 8,
+          "mandate": "Finish with a winning record"
+        }
+      ],
+      "smallestCapRoom": 0
+    },
+    {
+      "openings": [
+        {
+          "departure": "Ownership opened the job after the club finished 4–12–1.",
+          "mandate": "Build a competitive roster",
+          "team": "Cascade Ridge Stags",
+          "previousWins": 4
+        },
+        {
+          "mandate": "Finish with a winning record",
+          "departure": "The incumbent accepted a senior advisory role after camp.",
+          "previousWins": 8,
+          "team": "Cypress City Kings"
+        },
+        {
+          "previousWins": 15,
+          "departure": "Ownership opened the job after the club finished 15–2.",
+          "mandate": "Contend for the title",
+          "team": "Magnolia Forge"
+        }
+      ],
+      "smallestCapRoom": 0,
+      "seconds": 7.733577728271484,
+      "regularGames": 272,
+      "playoffGames": 13,
+      "seed": 826053
+    },
+    {
+      "smallestCapRoom": 0,
+      "seconds": 7.57072639465332,
+      "openings": [
+        {
+          "departure": "Ownership opened the job after the club finished 3–14.",
+          "previousWins": 3,
+          "team": "Pacific Point Terns",
+          "mandate": "Build a competitive roster"
+        },
+        {
+          "previousWins": 8,
+          "departure": "Ownership opened the job after the club finished 8–9.",
+          "mandate": "Finish with a winning record",
+          "team": "Big Bend Rooks"
+        },
+        {
+          "previousWins": 10,
+          "team": "Redwood City Lynx",
+          "mandate": "Reach the playoffs",
+          "departure": "Ownership opened the job after the club finished 10–7."
+        }
+      ],
+      "seed": 826177,
+      "regularGames": 272,
+      "playoffGames": 13
+    },
+    {
+      "openings": [
+        {
+          "team": "Piedmont Copperwings",
+          "departure": "Ownership opened the job after the club finished 1–16.",
+          "previousWins": 1,
+          "mandate": "Build a competitive roster"
+        },
+        {
+          "previousWins": 9,
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "mandate": "Finish with a winning record",
+          "team": "Rain City Cedars"
+        },
+        {
+          "departure": "The previous GM retired after running the draft.",
+          "team": "Cypress City Kings",
+          "previousWins": 9,
+          "mandate": "Reach the playoffs"
+        }
+      ],
+      "smallestCapRoom": 250,
+      "seconds": 7.3462677001953125,
+      "regularGames": 272,
+      "playoffGames": 13,
+      "seed": 813407
+    },
+    {
+      "regularGames": 272,
+      "openings": [
+        {
+          "mandate": "Build a competitive roster",
+          "team": "Fox River Pilots",
+          "departure": "The previous GM retired after running the draft.",
+          "previousWins": 3
+        },
+        {
+          "mandate": "Finish with a winning record",
+          "team": "Silver Basin Comets",
+          "previousWins": 9,
+          "departure": "Ownership opened the job after the club finished 9–8."
+        },
+        {
+          "previousWins": 11,
+          "mandate": "Contend for the title",
+          "departure": "Ownership opened the job after the club finished 11–6.",
+          "team": "Blue Ridge Lanterns"
+        }
+      ],
+      "seed": 902141,
+      "playoffGames": 13,
+      "seconds": 10.479108810424805,
+      "smallestCapRoom": 0
+    },
+    {
+      "regularGames": 272,
+      "seed": 619331,
+      "smallestCapRoom": 57,
+      "playoffGames": 13,
+      "openings": [
+        {
+          "mandate": "Build a competitive roster",
+          "departure": "The incumbent accepted a senior advisory role after camp.",
+          "team": "Eastgate Foxes",
+          "previousWins": 2
+        },
+        {
+          "previousWins": 7,
+          "team": "Columbia Narrows",
+          "mandate": "Build a competitive roster",
+          "departure": "Ownership opened the job after the club finished 7–10."
+        },
+        {
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "mandate": "Finish with a winning record",
+          "previousWins": 9,
+          "team": "Tidewater Ospreys"
+        }
+      ],
+      "seconds": 7.146232604980469
+    },
+    {
+      "regularGames": 272,
+      "seconds": 6.931516647338867,
+      "playoffGames": 13,
+      "openings": [
+        {
+          "previousWins": 0,
+          "departure": "Ownership opened the job after the club finished 0–17.",
+          "mandate": "Build a competitive roster",
+          "team": "Port Union Beacons"
+        },
+        {
+          "departure": "The previous GM retired after running the draft.",
+          "mandate": "Build a competitive roster",
+          "previousWins": 5,
+          "team": "High Desert Owls"
+        },
+        {
+          "team": "Red Mesa Bighorns",
+          "departure": "Ownership opened the job after the club finished 11–6.",
+          "previousWins": 11,
+          "mandate": "Contend for the title"
+        }
+      ],
+      "seed": 628099,
+      "smallestCapRoom": 0
+    },
+    {
+      "regularGames": 272,
+      "seconds": 6.657617568969727,
+      "seed": 446891,
+      "playoffGames": 13,
+      "smallestCapRoom": 184,
+      "openings": [
+        {
+          "departure": "Ownership opened the job after the club finished 8–9.",
+          "team": "Cascade Ridge Stags",
+          "previousWins": 8,
+          "mandate": "Finish with a winning record"
+        },
+        {
+          "team": "Redwood City Lynx",
+          "mandate": "Finish with a winning record",
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "previousWins": 7
+        },
+        {
+          "departure": "The previous GM retired after running the draft.",
+          "mandate": "Reach the playoffs",
+          "team": "Columbia Narrows",
+          "previousWins": 10
+        }
+      ]
+    },
+    {
+      "seed": 545879,
+      "seconds": 6.735862731933594,
+      "playoffGames": 13,
+      "regularGames": 272,
+      "openings": [
+        {
+          "previousWins": 7,
+          "mandate": "Build a competitive roster",
+          "departure": "Ownership opened the job after the club finished 7–10.",
+          "team": "North Sound Orcas"
+        },
+        {
+          "previousWins": 8,
+          "mandate": "Build a competitive roster",
+          "team": "Silver Basin Comets",
+          "departure": "The incumbent accepted a senior advisory role after camp."
+        },
+        {
+          "departure": "Ownership opened the job after the club finished 12–4–1.",
+          "mandate": "Contend for the title",
+          "team": "Cascade Ridge Stags",
+          "previousWins": 12
+        }
+      ],
+      "smallestCapRoom": 0
+    },
+    {
+      "regularGames": 272,
+      "seconds": 6.484975814819336,
+      "playoffGames": 13,
+      "openings": [
+        {
+          "team": "Piedmont Copperwings",
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "previousWins": 5,
+          "mandate": "Build a competitive roster"
+        },
+        {
+          "team": "Blue Ridge Lanterns",
+          "departure": "Ownership opened the job after the club finished 6–9–2.",
+          "previousWins": 6,
+          "mandate": "Build a competitive roster"
+        },
+        {
+          "departure": "Ownership opened the job after the club finished 9–8.",
+          "previousWins": 9,
+          "team": "Columbia Narrows",
+          "mandate": "Finish with a winning record"
+        }
+      ],
+      "seed": 267461,
+      "smallestCapRoom": 48
+    },
+    {
+      "regularGames": 272,
+      "seconds": 6.920444488525391,
+      "seed": 861277,
+      "playoffGames": 13,
+      "smallestCapRoom": 0,
+      "openings": [
+        {
+          "departure": "The previous GM retired after running the draft.",
+          "mandate": "Build a competitive roster",
+          "team": "Atlantic Reach Sailors",
+          "previousWins": 2
+        },
+        {
+          "departure": "Ownership opened the job after the club finished 9–8.",
+          "mandate": "Finish with a winning record",
+          "team": "Sun Valley Kestrels",
+          "previousWins": 9
+        },
+        {
+          "previousWins": 12,
+          "mandate": "Contend for the title",
+          "team": "Tidewater Ospreys",
+          "departure": "Ownership opened the job after the club finished 12–5."
+        }
+      ]
+    },
+    {
+      "seconds": 7.481786727905273,
+      "smallestCapRoom": 0,
+      "seed": 189463,
+      "regularGames": 272,
+      "playoffGames": 13,
+      "openings": [
+        {
+          "departure": "The previous GM retired after running the draft.",
+          "mandate": "Build a competitive roster",
+          "team": "Redwood City Lynx",
+          "previousWins": 5
+        },
+        {
+          "team": "Cypress City Kings",
+          "mandate": "Build a competitive roster",
+          "departure": "Ownership opened the job after the club finished 4–13.",
+          "previousWins": 4
+        },
+        {
+          "mandate": "Contend for the title",
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "previousWins": 15,
+          "team": "Gulf Landing Skippers"
+        }
+      ]
+    },
+    {
+      "smallestCapRoom": 0,
+      "seed": 101001,
+      "regularGames": 272,
+      "seconds": 7.241512298583984,
+      "playoffGames": 13,
+      "openings": [
+        {
+          "departure": "Ownership opened the job after the club finished 3–14.",
+          "mandate": "Build a competitive roster",
+          "team": "Bayou Port Egrets",
+          "previousWins": 3
+        },
+        {
+          "previousWins": 8,
+          "team": "Lake City Herons",
+          "mandate": "Finish with a winning record",
+          "departure": "The previous GM finished the offseason and declined a new contract."
+        },
+        {
+          "previousWins": 10,
+          "departure": "The incumbent accepted a senior advisory role after camp.",
+          "mandate": "Contend for the title",
+          "team": "Rain City Cedars"
+        }
+      ]
+    },
+    {
+      "smallestCapRoom": 0,
+      "seed": 840017,
+      "playoffGames": 13,
+      "regularGames": 272,
+      "seconds": 6.979618072509766,
+      "openings": [
+        {
+          "mandate": "Build a competitive roster",
+          "departure": "Ownership opened the job after the club finished 3–14.",
+          "previousWins": 3,
+          "team": "Golden Gate Seals"
+        },
+        {
+          "mandate": "Build a competitive roster",
+          "team": "Big Bend Rooks",
+          "departure": "Ownership opened the job after the club finished 7–10.",
+          "previousWins": 7
+        },
+        {
+          "team": "High Desert Owls",
+          "departure": "The incumbent accepted a senior advisory role after camp.",
+          "previousWins": 14,
+          "mandate": "Contend for the title"
+        }
+      ]
+    },
+    {
+      "playoffGames": 13,
+      "smallestCapRoom": 0,
+      "regularGames": 272,
+      "seed": 777301,
+      "openings": [
+        {
+          "team": "Blue Ridge Lanterns",
+          "mandate": "Build a competitive roster",
+          "departure": "Ownership opened the job after the club finished 3–14.",
+          "previousWins": 3
+        },
+        {
+          "previousWins": 8,
+          "team": "Granite Coast Breakers",
+          "mandate": "Finish with a winning record",
+          "departure": "Ownership opened the job after the club finished 8–9."
+        },
+        {
+          "team": "Atlantic Reach Sailors",
+          "mandate": "Contend for the title",
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "previousWins": 13
+        }
+      ],
+      "seconds": 7.326749801635742
+    },
+    {
+      "smallestCapRoom": 0,
+      "seconds": 7.199699401855469,
+      "seed": 332827,
+      "regularGames": 272,
+      "playoffGames": 13,
+      "openings": [
+        {
+          "previousWins": 1,
+          "departure": "Ownership opened the job after the club finished 1–15–1.",
+          "mandate": "Build a competitive roster",
+          "team": "Granite Coast Breakers"
+        },
+        {
+          "team": "Mill Creek Foundry",
+          "departure": "Ownership opened the job after the club finished 4–13.",
+          "previousWins": 4,
+          "mandate": "Build a competitive roster"
+        },
+        {
+          "previousWins": 14,
+          "mandate": "Contend for the title",
+          "departure": "The previous GM finished the offseason and declined a new contract.",
+          "team": "Flint Hills Copperheads"
+        }
+      ]
+    }
+  ],
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Pacific Point Terns   /   2027   /   Week 1   /   $43.78M cap room",
+  "exportedScoutedCareerBytes": 14087585,
+  "nativeCases": 18,
+  "auditedRegularGames": 816,
+  "featuredGamesInTwoManagedSeasons": 34,
+  "reconciledFeaturedPlayerBoxes": 2979,
+  "accountingErrors": {},
+  "source": "3cc1621e71211a06dee0ecb85580aac9d40c071f",
+  "windowsZipSha256": "121eb9d8c8bacf46e2fff45593ba6d042ed1e424580e484a64fbaf0f369b6de5",
+  "previousWindowsZipSha256": "928efc263e6ac47f8f2354a038fb96647df8cb1c7efe471abfbe3859159428e8"
+}
