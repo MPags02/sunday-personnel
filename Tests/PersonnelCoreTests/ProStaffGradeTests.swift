@@ -248,6 +248,77 @@ final class ProStaffGradeTests: XCTestCase {
         XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
     }
 
+    func testOnlyExhibitionFilmNamesTheAssignmentAndKeepsItsOriginalSeason() throws {
+        var game = Career(seed: 93629)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.clubs[club].depth(at: .p).first)
+        var line = PlayerLine()
+        line.snaps = 17
+        line.specialSnaps = 17
+        line.punting = PuntingLine(punts: 14, yards: 610, net: 575, insideTwenty: 3)
+        game.preseasonStatistics = [player.id: line]
+        game.market?.phase = .camp
+        let expected = "2027 preseason · 14 punts · 41.1 net avg · 3 inside the 20"
+        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
+        XCTAssertEqual(game.proScoutingReport(for: player, observer: (club + 1) % 32).film, expected)
+        game.year += 1
+        game.market?.phase = .season
+        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
+        game.market?.phase = .review
+        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
+        var pro = PlayerLine()
+        pro.punting = PuntingLine(punts: 1, net: 43)
+        game.market?.lastSeason[player.id] = pro
+        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player), "A legacy pro punt survives even without a snap count.")
+        game.market?.lastSeason[player.id] = nil
+        game.playerHistory = [player.id: [PlayerSeason(year: 2024, club: club, line: pro, position: .p)]]
+        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player))
+        game.playerHistory = [:]
+        game.market?.phase = .retention
+        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player), "An undated old camp cannot become next year's sample.")
+        game.market?.phase = .review
+        game.fileExhibitionWorkBeforeRetention()
+        game.preseasonStatistics = [:]
+        game.market?.phase = .retention
+        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
+        game.market?.phase = .freeAgency
+        let retained = try PropertyListEncoder().encode(game.lastExhibitionWork)
+        game.lastExhibitionWork = try PropertyListDecoder().decode([Int: ExhibitionFile].self, from: retained)
+        XCTAssertEqual(game.proScoutingReport(for: player, observer: club).film, expected)
+        game.statistics[player.id] = pro
+        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player))
+        game.fileExhibitionWorkBeforeRetention()
+        XCTAssertNil(game.lastExhibitionWork?[player.id])
+    }
+
+    func testExhibitionSpecialTeamsWorkDoesNotBecomeDefensiveFilm() throws {
+        var game = Career(seed: 93617)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let corner = try XCTUnwrap(game.clubs[club].depth(at: .cb).last)
+        var line = PlayerLine()
+        line.snaps = 12
+        line.specialSnaps = 12
+        line.coverageCharted = true
+        game.preseasonStatistics = [corner.id: line]
+        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: corner))
+        var returns = ReturnBreakdown()
+        returns.punts = ReturnLine(attempts: 2, yards: 26, touchdowns: 0)
+        line.returnBreakdown = returns
+        line.returns = 2
+        line.returnYards = 26
+        game.preseasonStatistics?[corner.id] = line
+        let note = try XCTUnwrap(game.exhibitionWorkIfOnlyGameFilm(for: corner))
+        XCTAssertTrue(note.contains("2026 preseason"))
+        XCTAssertTrue(note.contains("26 yd"))
+        XCTAssertFalse(note.contains("PD"))
+        var regular = PlayerLine()
+        regular.snaps = 1
+        game.statistics[corner.id] = regular
+        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: corner))
+    }
+
     func testMarketShowsDocumentedReturnWorkAlongsideLimitedPositionFilm() throws {
         var game = Career(seed: 74123)
         let club = game.openings[0]

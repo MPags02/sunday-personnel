@@ -74,6 +74,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var calendarEvents: [CalendarEvent]?
     public var campGamesPlayed: Int?
     public var preseasonStatistics: [Int: PlayerLine]?
+    var lastExhibitionWork: [Int: ExhibitionFile]?
     public var campProtected: Set<Int>?
     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
