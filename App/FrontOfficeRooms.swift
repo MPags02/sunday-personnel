@@ -6,7 +6,25 @@ struct StaffRoom: View {
     var body: some View {
         List {
             if let career = store.career, let office = career.staffOffice {
+                let former = office.candidates.filter { office.returningRole(for: $0, at: club) != nil }
                 Section("Football operations") {
+                    if former.count == 1, let person = former.first,
+                       let role = office.returningRole(for: person, at: club) {
+                        returnLink(person, role: role)
+                    } else if former.count > 1 {
+                        NavigationLink {
+                            List(former) { person in
+                                if let role = office.returningRole(for: person, at: club) {
+                                    returnLink(person, role: role)
+                                }
+                            }
+                            .navigationTitle("Former coordinators")
+                            .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            LabeledContent("Former coordinators", value: "\(former.count)")
+                        }
+                        .accessibilityIdentifier("former-coordinators")
+                    }
                     LabeledContent("Staff payroll", value: money(office.staffs[club].reduce(0) { $0 + $1.salary }))
                     LabeledContent("Owner's budget", value: money(office.budgets[club]))
                 }
@@ -26,6 +44,19 @@ struct StaffRoom: View {
                 }
             }
         }.navigationTitle("Staff")
+    }
+
+    private func returnLink(_ person: StaffMember, role: StaffRole) -> some View {
+        NavigationLink {
+            StaffHireReview(person: person, route: .available(person.id, as: role))
+        } label: {
+            VStack(alignment: .leading) {
+                Text(person.name).font(.headline)
+                Text("Former \(role.rawValue.lowercased()) · \(money(person.salary(as: role)))/yr")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityIdentifier("returning-coordinator-\(person.id)")
     }
 }
 
