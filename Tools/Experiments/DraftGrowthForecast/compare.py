@@ -45,22 +45,22 @@ def groups(row, model):
     return [(family,work),(family,),('league',)]
 
 
-def forecast(training,held,model):
+def forecast(training,held,model,*,outcome=change,grouping=groups):
     by_group=defaultdict(list)
     for row in training:
-        for key in groups(row,model):by_group[key].append(row)
+        for key in grouping(row,model):by_group[key].append(row)
     summaries={}
     for key,players in by_group.items():
         if len(players)<20:continue
         for skill in SKILLS:
-            values=[change(row,skill) for row in players]
+            values=[outcome(row,skill) for row in players]
             bounds=quantiles(values,n=5,method='inclusive')
             summaries[key,skill]=(bounds[0],median(values),bounds[-1])
     scored=defaultdict(list)
     for row in held:
         for skill in SKILLS:
-            low,central,high=next(summaries[key,skill] for key in groups(row,model) if (key,skill) in summaries)
-            value=change(row,skill)
+            low,central,high=next(summaries[key,skill] for key in grouping(row,model) if (key,skill) in summaries)
+            value=outcome(row,skill)
             scored[skill].append((row['seed'],abs(value-central),int(low<=value<=high),high-low))
 
     def summarize(rows):

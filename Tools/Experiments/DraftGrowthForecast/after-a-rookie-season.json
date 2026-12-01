@@ -1,0 +1,155 @@
+{
+  "training": 656,
+  "heldOut": 655,
+  "offensiveLine": {
+    "none": {
+      "linemen": 43,
+      "medianNextSeasonSnaps": 0,
+      "medianNextSeasonTechniqueGain": 0.987
+    },
+    "under500": {
+      "linemen": 24,
+      "medianNextSeasonSnaps": 196.0,
+      "medianNextSeasonTechniqueGain": 1.608
+    },
+    "500plus": {
+      "linemen": 59,
+      "medianNextSeasonSnaps": 1025,
+      "medianNextSeasonTechniqueGain": 2.304
+    }
+  },
+  "forecasts": {
+    "publicDraftInformation": {
+      "allSkills": {
+        "n": 3930,
+        "medianPredictionMAE": 0.559,
+        "insideMiddle60Percent": 0.577,
+        "averageWidth": 1.146
+      },
+      "bySkill": {
+        "power": {
+          "n": 655,
+          "medianPredictionMAE": 0.456,
+          "insideMiddle60Percent": 0.583,
+          "averageWidth": 0.922
+        },
+        "speed": {
+          "n": 655,
+          "medianPredictionMAE": 0.386,
+          "insideMiddle60Percent": 0.556,
+          "averageWidth": 0.721
+        },
+        "technique": {
+          "n": 655,
+          "medianPredictionMAE": 1.013,
+          "insideMiddle60Percent": 0.562,
+          "averageWidth": 2.059
+        },
+        "awareness": {
+          "n": 655,
+          "medianPredictionMAE": 0.766,
+          "insideMiddle60Percent": 0.594,
+          "averageWidth": 1.657
+        },
+        "hands": {
+          "n": 655,
+          "medianPredictionMAE": 0.339,
+          "insideMiddle60Percent": 0.556,
+          "averageWidth": 0.719
+        },
+        "stamina": {
+          "n": 655,
+          "medianPredictionMAE": 0.394,
+          "insideMiddle60Percent": 0.609,
+          "averageWidth": 0.798
+        }
+      },
+      "byClass": {
+        "735283": {
+          "n": 1326,
+          "medianPredictionMAE": 0.575,
+          "insideMiddle60Percent": 0.561,
+          "averageWidth": 1.143
+        },
+        "735397": {
+          "n": 1314,
+          "medianPredictionMAE": 0.546,
+          "insideMiddle60Percent": 0.598,
+          "averageWidth": 1.134
+        },
+        "735511": {
+          "n": 1290,
+          "medianPredictionMAE": 0.556,
+          "insideMiddle60Percent": 0.571,
+          "averageWidth": 1.161
+        }
+      }
+    },
+    "recordedRookieWork": {
+      "allSkills": {
+        "n": 3930,
+        "medianPredictionMAE": 0.548,
+        "insideMiddle60Percent": 0.574,
+        "averageWidth": 1.114
+      },
+      "bySkill": {
+        "power": {
+          "n": 655,
+          "medianPredictionMAE": 0.448,
+          "insideMiddle60Percent": 0.583,
+          "averageWidth": 0.919
+        },
+        "speed": {
+          "n": 655,
+          "medianPredictionMAE": 0.381,
+          "insideMiddle60Percent": 0.557,
+          "averageWidth": 0.71
+        },
+        "technique": {
+          "n": 655,
+          "medianPredictionMAE": 1.005,
+          "insideMiddle60Percent": 0.566,
+          "averageWidth": 2.033
+        },
+        "awareness": {
+          "n": 655,
+          "medianPredictionMAE": 0.732,
+          "insideMiddle60Percent": 0.576,
+          "averageWidth": 1.549
+        },
+        "hands": {
+          "n": 655,
+          "medianPredictionMAE": 0.337,
+          "insideMiddle60Percent": 0.573,
+          "averageWidth": 0.713
+        },
+        "stamina": {
+          "n": 655,
+          "medianPredictionMAE": 0.387,
+          "insideMiddle60Percent": 0.591,
+          "averageWidth": 0.757
+        }
+      },
+      "byClass": {
+        "735283": {
+          "n": 1326,
+          "medianPredictionMAE": 0.552,
+          "insideMiddle60Percent": 0.58,
+          "averageWidth": 1.119
+        },
+        "735397": {
+          "n": 1314,
+          "medianPredictionMAE": 0.541,
+          "insideMiddle60Percent": 0.591,
+          "averageWidth": 1.105
+        },
+        "735511": {
+          "n": 1290,
+          "medianPredictionMAE": 0.551,
+          "insideMiddle60Percent": 0.552,
+          "averageWidth": 1.117
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,12 @@ Of 126 held-out offensive linemen, the 30 drafted into rooms with fewer establis
 
 A draft card could show a GM which veterans a rookie must compete with. These six classes give little reason to narrow a skill projection merely because one projected spot is open. [Pre-draft competition results](pre-draft-opportunity.json)
 
+### What changes after the rookie actually plays?
+
+We forecast just the second season's skill changes for the same 655 players in the unseen classes. At their first spring review a club also knows how many offensive or defensive snaps each player earned. Adding that one observation improved average error in all three classes, from 0.559 to 0.548 rating points overall. Groups of comparable players yielded a slightly narrower middle range that covered 57.4% of the outcomes against a target of 60%.
+
+Among offensive linemen, the 43 who had played no rookie offensive snaps gained a median 0.99 technique points the next year. The 24 with 1–499 rookie snaps gained 1.61, and the 59 with at least 500 gained 2.30. A first season of work supports a modest update. A GM can still change the depth chart, and injuries and staff changes can alter a player's opportunity. [Second-season results](after-a-rookie-season.json)
+
 ### Reproduce
 
 Build the Windows game at `a848904`. Use a new output directory. Each job advances the regular season, accepts an available job if needed, drafts from the normal board and reopens both spring reviews. The same pick policy is used in all six careers.
@@ -43,6 +49,7 @@ python record.py PersonnelEngine.exe career-output 735283 1
 python record.py PersonnelEngine.exe career-output 735397 2
 python record.py PersonnelEngine.exe career-output 735511 0
 python compare.py career-output held-out-draft-results.json
+python next_season.py career-output after-a-rookie-season.json
 python opportunity.py career-output --engine PersonnelEngine.exe --seed 621157
 ```
 
