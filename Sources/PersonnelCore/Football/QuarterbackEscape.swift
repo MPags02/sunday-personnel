@@ -94,7 +94,7 @@ struct QuarterbackEscape {
     }
 
     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
-              situation: ScrambleSituation? = nil, seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
+              situation: ScrambleSituation? = nil, goalPursuit: GoalLineScramblePursuit? = nil, seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
         let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
@@ -105,6 +105,7 @@ struct QuarterbackEscape {
         guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else {
             // The underneath defender has closed the lane. Once the QB gains the edge,
             // that beaten defender is no longer a reason to give himself up.
+            let first = min(first, goalPursuit?.underneath ?? first)
             if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
                 return (spot, nil, true)
             }
@@ -119,7 +120,8 @@ struct QuarterbackEscape {
         // The high safety reads the keeper, drives downhill and meets him upfield.
         let downhill = (safety.skills.awareness - 68) * 0.065 + (safety.skills.speed - qb.skills.speed) * 0.055
         let depth = shell == .quarters ? 13 : shell == .disguise ? 15 : 17
-        let meeting = max(first + 1, depth + Int((draw.unit() * 6 - 2 - downhill).rounded()))
+        let ordinaryMeeting = max(first + 1, depth + Int((draw.unit() * 6 - 2 - downhill).rounded()))
+        let meeting = min(ordinaryMeeting, goalPursuit?.high ?? ordinaryMeeting)
         guard meeting < min(freeRun, distanceToGoal) else { return (min(distanceToGoal, freeRun), nil, false) }
         if let spot = situation?.slideSpot(before: meeting, goal: distanceToGoal, quarterback: qb, defender: safety, seed: seed) {
             return (spot, nil, true)
