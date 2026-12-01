@@ -77,12 +77,20 @@ public extension Prospect {
         let sample: String
         switch (athlete.position, role) {
         case (.te, "Receiving tight end"):
+            let film = line.film
+            let second = duties?.secondRoutes
+            let reads = (film?.firstReads ?? 0) + (second?.reads ?? 0)
+            let openings = (film?.wonWindow ?? 0) + (second?.openings ?? 0)
+            let windows = reads > 0 ? "Open in time on \(openings)/\(reads) charted \(reads == 1 ? "read" : "reads")" : nil
+            if reads == 0, line.targets == 0, line.snaps > 0, line.specialSnaps == line.snaps { return "No offensive snaps" }
             guard let work = line.film?.outletTargets else {
+                if let windows { return windows + (line.targets > 0 ? " · Outlet targets uncharted" : " · No targets") }
                 return line.targets > 0 ? "Outlet targets uncharted · \(line.catches)/\(line.targets) caught on all routes" : "No receiving targets"
             }
             let uncharted = max(0, line.targets - work.chartedTargets)
             let outlet = work.outlets > 0 ? "\(work.catches)/\(work.outlets) outlet passes caught" : "No outlet targets"
-            return outlet + (uncharted > 0 ? " in \(work.chartedTargets) charted targets · \(uncharted) other targets uncharted" : "")
+            let targetSample = outlet + (uncharted > 0 ? " in \(work.chartedTargets) charted targets · \(uncharted) other targets uncharted" : "")
+            return [windows, targetSample].compactMap { $0 }.joined(separator: " · ")
         case (.te, "In-line blocker"):
             guard let work = duties?.pickups else { return nil }
             return "\(work.contacts)/\(work.sets) pass-protection pickups made"
