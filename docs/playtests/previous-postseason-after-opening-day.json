@@ -1,0 +1,35 @@
+{
+  "currentSeason": 2027,
+  "currentWeek": 1,
+  "seasonHistory": "Columbia Narrows won the championship.",
+  "actions": [
+    {
+      "code": "navigate",
+      "title": "League leaders",
+      "option": "Leaders/2026/passing"
+    },
+    {
+      "option": "History",
+      "code": "navigate",
+      "title": "All seasons"
+    }
+  ],
+  "championship": [
+    {
+      "code": "navigate",
+      "title": "Championship film",
+      "option": "History/2026/Final"
+    }
+  ],
+  "newWildCards": 0,
+  "recordedOpponentBoxes": 12,
+  "firstOpponentBox": {
+    "year": 2026,
+    "week": 19,
+    "fixture": 272,
+    "away": 5,
+    "home": 4,
+    "awayPoints": 8,
+    "homePoints": 20
+  }
+}
