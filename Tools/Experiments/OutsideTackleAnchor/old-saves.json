@@ -1,0 +1,308 @@
+{
+  "2 Dallas Fox": {
+    "original": {
+      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "role": "Pass protector",
+      "source": "Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
+      "question": "How often did a lost set lead to a sack?",
+      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 53–73"
+    },
+    "review": {
+      "question": "How often did a lost set lead to a sack?",
+      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 53–73",
+      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "source": "Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
+      "role": "Pass protector"
+    },
+    "priorRoleRange": [
+      65,
+      81
+    ],
+    "newRoleRange": [
+      65,
+      79
+    ],
+    "individual": [
+      {
+        "label": "Anchor strength",
+        "id": 0,
+        "low": 49,
+        "high": 69,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 74,
+        "id": 2,
+        "high": 88,
+        "evidence": "Pass protector film (122 reps)",
+        "label": "Hand technique"
+      },
+      {
+        "label": "Pressure recognition",
+        "high": 82,
+        "low": 66,
+        "id": 3,
+        "evidence": "Pass protector film (122 reps)"
+      },
+      {
+        "low": 53,
+        "label": "Movement speed",
+        "id": 1,
+        "high": 73,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Stamina",
+        "id": 5,
+        "low": 56,
+        "high": 80,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "finding": "Unassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+        "roleName": "Pass protector",
+        "filedOn": "2026 · Week 1",
+        "source": "Landon Bishop",
+        "method": "Game film"
+      },
+      {
+        "method": "Position workout",
+        "source": "Theo Fowler",
+        "finding": "Speed and strength are still uncertain.",
+        "filedOn": "2026 · Week 1"
+      }
+    ],
+    "collegeProduction": "7 pressures allowed · 251 run-blocking snaps"
+  },
+  "2 Russell Dennis": {
+    "original": {
+      "role": "Pass protector",
+      "takeaway": "Can he hold up alone in pass protection?",
+      "question": "How often did a lost set lead to a sack?",
+      "source": "Game film · Landon Bishop · 2026 · Week 2"
+    },
+    "review": {
+      "strength": "Can hold his ground against a tight rush. Workout · anchor strength 75–95",
+      "role": "Pass protector",
+      "takeaway": "Can hold his ground against a tight rush.",
+      "question": "How often did a lost set lead to a sack?",
+      "source": "Game film · Landon Bishop · 2026 · Week 2\nPosition workout · Theo Fowler · 2026 · Week 2"
+    },
+    "priorRoleRange": [
+      62,
+      80
+    ],
+    "newRoleRange": [
+      63,
+      81
+    ],
+    "individual": [
+      {
+        "label": "Anchor strength",
+        "id": 0,
+        "low": 75,
+        "evidence": "Position workout",
+        "high": 95
+      },
+      {
+        "low": 57,
+        "id": 2,
+        "label": "Hand technique",
+        "evidence": "Pass protector film (42 reps)",
+        "high": 75
+      },
+      {
+        "low": 57,
+        "id": 3,
+        "label": "Pressure recognition",
+        "evidence": "Pass protector film (42 reps)",
+        "high": 79
+      },
+      {
+        "low": 43,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Movement speed",
+        "high": 63
+      },
+      {
+        "evidence": "Position workout",
+        "low": 49,
+        "label": "Stamina",
+        "high": 73,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "finding": "Unassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
+        "roleName": "Pass protector",
+        "method": "Game film",
+        "source": "Landon Bishop",
+        "filedOn": "2026 · Week 2"
+      },
+      {
+        "method": "Position workout",
+        "source": "Theo Fowler",
+        "finding": "Anchor strength stood out more than speed.",
+        "filedOn": "2026 · Week 2"
+      }
+    ],
+    "collegeProduction": "25 pressures allowed · 397 run-blocking snaps"
+  },
+  "31 Dallas Fox": {
+    "original": {
+      "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 60–76",
+      "role": "Pass protector",
+      "question": "How often did a lost set lead to a sack?"
+    },
+    "review": {
+      "role": "Pass protector",
+      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 60–76",
+      "question": "How often did a lost set lead to a sack?",
+      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft"
+    },
+    "priorRoleRange": [
+      67,
+      81
+    ],
+    "newRoleRange": [
+      67,
+      81
+    ],
+    "individual": [
+      {
+        "high": 78,
+        "low": 62,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Anchor strength"
+      },
+      {
+        "high": 83,
+        "low": 69,
+        "evidence": "Pass protector film (122 reps)",
+        "id": 2,
+        "label": "Hand technique"
+      },
+      {
+        "high": 78,
+        "evidence": "Pass protector film (122 reps)",
+        "id": 3,
+        "low": 62,
+        "label": "Pressure recognition"
+      },
+      {
+        "high": 76,
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 60,
+        "label": "Movement speed"
+      },
+      {
+        "high": 82,
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 62,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "source": "Diego Clay",
+        "method": "Game film",
+        "roleName": "Pass protector",
+        "filedOn": "2027 · Draft",
+        "finding": "Unassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122"
+      },
+      {
+        "source": "Joel Allen",
+        "method": "Position workout",
+        "finding": "Speed and strength are still uncertain.",
+        "filedOn": "2027 · Draft"
+      }
+    ],
+    "collegeProduction": "7 pressures allowed · 251 run-blocking snaps"
+  },
+  "31 Russell Dennis": {
+    "original": {
+      "source": "Game film · Diego Clay · 2027 · Draft",
+      "question": "How often did a lost set lead to a sack?",
+      "takeaway": "Can he hold up alone in pass protection?",
+      "role": "Pass protector"
+    },
+    "review": {
+      "strength": "Can hold his ground against a tight rush. Workout · anchor strength 83–99",
+      "question": "How often did a lost set lead to a sack?",
+      "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+      "role": "Pass protector",
+      "takeaway": "Can hold his ground against a tight rush."
+    },
+    "priorRoleRange": [
+      64,
+      82
+    ],
+    "newRoleRange": [
+      66,
+      82
+    ],
+    "individual": [
+      {
+        "label": "Anchor strength",
+        "id": 0,
+        "low": 83,
+        "evidence": "Position workout",
+        "high": 99
+      },
+      {
+        "label": "Hand technique",
+        "id": 2,
+        "low": 58,
+        "evidence": "Pass protector film (42 reps)",
+        "high": 76
+      },
+      {
+        "evidence": "Pass protector film (42 reps)",
+        "label": "Pressure recognition",
+        "low": 60,
+        "high": 80,
+        "id": 3
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Movement speed",
+        "low": 49,
+        "high": 65,
+        "id": 1
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 48,
+        "high": 68,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "finding": "Unassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
+        "filedOn": "2027 · Draft",
+        "method": "Game film",
+        "roleName": "Pass protector",
+        "source": "Diego Clay"
+      },
+      {
+        "finding": "Anchor strength stood out more than speed.",
+        "filedOn": "2027 · Draft",
+        "method": "Position workout",
+        "source": "Joel Allen"
+      }
+    ],
+    "collegeProduction": "25 pressures allowed · 397 run-blocking snaps"
+  }
+}

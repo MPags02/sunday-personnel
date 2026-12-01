@@ -1,0 +1,300 @@
+{
+  "2-3027260": {
+    "rookie": [
+      "Dallas Fox",
+      "OT2",
+      "71",
+      "23",
+      "4 yr · $1.17M/yr"
+    ],
+    "card": [
+      "2027 regular season · 10 sacks allowed · 406 charted pass blocks",
+      "1118 offense · 63 special teams · 763 recorded in pass protection",
+      "46 pressures allowed on 406 charted pass blocks · 3 after the first threat · 43 first pressures vs 59.3 expected on 406 comparable snaps",
+      "323 run-blocking snaps (100 wide zone)",
+      "348/406 charted pass sets without chip contact · 28 missed chips"
+    ],
+    "club": "Cedar Falls Elk",
+    "scheme": "Spread vertical",
+    "regularGames": 17,
+    "team": {
+      "chartedDropbacks": 763,
+      "teamSacks": 42,
+      "teamPressures": 173
+    },
+    "quarterbacks": {
+      "Kareem Chapman": {
+        "attempts": 608,
+        "completions": 366,
+        "passYards": 4072,
+        "sacksTaken": 36,
+        "passTD": 18,
+        "interceptions": 14
+      },
+      "Louis Cooper": {
+        "attempts": 97,
+        "completions": 53,
+        "passYards": 563,
+        "sacksTaken": 6,
+        "passTD": 2,
+        "interceptions": 3
+      }
+    },
+    "draftSlot": 60,
+    "namedMatchups": [
+      [
+        "Pedro Hansen",
+        {
+          "duels": 24,
+          "firstPressures": 7,
+          "sacksBeforeFirstRead": 1
+        }
+      ],
+      [
+        "Jackson Cook",
+        {
+          "duels": 15,
+          "firstPressures": 3,
+          "sacksBeforeFirstRead": 1
+        }
+      ],
+      [
+        "Jared Carey",
+        {
+          "duels": 15,
+          "firstPressures": 2
+        }
+      ],
+      [
+        "Bennett Guzmán",
+        {
+          "duels": 13,
+          "firstPressures": 3
+        }
+      ]
+    ]
+  },
+  "2-3027129": {
+    "rookie": [
+      "Russell Dennis",
+      "OT2",
+      "73",
+      "23",
+      "4 yr · $1.17M/yr"
+    ],
+    "card": [
+      "2027 regular season · 7 sacks allowed · 358 charted pass blocks",
+      "1057 offense · 69 special teams · 682 recorded in pass protection",
+      "42 pressures allowed on 358 charted pass blocks · 1 after the first threat · 41 first pressures vs 50.2 expected on 358 comparable snaps",
+      "341 run-blocking snaps (85 wide zone)",
+      "288/358 charted pass sets without chip contact · 31 missed chips"
+    ],
+    "club": "Cedar Falls Elk",
+    "scheme": "Spread vertical",
+    "regularGames": 17,
+    "team": {
+      "chartedDropbacks": 682,
+      "teamSacks": 38,
+      "teamPressures": 137
+    },
+    "quarterbacks": {
+      "Kareem Chapman": {
+        "attempts": 622,
+        "completions": 375,
+        "passYards": 4085,
+        "sacksTaken": 38,
+        "passTD": 29,
+        "interceptions": 10
+      },
+      "Louis Cooper": {
+        "attempts": 9,
+        "completions": 4,
+        "passYards": 34,
+        "sacksTaken": 0,
+        "passTD": 0,
+        "interceptions": 1
+      }
+    },
+    "draftSlot": 60,
+    "namedMatchups": [
+      [
+        "Bennett Guzmán",
+        {
+          "duels": 20,
+          "firstPressures": 6
+        }
+      ],
+      [
+        "Pedro Hansen",
+        {
+          "duels": 17,
+          "firstPressures": 3,
+          "sacksBeforeFirstRead": 1
+        }
+      ],
+      [
+        "Devin Bates",
+        {
+          "duels": 16,
+          "firstPressures": 2,
+          "sacksBeforeFirstRead": 1
+        }
+      ],
+      [
+        "Jackson Cook",
+        {
+          "duels": 13,
+          "firstPressures": 4,
+          "sacksBeforeFirstRead": 1
+        }
+      ]
+    ]
+  },
+  "31-3027260": {
+    "rookie": [
+      "Dallas Fox",
+      "OT2",
+      "71",
+      "23",
+      "4 yr · $1.70M/yr"
+    ],
+    "card": [
+      "2027 regular season · 6 sacks allowed · 302 charted pass blocks",
+      "1114 offense · 57 special teams · 572 recorded in pass protection",
+      "30 pressures allowed on 302 charted pass blocks · 5 after the first threat · 25 first pressures vs 36.7 expected on 302 comparable snaps",
+      "518 run-blocking snaps (137 wide zone)",
+      "237/302 charted pass sets without chip contact · 26 missed chips"
+    ],
+    "club": "Bayou Port Egrets",
+    "scheme": "Wide zone",
+    "regularGames": 17,
+    "team": {
+      "chartedDropbacks": 572,
+      "teamSacks": 26,
+      "teamPressures": 106
+    },
+    "quarterbacks": {
+      "Emerson Robinson": {
+        "attempts": 520,
+        "completions": 334,
+        "passYards": 3076,
+        "sacksTaken": 26,
+        "passTD": 17,
+        "interceptions": 14
+      },
+      "Lance Okafor": {
+        "attempts": 4,
+        "completions": 3,
+        "passYards": 23,
+        "sacksTaken": 0,
+        "passTD": 0,
+        "interceptions": 0
+      }
+    },
+    "draftSlot": 42,
+    "namedMatchups": [
+      [
+        "Casey Lane",
+        {
+          "duels": 23,
+          "firstPressures": 4,
+          "sacksBeforeFirstRead": 2
+        }
+      ],
+      [
+        "Nelson Cortez",
+        {
+          "duels": 20
+        }
+      ],
+      [
+        "Trevor Conley",
+        {
+          "duels": 19,
+          "firstPressures": 3
+        }
+      ],
+      [
+        "Troy Cook",
+        {
+          "duels": 10
+        }
+      ]
+    ]
+  },
+  "31-3027129": {
+    "rookie": [
+      "Russell Dennis",
+      "OT2",
+      "73",
+      "23",
+      "4 yr · $1.70M/yr"
+    ],
+    "card": [
+      "2027 regular season · 6 sacks allowed · 295 charted pass blocks",
+      "1049 offense · 58 special teams · 550 recorded in pass protection",
+      "43 pressures allowed on 295 charted pass blocks · 3 after the first threat · 40 first pressures vs 38.7 expected on 295 comparable snaps",
+      "475 run-blocking snaps (117 wide zone)",
+      "248/295 charted pass sets without chip contact · 27 missed chips"
+    ],
+    "club": "Bayou Port Egrets",
+    "scheme": "Wide zone",
+    "regularGames": 17,
+    "team": {
+      "chartedDropbacks": 550,
+      "teamSacks": 26,
+      "teamPressures": 126
+    },
+    "quarterbacks": {
+      "Emerson Robinson": {
+        "attempts": 479,
+        "completions": 288,
+        "passYards": 2847,
+        "sacksTaken": 26,
+        "passTD": 14,
+        "interceptions": 13
+      },
+      "Lance Okafor": {
+        "attempts": 16,
+        "completions": 5,
+        "passYards": 63,
+        "sacksTaken": 0,
+        "passTD": 0,
+        "interceptions": 1
+      }
+    },
+    "draftSlot": 42,
+    "namedMatchups": [
+      [
+        "Nelson Cortez",
+        {
+          "duels": 24,
+          "firstPressures": 5,
+          "sacksBeforeFirstRead": 2
+        }
+      ],
+      [
+        "Casey Lane",
+        {
+          "duels": 23,
+          "firstPressures": 5
+        }
+      ],
+      [
+        "Trevor Conley",
+        {
+          "duels": 17,
+          "firstPressures": 6,
+          "sacksBeforeFirstRead": 1
+        }
+      ],
+      [
+        "Troy Cook",
+        {
+          "duels": 12,
+          "firstPressures": 1
+        }
+      ]
+    ]
+  }
+}

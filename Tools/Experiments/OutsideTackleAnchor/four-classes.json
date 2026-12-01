@@ -1,0 +1,209 @@
+{
+  "summary": {
+    "total": 98,
+    "changed": 31,
+    "firstCreditedWorkout": 29,
+    "anchorOnly": 29,
+    "opposed": 2,
+    "sparseWithAnchor": 1,
+    "sparseTotal": 6,
+    "noDecisiveDrill": 20
+  },
+  "examples": [
+    {
+      "seed": 106724,
+      "id": 3027010,
+      "name": "Santiago Pierce",
+      "read": "His hands need work. Speed off the edge could give him trouble.",
+      "soloSets": 141,
+      "anchor": [
+        50,
+        74
+      ],
+      "feet": [
+        25,
+        47
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027011,
+      "name": "Samir Dennis",
+      "read": "Holds up alone as a pass blocker.",
+      "soloSets": 282,
+      "anchor": [
+        48,
+        72
+      ],
+      "feet": [
+        42,
+        66
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027012,
+      "name": "Felix Salazar",
+      "read": "His hands need work. A tight rush could drive him back.",
+      "soloSets": 100,
+      "anchor": [
+        26,
+        46
+      ],
+      "feet": [
+        38,
+        58
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027046,
+      "name": "Chris Watson",
+      "read": "His hands need work. Speed off the edge could give him trouble.",
+      "soloSets": 201,
+      "anchor": [
+        42,
+        62
+      ],
+      "feet": [
+        26,
+        46
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027094,
+      "name": "Kurt Blackwell",
+      "read": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "soloSets": 142,
+      "anchor": [
+        48,
+        72
+      ],
+      "feet": [
+        57,
+        81
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027128,
+      "name": "Hunter Acosta",
+      "read": "Uses his hands well. Can hold his ground against a tight rush.",
+      "soloSets": 445,
+      "anchor": [
+        69,
+        93
+      ],
+      "feet": [
+        39,
+        63
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027165,
+      "name": "Diego Bryant",
+      "read": "Few solo pass sets on film.",
+      "soloSets": 36,
+      "anchor": [
+        51,
+        75
+      ],
+      "feet": [
+        28,
+        52
+      ]
+    },
+    {
+      "seed": 106724,
+      "id": 3027194,
+      "name": "Jack Ahmed",
+      "read": "Uses his hands well. Has the feet to mirror a wide rusher.",
+      "soloSets": 210,
+      "anchor": [
+        74,
+        98
+      ],
+      "feet": [
+        64,
+        88
+      ]
+    },
+    {
+      "seed": 106801,
+      "id": 3027243,
+      "name": "Franklin Torres",
+      "read": "Has the feet to mirror a wide rusher. A tight rush could drive him back.",
+      "soloSets": 515,
+      "anchor": [
+        43,
+        61
+      ],
+      "feet": [
+        58,
+        76
+      ]
+    },
+    {
+      "seed": 106859,
+      "id": 3027010,
+      "name": "Abraham Ortiz",
+      "read": "Quick feet in drills. Few solo pass sets on film.",
+      "soloSets": 40,
+      "anchor": [
+        75,
+        97
+      ],
+      "feet": [
+        71,
+        93
+      ]
+    },
+    {
+      "seed": 106859,
+      "id": 3027011,
+      "name": "Jacob Romero",
+      "read": "Strong anchor in drills. Few solo pass sets on film.",
+      "soloSets": 36,
+      "anchor": [
+        78,
+        99
+      ],
+      "feet": [
+        46,
+        68
+      ]
+    },
+    {
+      "seed": 106859,
+      "id": 3027134,
+      "name": "Felix Garza",
+      "read": "Slow feet in drills. Few solo pass sets on film.",
+      "soloSets": 26,
+      "anchor": [
+        52,
+        74
+      ],
+      "feet": [
+        25,
+        47
+      ]
+    },
+    {
+      "seed": 106859,
+      "id": 3027199,
+      "name": "Brett Serrano",
+      "read": "Speed off the edge could give him trouble. Can hold his ground against a tight rush.",
+      "soloSets": 50,
+      "anchor": [
+        70,
+        90
+      ],
+      "feet": [
+        29,
+        49
+      ]
+    }
+  ]
+}
