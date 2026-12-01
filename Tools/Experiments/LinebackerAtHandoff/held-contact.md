@@ -25,6 +25,8 @@ The runtime froze at `e866edf` after the first three league schedules. The next 
 | Named rushing losses by LB / DT / EDGE | 138 / 1,665 / 867 | 339 / 1,649 / 856 |
 | Ordinary primary run stops by LB / DT / EDGE | 15,244 / 3,004 / 1,871 | 15,252 / 3,009 / 1,898 |
 
+The official holdout player boxes include 233 → 227 quarterback rushing touchdowns and 1,338 → 1,307 rushing touchdowns across all players. Quarterbacks recorded 5,752 → 5,758 attempts including kneels and scrambles. Every recorded carry belonged to a listed RB or QB in both arms. Compile `position_boxes.swift` against each runtime and pass the three holdout seeds to reproduce this positional check. [Official box totals](position-boxes.json)
+
 The high-volume RB season remains a separate concern. In the static opening-roster holdout, Leandro Lee led the same league with 2,513 yards on the original schedule and 2,394 on the trial. Those schedules retain each opening roster for every game. The ordinary career replay advances injuries, personnel and development between games.
 
 ## Same snap, two outcomes
@@ -35,6 +37,12 @@ Across 272 paired games, the first differing play in all 233 changed gamebooks w
 * Iron Harbor, second-and-ten. Devon Nash reached Alec Marín at minus one on the cutback. Marín still gained one after the change, compared with two before it.
 
 The early-penetration branch still gives an inside linebacker no independent opportunity to recognize an open gap ahead of the climbing blocker. That remains a separate test for issue 155. This change to held wraps does not settle that question.
+
+## Three seasons with a GM
+
+Atlantic Reach played 51 regular-season games in each of three normal Windows careers. The two candidate careers took the opening depth chart as issued or promoted LB2 Brett Joseph over Diego Carroll. With the promotion, Joseph went from zero to four primary rushing stops for loss, 112 to 137 secured first tackles, and 26 to 28 missed first tackles in his contract year. In week one, Joseph held Walter Andrade at minus two and finished at minus one. Ahmad Fox gained one after another Joseph wrap at minus one. In the default career Carroll stopped Eastgate's Ethan Armstrong at minus two after first contact at minus three. The changed seasons include normal injuries and subsequent differences in calls and opponents' possessions. Three older save copies also kept their prior film, season totals and file hashes after opening on the candidate. [Career and saved-game checks](career-results.json)
+
+A fourth, independently packaged career combined this runtime with the individual tackle-for-loss stat from issue 151. All 51 weekly scores matched the candidate default career. The player and team-season ledgers reconciled to the named plays. The three league rushing-loss totals were 1,097, 1,135 and 1,001. The package reopened each year with the league leaders intact. Ninety native football tests passed across linebacker fits, forward progress, escaped carries, offensive line contact, player health and individual tackle records.
 
 ## Reproduce
 

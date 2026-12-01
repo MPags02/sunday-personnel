@@ -1,0 +1,1350 @@
+{
+  "held-base-career": [
+    {
+      "year": 2026,
+      "games": 17,
+      "chart_at_start": {
+        "Diego Carroll": "LB1",
+        "Brett Joseph": "LB2"
+      },
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          40,
+          7
+        ],
+        "2": [
+          26,
+          27
+        ],
+        "3": [
+          13,
+          16
+        ],
+        "4": [
+          25,
+          31
+        ],
+        "5": [
+          35,
+          3
+        ],
+        "6": [
+          28,
+          42
+        ],
+        "7": [
+          21,
+          33
+        ],
+        "9": [
+          3,
+          27
+        ],
+        "10": [
+          31,
+          6
+        ],
+        "11": [
+          10,
+          26
+        ],
+        "12": [
+          17,
+          17
+        ],
+        "13": [
+          26,
+          34
+        ],
+        "14": [
+          17,
+          7
+        ],
+        "15": [
+          21,
+          42
+        ],
+        "16": [
+          17,
+          9
+        ],
+        "17": [
+          12,
+          29
+        ],
+        "18": [
+          30,
+          6
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "held": 141,
+          "held_behind_line": 23,
+          "missed": 34,
+          "rush_loss": 2,
+          "held_behind_line_and_loss": 2,
+          "total_snaps": 1157,
+          "scrimmage_snaps": 1079
+        },
+        "Brett Joseph": {
+          "missed": 29,
+          "held": 94,
+          "held_behind_line": 15,
+          "total_snaps": 926,
+          "scrimmage_snaps": 854
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 11,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 505,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 130,
+          "defender": "Brett Joseph",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 505,
+          "tackler": 437
+        },
+        {
+          "week": 2,
+          "play": 43,
+          "defender": "Brett Joseph",
+          "opponent": 6,
+          "first_contact": -1,
+          "yards": 3,
+          "carrier": 606,
+          "tackler": 437
+        },
+        {
+          "week": 2,
+          "play": 57,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 606,
+          "tackler": 436
+        }
+      ]
+    },
+    {
+      "year": 2027,
+      "games": 17,
+      "chart_at_start": null,
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          3,
+          33
+        ],
+        "2": [
+          0,
+          34
+        ],
+        "3": [
+          7,
+          48
+        ],
+        "4": [
+          0,
+          33
+        ],
+        "5": [
+          24,
+          7
+        ],
+        "6": [
+          0,
+          43
+        ],
+        "7": [
+          31,
+          6
+        ],
+        "9": [
+          12,
+          52
+        ],
+        "10": [
+          41,
+          3
+        ],
+        "11": [
+          13,
+          37
+        ],
+        "12": [
+          45,
+          13
+        ],
+        "13": [
+          29,
+          0
+        ],
+        "14": [
+          16,
+          23
+        ],
+        "15": [
+          16,
+          7
+        ],
+        "16": [
+          22,
+          7
+        ],
+        "17": [
+          27,
+          7
+        ],
+        "18": [
+          24,
+          9
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "missed": 42,
+          "held": 157,
+          "held_behind_line": 14,
+          "rush_loss": 1,
+          "held_behind_line_and_loss": 1,
+          "total_snaps": 1238,
+          "scrimmage_snaps": 1133
+        },
+        "Brett Joseph": {
+          "total_snaps": 0,
+          "scrimmage_snaps": 0
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 13,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -2,
+          "yards": 1,
+          "carrier": 3027152,
+          "tackler": null
+        },
+        {
+          "week": 2,
+          "play": 140,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -1,
+          "yards": 3,
+          "carrier": 3027112,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 151,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -1,
+          "yards": 3,
+          "carrier": 3027232,
+          "tackler": 436
+        },
+        {
+          "week": 4,
+          "play": 3,
+          "defender": "Diego Carroll",
+          "opponent": 8,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 3027210,
+          "tackler": 436
+        }
+      ]
+    },
+    {
+      "year": 2028,
+      "games": 17,
+      "chart_at_start": null,
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          3,
+          25
+        ],
+        "2": [
+          0,
+          23
+        ],
+        "3": [
+          3,
+          29
+        ],
+        "4": [
+          23,
+          7
+        ],
+        "5": [
+          16,
+          28
+        ],
+        "6": [
+          22,
+          3
+        ],
+        "7": [
+          13,
+          26
+        ],
+        "9": [
+          7,
+          48
+        ],
+        "10": [
+          23,
+          21
+        ],
+        "11": [
+          3,
+          41
+        ],
+        "12": [
+          26,
+          7
+        ],
+        "13": [
+          10,
+          23
+        ],
+        "14": [
+          21,
+          3
+        ],
+        "15": [
+          10,
+          31
+        ],
+        "16": [
+          31,
+          6
+        ],
+        "17": [
+          26,
+          3
+        ],
+        "18": [
+          27,
+          13
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "held": 168,
+          "missed": 49,
+          "held_behind_line": 19,
+          "rush_loss": 1,
+          "total_snaps": 1294,
+          "scrimmage_snaps": 1198
+        },
+        "Brett Joseph": {
+          "total_snaps": 0,
+          "scrimmage_snaps": 0
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 56,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 3027152,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 136,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 1,
+          "carrier": 3027152,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 113,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -3,
+          "yards": 0,
+          "carrier": 505,
+          "tackler": null
+        },
+        {
+          "week": 3,
+          "play": 6,
+          "defender": "Diego Carroll",
+          "opponent": 7,
+          "first_contact": -1,
+          "yards": 3,
+          "carrier": 3027059,
+          "tackler": 436
+        }
+      ]
+    }
+  ],
+  "held-trial-career": [
+    {
+      "year": 2026,
+      "games": 17,
+      "chart_at_start": {
+        "Diego Carroll": "LB1",
+        "Brett Joseph": "LB2"
+      },
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          46,
+          7
+        ],
+        "2": [
+          22,
+          12
+        ],
+        "3": [
+          7,
+          31
+        ],
+        "4": [
+          3,
+          42
+        ],
+        "5": [
+          25,
+          10
+        ],
+        "6": [
+          31,
+          13
+        ],
+        "7": [
+          42,
+          38
+        ],
+        "9": [
+          22,
+          30
+        ],
+        "10": [
+          44,
+          13
+        ],
+        "11": [
+          24,
+          21
+        ],
+        "12": [
+          34,
+          10
+        ],
+        "13": [
+          23,
+          27
+        ],
+        "14": [
+          14,
+          21
+        ],
+        "15": [
+          15,
+          23
+        ],
+        "16": [
+          31,
+          9
+        ],
+        "17": [
+          31,
+          38
+        ],
+        "18": [
+          34,
+          24
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "held": 93,
+          "held_behind_line": 12,
+          "missed": 29,
+          "rush_loss": 1,
+          "held_behind_line_and_loss": 1,
+          "total_snaps": 876,
+          "scrimmage_snaps": 813
+        },
+        "Brett Joseph": {
+          "missed": 26,
+          "held": 112,
+          "held_behind_line": 11,
+          "total_snaps": 1140,
+          "scrimmage_snaps": 1059
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 11,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 0,
+          "carrier": 505,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 130,
+          "defender": "Brett Joseph",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 505,
+          "tackler": 437
+        },
+        {
+          "week": 2,
+          "play": 28,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 605,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 95,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -3,
+          "yards": -2,
+          "carrier": 606,
+          "tackler": 436
+        }
+      ]
+    },
+    {
+      "year": 2027,
+      "games": 17,
+      "chart_at_start": null,
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          17,
+          12
+        ],
+        "2": [
+          10,
+          29
+        ],
+        "3": [
+          13,
+          34
+        ],
+        "4": [
+          3,
+          24
+        ],
+        "5": [
+          14,
+          10
+        ],
+        "6": [
+          15,
+          27
+        ],
+        "7": [
+          38,
+          24
+        ],
+        "9": [
+          0,
+          44
+        ],
+        "10": [
+          32,
+          0
+        ],
+        "11": [
+          9,
+          25
+        ],
+        "12": [
+          13,
+          33
+        ],
+        "13": [
+          12,
+          0
+        ],
+        "14": [
+          27,
+          42
+        ],
+        "15": [
+          23,
+          9
+        ],
+        "16": [
+          28,
+          12
+        ],
+        "17": [
+          47,
+          19
+        ],
+        "18": [
+          33,
+          3
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "held": 151,
+          "held_behind_line": 23,
+          "missed": 46,
+          "rush_loss": 2,
+          "held_behind_line_and_loss": 2,
+          "total_snaps": 1251,
+          "scrimmage_snaps": 1163
+        },
+        "Brett Joseph": {
+          "total_snaps": 0,
+          "scrimmage_snaps": 0
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 63,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 1206,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 157,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 1,
+          "carrier": 506,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 92,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 3027232,
+          "tackler": null
+        },
+        {
+          "week": 2,
+          "play": 142,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -1,
+          "yards": 1,
+          "carrier": 3027112,
+          "tackler": 436
+        }
+      ]
+    },
+    {
+      "year": 2028,
+      "games": 17,
+      "chart_at_start": null,
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          0,
+          23
+        ],
+        "2": [
+          21,
+          17
+        ],
+        "3": [
+          17,
+          18
+        ],
+        "4": [
+          22,
+          16
+        ],
+        "5": [
+          27,
+          30
+        ],
+        "6": [
+          35,
+          20
+        ],
+        "7": [
+          14,
+          19
+        ],
+        "9": [
+          7,
+          31
+        ],
+        "10": [
+          48,
+          9
+        ],
+        "11": [
+          16,
+          22
+        ],
+        "12": [
+          33,
+          9
+        ],
+        "13": [
+          12,
+          27
+        ],
+        "14": [
+          43,
+          13
+        ],
+        "15": [
+          7,
+          33
+        ],
+        "16": [
+          19,
+          12
+        ],
+        "17": [
+          31,
+          7
+        ],
+        "18": [
+          27,
+          17
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "held": 146,
+          "missed": 45,
+          "held_behind_line": 17,
+          "rush_loss": 5,
+          "held_behind_line_and_loss": 4,
+          "total_snaps": 1304,
+          "scrimmage_snaps": 1203
+        },
+        "Brett Joseph": {
+          "total_snaps": 0,
+          "scrimmage_snaps": 0
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 92,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -3,
+          "yards": 0,
+          "carrier": 1807,
+          "tackler": null
+        },
+        {
+          "week": 1,
+          "play": 95,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -3,
+          "yards": -1,
+          "carrier": 1206,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 111,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 1206,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 60,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -1,
+          "yards": 0,
+          "carrier": 3027112,
+          "tackler": 436
+        }
+      ]
+    }
+  ],
+  "held-trial-depth-career": [
+    {
+      "year": 2026,
+      "games": 17,
+      "chart_at_start": {
+        "Brett Joseph": "LB1",
+        "Diego Carroll": "LB2"
+      },
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          38,
+          10
+        ],
+        "2": [
+          33,
+          29
+        ],
+        "3": [
+          9,
+          21
+        ],
+        "4": [
+          28,
+          31
+        ],
+        "5": [
+          21,
+          13
+        ],
+        "6": [
+          17,
+          44
+        ],
+        "7": [
+          24,
+          21
+        ],
+        "9": [
+          21,
+          19
+        ],
+        "10": [
+          34,
+          21
+        ],
+        "11": [
+          3,
+          40
+        ],
+        "12": [
+          17,
+          20
+        ],
+        "13": [
+          38,
+          26
+        ],
+        "14": [
+          27,
+          24
+        ],
+        "15": [
+          13,
+          35
+        ],
+        "16": [
+          16,
+          20
+        ],
+        "17": [
+          24,
+          16
+        ],
+        "18": [
+          27,
+          6
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "missed": 50,
+          "held": 121,
+          "held_behind_line": 12,
+          "rush_loss": 1,
+          "held_behind_line_and_loss": 1,
+          "total_snaps": 1161,
+          "scrimmage_snaps": 1079
+        },
+        "Brett Joseph": {
+          "held": 137,
+          "held_behind_line": 22,
+          "missed": 28,
+          "rush_loss": 4,
+          "held_behind_line_and_loss": 6,
+          "total_snaps": 1164,
+          "scrimmage_snaps": 1082
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 11,
+          "defender": "Brett Joseph",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 0,
+          "carrier": 505,
+          "tackler": 437
+        },
+        {
+          "week": 1,
+          "play": 58,
+          "defender": "Brett Joseph",
+          "opponent": 5,
+          "first_contact": -2,
+          "yards": -1,
+          "carrier": 505,
+          "tackler": 437
+        },
+        {
+          "week": 1,
+          "play": 121,
+          "defender": "Brett Joseph",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 1,
+          "carrier": 504,
+          "tackler": 437
+        },
+        {
+          "week": 2,
+          "play": 28,
+          "defender": "Brett Joseph",
+          "opponent": 6,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 605,
+          "tackler": 437
+        }
+      ]
+    },
+    {
+      "year": 2027,
+      "games": 17,
+      "chart_at_start": null,
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          3,
+          45
+        ],
+        "2": [
+          17,
+          41
+        ],
+        "3": [
+          14,
+          41
+        ],
+        "4": [
+          3,
+          52
+        ],
+        "5": [
+          10,
+          6
+        ],
+        "6": [
+          0,
+          27
+        ],
+        "7": [
+          16,
+          6
+        ],
+        "9": [
+          28,
+          31
+        ],
+        "10": [
+          41,
+          3
+        ],
+        "11": [
+          6,
+          26
+        ],
+        "12": [
+          20,
+          9
+        ],
+        "13": [
+          30,
+          6
+        ],
+        "14": [
+          7,
+          31
+        ],
+        "15": [
+          30,
+          3
+        ],
+        "16": [
+          34,
+          7
+        ],
+        "17": [
+          27,
+          3
+        ],
+        "18": [
+          33,
+          10
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "held": 98,
+          "held_behind_line": 12,
+          "missed": 35,
+          "rush_loss": 1,
+          "total_snaps": 779,
+          "scrimmage_snaps": 719
+        },
+        "Brett Joseph": {
+          "total_snaps": 0,
+          "scrimmage_snaps": 0
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 36,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 506,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 67,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 1,
+          "carrier": 505,
+          "tackler": 436
+        },
+        {
+          "week": 1,
+          "play": 131,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -1,
+          "yards": 2,
+          "carrier": 506,
+          "tackler": 436
+        },
+        {
+          "week": 3,
+          "play": 46,
+          "defender": "Diego Carroll",
+          "opponent": 7,
+          "first_contact": -1,
+          "yards": 1,
+          "carrier": 3027059,
+          "tackler": null
+        }
+      ]
+    },
+    {
+      "year": 2028,
+      "games": 17,
+      "chart_at_start": null,
+      "team": 4,
+      "score_by_week": {
+        "1": [
+          27,
+          32
+        ],
+        "2": [
+          24,
+          16
+        ],
+        "3": [
+          7,
+          27
+        ],
+        "4": [
+          27,
+          10
+        ],
+        "5": [
+          23,
+          13
+        ],
+        "6": [
+          35,
+          16
+        ],
+        "7": [
+          10,
+          14
+        ],
+        "9": [
+          9,
+          42
+        ],
+        "10": [
+          14,
+          21
+        ],
+        "11": [
+          14,
+          33
+        ],
+        "12": [
+          9,
+          0
+        ],
+        "13": [
+          19,
+          36
+        ],
+        "14": [
+          37,
+          16
+        ],
+        "15": [
+          10,
+          24
+        ],
+        "16": [
+          33,
+          27
+        ],
+        "17": [
+          33,
+          10
+        ],
+        "18": [
+          38,
+          17
+        ]
+      },
+      "players": {
+        "Diego Carroll": {
+          "missed": 43,
+          "held": 153,
+          "held_behind_line": 20,
+          "rush_loss": 2,
+          "held_behind_line_and_loss": 3,
+          "total_snaps": 1186,
+          "scrimmage_snaps": 1101
+        },
+        "Brett Joseph": {
+          "total_snaps": 0,
+          "scrimmage_snaps": 0
+        }
+      },
+      "weekly_reopen_verified": true,
+      "examples": [
+        {
+          "week": 1,
+          "play": 47,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 505,
+          "tackler": null
+        },
+        {
+          "week": 1,
+          "play": 102,
+          "defender": "Diego Carroll",
+          "opponent": 5,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 505,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 30,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -2,
+          "yards": 0,
+          "carrier": 3028002,
+          "tackler": 436
+        },
+        {
+          "week": 2,
+          "play": 88,
+          "defender": "Diego Carroll",
+          "opponent": 6,
+          "first_contact": -2,
+          "yards": 1,
+          "carrier": 3028002,
+          "tackler": 436
+        }
+      ]
+    }
+  ],
+  "older_reopened_files": [
+    {
+      "year": 2028,
+      "events": 142,
+      "seasonLines": 1639,
+      "sha256": "2e665d7b99b33cb4e34208efdcc3d121f8c268b660623464022a1550874b5413"
+    },
+    {
+      "year": 2028,
+      "events": 142,
+      "seasonLines": 1639,
+      "sha256": "3a94c043dfc57bdae92dd65e23e82035dea439e61d8108d9ff37a44c01a0a205"
+    },
+    {
+      "year": 2028,
+      "events": 142,
+      "seasonLines": 1639,
+      "sha256": "a30f3960c2dd4bcbbbb362f6f8b1b1a9dbae9d4d06226d7066759f05a9f2947d"
+    }
+  ],
+  "with_tackles_for_loss": [
+    {
+      "year": 2026,
+      "club": 4,
+      "film": {
+        "sacks": 55,
+        "rushes": 51,
+        "catches": 7,
+        "withoutIndividualCredit": 8
+      },
+      "league": {
+        "rushes": 1097,
+        "catches": 186,
+        "sacks": 1040
+      },
+      "leaders": [
+        [
+          "Oliver Finch",
+          "1",
+          "34"
+        ],
+        [
+          "Jay Douglas",
+          "2",
+          "30"
+        ],
+        [
+          "Nelson Choi",
+          "3",
+          "29"
+        ]
+      ]
+    },
+    {
+      "year": 2027,
+      "club": 4,
+      "film": {
+        "withoutIndividualCredit": 8,
+        "rushes": 57,
+        "sacks": 105,
+        "catches": 2
+      },
+      "league": {
+        "rushes": 1135,
+        "catches": 195,
+        "sacks": 867
+      },
+      "leaders": [
+        [
+          "Quentin Craig",
+          "1",
+          "27"
+        ],
+        [
+          "Ronan Monroe",
+          "2",
+          "25"
+        ],
+        [
+          "Oliver Finch",
+          "3",
+          "22"
+        ]
+      ]
+    },
+    {
+      "year": 2028,
+      "club": 4,
+      "film": {
+        "sacks": 99,
+        "withoutIndividualCredit": 15,
+        "rushes": 62,
+        "catches": 5
+      },
+      "league": {
+        "rushes": 1001,
+        "catches": 192,
+        "sacks": 908
+      },
+      "leaders": [
+        [
+          "Nelson Choi",
+          "1",
+          "35"
+        ],
+        [
+          "Jay Reid",
+          "2",
+          "24"
+        ],
+        [
+          "Chris Harris",
+          "3",
+          "22"
+        ]
+      ]
+    }
+  ]
+}
