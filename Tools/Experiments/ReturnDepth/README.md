@@ -50,3 +50,27 @@ Across 864 player/club pairs, no club valuation, agent valuation or camp recruit
 This controls the treatment of recorded output; field position, coverage, directional kicks and limited samples would matter to a better comparison. A real precedent is Dallas re-signing its All-Pro returner after he scored on both types of kick. [Cowboys announcement](https://www.dallascowboys.com/news/kavontae-turpin-agrees-to-terms-with-cowboys-on-3-year-deal)
 
 The observer also appends the same healthy signing independently to each untouched spring roster and asks the existing special teams coach who gets the job. Eight clubs changed their default kick returner and nine changed their default punt returner. Big Bend would give Walden the punts in place of Alec Clemons (23 for 43 yards). Tidewater would keep Daniel Ferguson (eight for 188 yards and a touchdown). Both still quoted Walden the same $750,000 reserve-receiver salary in both return-film arms. These are spring depth projections before camp and matchup-specific plan changes.
+
+### Conditional return-job trial
+
+The [candidate](https://github.com/MPags02/sunday-personnel/commit/8d1ea16cdee6811023f80ee8641de3a7c1b0c88b) first checks the player's prospective scrimmage rank, his actual healthy return competition, and the fraction of the season the job would be available. It evaluates kick and punt returns independently from receiving and coverage. Raw return yards include blocking and field position. With limited tape the projection moves toward 25 kickoff yards or 10 punt yards, compared with 25.3 and 10.8 in this opening league. A lost punt also costs possession. A return touchdown already contributes the yards on that play. The salary adjustment is bounded by one specialist's base salary at this cap. These are gameplay estimates.
+
+Build the Swift observers against the matching optimized module and library. Use `-D RETURN_MARKET` for the candidate and omit it for the released control. Use `ObserveReturnMarket` to generate the paired files and optionally append `--signed PATH` to see which differences involved a real funded buyer. `ObserveFundedCalls DIRECTORY UUID PLAYER` prints the ranked alternatives and settled bid. `ObserveReturnCutdown DIRECTORY UUID` verifies and records each club's 53, regular-season cap and individual seats from a cutdown save. Both arms of `play_return_offers.py` save the six bidding rounds and reopen the signed careers.
+
+```powershell
+python open_return_markets.py $control .\markets 620322 71084 441927
+$id = (Get-ChildItem .\markets\71084 -Filter *.career).BaseName
+& $observer .\markets\71084 $id 913 .\bradford
+python play_return_offers.py $candidate .\bradford .\cedar --player 913 --annual 10500 --guarantee 14000
+python follow_signed_returner.py $candidate ".\cedar\actual\$id.career" .\season 913
+python play_last_spot.py $candidate .\season\cutdown.career .\last-spot 3027012
+python check_return_retention.py $control $candidate $authentic2026Retention .\old-file
+```
+
+In seed 111428, Big Bend priced Walden's actual returns at $1.85M and the paired film at $750k. Tidewater stayed at $750k on both. Full spring calls still sent him to Cascade Ridge at minimum salary. Redwood's funded fallback after Tyler Richardson signed elsewhere paid Reuben Flores $10.374M on his real tape and $10.192M on the paired tape, with two bidders in either case. Redwood drafted two receivers, opened Flores at WR3 and handed 65 kickoff returns to RB Ricardo Marshall. Flores recorded zero kick/punt returns and 1,088 receiving yards. At North Sound, accounting for Richardson's proposed starting work removed the first trial's $1.2M return premium.
+
+In seed 71084, Cedar Falls valued Rowan Bradford at $10.75M with both return jobs, versus $8.80M with the same nine-catch, 105-yard receiving season and the paired return film. The same GM offer landed him on both branches. After a normal draft, the actual-tape signing opened at WR6, caught five passes for 46 yards, returned 13 kicks for 404 yards and 16 punts for 177 yards, and lost two of three muffs. On the same Cutdown screen, protecting rookie OT Levi Phillips cost TE Nolan O'Brien his opening spot. Bradford made both legal rosters.
+
+In the same market Anthony Lawson signed earlier after his better tape. Fox River funded a three-year $12.171M/yr fallback with $14.24M guaranteed in round one. The weaker-tape twin was still available in round two when Magnolia offered four years at $13.412M/yr with $39.163M guaranteed among seven bidders. This is a price comparison across different rounds and rivals.
+
+The candidate changed the club's dollar quote on 84/864 player-club pairs in seed 111428, 54/704 in seed 620322, and 70/640 in seed 71084. Two untouched cutdown saves yielded the same final 53 for all 64 club decisions on both engines, including several receivers and backs with prior return production who were released. An authentic 2026 retention save had 4,113 unclassified returns; all 353 free-agent position grades, role labels and annual estimates matched after opening, advancing and reopening on both games. [Football reference on actual punt-return opportunity counts](https://www.nfl.com/stats/player-stats/category/punt-returns/2025/reg/all/puntreturnslong/desc)
