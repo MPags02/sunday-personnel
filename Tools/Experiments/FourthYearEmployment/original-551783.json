@@ -1,0 +1,1207 @@
+{
+  "inputSha256": "1ddde1961a522e75c28c249433be669e5bd465df22120034fb0fdfa499aedf14",
+  "numSeasons": 12,
+  "quarterbacks_after_a_4000_yard_fourth_season": {
+    "players": {
+      "3030001": {
+        "name": "Reuben Stokes",
+        "draft_year": 2030,
+        "pick": 6,
+        "year_five_recorded_snaps": 999,
+        "attempts_years_4_to_6": [
+          554,
+          574,
+          605
+        ],
+        "passing_yards_years_4_to_6": [
+          4565,
+          5452,
+          5429
+        ],
+        "openingDay": {
+          "2033": {
+            "job": "Active",
+            "club": "Tidewater Ospreys",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              4910
+            ]
+          },
+          "2034": {
+            "job": "Active",
+            "club": "Tidewater Ospreys",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              95568
+            ]
+          },
+          "2035": {
+            "job": "Active",
+            "club": "Tidewater Ospreys",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              101787,
+              101787,
+              101787
+            ]
+          }
+        }
+      },
+      "3027227": {
+        "name": "Malik Blake",
+        "draft_year": 2027,
+        "pick": 59,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          590,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4221,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2030": {
+            "job": "Active",
+            "club": "Columbia Narrows",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              1200
+            ]
+          },
+          "2031": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 0
+          },
+          "2032": {
+            "job": "Free agent",
+            "age": 29,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3030052": {
+        "name": "Alonzo Griffin",
+        "draft_year": 2030,
+        "pick": 4,
+        "year_five_recorded_snaps": 974,
+        "attempts_years_4_to_6": [
+          522,
+          503,
+          467
+        ],
+        "passing_yards_years_4_to_6": [
+          4491,
+          4727,
+          3775
+        ],
+        "openingDay": {
+          "2033": {
+            "job": "Active",
+            "club": "Magnolia Forge",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              5430
+            ]
+          },
+          "2034": {
+            "job": "Active",
+            "club": "Magnolia Forge",
+            "age": 28,
+            "weeksOut": 0,
+            "salaries": [
+              79637,
+              79637,
+              79637
+            ]
+          },
+          "2035": {
+            "job": "Active",
+            "club": "Magnolia Forge",
+            "age": 29,
+            "weeksOut": 0,
+            "salaries": [
+              79637,
+              79637
+            ]
+          }
+        }
+      },
+      "3031247": {
+        "name": "Sean Lee",
+        "draft_year": 2031,
+        "pick": 25,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          657,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4112,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2034": {
+            "job": "Active",
+            "club": "Granite Coast Breakers",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              2700
+            ]
+          },
+          "2035": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 26,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3026219": {
+        "name": "Solomon Boyd",
+        "draft_year": 2026,
+        "pick": 17,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          509,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4028,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2029": {
+            "job": "Active",
+            "club": "Flint Hills Copperheads",
+            "age": 23,
+            "weeksOut": 0,
+            "salaries": [
+              3500
+            ]
+          },
+          "2030": {
+            "job": "Free agent",
+            "age": 24,
+            "weeksOut": 0
+          },
+          "2031": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3028123": {
+        "name": "Axel Barker",
+        "draft_year": 2028,
+        "pick": 5,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          635,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4398,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2031": {
+            "job": "Active",
+            "club": "Channel Bay Otters",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              5170
+            ]
+          },
+          "2032": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 0
+          },
+          "2033": {
+            "job": "Free agent",
+            "age": 29,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3026112": {
+        "name": "Aidan Fuller",
+        "draft_year": 2026,
+        "pick": 28,
+        "year_five_recorded_snaps": 1129,
+        "attempts_years_4_to_6": [
+          615,
+          673,
+          634
+        ],
+        "passing_yards_years_4_to_6": [
+          4708,
+          4852,
+          4898
+        ],
+        "openingDay": {
+          "2029": {
+            "job": "Active",
+            "club": "Redwood City Lynx",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              2400
+            ]
+          },
+          "2030": {
+            "job": "Active",
+            "club": "Redwood City Lynx",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              71085,
+              71085,
+              71085
+            ]
+          },
+          "2031": {
+            "job": "Active",
+            "club": "Redwood City Lynx",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              71085,
+              71085
+            ]
+          }
+        }
+      },
+      "3026174": {
+        "name": "Jacob Alston",
+        "draft_year": 2026,
+        "pick": 7,
+        "year_five_recorded_snaps": 1056,
+        "attempts_years_4_to_6": [
+          516,
+          521,
+          509
+        ],
+        "passing_yards_years_4_to_6": [
+          4179,
+          4163,
+          4321
+        ],
+        "openingDay": {
+          "2029": {
+            "job": "Active",
+            "club": "Pacific Point Terns",
+            "age": 23,
+            "weeksOut": 0,
+            "salaries": [
+              4660
+            ]
+          },
+          "2030": {
+            "job": "Active",
+            "club": "Pacific Point Terns",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              78100,
+              78100,
+              78100
+            ]
+          },
+          "2031": {
+            "job": "Active",
+            "club": "Pacific Point Terns",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              78100,
+              78100
+            ]
+          }
+        }
+      },
+      "3026211": {
+        "name": "Kofi Lee",
+        "draft_year": 2026,
+        "pick": 6,
+        "year_five_recorded_snaps": 363,
+        "attempts_years_4_to_6": [
+          620,
+          216,
+          530
+        ],
+        "passing_yards_years_4_to_6": [
+          4809,
+          1472,
+          4037
+        ],
+        "openingDay": {
+          "2029": {
+            "job": "Active",
+            "club": "Laurel City Swifts",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              4910
+            ]
+          },
+          "2030": {
+            "job": "Active",
+            "club": "Laurel City Swifts",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              78606,
+              78606,
+              78606
+            ]
+          },
+          "2031": {
+            "job": "Active",
+            "club": "Laurel City Swifts",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              78606,
+              78606
+            ]
+          }
+        }
+      },
+      "3032126": {
+        "name": "Bryce Craig",
+        "draft_year": 2032,
+        "pick": 29,
+        "year_five_recorded_snaps": 1029,
+        "attempts_years_4_to_6": [
+          569,
+          524,
+          557
+        ],
+        "passing_yards_years_4_to_6": [
+          4390,
+          4998,
+          4562
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Blue Ridge Lanterns",
+            "age": 23,
+            "weeksOut": 0,
+            "salaries": [
+              2300
+            ]
+          },
+          "2036": {
+            "job": "Active",
+            "club": "Blue Ridge Lanterns",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              68154,
+              68154,
+              68154
+            ]
+          },
+          "2037": {
+            "job": "Active",
+            "club": "Blue Ridge Lanterns",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              68154,
+              68154
+            ]
+          }
+        }
+      },
+      "3028071": {
+        "name": "Walter Burton",
+        "draft_year": 2028,
+        "pick": 2,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          513,
+          0,
+          485
+        ],
+        "passing_yards_years_4_to_6": [
+          4607,
+          0,
+          3269
+        ],
+        "openingDay": {
+          "2031": {
+            "job": "Active",
+            "club": "Blue Ridge Lanterns",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              5940
+            ]
+          },
+          "2032": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 18
+          },
+          "2033": {
+            "job": "Active",
+            "club": "Channel Bay Otters",
+            "age": 29,
+            "weeksOut": 0,
+            "salaries": [
+              44800
+            ]
+          }
+        }
+      },
+      "3029159": {
+        "name": "David Mason",
+        "draft_year": 2029,
+        "pick": 61,
+        "year_five_recorded_snaps": 1081,
+        "attempts_years_4_to_6": [
+          677,
+          600,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4336,
+          3214,
+          0
+        ],
+        "openingDay": {
+          "2032": {
+            "job": "Active",
+            "club": "High Desert Owls",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              1140
+            ]
+          },
+          "2033": {
+            "job": "Active",
+            "club": "High Desert Owls",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              13250
+            ]
+          },
+          "2034": {
+            "job": "Free agent",
+            "age": 27,
+            "weeksOut": 0
+          }
+        }
+      }
+    },
+    "eligible_quarterbacks": 12,
+    "no_attempts_in_year_five": 5,
+    "no_attempts_in_either_following_season": 4,
+    "year_five_attempt_distribution": {
+      "n": 12,
+      "min": 0,
+      "median": 359.5,
+      "p90": 600,
+      "max": 673
+    }
+  },
+  "running_backs_after_a_1000_yard_fourth_season": {
+    "players": {
+      "3028091": {
+        "name": "Parker Okafor",
+        "draft_year": 2028,
+        "pick": 86,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          326,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1429,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2031": {
+            "job": "Active",
+            "club": "Flint Hills Copperheads",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              910
+            ]
+          },
+          "2032": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 0
+          },
+          "2033": {
+            "job": "Free agent",
+            "age": 29,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3030089": {
+        "name": "Kai Jordan",
+        "draft_year": 2030,
+        "pick": 20,
+        "year_five_recorded_snaps": 796,
+        "carries_years_4_to_6": [
+          211,
+          304,
+          338
+        ],
+        "rushing_yards_years_4_to_6": [
+          1127,
+          1557,
+          1722
+        ],
+        "openingDay": {
+          "2033": {
+            "job": "Active",
+            "club": "Silver Basin Comets",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              3200
+            ]
+          },
+          "2034": {
+            "job": "Active",
+            "club": "Silver Basin Comets",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              20087,
+              20087,
+              20087
+            ]
+          },
+          "2035": {
+            "job": "Active",
+            "club": "Silver Basin Comets",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              20087,
+              20087
+            ]
+          }
+        }
+      },
+      "3032138": {
+        "name": "Rashad Irving",
+        "draft_year": 2032,
+        "pick": 21,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          242,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1088,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "North Sound Orcas",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              3100
+            ]
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2037": {
+            "job": "Free agent",
+            "age": 26,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3028210": {
+        "name": "Harold Torres",
+        "draft_year": 2028,
+        "pick": 74,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          304,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1720,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2031": {
+            "job": "Active",
+            "club": "Iron Harbor Riveters",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              990
+            ]
+          },
+          "2032": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2033": {
+            "job": "Free agent",
+            "age": 26,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3032096": {
+        "name": "Adam Cobb",
+        "draft_year": 2032,
+        "pick": 23,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          346,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1461,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Columbia Narrows",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              2900
+            ]
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 0
+          },
+          "2037": {
+            "job": "Free agent",
+            "age": 29,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3032081": {
+        "name": "Troy Holt",
+        "draft_year": 2032,
+        "pick": 15,
+        "year_five_recorded_snaps": 644,
+        "carries_years_4_to_6": [
+          359,
+          232,
+          292
+        ],
+        "rushing_yards_years_4_to_6": [
+          1684,
+          1112,
+          1472
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Atlantic Reach Sailors",
+            "age": 23,
+            "weeksOut": 0,
+            "salaries": [
+              3700
+            ]
+          },
+          "2036": {
+            "job": "Active",
+            "club": "Atlantic Reach Sailors",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              19907
+            ]
+          },
+          "2037": {
+            "job": "Active",
+            "club": "Atlantic Reach Sailors",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              23888
+            ]
+          }
+        }
+      },
+      "3032058": {
+        "name": "Adam Clemons",
+        "draft_year": 2032,
+        "pick": 75,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          211,
+          0,
+          230
+        ],
+        "rushing_yards_years_4_to_6": [
+          1129,
+          0,
+          908
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Piedmont Copperwings",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              980
+            ]
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2037": {
+            "job": "Active",
+            "club": "Red Mesa Bighorns",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              3471
+            ]
+          }
+        }
+      },
+      "3031178": {
+        "name": "Ryan James",
+        "draft_year": 2031,
+        "pick": 16,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          260,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1044,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2034": {
+            "job": "Active",
+            "club": "Tidewater Ospreys",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              3600
+            ]
+          },
+          "2035": {
+            "job": "Free agent",
+            "age": 27,
+            "weeksOut": 0
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3029044": {
+        "name": "Dallas O'Neill",
+        "draft_year": 2029,
+        "pick": 27,
+        "year_five_recorded_snaps": 903,
+        "carries_years_4_to_6": [
+          285,
+          272,
+          320
+        ],
+        "rushing_yards_years_4_to_6": [
+          1489,
+          1268,
+          1679
+        ],
+        "openingDay": {
+          "2032": {
+            "job": "Active",
+            "club": "Redwood City Lynx",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              2500
+            ]
+          },
+          "2033": {
+            "job": "Active",
+            "club": "Redwood City Lynx",
+            "age": 28,
+            "weeksOut": 0,
+            "salaries": [
+              23816,
+              23816,
+              23816
+            ]
+          },
+          "2034": {
+            "job": "Active",
+            "club": "Redwood City Lynx",
+            "age": 29,
+            "weeksOut": 0,
+            "salaries": [
+              23816,
+              23816
+            ]
+          }
+        }
+      },
+      "3026094": {
+        "name": "Quentin Blackwell",
+        "draft_year": 2026,
+        "pick": 40,
+        "year_five_recorded_snaps": 755,
+        "carries_years_4_to_6": [
+          223,
+          289,
+          212
+        ],
+        "rushing_yards_years_4_to_6": [
+          1005,
+          1284,
+          849
+        ],
+        "openingDay": {
+          "2029": {
+            "job": "Active",
+            "club": "Silver Basin Comets",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              1760
+            ]
+          },
+          "2030": {
+            "job": "Active",
+            "club": "Silver Basin Comets",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              22699,
+              22699,
+              22699
+            ]
+          },
+          "2031": {
+            "job": "Active",
+            "club": "Silver Basin Comets",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              22699,
+              22699
+            ]
+          }
+        }
+      },
+      "3026123": {
+        "name": "Darnell Aldridge",
+        "draft_year": 2026,
+        "pick": 19,
+        "year_five_recorded_snaps": 627,
+        "carries_years_4_to_6": [
+          284,
+          201,
+          317
+        ],
+        "rushing_yards_years_4_to_6": [
+          1284,
+          1064,
+          1502
+        ],
+        "openingDay": {
+          "2029": {
+            "job": "Active",
+            "club": "Granite Coast Breakers",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              3300
+            ]
+          },
+          "2030": {
+            "job": "Active",
+            "club": "Granite Coast Breakers",
+            "age": 28,
+            "weeksOut": 0,
+            "salaries": [
+              14350,
+              14350,
+              14350
+            ]
+          },
+          "2031": {
+            "job": "Active",
+            "club": "Granite Coast Breakers",
+            "age": 29,
+            "weeksOut": 1,
+            "salaries": [
+              14350,
+              14350
+            ]
+          }
+        }
+      },
+      "3032048": {
+        "name": "Rafael Clay",
+        "draft_year": 2032,
+        "pick": 35,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          329,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1186,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Flint Hills Copperheads",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              1910
+            ]
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2037": {
+            "job": "Free agent",
+            "age": 26,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3027249": {
+        "name": "Ezra Soto",
+        "draft_year": 2027,
+        "pick": 58,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          339,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1712,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2030": {
+            "job": "Active",
+            "club": "Eastgate Foxes",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              1230
+            ]
+          },
+          "2031": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2032": {
+            "job": "Free agent",
+            "age": 26,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3032232": {
+        "name": "Tristan Avery",
+        "draft_year": 2032,
+        "pick": 22,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          313,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1158,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Channel Bay Otters",
+            "age": 27,
+            "weeksOut": 0,
+            "salaries": [
+              3000
+            ]
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 28,
+            "weeksOut": 0
+          },
+          "2037": {
+            "job": "Free agent",
+            "age": 29,
+            "weeksOut": 0
+          }
+        }
+      },
+      "3030171": {
+        "name": "Ricardo Buckley",
+        "draft_year": 2030,
+        "pick": 45,
+        "year_five_recorded_snaps": 780,
+        "carries_years_4_to_6": [
+          237,
+          266,
+          388
+        ],
+        "rushing_yards_years_4_to_6": [
+          1033,
+          1078,
+          1720
+        ],
+        "openingDay": {
+          "2033": {
+            "job": "Active",
+            "club": "Cascade Ridge Stags",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              1610
+            ]
+          },
+          "2034": {
+            "job": "Active",
+            "club": "Cascade Ridge Stags",
+            "age": 25,
+            "weeksOut": 0,
+            "salaries": [
+              8600
+            ]
+          },
+          "2035": {
+            "job": "Active",
+            "club": "Cascade Ridge Stags",
+            "age": 26,
+            "weeksOut": 0,
+            "salaries": [
+              17371,
+              17371,
+              17371
+            ]
+          }
+        }
+      },
+      "3032049": {
+        "name": "Brennan Miller",
+        "draft_year": 2032,
+        "pick": 18,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          334,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1407,
+          0,
+          0
+        ],
+        "openingDay": {
+          "2035": {
+            "job": "Active",
+            "club": "Eastgate Foxes",
+            "age": 24,
+            "weeksOut": 0,
+            "salaries": [
+              3400
+            ]
+          },
+          "2036": {
+            "job": "Free agent",
+            "age": 25,
+            "weeksOut": 0
+          },
+          "2037": {
+            "job": "Free agent",
+            "age": 26,
+            "weeksOut": 0
+          }
+        }
+      }
+    },
+    "eligible_backs": 16,
+    "no_carries_in_year_five": 10,
+    "no_carries_in_either_following_season": 9,
+    "year_five_carry_distribution": {
+      "n": 16,
+      "min": 0,
+      "median": 0.0,
+      "p90": 289,
+      "max": 304
+    }
+  }
+}
