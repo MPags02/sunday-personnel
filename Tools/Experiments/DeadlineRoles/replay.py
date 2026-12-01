@@ -62,6 +62,43 @@ def calendar(engine, source, destination):
         write(destination / "calendar.json", {"rows": page["rows"][:5], "actions": page["actions"]})
 
 
+def verify(engine, source, destination, multiweek):
+    before, save = fork(source, destination)
+
+    def inspect(send):
+        office = send("view", screen="Office")
+        desk = send("view", screen="Trade calls")
+        titles = [a["title"] for a in office["actions"]] + [r["cells"][1] for r in office["rows"] if r["cells"][0] == "Calendar stopped"]
+        notices = [title for title in titles if "trade deadline" in title.lower()]
+        return notices, desk
+
+    with session(engine, destination, before["id"]) as send:
+        assert before["week"] == 8 and not inspect(send)[0]
+        if multiweek:
+            send("advanceCalendar", option="12")
+        else:
+            send("week")
+    with session(engine, destination, before["id"]) as send:
+        current = read_career(save, include_history=False)
+        assert current["week"] == 9
+        notices, desk = inspect(send)
+        offers = [r for r in desk["rows"] if r["cells"][0] == "Incoming call"]
+        expected = "Trade deadline this week"
+        if offers:
+            expected += f" · {len(offers)} offer" + ("s" if len(offers) != 1 else "")
+        assert notices == [expected] and expected == desk["subtitle"]
+        assert any(r["cells"][0] == "Trade partner" for r in desk["rows"])
+        print("calendar" if multiweek else "weekly", expected)
+        for offer in offers:
+            send("declineTrade", screen="Trade calls", key=offer["key"])
+        assert inspect(send)[0] == ["Trade deadline this week"]
+        send("week")
+    with session(engine, destination, before["id"]) as send:
+        notices, desk = inspect(send)
+        assert not notices and desk["subtitle"] == "The trade window is closed."
+        assert not any(r["cells"][0] in ("Incoming call", "Trade partner") for r in desk["rows"])
+
+
 def call(page, code):
     return next((a for a in page.get("actions", []) if a["code"] == code), None)
 
@@ -151,6 +188,10 @@ if __name__ == "__main__":
     gate = sub.add_parser("calendar")
     gate.add_argument("source", type=Path)
     gate.add_argument("destination", type=Path)
+    check = sub.add_parser("verify")
+    check.add_argument("source", type=Path)
+    check.add_argument("destination", type=Path)
+    check.add_argument("--calendar", action="store_true")
     follow = sub.add_parser("play")
     follow.add_argument("source", type=Path)
     follow.add_argument("destination", type=Path)
@@ -161,5 +202,7 @@ if __name__ == "__main__":
         prepare(args.engine, args.destination.resolve(), args.seed, args.job)
     elif args.action == "calendar":
         calendar(args.engine, args.source.resolve(), args.destination.resolve())
+    elif args.action == "verify":
+        verify(args.engine, args.source.resolve(), args.destination.resolve(), args.calendar)
     elif args.action == "play":
         play(args.engine, args.source.resolve(), args.destination.resolve(), args.decision, args.seller)
