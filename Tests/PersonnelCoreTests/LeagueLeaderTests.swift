@@ -35,6 +35,9 @@ final class LeagueLeaderTests: XCTestCase {
         let id = game.clubs[0].depth(at: .lb)[0].id
         let year = game.year
         var current = PlayerLine(), prior = PlayerLine(), special = PlayerLine()
+        current.snaps = 902
+        prior.snaps = 1_017
+        special.snaps = 43
         current.recordedTackles = TackleLine(solo: 86, withAssist: 3)
         prior.recordedTackles = TackleLine(solo: 102, withAssist: 2, assists: 1, puntReturnStops: 4)
         special.recordedTackles = TackleLine(puntReturnStops: 3)
@@ -52,7 +55,8 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 1),
                        "\(year - 1) regular season · Recorded tackles · 89 · 86 solo · 3 with help")
         game.market?.lastSeason[id] = PlayerLine()
-        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 1), "\(year - 1) regular season")
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 1), "\(year - 1) regular season · 0 snaps")
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 3), "\(year - 3) regular season")
     }
 
     func testLeagueGameLogReopensWithTrueZeroNegativeYardsAndClubAtTheTime() throws {
