@@ -151,7 +151,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--engine", type=Path)
-    parser.add_argument("--seed", type=int, choices=TRAIN + HELD_OUT)
+    parser.add_argument("--seed", type=int, help="Seed of a completed cohort in the given directory")
     parser.add_argument("--compare", type=Path)
     args = parser.parse_args()
     if args.compare:

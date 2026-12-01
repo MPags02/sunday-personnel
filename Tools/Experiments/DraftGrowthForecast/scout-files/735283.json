@@ -1,0 +1,1325 @@
+[
+  {
+    "name": "Gabriel Stokes",
+    "position": "DT",
+    "age": 22,
+    "publicRank": 1,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "evidence": "Run defender film (280 reps) + Position workout",
+        "low": 94,
+        "label": "Play strength",
+        "high": 99,
+        "id": 0
+      },
+      {
+        "label": "Rush technique",
+        "id": 2,
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "id": 1,
+        "high": 83,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "low": 63
+      },
+      {
+        "high": 99,
+        "low": 89,
+        "evidence": "Run defender film (280 reps)",
+        "id": 3,
+        "label": "Play recognition"
+      },
+      {
+        "high": 93,
+        "low": 69,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Brian Cabrera",
+    "position": "OT",
+    "age": 24,
+    "publicRank": 5,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "id": 0,
+        "evidence": "Position workout",
+        "high": 95,
+        "low": 75,
+        "label": "Anchor strength"
+      },
+      {
+        "label": "Hand technique",
+        "low": 82,
+        "id": 2,
+        "high": 99,
+        "evidence": "Pass protector film (35 reps)"
+      },
+      {
+        "low": 56,
+        "evidence": "Pass protector film (35 reps)",
+        "high": 78,
+        "id": 3,
+        "label": "Pressure recognition"
+      },
+      {
+        "label": "Movement speed",
+        "evidence": "Position workout",
+        "low": 64,
+        "high": 84,
+        "id": 1
+      },
+      {
+        "id": 5,
+        "evidence": "Position workout",
+        "low": 76,
+        "high": 99,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Justin Ford",
+    "position": "CB",
+    "age": 22,
+    "publicRank": 6,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "high": 99,
+        "id": 1,
+        "label": "Closing speed",
+        "low": 82
+      },
+      {
+        "evidence": "Zone coverage film (17 reps)",
+        "high": 99,
+        "id": 2,
+        "label": "Coverage technique",
+        "low": 76
+      },
+      {
+        "evidence": "Zone coverage film (17 reps)",
+        "low": 80,
+        "label": "Play recognition",
+        "high": 99,
+        "id": 3
+      },
+      {
+        "evidence": "Position workout",
+        "low": 70,
+        "label": "Play strength",
+        "high": 90,
+        "id": 0
+      },
+      {
+        "evidence": "Position workout",
+        "low": 87,
+        "label": "Stamina",
+        "high": 99,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Sterling Ingram",
+    "position": "LB",
+    "age": 21,
+    "publicRank": 7,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "low": 82,
+        "high": 99,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Closing speed"
+      },
+      {
+        "id": 2,
+        "label": "Coverage technique",
+        "evidence": "Study man coverage film"
+      },
+      {
+        "evidence": "Run-fit linebacker film (42 first contacts)",
+        "label": "Play recognition",
+        "high": 99,
+        "low": 86,
+        "id": 3
+      },
+      {
+        "low": 71,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Play strength",
+        "high": 91
+      },
+      {
+        "label": "Stamina",
+        "id": 5,
+        "evidence": "Position workout",
+        "high": 99,
+        "low": 87
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Zachary Fisher",
+    "position": "TE",
+    "age": 24,
+    "publicRank": 8,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "id": 4,
+        "label": "Catching",
+        "low": 90,
+        "high": 99,
+        "evidence": "Receiving tight end film (73 catchable throws) + Position workout"
+      },
+      {
+        "high": 71,
+        "label": "Strength",
+        "low": 55,
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "label": "Technique",
+        "evidence": "Study in-line blocker film",
+        "id": 2
+      },
+      {
+        "evidence": "Receiving tight end film (294 reps) + Position workout",
+        "id": 1,
+        "low": 69,
+        "label": "Speed",
+        "high": 79
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Awareness"
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 57,
+        "high": 77,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Kenneth Ford",
+    "position": "QB",
+    "age": 24,
+    "publicRank": 13,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 0,
+        "high": 99,
+        "label": "Arm strength",
+        "low": 83
+      },
+      {
+        "low": 69,
+        "id": 2,
+        "label": "Ball placement",
+        "high": 87,
+        "evidence": "Timing passer film (74 reps)"
+      },
+      {
+        "label": "Coverage processing",
+        "low": 87,
+        "evidence": "Timing passer film (74 reps)",
+        "id": 3,
+        "high": 99
+      },
+      {
+        "low": 67,
+        "high": 87,
+        "id": 1,
+        "evidence": "Position workout",
+        "label": "Mobility"
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "high": 93,
+        "evidence": "Position workout",
+        "low": 69
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Arthur Khan",
+    "position": "WR",
+    "age": 20,
+    "publicRank": 16,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "id": 1,
+        "label": "Speed",
+        "evidence": "Position workout",
+        "high": 83,
+        "low": 63
+      },
+      {
+        "high": 88,
+        "id": 4,
+        "label": "Catching",
+        "evidence": "Possession receiver film (41 catchable throws) + Position workout",
+        "low": 72
+      },
+      {
+        "evidence": "Study field stretcher film",
+        "label": "Route running",
+        "id": 2
+      },
+      {
+        "label": "Coverage reads",
+        "low": 61,
+        "high": 75,
+        "evidence": "Possession receiver film (170 reps)",
+        "id": 3
+      },
+      {
+        "high": 95,
+        "low": 75,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Strength"
+      },
+      {
+        "low": 66,
+        "label": "Stamina",
+        "id": 5,
+        "high": 90,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Brian Carey",
+    "position": "RB",
+    "age": 20,
+    "publicRank": 34,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "low": 68,
+        "evidence": "Position workout",
+        "high": 86,
+        "id": 1,
+        "label": "Speed"
+      },
+      {
+        "id": 3,
+        "label": "Vision",
+        "evidence": "Try an interview"
+      },
+      {
+        "high": 99,
+        "label": "Power",
+        "id": 0,
+        "low": 93,
+        "evidence": "Power runner film (89 reps) + Position workout"
+      },
+      {
+        "label": "Ball handling",
+        "low": 68,
+        "high": 90,
+        "id": 4,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Running technique",
+        "id": 2,
+        "low": 62,
+        "evidence": "Power runner film (89 reps)",
+        "high": 78
+      },
+      {
+        "high": 99,
+        "id": 5,
+        "low": 79,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Isaac Okoro",
+    "position": "DT",
+    "age": 21,
+    "publicRank": 65,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "id": 0,
+        "label": "Play strength",
+        "high": 67,
+        "evidence": "Run defender film (151 reps) + Position workout",
+        "low": 57
+      },
+      {
+        "label": "Rush technique",
+        "id": 2,
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "id": 1,
+        "high": 69,
+        "label": "Closing speed",
+        "low": 49,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "high": 74,
+        "label": "Play recognition",
+        "low": 60,
+        "evidence": "Run defender film (151 reps)"
+      },
+      {
+        "id": 5,
+        "high": 93,
+        "label": "Stamina",
+        "low": 69,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Alonzo Francis",
+    "position": "C",
+    "age": 21,
+    "publicRank": 66,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "high": 88,
+        "label": "Anchor strength",
+        "id": 0,
+        "evidence": "Position workout",
+        "low": 68
+      },
+      {
+        "high": 82,
+        "label": "Hand technique",
+        "id": 2,
+        "evidence": "Pass protector film (59 reps)",
+        "low": 66
+      },
+      {
+        "label": "Pressure recognition",
+        "low": 79,
+        "high": 99,
+        "id": 3,
+        "evidence": "Pass protector film (59 reps)"
+      },
+      {
+        "label": "Movement speed",
+        "evidence": "Position workout",
+        "high": 93,
+        "low": 73,
+        "id": 1
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "high": 93,
+        "evidence": "Position workout",
+        "low": 69
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Jacob Aguilar",
+    "position": "RB",
+    "age": 20,
+    "publicRank": 67,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "high": 83,
+        "low": 63,
+        "evidence": "Position workout",
+        "label": "Speed",
+        "id": 1
+      },
+      {
+        "id": 3,
+        "label": "Vision",
+        "evidence": "Try an interview"
+      },
+      {
+        "label": "Power",
+        "id": 0,
+        "evidence": "Power runner film (87 reps) + Position workout",
+        "high": 77,
+        "low": 65
+      },
+      {
+        "label": "Ball handling",
+        "id": 4,
+        "evidence": "Position workout",
+        "high": 82,
+        "low": 58
+      },
+      {
+        "low": 64,
+        "high": 80,
+        "id": 2,
+        "label": "Running technique",
+        "evidence": "Power runner film (87 reps)"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 51,
+        "high": 75,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Colby Hale",
+    "position": "WR",
+    "age": 21,
+    "publicRank": 69,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "high": 71,
+        "id": 1,
+        "low": 51,
+        "evidence": "Position workout",
+        "label": "Speed"
+      },
+      {
+        "low": 63,
+        "evidence": "Possession receiver film (20 catchable throws) + Position workout",
+        "id": 4,
+        "label": "Catching",
+        "high": 81
+      },
+      {
+        "label": "Route running",
+        "evidence": "Study field stretcher film",
+        "id": 2
+      },
+      {
+        "low": 54,
+        "evidence": "Possession receiver film (150 reps)",
+        "high": 68,
+        "label": "Coverage reads",
+        "id": 3
+      },
+      {
+        "id": 0,
+        "label": "Strength",
+        "low": 74,
+        "high": 94,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Stamina",
+        "high": 83,
+        "id": 5,
+        "low": 59,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Adrian Campbell",
+    "position": "CB",
+    "age": 21,
+    "publicRank": 71,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 60,
+        "label": "Closing speed",
+        "evidence": "Position workout",
+        "high": 78,
+        "id": 1
+      },
+      {
+        "low": 47,
+        "label": "Coverage technique",
+        "evidence": "Zone coverage film (22 reps)",
+        "high": 71,
+        "id": 2
+      },
+      {
+        "low": 62,
+        "label": "Play recognition",
+        "evidence": "Zone coverage film (22 reps)",
+        "high": 84,
+        "id": 3
+      },
+      {
+        "low": 54,
+        "label": "Play strength",
+        "evidence": "Position workout",
+        "high": 72,
+        "id": 0
+      },
+      {
+        "low": 62,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "high": 84,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Edgar Farley",
+    "position": "LB",
+    "age": 20,
+    "publicRank": 78,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "low": 68,
+        "id": 1,
+        "evidence": "Position workout",
+        "high": 86
+      },
+      {
+        "label": "Coverage technique",
+        "evidence": "Study man coverage film",
+        "id": 2
+      },
+      {
+        "label": "Play recognition",
+        "low": 38,
+        "id": 3,
+        "evidence": "Run-fit linebacker film (39 first contacts)",
+        "high": 64
+      },
+      {
+        "label": "Play strength",
+        "low": 61,
+        "id": 0,
+        "evidence": "Position workout",
+        "high": 79
+      },
+      {
+        "label": "Stamina",
+        "low": 58,
+        "id": 5,
+        "evidence": "Position workout",
+        "high": 80
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Orlando Mensah",
+    "position": "QB",
+    "age": 23,
+    "publicRank": 85,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "id": 0,
+        "low": 62,
+        "high": 82,
+        "label": "Arm strength",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 2,
+        "low": 73,
+        "high": 89,
+        "label": "Ball placement",
+        "evidence": "Timing passer film (137 reps)"
+      },
+      {
+        "evidence": "Timing passer film (137 reps)",
+        "low": 45,
+        "id": 3,
+        "label": "Coverage processing",
+        "high": 57
+      },
+      {
+        "evidence": "Position workout",
+        "low": 58,
+        "id": 1,
+        "label": "Mobility",
+        "high": 78
+      },
+      {
+        "low": 56,
+        "evidence": "Position workout",
+        "id": 5,
+        "high": 80,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Curtis Vega",
+    "position": "TE",
+    "age": 21,
+    "publicRank": 93,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "id": 4,
+        "label": "Catching",
+        "low": 72,
+        "evidence": "Receiving tight end film (14 catchable throws) + Position workout",
+        "high": 88
+      },
+      {
+        "high": 85,
+        "evidence": "Position workout",
+        "low": 69,
+        "label": "Strength",
+        "id": 0
+      },
+      {
+        "label": "Technique",
+        "evidence": "Study in-line blocker film",
+        "id": 2
+      },
+      {
+        "id": 1,
+        "high": 63,
+        "label": "Speed",
+        "low": 53,
+        "evidence": "Receiving tight end film (99 reps) + Position workout"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "high": 66,
+        "evidence": "Position workout",
+        "low": 46,
+        "label": "Stamina",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Ryan Alvarez",
+    "position": "EDGE",
+    "age": 24,
+    "publicRank": 129,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "evidence": "Run defender film (446 reps) + Position workout",
+        "label": "Play strength",
+        "id": 0,
+        "low": 47,
+        "high": 55
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "label": "Rush technique",
+        "id": 2
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1,
+        "low": 59,
+        "high": 79
+      },
+      {
+        "evidence": "Run defender film (446 reps)",
+        "label": "Play recognition",
+        "id": 3,
+        "low": 46,
+        "high": 56
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "low": 39,
+        "high": 63
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Luis Farley",
+    "position": "CB",
+    "age": 23,
+    "publicRank": 131,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "low": 53,
+        "label": "Closing speed",
+        "id": 1,
+        "high": 71
+      },
+      {
+        "evidence": "Zone coverage film (24 reps)",
+        "low": 67,
+        "label": "Coverage technique",
+        "id": 2,
+        "high": 99
+      },
+      {
+        "evidence": "Zone coverage film (24 reps)",
+        "low": 60,
+        "label": "Play recognition",
+        "id": 3,
+        "high": 82
+      },
+      {
+        "evidence": "Position workout",
+        "low": 82,
+        "label": "Play strength",
+        "id": 0,
+        "high": 99
+      },
+      {
+        "evidence": "Position workout",
+        "low": 70,
+        "label": "Stamina",
+        "id": 5,
+        "high": 92
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Micah Berry",
+    "position": "WR",
+    "age": 23,
+    "publicRank": 135,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "low": 61,
+        "label": "Speed",
+        "high": 81,
+        "id": 1,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 51,
+        "high": 69,
+        "id": 4,
+        "label": "Catching",
+        "evidence": "Possession receiver film (16 catchable throws) + Position workout"
+      },
+      {
+        "evidence": "Study field stretcher film",
+        "label": "Route running",
+        "id": 2
+      },
+      {
+        "low": 60,
+        "high": 76,
+        "id": 3,
+        "label": "Coverage reads",
+        "evidence": "Possession receiver film (97 reps)"
+      },
+      {
+        "id": 0,
+        "high": 68,
+        "evidence": "Position workout",
+        "low": 48,
+        "label": "Strength"
+      },
+      {
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "low": 42,
+        "high": 66,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Emilio Ramírez",
+    "position": "C",
+    "age": 21,
+    "publicRank": 137,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "low": 78,
+        "high": 96,
+        "label": "Anchor strength",
+        "id": 0
+      },
+      {
+        "evidence": "Pass protector film (151 reps)",
+        "id": 2,
+        "low": 64,
+        "label": "Hand technique",
+        "high": 76
+      },
+      {
+        "low": 70,
+        "id": 3,
+        "high": 84,
+        "evidence": "Pass protector film (151 reps)",
+        "label": "Pressure recognition"
+      },
+      {
+        "id": 1,
+        "label": "Movement speed",
+        "high": 73,
+        "evidence": "Position workout",
+        "low": 55
+      },
+      {
+        "evidence": "Position workout",
+        "low": 55,
+        "high": 77,
+        "label": "Stamina",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Arjun Lane",
+    "position": "QB",
+    "age": 22,
+    "publicRank": 139,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "label": "Arm strength",
+        "evidence": "Position workout",
+        "high": 76,
+        "id": 0,
+        "low": 56
+      },
+      {
+        "low": 49,
+        "evidence": "Timing passer film (131 reps)",
+        "high": 63,
+        "id": 2,
+        "label": "Ball placement"
+      },
+      {
+        "low": 67,
+        "evidence": "Timing passer film (131 reps)",
+        "high": 79,
+        "id": 3,
+        "label": "Coverage processing"
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "id": 1,
+        "low": 79,
+        "high": 99
+      },
+      {
+        "high": 99,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 75
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Ellis Mitchell",
+    "position": "LB",
+    "age": 22,
+    "publicRank": 141,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "low": 66,
+        "id": 1,
+        "high": 86,
+        "label": "Closing speed",
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Study man coverage film",
+        "label": "Coverage technique",
+        "id": 2
+      },
+      {
+        "label": "Play recognition",
+        "id": 3,
+        "high": 78,
+        "low": 58,
+        "evidence": "Run-fit linebacker film (88 first contacts)"
+      },
+      {
+        "low": 49,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Play strength",
+        "high": 69
+      },
+      {
+        "low": 46,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "high": 70
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "George Atkinson",
+    "position": "RB",
+    "age": 22,
+    "publicRank": 151,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "label": "Speed",
+        "low": 52,
+        "high": 70,
+        "id": 1,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Vision",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "label": "Power",
+        "low": 44,
+        "high": 54,
+        "id": 0,
+        "evidence": "Power runner film (142 reps) + Position workout"
+      },
+      {
+        "label": "Ball handling",
+        "low": 54,
+        "high": 76,
+        "id": 4,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 49,
+        "id": 2,
+        "label": "Running technique",
+        "evidence": "Power runner film (142 reps)",
+        "high": 63
+      },
+      {
+        "high": 63,
+        "id": 5,
+        "label": "Stamina",
+        "low": 41,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  },
+  {
+    "name": "Carlos Rhodes",
+    "position": "TE",
+    "age": 22,
+    "publicRank": 181,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "id": 4,
+        "low": 43,
+        "evidence": "Receiving tight end film (22 catchable throws) + Position workout",
+        "high": 57,
+        "label": "Catching"
+      },
+      {
+        "id": 0,
+        "low": 69,
+        "evidence": "Position workout",
+        "high": 85,
+        "label": "Strength"
+      },
+      {
+        "id": 2,
+        "evidence": "Study in-line blocker film",
+        "label": "Technique"
+      },
+      {
+        "id": 1,
+        "low": 62,
+        "evidence": "Receiving tight end film (118 reps) + Position workout",
+        "high": 72,
+        "label": "Speed"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "id": 5,
+        "low": 55,
+        "evidence": "Position workout",
+        "high": 75,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Luca Benton"
+      },
+      {
+        "method": "Position workout",
+        "source": "Nico Hayward"
+      }
+    ]
+  }
+]

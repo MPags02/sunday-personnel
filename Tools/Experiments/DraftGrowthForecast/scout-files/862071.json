@@ -1,0 +1,1325 @@
+[
+  {
+    "name": "Henry Monroe",
+    "position": "OG",
+    "age": 20,
+    "publicRank": 1,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "low": 86,
+        "high": 99,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Anchor strength"
+      },
+      {
+        "label": "Hand technique",
+        "evidence": "Pass protector film (376 reps)",
+        "id": 2,
+        "low": 89,
+        "high": 99
+      },
+      {
+        "id": 3,
+        "evidence": "Pass protector film (376 reps)",
+        "high": 89,
+        "label": "Pressure recognition",
+        "low": 79
+      },
+      {
+        "label": "Movement speed",
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 56,
+        "high": 74
+      },
+      {
+        "high": 99,
+        "evidence": "Position workout",
+        "low": 78,
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Sterling Perry",
+    "position": "LB",
+    "age": 24,
+    "publicRank": 2,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "id": 1,
+        "label": "Closing speed",
+        "high": 99,
+        "low": 88,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Study man coverage film",
+        "id": 2,
+        "label": "Coverage technique"
+      },
+      {
+        "high": 99,
+        "label": "Play recognition",
+        "low": 87,
+        "evidence": "Run-fit linebacker film (46 first contacts)",
+        "id": 3
+      },
+      {
+        "label": "Play strength",
+        "low": 65,
+        "high": 87,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Stamina",
+        "low": 85,
+        "high": 99,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "André Cameron",
+    "position": "WR",
+    "age": 23,
+    "publicRank": 4,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "label": "Speed",
+        "high": 99,
+        "id": 1,
+        "evidence": "Field stretcher film (20 reps) + Position workout",
+        "low": 85
+      },
+      {
+        "high": 85,
+        "evidence": "Position workout",
+        "low": 67,
+        "id": 4,
+        "label": "Catching"
+      },
+      {
+        "id": 2,
+        "evidence": "Field stretcher film (20 reps)",
+        "high": 90,
+        "label": "Route running",
+        "low": 64
+      },
+      {
+        "label": "Coverage reads",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "high": 99,
+        "evidence": "Position workout",
+        "low": 85,
+        "id": 0,
+        "label": "Strength"
+      },
+      {
+        "id": 5,
+        "evidence": "Position workout",
+        "high": 98,
+        "label": "Stamina",
+        "low": 80
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Zachary Finch",
+    "position": "QB",
+    "age": 21,
+    "publicRank": 10,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "id": 0,
+        "label": "Arm strength",
+        "high": 76,
+        "evidence": "Vertical passer film (70 reps) + Position workout",
+        "low": 64
+      },
+      {
+        "label": "Ball placement",
+        "high": 85,
+        "low": 67,
+        "evidence": "Vertical passer film (70 reps)",
+        "id": 2
+      },
+      {
+        "label": "Coverage processing",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "high": 99,
+        "id": 1,
+        "low": 84
+      },
+      {
+        "id": 5,
+        "low": 71,
+        "high": 99,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Cameron Gordon",
+    "position": "CB",
+    "age": 23,
+    "publicRank": 11,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "high": 83,
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 65
+      },
+      {
+        "low": 77,
+        "evidence": "Zone coverage film (21 reps)",
+        "id": 2,
+        "label": "Coverage technique",
+        "high": 99
+      },
+      {
+        "high": 99,
+        "id": 3,
+        "evidence": "Zone coverage film (21 reps)",
+        "label": "Play recognition",
+        "low": 76
+      },
+      {
+        "id": 0,
+        "high": 88,
+        "label": "Play strength",
+        "evidence": "Position workout",
+        "low": 70
+      },
+      {
+        "label": "Stamina",
+        "low": 63,
+        "high": 87,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Tomas Cook",
+    "position": "DT",
+    "age": 21,
+    "publicRank": 13,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "label": "Play strength",
+        "low": 75,
+        "high": 85,
+        "id": 0,
+        "evidence": "Run defender film (236 reps) + Position workout"
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "label": "Rush technique",
+        "id": 2
+      },
+      {
+        "high": 91,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "low": 69,
+        "id": 1
+      },
+      {
+        "evidence": "Run defender film (236 reps)",
+        "label": "Play recognition",
+        "id": 3,
+        "low": 73,
+        "high": 85
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "high": 99,
+        "evidence": "Position workout",
+        "low": 72
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Mohamed Fisher",
+    "position": "RB",
+    "age": 24,
+    "publicRank": 20,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "low": 67,
+        "label": "Speed",
+        "high": 89,
+        "evidence": "Position workout",
+        "id": 1
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Vision"
+      },
+      {
+        "id": 0,
+        "low": 73,
+        "evidence": "Power runner film (54 reps) + Position workout",
+        "label": "Power",
+        "high": 87
+      },
+      {
+        "id": 4,
+        "low": 61,
+        "evidence": "Position workout",
+        "label": "Ball handling",
+        "high": 89
+      },
+      {
+        "low": 67,
+        "high": 85,
+        "evidence": "Power runner film (54 reps)",
+        "id": 2,
+        "label": "Running technique"
+      },
+      {
+        "low": 58,
+        "label": "Stamina",
+        "high": 86,
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Rowan Davenport",
+    "position": "TE",
+    "age": 24,
+    "publicRank": 37,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "high": 98,
+        "label": "Catching",
+        "evidence": "Position workout",
+        "id": 4,
+        "low": 74
+      },
+      {
+        "high": 76,
+        "label": "Strength",
+        "evidence": "In-line blocker film (67 reps) + Position workout",
+        "id": 0,
+        "low": 64
+      },
+      {
+        "high": 94,
+        "label": "Technique",
+        "evidence": "In-line blocker film (67 reps)",
+        "id": 2,
+        "low": 74
+      },
+      {
+        "high": 90,
+        "label": "Speed",
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 72
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Awareness",
+        "id": 3
+      },
+      {
+        "high": 94,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 70
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Sean Beasley",
+    "position": "S",
+    "age": 22,
+    "publicRank": 65,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "high": 86,
+        "label": "Closing speed",
+        "low": 64,
+        "id": 1
+      },
+      {
+        "evidence": "Zone coverage film (5 reps)",
+        "high": 84,
+        "label": "Coverage technique",
+        "low": 52,
+        "id": 2
+      },
+      {
+        "id": 3,
+        "evidence": "Zone coverage film (5 reps)",
+        "high": 83,
+        "label": "Play recognition",
+        "low": 53
+      },
+      {
+        "high": 62,
+        "id": 0,
+        "label": "Play strength",
+        "evidence": "Position workout",
+        "low": 40
+      },
+      {
+        "evidence": "Position workout",
+        "high": 66,
+        "label": "Stamina",
+        "low": 38,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Tariq Finch",
+    "position": "QB",
+    "age": 20,
+    "publicRank": 69,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "low": 53,
+        "high": 65,
+        "evidence": "Vertical passer film (71 reps) + Position workout",
+        "id": 0,
+        "label": "Arm strength"
+      },
+      {
+        "low": 59,
+        "high": 75,
+        "evidence": "Vertical passer film (71 reps)",
+        "id": 2,
+        "label": "Ball placement"
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Coverage processing"
+      },
+      {
+        "low": 33,
+        "high": 55,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Mobility"
+      },
+      {
+        "low": 54,
+        "high": 82,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Donovan Harlan",
+    "position": "C",
+    "age": 22,
+    "publicRank": 70,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "label": "Anchor strength",
+        "low": 60,
+        "high": 82,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 2,
+        "label": "Hand technique",
+        "high": 77,
+        "evidence": "Pass protector film (271 reps)",
+        "low": 67
+      },
+      {
+        "id": 3,
+        "label": "Pressure recognition",
+        "high": 61,
+        "evidence": "Pass protector film (271 reps)",
+        "low": 47
+      },
+      {
+        "low": 52,
+        "evidence": "Position workout",
+        "label": "Movement speed",
+        "id": 1,
+        "high": 74
+      },
+      {
+        "label": "Stamina",
+        "id": 5,
+        "evidence": "Position workout",
+        "low": 26,
+        "high": 54
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Aidan Maxwell",
+    "position": "LB",
+    "age": 21,
+    "publicRank": 74,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1,
+        "high": 84,
+        "low": 62
+      },
+      {
+        "label": "Coverage technique",
+        "id": 2,
+        "evidence": "Study man coverage film"
+      },
+      {
+        "evidence": "Run-fit linebacker film (34 first contacts)",
+        "label": "Play recognition",
+        "id": 3,
+        "high": 86,
+        "low": 60
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "id": 0,
+        "high": 69,
+        "low": 47
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "high": 61,
+        "low": 33
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Landon Ortiz",
+    "position": "EDGE",
+    "age": 24,
+    "publicRank": 76,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "label": "Play strength",
+        "high": 89,
+        "id": 0,
+        "low": 79,
+        "evidence": "Run defender film (231 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "label": "Rush technique",
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "label": "Closing speed",
+        "id": 1,
+        "low": 70,
+        "high": 88,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Play recognition",
+        "evidence": "Run defender film (231 reps)",
+        "id": 3,
+        "low": 71,
+        "high": 85
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "high": 88,
+        "low": 64
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Lincoln Foster",
+    "position": "WR",
+    "age": 20,
+    "publicRank": 82,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "id": 1,
+        "low": 51,
+        "high": 63,
+        "evidence": "Field stretcher film (74 reps) + Position workout",
+        "label": "Speed"
+      },
+      {
+        "low": 74,
+        "high": 94,
+        "evidence": "Position workout",
+        "label": "Catching",
+        "id": 4
+      },
+      {
+        "id": 2,
+        "low": 75,
+        "label": "Route running",
+        "high": 95,
+        "evidence": "Field stretcher film (74 reps)"
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Coverage reads",
+        "id": 3
+      },
+      {
+        "id": 0,
+        "low": 66,
+        "label": "Strength",
+        "high": 82,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "low": 49,
+        "high": 69
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Jeremiah Flores",
+    "position": "TE",
+    "age": 22,
+    "publicRank": 84,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "label": "Catching",
+        "high": 70,
+        "id": 4,
+        "low": 46,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 74,
+        "evidence": "In-line blocker film (47 reps) + Position workout",
+        "label": "Strength",
+        "id": 0,
+        "high": 88
+      },
+      {
+        "evidence": "In-line blocker film (47 reps)",
+        "id": 2,
+        "high": 82,
+        "low": 62,
+        "label": "Technique"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "high": 79,
+        "low": 61,
+        "label": "Speed"
+      },
+      {
+        "label": "Awareness",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "low": 52,
+        "id": 5,
+        "high": 76
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Lorenzo Richardson",
+    "position": "RB",
+    "age": 23,
+    "publicRank": 94,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "low": 57,
+        "high": 79,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Speed"
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Vision"
+      },
+      {
+        "low": 51,
+        "high": 65,
+        "evidence": "Power runner film (49 reps) + Position workout",
+        "id": 0,
+        "label": "Power"
+      },
+      {
+        "low": 29,
+        "high": 57,
+        "evidence": "Position workout",
+        "id": 4,
+        "label": "Ball handling"
+      },
+      {
+        "low": 54,
+        "high": 74,
+        "evidence": "Power runner film (49 reps)",
+        "id": 2,
+        "label": "Running technique"
+      },
+      {
+        "low": 62,
+        "high": 90,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Curtis Mitchell",
+    "position": "OT",
+    "age": 21,
+    "publicRank": 129,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "label": "Anchor strength",
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 59,
+        "high": 77
+      },
+      {
+        "high": 69,
+        "evidence": "Pass protector film (74 reps)",
+        "label": "Hand technique",
+        "low": 55,
+        "id": 2
+      },
+      {
+        "label": "Pressure recognition",
+        "evidence": "Pass protector film (74 reps)",
+        "id": 3,
+        "low": 49,
+        "high": 67
+      },
+      {
+        "low": 34,
+        "high": 52,
+        "id": 1,
+        "evidence": "Position workout",
+        "label": "Movement speed"
+      },
+      {
+        "high": 73,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 49,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Felix Rhodes-Smith",
+    "position": "WR",
+    "age": 20,
+    "publicRank": 130,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "id": 1,
+        "high": 85,
+        "evidence": "Field stretcher film (199 reps) + Position workout",
+        "low": 75,
+        "label": "Speed"
+      },
+      {
+        "evidence": "Position workout",
+        "low": 50,
+        "high": 70,
+        "label": "Catching",
+        "id": 4
+      },
+      {
+        "high": 65,
+        "label": "Route running",
+        "evidence": "Field stretcher film (199 reps)",
+        "low": 53,
+        "id": 2
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Coverage reads",
+        "id": 3
+      },
+      {
+        "high": 81,
+        "label": "Strength",
+        "evidence": "Position workout",
+        "low": 65,
+        "id": 0
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 62,
+        "high": 82,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Cecil Tran",
+    "position": "LB",
+    "age": 24,
+    "publicRank": 131,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "high": 77,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1,
+        "low": 55
+      },
+      {
+        "evidence": "Study man coverage film",
+        "label": "Coverage technique",
+        "id": 2
+      },
+      {
+        "high": 96,
+        "evidence": "Run-fit linebacker film (30 first contacts)",
+        "label": "Play recognition",
+        "id": 3,
+        "low": 68
+      },
+      {
+        "high": 71,
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "id": 0,
+        "low": 49
+      },
+      {
+        "high": 60,
+        "label": "Stamina",
+        "low": 32,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Tariq Okafor",
+    "position": "TE",
+    "age": 23,
+    "publicRank": 133,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "high": 72,
+        "low": 44,
+        "label": "Catching",
+        "id": 4,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "In-line blocker film (13 reps) + Position workout",
+        "low": 52,
+        "label": "Strength",
+        "high": 68,
+        "id": 0
+      },
+      {
+        "evidence": "In-line blocker film (13 reps)",
+        "low": 44,
+        "label": "Technique",
+        "high": 72,
+        "id": 2
+      },
+      {
+        "high": 66,
+        "low": 44,
+        "label": "Speed",
+        "id": 1,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Awareness",
+        "id": 3
+      },
+      {
+        "evidence": "Position workout",
+        "low": 25,
+        "label": "Stamina",
+        "high": 47,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Simon Powell",
+    "position": "S",
+    "age": 23,
+    "publicRank": 134,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "id": 1,
+        "evidence": "Position workout",
+        "low": 44,
+        "high": 66
+      },
+      {
+        "high": 89,
+        "label": "Coverage technique",
+        "low": 55,
+        "evidence": "Zone coverage film (5 reps)",
+        "id": 2
+      },
+      {
+        "high": 82,
+        "label": "Play recognition",
+        "low": 52,
+        "evidence": "Zone coverage film (5 reps)",
+        "id": 3
+      },
+      {
+        "high": 89,
+        "label": "Play strength",
+        "low": 67,
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "high": 68,
+        "label": "Stamina",
+        "low": 40,
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Dante Briggs",
+    "position": "QB",
+    "age": 24,
+    "publicRank": 135,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "evidence": "Vertical passer film (60 reps) + Position workout",
+        "id": 0,
+        "label": "Arm strength",
+        "low": 62,
+        "high": 74
+      },
+      {
+        "evidence": "Vertical passer film (60 reps)",
+        "id": 2,
+        "label": "Ball placement",
+        "low": 47,
+        "high": 65
+      },
+      {
+        "id": 3,
+        "label": "Coverage processing",
+        "evidence": "Try an interview"
+      },
+      {
+        "id": 1,
+        "low": 61,
+        "label": "Mobility",
+        "high": 83,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 5,
+        "low": 58,
+        "label": "Stamina",
+        "high": 86,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Cole Logan",
+    "position": "EDGE",
+    "age": 21,
+    "publicRank": 140,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "id": 0,
+        "evidence": "Run defender film (199 reps) + Position workout",
+        "high": 60,
+        "low": 50,
+        "label": "Play strength"
+      },
+      {
+        "id": 2,
+        "evidence": "Study pass rusher film",
+        "label": "Rush technique"
+      },
+      {
+        "id": 1,
+        "evidence": "Position workout",
+        "high": 80,
+        "low": 62,
+        "label": "Closing speed"
+      },
+      {
+        "evidence": "Run defender film (199 reps)",
+        "id": 3,
+        "high": 62,
+        "label": "Play recognition",
+        "low": 48
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "high": 68,
+        "label": "Stamina",
+        "low": 44
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  },
+  {
+    "name": "Luca Austin",
+    "position": "RB",
+    "age": 21,
+    "publicRank": 149,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "high": 85,
+        "low": 63,
+        "label": "Speed",
+        "evidence": "Position workout",
+        "id": 1
+      },
+      {
+        "label": "Vision",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "high": 68,
+        "id": 0,
+        "label": "Power",
+        "low": 56,
+        "evidence": "Power runner film (109 reps) + Position workout"
+      },
+      {
+        "label": "Ball handling",
+        "low": 46,
+        "evidence": "Position workout",
+        "high": 74,
+        "id": 4
+      },
+      {
+        "evidence": "Power runner film (109 reps)",
+        "low": 47,
+        "high": 63,
+        "id": 2,
+        "label": "Running technique"
+      },
+      {
+        "label": "Stamina",
+        "low": 66,
+        "evidence": "Position workout",
+        "high": 94,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Zachary Finch"
+      },
+      {
+        "method": "Position workout",
+        "source": "Franklin Johnson"
+      }
+    ]
+  }
+]

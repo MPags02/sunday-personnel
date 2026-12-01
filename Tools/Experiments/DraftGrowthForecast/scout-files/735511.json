@@ -1,0 +1,1325 @@
+[
+  {
+    "name": "Mohamed Fields",
+    "position": "DT",
+    "age": 21,
+    "publicRank": 1,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "high": 99,
+        "evidence": "Run defender film (290 reps) + Position workout",
+        "low": 94,
+        "id": 0,
+        "label": "Play strength"
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "id": 2,
+        "label": "Rush technique"
+      },
+      {
+        "id": 1,
+        "high": 77,
+        "label": "Closing speed",
+        "low": 57,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "label": "Play recognition",
+        "high": 91,
+        "low": 79,
+        "evidence": "Run defender film (290 reps)"
+      },
+      {
+        "high": 99,
+        "low": 78,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Amari Young",
+    "position": "OG",
+    "age": 20,
+    "publicRank": 2,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "label": "Anchor strength",
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 87,
+        "high": 99
+      },
+      {
+        "label": "Hand technique",
+        "id": 2,
+        "low": 80,
+        "high": 92,
+        "evidence": "Pass protector film (116 reps)"
+      },
+      {
+        "evidence": "Pass protector film (116 reps)",
+        "id": 3,
+        "label": "Pressure recognition",
+        "low": 75,
+        "high": 91
+      },
+      {
+        "label": "Movement speed",
+        "id": 1,
+        "low": 68,
+        "high": 88,
+        "evidence": "Position workout"
+      },
+      {
+        "high": 95,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "low": 69
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "José Morgan",
+    "position": "CB",
+    "age": 21,
+    "publicRank": 4,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "high": 83,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "low": 63,
+        "id": 1
+      },
+      {
+        "low": 78,
+        "evidence": "Zone coverage film (45 reps)",
+        "label": "Coverage technique",
+        "high": 99,
+        "id": 2
+      },
+      {
+        "label": "Play recognition",
+        "evidence": "Zone coverage film (45 reps)",
+        "low": 74,
+        "high": 92,
+        "id": 3
+      },
+      {
+        "high": 84,
+        "id": 0,
+        "label": "Play strength",
+        "low": 64,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 5,
+        "low": 52,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "high": 78
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Patrick Washington",
+    "position": "RB",
+    "age": 22,
+    "publicRank": 5,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "low": 84,
+        "label": "Speed",
+        "id": 1,
+        "high": 99
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Vision",
+        "id": 3
+      },
+      {
+        "evidence": "Power runner film (26 reps) + Position workout",
+        "low": 72,
+        "label": "Power",
+        "id": 0,
+        "high": 86
+      },
+      {
+        "low": 60,
+        "label": "Ball handling",
+        "evidence": "Position workout",
+        "id": 4,
+        "high": 86
+      },
+      {
+        "evidence": "Power runner film (26 reps)",
+        "low": 74,
+        "label": "Running technique",
+        "id": 2,
+        "high": 99
+      },
+      {
+        "evidence": "Position workout",
+        "low": 66,
+        "label": "Stamina",
+        "id": 5,
+        "high": 92
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Justin Beck",
+    "position": "LB",
+    "age": 24,
+    "publicRank": 7,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Closing speed",
+        "low": 77,
+        "high": 97
+      },
+      {
+        "id": 2,
+        "label": "Coverage technique",
+        "evidence": "Study man coverage film"
+      },
+      {
+        "id": 3,
+        "high": 99,
+        "low": 72,
+        "label": "Play recognition",
+        "evidence": "Run-fit linebacker film (16 first contacts)"
+      },
+      {
+        "label": "Play strength",
+        "low": 77,
+        "evidence": "Position workout",
+        "id": 0,
+        "high": 97
+      },
+      {
+        "high": 95,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "low": 69
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Mateo Finch",
+    "position": "QB",
+    "age": 22,
+    "publicRank": 9,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "id": 0,
+        "evidence": "Vertical passer film (58 reps) + Position workout",
+        "label": "Arm strength",
+        "low": 73,
+        "high": 85
+      },
+      {
+        "id": 2,
+        "evidence": "Vertical passer film (58 reps)",
+        "label": "Ball placement",
+        "low": 67,
+        "high": 85
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Coverage processing"
+      },
+      {
+        "id": 1,
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "low": 63,
+        "high": 83
+      },
+      {
+        "id": 5,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 79,
+        "high": 99
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Simon Okafor",
+    "position": "TE",
+    "age": 22,
+    "publicRank": 10,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 4,
+        "low": 86,
+        "high": 99,
+        "label": "Catching"
+      },
+      {
+        "id": 0,
+        "low": 71,
+        "high": 85,
+        "label": "Strength",
+        "evidence": "In-line blocker film (33 reps) + Position workout"
+      },
+      {
+        "evidence": "In-line blocker film (33 reps)",
+        "id": 2,
+        "low": 71,
+        "high": 93,
+        "label": "Technique"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 81,
+        "high": 99,
+        "label": "Speed"
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Awareness"
+      },
+      {
+        "low": 78,
+        "id": 5,
+        "evidence": "Position workout",
+        "high": 99,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Alec Davenport",
+    "position": "WR",
+    "age": 23,
+    "publicRank": 22,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "high": 82,
+        "label": "Speed",
+        "evidence": "Field stretcher film (19 reps) + Position workout",
+        "id": 1,
+        "low": 66
+      },
+      {
+        "high": 90,
+        "label": "Catching",
+        "evidence": "Position workout",
+        "id": 4,
+        "low": 64
+      },
+      {
+        "high": 85,
+        "label": "Route running",
+        "evidence": "Field stretcher film (19 reps)",
+        "id": 2,
+        "low": 59
+      },
+      {
+        "label": "Coverage reads",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "low": 52,
+        "id": 0,
+        "high": 72,
+        "label": "Strength",
+        "evidence": "Position workout"
+      },
+      {
+        "low": 66,
+        "id": 5,
+        "high": 92,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Mateo Carey",
+    "position": "S",
+    "age": 20,
+    "publicRank": 65,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "high": 73,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "low": 57,
+        "id": 1
+      },
+      {
+        "high": 77,
+        "id": 2,
+        "evidence": "Zone coverage film (45 reps)",
+        "label": "Coverage technique",
+        "low": 57
+      },
+      {
+        "id": 3,
+        "high": 55,
+        "low": 39,
+        "label": "Play recognition",
+        "evidence": "Zone coverage film (45 reps)"
+      },
+      {
+        "label": "Play strength",
+        "high": 71,
+        "id": 0,
+        "low": 55,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 5,
+        "high": 76,
+        "low": 56,
+        "evidence": "Position workout",
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Chase Tanner",
+    "position": "TE",
+    "age": 20,
+    "publicRank": 66,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "low": 39,
+        "id": 4,
+        "high": 65,
+        "evidence": "Position workout",
+        "label": "Catching"
+      },
+      {
+        "low": 54,
+        "evidence": "In-line blocker film (10 reps) + Position workout",
+        "id": 0,
+        "label": "Strength",
+        "high": 70
+      },
+      {
+        "low": 51,
+        "evidence": "In-line blocker film (10 reps)",
+        "id": 2,
+        "label": "Technique",
+        "high": 79
+      },
+      {
+        "low": 58,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Speed",
+        "high": 78
+      },
+      {
+        "id": 3,
+        "label": "Awareness",
+        "evidence": "Try an interview"
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 44,
+        "high": 70,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Harold Esparza",
+    "position": "DT",
+    "age": 20,
+    "publicRank": 67,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "high": 61,
+        "id": 0,
+        "evidence": "Run defender film (130 reps) + Position workout",
+        "low": 51,
+        "label": "Play strength"
+      },
+      {
+        "id": 2,
+        "evidence": "Study pass rusher film",
+        "label": "Rush technique"
+      },
+      {
+        "high": 54,
+        "id": 1,
+        "evidence": "Position workout",
+        "low": 34,
+        "label": "Closing speed"
+      },
+      {
+        "high": 66,
+        "id": 3,
+        "evidence": "Run defender film (130 reps)",
+        "low": 52,
+        "label": "Play recognition"
+      },
+      {
+        "high": 72,
+        "id": 5,
+        "evidence": "Position workout",
+        "low": 46,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Garrett Andrade",
+    "position": "QB",
+    "age": 22,
+    "publicRank": 69,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "id": 0,
+        "label": "Arm strength",
+        "low": 63,
+        "high": 73,
+        "evidence": "Vertical passer film (164 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "evidence": "Vertical passer film (164 reps)",
+        "label": "Ball placement",
+        "low": 71,
+        "high": 85
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Coverage processing"
+      },
+      {
+        "id": 1,
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "low": 58,
+        "high": 78
+      },
+      {
+        "high": 94,
+        "label": "Stamina",
+        "id": 5,
+        "evidence": "Position workout",
+        "low": 68
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "William Rivera",
+    "position": "LB",
+    "age": 21,
+    "publicRank": 72,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1,
+        "high": 67,
+        "low": 49
+      },
+      {
+        "id": 2,
+        "label": "Coverage technique",
+        "evidence": "Study man coverage film"
+      },
+      {
+        "id": 3,
+        "low": 43,
+        "high": 75,
+        "evidence": "Run-fit linebacker film (8 first contacts)",
+        "label": "Play recognition"
+      },
+      {
+        "low": 47,
+        "label": "Play strength",
+        "high": 65,
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "high": 81,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "low": 59
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Drew Martin",
+    "position": "WR",
+    "age": 23,
+    "publicRank": 74,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "low": 53,
+        "id": 1,
+        "evidence": "Field stretcher film (36 reps) + Position workout",
+        "high": 67,
+        "label": "Speed"
+      },
+      {
+        "low": 49,
+        "id": 4,
+        "evidence": "Position workout",
+        "high": 75,
+        "label": "Catching"
+      },
+      {
+        "label": "Route running",
+        "high": 75,
+        "id": 2,
+        "low": 53,
+        "evidence": "Field stretcher film (36 reps)"
+      },
+      {
+        "label": "Coverage reads",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "label": "Strength",
+        "high": 72,
+        "evidence": "Position workout",
+        "low": 52,
+        "id": 0
+      },
+      {
+        "label": "Stamina",
+        "high": 69,
+        "evidence": "Position workout",
+        "low": 43,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Corey Howard",
+    "position": "RB",
+    "age": 20,
+    "publicRank": 77,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 48,
+        "label": "Speed",
+        "high": 68
+      },
+      {
+        "id": 3,
+        "label": "Vision",
+        "evidence": "Try an interview"
+      },
+      {
+        "label": "Power",
+        "low": 67,
+        "id": 0,
+        "high": 81,
+        "evidence": "Power runner film (35 reps) + Position workout"
+      },
+      {
+        "low": 43,
+        "high": 69,
+        "label": "Ball handling",
+        "id": 4,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 48,
+        "high": 68,
+        "label": "Running technique",
+        "evidence": "Power runner film (35 reps)",
+        "id": 2
+      },
+      {
+        "id": 5,
+        "low": 57,
+        "high": 83,
+        "evidence": "Position workout",
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Cameron Cook",
+    "position": "OG",
+    "age": 23,
+    "publicRank": 82,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 52,
+        "high": 70,
+        "label": "Anchor strength"
+      },
+      {
+        "evidence": "Pass protector film (151 reps)",
+        "id": 2,
+        "low": 65,
+        "high": 77,
+        "label": "Hand technique"
+      },
+      {
+        "evidence": "Pass protector film (151 reps)",
+        "id": 3,
+        "low": 46,
+        "high": 60,
+        "label": "Pressure recognition"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 28,
+        "high": 46,
+        "label": "Movement speed"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 53,
+        "high": 75,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Bradley Rhodes-Smith",
+    "position": "S",
+    "age": 24,
+    "publicRank": 129,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "high": 73,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "low": 59,
+        "id": 1
+      },
+      {
+        "high": 73,
+        "evidence": "Zone coverage film (38 reps)",
+        "label": "Coverage technique",
+        "low": 53,
+        "id": 2
+      },
+      {
+        "high": 73,
+        "evidence": "Zone coverage film (38 reps)",
+        "label": "Play recognition",
+        "low": 55,
+        "id": 3
+      },
+      {
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Play strength",
+        "high": 68,
+        "low": 54
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "high": 73,
+        "low": 55
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Remy Fowler",
+    "position": "C",
+    "age": 24,
+    "publicRank": 130,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "id": 0,
+        "low": 55,
+        "high": 75,
+        "label": "Anchor strength",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 2,
+        "low": 70,
+        "high": 80,
+        "evidence": "Pass protector film (257 reps)",
+        "label": "Hand technique"
+      },
+      {
+        "id": 3,
+        "low": 55,
+        "high": 67,
+        "label": "Pressure recognition",
+        "evidence": "Pass protector film (257 reps)"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Movement speed",
+        "low": 50,
+        "high": 70
+      },
+      {
+        "id": 5,
+        "low": 39,
+        "high": 65,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Malcolm Nelson",
+    "position": "EDGE",
+    "age": 20,
+    "publicRank": 132,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "id": 0,
+        "label": "Play strength",
+        "low": 54,
+        "high": 62,
+        "evidence": "Run defender film (247 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "label": "Rush technique",
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "id": 1,
+        "label": "Closing speed",
+        "high": 64,
+        "evidence": "Position workout",
+        "low": 46
+      },
+      {
+        "id": 3,
+        "label": "Play recognition",
+        "high": 78,
+        "evidence": "Run defender film (247 reps)",
+        "low": 66
+      },
+      {
+        "id": 5,
+        "evidence": "Position workout",
+        "high": 75,
+        "label": "Stamina",
+        "low": 53
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Dorian Alvarez",
+    "position": "LB",
+    "age": 22,
+    "publicRank": 133,
+    "role": "Run-fit linebacker",
+    "ratings": [
+      {
+        "high": 80,
+        "label": "Closing speed",
+        "low": 60,
+        "id": 1,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Coverage technique",
+        "id": 2,
+        "evidence": "Study man coverage film"
+      },
+      {
+        "label": "Play recognition",
+        "high": 85,
+        "id": 3,
+        "evidence": "Run-fit linebacker film (65 first contacts)",
+        "low": 63
+      },
+      {
+        "label": "Play strength",
+        "high": 69,
+        "id": 0,
+        "evidence": "Position workout",
+        "low": 49
+      },
+      {
+        "high": 61,
+        "label": "Stamina",
+        "low": 35,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Daniel Porter",
+    "position": "WR",
+    "age": 21,
+    "publicRank": 135,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "label": "Speed",
+        "evidence": "Field stretcher film (42 reps) + Position workout",
+        "high": 80,
+        "id": 1,
+        "low": 66
+      },
+      {
+        "id": 4,
+        "label": "Catching",
+        "evidence": "Position workout",
+        "high": 78,
+        "low": 52
+      },
+      {
+        "label": "Route running",
+        "id": 2,
+        "low": 47,
+        "evidence": "Field stretcher film (42 reps)",
+        "high": 67
+      },
+      {
+        "label": "Coverage reads",
+        "id": 3,
+        "evidence": "Try an interview"
+      },
+      {
+        "label": "Strength",
+        "low": 33,
+        "high": 53,
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "label": "Stamina",
+        "low": 52,
+        "evidence": "Position workout",
+        "high": 78,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Gabriel Ingram",
+    "position": "TE",
+    "age": 23,
+    "publicRank": 141,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "high": 84,
+        "low": 58,
+        "id": 4,
+        "label": "Catching"
+      },
+      {
+        "low": 70,
+        "id": 0,
+        "evidence": "In-line blocker film (47 reps) + Position workout",
+        "high": 84,
+        "label": "Strength"
+      },
+      {
+        "low": 62,
+        "id": 2,
+        "evidence": "In-line blocker film (47 reps)",
+        "high": 82,
+        "label": "Technique"
+      },
+      {
+        "evidence": "Position workout",
+        "high": 89,
+        "low": 69,
+        "id": 1,
+        "label": "Speed"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "low": 67,
+        "id": 5,
+        "evidence": "Position workout",
+        "high": 93,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Leo Diallo",
+    "position": "RB",
+    "age": 23,
+    "publicRank": 148,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "low": 52,
+        "id": 1,
+        "high": 72,
+        "label": "Speed",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "label": "Vision",
+        "evidence": "Try an interview"
+      },
+      {
+        "id": 0,
+        "label": "Power",
+        "high": 59,
+        "evidence": "Power runner film (21 reps) + Position workout",
+        "low": 43
+      },
+      {
+        "low": 28,
+        "id": 4,
+        "label": "Ball handling",
+        "evidence": "Position workout",
+        "high": 54
+      },
+      {
+        "label": "Running technique",
+        "high": 71,
+        "evidence": "Power runner film (21 reps)",
+        "id": 2,
+        "low": 47
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 44,
+        "high": 70,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  },
+  {
+    "name": "Thomas Bell",
+    "position": "QB",
+    "age": 23,
+    "publicRank": 190,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "evidence": "Vertical passer film (27 reps) + Position workout",
+        "label": "Arm strength",
+        "id": 0,
+        "high": 71,
+        "low": 57
+      },
+      {
+        "id": 2,
+        "label": "Ball placement",
+        "low": 48,
+        "high": 70,
+        "evidence": "Vertical passer film (27 reps)"
+      },
+      {
+        "label": "Coverage processing",
+        "id": 3,
+        "evidence": "Try an interview"
+      },
+      {
+        "label": "Mobility",
+        "high": 51,
+        "low": 31,
+        "evidence": "Position workout",
+        "id": 1
+      },
+      {
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "low": 43,
+        "high": 69,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Lincoln López"
+      },
+      {
+        "method": "Position workout",
+        "source": "Cecil Ortiz"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1331 @@
+[
+  {
+    "name": "Reuben Patel",
+    "position": "DT",
+    "age": 24,
+    "publicRank": 1,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "label": "Play strength",
+        "id": 0,
+        "high": 90,
+        "evidence": "Run defender film (121 reps) + Position workout",
+        "low": 80
+      },
+      {
+        "label": "Rush technique",
+        "id": 2,
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 74,
+        "label": "Closing speed",
+        "high": 96
+      },
+      {
+        "label": "Play recognition",
+        "id": 3,
+        "high": 94,
+        "evidence": "Run defender film (121 reps)",
+        "low": 78
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 72,
+        "high": 98,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Manuel Monroe",
+    "position": "OG",
+    "age": 22,
+    "publicRank": 2,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "label": "Anchor strength",
+        "low": 79,
+        "evidence": "Position workout",
+        "id": 0,
+        "high": 97
+      },
+      {
+        "high": 99,
+        "id": 2,
+        "low": 90,
+        "label": "Hand technique",
+        "evidence": "Pass protector film (83 reps)"
+      },
+      {
+        "id": 3,
+        "low": 79,
+        "high": 97,
+        "evidence": "Pass protector film (83 reps)",
+        "label": "Pressure recognition"
+      },
+      {
+        "id": 1,
+        "high": 72,
+        "evidence": "Position workout",
+        "label": "Movement speed",
+        "low": 54
+      },
+      {
+        "label": "Stamina",
+        "id": 5,
+        "evidence": "Position workout",
+        "low": 77,
+        "high": 99
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "André Fernández",
+    "position": "LB",
+    "age": 21,
+    "publicRank": 3,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 80,
+        "label": "Closing speed",
+        "id": 1,
+        "high": 99,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 60,
+        "label": "Coverage technique",
+        "id": 2,
+        "high": 88,
+        "evidence": "Zone coverage film (10 reps)"
+      },
+      {
+        "high": 89,
+        "evidence": "Zone coverage film (10 reps)",
+        "label": "Play recognition",
+        "id": 3,
+        "low": 63
+      },
+      {
+        "high": 99,
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "id": 0,
+        "low": 88
+      },
+      {
+        "high": 96,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "low": 70
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Damon Johnson",
+    "position": "QB",
+    "age": 21,
+    "publicRank": 7,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "evidence": "Vertical passer film (59 reps) + Position workout",
+        "high": 76,
+        "label": "Arm strength",
+        "low": 66,
+        "id": 0
+      },
+      {
+        "evidence": "Vertical passer film (59 reps)",
+        "high": 80,
+        "label": "Ball placement",
+        "low": 62,
+        "id": 2
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Coverage processing",
+        "id": 3
+      },
+      {
+        "evidence": "Position workout",
+        "high": 98,
+        "label": "Mobility",
+        "low": 84,
+        "id": 1
+      },
+      {
+        "evidence": "Position workout",
+        "high": 83,
+        "label": "Stamina",
+        "low": 65,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Jordan Hansen",
+    "position": "WR",
+    "age": 21,
+    "publicRank": 8,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "low": 75,
+        "label": "Speed",
+        "id": 1,
+        "high": 89,
+        "evidence": "Field stretcher film (49 reps) + Position workout"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 4,
+        "label": "Catching",
+        "low": 59,
+        "high": 85
+      },
+      {
+        "low": 59,
+        "label": "Route running",
+        "id": 2,
+        "high": 79,
+        "evidence": "Field stretcher film (49 reps)"
+      },
+      {
+        "id": 3,
+        "label": "Coverage reads",
+        "evidence": "Try an interview"
+      },
+      {
+        "id": 0,
+        "low": 72,
+        "high": 94,
+        "label": "Strength",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 5,
+        "low": 80,
+        "high": 99,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Ronan Banks",
+    "position": "CB",
+    "age": 20,
+    "publicRank": 11,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "id": 1,
+        "label": "Closing speed",
+        "low": 78,
+        "evidence": "Position workout",
+        "high": 99
+      },
+      {
+        "id": 2,
+        "low": 72,
+        "evidence": "Zone coverage film (17 reps)",
+        "label": "Coverage technique",
+        "high": 98
+      },
+      {
+        "id": 3,
+        "label": "Play recognition",
+        "low": 78,
+        "evidence": "Zone coverage film (17 reps)",
+        "high": 99
+      },
+      {
+        "id": 0,
+        "low": 58,
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "high": 80
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 86,
+        "evidence": "Position workout",
+        "high": 99
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Roman Mitchell",
+    "position": "TE",
+    "age": 23,
+    "publicRank": 12,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "id": 4,
+        "evidence": "Position workout",
+        "label": "Catching",
+        "high": 85,
+        "low": 59
+      },
+      {
+        "id": 0,
+        "evidence": "In-line blocker film (50 reps) + Position workout",
+        "label": "Strength",
+        "high": 92,
+        "low": 78
+      },
+      {
+        "id": 2,
+        "evidence": "In-line blocker film (50 reps)",
+        "label": "Technique",
+        "high": 99,
+        "low": 79
+      },
+      {
+        "low": 86,
+        "id": 1,
+        "high": 99,
+        "evidence": "Position workout",
+        "label": "Speed"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "low": 74,
+        "id": 5,
+        "high": 99,
+        "evidence": "Position workout",
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Francisco López",
+    "position": "RB",
+    "age": 24,
+    "publicRank": 17,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "id": 1,
+        "low": 74,
+        "high": 92,
+        "label": "Speed",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Vision"
+      },
+      {
+        "id": 0,
+        "low": 92,
+        "high": 99,
+        "label": "Power",
+        "evidence": "Power runner film (79 reps) + Position workout"
+      },
+      {
+        "high": 99,
+        "id": 4,
+        "low": 88,
+        "evidence": "Position workout",
+        "label": "Ball handling"
+      },
+      {
+        "high": 92,
+        "evidence": "Power runner film (79 reps)",
+        "id": 2,
+        "label": "Running technique",
+        "low": 74
+      },
+      {
+        "high": 99,
+        "low": 88,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Finn Jennings",
+    "position": "EDGE",
+    "age": 23,
+    "publicRank": 65,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "high": 87,
+        "evidence": "Run defender film (268 reps) + Position workout",
+        "label": "Play strength",
+        "id": 0,
+        "low": 77
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "id": 2,
+        "label": "Rush technique"
+      },
+      {
+        "id": 1,
+        "high": 99,
+        "evidence": "Position workout",
+        "low": 77,
+        "label": "Closing speed"
+      },
+      {
+        "id": 3,
+        "low": 65,
+        "evidence": "Run defender film (268 reps)",
+        "high": 77,
+        "label": "Play recognition"
+      },
+      {
+        "id": 5,
+        "high": 83,
+        "evidence": "Position workout",
+        "low": 57,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Parker Barker",
+    "position": "TE",
+    "age": 23,
+    "publicRank": 72,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "low": 64,
+        "label": "Catching",
+        "evidence": "Position workout",
+        "high": 90,
+        "id": 4
+      },
+      {
+        "id": 0,
+        "label": "Strength",
+        "high": 91,
+        "low": 79,
+        "evidence": "In-line blocker film (110 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "label": "Technique",
+        "evidence": "In-line blocker film (110 reps)",
+        "low": 50,
+        "high": 64
+      },
+      {
+        "id": 1,
+        "low": 68,
+        "high": 90,
+        "label": "Speed",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "low": 46,
+        "evidence": "Position workout",
+        "high": 72,
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Jack Stokes",
+    "position": "WR",
+    "age": 24,
+    "publicRank": 73,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "id": 1,
+        "low": 58,
+        "high": 72,
+        "evidence": "Field stretcher film (27 reps) + Position workout",
+        "label": "Speed"
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Catching",
+        "id": 4,
+        "low": 74,
+        "high": 99
+      },
+      {
+        "low": 51,
+        "high": 73,
+        "id": 2,
+        "label": "Route running",
+        "evidence": "Field stretcher film (27 reps)"
+      },
+      {
+        "id": 3,
+        "label": "Coverage reads",
+        "evidence": "Try an interview"
+      },
+      {
+        "low": 44,
+        "high": 66,
+        "id": 0,
+        "label": "Strength",
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Stamina",
+        "low": 65,
+        "id": 5,
+        "high": 91,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Asher Wynn",
+    "position": "LB",
+    "age": 23,
+    "publicRank": 77,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "id": 1,
+        "high": 92,
+        "evidence": "Position workout",
+        "low": 70
+      },
+      {
+        "low": 68,
+        "id": 2,
+        "label": "Coverage technique",
+        "evidence": "Zone coverage film (68 reps)",
+        "high": 86
+      },
+      {
+        "high": 72,
+        "evidence": "Zone coverage film (68 reps)",
+        "id": 3,
+        "label": "Play recognition",
+        "low": 56
+      },
+      {
+        "label": "Play strength",
+        "low": 43,
+        "high": 65,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 65,
+        "high": 91,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Laurence Torres",
+    "position": "S",
+    "age": 20,
+    "publicRank": 78,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "high": 85,
+        "id": 1,
+        "low": 63
+      },
+      {
+        "label": "Coverage technique",
+        "id": 2,
+        "high": 84,
+        "low": 56,
+        "evidence": "Zone coverage film (13 reps)"
+      },
+      {
+        "low": 61,
+        "id": 3,
+        "high": 87,
+        "evidence": "Zone coverage film (13 reps)",
+        "label": "Play recognition"
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "low": 69,
+        "id": 0,
+        "high": 91
+      },
+      {
+        "label": "Stamina",
+        "high": 77,
+        "low": 51,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Kurt Armstrong",
+    "position": "OG",
+    "age": 23,
+    "publicRank": 79,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "id": 0,
+        "low": 53,
+        "high": 75,
+        "evidence": "Position workout",
+        "label": "Anchor strength"
+      },
+      {
+        "label": "Hand technique",
+        "high": 72,
+        "id": 2,
+        "evidence": "Pass protector film (112 reps)",
+        "low": 58
+      },
+      {
+        "label": "Pressure recognition",
+        "high": 99,
+        "id": 3,
+        "evidence": "Pass protector film (112 reps)",
+        "low": 83
+      },
+      {
+        "label": "Movement speed",
+        "high": 83,
+        "id": 1,
+        "evidence": "Position workout",
+        "low": 61
+      },
+      {
+        "label": "Stamina",
+        "high": 99,
+        "id": 5,
+        "evidence": "Position workout",
+        "low": 73
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Matthew Baptiste",
+    "position": "RB",
+    "age": 24,
+    "publicRank": 97,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "label": "Speed",
+        "high": 78,
+        "low": 56,
+        "evidence": "Position workout",
+        "id": 1
+      },
+      {
+        "label": "Vision",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "low": 72,
+        "label": "Power",
+        "high": 84,
+        "id": 0,
+        "evidence": "Power runner film (71 reps) + Position workout"
+      },
+      {
+        "label": "Ball handling",
+        "high": 65,
+        "low": 39,
+        "evidence": "Position workout",
+        "id": 4
+      },
+      {
+        "label": "Running technique",
+        "high": 87,
+        "low": 69,
+        "evidence": "Power runner film (71 reps)",
+        "id": 2
+      },
+      {
+        "label": "Stamina",
+        "high": 90,
+        "low": 64,
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Beau Francis",
+    "position": "QB",
+    "age": 24,
+    "publicRank": 114,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "low": 73,
+        "high": 87,
+        "id": 0,
+        "label": "Arm strength",
+        "evidence": "Vertical passer film (22 reps) + Position workout"
+      },
+      {
+        "low": 67,
+        "high": 93,
+        "id": 2,
+        "label": "Ball placement",
+        "evidence": "Vertical passer film (22 reps)"
+      },
+      {
+        "evidence": "Try an interview",
+        "label": "Coverage processing",
+        "id": 3
+      },
+      {
+        "low": 65,
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "id": 1,
+        "high": 81
+      },
+      {
+        "low": 60,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "high": 80
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Samir Kelley",
+    "position": "CB",
+    "age": 23,
+    "publicRank": 130,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "evidence": "Position workout",
+        "id": 1,
+        "high": 90,
+        "low": 68
+      },
+      {
+        "label": "Coverage technique",
+        "evidence": "Zone coverage film (13 reps)",
+        "id": 2,
+        "high": 87,
+        "low": 59
+      },
+      {
+        "label": "Play recognition",
+        "evidence": "Zone coverage film (13 reps)",
+        "id": 3,
+        "high": 70,
+        "low": 46
+      },
+      {
+        "label": "Play strength",
+        "evidence": "Position workout",
+        "id": 0,
+        "high": 84,
+        "low": 62
+      },
+      {
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5,
+        "high": 84,
+        "low": 58
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Kwame Hale",
+    "position": "DT",
+    "age": 22,
+    "publicRank": 132,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "label": "Play strength",
+        "low": 71,
+        "id": 0,
+        "evidence": "Run defender film (222 reps) + Position workout",
+        "high": 81
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "id": 2,
+        "label": "Rush technique"
+      },
+      {
+        "low": 34,
+        "high": 56,
+        "id": 1,
+        "label": "Closing speed",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "label": "Play recognition",
+        "low": 54,
+        "high": 66,
+        "evidence": "Run defender film (222 reps)"
+      },
+      {
+        "low": 57,
+        "high": 83,
+        "id": 5,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Orlando Wynn",
+    "position": "WR",
+    "age": 23,
+    "publicRank": 134,
+    "role": "Field stretcher",
+    "ratings": [
+      {
+        "evidence": "Field stretcher film (36 reps) + Position workout",
+        "label": "Speed",
+        "high": 71,
+        "id": 1,
+        "low": 57
+      },
+      {
+        "evidence": "Position workout",
+        "low": 80,
+        "id": 4,
+        "high": 99,
+        "label": "Catching"
+      },
+      {
+        "label": "Route running",
+        "evidence": "Field stretcher film (36 reps)",
+        "id": 2,
+        "low": 54,
+        "high": 76
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Coverage reads"
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Strength",
+        "low": 73,
+        "high": 91,
+        "id": 0
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 47,
+        "high": 69,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Tyler Burton",
+    "position": "OG",
+    "age": 20,
+    "publicRank": 135,
+    "role": "Pass protector",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 63,
+        "label": "Anchor strength",
+        "high": 85
+      },
+      {
+        "evidence": "Pass protector film (251 reps)",
+        "id": 2,
+        "low": 65,
+        "label": "Hand technique",
+        "high": 77
+      },
+      {
+        "evidence": "Pass protector film (251 reps)",
+        "id": 3,
+        "low": 55,
+        "label": "Pressure recognition",
+        "high": 69
+      },
+      {
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 67,
+        "label": "Movement speed",
+        "high": 89
+      },
+      {
+        "low": 76,
+        "high": 99,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Tariq Bradford",
+    "position": "LB",
+    "age": 22,
+    "publicRank": 138,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "high": 79,
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 61,
+        "label": "Closing speed"
+      },
+      {
+        "high": 78,
+        "evidence": "Zone coverage film (17 reps)",
+        "id": 2,
+        "low": 52,
+        "label": "Coverage technique"
+      },
+      {
+        "high": 92,
+        "evidence": "Zone coverage film (17 reps)",
+        "id": 3,
+        "low": 64,
+        "label": "Play recognition"
+      },
+      {
+        "high": 82,
+        "label": "Play strength",
+        "low": 64,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "high": 74,
+        "label": "Stamina",
+        "low": 52,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Curtis Emery",
+    "position": "QB",
+    "age": 22,
+    "publicRank": 142,
+    "role": "Vertical passer",
+    "ratings": [
+      {
+        "high": 80,
+        "label": "Arm strength",
+        "id": 0,
+        "low": 70,
+        "evidence": "Vertical passer film (98 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "evidence": "Vertical passer film (98 reps)",
+        "label": "Ball placement",
+        "low": 46,
+        "high": 62
+      },
+      {
+        "id": 3,
+        "label": "Coverage processing",
+        "evidence": "Try an interview"
+      },
+      {
+        "id": 1,
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "low": 68,
+        "high": 84
+      },
+      {
+        "id": 5,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 49,
+        "high": 69
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Jacob Bowen",
+    "position": "TE",
+    "age": 22,
+    "publicRank": 146,
+    "role": "In-line blocker",
+    "ratings": [
+      {
+        "high": 76,
+        "low": 50,
+        "id": 4,
+        "label": "Catching",
+        "evidence": "Position workout"
+      },
+      {
+        "high": 69,
+        "low": 59,
+        "id": 0,
+        "label": "Strength",
+        "evidence": "In-line blocker film (195 reps) + Position workout"
+      },
+      {
+        "high": 82,
+        "low": 68,
+        "id": 2,
+        "label": "Technique",
+        "evidence": "In-line blocker film (195 reps)"
+      },
+      {
+        "high": 76,
+        "low": 54,
+        "id": 1,
+        "label": "Speed",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 3,
+        "label": "Awareness",
+        "evidence": "Try an interview"
+      },
+      {
+        "high": 64,
+        "low": 38,
+        "id": 5,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  },
+  {
+    "name": "Rowan Dalton",
+    "position": "RB",
+    "age": 21,
+    "publicRank": 148,
+    "role": "Power runner",
+    "ratings": [
+      {
+        "high": 64,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Speed",
+        "low": 42
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Vision"
+      },
+      {
+        "high": 91,
+        "evidence": "Power runner film (37 reps) + Position workout",
+        "id": 0,
+        "label": "Power",
+        "low": 77
+      },
+      {
+        "high": 95,
+        "evidence": "Position workout",
+        "id": 4,
+        "label": "Ball handling",
+        "low": 69
+      },
+      {
+        "high": 86,
+        "evidence": "Power runner film (37 reps)",
+        "id": 2,
+        "label": "Running technique",
+        "low": 64
+      },
+      {
+        "high": 78,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "low": 52
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Charles Jefferson"
+      },
+      {
+        "method": "Position workout",
+        "source": "Santiago Norris"
+      }
+    ]
+  }
+]

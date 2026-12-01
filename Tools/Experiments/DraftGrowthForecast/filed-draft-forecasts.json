@@ -1,0 +1,4981 @@
+{
+  "players": 71,
+  "notDraftedOrUnobserved": [
+    {
+      "seed": 735397,
+      "name": "Seth Rivera",
+      "rank": 142
+    }
+  ],
+  "all": {
+    "measurements": 325,
+    "currentMidpointError": 5.038,
+    "futureMidpointError": 4.371,
+    "insideCurrent": 0.889,
+    "insideFuture": 0.972,
+    "currentWidth": 18.437,
+    "futureWidth": 19.996
+  },
+  "byClass": {
+    "735283": {
+      "measurements": 111,
+      "currentMidpointError": 4.662,
+      "futureMidpointError": 3.924,
+      "insideCurrent": 0.874,
+      "insideFuture": 0.973,
+      "currentWidth": 18.126,
+      "futureWidth": 19.459
+    },
+    "735397": {
+      "measurements": 103,
+      "currentMidpointError": 4.869,
+      "futureMidpointError": 4.444,
+      "insideCurrent": 0.883,
+      "insideFuture": 0.981,
+      "currentWidth": 17.495,
+      "futureWidth": 19.068
+    },
+    "735511": {
+      "measurements": 111,
+      "currentMidpointError": 5.569,
+      "futureMidpointError": 4.751,
+      "insideCurrent": 0.91,
+      "insideFuture": 0.964,
+      "currentWidth": 19.622,
+      "futureWidth": 21.394
+    }
+  },
+  "bySkill": {
+    "power": {
+      "measurements": 71,
+      "currentMidpointError": 3.993,
+      "futureMidpointError": 3.543,
+      "insideCurrent": 0.915,
+      "insideFuture": 0.972,
+      "currentWidth": 15.451,
+      "futureWidth": 16.723
+    },
+    "speed": {
+      "measurements": 71,
+      "currentMidpointError": 3.824,
+      "futureMidpointError": 3.593,
+      "insideCurrent": 0.958,
+      "insideFuture": 1,
+      "currentWidth": 17.296,
+      "futureWidth": 18.346
+    },
+    "technique": {
+      "measurements": 38,
+      "currentMidpointError": 6.831,
+      "futureMidpointError": 5.107,
+      "insideCurrent": 0.737,
+      "insideFuture": 0.974,
+      "currentWidth": 19.316,
+      "futureWidth": 22.127
+    },
+    "awareness": {
+      "measurements": 47,
+      "currentMidpointError": 6.269,
+      "futureMidpointError": 5.28,
+      "insideCurrent": 0.723,
+      "insideFuture": 0.894,
+      "currentWidth": 16.681,
+      "futureWidth": 18.723
+    },
+    "hands": {
+      "measurements": 27,
+      "currentMidpointError": 5.776,
+      "futureMidpointError": 4.709,
+      "insideCurrent": 0.852,
+      "insideFuture": 0.963,
+      "currentWidth": 20,
+      "futureWidth": 22.248
+    },
+    "stamina": {
+      "measurements": 71,
+      "currentMidpointError": 5.24,
+      "futureMidpointError": 4.854,
+      "insideCurrent": 1,
+      "insideFuture": 1,
+      "currentWidth": 22.662,
+      "futureWidth": 23.765
+    }
+  },
+  "individualResults": [
+    {
+      "seed": 735283,
+      "name": "Gabriel Stokes",
+      "publicRank": 1,
+      "skill": "Play strength",
+      "filed": [
+        94,
+        99
+      ],
+      "forecast": [
+        95.65,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735283,
+      "name": "Gabriel Stokes",
+      "publicRank": 1,
+      "skill": "Closing speed",
+      "filed": [
+        63,
+        83
+      ],
+      "forecast": [
+        64.25,
+        85.4
+      ],
+      "actualSecondSpring": 74.75
+    },
+    {
+      "seed": 735283,
+      "name": "Gabriel Stokes",
+      "publicRank": 1,
+      "skill": "Play recognition",
+      "filed": [
+        89,
+        99
+      ],
+      "forecast": [
+        93.1,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735283,
+      "name": "Gabriel Stokes",
+      "publicRank": 1,
+      "skill": "Stamina",
+      "filed": [
+        69,
+        93
+      ],
+      "forecast": [
+        71.17,
+        95.68
+      ],
+      "actualSecondSpring": 76.86
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Cabrera",
+      "publicRank": 5,
+      "skill": "Anchor strength",
+      "filed": [
+        75,
+        95
+      ],
+      "forecast": [
+        75.84,
+        97.52
+      ],
+      "actualSecondSpring": 84.94
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Cabrera",
+      "publicRank": 5,
+      "skill": "Hand technique",
+      "filed": [
+        82,
+        99
+      ],
+      "forecast": [
+        85.09,
+        99
+      ],
+      "actualSecondSpring": 98.39
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Cabrera",
+      "publicRank": 5,
+      "skill": "Pressure recognition",
+      "filed": [
+        56,
+        78
+      ],
+      "forecast": [
+        59.56,
+        83.77
+      ],
+      "actualSecondSpring": 69.81
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Cabrera",
+      "publicRank": 5,
+      "skill": "Movement speed",
+      "filed": [
+        64,
+        84
+      ],
+      "forecast": [
+        64.68,
+        86.25
+      ],
+      "actualSecondSpring": 71.46
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Cabrera",
+      "publicRank": 5,
+      "skill": "Stamina",
+      "filed": [
+        76,
+        99
+      ],
+      "forecast": [
+        77.49,
+        99
+      ],
+      "actualSecondSpring": 96.36
+    },
+    {
+      "seed": 735283,
+      "name": "Justin Ford",
+      "publicRank": 6,
+      "skill": "Closing speed",
+      "filed": [
+        82,
+        99
+      ],
+      "forecast": [
+        82.63,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735283,
+      "name": "Justin Ford",
+      "publicRank": 6,
+      "skill": "Coverage technique",
+      "filed": [
+        76,
+        99
+      ],
+      "forecast": [
+        78.76,
+        99
+      ],
+      "actualSecondSpring": 86.29
+    },
+    {
+      "seed": 735283,
+      "name": "Justin Ford",
+      "publicRank": 6,
+      "skill": "Play recognition",
+      "filed": [
+        80,
+        99
+      ],
+      "forecast": [
+        83.49,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735283,
+      "name": "Justin Ford",
+      "publicRank": 6,
+      "skill": "Play strength",
+      "filed": [
+        70,
+        90
+      ],
+      "forecast": [
+        70.64,
+        92.12
+      ],
+      "actualSecondSpring": 88.36
+    },
+    {
+      "seed": 735283,
+      "name": "Justin Ford",
+      "publicRank": 6,
+      "skill": "Stamina",
+      "filed": [
+        87,
+        99
+      ],
+      "forecast": [
+        88.54,
+        99
+      ],
+      "actualSecondSpring": 97.88
+    },
+    {
+      "seed": 735283,
+      "name": "Sterling Ingram",
+      "publicRank": 7,
+      "skill": "Closing speed",
+      "filed": [
+        82,
+        99
+      ],
+      "forecast": [
+        82.93,
+        99
+      ],
+      "actualSecondSpring": 91.07
+    },
+    {
+      "seed": 735283,
+      "name": "Sterling Ingram",
+      "publicRank": 7,
+      "skill": "Play recognition",
+      "filed": [
+        86,
+        99
+      ],
+      "forecast": [
+        89.17,
+        99
+      ],
+      "actualSecondSpring": 97.49
+    },
+    {
+      "seed": 735283,
+      "name": "Sterling Ingram",
+      "publicRank": 7,
+      "skill": "Play strength",
+      "filed": [
+        71,
+        91
+      ],
+      "forecast": [
+        71.98,
+        93.17
+      ],
+      "actualSecondSpring": 92.9
+    },
+    {
+      "seed": 735283,
+      "name": "Sterling Ingram",
+      "publicRank": 7,
+      "skill": "Stamina",
+      "filed": [
+        87,
+        99
+      ],
+      "forecast": [
+        88.92,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735283,
+      "name": "Zachary Fisher",
+      "publicRank": 8,
+      "skill": "Catching",
+      "filed": [
+        90,
+        99
+      ],
+      "forecast": [
+        90.6,
+        99
+      ],
+      "actualSecondSpring": 97.03
+    },
+    {
+      "seed": 735283,
+      "name": "Zachary Fisher",
+      "publicRank": 8,
+      "skill": "Strength",
+      "filed": [
+        55,
+        71
+      ],
+      "forecast": [
+        55.72,
+        73.04
+      ],
+      "actualSecondSpring": 67.65
+    },
+    {
+      "seed": 735283,
+      "name": "Zachary Fisher",
+      "publicRank": 8,
+      "skill": "Speed",
+      "filed": [
+        69,
+        79
+      ],
+      "forecast": [
+        69.45,
+        81.04
+      ],
+      "actualSecondSpring": 74.54
+    },
+    {
+      "seed": 735283,
+      "name": "Zachary Fisher",
+      "publicRank": 8,
+      "skill": "Stamina",
+      "filed": [
+        57,
+        77
+      ],
+      "forecast": [
+        57.83,
+        79.22
+      ],
+      "actualSecondSpring": 73.43
+    },
+    {
+      "seed": 735283,
+      "name": "Kenneth Ford",
+      "publicRank": 13,
+      "skill": "Arm strength",
+      "filed": [
+        83,
+        99
+      ],
+      "forecast": [
+        83.53,
+        99
+      ],
+      "actualSecondSpring": 89.48
+    },
+    {
+      "seed": 735283,
+      "name": "Kenneth Ford",
+      "publicRank": 13,
+      "skill": "Ball placement",
+      "filed": [
+        69,
+        87
+      ],
+      "forecast": [
+        70.26,
+        93.19
+      ],
+      "actualSecondSpring": 74.25
+    },
+    {
+      "seed": 735283,
+      "name": "Kenneth Ford",
+      "publicRank": 13,
+      "skill": "Coverage processing",
+      "filed": [
+        87,
+        99
+      ],
+      "forecast": [
+        88.1,
+        99
+      ],
+      "actualSecondSpring": 92.82
+    },
+    {
+      "seed": 735283,
+      "name": "Kenneth Ford",
+      "publicRank": 13,
+      "skill": "Mobility",
+      "filed": [
+        67,
+        87
+      ],
+      "forecast": [
+        67.33,
+        88.43
+      ],
+      "actualSecondSpring": 84.36
+    },
+    {
+      "seed": 735283,
+      "name": "Kenneth Ford",
+      "publicRank": 13,
+      "skill": "Stamina",
+      "filed": [
+        69,
+        93
+      ],
+      "forecast": [
+        69.34,
+        95.46
+      ],
+      "actualSecondSpring": 88.33
+    },
+    {
+      "seed": 735283,
+      "name": "Arthur Khan",
+      "publicRank": 16,
+      "skill": "Speed",
+      "filed": [
+        63,
+        83
+      ],
+      "forecast": [
+        63.81,
+        85.94
+      ],
+      "actualSecondSpring": 75.01
+    },
+    {
+      "seed": 735283,
+      "name": "Arthur Khan",
+      "publicRank": 16,
+      "skill": "Catching",
+      "filed": [
+        72,
+        88
+      ],
+      "forecast": [
+        74.68,
+        93.17
+      ],
+      "actualSecondSpring": 93.22
+    },
+    {
+      "seed": 735283,
+      "name": "Arthur Khan",
+      "publicRank": 16,
+      "skill": "Coverage reads",
+      "filed": [
+        61,
+        75
+      ],
+      "forecast": [
+        64.23,
+        80.3
+      ],
+      "actualSecondSpring": 68.83
+    },
+    {
+      "seed": 735283,
+      "name": "Arthur Khan",
+      "publicRank": 16,
+      "skill": "Strength",
+      "filed": [
+        75,
+        95
+      ],
+      "forecast": [
+        75.8,
+        96.76
+      ],
+      "actualSecondSpring": 90.34
+    },
+    {
+      "seed": 735283,
+      "name": "Arthur Khan",
+      "publicRank": 16,
+      "skill": "Stamina",
+      "filed": [
+        66,
+        90
+      ],
+      "forecast": [
+        67.7,
+        92.5
+      ],
+      "actualSecondSpring": 85.18
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Carey",
+      "publicRank": 34,
+      "skill": "Speed",
+      "filed": [
+        68,
+        86
+      ],
+      "forecast": [
+        68.51,
+        87.64
+      ],
+      "actualSecondSpring": 74.97
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Carey",
+      "publicRank": 34,
+      "skill": "Power",
+      "filed": [
+        93,
+        99
+      ],
+      "forecast": [
+        93.7,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Carey",
+      "publicRank": 34,
+      "skill": "Ball handling",
+      "filed": [
+        68,
+        90
+      ],
+      "forecast": [
+        68.63,
+        93.5
+      ],
+      "actualSecondSpring": 83.03
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Carey",
+      "publicRank": 34,
+      "skill": "Running technique",
+      "filed": [
+        62,
+        78
+      ],
+      "forecast": [
+        63.7,
+        83.58
+      ],
+      "actualSecondSpring": 78.68
+    },
+    {
+      "seed": 735283,
+      "name": "Brian Carey",
+      "publicRank": 34,
+      "skill": "Stamina",
+      "filed": [
+        79,
+        99
+      ],
+      "forecast": [
+        79.6,
+        99
+      ],
+      "actualSecondSpring": 89.21
+    },
+    {
+      "seed": 735283,
+      "name": "Isaac Okoro",
+      "publicRank": 65,
+      "skill": "Play strength",
+      "filed": [
+        57,
+        67
+      ],
+      "forecast": [
+        57.87,
+        70.61
+      ],
+      "actualSecondSpring": 75.19
+    },
+    {
+      "seed": 735283,
+      "name": "Isaac Okoro",
+      "publicRank": 65,
+      "skill": "Closing speed",
+      "filed": [
+        49,
+        69
+      ],
+      "forecast": [
+        49.52,
+        70.7
+      ],
+      "actualSecondSpring": 56.93
+    },
+    {
+      "seed": 735283,
+      "name": "Isaac Okoro",
+      "publicRank": 65,
+      "skill": "Play recognition",
+      "filed": [
+        60,
+        74
+      ],
+      "forecast": [
+        61.42,
+        78.42
+      ],
+      "actualSecondSpring": 74.16
+    },
+    {
+      "seed": 735283,
+      "name": "Isaac Okoro",
+      "publicRank": 65,
+      "skill": "Stamina",
+      "filed": [
+        69,
+        93
+      ],
+      "forecast": [
+        69.63,
+        95.72
+      ],
+      "actualSecondSpring": 90.01
+    },
+    {
+      "seed": 735283,
+      "name": "Alonzo Francis",
+      "publicRank": 66,
+      "skill": "Anchor strength",
+      "filed": [
+        68,
+        88
+      ],
+      "forecast": [
+        68.65,
+        90.09
+      ],
+      "actualSecondSpring": 82.25
+    },
+    {
+      "seed": 735283,
+      "name": "Alonzo Francis",
+      "publicRank": 66,
+      "skill": "Hand technique",
+      "filed": [
+        66,
+        82
+      ],
+      "forecast": [
+        67.98,
+        87.88
+      ],
+      "actualSecondSpring": 84.34
+    },
+    {
+      "seed": 735283,
+      "name": "Alonzo Francis",
+      "publicRank": 66,
+      "skill": "Pressure recognition",
+      "filed": [
+        79,
+        99
+      ],
+      "forecast": [
+        79.97,
+        99
+      ],
+      "actualSecondSpring": 97.21
+    },
+    {
+      "seed": 735283,
+      "name": "Alonzo Francis",
+      "publicRank": 66,
+      "skill": "Movement speed",
+      "filed": [
+        73,
+        93
+      ],
+      "forecast": [
+        73.49,
+        94.57
+      ],
+      "actualSecondSpring": 81.69
+    },
+    {
+      "seed": 735283,
+      "name": "Alonzo Francis",
+      "publicRank": 66,
+      "skill": "Stamina",
+      "filed": [
+        69,
+        93
+      ],
+      "forecast": [
+        69.57,
+        95.46
+      ],
+      "actualSecondSpring": 84.81
+    },
+    {
+      "seed": 735283,
+      "name": "Jacob Aguilar",
+      "publicRank": 67,
+      "skill": "Speed",
+      "filed": [
+        63,
+        83
+      ],
+      "forecast": [
+        63.46,
+        84.24
+      ],
+      "actualSecondSpring": 73.58
+    },
+    {
+      "seed": 735283,
+      "name": "Jacob Aguilar",
+      "publicRank": 67,
+      "skill": "Power",
+      "filed": [
+        65,
+        77
+      ],
+      "forecast": [
+        65.69,
+        80.49
+      ],
+      "actualSecondSpring": 67.33
+    },
+    {
+      "seed": 735283,
+      "name": "Jacob Aguilar",
+      "publicRank": 67,
+      "skill": "Ball handling",
+      "filed": [
+        58,
+        82
+      ],
+      "forecast": [
+        58.57,
+        84.97
+      ],
+      "actualSecondSpring": 72.72
+    },
+    {
+      "seed": 735283,
+      "name": "Jacob Aguilar",
+      "publicRank": 67,
+      "skill": "Running technique",
+      "filed": [
+        64,
+        80
+      ],
+      "forecast": [
+        65.6,
+        85.24
+      ],
+      "actualSecondSpring": 76.32
+    },
+    {
+      "seed": 735283,
+      "name": "Jacob Aguilar",
+      "publicRank": 67,
+      "skill": "Stamina",
+      "filed": [
+        51,
+        75
+      ],
+      "forecast": [
+        51.46,
+        77.06
+      ],
+      "actualSecondSpring": 58.6
+    },
+    {
+      "seed": 735283,
+      "name": "Colby Hale",
+      "publicRank": 69,
+      "skill": "Speed",
+      "filed": [
+        51,
+        71
+      ],
+      "forecast": [
+        51.65,
+        73.06
+      ],
+      "actualSecondSpring": 68.71
+    },
+    {
+      "seed": 735283,
+      "name": "Colby Hale",
+      "publicRank": 69,
+      "skill": "Catching",
+      "filed": [
+        63,
+        81
+      ],
+      "forecast": [
+        63.62,
+        84.28
+      ],
+      "actualSecondSpring": 81.39
+    },
+    {
+      "seed": 735283,
+      "name": "Colby Hale",
+      "publicRank": 69,
+      "skill": "Coverage reads",
+      "filed": [
+        54,
+        68
+      ],
+      "forecast": [
+        55.18,
+        71.54
+      ],
+      "actualSecondSpring": 68.61
+    },
+    {
+      "seed": 735283,
+      "name": "Colby Hale",
+      "publicRank": 69,
+      "skill": "Strength",
+      "filed": [
+        74,
+        94
+      ],
+      "forecast": [
+        74.69,
+        95.7
+      ],
+      "actualSecondSpring": 88.01
+    },
+    {
+      "seed": 735283,
+      "name": "Colby Hale",
+      "publicRank": 69,
+      "skill": "Stamina",
+      "filed": [
+        59,
+        83
+      ],
+      "forecast": [
+        59.69,
+        85.15
+      ],
+      "actualSecondSpring": 75.03
+    },
+    {
+      "seed": 735283,
+      "name": "Adrian Campbell",
+      "publicRank": 71,
+      "skill": "Closing speed",
+      "filed": [
+        60,
+        78
+      ],
+      "forecast": [
+        60.57,
+        79.79
+      ],
+      "actualSecondSpring": 72.12
+    },
+    {
+      "seed": 735283,
+      "name": "Adrian Campbell",
+      "publicRank": 71,
+      "skill": "Coverage technique",
+      "filed": [
+        47,
+        71
+      ],
+      "forecast": [
+        49.08,
+        77.52
+      ],
+      "actualSecondSpring": 73.47
+    },
+    {
+      "seed": 735283,
+      "name": "Adrian Campbell",
+      "publicRank": 71,
+      "skill": "Play recognition",
+      "filed": [
+        62,
+        84
+      ],
+      "forecast": [
+        63.17,
+        88.72
+      ],
+      "actualSecondSpring": 83.06
+    },
+    {
+      "seed": 735283,
+      "name": "Adrian Campbell",
+      "publicRank": 71,
+      "skill": "Play strength",
+      "filed": [
+        54,
+        72
+      ],
+      "forecast": [
+        54.7,
+        74.22
+      ],
+      "actualSecondSpring": 70.05
+    },
+    {
+      "seed": 735283,
+      "name": "Adrian Campbell",
+      "publicRank": 71,
+      "skill": "Stamina",
+      "filed": [
+        62,
+        84
+      ],
+      "forecast": [
+        62.71,
+        86.7
+      ],
+      "actualSecondSpring": 76.31
+    },
+    {
+      "seed": 735283,
+      "name": "Edgar Farley",
+      "publicRank": 78,
+      "skill": "Closing speed",
+      "filed": [
+        68,
+        86
+      ],
+      "forecast": [
+        68.42,
+        87.41
+      ],
+      "actualSecondSpring": 76.44
+    },
+    {
+      "seed": 735283,
+      "name": "Edgar Farley",
+      "publicRank": 78,
+      "skill": "Play recognition",
+      "filed": [
+        38,
+        64
+      ],
+      "forecast": [
+        39.19,
+        69.26
+      ],
+      "actualSecondSpring": 69.39
+    },
+    {
+      "seed": 735283,
+      "name": "Edgar Farley",
+      "publicRank": 78,
+      "skill": "Play strength",
+      "filed": [
+        61,
+        79
+      ],
+      "forecast": [
+        61.56,
+        80.6
+      ],
+      "actualSecondSpring": 72.39
+    },
+    {
+      "seed": 735283,
+      "name": "Edgar Farley",
+      "publicRank": 78,
+      "skill": "Stamina",
+      "filed": [
+        58,
+        80
+      ],
+      "forecast": [
+        58.78,
+        82.1
+      ],
+      "actualSecondSpring": 63.27
+    },
+    {
+      "seed": 735283,
+      "name": "Orlando Mensah",
+      "publicRank": 85,
+      "skill": "Arm strength",
+      "filed": [
+        62,
+        82
+      ],
+      "forecast": [
+        62.43,
+        83.93
+      ],
+      "actualSecondSpring": 69.48
+    },
+    {
+      "seed": 735283,
+      "name": "Orlando Mensah",
+      "publicRank": 85,
+      "skill": "Ball placement",
+      "filed": [
+        73,
+        89
+      ],
+      "forecast": [
+        74.05,
+        92.23
+      ],
+      "actualSecondSpring": 82.44
+    },
+    {
+      "seed": 735283,
+      "name": "Orlando Mensah",
+      "publicRank": 85,
+      "skill": "Coverage processing",
+      "filed": [
+        45,
+        57
+      ],
+      "forecast": [
+        45.79,
+        59.81
+      ],
+      "actualSecondSpring": 54.78
+    },
+    {
+      "seed": 735283,
+      "name": "Orlando Mensah",
+      "publicRank": 85,
+      "skill": "Mobility",
+      "filed": [
+        58,
+        78
+      ],
+      "forecast": [
+        58.31,
+        78.92
+      ],
+      "actualSecondSpring": 66.01
+    },
+    {
+      "seed": 735283,
+      "name": "Orlando Mensah",
+      "publicRank": 85,
+      "skill": "Stamina",
+      "filed": [
+        56,
+        80
+      ],
+      "forecast": [
+        56.27,
+        81.22
+      ],
+      "actualSecondSpring": 64.86
+    },
+    {
+      "seed": 735283,
+      "name": "Curtis Vega",
+      "publicRank": 93,
+      "skill": "Catching",
+      "filed": [
+        72,
+        88
+      ],
+      "forecast": [
+        72.55,
+        91.07
+      ],
+      "actualSecondSpring": 85.76
+    },
+    {
+      "seed": 735283,
+      "name": "Curtis Vega",
+      "publicRank": 93,
+      "skill": "Strength",
+      "filed": [
+        69,
+        85
+      ],
+      "forecast": [
+        69.57,
+        86.31
+      ],
+      "actualSecondSpring": 78.74
+    },
+    {
+      "seed": 735283,
+      "name": "Curtis Vega",
+      "publicRank": 93,
+      "skill": "Speed",
+      "filed": [
+        53,
+        63
+      ],
+      "forecast": [
+        53.44,
+        64.87
+      ],
+      "actualSecondSpring": 60.69
+    },
+    {
+      "seed": 735283,
+      "name": "Curtis Vega",
+      "publicRank": 93,
+      "skill": "Stamina",
+      "filed": [
+        46,
+        66
+      ],
+      "forecast": [
+        46.8,
+        68.03
+      ],
+      "actualSecondSpring": 60.11
+    },
+    {
+      "seed": 735283,
+      "name": "Ryan Alvarez",
+      "publicRank": 129,
+      "skill": "Play strength",
+      "filed": [
+        47,
+        55
+      ],
+      "forecast": [
+        47.71,
+        58.23
+      ],
+      "actualSecondSpring": 53.89
+    },
+    {
+      "seed": 735283,
+      "name": "Ryan Alvarez",
+      "publicRank": 129,
+      "skill": "Closing speed",
+      "filed": [
+        59,
+        79
+      ],
+      "forecast": [
+        59.49,
+        80.71
+      ],
+      "actualSecondSpring": 68.7
+    },
+    {
+      "seed": 735283,
+      "name": "Ryan Alvarez",
+      "publicRank": 129,
+      "skill": "Play recognition",
+      "filed": [
+        46,
+        56
+      ],
+      "forecast": [
+        47.23,
+        60.41
+      ],
+      "actualSecondSpring": 52.93
+    },
+    {
+      "seed": 735283,
+      "name": "Ryan Alvarez",
+      "publicRank": 129,
+      "skill": "Stamina",
+      "filed": [
+        39,
+        63
+      ],
+      "forecast": [
+        39.61,
+        65.31
+      ],
+      "actualSecondSpring": 57.55
+    },
+    {
+      "seed": 735283,
+      "name": "Luis Farley",
+      "publicRank": 131,
+      "skill": "Closing speed",
+      "filed": [
+        53,
+        71
+      ],
+      "forecast": [
+        53.56,
+        73.1
+      ],
+      "actualSecondSpring": 68.68
+    },
+    {
+      "seed": 735283,
+      "name": "Luis Farley",
+      "publicRank": 131,
+      "skill": "Coverage technique",
+      "filed": [
+        67,
+        99
+      ],
+      "forecast": [
+        68.92,
+        99
+      ],
+      "actualSecondSpring": 90.57
+    },
+    {
+      "seed": 735283,
+      "name": "Luis Farley",
+      "publicRank": 131,
+      "skill": "Play recognition",
+      "filed": [
+        60,
+        82
+      ],
+      "forecast": [
+        61.15,
+        88.02
+      ],
+      "actualSecondSpring": 66.14
+    },
+    {
+      "seed": 735283,
+      "name": "Luis Farley",
+      "publicRank": 131,
+      "skill": "Play strength",
+      "filed": [
+        82,
+        99
+      ],
+      "forecast": [
+        82.64,
+        99
+      ],
+      "actualSecondSpring": 86.91
+    },
+    {
+      "seed": 735283,
+      "name": "Luis Farley",
+      "publicRank": 131,
+      "skill": "Stamina",
+      "filed": [
+        70,
+        92
+      ],
+      "forecast": [
+        70.83,
+        94.89
+      ],
+      "actualSecondSpring": 82.97
+    },
+    {
+      "seed": 735283,
+      "name": "Micah Berry",
+      "publicRank": 135,
+      "skill": "Speed",
+      "filed": [
+        61,
+        81
+      ],
+      "forecast": [
+        61.7,
+        83.3
+      ],
+      "actualSecondSpring": 78.3
+    },
+    {
+      "seed": 735283,
+      "name": "Micah Berry",
+      "publicRank": 135,
+      "skill": "Catching",
+      "filed": [
+        51,
+        69
+      ],
+      "forecast": [
+        51.98,
+        73.31
+      ],
+      "actualSecondSpring": 69.09
+    },
+    {
+      "seed": 735283,
+      "name": "Micah Berry",
+      "publicRank": 135,
+      "skill": "Coverage reads",
+      "filed": [
+        60,
+        76
+      ],
+      "forecast": [
+        61.42,
+        80.25
+      ],
+      "actualSecondSpring": 70.29
+    },
+    {
+      "seed": 735283,
+      "name": "Micah Berry",
+      "publicRank": 135,
+      "skill": "Strength",
+      "filed": [
+        48,
+        68
+      ],
+      "forecast": [
+        48.87,
+        70.31
+      ],
+      "actualSecondSpring": 54.74
+    },
+    {
+      "seed": 735283,
+      "name": "Micah Berry",
+      "publicRank": 135,
+      "skill": "Stamina",
+      "filed": [
+        42,
+        66
+      ],
+      "forecast": [
+        42.94,
+        68.84
+      ],
+      "actualSecondSpring": 53.48
+    },
+    {
+      "seed": 735283,
+      "name": "Emilio Ramírez",
+      "publicRank": 137,
+      "skill": "Anchor strength",
+      "filed": [
+        78,
+        96
+      ],
+      "forecast": [
+        78.65,
+        98.09
+      ],
+      "actualSecondSpring": 88.33
+    },
+    {
+      "seed": 735283,
+      "name": "Emilio Ramírez",
+      "publicRank": 137,
+      "skill": "Hand technique",
+      "filed": [
+        64,
+        76
+      ],
+      "forecast": [
+        65.98,
+        81.88
+      ],
+      "actualSecondSpring": 69.88
+    },
+    {
+      "seed": 735283,
+      "name": "Emilio Ramírez",
+      "publicRank": 137,
+      "skill": "Pressure recognition",
+      "filed": [
+        70,
+        84
+      ],
+      "forecast": [
+        70.97,
+        89.08
+      ],
+      "actualSecondSpring": 75.09
+    },
+    {
+      "seed": 735283,
+      "name": "Emilio Ramírez",
+      "publicRank": 137,
+      "skill": "Movement speed",
+      "filed": [
+        55,
+        73
+      ],
+      "forecast": [
+        55.49,
+        74.57
+      ],
+      "actualSecondSpring": 73.68
+    },
+    {
+      "seed": 735283,
+      "name": "Emilio Ramírez",
+      "publicRank": 137,
+      "skill": "Stamina",
+      "filed": [
+        55,
+        77
+      ],
+      "forecast": [
+        55.57,
+        79.46
+      ],
+      "actualSecondSpring": 76.12
+    },
+    {
+      "seed": 735283,
+      "name": "Arjun Lane",
+      "publicRank": 139,
+      "skill": "Arm strength",
+      "filed": [
+        56,
+        76
+      ],
+      "forecast": [
+        56.43,
+        77.93
+      ],
+      "actualSecondSpring": 61.94
+    },
+    {
+      "seed": 735283,
+      "name": "Arjun Lane",
+      "publicRank": 139,
+      "skill": "Ball placement",
+      "filed": [
+        49,
+        63
+      ],
+      "forecast": [
+        50.05,
+        66.23
+      ],
+      "actualSecondSpring": 58.66
+    },
+    {
+      "seed": 735283,
+      "name": "Arjun Lane",
+      "publicRank": 139,
+      "skill": "Coverage processing",
+      "filed": [
+        67,
+        79
+      ],
+      "forecast": [
+        67.79,
+        81.81
+      ],
+      "actualSecondSpring": 71.06
+    },
+    {
+      "seed": 735283,
+      "name": "Arjun Lane",
+      "publicRank": 139,
+      "skill": "Mobility",
+      "filed": [
+        79,
+        99
+      ],
+      "forecast": [
+        79.31,
+        99
+      ],
+      "actualSecondSpring": 86.43
+    },
+    {
+      "seed": 735283,
+      "name": "Arjun Lane",
+      "publicRank": 139,
+      "skill": "Stamina",
+      "filed": [
+        75,
+        99
+      ],
+      "forecast": [
+        75.27,
+        99
+      ],
+      "actualSecondSpring": 86.45
+    },
+    {
+      "seed": 735283,
+      "name": "Ellis Mitchell",
+      "publicRank": 141,
+      "skill": "Closing speed",
+      "filed": [
+        66,
+        86
+      ],
+      "forecast": [
+        66.42,
+        87.41
+      ],
+      "actualSecondSpring": 78.15
+    },
+    {
+      "seed": 735283,
+      "name": "Ellis Mitchell",
+      "publicRank": 141,
+      "skill": "Play recognition",
+      "filed": [
+        58,
+        78
+      ],
+      "forecast": [
+        59.19,
+        83.26
+      ],
+      "actualSecondSpring": 73.52
+    },
+    {
+      "seed": 735283,
+      "name": "Ellis Mitchell",
+      "publicRank": 141,
+      "skill": "Play strength",
+      "filed": [
+        49,
+        69
+      ],
+      "forecast": [
+        49.56,
+        70.6
+      ],
+      "actualSecondSpring": 65.98
+    },
+    {
+      "seed": 735283,
+      "name": "Ellis Mitchell",
+      "publicRank": 141,
+      "skill": "Stamina",
+      "filed": [
+        46,
+        70
+      ],
+      "forecast": [
+        46.78,
+        72.1
+      ],
+      "actualSecondSpring": 56.79
+    },
+    {
+      "seed": 735283,
+      "name": "George Atkinson",
+      "publicRank": 151,
+      "skill": "Speed",
+      "filed": [
+        52,
+        70
+      ],
+      "forecast": [
+        52.46,
+        71.24
+      ],
+      "actualSecondSpring": 55.51
+    },
+    {
+      "seed": 735283,
+      "name": "George Atkinson",
+      "publicRank": 151,
+      "skill": "Power",
+      "filed": [
+        44,
+        54
+      ],
+      "forecast": [
+        44.69,
+        57.49
+      ],
+      "actualSecondSpring": 54.5
+    },
+    {
+      "seed": 735283,
+      "name": "George Atkinson",
+      "publicRank": 151,
+      "skill": "Ball handling",
+      "filed": [
+        54,
+        76
+      ],
+      "forecast": [
+        54.57,
+        78.97
+      ],
+      "actualSecondSpring": 66.24
+    },
+    {
+      "seed": 735283,
+      "name": "George Atkinson",
+      "publicRank": 151,
+      "skill": "Running technique",
+      "filed": [
+        49,
+        63
+      ],
+      "forecast": [
+        50.6,
+        68.24
+      ],
+      "actualSecondSpring": 65.24
+    },
+    {
+      "seed": 735283,
+      "name": "George Atkinson",
+      "publicRank": 151,
+      "skill": "Stamina",
+      "filed": [
+        41,
+        63
+      ],
+      "forecast": [
+        41.46,
+        65.06
+      ],
+      "actualSecondSpring": 59.92
+    },
+    {
+      "seed": 735283,
+      "name": "Carlos Rhodes",
+      "publicRank": 181,
+      "skill": "Catching",
+      "filed": [
+        43,
+        57
+      ],
+      "forecast": [
+        43.55,
+        60.07
+      ],
+      "actualSecondSpring": 48.83
+    },
+    {
+      "seed": 735283,
+      "name": "Carlos Rhodes",
+      "publicRank": 181,
+      "skill": "Strength",
+      "filed": [
+        69,
+        85
+      ],
+      "forecast": [
+        69.57,
+        86.31
+      ],
+      "actualSecondSpring": 74.49
+    },
+    {
+      "seed": 735283,
+      "name": "Carlos Rhodes",
+      "publicRank": 181,
+      "skill": "Speed",
+      "filed": [
+        62,
+        72
+      ],
+      "forecast": [
+        62.44,
+        73.87
+      ],
+      "actualSecondSpring": 69.3
+    },
+    {
+      "seed": 735283,
+      "name": "Carlos Rhodes",
+      "publicRank": 181,
+      "skill": "Stamina",
+      "filed": [
+        55,
+        75
+      ],
+      "forecast": [
+        55.8,
+        77.03
+      ],
+      "actualSecondSpring": 65.19
+    },
+    {
+      "seed": 735397,
+      "name": "Eli Chapman",
+      "publicRank": 1,
+      "skill": "Closing speed",
+      "filed": [
+        81,
+        99
+      ],
+      "forecast": [
+        81.63,
+        99
+      ],
+      "actualSecondSpring": 86.38
+    },
+    {
+      "seed": 735397,
+      "name": "Eli Chapman",
+      "publicRank": 1,
+      "skill": "Coverage technique",
+      "filed": [
+        70,
+        92
+      ],
+      "forecast": [
+        72.76,
+        98.97
+      ],
+      "actualSecondSpring": 88.72
+    },
+    {
+      "seed": 735397,
+      "name": "Eli Chapman",
+      "publicRank": 1,
+      "skill": "Play recognition",
+      "filed": [
+        73,
+        93
+      ],
+      "forecast": [
+        76.49,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735397,
+      "name": "Eli Chapman",
+      "publicRank": 1,
+      "skill": "Play strength",
+      "filed": [
+        77,
+        95
+      ],
+      "forecast": [
+        77.64,
+        97.12
+      ],
+      "actualSecondSpring": 80.75
+    },
+    {
+      "seed": 735397,
+      "name": "Eli Chapman",
+      "publicRank": 1,
+      "skill": "Stamina",
+      "filed": [
+        64,
+        88
+      ],
+      "forecast": [
+        65.54,
+        90.72
+      ],
+      "actualSecondSpring": 82.49
+    },
+    {
+      "seed": 735397,
+      "name": "Miles Lewis",
+      "publicRank": 2,
+      "skill": "Play strength",
+      "filed": [
+        90,
+        99
+      ],
+      "forecast": [
+        91.65,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735397,
+      "name": "Miles Lewis",
+      "publicRank": 2,
+      "skill": "Closing speed",
+      "filed": [
+        73,
+        91
+      ],
+      "forecast": [
+        74.25,
+        93.4
+      ],
+      "actualSecondSpring": 81.01
+    },
+    {
+      "seed": 735397,
+      "name": "Miles Lewis",
+      "publicRank": 2,
+      "skill": "Play recognition",
+      "filed": [
+        74,
+        88
+      ],
+      "forecast": [
+        78.1,
+        93.2
+      ],
+      "actualSecondSpring": 93.46
+    },
+    {
+      "seed": 735397,
+      "name": "Miles Lewis",
+      "publicRank": 2,
+      "skill": "Stamina",
+      "filed": [
+        71,
+        95
+      ],
+      "forecast": [
+        73.17,
+        97.68
+      ],
+      "actualSecondSpring": 92.24
+    },
+    {
+      "seed": 735397,
+      "name": "Austin Fox",
+      "publicRank": 3,
+      "skill": "Catching",
+      "filed": [
+        87,
+        99
+      ],
+      "forecast": [
+        87.6,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735397,
+      "name": "Austin Fox",
+      "publicRank": 3,
+      "skill": "Strength",
+      "filed": [
+        90,
+        99
+      ],
+      "forecast": [
+        90.72,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735397,
+      "name": "Austin Fox",
+      "publicRank": 3,
+      "skill": "Speed",
+      "filed": [
+        73,
+        85
+      ],
+      "forecast": [
+        73.45,
+        87.04
+      ],
+      "actualSecondSpring": 83.98
+    },
+    {
+      "seed": 735397,
+      "name": "Austin Fox",
+      "publicRank": 3,
+      "skill": "Stamina",
+      "filed": [
+        76,
+        99
+      ],
+      "forecast": [
+        76.83,
+        99
+      ],
+      "actualSecondSpring": 95.25
+    },
+    {
+      "seed": 735397,
+      "name": "René Torres",
+      "publicRank": 4,
+      "skill": "Speed",
+      "filed": [
+        86,
+        99
+      ],
+      "forecast": [
+        86.81,
+        99
+      ],
+      "actualSecondSpring": 97.37
+    },
+    {
+      "seed": 735397,
+      "name": "René Torres",
+      "publicRank": 4,
+      "skill": "Catching",
+      "filed": [
+        81,
+        95
+      ],
+      "forecast": [
+        83.68,
+        99
+      ],
+      "actualSecondSpring": 93.22
+    },
+    {
+      "seed": 735397,
+      "name": "René Torres",
+      "publicRank": 4,
+      "skill": "Coverage reads",
+      "filed": [
+        90,
+        99
+      ],
+      "forecast": [
+        93.23,
+        99
+      ],
+      "actualSecondSpring": 94.78
+    },
+    {
+      "seed": 735397,
+      "name": "René Torres",
+      "publicRank": 4,
+      "skill": "Strength",
+      "filed": [
+        65,
+        79
+      ],
+      "forecast": [
+        65.8,
+        80.76
+      ],
+      "actualSecondSpring": 78.19
+    },
+    {
+      "seed": 735397,
+      "name": "René Torres",
+      "publicRank": 4,
+      "skill": "Stamina",
+      "filed": [
+        73,
+        91
+      ],
+      "forecast": [
+        74.7,
+        93.5
+      ],
+      "actualSecondSpring": 83.14
+    },
+    {
+      "seed": 735397,
+      "name": "Arthur Fuller",
+      "publicRank": 5,
+      "skill": "Closing speed",
+      "filed": [
+        75,
+        91
+      ],
+      "forecast": [
+        75.93,
+        93.72
+      ],
+      "actualSecondSpring": 90.74
+    },
+    {
+      "seed": 735397,
+      "name": "Arthur Fuller",
+      "publicRank": 5,
+      "skill": "Coverage technique",
+      "filed": [
+        66,
+        88
+      ],
+      "forecast": [
+        69.37,
+        94.12
+      ],
+      "actualSecondSpring": 88.47
+    },
+    {
+      "seed": 735397,
+      "name": "Arthur Fuller",
+      "publicRank": 5,
+      "skill": "Play recognition",
+      "filed": [
+        78,
+        98
+      ],
+      "forecast": [
+        81.17,
+        99
+      ],
+      "actualSecondSpring": 69.2
+    },
+    {
+      "seed": 735397,
+      "name": "Arthur Fuller",
+      "publicRank": 5,
+      "skill": "Play strength",
+      "filed": [
+        79,
+        95
+      ],
+      "forecast": [
+        79.98,
+        97.17
+      ],
+      "actualSecondSpring": 85.99
+    },
+    {
+      "seed": 735397,
+      "name": "Arthur Fuller",
+      "publicRank": 5,
+      "skill": "Stamina",
+      "filed": [
+        63,
+        83
+      ],
+      "forecast": [
+        64.92,
+        85.76
+      ],
+      "actualSecondSpring": 81.16
+    },
+    {
+      "seed": 735397,
+      "name": "Kenneth Caldwell",
+      "publicRank": 12,
+      "skill": "Anchor strength",
+      "filed": [
+        84,
+        98
+      ],
+      "forecast": [
+        84.84,
+        99
+      ],
+      "actualSecondSpring": 87.19
+    },
+    {
+      "seed": 735397,
+      "name": "Kenneth Caldwell",
+      "publicRank": 12,
+      "skill": "Movement speed",
+      "filed": [
+        77,
+        89
+      ],
+      "forecast": [
+        77.68,
+        91.25
+      ],
+      "actualSecondSpring": 82.65
+    },
+    {
+      "seed": 735397,
+      "name": "Kenneth Caldwell",
+      "publicRank": 12,
+      "skill": "Stamina",
+      "filed": [
+        76,
+        96
+      ],
+      "forecast": [
+        77.49,
+        98.72
+      ],
+      "actualSecondSpring": 88.77
+    },
+    {
+      "seed": 735397,
+      "name": "Amir Lindsey",
+      "publicRank": 14,
+      "skill": "Speed",
+      "filed": [
+        81,
+        95
+      ],
+      "forecast": [
+        81.51,
+        96.64
+      ],
+      "actualSecondSpring": 95.09
+    },
+    {
+      "seed": 735397,
+      "name": "Amir Lindsey",
+      "publicRank": 14,
+      "skill": "Vision",
+      "filed": [
+        68,
+        92
+      ],
+      "forecast": [
+        69.18,
+        95.28
+      ],
+      "actualSecondSpring": 93.25
+    },
+    {
+      "seed": 735397,
+      "name": "Amir Lindsey",
+      "publicRank": 14,
+      "skill": "Power",
+      "filed": [
+        77,
+        93
+      ],
+      "forecast": [
+        77.7,
+        96.73
+      ],
+      "actualSecondSpring": 85.19
+    },
+    {
+      "seed": 735397,
+      "name": "Amir Lindsey",
+      "publicRank": 14,
+      "skill": "Ball handling",
+      "filed": [
+        72,
+        92
+      ],
+      "forecast": [
+        72.63,
+        95.5
+      ],
+      "actualSecondSpring": 90.61
+    },
+    {
+      "seed": 735397,
+      "name": "Amir Lindsey",
+      "publicRank": 14,
+      "skill": "Stamina",
+      "filed": [
+        89,
+        99
+      ],
+      "forecast": [
+        89.6,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735397,
+      "name": "Amari Foster",
+      "publicRank": 26,
+      "skill": "Arm strength",
+      "filed": [
+        71,
+        89
+      ],
+      "forecast": [
+        71.53,
+        91.84
+      ],
+      "actualSecondSpring": 82.14
+    },
+    {
+      "seed": 735397,
+      "name": "Amari Foster",
+      "publicRank": 26,
+      "skill": "Ball placement",
+      "filed": [
+        69,
+        87
+      ],
+      "forecast": [
+        70.26,
+        93.19
+      ],
+      "actualSecondSpring": 88.72
+    },
+    {
+      "seed": 735397,
+      "name": "Amari Foster",
+      "publicRank": 26,
+      "skill": "Coverage processing",
+      "filed": [
+        61,
+        75
+      ],
+      "forecast": [
+        62.1,
+        79.26
+      ],
+      "actualSecondSpring": 77.2
+    },
+    {
+      "seed": 735397,
+      "name": "Amari Foster",
+      "publicRank": 26,
+      "skill": "Mobility",
+      "filed": [
+        46,
+        64
+      ],
+      "forecast": [
+        46.33,
+        65.43
+      ],
+      "actualSecondSpring": 62.32
+    },
+    {
+      "seed": 735397,
+      "name": "Amari Foster",
+      "publicRank": 26,
+      "skill": "Stamina",
+      "filed": [
+        38,
+        62
+      ],
+      "forecast": [
+        38.34,
+        64.46
+      ],
+      "actualSecondSpring": 60.34
+    },
+    {
+      "seed": 735397,
+      "name": "Leo Guzmán",
+      "publicRank": 65,
+      "skill": "Speed",
+      "filed": [
+        71,
+        87
+      ],
+      "forecast": [
+        71.65,
+        89.06
+      ],
+      "actualSecondSpring": 77.09
+    },
+    {
+      "seed": 735397,
+      "name": "Leo Guzmán",
+      "publicRank": 65,
+      "skill": "Catching",
+      "filed": [
+        66,
+        80
+      ],
+      "forecast": [
+        66.62,
+        83.28
+      ],
+      "actualSecondSpring": 72.87
+    },
+    {
+      "seed": 735397,
+      "name": "Leo Guzmán",
+      "publicRank": 65,
+      "skill": "Coverage reads",
+      "filed": [
+        64,
+        78
+      ],
+      "forecast": [
+        65.18,
+        81.54
+      ],
+      "actualSecondSpring": 78.26
+    },
+    {
+      "seed": 735397,
+      "name": "Leo Guzmán",
+      "publicRank": 65,
+      "skill": "Strength",
+      "filed": [
+        68,
+        84
+      ],
+      "forecast": [
+        68.69,
+        85.7
+      ],
+      "actualSecondSpring": 73.94
+    },
+    {
+      "seed": 735397,
+      "name": "Leo Guzmán",
+      "publicRank": 65,
+      "skill": "Stamina",
+      "filed": [
+        65,
+        83
+      ],
+      "forecast": [
+        65.69,
+        85.15
+      ],
+      "actualSecondSpring": 77.61
+    },
+    {
+      "seed": 735397,
+      "name": "Garrett Owens",
+      "publicRank": 67,
+      "skill": "Closing speed",
+      "filed": [
+        77,
+        93
+      ],
+      "forecast": [
+        77.57,
+        94.79
+      ],
+      "actualSecondSpring": 82.2
+    },
+    {
+      "seed": 735397,
+      "name": "Garrett Owens",
+      "publicRank": 67,
+      "skill": "Coverage technique",
+      "filed": [
+        55,
+        77
+      ],
+      "forecast": [
+        57.08,
+        83.52
+      ],
+      "actualSecondSpring": 75.37
+    },
+    {
+      "seed": 735397,
+      "name": "Garrett Owens",
+      "publicRank": 67,
+      "skill": "Play recognition",
+      "filed": [
+        62,
+        82
+      ],
+      "forecast": [
+        63.17,
+        86.72
+      ],
+      "actualSecondSpring": 78.37
+    },
+    {
+      "seed": 735397,
+      "name": "Garrett Owens",
+      "publicRank": 67,
+      "skill": "Play strength",
+      "filed": [
+        85,
+        99
+      ],
+      "forecast": [
+        85.7,
+        99
+      ],
+      "actualSecondSpring": 89.8
+    },
+    {
+      "seed": 735397,
+      "name": "Garrett Owens",
+      "publicRank": 67,
+      "skill": "Stamina",
+      "filed": [
+        80,
+        99
+      ],
+      "forecast": [
+        80.71,
+        99
+      ],
+      "actualSecondSpring": 89.15
+    },
+    {
+      "seed": 735397,
+      "name": "Justin Ellis",
+      "publicRank": 68,
+      "skill": "Anchor strength",
+      "filed": [
+        77,
+        93
+      ],
+      "forecast": [
+        77.65,
+        95.09
+      ],
+      "actualSecondSpring": 88.1
+    },
+    {
+      "seed": 735397,
+      "name": "Justin Ellis",
+      "publicRank": 68,
+      "skill": "Movement speed",
+      "filed": [
+        63,
+        79
+      ],
+      "forecast": [
+        63.49,
+        80.57
+      ],
+      "actualSecondSpring": 69.83
+    },
+    {
+      "seed": 735397,
+      "name": "Justin Ellis",
+      "publicRank": 68,
+      "skill": "Stamina",
+      "filed": [
+        49,
+        73
+      ],
+      "forecast": [
+        49.57,
+        75.46
+      ],
+      "actualSecondSpring": 72.55
+    },
+    {
+      "seed": 735397,
+      "name": "Nolan Alston",
+      "publicRank": 69,
+      "skill": "Closing speed",
+      "filed": [
+        60,
+        76
+      ],
+      "forecast": [
+        60.42,
+        77.41
+      ],
+      "actualSecondSpring": 70.85
+    },
+    {
+      "seed": 735397,
+      "name": "Nolan Alston",
+      "publicRank": 69,
+      "skill": "Coverage technique",
+      "filed": [
+        69,
+        91
+      ],
+      "forecast": [
+        70.49,
+        95.25
+      ],
+      "actualSecondSpring": 75.84
+    },
+    {
+      "seed": 735397,
+      "name": "Nolan Alston",
+      "publicRank": 69,
+      "skill": "Play recognition",
+      "filed": [
+        36,
+        54
+      ],
+      "forecast": [
+        37.19,
+        59.26
+      ],
+      "actualSecondSpring": 55.91
+    },
+    {
+      "seed": 735397,
+      "name": "Nolan Alston",
+      "publicRank": 69,
+      "skill": "Play strength",
+      "filed": [
+        61,
+        77
+      ],
+      "forecast": [
+        61.56,
+        78.6
+      ],
+      "actualSecondSpring": 70.14
+    },
+    {
+      "seed": 735397,
+      "name": "Nolan Alston",
+      "publicRank": 69,
+      "skill": "Stamina",
+      "filed": [
+        48,
+        68
+      ],
+      "forecast": [
+        48.78,
+        70.1
+      ],
+      "actualSecondSpring": 52.11
+    },
+    {
+      "seed": 735397,
+      "name": "Nathan Buchanan",
+      "publicRank": 74,
+      "skill": "Play strength",
+      "filed": [
+        49,
+        57
+      ],
+      "forecast": [
+        49.87,
+        60.61
+      ],
+      "actualSecondSpring": 58.03
+    },
+    {
+      "seed": 735397,
+      "name": "Nathan Buchanan",
+      "publicRank": 74,
+      "skill": "Closing speed",
+      "filed": [
+        55,
+        73
+      ],
+      "forecast": [
+        55.52,
+        74.7
+      ],
+      "actualSecondSpring": 61.73
+    },
+    {
+      "seed": 735397,
+      "name": "Nathan Buchanan",
+      "publicRank": 74,
+      "skill": "Play recognition",
+      "filed": [
+        71,
+        83
+      ],
+      "forecast": [
+        72.42,
+        87.42
+      ],
+      "actualSecondSpring": 84.31
+    },
+    {
+      "seed": 735397,
+      "name": "Nathan Buchanan",
+      "publicRank": 74,
+      "skill": "Stamina",
+      "filed": [
+        28,
+        52
+      ],
+      "forecast": [
+        28.63,
+        54.72
+      ],
+      "actualSecondSpring": 51.15
+    },
+    {
+      "seed": 735397,
+      "name": "Harold Davenport",
+      "publicRank": 77,
+      "skill": "Arm strength",
+      "filed": [
+        72,
+        90
+      ],
+      "forecast": [
+        72.43,
+        91.93
+      ],
+      "actualSecondSpring": 79.76
+    },
+    {
+      "seed": 735397,
+      "name": "Harold Davenport",
+      "publicRank": 77,
+      "skill": "Ball placement",
+      "filed": [
+        52,
+        66
+      ],
+      "forecast": [
+        53.05,
+        69.23
+      ],
+      "actualSecondSpring": 58.92
+    },
+    {
+      "seed": 735397,
+      "name": "Harold Davenport",
+      "publicRank": 77,
+      "skill": "Coverage processing",
+      "filed": [
+        74,
+        86
+      ],
+      "forecast": [
+        74.79,
+        88.81
+      ],
+      "actualSecondSpring": 81.44
+    },
+    {
+      "seed": 735397,
+      "name": "Harold Davenport",
+      "publicRank": 77,
+      "skill": "Mobility",
+      "filed": [
+        52,
+        70
+      ],
+      "forecast": [
+        52.31,
+        70.92
+      ],
+      "actualSecondSpring": 54.57
+    },
+    {
+      "seed": 735397,
+      "name": "Harold Davenport",
+      "publicRank": 77,
+      "skill": "Stamina",
+      "filed": [
+        53,
+        77
+      ],
+      "forecast": [
+        53.27,
+        78.22
+      ],
+      "actualSecondSpring": 61.51
+    },
+    {
+      "seed": 735397,
+      "name": "Reuben Wilder",
+      "publicRank": 80,
+      "skill": "Speed",
+      "filed": [
+        57,
+        71
+      ],
+      "forecast": [
+        57.46,
+        72.24
+      ],
+      "actualSecondSpring": 67.17
+    },
+    {
+      "seed": 735397,
+      "name": "Reuben Wilder",
+      "publicRank": 80,
+      "skill": "Vision",
+      "filed": [
+        77,
+        95
+      ],
+      "forecast": [
+        78.02,
+        97.82
+      ],
+      "actualSecondSpring": 92.71
+    },
+    {
+      "seed": 735397,
+      "name": "Reuben Wilder",
+      "publicRank": 80,
+      "skill": "Power",
+      "filed": [
+        68,
+        86
+      ],
+      "forecast": [
+        68.69,
+        89.49
+      ],
+      "actualSecondSpring": 85.26
+    },
+    {
+      "seed": 735397,
+      "name": "Reuben Wilder",
+      "publicRank": 80,
+      "skill": "Ball handling",
+      "filed": [
+        53,
+        77
+      ],
+      "forecast": [
+        53.57,
+        79.97
+      ],
+      "actualSecondSpring": 74.68
+    },
+    {
+      "seed": 735397,
+      "name": "Reuben Wilder",
+      "publicRank": 80,
+      "skill": "Stamina",
+      "filed": [
+        67,
+        91
+      ],
+      "forecast": [
+        67.46,
+        93.06
+      ],
+      "actualSecondSpring": 75.29
+    },
+    {
+      "seed": 735397,
+      "name": "Asher Vega",
+      "publicRank": 91,
+      "skill": "Catching",
+      "filed": [
+        67,
+        83
+      ],
+      "forecast": [
+        67.55,
+        86.07
+      ],
+      "actualSecondSpring": 73.94
+    },
+    {
+      "seed": 735397,
+      "name": "Asher Vega",
+      "publicRank": 91,
+      "skill": "Strength",
+      "filed": [
+        69,
+        87
+      ],
+      "forecast": [
+        69.57,
+        88.31
+      ],
+      "actualSecondSpring": 73.03
+    },
+    {
+      "seed": 735397,
+      "name": "Asher Vega",
+      "publicRank": 91,
+      "skill": "Speed",
+      "filed": [
+        57,
+        69
+      ],
+      "forecast": [
+        57.44,
+        70.87
+      ],
+      "actualSecondSpring": 67.62
+    },
+    {
+      "seed": 735397,
+      "name": "Asher Vega",
+      "publicRank": 91,
+      "skill": "Stamina",
+      "filed": [
+        40,
+        64
+      ],
+      "forecast": [
+        40.8,
+        66.03
+      ],
+      "actualSecondSpring": 51.56
+    },
+    {
+      "seed": 735397,
+      "name": "Keith Boyd",
+      "publicRank": 129,
+      "skill": "Closing speed",
+      "filed": [
+        62,
+        80
+      ],
+      "forecast": [
+        62.43,
+        81.27
+      ],
+      "actualSecondSpring": 70.48
+    },
+    {
+      "seed": 735397,
+      "name": "Keith Boyd",
+      "publicRank": 129,
+      "skill": "Coverage technique",
+      "filed": [
+        62,
+        82
+      ],
+      "forecast": [
+        63.68,
+        86.2
+      ],
+      "actualSecondSpring": 66.25
+    },
+    {
+      "seed": 735397,
+      "name": "Keith Boyd",
+      "publicRank": 129,
+      "skill": "Play recognition",
+      "filed": [
+        65,
+        83
+      ],
+      "forecast": [
+        65.85,
+        87.12
+      ],
+      "actualSecondSpring": 74.44
+    },
+    {
+      "seed": 735397,
+      "name": "Keith Boyd",
+      "publicRank": 129,
+      "skill": "Play strength",
+      "filed": [
+        45,
+        63
+      ],
+      "forecast": [
+        45.52,
+        64.27
+      ],
+      "actualSecondSpring": 55.65
+    },
+    {
+      "seed": 735397,
+      "name": "Keith Boyd",
+      "publicRank": 129,
+      "skill": "Stamina",
+      "filed": [
+        42,
+        66
+      ],
+      "forecast": [
+        42.8,
+        68.15
+      ],
+      "actualSecondSpring": 60.35
+    },
+    {
+      "seed": 735397,
+      "name": "Logan Wilder",
+      "publicRank": 131,
+      "skill": "Catching",
+      "filed": [
+        73,
+        93
+      ],
+      "forecast": [
+        73.55,
+        96.07
+      ],
+      "actualSecondSpring": 83.75
+    },
+    {
+      "seed": 735397,
+      "name": "Logan Wilder",
+      "publicRank": 131,
+      "skill": "Strength",
+      "filed": [
+        73,
+        91
+      ],
+      "forecast": [
+        73.57,
+        92.31
+      ],
+      "actualSecondSpring": 89.04
+    },
+    {
+      "seed": 735397,
+      "name": "Logan Wilder",
+      "publicRank": 131,
+      "skill": "Speed",
+      "filed": [
+        68,
+        82
+      ],
+      "forecast": [
+        68.44,
+        83.87
+      ],
+      "actualSecondSpring": 78.8
+    },
+    {
+      "seed": 735397,
+      "name": "Logan Wilder",
+      "publicRank": 131,
+      "skill": "Stamina",
+      "filed": [
+        68,
+        92
+      ],
+      "forecast": [
+        68.8,
+        94.03
+      ],
+      "actualSecondSpring": 89.05
+    },
+    {
+      "seed": 735397,
+      "name": "Griffin Durán",
+      "publicRank": 133,
+      "skill": "Anchor strength",
+      "filed": [
+        73,
+        83
+      ],
+      "forecast": [
+        73.65,
+        85.09
+      ],
+      "actualSecondSpring": 81.92
+    },
+    {
+      "seed": 735397,
+      "name": "Griffin Durán",
+      "publicRank": 133,
+      "skill": "Movement speed",
+      "filed": [
+        59,
+        69
+      ],
+      "forecast": [
+        59.49,
+        70.57
+      ],
+      "actualSecondSpring": 67.79
+    },
+    {
+      "seed": 735397,
+      "name": "Griffin Durán",
+      "publicRank": 133,
+      "skill": "Stamina",
+      "filed": [
+        65,
+        89
+      ],
+      "forecast": [
+        65.57,
+        91.46
+      ],
+      "actualSecondSpring": 74.05
+    },
+    {
+      "seed": 735397,
+      "name": "Quincy Daniels",
+      "publicRank": 135,
+      "skill": "Speed",
+      "filed": [
+        56,
+        70
+      ],
+      "forecast": [
+        56.46,
+        71.24
+      ],
+      "actualSecondSpring": 59.64
+    },
+    {
+      "seed": 735397,
+      "name": "Quincy Daniels",
+      "publicRank": 135,
+      "skill": "Vision",
+      "filed": [
+        54,
+        70
+      ],
+      "forecast": [
+        55.02,
+        72.82
+      ],
+      "actualSecondSpring": 58.36
+    },
+    {
+      "seed": 735397,
+      "name": "Quincy Daniels",
+      "publicRank": 135,
+      "skill": "Power",
+      "filed": [
+        71,
+        89
+      ],
+      "forecast": [
+        71.69,
+        92.49
+      ],
+      "actualSecondSpring": 82.85
+    },
+    {
+      "seed": 735397,
+      "name": "Quincy Daniels",
+      "publicRank": 135,
+      "skill": "Ball handling",
+      "filed": [
+        59,
+        83
+      ],
+      "forecast": [
+        59.57,
+        85.97
+      ],
+      "actualSecondSpring": 66.03
+    },
+    {
+      "seed": 735397,
+      "name": "Quincy Daniels",
+      "publicRank": 135,
+      "skill": "Stamina",
+      "filed": [
+        66,
+        90
+      ],
+      "forecast": [
+        66.46,
+        92.06
+      ],
+      "actualSecondSpring": 82.33
+    },
+    {
+      "seed": 735397,
+      "name": "Warren Atkinson",
+      "publicRank": 136,
+      "skill": "Play strength",
+      "filed": [
+        54,
+        64
+      ],
+      "forecast": [
+        54.87,
+        67.61
+      ],
+      "actualSecondSpring": 59.69
+    },
+    {
+      "seed": 735397,
+      "name": "Warren Atkinson",
+      "publicRank": 136,
+      "skill": "Closing speed",
+      "filed": [
+        37,
+        55
+      ],
+      "forecast": [
+        37.52,
+        56.7
+      ],
+      "actualSecondSpring": 48.52
+    },
+    {
+      "seed": 735397,
+      "name": "Warren Atkinson",
+      "publicRank": 136,
+      "skill": "Play recognition",
+      "filed": [
+        66,
+        80
+      ],
+      "forecast": [
+        67.42,
+        84.42
+      ],
+      "actualSecondSpring": 72.63
+    },
+    {
+      "seed": 735397,
+      "name": "Warren Atkinson",
+      "publicRank": 136,
+      "skill": "Stamina",
+      "filed": [
+        68,
+        92
+      ],
+      "forecast": [
+        68.63,
+        94.72
+      ],
+      "actualSecondSpring": 73.43
+    },
+    {
+      "seed": 735397,
+      "name": "Jackson Aldridge",
+      "publicRank": 138,
+      "skill": "Speed",
+      "filed": [
+        52,
+        68
+      ],
+      "forecast": [
+        52.7,
+        70.3
+      ],
+      "actualSecondSpring": 62.21
+    },
+    {
+      "seed": 735397,
+      "name": "Jackson Aldridge",
+      "publicRank": 138,
+      "skill": "Catching",
+      "filed": [
+        60,
+        76
+      ],
+      "forecast": [
+        60.98,
+        80.31
+      ],
+      "actualSecondSpring": 67.98
+    },
+    {
+      "seed": 735397,
+      "name": "Jackson Aldridge",
+      "publicRank": 138,
+      "skill": "Coverage reads",
+      "filed": [
+        50,
+        68
+      ],
+      "forecast": [
+        51.42,
+        72.25
+      ],
+      "actualSecondSpring": 62.54
+    },
+    {
+      "seed": 735397,
+      "name": "Jackson Aldridge",
+      "publicRank": 138,
+      "skill": "Strength",
+      "filed": [
+        28,
+        44
+      ],
+      "forecast": [
+        28.87,
+        46.31
+      ],
+      "actualSecondSpring": 40.09
+    },
+    {
+      "seed": 735397,
+      "name": "Jackson Aldridge",
+      "publicRank": 138,
+      "skill": "Stamina",
+      "filed": [
+        46,
+        64
+      ],
+      "forecast": [
+        46.94,
+        66.84
+      ],
+      "actualSecondSpring": 60.23
+    },
+    {
+      "seed": 735397,
+      "name": "Asa Serrano",
+      "publicRank": 157,
+      "skill": "Closing speed",
+      "filed": [
+        45,
+        63
+      ],
+      "forecast": [
+        45.57,
+        64.79
+      ],
+      "actualSecondSpring": 60.61
+    },
+    {
+      "seed": 735397,
+      "name": "Asa Serrano",
+      "publicRank": 157,
+      "skill": "Coverage technique",
+      "filed": [
+        50,
+        70
+      ],
+      "forecast": [
+        52.08,
+        76.52
+      ],
+      "actualSecondSpring": 59.05
+    },
+    {
+      "seed": 735397,
+      "name": "Asa Serrano",
+      "publicRank": 157,
+      "skill": "Play recognition",
+      "filed": [
+        62,
+        80
+      ],
+      "forecast": [
+        63.17,
+        84.72
+      ],
+      "actualSecondSpring": 65.72
+    },
+    {
+      "seed": 735397,
+      "name": "Asa Serrano",
+      "publicRank": 157,
+      "skill": "Play strength",
+      "filed": [
+        56,
+        74
+      ],
+      "forecast": [
+        56.7,
+        76.22
+      ],
+      "actualSecondSpring": 62.81
+    },
+    {
+      "seed": 735397,
+      "name": "Asa Serrano",
+      "publicRank": 157,
+      "skill": "Stamina",
+      "filed": [
+        65,
+        89
+      ],
+      "forecast": [
+        65.71,
+        91.7
+      ],
+      "actualSecondSpring": 73.91
+    },
+    {
+      "seed": 735511,
+      "name": "Mohamed Fields",
+      "publicRank": 1,
+      "skill": "Play strength",
+      "filed": [
+        94,
+        99
+      ],
+      "forecast": [
+        95.65,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735511,
+      "name": "Mohamed Fields",
+      "publicRank": 1,
+      "skill": "Closing speed",
+      "filed": [
+        57,
+        77
+      ],
+      "forecast": [
+        58.25,
+        79.4
+      ],
+      "actualSecondSpring": 71.26
+    },
+    {
+      "seed": 735511,
+      "name": "Mohamed Fields",
+      "publicRank": 1,
+      "skill": "Play recognition",
+      "filed": [
+        79,
+        91
+      ],
+      "forecast": [
+        83.1,
+        96.2
+      ],
+      "actualSecondSpring": 90.6
+    },
+    {
+      "seed": 735511,
+      "name": "Mohamed Fields",
+      "publicRank": 1,
+      "skill": "Stamina",
+      "filed": [
+        78,
+        99
+      ],
+      "forecast": [
+        80.17,
+        99
+      ],
+      "actualSecondSpring": 88.35
+    },
+    {
+      "seed": 735511,
+      "name": "Amari Young",
+      "publicRank": 2,
+      "skill": "Anchor strength",
+      "filed": [
+        87,
+        99
+      ],
+      "forecast": [
+        87.92,
+        99
+      ],
+      "actualSecondSpring": 98.42
+    },
+    {
+      "seed": 735511,
+      "name": "Amari Young",
+      "publicRank": 2,
+      "skill": "Hand technique",
+      "filed": [
+        80,
+        92
+      ],
+      "forecast": [
+        83.04,
+        99
+      ],
+      "actualSecondSpring": 89.56
+    },
+    {
+      "seed": 735511,
+      "name": "Amari Young",
+      "publicRank": 2,
+      "skill": "Pressure recognition",
+      "filed": [
+        75,
+        91
+      ],
+      "forecast": [
+        78.77,
+        96.78
+      ],
+      "actualSecondSpring": 78.18
+    },
+    {
+      "seed": 735511,
+      "name": "Amari Young",
+      "publicRank": 2,
+      "skill": "Movement speed",
+      "filed": [
+        68,
+        88
+      ],
+      "forecast": [
+        68.76,
+        90.32
+      ],
+      "actualSecondSpring": 74.07
+    },
+    {
+      "seed": 735511,
+      "name": "Amari Young",
+      "publicRank": 2,
+      "skill": "Stamina",
+      "filed": [
+        69,
+        95
+      ],
+      "forecast": [
+        70.84,
+        97.67
+      ],
+      "actualSecondSpring": 82.22
+    },
+    {
+      "seed": 735511,
+      "name": "José Morgan",
+      "publicRank": 4,
+      "skill": "Closing speed",
+      "filed": [
+        63,
+        83
+      ],
+      "forecast": [
+        63.63,
+        85.44
+      ],
+      "actualSecondSpring": 78.14
+    },
+    {
+      "seed": 735511,
+      "name": "José Morgan",
+      "publicRank": 4,
+      "skill": "Coverage technique",
+      "filed": [
+        78,
+        99
+      ],
+      "forecast": [
+        80.76,
+        99
+      ],
+      "actualSecondSpring": 92.45
+    },
+    {
+      "seed": 735511,
+      "name": "José Morgan",
+      "publicRank": 4,
+      "skill": "Play recognition",
+      "filed": [
+        74,
+        92
+      ],
+      "forecast": [
+        77.49,
+        98.42
+      ],
+      "actualSecondSpring": 90.66
+    },
+    {
+      "seed": 735511,
+      "name": "José Morgan",
+      "publicRank": 4,
+      "skill": "Play strength",
+      "filed": [
+        64,
+        84
+      ],
+      "forecast": [
+        64.64,
+        86.12
+      ],
+      "actualSecondSpring": 72.52
+    },
+    {
+      "seed": 735511,
+      "name": "José Morgan",
+      "publicRank": 4,
+      "skill": "Stamina",
+      "filed": [
+        52,
+        78
+      ],
+      "forecast": [
+        53.54,
+        80.72
+      ],
+      "actualSecondSpring": 76.35
+    },
+    {
+      "seed": 735511,
+      "name": "Patrick Washington",
+      "publicRank": 5,
+      "skill": "Speed",
+      "filed": [
+        84,
+        99
+      ],
+      "forecast": [
+        84.51,
+        99
+      ],
+      "actualSecondSpring": 88.46
+    },
+    {
+      "seed": 735511,
+      "name": "Patrick Washington",
+      "publicRank": 5,
+      "skill": "Power",
+      "filed": [
+        72,
+        86
+      ],
+      "forecast": [
+        72.7,
+        89.73
+      ],
+      "actualSecondSpring": 77.61
+    },
+    {
+      "seed": 735511,
+      "name": "Patrick Washington",
+      "publicRank": 5,
+      "skill": "Ball handling",
+      "filed": [
+        60,
+        86
+      ],
+      "forecast": [
+        60.63,
+        89.5
+      ],
+      "actualSecondSpring": 82.38
+    },
+    {
+      "seed": 735511,
+      "name": "Patrick Washington",
+      "publicRank": 5,
+      "skill": "Running technique",
+      "filed": [
+        74,
+        99
+      ],
+      "forecast": [
+        75.7,
+        99
+      ],
+      "actualSecondSpring": 98.52
+    },
+    {
+      "seed": 735511,
+      "name": "Patrick Washington",
+      "publicRank": 5,
+      "skill": "Stamina",
+      "filed": [
+        66,
+        92
+      ],
+      "forecast": [
+        66.6,
+        94.28
+      ],
+      "actualSecondSpring": 81.67
+    },
+    {
+      "seed": 735511,
+      "name": "Justin Beck",
+      "publicRank": 7,
+      "skill": "Closing speed",
+      "filed": [
+        77,
+        97
+      ],
+      "forecast": [
+        77.93,
+        99
+      ],
+      "actualSecondSpring": 90.79
+    },
+    {
+      "seed": 735511,
+      "name": "Justin Beck",
+      "publicRank": 7,
+      "skill": "Play recognition",
+      "filed": [
+        72,
+        99
+      ],
+      "forecast": [
+        75.17,
+        99
+      ],
+      "actualSecondSpring": 99.0
+    },
+    {
+      "seed": 735511,
+      "name": "Justin Beck",
+      "publicRank": 7,
+      "skill": "Play strength",
+      "filed": [
+        77,
+        97
+      ],
+      "forecast": [
+        77.98,
+        99
+      ],
+      "actualSecondSpring": 88.26
+    },
+    {
+      "seed": 735511,
+      "name": "Justin Beck",
+      "publicRank": 7,
+      "skill": "Stamina",
+      "filed": [
+        69,
+        95
+      ],
+      "forecast": [
+        70.92,
+        97.76
+      ],
+      "actualSecondSpring": 86.56
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Finch",
+      "publicRank": 9,
+      "skill": "Arm strength",
+      "filed": [
+        73,
+        85
+      ],
+      "forecast": [
+        73.53,
+        87.84
+      ],
+      "actualSecondSpring": 90.28
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Finch",
+      "publicRank": 9,
+      "skill": "Ball placement",
+      "filed": [
+        67,
+        85
+      ],
+      "forecast": [
+        68.26,
+        91.19
+      ],
+      "actualSecondSpring": 78.06
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Finch",
+      "publicRank": 9,
+      "skill": "Mobility",
+      "filed": [
+        63,
+        83
+      ],
+      "forecast": [
+        63.33,
+        84.43
+      ],
+      "actualSecondSpring": 77.64
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Finch",
+      "publicRank": 9,
+      "skill": "Stamina",
+      "filed": [
+        79,
+        99
+      ],
+      "forecast": [
+        79.34,
+        99
+      ],
+      "actualSecondSpring": 88.29
+    },
+    {
+      "seed": 735511,
+      "name": "Simon Okafor",
+      "publicRank": 10,
+      "skill": "Catching",
+      "filed": [
+        86,
+        99
+      ],
+      "forecast": [
+        86.6,
+        99
+      ],
+      "actualSecondSpring": 96.6
+    },
+    {
+      "seed": 735511,
+      "name": "Simon Okafor",
+      "publicRank": 10,
+      "skill": "Strength",
+      "filed": [
+        71,
+        85
+      ],
+      "forecast": [
+        71.72,
+        87.04
+      ],
+      "actualSecondSpring": 79.77
+    },
+    {
+      "seed": 735511,
+      "name": "Simon Okafor",
+      "publicRank": 10,
+      "skill": "Technique",
+      "filed": [
+        71,
+        93
+      ],
+      "forecast": [
+        72.41,
+        96.4
+      ],
+      "actualSecondSpring": 95.92
+    },
+    {
+      "seed": 735511,
+      "name": "Simon Okafor",
+      "publicRank": 10,
+      "skill": "Speed",
+      "filed": [
+        81,
+        99
+      ],
+      "forecast": [
+        81.45,
+        99
+      ],
+      "actualSecondSpring": 95.27
+    },
+    {
+      "seed": 735511,
+      "name": "Simon Okafor",
+      "publicRank": 10,
+      "skill": "Stamina",
+      "filed": [
+        78,
+        99
+      ],
+      "forecast": [
+        78.83,
+        99
+      ],
+      "actualSecondSpring": 98.22
+    },
+    {
+      "seed": 735511,
+      "name": "Alec Davenport",
+      "publicRank": 22,
+      "skill": "Speed",
+      "filed": [
+        66,
+        82
+      ],
+      "forecast": [
+        66.81,
+        84.94
+      ],
+      "actualSecondSpring": 69.11
+    },
+    {
+      "seed": 735511,
+      "name": "Alec Davenport",
+      "publicRank": 22,
+      "skill": "Catching",
+      "filed": [
+        64,
+        90
+      ],
+      "forecast": [
+        66.68,
+        95.17
+      ],
+      "actualSecondSpring": 89.52
+    },
+    {
+      "seed": 735511,
+      "name": "Alec Davenport",
+      "publicRank": 22,
+      "skill": "Route running",
+      "filed": [
+        59,
+        85
+      ],
+      "forecast": [
+        61.16,
+        90.05
+      ],
+      "actualSecondSpring": 75.7
+    },
+    {
+      "seed": 735511,
+      "name": "Alec Davenport",
+      "publicRank": 22,
+      "skill": "Strength",
+      "filed": [
+        52,
+        72
+      ],
+      "forecast": [
+        52.8,
+        73.76
+      ],
+      "actualSecondSpring": 63.48
+    },
+    {
+      "seed": 735511,
+      "name": "Alec Davenport",
+      "publicRank": 22,
+      "skill": "Stamina",
+      "filed": [
+        66,
+        92
+      ],
+      "forecast": [
+        67.7,
+        94.5
+      ],
+      "actualSecondSpring": 84.32
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Carey",
+      "publicRank": 65,
+      "skill": "Closing speed",
+      "filed": [
+        57,
+        73
+      ],
+      "forecast": [
+        57.57,
+        74.79
+      ],
+      "actualSecondSpring": 72.73
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Carey",
+      "publicRank": 65,
+      "skill": "Coverage technique",
+      "filed": [
+        57,
+        77
+      ],
+      "forecast": [
+        59.08,
+        83.52
+      ],
+      "actualSecondSpring": 74.17
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Carey",
+      "publicRank": 65,
+      "skill": "Play recognition",
+      "filed": [
+        39,
+        55
+      ],
+      "forecast": [
+        40.17,
+        59.72
+      ],
+      "actualSecondSpring": 63.11
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Carey",
+      "publicRank": 65,
+      "skill": "Play strength",
+      "filed": [
+        55,
+        71
+      ],
+      "forecast": [
+        55.7,
+        73.22
+      ],
+      "actualSecondSpring": 66.69
+    },
+    {
+      "seed": 735511,
+      "name": "Mateo Carey",
+      "publicRank": 65,
+      "skill": "Stamina",
+      "filed": [
+        56,
+        76
+      ],
+      "forecast": [
+        56.71,
+        78.7
+      ],
+      "actualSecondSpring": 61.83
+    },
+    {
+      "seed": 735511,
+      "name": "Chase Tanner",
+      "publicRank": 66,
+      "skill": "Catching",
+      "filed": [
+        39,
+        65
+      ],
+      "forecast": [
+        39.55,
+        68.07
+      ],
+      "actualSecondSpring": 62.44
+    },
+    {
+      "seed": 735511,
+      "name": "Chase Tanner",
+      "publicRank": 66,
+      "skill": "Strength",
+      "filed": [
+        54,
+        70
+      ],
+      "forecast": [
+        54.57,
+        71.31
+      ],
+      "actualSecondSpring": 60.65
+    },
+    {
+      "seed": 735511,
+      "name": "Chase Tanner",
+      "publicRank": 66,
+      "skill": "Technique",
+      "filed": [
+        51,
+        79
+      ],
+      "forecast": [
+        52.4,
+        82.27
+      ],
+      "actualSecondSpring": 75.64
+    },
+    {
+      "seed": 735511,
+      "name": "Chase Tanner",
+      "publicRank": 66,
+      "skill": "Speed",
+      "filed": [
+        58,
+        78
+      ],
+      "forecast": [
+        58.44,
+        79.87
+      ],
+      "actualSecondSpring": 74.51
+    },
+    {
+      "seed": 735511,
+      "name": "Chase Tanner",
+      "publicRank": 66,
+      "skill": "Stamina",
+      "filed": [
+        44,
+        70
+      ],
+      "forecast": [
+        44.8,
+        72.03
+      ],
+      "actualSecondSpring": 53.67
+    },
+    {
+      "seed": 735511,
+      "name": "Harold Esparza",
+      "publicRank": 67,
+      "skill": "Play strength",
+      "filed": [
+        51,
+        61
+      ],
+      "forecast": [
+        51.87,
+        64.61
+      ],
+      "actualSecondSpring": 64.21
+    },
+    {
+      "seed": 735511,
+      "name": "Harold Esparza",
+      "publicRank": 67,
+      "skill": "Closing speed",
+      "filed": [
+        34,
+        54
+      ],
+      "forecast": [
+        34.52,
+        55.7
+      ],
+      "actualSecondSpring": 44.58
+    },
+    {
+      "seed": 735511,
+      "name": "Harold Esparza",
+      "publicRank": 67,
+      "skill": "Play recognition",
+      "filed": [
+        52,
+        66
+      ],
+      "forecast": [
+        53.42,
+        70.42
+      ],
+      "actualSecondSpring": 61.52
+    },
+    {
+      "seed": 735511,
+      "name": "Harold Esparza",
+      "publicRank": 67,
+      "skill": "Stamina",
+      "filed": [
+        46,
+        72
+      ],
+      "forecast": [
+        46.63,
+        74.72
+      ],
+      "actualSecondSpring": 65.55
+    },
+    {
+      "seed": 735511,
+      "name": "Garrett Andrade",
+      "publicRank": 69,
+      "skill": "Arm strength",
+      "filed": [
+        63,
+        73
+      ],
+      "forecast": [
+        63.43,
+        74.93
+      ],
+      "actualSecondSpring": 65.38
+    },
+    {
+      "seed": 735511,
+      "name": "Garrett Andrade",
+      "publicRank": 69,
+      "skill": "Ball placement",
+      "filed": [
+        71,
+        85
+      ],
+      "forecast": [
+        72.05,
+        88.23
+      ],
+      "actualSecondSpring": 80.1
+    },
+    {
+      "seed": 735511,
+      "name": "Garrett Andrade",
+      "publicRank": 69,
+      "skill": "Mobility",
+      "filed": [
+        58,
+        78
+      ],
+      "forecast": [
+        58.31,
+        78.92
+      ],
+      "actualSecondSpring": 75.28
+    },
+    {
+      "seed": 735511,
+      "name": "Garrett Andrade",
+      "publicRank": 69,
+      "skill": "Stamina",
+      "filed": [
+        68,
+        94
+      ],
+      "forecast": [
+        68.27,
+        95.22
+      ],
+      "actualSecondSpring": 72.38
+    },
+    {
+      "seed": 735511,
+      "name": "William Rivera",
+      "publicRank": 72,
+      "skill": "Closing speed",
+      "filed": [
+        49,
+        67
+      ],
+      "forecast": [
+        49.42,
+        68.41
+      ],
+      "actualSecondSpring": 59.47
+    },
+    {
+      "seed": 735511,
+      "name": "William Rivera",
+      "publicRank": 72,
+      "skill": "Play recognition",
+      "filed": [
+        43,
+        75
+      ],
+      "forecast": [
+        44.19,
+        80.26
+      ],
+      "actualSecondSpring": 55.49
+    },
+    {
+      "seed": 735511,
+      "name": "William Rivera",
+      "publicRank": 72,
+      "skill": "Play strength",
+      "filed": [
+        47,
+        65
+      ],
+      "forecast": [
+        47.56,
+        66.6
+      ],
+      "actualSecondSpring": 59.03
+    },
+    {
+      "seed": 735511,
+      "name": "William Rivera",
+      "publicRank": 72,
+      "skill": "Stamina",
+      "filed": [
+        59,
+        81
+      ],
+      "forecast": [
+        59.78,
+        83.1
+      ],
+      "actualSecondSpring": 76.92
+    },
+    {
+      "seed": 735511,
+      "name": "Drew Martin",
+      "publicRank": 74,
+      "skill": "Speed",
+      "filed": [
+        53,
+        67
+      ],
+      "forecast": [
+        53.7,
+        69.3
+      ],
+      "actualSecondSpring": 66.27
+    },
+    {
+      "seed": 735511,
+      "name": "Drew Martin",
+      "publicRank": 74,
+      "skill": "Catching",
+      "filed": [
+        49,
+        75
+      ],
+      "forecast": [
+        49.98,
+        79.31
+      ],
+      "actualSecondSpring": 70.63
+    },
+    {
+      "seed": 735511,
+      "name": "Drew Martin",
+      "publicRank": 74,
+      "skill": "Route running",
+      "filed": [
+        53,
+        75
+      ],
+      "forecast": [
+        55.22,
+        81.47
+      ],
+      "actualSecondSpring": 73.22
+    },
+    {
+      "seed": 735511,
+      "name": "Drew Martin",
+      "publicRank": 74,
+      "skill": "Strength",
+      "filed": [
+        52,
+        72
+      ],
+      "forecast": [
+        52.87,
+        74.31
+      ],
+      "actualSecondSpring": 71.69
+    },
+    {
+      "seed": 735511,
+      "name": "Drew Martin",
+      "publicRank": 74,
+      "skill": "Stamina",
+      "filed": [
+        43,
+        69
+      ],
+      "forecast": [
+        43.94,
+        71.84
+      ],
+      "actualSecondSpring": 64.21
+    },
+    {
+      "seed": 735511,
+      "name": "Corey Howard",
+      "publicRank": 77,
+      "skill": "Speed",
+      "filed": [
+        48,
+        68
+      ],
+      "forecast": [
+        48.46,
+        69.24
+      ],
+      "actualSecondSpring": 65.45
+    },
+    {
+      "seed": 735511,
+      "name": "Corey Howard",
+      "publicRank": 77,
+      "skill": "Power",
+      "filed": [
+        67,
+        81
+      ],
+      "forecast": [
+        67.69,
+        84.49
+      ],
+      "actualSecondSpring": 80.3
+    },
+    {
+      "seed": 735511,
+      "name": "Corey Howard",
+      "publicRank": 77,
+      "skill": "Ball handling",
+      "filed": [
+        43,
+        69
+      ],
+      "forecast": [
+        43.57,
+        71.97
+      ],
+      "actualSecondSpring": 57.58
+    },
+    {
+      "seed": 735511,
+      "name": "Corey Howard",
+      "publicRank": 77,
+      "skill": "Running technique",
+      "filed": [
+        48,
+        68
+      ],
+      "forecast": [
+        49.6,
+        73.24
+      ],
+      "actualSecondSpring": 72.63
+    },
+    {
+      "seed": 735511,
+      "name": "Corey Howard",
+      "publicRank": 77,
+      "skill": "Stamina",
+      "filed": [
+        57,
+        83
+      ],
+      "forecast": [
+        57.46,
+        85.06
+      ],
+      "actualSecondSpring": 61.04
+    },
+    {
+      "seed": 735511,
+      "name": "Cameron Cook",
+      "publicRank": 82,
+      "skill": "Anchor strength",
+      "filed": [
+        52,
+        70
+      ],
+      "forecast": [
+        52.62,
+        72.25
+      ],
+      "actualSecondSpring": 69.6
+    },
+    {
+      "seed": 735511,
+      "name": "Cameron Cook",
+      "publicRank": 82,
+      "skill": "Hand technique",
+      "filed": [
+        65,
+        77
+      ],
+      "forecast": [
+        66.72,
+        84.65
+      ],
+      "actualSecondSpring": 88.5
+    },
+    {
+      "seed": 735511,
+      "name": "Cameron Cook",
+      "publicRank": 82,
+      "skill": "Pressure recognition",
+      "filed": [
+        46,
+        60
+      ],
+      "forecast": [
+        47.56,
+        65.7
+      ],
+      "actualSecondSpring": 57.66
+    },
+    {
+      "seed": 735511,
+      "name": "Cameron Cook",
+      "publicRank": 82,
+      "skill": "Movement speed",
+      "filed": [
+        28,
+        46
+      ],
+      "forecast": [
+        28.47,
+        47.97
+      ],
+      "actualSecondSpring": 38.7
+    },
+    {
+      "seed": 735511,
+      "name": "Cameron Cook",
+      "publicRank": 82,
+      "skill": "Stamina",
+      "filed": [
+        53,
+        75
+      ],
+      "forecast": [
+        53.68,
+        77.75
+      ],
+      "actualSecondSpring": 58.65
+    },
+    {
+      "seed": 735511,
+      "name": "Bradley Rhodes-Smith",
+      "publicRank": 129,
+      "skill": "Closing speed",
+      "filed": [
+        59,
+        73
+      ],
+      "forecast": [
+        59.56,
+        75.1
+      ],
+      "actualSecondSpring": 73.16
+    },
+    {
+      "seed": 735511,
+      "name": "Bradley Rhodes-Smith",
+      "publicRank": 129,
+      "skill": "Coverage technique",
+      "filed": [
+        53,
+        73
+      ],
+      "forecast": [
+        54.92,
+        80.73
+      ],
+      "actualSecondSpring": 75.66
+    },
+    {
+      "seed": 735511,
+      "name": "Bradley Rhodes-Smith",
+      "publicRank": 129,
+      "skill": "Play recognition",
+      "filed": [
+        55,
+        73
+      ],
+      "forecast": [
+        56.15,
+        79.02
+      ],
+      "actualSecondSpring": 59.64
+    },
+    {
+      "seed": 735511,
+      "name": "Bradley Rhodes-Smith",
+      "publicRank": 129,
+      "skill": "Play strength",
+      "filed": [
+        54,
+        68
+      ],
+      "forecast": [
+        54.64,
+        70.39
+      ],
+      "actualSecondSpring": 62.79
+    },
+    {
+      "seed": 735511,
+      "name": "Bradley Rhodes-Smith",
+      "publicRank": 129,
+      "skill": "Stamina",
+      "filed": [
+        55,
+        73
+      ],
+      "forecast": [
+        55.83,
+        75.89
+      ],
+      "actualSecondSpring": 61.52
+    },
+    {
+      "seed": 735511,
+      "name": "Remy Fowler",
+      "publicRank": 130,
+      "skill": "Anchor strength",
+      "filed": [
+        55,
+        75
+      ],
+      "forecast": [
+        55.62,
+        77.25
+      ],
+      "actualSecondSpring": 68.49
+    },
+    {
+      "seed": 735511,
+      "name": "Remy Fowler",
+      "publicRank": 130,
+      "skill": "Hand technique",
+      "filed": [
+        70,
+        80
+      ],
+      "forecast": [
+        71.72,
+        87.65
+      ],
+      "actualSecondSpring": 76.22
+    },
+    {
+      "seed": 735511,
+      "name": "Remy Fowler",
+      "publicRank": 130,
+      "skill": "Pressure recognition",
+      "filed": [
+        55,
+        67
+      ],
+      "forecast": [
+        56.56,
+        72.7
+      ],
+      "actualSecondSpring": 57.32
+    },
+    {
+      "seed": 735511,
+      "name": "Remy Fowler",
+      "publicRank": 130,
+      "skill": "Movement speed",
+      "filed": [
+        50,
+        70
+      ],
+      "forecast": [
+        50.47,
+        71.97
+      ],
+      "actualSecondSpring": 58.37
+    },
+    {
+      "seed": 735511,
+      "name": "Remy Fowler",
+      "publicRank": 130,
+      "skill": "Stamina",
+      "filed": [
+        39,
+        65
+      ],
+      "forecast": [
+        39.68,
+        67.75
+      ],
+      "actualSecondSpring": 60.65
+    },
+    {
+      "seed": 735511,
+      "name": "Malcolm Nelson",
+      "publicRank": 132,
+      "skill": "Play strength",
+      "filed": [
+        54,
+        62
+      ],
+      "forecast": [
+        54.87,
+        65.61
+      ],
+      "actualSecondSpring": 59.86
+    },
+    {
+      "seed": 735511,
+      "name": "Malcolm Nelson",
+      "publicRank": 132,
+      "skill": "Closing speed",
+      "filed": [
+        46,
+        64
+      ],
+      "forecast": [
+        46.52,
+        65.7
+      ],
+      "actualSecondSpring": 53.38
+    },
+    {
+      "seed": 735511,
+      "name": "Malcolm Nelson",
+      "publicRank": 132,
+      "skill": "Play recognition",
+      "filed": [
+        66,
+        78
+      ],
+      "forecast": [
+        67.42,
+        82.42
+      ],
+      "actualSecondSpring": 79.26
+    },
+    {
+      "seed": 735511,
+      "name": "Malcolm Nelson",
+      "publicRank": 132,
+      "skill": "Stamina",
+      "filed": [
+        53,
+        75
+      ],
+      "forecast": [
+        53.63,
+        77.72
+      ],
+      "actualSecondSpring": 64.86
+    },
+    {
+      "seed": 735511,
+      "name": "Dorian Alvarez",
+      "publicRank": 133,
+      "skill": "Closing speed",
+      "filed": [
+        60,
+        80
+      ],
+      "forecast": [
+        60.42,
+        81.41
+      ],
+      "actualSecondSpring": 66.06
+    },
+    {
+      "seed": 735511,
+      "name": "Dorian Alvarez",
+      "publicRank": 133,
+      "skill": "Play recognition",
+      "filed": [
+        63,
+        85
+      ],
+      "forecast": [
+        64.19,
+        90.26
+      ],
+      "actualSecondSpring": 73.28
+    },
+    {
+      "seed": 735511,
+      "name": "Dorian Alvarez",
+      "publicRank": 133,
+      "skill": "Play strength",
+      "filed": [
+        49,
+        69
+      ],
+      "forecast": [
+        49.56,
+        70.6
+      ],
+      "actualSecondSpring": 54.73
+    },
+    {
+      "seed": 735511,
+      "name": "Dorian Alvarez",
+      "publicRank": 133,
+      "skill": "Stamina",
+      "filed": [
+        35,
+        61
+      ],
+      "forecast": [
+        35.78,
+        63.1
+      ],
+      "actualSecondSpring": 56.07
+    },
+    {
+      "seed": 735511,
+      "name": "Daniel Porter",
+      "publicRank": 135,
+      "skill": "Speed",
+      "filed": [
+        66,
+        80
+      ],
+      "forecast": [
+        66.65,
+        82.06
+      ],
+      "actualSecondSpring": 73.7
+    },
+    {
+      "seed": 735511,
+      "name": "Daniel Porter",
+      "publicRank": 135,
+      "skill": "Catching",
+      "filed": [
+        52,
+        78
+      ],
+      "forecast": [
+        52.62,
+        81.28
+      ],
+      "actualSecondSpring": 78.08
+    },
+    {
+      "seed": 735511,
+      "name": "Daniel Porter",
+      "publicRank": 135,
+      "skill": "Route running",
+      "filed": [
+        47,
+        67
+      ],
+      "forecast": [
+        48.9,
+        71.49
+      ],
+      "actualSecondSpring": 64.24
+    },
+    {
+      "seed": 735511,
+      "name": "Daniel Porter",
+      "publicRank": 135,
+      "skill": "Strength",
+      "filed": [
+        33,
+        53
+      ],
+      "forecast": [
+        33.69,
+        54.7
+      ],
+      "actualSecondSpring": 48.06
+    },
+    {
+      "seed": 735511,
+      "name": "Daniel Porter",
+      "publicRank": 135,
+      "skill": "Stamina",
+      "filed": [
+        52,
+        78
+      ],
+      "forecast": [
+        52.69,
+        80.15
+      ],
+      "actualSecondSpring": 61.06
+    },
+    {
+      "seed": 735511,
+      "name": "Gabriel Ingram",
+      "publicRank": 141,
+      "skill": "Catching",
+      "filed": [
+        58,
+        84
+      ],
+      "forecast": [
+        58.55,
+        87.07
+      ],
+      "actualSecondSpring": 69.69
+    },
+    {
+      "seed": 735511,
+      "name": "Gabriel Ingram",
+      "publicRank": 141,
+      "skill": "Strength",
+      "filed": [
+        70,
+        84
+      ],
+      "forecast": [
+        70.57,
+        85.31
+      ],
+      "actualSecondSpring": 74.94
+    },
+    {
+      "seed": 735511,
+      "name": "Gabriel Ingram",
+      "publicRank": 141,
+      "skill": "Technique",
+      "filed": [
+        62,
+        82
+      ],
+      "forecast": [
+        63.4,
+        85.27
+      ],
+      "actualSecondSpring": 76.55
+    },
+    {
+      "seed": 735511,
+      "name": "Gabriel Ingram",
+      "publicRank": 141,
+      "skill": "Speed",
+      "filed": [
+        69,
+        89
+      ],
+      "forecast": [
+        69.44,
+        90.87
+      ],
+      "actualSecondSpring": 75.38
+    },
+    {
+      "seed": 735511,
+      "name": "Gabriel Ingram",
+      "publicRank": 141,
+      "skill": "Stamina",
+      "filed": [
+        67,
+        93
+      ],
+      "forecast": [
+        67.8,
+        95.03
+      ],
+      "actualSecondSpring": 72.48
+    },
+    {
+      "seed": 735511,
+      "name": "Leo Diallo",
+      "publicRank": 148,
+      "skill": "Speed",
+      "filed": [
+        52,
+        72
+      ],
+      "forecast": [
+        52.46,
+        73.24
+      ],
+      "actualSecondSpring": 67.27
+    },
+    {
+      "seed": 735511,
+      "name": "Leo Diallo",
+      "publicRank": 148,
+      "skill": "Power",
+      "filed": [
+        43,
+        59
+      ],
+      "forecast": [
+        43.69,
+        62.49
+      ],
+      "actualSecondSpring": 45.32
+    },
+    {
+      "seed": 735511,
+      "name": "Leo Diallo",
+      "publicRank": 148,
+      "skill": "Ball handling",
+      "filed": [
+        28,
+        54
+      ],
+      "forecast": [
+        28.57,
+        56.97
+      ],
+      "actualSecondSpring": 50.3
+    },
+    {
+      "seed": 735511,
+      "name": "Leo Diallo",
+      "publicRank": 148,
+      "skill": "Running technique",
+      "filed": [
+        47,
+        71
+      ],
+      "forecast": [
+        48.6,
+        76.24
+      ],
+      "actualSecondSpring": 63.8
+    },
+    {
+      "seed": 735511,
+      "name": "Leo Diallo",
+      "publicRank": 148,
+      "skill": "Stamina",
+      "filed": [
+        44,
+        70
+      ],
+      "forecast": [
+        44.46,
+        72.06
+      ],
+      "actualSecondSpring": 49.21
+    },
+    {
+      "seed": 735511,
+      "name": "Thomas Bell",
+      "publicRank": 190,
+      "skill": "Arm strength",
+      "filed": [
+        57,
+        71
+      ],
+      "forecast": [
+        57.43,
+        72.93
+      ],
+      "actualSecondSpring": 59.09
+    },
+    {
+      "seed": 735511,
+      "name": "Thomas Bell",
+      "publicRank": 190,
+      "skill": "Ball placement",
+      "filed": [
+        48,
+        70
+      ],
+      "forecast": [
+        49.05,
+        73.23
+      ],
+      "actualSecondSpring": 65.7
+    },
+    {
+      "seed": 735511,
+      "name": "Thomas Bell",
+      "publicRank": 190,
+      "skill": "Mobility",
+      "filed": [
+        31,
+        51
+      ],
+      "forecast": [
+        31.31,
+        51.92
+      ],
+      "actualSecondSpring": 47.81
+    },
+    {
+      "seed": 735511,
+      "name": "Thomas Bell",
+      "publicRank": 190,
+      "skill": "Stamina",
+      "filed": [
+        43,
+        69
+      ],
+      "forecast": [
+        43.27,
+        70.22
+      ],
+      "actualSecondSpring": 61.68
+    }
+  ]
+}

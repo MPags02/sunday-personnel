@@ -1,0 +1,1319 @@
+[
+  {
+    "name": "Eli Chapman",
+    "position": "CB",
+    "age": 24,
+    "publicRank": 1,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 81,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "high": 99,
+        "id": 1
+      },
+      {
+        "label": "Coverage technique",
+        "low": 70,
+        "id": 2,
+        "high": 92,
+        "evidence": "Zone coverage film (36 reps)"
+      },
+      {
+        "low": 73,
+        "evidence": "Zone coverage film (36 reps)",
+        "label": "Play recognition",
+        "high": 93,
+        "id": 3
+      },
+      {
+        "low": 77,
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "high": 95,
+        "id": 0
+      },
+      {
+        "id": 5,
+        "high": 88,
+        "evidence": "Position workout",
+        "low": 64,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Miles Lewis",
+    "position": "EDGE",
+    "age": 22,
+    "publicRank": 2,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "evidence": "Run defender film (307 reps) + Position workout",
+        "high": 99,
+        "id": 0,
+        "label": "Play strength",
+        "low": 90
+      },
+      {
+        "id": 2,
+        "evidence": "Study pass rusher film",
+        "label": "Rush technique"
+      },
+      {
+        "low": 73,
+        "label": "Closing speed",
+        "high": 91,
+        "id": 1,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 74,
+        "high": 88,
+        "id": 3,
+        "evidence": "Run defender film (307 reps)",
+        "label": "Play recognition"
+      },
+      {
+        "low": 71,
+        "label": "Stamina",
+        "high": 95,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Austin Fox",
+    "position": "TE",
+    "age": 24,
+    "publicRank": 3,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "low": 87,
+        "id": 4,
+        "label": "Catching",
+        "high": 99,
+        "evidence": "Receiving tight end film (34 catchable throws) + Position workout"
+      },
+      {
+        "evidence": "Position workout",
+        "high": 99,
+        "label": "Strength",
+        "id": 0,
+        "low": 90
+      },
+      {
+        "label": "Technique",
+        "evidence": "Study in-line blocker film",
+        "id": 2
+      },
+      {
+        "label": "Speed",
+        "high": 85,
+        "id": 1,
+        "low": 73,
+        "evidence": "Receiving tight end film (208 reps) + Position workout"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "low": 76,
+        "id": 5,
+        "label": "Stamina",
+        "high": 99,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "René Torres",
+    "position": "WR",
+    "age": 22,
+    "publicRank": 4,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "low": 86,
+        "id": 1,
+        "evidence": "Position workout",
+        "high": 99,
+        "label": "Speed"
+      },
+      {
+        "evidence": "Possession receiver film (37 catchable throws) + Position workout",
+        "low": 81,
+        "id": 4,
+        "high": 95,
+        "label": "Catching"
+      },
+      {
+        "id": 2,
+        "label": "Route running",
+        "evidence": "Study field stretcher film"
+      },
+      {
+        "label": "Coverage reads",
+        "high": 99,
+        "id": 3,
+        "low": 90,
+        "evidence": "Possession receiver film (184 reps)"
+      },
+      {
+        "label": "Strength",
+        "high": 79,
+        "id": 0,
+        "low": 65,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Position workout",
+        "low": 73,
+        "id": 5,
+        "high": 91,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Arthur Fuller",
+    "position": "LB",
+    "age": 23,
+    "publicRank": 5,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "id": 1,
+        "high": 91,
+        "low": 75,
+        "evidence": "Position workout"
+      },
+      {
+        "id": 2,
+        "high": 88,
+        "evidence": "Zone coverage film (37 reps)",
+        "label": "Coverage technique",
+        "low": 66
+      },
+      {
+        "id": 3,
+        "high": 98,
+        "evidence": "Zone coverage film (37 reps)",
+        "low": 78,
+        "label": "Play recognition"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 79,
+        "high": 95,
+        "label": "Play strength"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 63,
+        "high": 83,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Kenneth Caldwell",
+    "position": "OG",
+    "age": 23,
+    "publicRank": 12,
+    "role": "Movement blocker",
+    "ratings": [
+      {
+        "id": 0,
+        "label": "Anchor strength",
+        "low": 84,
+        "high": 98,
+        "evidence": "Movement blocker film (36 reps) + Position workout"
+      },
+      {
+        "label": "Hand technique",
+        "id": 2,
+        "evidence": "Study pass protector film"
+      },
+      {
+        "label": "Pressure recognition",
+        "id": 3,
+        "evidence": "Try an interview"
+      },
+      {
+        "label": "Movement speed",
+        "id": 1,
+        "low": 77,
+        "evidence": "Movement blocker film (36 reps) + Position workout",
+        "high": 89
+      },
+      {
+        "label": "Stamina",
+        "id": 5,
+        "low": 76,
+        "evidence": "Position workout",
+        "high": 96
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Amir Lindsey",
+    "position": "RB",
+    "age": 22,
+    "publicRank": 14,
+    "role": "Zone runner",
+    "ratings": [
+      {
+        "high": 95,
+        "label": "Speed",
+        "low": 81,
+        "id": 1,
+        "evidence": "Zone runner film (14 reps) + Position workout"
+      },
+      {
+        "high": 92,
+        "label": "Vision",
+        "low": 68,
+        "id": 3,
+        "evidence": "Zone runner film (14 reps)"
+      },
+      {
+        "high": 93,
+        "label": "Power",
+        "low": 77,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "high": 92,
+        "label": "Ball handling",
+        "low": 72,
+        "id": 4,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Running technique",
+        "id": 2,
+        "evidence": "Study power runner film"
+      },
+      {
+        "evidence": "Position workout",
+        "low": 89,
+        "label": "Stamina",
+        "id": 5,
+        "high": 99
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Amari Foster",
+    "position": "QB",
+    "age": 22,
+    "publicRank": 26,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "high": 89,
+        "evidence": "Position workout",
+        "label": "Arm strength",
+        "low": 71,
+        "id": 0
+      },
+      {
+        "label": "Ball placement",
+        "low": 69,
+        "id": 2,
+        "high": 87,
+        "evidence": "Timing passer film (86 reps)"
+      },
+      {
+        "id": 3,
+        "high": 75,
+        "label": "Coverage processing",
+        "evidence": "Timing passer film (86 reps)",
+        "low": 61
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "id": 1,
+        "low": 46,
+        "high": 64
+      },
+      {
+        "high": 62,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 38,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Leo Guzmán",
+    "position": "WR",
+    "age": 21,
+    "publicRank": 65,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "label": "Speed",
+        "high": 87,
+        "evidence": "Position workout",
+        "id": 1,
+        "low": 71
+      },
+      {
+        "low": 66,
+        "label": "Catching",
+        "evidence": "Possession receiver film (61 catchable throws) + Position workout",
+        "high": 80,
+        "id": 4
+      },
+      {
+        "label": "Route running",
+        "evidence": "Study field stretcher film",
+        "id": 2
+      },
+      {
+        "high": 78,
+        "evidence": "Possession receiver film (234 reps)",
+        "id": 3,
+        "low": 64,
+        "label": "Coverage reads"
+      },
+      {
+        "high": 84,
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 68,
+        "label": "Strength"
+      },
+      {
+        "low": 65,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "high": 83,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Garrett Owens",
+    "position": "CB",
+    "age": 22,
+    "publicRank": 67,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "id": 1,
+        "high": 93,
+        "low": 77,
+        "evidence": "Position workout",
+        "label": "Closing speed"
+      },
+      {
+        "id": 2,
+        "high": 77,
+        "low": 55,
+        "evidence": "Zone coverage film (35 reps)",
+        "label": "Coverage technique"
+      },
+      {
+        "label": "Play recognition",
+        "low": 62,
+        "evidence": "Zone coverage film (35 reps)",
+        "id": 3,
+        "high": 82
+      },
+      {
+        "id": 0,
+        "label": "Play strength",
+        "low": 85,
+        "high": 99,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Stamina",
+        "high": 99,
+        "id": 5,
+        "low": 80,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Justin Ellis",
+    "position": "OG",
+    "age": 22,
+    "publicRank": 68,
+    "role": "Movement blocker",
+    "ratings": [
+      {
+        "high": 93,
+        "low": 77,
+        "label": "Anchor strength",
+        "evidence": "Movement blocker film (11 reps) + Position workout",
+        "id": 0
+      },
+      {
+        "label": "Hand technique",
+        "evidence": "Study pass protector film",
+        "id": 2
+      },
+      {
+        "label": "Pressure recognition",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "label": "Movement speed",
+        "low": 63,
+        "id": 1,
+        "high": 79,
+        "evidence": "Movement blocker film (11 reps) + Position workout"
+      },
+      {
+        "label": "Stamina",
+        "low": 49,
+        "id": 5,
+        "high": 73,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Nolan Alston",
+    "position": "LB",
+    "age": 20,
+    "publicRank": 69,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 60,
+        "evidence": "Position workout",
+        "high": 76,
+        "id": 1,
+        "label": "Closing speed"
+      },
+      {
+        "low": 69,
+        "evidence": "Zone coverage film (50 reps)",
+        "high": 91,
+        "id": 2,
+        "label": "Coverage technique"
+      },
+      {
+        "low": 36,
+        "evidence": "Zone coverage film (50 reps)",
+        "high": 54,
+        "id": 3,
+        "label": "Play recognition"
+      },
+      {
+        "low": 61,
+        "evidence": "Position workout",
+        "high": 77,
+        "id": 0,
+        "label": "Play strength"
+      },
+      {
+        "low": 48,
+        "evidence": "Position workout",
+        "high": 68,
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Nathan Buchanan",
+    "position": "DT",
+    "age": 22,
+    "publicRank": 74,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "label": "Play strength",
+        "high": 57,
+        "low": 49,
+        "evidence": "Run defender film (237 reps) + Position workout",
+        "id": 0
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "label": "Rush technique",
+        "id": 2
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1,
+        "high": 73,
+        "low": 55
+      },
+      {
+        "evidence": "Run defender film (237 reps)",
+        "label": "Play recognition",
+        "id": 3,
+        "high": 83,
+        "low": 71
+      },
+      {
+        "low": 28,
+        "high": 52,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Harold Davenport",
+    "position": "QB",
+    "age": 23,
+    "publicRank": 77,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "label": "Arm strength",
+        "id": 0,
+        "low": 72,
+        "high": 90,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Timing passer film (179 reps)",
+        "id": 2,
+        "high": 66,
+        "low": 52,
+        "label": "Ball placement"
+      },
+      {
+        "id": 3,
+        "evidence": "Timing passer film (179 reps)",
+        "label": "Coverage processing",
+        "low": 74,
+        "high": 86
+      },
+      {
+        "id": 1,
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "high": 70,
+        "low": 52
+      },
+      {
+        "label": "Stamina",
+        "high": 77,
+        "evidence": "Position workout",
+        "low": 53,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Reuben Wilder",
+    "position": "RB",
+    "age": 23,
+    "publicRank": 80,
+    "role": "Zone runner",
+    "ratings": [
+      {
+        "id": 1,
+        "evidence": "Zone runner film (51 reps) + Position workout",
+        "label": "Speed",
+        "low": 57,
+        "high": 71
+      },
+      {
+        "low": 77,
+        "id": 3,
+        "high": 95,
+        "evidence": "Zone runner film (51 reps)",
+        "label": "Vision"
+      },
+      {
+        "low": 68,
+        "id": 0,
+        "high": 86,
+        "label": "Power",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 4,
+        "evidence": "Position workout",
+        "label": "Ball handling",
+        "low": 53,
+        "high": 77
+      },
+      {
+        "label": "Running technique",
+        "id": 2,
+        "evidence": "Study power runner film"
+      },
+      {
+        "low": 67,
+        "id": 5,
+        "high": 91,
+        "evidence": "Position workout",
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Asher Vega",
+    "position": "TE",
+    "age": 20,
+    "publicRank": 91,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "low": 67,
+        "high": 83,
+        "evidence": "Receiving tight end film (46 catchable throws) + Position workout",
+        "id": 4,
+        "label": "Catching"
+      },
+      {
+        "low": 69,
+        "high": 87,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Strength"
+      },
+      {
+        "evidence": "Study in-line blocker film",
+        "id": 2,
+        "label": "Technique"
+      },
+      {
+        "low": 57,
+        "high": 69,
+        "evidence": "Receiving tight end film (216 reps) + Position workout",
+        "id": 1,
+        "label": "Speed"
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Awareness"
+      },
+      {
+        "low": 40,
+        "high": 64,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Keith Boyd",
+    "position": "LB",
+    "age": 24,
+    "publicRank": 129,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "id": 1,
+        "high": 80,
+        "low": 62,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 62,
+        "label": "Coverage technique",
+        "high": 82,
+        "evidence": "Zone coverage film (51 reps)",
+        "id": 2
+      },
+      {
+        "low": 65,
+        "label": "Play recognition",
+        "high": 83,
+        "evidence": "Zone coverage film (51 reps)",
+        "id": 3
+      },
+      {
+        "low": 45,
+        "label": "Play strength",
+        "high": 63,
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "id": 5,
+        "low": 42,
+        "label": "Stamina",
+        "high": 66,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Logan Wilder",
+    "position": "TE",
+    "age": 23,
+    "publicRank": 131,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "low": 73,
+        "id": 4,
+        "high": 93,
+        "evidence": "Receiving tight end film (12 catchable throws) + Position workout",
+        "label": "Catching"
+      },
+      {
+        "high": 91,
+        "label": "Strength",
+        "evidence": "Position workout",
+        "id": 0,
+        "low": 73
+      },
+      {
+        "id": 2,
+        "evidence": "Study in-line blocker film",
+        "label": "Technique"
+      },
+      {
+        "id": 1,
+        "low": 68,
+        "evidence": "Receiving tight end film (67 reps) + Position workout",
+        "label": "Speed",
+        "high": 82
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Awareness"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "low": 68,
+        "high": 92
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Griffin Durán",
+    "position": "OG",
+    "age": 20,
+    "publicRank": 133,
+    "role": "Movement blocker",
+    "ratings": [
+      {
+        "label": "Anchor strength",
+        "id": 0,
+        "high": 83,
+        "low": 73,
+        "evidence": "Movement blocker film (351 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "evidence": "Study pass protector film",
+        "label": "Hand technique"
+      },
+      {
+        "label": "Pressure recognition",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "label": "Movement speed",
+        "evidence": "Movement blocker film (351 reps) + Position workout",
+        "high": 69,
+        "id": 1,
+        "low": 59
+      },
+      {
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "high": 89,
+        "id": 5,
+        "low": 65
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Quincy Daniels",
+    "position": "RB",
+    "age": 21,
+    "publicRank": 135,
+    "role": "Zone runner",
+    "ratings": [
+      {
+        "low": 56,
+        "id": 1,
+        "high": 70,
+        "label": "Speed",
+        "evidence": "Zone runner film (51 reps) + Position workout"
+      },
+      {
+        "high": 70,
+        "low": 54,
+        "label": "Vision",
+        "evidence": "Zone runner film (51 reps)",
+        "id": 3
+      },
+      {
+        "low": 71,
+        "evidence": "Position workout",
+        "id": 0,
+        "high": 89,
+        "label": "Power"
+      },
+      {
+        "id": 4,
+        "low": 59,
+        "high": 83,
+        "label": "Ball handling",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 2,
+        "label": "Running technique",
+        "evidence": "Study power runner film"
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 66,
+        "evidence": "Position workout",
+        "high": 90
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Warren Atkinson",
+    "position": "DT",
+    "age": 21,
+    "publicRank": 136,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "low": 54,
+        "high": 64,
+        "label": "Play strength",
+        "evidence": "Run defender film (212 reps) + Position workout",
+        "id": 0
+      },
+      {
+        "label": "Rush technique",
+        "evidence": "Study pass rusher film",
+        "id": 2
+      },
+      {
+        "low": 37,
+        "high": 55,
+        "label": "Closing speed",
+        "evidence": "Position workout",
+        "id": 1
+      },
+      {
+        "low": 66,
+        "high": 80,
+        "label": "Play recognition",
+        "evidence": "Run defender film (212 reps)",
+        "id": 3
+      },
+      {
+        "low": 68,
+        "high": 92,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Jackson Aldridge",
+    "position": "WR",
+    "age": 23,
+    "publicRank": 138,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "id": 1,
+        "label": "Speed",
+        "low": 52,
+        "high": 68,
+        "evidence": "Position workout"
+      },
+      {
+        "low": 60,
+        "evidence": "Possession receiver film (15 catchable throws) + Position workout",
+        "id": 4,
+        "high": 76,
+        "label": "Catching"
+      },
+      {
+        "evidence": "Study field stretcher film",
+        "label": "Route running",
+        "id": 2
+      },
+      {
+        "low": 50,
+        "evidence": "Possession receiver film (65 reps)",
+        "id": 3,
+        "high": 68,
+        "label": "Coverage reads"
+      },
+      {
+        "evidence": "Position workout",
+        "low": 28,
+        "id": 0,
+        "label": "Strength",
+        "high": 44
+      },
+      {
+        "low": 46,
+        "label": "Stamina",
+        "high": 64,
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Seth Rivera",
+    "position": "QB",
+    "age": 23,
+    "publicRank": 142,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "id": 0,
+        "high": 88,
+        "evidence": "Position workout",
+        "label": "Arm strength",
+        "low": 70
+      },
+      {
+        "evidence": "Timing passer film (373 reps)",
+        "label": "Ball placement",
+        "low": 57,
+        "id": 2,
+        "high": 69
+      },
+      {
+        "label": "Coverage processing",
+        "high": 55,
+        "evidence": "Timing passer film (373 reps)",
+        "low": 45,
+        "id": 3
+      },
+      {
+        "id": 1,
+        "label": "Mobility",
+        "low": 43,
+        "evidence": "Position workout",
+        "high": 61
+      },
+      {
+        "label": "Stamina",
+        "high": 70,
+        "evidence": "Position workout",
+        "low": 46,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  },
+  {
+    "name": "Asa Serrano",
+    "position": "S",
+    "age": 22,
+    "publicRank": 157,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "high": 63,
+        "low": 45,
+        "label": "Closing speed",
+        "evidence": "Position workout",
+        "id": 1
+      },
+      {
+        "label": "Coverage technique",
+        "high": 70,
+        "id": 2,
+        "low": 50,
+        "evidence": "Zone coverage film (43 reps)"
+      },
+      {
+        "high": 80,
+        "low": 62,
+        "label": "Play recognition",
+        "evidence": "Zone coverage film (43 reps)",
+        "id": 3
+      },
+      {
+        "high": 74,
+        "low": 56,
+        "id": 0,
+        "evidence": "Position workout",
+        "label": "Play strength"
+      },
+      {
+        "label": "Stamina",
+        "high": 89,
+        "low": 65,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Gavin Burns"
+      },
+      {
+        "method": "Position workout",
+        "source": "Damon Dennis"
+      }
+    ]
+  }
+]

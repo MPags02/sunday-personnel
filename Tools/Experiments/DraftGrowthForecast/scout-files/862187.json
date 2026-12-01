@@ -1,0 +1,1319 @@
+[
+  {
+    "name": "Aidan Briggs",
+    "position": "OT",
+    "age": 22,
+    "publicRank": 1,
+    "role": "Movement blocker",
+    "ratings": [
+      {
+        "evidence": "Movement blocker film (39 reps) + Position workout",
+        "low": 87,
+        "id": 0,
+        "high": 99,
+        "label": "Anchor strength"
+      },
+      {
+        "id": 2,
+        "evidence": "Study pass protector film",
+        "label": "Hand technique"
+      },
+      {
+        "evidence": "Try an interview",
+        "id": 3,
+        "label": "Pressure recognition"
+      },
+      {
+        "evidence": "Movement blocker film (39 reps) + Position workout",
+        "low": 87,
+        "id": 1,
+        "high": 99,
+        "label": "Movement speed"
+      },
+      {
+        "evidence": "Position workout",
+        "low": 66,
+        "id": 5,
+        "high": 92,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Anton Douglas",
+    "position": "S",
+    "age": 23,
+    "publicRank": 2,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "label": "Closing speed",
+        "low": 87,
+        "evidence": "Position workout",
+        "id": 1,
+        "high": 99
+      },
+      {
+        "id": 2,
+        "low": 82,
+        "high": 99,
+        "evidence": "Zone coverage film (42 reps)",
+        "label": "Coverage technique"
+      },
+      {
+        "high": 99,
+        "label": "Play recognition",
+        "id": 3,
+        "low": 84,
+        "evidence": "Zone coverage film (42 reps)"
+      },
+      {
+        "high": 82,
+        "low": 64,
+        "id": 0,
+        "evidence": "Position workout",
+        "label": "Play strength"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "low": 82,
+        "high": 99,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Damian Khan",
+    "position": "WR",
+    "age": 21,
+    "publicRank": 4,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "label": "Speed",
+        "high": 97,
+        "evidence": "Position workout",
+        "low": 77,
+        "id": 1
+      },
+      {
+        "evidence": "Possession receiver film (51 catchable throws) + Position workout",
+        "label": "Catching",
+        "id": 4,
+        "low": 85,
+        "high": 99
+      },
+      {
+        "label": "Route running",
+        "id": 2,
+        "evidence": "Study field stretcher film"
+      },
+      {
+        "label": "Coverage reads",
+        "low": 77,
+        "high": 91,
+        "evidence": "Possession receiver film (228 reps)",
+        "id": 3
+      },
+      {
+        "label": "Strength",
+        "low": 71,
+        "high": 91,
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "label": "Stamina",
+        "high": 99,
+        "evidence": "Position workout",
+        "low": 73,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Julián Conley",
+    "position": "LB",
+    "age": 20,
+    "publicRank": 8,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 75,
+        "high": 95,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1
+      },
+      {
+        "low": 65,
+        "high": 93,
+        "evidence": "Zone coverage film (14 reps)",
+        "label": "Coverage technique",
+        "id": 2
+      },
+      {
+        "low": 78,
+        "high": 99,
+        "evidence": "Zone coverage film (14 reps)",
+        "label": "Play recognition",
+        "id": 3
+      },
+      {
+        "low": 65,
+        "high": 85,
+        "evidence": "Position workout",
+        "label": "Play strength",
+        "id": 0
+      },
+      {
+        "low": 78,
+        "high": 99,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Tyler Phillips",
+    "position": "QB",
+    "age": 24,
+    "publicRank": 10,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Arm strength",
+        "high": 98,
+        "low": 78
+      },
+      {
+        "label": "Ball placement",
+        "evidence": "Timing passer film (192 reps)",
+        "id": 2,
+        "low": 70,
+        "high": 84
+      },
+      {
+        "label": "Coverage processing",
+        "low": 66,
+        "high": 78,
+        "id": 3,
+        "evidence": "Timing passer film (192 reps)"
+      },
+      {
+        "high": 66,
+        "label": "Mobility",
+        "low": 46,
+        "id": 1,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Position workout",
+        "high": 71,
+        "label": "Stamina",
+        "low": 45,
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Tomas Fuller",
+    "position": "RB",
+    "age": 20,
+    "publicRank": 17,
+    "role": "Zone runner",
+    "ratings": [
+      {
+        "id": 1,
+        "label": "Speed",
+        "low": 78,
+        "high": 94,
+        "evidence": "Zone runner film (42 reps) + Position workout"
+      },
+      {
+        "low": 69,
+        "id": 3,
+        "label": "Vision",
+        "evidence": "Zone runner film (42 reps)",
+        "high": 87
+      },
+      {
+        "low": 69,
+        "id": 0,
+        "label": "Power",
+        "evidence": "Position workout",
+        "high": 89
+      },
+      {
+        "id": 4,
+        "high": 98,
+        "evidence": "Position workout",
+        "low": 72,
+        "label": "Ball handling"
+      },
+      {
+        "evidence": "Study power runner film",
+        "id": 2,
+        "label": "Running technique"
+      },
+      {
+        "id": 5,
+        "high": 73,
+        "evidence": "Position workout",
+        "low": 47,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Walter Gallagher",
+    "position": "DT",
+    "age": 20,
+    "publicRank": 19,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "evidence": "Run defender film (337 reps) + Position workout",
+        "label": "Play strength",
+        "low": 69,
+        "high": 77,
+        "id": 0
+      },
+      {
+        "id": 2,
+        "label": "Rush technique",
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "id": 1,
+        "label": "Closing speed",
+        "low": 49,
+        "high": 63,
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Play recognition",
+        "id": 3,
+        "high": 81,
+        "evidence": "Run defender film (337 reps)",
+        "low": 69
+      },
+      {
+        "low": 72,
+        "label": "Stamina",
+        "high": 90,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Liam Farley",
+    "position": "TE",
+    "age": 24,
+    "publicRank": 24,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "low": 78,
+        "high": 96,
+        "label": "Catching",
+        "evidence": "Receiving tight end film (37 catchable throws) + Position workout",
+        "id": 4
+      },
+      {
+        "low": 66,
+        "high": 86,
+        "label": "Strength",
+        "evidence": "Position workout",
+        "id": 0
+      },
+      {
+        "label": "Technique",
+        "evidence": "Study in-line blocker film",
+        "id": 2
+      },
+      {
+        "low": 83,
+        "high": 97,
+        "label": "Speed",
+        "evidence": "Receiving tight end film (151 reps) + Position workout",
+        "id": 1
+      },
+      {
+        "label": "Awareness",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "low": 79,
+        "high": 99,
+        "label": "Stamina",
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Mohamed Hansen",
+    "position": "OT",
+    "age": 21,
+    "publicRank": 65,
+    "role": "Movement blocker",
+    "ratings": [
+      {
+        "label": "Anchor strength",
+        "low": 68,
+        "high": 82,
+        "id": 0,
+        "evidence": "Movement blocker film (72 reps) + Position workout"
+      },
+      {
+        "label": "Hand technique",
+        "evidence": "Study pass protector film",
+        "id": 2
+      },
+      {
+        "id": 3,
+        "label": "Pressure recognition",
+        "evidence": "Try an interview"
+      },
+      {
+        "label": "Movement speed",
+        "low": 50,
+        "high": 62,
+        "id": 1,
+        "evidence": "Movement blocker film (72 reps) + Position workout"
+      },
+      {
+        "label": "Stamina",
+        "low": 65,
+        "high": 87,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Malcolm Fox",
+    "position": "WR",
+    "age": 22,
+    "publicRank": 66,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "low": 73,
+        "id": 1,
+        "high": 93,
+        "label": "Speed",
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Catching",
+        "evidence": "Possession receiver film (52 catchable throws) + Position workout",
+        "id": 4,
+        "low": 72,
+        "high": 88
+      },
+      {
+        "id": 2,
+        "label": "Route running",
+        "evidence": "Study field stretcher film"
+      },
+      {
+        "id": 3,
+        "high": 84,
+        "low": 68,
+        "label": "Coverage reads",
+        "evidence": "Possession receiver film (222 reps)"
+      },
+      {
+        "id": 0,
+        "high": 80,
+        "low": 60,
+        "label": "Strength",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 5,
+        "high": 79,
+        "low": 53,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Gavin Ramírez",
+    "position": "S",
+    "age": 22,
+    "publicRank": 67,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 62,
+        "high": 82,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Closing speed"
+      },
+      {
+        "high": 99,
+        "id": 2,
+        "evidence": "Zone coverage film (19 reps)",
+        "label": "Coverage technique",
+        "low": 68
+      },
+      {
+        "id": 3,
+        "evidence": "Zone coverage film (19 reps)",
+        "label": "Play recognition",
+        "low": 68,
+        "high": 92
+      },
+      {
+        "id": 0,
+        "high": 57,
+        "evidence": "Position workout",
+        "low": 37,
+        "label": "Play strength"
+      },
+      {
+        "high": 99,
+        "id": 5,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 74
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Gavin Dalton",
+    "position": "LB",
+    "age": 24,
+    "publicRank": 68,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "id": 1,
+        "label": "Closing speed",
+        "low": 37,
+        "evidence": "Position workout",
+        "high": 57
+      },
+      {
+        "high": 86,
+        "label": "Coverage technique",
+        "low": 64,
+        "id": 2,
+        "evidence": "Zone coverage film (55 reps)"
+      },
+      {
+        "id": 3,
+        "label": "Play recognition",
+        "high": 94,
+        "evidence": "Zone coverage film (55 reps)",
+        "low": 74
+      },
+      {
+        "id": 0,
+        "label": "Play strength",
+        "high": 80,
+        "evidence": "Position workout",
+        "low": 60
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "high": 90,
+        "evidence": "Position workout",
+        "low": 64
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Eric Morgan",
+    "position": "QB",
+    "age": 20,
+    "publicRank": 70,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "low": 41,
+        "high": 61,
+        "id": 0,
+        "label": "Arm strength",
+        "evidence": "Position workout"
+      },
+      {
+        "low": 67,
+        "high": 85,
+        "id": 2,
+        "label": "Ball placement",
+        "evidence": "Timing passer film (112 reps)"
+      },
+      {
+        "low": 63,
+        "high": 79,
+        "id": 3,
+        "label": "Coverage processing",
+        "evidence": "Timing passer film (112 reps)"
+      },
+      {
+        "low": 43,
+        "high": 63,
+        "id": 1,
+        "label": "Mobility",
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Stamina",
+        "low": 36,
+        "high": 62,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Henry James",
+    "position": "DT",
+    "age": 21,
+    "publicRank": 72,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "label": "Play strength",
+        "low": 63,
+        "evidence": "Run defender film (407 reps) + Position workout",
+        "high": 71,
+        "id": 0
+      },
+      {
+        "id": 2,
+        "label": "Rush technique",
+        "evidence": "Study pass rusher film"
+      },
+      {
+        "high": 55,
+        "id": 1,
+        "low": 39,
+        "label": "Closing speed",
+        "evidence": "Position workout"
+      },
+      {
+        "label": "Play recognition",
+        "low": 74,
+        "evidence": "Run defender film (407 reps)",
+        "high": 84,
+        "id": 3
+      },
+      {
+        "label": "Stamina",
+        "id": 5,
+        "high": 93,
+        "low": 73,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Anthony Pierce",
+    "position": "TE",
+    "age": 20,
+    "publicRank": 74,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "low": 78,
+        "high": 94,
+        "evidence": "Receiving tight end film (54 catchable throws) + Position workout",
+        "id": 4,
+        "label": "Catching"
+      },
+      {
+        "label": "Strength",
+        "low": 68,
+        "high": 86,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Study in-line blocker film",
+        "id": 2,
+        "label": "Technique"
+      },
+      {
+        "low": 52,
+        "high": 64,
+        "evidence": "Receiving tight end film (199 reps) + Position workout",
+        "id": 1,
+        "label": "Speed"
+      },
+      {
+        "id": 3,
+        "evidence": "Try an interview",
+        "label": "Awareness"
+      },
+      {
+        "id": 5,
+        "high": 89,
+        "evidence": "Position workout",
+        "low": 67,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Marcel Spencer",
+    "position": "RB",
+    "age": 24,
+    "publicRank": 99,
+    "role": "Zone runner",
+    "ratings": [
+      {
+        "evidence": "Zone runner film (30 reps) + Position workout",
+        "high": 74,
+        "label": "Speed",
+        "low": 60,
+        "id": 1
+      },
+      {
+        "evidence": "Zone runner film (30 reps)",
+        "label": "Vision",
+        "high": 90,
+        "id": 3,
+        "low": 68
+      },
+      {
+        "label": "Power",
+        "id": 0,
+        "high": 75,
+        "evidence": "Position workout",
+        "low": 57
+      },
+      {
+        "evidence": "Position workout",
+        "high": 71,
+        "label": "Ball handling",
+        "low": 49,
+        "id": 4
+      },
+      {
+        "label": "Running technique",
+        "id": 2,
+        "evidence": "Study power runner film"
+      },
+      {
+        "low": 49,
+        "label": "Stamina",
+        "high": 71,
+        "id": 5,
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Roman Atkinson",
+    "position": "DT",
+    "age": 24,
+    "publicRank": 129,
+    "role": "Run defender",
+    "ratings": [
+      {
+        "low": 62,
+        "high": 72,
+        "evidence": "Run defender film (117 reps) + Position workout",
+        "id": 0,
+        "label": "Play strength"
+      },
+      {
+        "evidence": "Study pass rusher film",
+        "id": 2,
+        "label": "Rush technique"
+      },
+      {
+        "low": 40,
+        "high": 56,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Closing speed"
+      },
+      {
+        "low": 40,
+        "high": 54,
+        "evidence": "Run defender film (117 reps)",
+        "id": 3,
+        "label": "Play recognition"
+      },
+      {
+        "low": 60,
+        "high": 80,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Xavier Foster",
+    "position": "CB",
+    "age": 21,
+    "publicRank": 130,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 59,
+        "evidence": "Position workout",
+        "label": "Closing speed",
+        "id": 1,
+        "high": 79
+      },
+      {
+        "label": "Coverage technique",
+        "high": 86,
+        "low": 66,
+        "evidence": "Zone coverage film (50 reps)",
+        "id": 2
+      },
+      {
+        "low": 51,
+        "evidence": "Zone coverage film (50 reps)",
+        "label": "Play recognition",
+        "id": 3,
+        "high": 67
+      },
+      {
+        "evidence": "Position workout",
+        "high": 93,
+        "low": 73,
+        "id": 0,
+        "label": "Play strength"
+      },
+      {
+        "low": 45,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "high": 71
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Julián Duncan",
+    "position": "C",
+    "age": 24,
+    "publicRank": 131,
+    "role": "Movement blocker",
+    "ratings": [
+      {
+        "id": 0,
+        "low": 62,
+        "label": "Anchor strength",
+        "high": 74,
+        "evidence": "Movement blocker film (194 reps) + Position workout"
+      },
+      {
+        "id": 2,
+        "evidence": "Study pass protector film",
+        "label": "Hand technique"
+      },
+      {
+        "id": 3,
+        "label": "Pressure recognition",
+        "evidence": "Try an interview"
+      },
+      {
+        "id": 1,
+        "low": 63,
+        "evidence": "Movement blocker film (194 reps) + Position workout",
+        "high": 73,
+        "label": "Movement speed"
+      },
+      {
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "high": 99,
+        "low": 88
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Logan Hall",
+    "position": "WR",
+    "age": 20,
+    "publicRank": 133,
+    "role": "Possession receiver",
+    "ratings": [
+      {
+        "evidence": "Position workout",
+        "label": "Speed",
+        "high": 82,
+        "low": 62,
+        "id": 1
+      },
+      {
+        "low": 60,
+        "id": 4,
+        "label": "Catching",
+        "evidence": "Possession receiver film (31 catchable throws) + Position workout",
+        "high": 76
+      },
+      {
+        "evidence": "Study field stretcher film",
+        "id": 2,
+        "label": "Route running"
+      },
+      {
+        "id": 3,
+        "label": "Coverage reads",
+        "high": 83,
+        "evidence": "Possession receiver film (234 reps)",
+        "low": 69
+      },
+      {
+        "high": 81,
+        "label": "Strength",
+        "low": 61,
+        "id": 0,
+        "evidence": "Position workout"
+      },
+      {
+        "high": 64,
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "id": 5,
+        "low": 38
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Eli Cortez",
+    "position": "RB",
+    "age": 21,
+    "publicRank": 134,
+    "role": "Zone runner",
+    "ratings": [
+      {
+        "high": 76,
+        "low": 60,
+        "id": 1,
+        "label": "Speed",
+        "evidence": "Zone runner film (27 reps) + Position workout"
+      },
+      {
+        "high": 68,
+        "low": 48,
+        "id": 3,
+        "label": "Vision",
+        "evidence": "Zone runner film (27 reps)"
+      },
+      {
+        "high": 69,
+        "low": 49,
+        "id": 0,
+        "label": "Power",
+        "evidence": "Position workout"
+      },
+      {
+        "high": 76,
+        "low": 50,
+        "id": 4,
+        "label": "Ball handling",
+        "evidence": "Position workout"
+      },
+      {
+        "id": 2,
+        "label": "Running technique",
+        "evidence": "Study power runner film"
+      },
+      {
+        "high": 81,
+        "low": 55,
+        "id": 5,
+        "label": "Stamina",
+        "evidence": "Position workout"
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Corey Francis",
+    "position": "LB",
+    "age": 23,
+    "publicRank": 136,
+    "role": "Zone coverage",
+    "ratings": [
+      {
+        "low": 57,
+        "evidence": "Position workout",
+        "id": 1,
+        "label": "Closing speed",
+        "high": 77
+      },
+      {
+        "low": 60,
+        "evidence": "Zone coverage film (5 reps)",
+        "id": 2,
+        "label": "Coverage technique",
+        "high": 94
+      },
+      {
+        "low": 59,
+        "evidence": "Zone coverage film (5 reps)",
+        "id": 3,
+        "label": "Play recognition",
+        "high": 89
+      },
+      {
+        "low": 56,
+        "evidence": "Position workout",
+        "id": 0,
+        "label": "Play strength",
+        "high": 76
+      },
+      {
+        "low": 55,
+        "evidence": "Position workout",
+        "id": 5,
+        "label": "Stamina",
+        "high": 81
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "William Mason",
+    "position": "QB",
+    "age": 21,
+    "publicRank": 139,
+    "role": "Timing passer",
+    "ratings": [
+      {
+        "id": 0,
+        "label": "Arm strength",
+        "low": 53,
+        "high": 73,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Timing passer film (104 reps)",
+        "label": "Ball placement",
+        "low": 42,
+        "id": 2,
+        "high": 58
+      },
+      {
+        "evidence": "Timing passer film (104 reps)",
+        "label": "Coverage processing",
+        "low": 55,
+        "id": 3,
+        "high": 69
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Mobility",
+        "low": 39,
+        "id": 1,
+        "high": 59
+      },
+      {
+        "evidence": "Position workout",
+        "label": "Stamina",
+        "low": 59,
+        "id": 5,
+        "high": 85
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  },
+  {
+    "name": "Roman Austin",
+    "position": "TE",
+    "age": 20,
+    "publicRank": 144,
+    "role": "Receiving tight end",
+    "ratings": [
+      {
+        "evidence": "Receiving tight end film (28 catchable throws) + Position workout",
+        "id": 4,
+        "label": "Catching",
+        "low": 54,
+        "high": 70
+      },
+      {
+        "high": 86,
+        "id": 0,
+        "label": "Strength",
+        "low": 68,
+        "evidence": "Position workout"
+      },
+      {
+        "evidence": "Study in-line blocker film",
+        "id": 2,
+        "label": "Technique"
+      },
+      {
+        "high": 69,
+        "evidence": "Receiving tight end film (123 reps) + Position workout",
+        "label": "Speed",
+        "low": 57,
+        "id": 1
+      },
+      {
+        "label": "Awareness",
+        "evidence": "Try an interview",
+        "id": 3
+      },
+      {
+        "label": "Stamina",
+        "low": 47,
+        "high": 69,
+        "evidence": "Position workout",
+        "id": 5
+      }
+    ],
+    "visits": [
+      {
+        "method": "Game film",
+        "source": "Manuel Choi"
+      },
+      {
+        "method": "Position workout",
+        "source": "Keith Park"
+      }
+    ]
+  }
+]
