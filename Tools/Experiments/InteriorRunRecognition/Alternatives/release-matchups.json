@@ -1,0 +1,74 @@
+{
+  "Colby Salazar \/ Cascade Ridge Stags" : {
+    "allowed" : 2030,
+    "contacts" : 120,
+    "games" : 96,
+    "pressures" : 127,
+    "sacks" : 40,
+    "snaps" : 4743,
+    "stops" : 91
+  },
+  "Colby Salazar \/ North Sound Orcas" : {
+    "allowed" : 1968,
+    "contacts" : 174,
+    "games" : 96,
+    "pressures" : 106,
+    "sacks" : 33,
+    "snaps" : 4746,
+    "stops" : 136
+  },
+  "Isaac Bradford \/ Cascade Ridge Stags" : {
+    "allowed" : 1982,
+    "contacts" : 104,
+    "games" : 96,
+    "pressures" : 100,
+    "sacks" : 23.5,
+    "snaps" : 4405,
+    "stops" : 79
+  },
+  "Isaac Bradford \/ North Sound Orcas" : {
+    "allowed" : 1977,
+    "contacts" : 148,
+    "games" : 96,
+    "pressures" : 78,
+    "sacks" : 26.5,
+    "snaps" : 4513,
+    "stops" : 109
+  },
+  "Jared Ross \/ Cascade Ridge Stags" : {
+    "allowed" : 1986,
+    "contacts" : 124,
+    "games" : 96,
+    "pressures" : 114,
+    "sacks" : 33.5,
+    "snaps" : 4730,
+    "stops" : 97
+  },
+  "Jared Ross \/ North Sound Orcas" : {
+    "allowed" : 1970,
+    "contacts" : 165,
+    "games" : 96,
+    "pressures" : 105,
+    "sacks" : 35,
+    "snaps" : 4838,
+    "stops" : 123
+  },
+  "Sebastian Lewis \/ Cascade Ridge Stags" : {
+    "allowed" : 1977,
+    "contacts" : 113,
+    "games" : 96,
+    "pressures" : 108,
+    "sacks" : 30,
+    "snaps" : 4773,
+    "stops" : 87
+  },
+  "Sebastian Lewis \/ North Sound Orcas" : {
+    "allowed" : 2030,
+    "contacts" : 167,
+    "games" : 96,
+    "pressures" : 95,
+    "sacks" : 23.5,
+    "snaps" : 4851,
+    "stops" : 109
+  }
+}
