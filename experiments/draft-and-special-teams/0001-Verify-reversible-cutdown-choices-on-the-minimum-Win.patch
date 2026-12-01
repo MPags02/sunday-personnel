@@ -1,0 +1,268 @@
+From e2f72929b12e5625f915986e39908d55896a6f34 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:23:22 -0600
+Subject: [PATCH] Verify reversible cutdown choices on the minimum Windows
+ screen
+
+---
+ .../CutdownProtection/PrivateQaDesktop.cs     | 65 +++++++++++++++++
+ Tools/Experiments/CutdownProtection/README.md | 22 ++++++
+ .../CutdownProtection/private-cutdown.ps1     | 68 ++++++++++++++++++
+ Tools/Experiments/CutdownProtection/verify.py | 69 +++++++++++++++++++
+ 4 files changed, 224 insertions(+)
+ create mode 100644 Tools/Experiments/CutdownProtection/PrivateQaDesktop.cs
+ create mode 100644 Tools/Experiments/CutdownProtection/README.md
+ create mode 100644 Tools/Experiments/CutdownProtection/private-cutdown.ps1
+ create mode 100644 Tools/Experiments/CutdownProtection/verify.py
+
+diff --git a/Tools/Experiments/CutdownProtection/PrivateQaDesktop.cs b/Tools/Experiments/CutdownProtection/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/CutdownProtection/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+diff --git a/Tools/Experiments/CutdownProtection/README.md b/Tools/Experiments/CutdownProtection/README.md
+new file mode 100644
+index 0000000..e3fb7c7
+--- /dev/null
++++ b/Tools/Experiments/CutdownProtection/README.md
+@@ -0,0 +1,22 @@
++# Checking a protected spot
++
++Use the ordinary packaged Windows engine. Its containing directory supplies the Swift runtime. Two empty seed directories are generated under the destination.
++
++    python Tools/replay_cutdown_contributors.py ENGINE.exe OUTPUT 90588
++    python Tools/replay_cutdown_contributors.py ENGINE.exe OUTPUT 90588 --challenge
++    python Tools/replay_cutdown_contributors.py ENGINE.exe OUTPUT 90588 --follow 3027027
++    python Tools/replay_cutdown_contributors.py ENGINE.exe OUTPUT 90588 --follow 3027027 --protect
++
++Repeat the first two commands with 90581. For the Sun Valley safety, use 3027145 with --follow and --protect. Newly generated careers receive different UUIDs. The two immutable sources are the original public game at 1f037bd and candidate fbbfc4d. Player choices use only each screen's public positions, offer terms and ranks.
++
++    python Tools/Experiments/CutdownProtection/verify.py ORIGINAL.exe CANDIDATE.exe OUTPUT
++
++At both seeds the proposed player rows, committed contracts and actual 53 matched the original engine. The two-player and four-player summaries survived closing the engine and reopening the saved career. Clearing the protection returned the exact staff projection.
++
++The following Windows check uses a copy of the saved pre-cutdown career, a verified noninteractive private desktop, and a real native confirmation. Supply the generated career UUID and a new result path.
++
++    powershell -ExecutionPolicy Bypass -File Tools/Experiments/CutdownProtection/private-cutdown.ps1 -Executable SundayPersonnel.exe -CareerFile OUTPUT/90588/challenge/before-cuts.career -CareerID UUID -Log qa.log -ResultSave confirmed.career
++
++At 760 × 545, the heading showing both players and the updated cap total, Let staff decide, and Approve proposed 53 were fully within the window. Undo, re-protect, leave, reopen and confirm produced 53 Cypress City players including Coleman. Jordan was still a free agent. The two registered compatibility cases (including an authentic 2026 career) and 15 camp tests passed.
++
++The replay's three-exhibition logs contain named individual play events. On the Sun Valley branch, Silas Joseph played 40 special-teams snaps in his first three regular-season weeks; the displaced Mateo Ortiz reached North Sound's practice squad. On the alternate Cypress City branch, Coleman cleared waivers and signed to his original club's practice squad in Week 2. The protected Coleman played one snap in three weeks.
+diff --git a/Tools/Experiments/CutdownProtection/private-cutdown.ps1 b/Tools/Experiments/CutdownProtection/private-cutdown.ps1
+new file mode 100644
+index 0000000..445966e
+--- /dev/null
++++ b/Tools/Experiments/CutdownProtection/private-cutdown.ps1
+@@ -0,0 +1,68 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
++      [Parameter(Mandatory)][string]$ResultSave, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++$ResultSave = [IO.Path]::GetFullPath($ResultSave)
++Add-Type -Path "$PSScriptRoot/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_CUTDOWN_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Executable "' + $exe +
++             '" -CareerFile "' + $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log +
++             '" -ResultSave "' + $ResultSave + '" -OnPrivate'
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_CUTDOWN_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_CUTDOWN_QA)
++$harness = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../../../Windows/test-desktop.ps1"))
++$split = [regex]::Match($harness,'(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'The Windows harness has changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)','while ($timer.Elapsed.TotalSeconds -lt 25)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++$saved = Join-Path $isolated ($CareerID + '.career')
++Copy-Item -LiteralPath $fixture -Destination $saved
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_CUTDOWN_QA,$exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Cutdown
++    SearchBoard 'Keane Coleman'
++    $null = WaitControl protect
++    $initial = (WaitControl Subtitle).Current.Name
++    if (!$initial.Contains('12 releases') -or $initial.Contains('Skip signing')) { throw "Unexpected original proposal: $initial" }
++    Click protect
++    $null = WaitControl unprotect
++    $label = WaitControl Subtitle
++    $revised = $label.Current.Name
++    if (!$revised.Contains('Keep Keane Coleman') -or !$revised.Contains('Skip signing Alec Jordan')) { throw "Missing revised 53: $revised" }
++    $area = (WindowRoot).Current.BoundingRectangle
++    foreach ($item in @($label,(WaitControl unprotect),(WaitControl camp))) {
++        if ($item.Current.IsOffscreen -or !$area.Contains($item.Current.BoundingRectangle)) { throw 'Cutdown decision extends beyond the compact window.' }
++        Write-Output ($item.Current.Name + ' | ' + $item.Current.BoundingRectangle)
++    }
++    Click unprotect
++    $null = WaitControl protect
++    if ((WaitControl Subtitle).Current.Name -ne $initial) { throw 'Undo did not restore the original proposal.' }
++    Click protect
++    $null = WaitControl unprotect
++    Click Careers
++    Click load
++    Click room-Cutdown
++    $null = WaitControl camp
++    if ((WaitControl Subtitle).Current.Name -ne $revised) { throw 'The protected 53 did not survive reopening.' }
++    Click camp
++    Confirm
++    $null = WaitControl next
++    Copy-Item -LiteralPath $saved -Destination $ResultSave
++    Write-Output ('Approved from '+$area+' after undo and reopening the protected 53.')
++    Click Careers
++    $null = WaitControl load
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try { & ([scriptblock]::Create($header+$body)) -Executable $exe *> $Log; exit 0 }
++catch { ($_|Out-String) | Add-Content $Log; exit 1 }
+diff --git a/Tools/Experiments/CutdownProtection/verify.py b/Tools/Experiments/CutdownProtection/verify.py
+new file mode 100644
+index 0000000..f52739c
+--- /dev/null
++++ b/Tools/Experiments/CutdownProtection/verify.py
+@@ -0,0 +1,69 @@
++"""Compare real camp plans against the independent protection replay and the original game."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import read_career, session
++
++
++def entries(page):
++    return {r["key"]: tuple(r["cells"]) for r in page["rows"]}
++
++
++def play(engine, fixture, root, targets, revised):
++    state = read_career(fixture, include_history=False)
++    career = state["id"]
++    with tempfile.TemporaryDirectory(dir=root) as tmp:
++        folder = Path(tmp)
++        save = folder / (career + ".career")
++        shutil.copyfile(fixture, save)
++        with session(engine, folder, career) as send:
++            initial = send("view", screen="Cutdown")
++            assert "changes to the proposed 53" not in initial["subtitle"]
++            pages = []
++            for key in targets:
++                pages.append(send("protect", key=key, screen="Cutdown"))
++            singles = pages[0]
++            if revised and targets[0] == "3027027":
++                assert singles["subtitle"].splitlines()[0] == "Keep Keane Coleman · Skip signing Alec Jordan"
++            if revised and targets[0] == "3027145":
++                assert singles["subtitle"].splitlines()[0] == "Keep Silas Joseph · Release Mateo Ortiz"
++            multi = []
++            if len(targets) > 1 and revised:
++                assert pages[-1]["subtitle"].startswith("4 changes to the proposed 53")
++                assert any(a.get("option") == "Cutdown changes" for a in pages[-1]["actions"])
++                multi = [r["cells"] for r in send("view", screen="Cutdown changes")["rows"]]
++                assert len(multi) == 4
++        with session(engine, folder, career) as send:
++            reloaded = send("view", screen="Cutdown")
++            assert reloaded["subtitle"] == pages[-1]["subtitle"]
++            assert entries(reloaded) == entries(pages[-1])
++            for key in reversed(targets):
++                restored = send("unprotect", key=key, screen="Cutdown")
++            assert entries(restored) == entries(initial)
++            assert restored["subtitle"] == initial["subtitle"]
++            for key in targets:
++                send("protect", key=key, screen="Cutdown")
++            send("camp")
++            roster = entries(send("view", screen="Roster"))
++        assert len(roster) == 53
++        return {"plan": entries(pages[-1]), "active": roster, "summary": reloaded["subtitle"], "review": multi}
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("original", type=Path)
++    cli.add_argument("candidate", type=Path)
++    cli.add_argument("leagues", type=Path)
++    args = cli.parse_args()
++    for seed, targets in [(90588, ["3027027"]), (90581, ["3027145"]), (90588, ["3027027", "3027109"])]:
++        path = args.leagues / str(seed) / "challenge" / "before-cuts.career"
++        old = play(args.original.resolve(), path, args.leagues, targets, False)
++        new = play(args.candidate.resolve(), path, args.leagues, targets, True)
++        assert old["plan"] == new["plan"] and old["active"] == new["active"]
++        assert new["summary"].splitlines()[-1] == old["summary"]
++        print(seed, targets, new["summary"], json.dumps(new["review"], ensure_ascii=False), flush=True)
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,193 @@
+From fbbfc4d7b73f1a888520768ba4d468c24b763e7b Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:22:51 -0600
+Subject: [PATCH] Name the players displaced by a protected camp roster spot
+
+---
+ App/CutdownRoom.swift                         | 11 +++++
+ Sources/PersonnelCore/League/CampRoster.swift | 46 +++++++++++++++++-
+ .../PersonnelCoreTests/CampRosterTests.swift  | 48 +++++++++++++++++++
+ Windows/Engine/Pages.swift                    | 15 ++++++
+ 4 files changed, 119 insertions(+), 1 deletion(-)
+
+diff --git a/App/CutdownRoom.swift b/App/CutdownRoom.swift
+index fcb2d9e..a0e8e52 100644
+--- a/App/CutdownRoom.swift
++++ b/App/CutdownRoom.swift
+@@ -14,6 +14,17 @@ struct CutdownRoom: View {
+                 case .success(let plan):
+                     Section {
+                         LabeledContent("Projected cap room", value: money(plan.capRoom))
++                        if let summary = plan.protectionSummary {
++                            if plan.protectionChanges.count > 2 {
++                                DisclosureGroup(summary) {
++                                    ForEach(plan.protectionChanges) { change in
++                                        Text("\(change.summary) · \(change.athlete.position.rawValue)")
++                                    }
++                                }
++                            } else {
++                                Text(summary)
++                            }
++                        }
+                         Button("Approve proposed 53") { confirm = true }
+                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+                     }
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index 00dbf65..34fbdc7 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -218,6 +218,42 @@ public struct CampPlayer: Identifiable {
+ public struct CampProjection {
+     public let players: [CampPlayer]
+     public let capRoom: Int
++    public let protectionChanges: [CampRosterChange]
++
++    public var protectionSummary: String? {
++        guard !protectionChanges.isEmpty else { return nil }
++        if protectionChanges.count <= 2 { return protectionChanges.map(\.summary).joined(separator: " · ") }
++        return "\(protectionChanges.count) changes to the proposed 53"
++    }
++}
++
++public struct CampRosterChange: Identifiable {
++    public enum Decision: String { case keep = "Keep", release = "Release", sign = "Sign", skipSigning = "Drop signing" }
++    public let athlete: Athlete
++    public let decision: Decision
++    public var id: String { "\(decision.rawValue)-\(athlete.id)" }
++    public var summary: String {
++        switch decision {
++        case .keep: return "Keep \(athlete.name)"
++        case .release: return "Release \(athlete.name)"
++        case .sign: return "Sign \(athlete.name)"
++        case .skipSigning: return "Skip signing \(athlete.name)"
++        }
++    }
++
++    static func compare(staff: [Athlete], proposed: [Athlete], inCamp: Set<Int>) -> [Self] {
++        func onChart(_ athlete: Athlete, _ chart: [Athlete]) -> Bool {
++            // Two alternative plans can generate different emergency players with the same next ID.
++            chart.contains { $0.id == athlete.id && $0.position == athlete.position && $0.name == athlete.name }
++        }
++        let added = proposed.filter { !onChart($0, staff) }.map {
++            Self(athlete: $0, decision: inCamp.contains($0.id) ? .keep : .sign)
++        }
++        let removed = staff.filter { !onChart($0, proposed) }.map {
++            Self(athlete: $0, decision: inCamp.contains($0.id) ? .release : .skipSigning)
++        }
++        return added + removed
++    }
+ }
+ 
+ public extension Career {
+@@ -261,7 +297,15 @@ public extension Career {
+                               role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0,
+                               releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
+         }
+-        return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team))
++        var changes: [CampRosterChange] = []
++        if club == userClub, campProtected?.isEmpty == false {
++            var staff = self
++            staff.campProtected = nil
++            if (try? staff.completeCampRoster(for: club)) != nil {
++                changes = CampRosterChange.compare(staff: staff.clubs[club].players, proposed: team.players, inCamp: old)
++            }
++        }
++        return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team), protectionChanges: changes)
+     }
+ 
+     private func campEvidence(for player: Athlete, signing: Bool) -> String {
+diff --git a/Tests/PersonnelCoreTests/CampRosterTests.swift b/Tests/PersonnelCoreTests/CampRosterTests.swift
+index c992789..1617f41 100644
+--- a/Tests/PersonnelCoreTests/CampRosterTests.swift
++++ b/Tests/PersonnelCoreTests/CampRosterTests.swift
+@@ -398,6 +398,54 @@ final class CampRosterTests: XCTestCase {
+         XCTAssertFalse(legacy.contains("0 sacks allowed"))
+     }
+ 
++    func testProtectionShowsOnlyThePeopleWhoChangePlacesAndUndoRestoresTheStaffRoster() throws {
++        var game = Career(seed: 18_914)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        game.market?.phase = .camp
++        let reserve = try XCTUnwrap(game.clubs[club].depth(at: .cb).last)
++        for id in 91_000..<91_003 {
++            var candidate = reserve
++            candidate.id = id
++            game.clubs[club].players.append(candidate)
++            game.market?.contracts[id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        }
++        let staff = try game.campProjection(for: club)
++        XCTAssertNil(staff.protectionSummary)
++        let bubble = try XCTUnwrap(staff.players.first { $0.athlete.position == .cb && $0.decision == .release })
++        try game.setCampProtection(bubble.id, keep: true)
++        let plan = try game.campProjection(for: club)
++        let original = Set(staff.players.filter { $0.decision != .release }.map(\.id))
++        let projected = Set(plan.players.filter { $0.decision != .release }.map(\.id))
++        XCTAssertTrue(projected.contains(bubble.id))
++        XCTAssertEqual(Set(plan.protectionChanges.map(\.athlete.id)), original.symmetricDifference(projected))
++        XCTAssertEqual(plan.protectionChanges.first { $0.athlete.id == bubble.id }?.decision, .keep)
++        var approved = game
++        try approved.completeCampRoster(for: club)
++        XCTAssertEqual(Set(approved.clubs[club].players.map(\.id)), projected)
++        try game.setCampProtection(bubble.id, keep: false)
++        let restored = try game.campProjection(for: club)
++        XCTAssertNil(restored.protectionSummary)
++        XCTAssertEqual(Set(restored.players.filter { $0.decision != .release }.map(\.id)), original)
++        let starter = try XCTUnwrap(staff.players.first { $0.decision == .keep })
++        try game.setCampProtection(starter.id, keep: true)
++        XCTAssertNil(try game.campProjection(for: club).protectionSummary)
++    }
++
++    func testDifferentCutsAndCancelledSigningsAreNamedEvenForAlternativeEmergencyPlayersWithTheSameID() throws {
++        let team = Career(seed: 91).clubs[0]
++        let corner = try XCTUnwrap(team.depth(at: .cb).last), safety = try XCTUnwrap(team.depth(at: .s).last)
++        var blocker = try XCTUnwrap(team.depth(at: .og).last), receiver = try XCTUnwrap(team.depth(at: .wr).last)
++        blocker.id = 10_000_002
++        receiver.id = blocker.id
++        let impacts = CampRosterChange.compare(staff: [safety, blocker], proposed: [corner, receiver], inCamp: [corner.id, safety.id])
++        XCTAssertEqual(impacts.map(\.decision), [.keep, .sign, .release, .skipSigning])
++        XCTAssertEqual(impacts.map(\.athlete.name), [corner.name, receiver.name, safety.name, blocker.name])
++        XCTAssertEqual(Set(impacts.map(\.id)).count, 4)
++        let plan = CampProjection(players: [], capRoom: 2_500, protectionChanges: impacts)
++        XCTAssertEqual(plan.protectionSummary, "4 changes to the proposed 53")
++    }
++
+     func testComparableReservesCanWinASpotOnPuntCoverage() throws {
+         let game = Career(seed: 33)
+         var club = game.clubs[0]
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 3dc0f51..2e1a9d3 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -75,6 +75,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         p = biddingResultsPage(g, t, m.lastBiddingRound!)
+     case "Pending offers": p = pendingOffersPage(g, t, m)
+     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
++    case "Cutdown changes" where m.phase == .camp:
++        p = Page(screen: room, title: "Changes to the proposed 53", subtitle: "", columns: ["Player", "Pos", "Revised plan"])
++        p.actions = [Choice("navigate", "Back to opening roster", option: "Cutdown")]
++        do {
++            let plan = try g.campProjection(for: t.id)
++            p.rows = plan.protectionChanges.map { change in
++                Entry(key: change.id, cells: [change.athlete.name, change.athlete.position.rawValue, change.decision.rawValue], detail: change.summary)
++            }
++        } catch { p.subtitle = error.localizedDescription }
+     case "Scouting", "Undrafted rookies":
+         p = m.phase == .camp ? undraftedPage(g, t, m) : draftPage(g, t, m)
+     case "Draft trade":
+@@ -434,6 +443,12 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+         let additions = projection.players.filter { $0.decision == .sign }
+         page.subtitle = "\(cuts.count) releases · \(additions.count) signings · \(money(projection.capRoom)) projected cap room"
+         page.actions = [Choice("camp", "Approve proposed 53", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
++        if let summary = projection.protectionSummary {
++            page.subtitle = summary + "\n" + page.subtitle
++            if projection.protectionChanges.count > 2 {
++                page.actions.append(Choice("navigate", "Review roster changes", option: "Cutdown changes"))
++            }
++        }
+         page.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR"))
+         let ordered = cuts + additions + projection.players.filter { $0.decision == .keep }
+         page.rows = ordered.map { item in
+-- 
+2.51.0.windows.1
+

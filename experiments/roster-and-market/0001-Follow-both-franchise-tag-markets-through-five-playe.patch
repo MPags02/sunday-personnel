@@ -1,0 +1,1509 @@
+From 44b73b2c1032b03985f393af9acbf1c29bcba4d0 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 04:01:06 -0600
+Subject: [PATCH] Follow both franchise-tag markets through five played seasons
+
+---
+ .../Experiments/FranchiseTagRenewal/README.md |   12 +
+ .../continuous-results.json                   | 1416 +++++++++++++++++
+ .../FranchiseTagRenewal/continuous.py         |   48 +
+ 3 files changed, 1476 insertions(+)
+ create mode 100644 Tools/Experiments/FranchiseTagRenewal/continuous-results.json
+ create mode 100644 Tools/Experiments/FranchiseTagRenewal/continuous.py
+
+diff --git a/Tools/Experiments/FranchiseTagRenewal/README.md b/Tools/Experiments/FranchiseTagRenewal/README.md
+index be789cf..d455d85 100644
+--- a/Tools/Experiments/FranchiseTagRenewal/README.md
++++ b/Tools/Experiments/FranchiseTagRenewal/README.md
+@@ -50,3 +50,15 @@ python -B replay.py "C:/path/to/test/PersonnelEngine.exe" --retention "C:/scratc
+ ```
+ 
+ The optional native `screen_opening_prices.swift` diagnostic reads the generated retention and season-end checkpoints. Compile against an optimized testable PersonnelCore built from the source game, then pass the generated directory and optional last spring. Its columns match the TSV. It looks up actual settled tags first, requires the same prior rights owner and exact tender price, then evaluates an ordinary contract using only information available at the earlier spring. The later season statistics never enter that valuation.
++
++## Five consecutive seasons
++
++A second test starts both careers at Pacific’s 2029 spring and lets every result stand through 2033. The released league used 15, 14, 11, 12 and 15 designations. The trial used 6, 9, 5, 2 and 3. The 32-team NFL used eight in 2024, two in 2025 and three in 2026, counting franchise designations only. These recent figures provide context for the scale of the change. [NFL 2024](https://www.nfl.com/news/2024-nfl-franchise-tag-tracker-latest-tag-news-on-deadline-day) · [NFL 2025](https://media.nfl.com/football-information/2025/news/franchise-players-named) · [NFL 2026](https://media.nfl.com/football-information/2026/news/franchise-and-transition-players-named)
++
++Austin moved to Mill Creek in 2030 in the released game and punted for that club for four seasons. In the trial he and Pacific agreed on three years at $7.519M annually in 2030, $11.278M guaranteed. He punted 61, 75 and 67 times over the deal. He then signed for another two years at $7.280M per year with $7.280M guaranteed. Teams, clubs’ finances and future draft classes naturally diverge after the first change.
++
++```powershell
++python -B continuous.py "C:/path/to/PersonnelEngine.exe" --seasons 5
++```
++
++The [continuous receipts](continuous-results.json) list each designation, the player’s year-end employer and snaps, and the position prices frozen in each spring.
+diff --git a/Tools/Experiments/FranchiseTagRenewal/continuous-results.json b/Tools/Experiments/FranchiseTagRenewal/continuous-results.json
+new file mode 100644
+index 0000000..591fcb2
+--- /dev/null
++++ b/Tools/Experiments/FranchiseTagRenewal/continuous-results.json
+@@ -0,0 +1,1416 @@
++{
++  "stock": [
++    {
++      "year": 2029,
++      "rights": 168,
++      "salary": 2562816,
++      "guarantees": 3244220,
++      "tagged": [
++        {
++          "id": 24,
++          "club": 0,
++          "name": "Fernando Park",
++          "position": "OG",
++          "tag": true,
++          "annual": 17778,
++          "years": 1,
++          "guaranteed": 17778,
++          "atYearEnd": 0,
++          "snaps": 1191
++        },
++        {
++          "id": 132,
++          "club": 1,
++          "name": "Levi Aguilar",
++          "position": "DT",
++          "tag": true,
++          "annual": 26374,
++          "years": 1,
++          "guaranteed": 26374,
++          "atYearEnd": 1,
++          "snaps": 1051
++        },
++        {
++          "id": 801,
++          "club": 8,
++          "name": "Cody Carter",
++          "position": "QB",
++          "tag": true,
++          "annual": 54862,
++          "years": 1,
++          "guaranteed": 54862,
++          "atYearEnd": 8,
++          "snaps": 1193
++        },
++        {
++          "id": 1217,
++          "club": 12,
++          "name": "Hassan Campbell",
++          "position": "OT",
++          "tag": true,
++          "annual": 35773,
++          "years": 1,
++          "guaranteed": 35773,
++          "atYearEnd": 12,
++          "snaps": 1220
++        },
++        {
++          "id": 1353,
++          "club": 13,
++          "name": "Everett Irving",
++          "position": "P",
++          "tag": true,
++          "annual": 8244,
++          "years": 1,
++          "guaranteed": 8244,
++          "atYearEnd": 13,
++          "snaps": 139
++        },
++        {
++          "id": 1412,
++          "club": 14,
++          "name": "Mario Blair",
++          "position": "WR",
++          "tag": true,
++          "annual": 27009,
++          "years": 1,
++          "guaranteed": 27009,
++          "atYearEnd": 14,
++          "snaps": 1101
++        },
++        {
++          "id": 1608,
++          "club": 16,
++          "name": "Ethan O'Neill",
++          "position": "WR",
++          "tag": true,
++          "annual": 27576,
++          "years": 1,
++          "guaranteed": 27576,
++          "atYearEnd": 16,
++          "snaps": 824
++        },
++        {
++          "id": 2719,
++          "club": 18,
++          "name": "Jackson Young",
++          "position": "OT",
++          "tag": true,
++          "annual": 32222,
++          "years": 1,
++          "guaranteed": 32222,
++          "atYearEnd": 18,
++          "snaps": 1112
++        },
++        {
++          "id": 2531,
++          "club": 19,
++          "name": "Kenneth Perry",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 28731,
++          "years": 1,
++          "guaranteed": 28731,
++          "atYearEnd": 19,
++          "snaps": 872
++        },
++        {
++          "id": 2252,
++          "club": 22,
++          "name": "Raymond Hansen",
++          "position": "K",
++          "tag": true,
++          "annual": 7571,
++          "years": 1,
++          "guaranteed": 7571,
++          "atYearEnd": 22,
++          "snaps": 160
++        },
++        {
++          "id": 2621,
++          "club": 26,
++          "name": "Leon Quinn",
++          "position": "OG",
++          "tag": true,
++          "annual": 18660,
++          "years": 1,
++          "guaranteed": 18660,
++          "atYearEnd": 26,
++          "snaps": 970
++        },
++        {
++          "id": 2827,
++          "club": 28,
++          "name": "David Fox",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 27044,
++          "years": 1,
++          "guaranteed": 27044,
++          "atYearEnd": 28,
++          "snaps": 993
++        },
++        {
++          "id": 2953,
++          "club": 29,
++          "name": "Marcel Austin",
++          "position": "P",
++          "tag": true,
++          "annual": 8272,
++          "years": 1,
++          "guaranteed": 8272,
++          "atYearEnd": 29,
++          "snaps": 149
++        },
++        {
++          "id": 3017,
++          "club": 30,
++          "name": "Sebastian Gilbert",
++          "position": "OT",
++          "tag": true,
++          "annual": 29596,
++          "years": 1,
++          "guaranteed": 29596,
++          "atYearEnd": 30,
++          "snaps": 908
++        },
++        {
++          "id": 3136,
++          "club": 31,
++          "name": "Lincoln Fields",
++          "position": "LB",
++          "tag": true,
++          "annual": 22047,
++          "years": 1,
++          "guaranteed": 22047,
++          "atYearEnd": 31,
++          "snaps": 1257
++        }
++      ],
++      "positionTagTable": {
++        "C": 18363,
++        "CB": 25085,
++        "DT": 26374,
++        "EDGE": 27044,
++        "K": 7571,
++        "LB": 22047,
++        "OG": 17778,
++        "OT": 29596,
++        "P": 7343,
++        "QB": 54862,
++        "RB": 17312,
++        "S": 25667,
++        "TE": 22067,
++        "WR": 23716
++      },
++      "austinRenewal": {
++        "id": 2953,
++        "club": 29,
++        "name": "Marcel Austin",
++        "position": "P",
++        "tag": true,
++        "annual": 8272,
++        "years": 1,
++        "guaranteed": 8272
++      },
++      "austinEmployer": 29,
++      "austinPunts": 75
++    },
++    {
++      "year": 2030,
++      "rights": 149,
++      "salary": 2360402,
++      "guarantees": 3140532,
++      "tagged": [
++        {
++          "id": 14,
++          "club": 0,
++          "name": "Gideon Hansen",
++          "position": "TE",
++          "tag": true,
++          "annual": 24482,
++          "years": 1,
++          "guaranteed": 24482,
++          "atYearEnd": 0,
++          "snaps": 1198
++        },
++        {
++          "id": 553,
++          "club": 5,
++          "name": "Barrett Campbell",
++          "position": "P",
++          "tag": true,
++          "annual": 10520,
++          "years": 1,
++          "guaranteed": 10520,
++          "atYearEnd": 5,
++          "snaps": 166
++        },
++        {
++          "id": 3026049,
++          "club": 6,
++          "name": "Cole Cooper",
++          "position": "LB",
++          "tag": true,
++          "annual": 23547,
++          "years": 1,
++          "guaranteed": 23547,
++          "atYearEnd": 6,
++          "snaps": 1134
++        },
++        {
++          "id": 3026148,
++          "club": 8,
++          "name": "Arjun Khan",
++          "position": "OG",
++          "tag": true,
++          "annual": 20277,
++          "years": 1,
++          "guaranteed": 20277,
++          "atYearEnd": 8,
++          "snaps": 1279
++        },
++        {
++          "id": 806,
++          "club": 11,
++          "name": "Mateo Rhodes-Smith",
++          "position": "RB",
++          "tag": true,
++          "annual": 18574,
++          "years": 1,
++          "guaranteed": 18574,
++          "atYearEnd": 11,
++          "snaps": 837
++        },
++        {
++          "id": 2544,
++          "club": 14,
++          "name": "Lincoln Hampton",
++          "position": "CB",
++          "tag": true,
++          "annual": 28771,
++          "years": 1,
++          "guaranteed": 28771,
++          "atYearEnd": 14,
++          "snaps": 0
++        },
++        {
++          "id": 1649,
++          "club": 16,
++          "name": "Manuel Patel",
++          "position": "S",
++          "tag": true,
++          "annual": 35481,
++          "years": 1,
++          "guaranteed": 35481,
++          "atYearEnd": 16,
++          "snaps": 1074
++        },
++        {
++          "id": 2531,
++          "club": 19,
++          "name": "Kenneth Perry",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 34477,
++          "years": 1,
++          "guaranteed": 34477,
++          "atYearEnd": 19,
++          "snaps": 496
++        },
++        {
++          "id": 3026205,
++          "club": 22,
++          "name": "Grant Lowe",
++          "position": "LB",
++          "tag": true,
++          "annual": 23547,
++          "years": 1,
++          "guaranteed": 23547,
++          "atYearEnd": 22,
++          "snaps": 756
++        },
++        {
++          "id": 2430,
++          "club": 24,
++          "name": "Kurt Smith",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 33644,
++          "years": 1,
++          "guaranteed": 33644,
++          "atYearEnd": 24,
++          "snaps": 997
++        },
++        {
++          "id": 2614,
++          "club": 26,
++          "name": "Parker Andrade",
++          "position": "TE",
++          "tag": true,
++          "annual": 24472,
++          "years": 1,
++          "guaranteed": 24472,
++          "atYearEnd": 26,
++          "snaps": 1117
++        },
++        {
++          "id": 3026130,
++          "club": 28,
++          "name": "Leandro Stokes",
++          "position": "C",
++          "tag": true,
++          "annual": 20253,
++          "years": 1,
++          "guaranteed": 20253,
++          "atYearEnd": 28,
++          "snaps": 1045
++        },
++        {
++          "id": 3026184,
++          "club": 30,
++          "name": "Brian Berry",
++          "position": "RB",
++          "tag": true,
++          "annual": 18574,
++          "years": 1,
++          "guaranteed": 18574,
++          "atYearEnd": 30,
++          "snaps": 905
++        },
++        {
++          "id": 1733,
++          "club": 31,
++          "name": "Maxwell Chang",
++          "position": "DT",
++          "tag": true,
++          "annual": 26436,
++          "years": 1,
++          "guaranteed": 26436,
++          "atYearEnd": 31,
++          "snaps": 964
++        }
++      ],
++      "positionTagTable": {
++        "C": 20253,
++        "CB": 26856,
++        "DT": 26436,
++        "EDGE": 33644,
++        "K": 8365,
++        "LB": 23547,
++        "OG": 20277,
++        "OT": 32058,
++        "P": 8266,
++        "QB": 67821,
++        "RB": 18574,
++        "S": 25867,
++        "TE": 21015,
++        "WR": 30235
++      },
++      "austinRenewal": null,
++      "austinEmployer": 23,
++      "austinPunts": 71
++    },
++    {
++      "year": 2031,
++      "rights": 142,
++      "salary": 2608269,
++      "guarantees": 3509093,
++      "tagged": [
++        {
++          "id": 3027211,
++          "club": 2,
++          "name": "Russell Torres",
++          "position": "OT",
++          "tag": true,
++          "annual": 30065,
++          "years": 1,
++          "guaranteed": 30065,
++          "atYearEnd": 2,
++          "snaps": 817
++        },
++        {
++          "id": 3027039,
++          "club": 5,
++          "name": "Edgar Foster",
++          "position": "LB",
++          "tag": true,
++          "annual": 29476,
++          "years": 1,
++          "guaranteed": 29476,
++          "atYearEnd": 5,
++          "snaps": 1040
++        },
++        {
++          "id": 3026148,
++          "club": 8,
++          "name": "Arjun Khan",
++          "position": "OG",
++          "tag": true,
++          "annual": 24599,
++          "years": 1,
++          "guaranteed": 24599,
++          "atYearEnd": 8,
++          "snaps": 1209
++        },
++        {
++          "id": 1501,
++          "club": 15,
++          "name": "Carter Barrett",
++          "position": "QB",
++          "tag": true,
++          "annual": 85260,
++          "years": 1,
++          "guaranteed": 85260,
++          "atYearEnd": 15,
++          "snaps": 1072
++        },
++        {
++          "id": 3027179,
++          "club": 17,
++          "name": "Carson Gordon",
++          "position": "LB",
++          "tag": true,
++          "annual": 29476,
++          "years": 1,
++          "guaranteed": 29476,
++          "atYearEnd": 17,
++          "snaps": 24
++        },
++        {
++          "id": 1142,
++          "club": 18,
++          "name": "Jamal Chang",
++          "position": "CB",
++          "tag": true,
++          "annual": 28054,
++          "years": 1,
++          "guaranteed": 28054,
++          "atYearEnd": 18,
++          "snaps": 1087
++        },
++        {
++          "id": 2531,
++          "club": 19,
++          "name": "Kenneth Perry",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 41372,
++          "years": 1,
++          "guaranteed": 41372,
++          "atYearEnd": 19,
++          "snaps": 983
++        },
++        {
++          "id": 3027246,
++          "club": 24,
++          "name": "Simon Fowler",
++          "position": "RB",
++          "tag": true,
++          "annual": 20141,
++          "years": 1,
++          "guaranteed": 20141,
++          "atYearEnd": 24,
++          "snaps": 716
++        },
++        {
++          "id": 3027233,
++          "club": 26,
++          "name": "Emilio Byrd",
++          "position": "RB",
++          "tag": true,
++          "annual": 20141,
++          "years": 1,
++          "guaranteed": 20141,
++          "atYearEnd": 26,
++          "snaps": 706
++        },
++        {
++          "id": 3027148,
++          "club": 27,
++          "name": "Luca Pierce",
++          "position": "CB",
++          "tag": true,
++          "annual": 28054,
++          "years": 1,
++          "guaranteed": 28054,
++          "atYearEnd": 27,
++          "snaps": 972
++        },
++        {
++          "id": 2914,
++          "club": 29,
++          "name": "Andr\u00e9s Cooper",
++          "position": "TE",
++          "tag": true,
++          "annual": 24960,
++          "years": 1,
++          "guaranteed": 24960,
++          "atYearEnd": 29,
++          "snaps": 1186
++        }
++      ],
++      "positionTagTable": {
++        "C": 21128,
++        "CB": 28054,
++        "DT": 31812,
++        "EDGE": 39390,
++        "K": 9516,
++        "LB": 29476,
++        "OG": 24599,
++        "OT": 30065,
++        "P": 8184,
++        "QB": 67608,
++        "RB": 20141,
++        "S": 26265,
++        "TE": 23939,
++        "WR": 32319
++      },
++      "austinRenewal": null,
++      "austinEmployer": 23,
++      "austinPunts": 105
++    },
++    {
++      "year": 2032,
++      "rights": 126,
++      "salary": 2212811,
++      "guarantees": 2908912,
++      "tagged": [
++        {
++          "id": 836,
++          "club": 8,
++          "name": "Cecil Norris",
++          "position": "LB",
++          "tag": true,
++          "annual": 32410,
++          "years": 1,
++          "guaranteed": 32410,
++          "atYearEnd": 8,
++          "snaps": 1217
++        },
++        {
++          "id": 3028036,
++          "club": 9,
++          "name": "Carson Finch",
++          "position": "P",
++          "tag": true,
++          "annual": 8051,
++          "years": 1,
++          "guaranteed": 8051,
++          "atYearEnd": 9,
++          "snaps": 155
++        },
++        {
++          "id": 1544,
++          "club": 13,
++          "name": "Thomas Burton",
++          "position": "CB",
++          "tag": true,
++          "annual": 33742,
++          "years": 1,
++          "guaranteed": 33742,
++          "atYearEnd": 13,
++          "snaps": 1091
++        },
++        {
++          "id": 1552,
++          "club": 15,
++          "name": "Ethan Rhodes",
++          "position": "K",
++          "tag": true,
++          "annual": 10819,
++          "years": 1,
++          "guaranteed": 10819,
++          "atYearEnd": 15,
++          "snaps": 161
++        },
++        {
++          "id": 1608,
++          "club": 16,
++          "name": "Ethan O'Neill",
++          "position": "WR",
++          "tag": true,
++          "annual": 31856,
++          "years": 1,
++          "guaranteed": 31856,
++          "atYearEnd": 16,
++          "snaps": 1031
++        },
++        {
++          "id": 2020,
++          "club": 17,
++          "name": "Reuben Owens",
++          "position": "OT",
++          "tag": true,
++          "annual": 31282,
++          "years": 1,
++          "guaranteed": 31282,
++          "atYearEnd": 17,
++          "snaps": 1221
++        },
++        {
++          "id": 3028009,
++          "club": 19,
++          "name": "Dante Douglas",
++          "position": "TE",
++          "tag": true,
++          "annual": 23862,
++          "years": 1,
++          "guaranteed": 23862,
++          "atYearEnd": 19,
++          "snaps": 862
++        },
++        {
++          "id": 3027083,
++          "club": 21,
++          "name": "Beau Pierce",
++          "position": "OT",
++          "tag": true,
++          "annual": 32558,
++          "years": 1,
++          "guaranteed": 32558,
++          "atYearEnd": 21,
++          "snaps": 1123
++        },
++        {
++          "id": 3028090,
++          "club": 24,
++          "name": "Wes Douglas",
++          "position": "CB",
++          "tag": true,
++          "annual": 28693,
++          "years": 1,
++          "guaranteed": 28693,
++          "atYearEnd": 24,
++          "snaps": 1334
++        },
++        {
++          "id": 348,
++          "club": 26,
++          "name": "Hassan Salazar",
++          "position": "S",
++          "tag": true,
++          "annual": 25603,
++          "years": 1,
++          "guaranteed": 25603,
++          "atYearEnd": 26,
++          "snaps": 884
++        },
++        {
++          "id": 3027148,
++          "club": 27,
++          "name": "Luca Pierce",
++          "position": "CB",
++          "tag": true,
++          "annual": 33664,
++          "years": 1,
++          "guaranteed": 33664,
++          "atYearEnd": 27,
++          "snaps": 879
++        },
++        {
++          "id": 3028106,
++          "club": 29,
++          "name": "Owen Mitchell",
++          "position": "C",
++          "tag": true,
++          "annual": 20742,
++          "years": 1,
++          "guaranteed": 20742,
++          "atYearEnd": 29,
++          "snaps": 1031
++        }
++      ],
++      "positionTagTable": {
++        "C": 20742,
++        "CB": 28693,
++        "DT": 32855,
++        "EDGE": 41883,
++        "K": 9528,
++        "LB": 32410,
++        "OG": 25464,
++        "OT": 31076,
++        "P": 8051,
++        "QB": 71374,
++        "RB": 19603,
++        "S": 25603,
++        "TE": 23862,
++        "WR": 31856
++      },
++      "austinRenewal": null,
++      "austinEmployer": 23,
++      "austinPunts": 54
++    },
++    {
++      "year": 2033,
++      "rights": 140,
++      "salary": 2357219,
++      "guarantees": 3069550,
++      "tagged": [
++        {
++          "id": 3026084,
++          "club": 2,
++          "name": "Remy Pierce",
++          "position": "CB",
++          "tag": true,
++          "annual": 31053,
++          "years": 1,
++          "guaranteed": 31053,
++          "atYearEnd": 2,
++          "snaps": 1481
++        },
++        {
++          "id": 3029087,
++          "club": 5,
++          "name": "Mitchell Hansen",
++          "position": "CB",
++          "tag": true,
++          "annual": 31053,
++          "years": 1,
++          "guaranteed": 31053,
++          "atYearEnd": 5,
++          "snaps": 895
++        },
++        {
++          "id": 3029012,
++          "club": 6,
++          "name": "Brennan Boyd",
++          "position": "OT",
++          "tag": true,
++          "annual": 32701,
++          "years": 1,
++          "guaranteed": 32701,
++          "atYearEnd": 6,
++          "snaps": 1148
++        },
++        {
++          "id": 1324,
++          "club": 7,
++          "name": "Victor Ferguson",
++          "position": "OG",
++          "tag": true,
++          "annual": 29253,
++          "years": 1,
++          "guaranteed": 29253,
++          "atYearEnd": 7,
++          "snaps": 1177
++        },
++        {
++          "id": 912,
++          "club": 11,
++          "name": "Victor Fitzgerald",
++          "position": "WR",
++          "tag": true,
++          "annual": 36432,
++          "years": 1,
++          "guaranteed": 36432,
++          "atYearEnd": 11,
++          "snaps": 982
++        },
++        {
++          "id": 2020,
++          "club": 17,
++          "name": "Reuben Owens",
++          "position": "OT",
++          "tag": true,
++          "annual": 37538,
++          "years": 1,
++          "guaranteed": 37538,
++          "atYearEnd": 17,
++          "snaps": 1198
++        },
++        {
++          "id": 3029115,
++          "club": 18,
++          "name": "Gideon Adeyemi",
++          "position": "WR",
++          "tag": true,
++          "annual": 32228,
++          "years": 1,
++          "guaranteed": 32228,
++          "atYearEnd": 18,
++          "snaps": 1028
++        },
++        {
++          "id": 3026008,
++          "club": 19,
++          "name": "Alonzo Okoro",
++          "position": "TE",
++          "tag": true,
++          "annual": 28612,
++          "years": 1,
++          "guaranteed": 28612,
++          "atYearEnd": 19,
++          "snaps": 1124
++        },
++        {
++          "id": 3029080,
++          "club": 20,
++          "name": "Sean Baptiste",
++          "position": "OG",
++          "tag": true,
++          "annual": 24942,
++          "years": 1,
++          "guaranteed": 24942,
++          "atYearEnd": 20,
++          "snaps": 1200
++        },
++        {
++          "id": 2252,
++          "club": 22,
++          "name": "Raymond Hansen",
++          "position": "K",
++          "tag": true,
++          "annual": 12606,
++          "years": 1,
++          "guaranteed": 12606,
++          "atYearEnd": 22,
++          "snaps": 138
++        },
++        {
++          "id": 3026156,
++          "club": 23,
++          "name": "Dante Myers",
++          "position": "OG",
++          "tag": true,
++          "annual": 24942,
++          "years": 1,
++          "guaranteed": 24942,
++          "atYearEnd": 23,
++          "snaps": 818
++        },
++        {
++          "id": 3028090,
++          "club": 24,
++          "name": "Wes Douglas",
++          "position": "CB",
++          "tag": true,
++          "annual": 34431,
++          "years": 1,
++          "guaranteed": 34431,
++          "atYearEnd": 24,
++          "snaps": 1285
++        },
++        {
++          "id": 3029120,
++          "club": 25,
++          "name": "Aaron Hawkins",
++          "position": "WR",
++          "tag": true,
++          "annual": 32228,
++          "years": 1,
++          "guaranteed": 32228,
++          "atYearEnd": 25,
++          "snaps": 622
++        },
++        {
++          "id": 2621,
++          "club": 26,
++          "name": "Leon Quinn",
++          "position": "OG",
++          "tag": true,
++          "annual": 27936,
++          "years": 1,
++          "guaranteed": 27936,
++          "atYearEnd": 26,
++          "snaps": 1111
++        },
++        {
++          "id": 3026250,
++          "club": 31,
++          "name": "Blake Chen",
++          "position": "LB",
++          "tag": true,
++          "annual": 32591,
++          "years": 1,
++          "guaranteed": 32591,
++          "atYearEnd": 31,
++          "snaps": 589
++        }
++      ],
++      "positionTagTable": {
++        "C": 21791,
++        "CB": 31053,
++        "DT": 34868,
++        "EDGE": 42925,
++        "K": 9775,
++        "LB": 32591,
++        "OG": 24942,
++        "OT": 32701,
++        "P": 8516,
++        "QB": 77004,
++        "RB": 19017,
++        "S": 26084,
++        "TE": 23847,
++        "WR": 32228
++      },
++      "austinRenewal": null,
++      "austinEmployer": 23,
++      "austinPunts": 80
++    }
++  ],
++  "candidate": [
++    {
++      "year": 2029,
++      "rights": 169,
++      "salary": 2554447,
++      "guarantees": 3225418,
++      "tagged": [
++        {
++          "id": 1324,
++          "club": 13,
++          "name": "Victor Ferguson",
++          "position": "OG",
++          "tag": true,
++          "annual": 17778,
++          "years": 1,
++          "guaranteed": 17778,
++          "atYearEnd": 13,
++          "snaps": 1010
++        },
++        {
++          "id": 1412,
++          "club": 14,
++          "name": "Mario Blair",
++          "position": "WR",
++          "tag": true,
++          "annual": 27009,
++          "years": 1,
++          "guaranteed": 27009,
++          "atYearEnd": 14,
++          "snaps": 752
++        },
++        {
++          "id": 2531,
++          "club": 19,
++          "name": "Kenneth Perry",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 28731,
++          "years": 1,
++          "guaranteed": 28731,
++          "atYearEnd": 19,
++          "snaps": 968
++        },
++        {
++          "id": 2252,
++          "club": 22,
++          "name": "Raymond Hansen",
++          "position": "K",
++          "tag": true,
++          "annual": 7571,
++          "years": 1,
++          "guaranteed": 7571,
++          "atYearEnd": 22,
++          "snaps": 113
++        },
++        {
++          "id": 2621,
++          "club": 26,
++          "name": "Leon Quinn",
++          "position": "OG",
++          "tag": true,
++          "annual": 18660,
++          "years": 1,
++          "guaranteed": 18660,
++          "atYearEnd": 26,
++          "snaps": 1145
++        },
++        {
++          "id": 2827,
++          "club": 28,
++          "name": "David Fox",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 27044,
++          "years": 1,
++          "guaranteed": 27044,
++          "atYearEnd": 28,
++          "snaps": 861
++        }
++      ],
++      "positionTagTable": {
++        "C": 18363,
++        "CB": 25085,
++        "DT": 26374,
++        "EDGE": 27044,
++        "K": 7571,
++        "LB": 22047,
++        "OG": 17778,
++        "OT": 29596,
++        "P": 7343,
++        "QB": 54862,
++        "RB": 17312,
++        "S": 25667,
++        "TE": 22067,
++        "WR": 23716
++      },
++      "austinRenewal": {
++        "id": 2953,
++        "club": 29,
++        "name": "Marcel Austin",
++        "position": "P",
++        "tag": false,
++        "annual": 7200,
++        "years": 1,
++        "guaranteed": 7200
++      },
++      "austinEmployer": 29,
++      "austinPunts": 73
++    },
++    {
++      "year": 2030,
++      "rights": 144,
++      "salary": 2439403,
++      "guarantees": 3205274,
++      "tagged": [
++        {
++          "id": 2452,
++          "club": 10,
++          "name": "DeAndre Ram\u00edrez",
++          "position": "K",
++          "tag": true,
++          "annual": 8448,
++          "years": 1,
++          "guaranteed": 8448,
++          "atYearEnd": 10,
++          "snaps": 159
++        },
++        {
++          "id": 1324,
++          "club": 13,
++          "name": "Victor Ferguson",
++          "position": "OG",
++          "tag": true,
++          "annual": 21333,
++          "years": 1,
++          "guaranteed": 21333,
++          "atYearEnd": 13,
++          "snaps": 889
++        },
++        {
++          "id": 3026008,
++          "club": 19,
++          "name": "Alonzo Okoro",
++          "position": "TE",
++          "tag": true,
++          "annual": 21015,
++          "years": 1,
++          "guaranteed": 21015,
++          "atYearEnd": 19,
++          "snaps": 700
++        },
++        {
++          "id": 3026082,
++          "club": 21,
++          "name": "David Diallo",
++          "position": "LB",
++          "tag": true,
++          "annual": 23098,
++          "years": 1,
++          "guaranteed": 23098,
++          "atYearEnd": 21,
++          "snaps": 1096
++        },
++        {
++          "id": 3026205,
++          "club": 22,
++          "name": "Grant Lowe",
++          "position": "LB",
++          "tag": true,
++          "annual": 23098,
++          "years": 1,
++          "guaranteed": 23098,
++          "atYearEnd": 22,
++          "snaps": 1138
++        },
++        {
++          "id": 2431,
++          "club": 24,
++          "name": "Franklin Baptiste",
++          "position": "EDGE",
++          "tag": true,
++          "annual": 32074,
++          "years": 1,
++          "guaranteed": 32074,
++          "atYearEnd": 24,
++          "snaps": 68
++        },
++        {
++          "id": 439,
++          "club": 28,
++          "name": "Andr\u00e9 Morris",
++          "position": "LB",
++          "tag": true,
++          "annual": 23098,
++          "years": 1,
++          "guaranteed": 23098,
++          "atYearEnd": 28,
++          "snaps": 406
++        },
++        {
++          "id": 3026175,
++          "club": 29,
++          "name": "Amir Nelson",
++          "position": "OG",
++          "tag": true,
++          "annual": 19810,
++          "years": 1,
++          "guaranteed": 19810,
++          "atYearEnd": 29,
++          "snaps": 1262
++        },
++        {
++          "id": 3026250,
++          "club": 31,
++          "name": "Blake Chen",
++          "position": "LB",
++          "tag": true,
++          "annual": 23098,
++          "years": 1,
++          "guaranteed": 23098,
++          "atYearEnd": 31,
++          "snaps": 1069
++        }
++      ],
++      "positionTagTable": {
++        "C": 20026,
++        "CB": 26856,
++        "DT": 26471,
++        "EDGE": 32074,
++        "K": 8365,
++        "LB": 23098,
++        "OG": 19810,
++        "OT": 29946,
++        "P": 7869,
++        "QB": 67382,
++        "RB": 18574,
++        "S": 25789,
++        "TE": 21015,
++        "WR": 30107
++      },
++      "austinRenewal": {
++        "id": 2953,
++        "club": 29,
++        "name": "Marcel Austin",
++        "position": "P",
++        "tag": false,
++        "annual": 7519,
++        "years": 3,
++        "guaranteed": 11278
++      },
++      "austinEmployer": 29,
++      "austinPunts": 61
++    },
++    {
++      "year": 2031,
++      "rights": 146,
++      "salary": 2307471,
++      "guarantees": 3082743,
++      "tagged": [
++        {
++          "id": 3026227,
++          "club": 18,
++          "name": "Jack Rhodes",
++          "position": "DT",
++          "tag": true,
++          "annual": 30558,
++          "years": 1,
++          "guaranteed": 30558,
++          "atYearEnd": 18,
++          "snaps": 1012
++        },
++        {
++          "id": 3026082,
++          "club": 21,
++          "name": "David Diallo",
++          "position": "LB",
++          "tag": true,
++          "annual": 27717,
++          "years": 1,
++          "guaranteed": 27717,
++          "atYearEnd": 21,
++          "snaps": 1250
++        },
++        {
++          "id": 3027003,
++          "club": 22,
++          "name": "Nelson Johnson",
++          "position": "RB",
++          "tag": true,
++          "annual": 18999,
++          "years": 1,
++          "guaranteed": 18999,
++          "atYearEnd": 22,
++          "snaps": 696
++        },
++        {
++          "id": 3026175,
++          "club": 29,
++          "name": "Amir Nelson",
++          "position": "OG",
++          "tag": true,
++          "annual": 23772,
++          "years": 1,
++          "guaranteed": 23772,
++          "atYearEnd": 29,
++          "snaps": 826
++        },
++        {
++          "id": 3026250,
++          "club": 31,
++          "name": "Blake Chen",
++          "position": "LB",
++          "tag": true,
++          "annual": 27717,
++          "years": 1,
++          "guaranteed": 27717,
++          "atYearEnd": 31,
++          "snaps": 1105
++        }
++      ],
++      "positionTagTable": {
++        "C": 20211,
++        "CB": 27492,
++        "DT": 30558,
++        "EDGE": 39772,
++        "K": 8783,
++        "LB": 26064,
++        "OG": 23251,
++        "OT": 30772,
++        "P": 8188,
++        "QB": 69877,
++        "RB": 18999,
++        "S": 26879,
++        "TE": 22280,
++        "WR": 32258
++      },
++      "austinRenewal": null,
++      "austinEmployer": 29,
++      "austinPunts": 75
++    },
++    {
++      "year": 2032,
++      "rights": 126,
++      "salary": 2203857,
++      "guarantees": 2818955,
++      "tagged": [
++        {
++          "id": 3028023,
++          "club": 2,
++          "name": "Taylor Brooks",
++          "position": "DT",
++          "tag": true,
++          "annual": 31380,
++          "years": 1,
++          "guaranteed": 31380,
++          "atYearEnd": 2,
++          "snaps": 1137
++        },
++        {
++          "id": 1816,
++          "club": 21,
++          "name": "Eli Fisher",
++          "position": "TE",
++          "tag": true,
++          "annual": 23531,
++          "years": 1,
++          "guaranteed": 23531,
++          "atYearEnd": 21,
++          "snaps": 1259
++        }
++      ],
++      "positionTagTable": {
++        "C": 20760,
++        "CB": 28290,
++        "DT": 31380,
++        "EDGE": 39772,
++        "K": 9217,
++        "LB": 29463,
++        "OG": 24807,
++        "OT": 30329,
++        "P": 8312,
++        "QB": 74093,
++        "RB": 20253,
++        "S": 28147,
++        "TE": 23531,
++        "WR": 32303
++      },
++      "austinRenewal": null,
++      "austinEmployer": 29,
++      "austinPunts": 67
++    },
++    {
++      "year": 2033,
++      "rights": 143,
++      "salary": 2634641,
++      "guarantees": 3308784,
++      "tagged": [
++        {
++          "id": 3029097,
++          "club": 5,
++          "name": "Carson Blackwell",
++          "position": "OG",
++          "tag": true,
++          "annual": 27008,
++          "years": 1,
++          "guaranteed": 27008,
++          "atYearEnd": 5,
++          "snaps": 1127
++        },
++        {
++          "id": 3029172,
++          "club": 12,
++          "name": "Laurence Hill",
++          "position": "OG",
++          "tag": true,
++          "annual": 27008,
++          "years": 1,
++          "guaranteed": 27008,
++          "atYearEnd": 12,
++          "snaps": 1138
++        },
++        {
++          "id": 3026008,
++          "club": 19,
++          "name": "Alonzo Okoro",
++          "position": "TE",
++          "tag": true,
++          "annual": 23827,
++          "years": 1,
++          "guaranteed": 23827,
++          "atYearEnd": 19,
++          "snaps": 983
++        }
++      ],
++      "positionTagTable": {
++        "C": 20916,
++        "CB": 29978,
++        "DT": 33198,
++        "EDGE": 42736,
++        "K": 9160,
++        "LB": 34687,
++        "OG": 27008,
++        "OT": 32450,
++        "P": 8558,
++        "QB": 81022,
++        "RB": 20374,
++        "S": 28271,
++        "TE": 23827,
++        "WR": 32025
++      },
++      "austinRenewal": {
++        "id": 2953,
++        "club": 29,
++        "name": "Marcel Austin",
++        "position": "P",
++        "tag": false,
++        "annual": 7280,
++        "years": 2,
++        "guaranteed": 7280
++      },
++      "austinEmployer": 29,
++      "austinPunts": 78
++    }
++  ]
++}
+diff --git a/Tools/Experiments/FranchiseTagRenewal/continuous.py b/Tools/Experiments/FranchiseTagRenewal/continuous.py
+new file mode 100644
+index 0000000..aef2094
+--- /dev/null
++++ b/Tools/Experiments/FranchiseTagRenewal/continuous.py
+@@ -0,0 +1,48 @@
++"""Play forward from the same retention save without restoring later springs."""
++import argparse
++import json
++from pathlib import Path
++import tempfile
++
++from replay import engine, fixture, read, rights_after, play_spring
++
++
++def follow(executable, seasons, directory):
++    active = fixture("pacific-2029", directory)
++    with engine(executable, directory) as send:
++        page = send("load", key=active.stem)
++        for offset in range(seasons):
++            if offset:
++                page = send("retention")
++            before = read(active, include_history=False)
++            if not isinstance(before.get("userClub"), int):
++                send("job", key=page["rows"][0]["key"])
++            send("freeAgency")
++            settled = read(active, include_history=False)
++            rights = rights_after(before, settled)
++            play_spring(send)
++            send("load", key=active.stem)
++            end = read(active, include_history=False)
++            employers = {p["id"]: club["id"] for club in end["clubs"] for p in club["players"]}
++            tagged = []
++            for player in rights:
++                if player["tag"]:
++                    pid = player["id"]
++                    tagged.append(dict(**player, atYearEnd=employers.get(pid),
++                                       snaps=end["statistics"].get(str(pid), {}).get("snaps", 0)))
++            print(json.dumps(dict(year=before["year"] + 1, rights=len(rights),
++                                  salary=sum(p["annual"] for p in rights), guarantees=sum(p["guaranteed"] for p in rights),
++                                  tagged=tagged, positionTagTable=before["market"].get("frozenTagPrices"),
++                                  austinRenewal=next((p for p in rights if p["id"] == 2953), None),
++                                  austinEmployer=employers.get(2953),
++                                  austinPunts=end["statistics"].get("2953", {}).get("punting", {}).get("punts", 0))),
++                  flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("--seasons", type=int, default=5)
++    options = parser.parse_args()
++    with tempfile.TemporaryDirectory() as folder:
++        follow(options.engine, options.seasons, Path(folder))

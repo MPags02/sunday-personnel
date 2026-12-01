@@ -1,0 +1,276 @@
+From 0e6338e30259d2e25a50a0f50675163d9b28178d Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:02:26 -0600
+Subject: [PATCH] Verify both guards and a saved receiver on the role-first
+ scouting card
+
+---
+ .../IndividualScoutRanges/README.md           |  13 +++
+ .../IndividualScoutRanges/compact.py          |  52 +++++++++
+ .../IndividualScoutRanges/private-card.ps1    |   4 +-
+ .../results/compact-corrected.txt             |   3 +
+ .../results/compact-paired-order.json         | 108 ++++++++++++++++++
+ .../results/compact-qa.json                   |  19 +++
+ 6 files changed, 198 insertions(+), 1 deletion(-)
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/compact.py
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/compact-corrected.txt
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/compact-paired-order.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/compact-qa.json
+
+diff --git a/Tools/Experiments/IndividualScoutRanges/README.md b/Tools/Experiments/IndividualScoutRanges/README.md
+index 03d71f1..a2d52fc 100644
+--- a/Tools/Experiments/IndividualScoutRanges/README.md
++++ b/Tools/Experiments/IndividualScoutRanges/README.md
+@@ -43,3 +43,16 @@ The 24 untouched classes contained 94 linemen at least 18 points faster than usu
+ On Blue Ridge’s actual pick 80, Acosta's film range changed from 47–69 to 42–64 and his cross-checked range from 40–56 to 35–53 (actual 35). Boyd’s 92-block film remained misleading, changing from 38–52 to 35–50 and his cross-check from 43–55 to 41–53 (actual 55). Both replays produced identical normal calendars and individual season lines. Two previously filed rookie reports reopened unchanged. On a third scout board, both Sun Valley outliers’ actual movement remained in the filed bands: tackle Mohamed Cobb tested at 65, inside 37–67 on thirteen movement reps and 52–71 after the workout; guard Clayton Baptiste was 76, inside 57–78 then 63–79.
+ 
+ To compare ordinary control and candidate builds, run `ranges.swift` against each native library then run `python compare.py original.tsv candidate.tsv results.json`. Final independent seeds were 88501–88524. `reconcile.py` checks the Windows report pair, all filed visits, every team game score, and the named player's complete season line. `archive.py` opens separate copies of an old season-end file in each Windows engine and checks that its dated draft history still contains the same original measured ranges. `results/qa.json` identifies the source, packaged executable and native test results. Actual private minimum-size UI bounds are retained separately under issue #168.
++
++### Accessing the decision on the smallest Windows screen
++
++The separate `b5a5103` change reorders the optional individual ratings when a GM explicitly files a role. Measured traits that contribute to the job come first. Directly relevant skills without a reading and the other position traits remain available. Clearing the role restores the position's customary order. Targeted native cases cover guards, tackles, corners and receivers. The individual iPhone report uses the same ordering; its comparison pairs equal skill IDs even when different roles were filed for the two players. Apple UI runtime verification was unavailable on this Windows host.
++
++At the same Blue Ridge pick 80, the movement row for each guard moved from y679–754 to y515–590 within the y385–595 WPF detail viewport. The role's lead physical rating is now visible immediately after the GM opens Individual ratings. The draft action and ratings button both remain on the initial prospect card. Each previously measured or unknown range, its source, and its growth outlook compared equal by skill ID across both engines.
++
++```powershell
++python compact.py $originalEngine $roleFirstEngine "$study/blue-ridge/on-clock.career" "$study/paired-order.json"
++.\private-card.ps1 -Executable $roleFirstDesktop -CareerFile "$study/blue-ridge/on-clock.career" -CareerID $id -Log "$study/viewport.log" -RequireMovementVisible
++```
++
++The Windows probe verifies its own private desktop before launching either process. `results/compact-corrected.txt` records both measured rectangles, and `results/compact-paired-order.json` records each change from Movement blocker to Pass protector to Follow club scheme.
+diff --git a/Tools/Experiments/IndividualScoutRanges/compact.py b/Tools/Experiments/IndividualScoutRanges/compact.py
+new file mode 100644
+index 0000000..1b32a2b
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/compact.py
+@@ -0,0 +1,52 @@
++"""Reopen the public pick-80 save with both clients and compare the underlying projection values."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import read_career, session
++
++
++def capture(engine, save):
++    state = read_career(save, include_history=False)
++    with tempfile.TemporaryDirectory() as d:
++        folder = Path(d)
++        shutil.copyfile(save, folder / (state["id"] + ".career"))
++        with session(engine, folder, state["id"]) as send:
++            board = send("view", screen="Scouting")
++            selected = [r for r in board["rows"] if r["scouting"].get("boardRole") == "Movement blocker"]
++            assert len(selected) == 2
++            data = []
++            for row in selected:
++                key = row["key"]
++                stages = {"chosen": row["scouting"]["ratings"]}
++                for option in ("Pass protector", None):
++                    args = {"key":key, "screen":"Scouting"}
++                    if option:args["option"] = option
++                    changed = send("boardRole", **args)
++                    report = next(r["scouting"] for r in changed["rows"] if r["key"] == key)
++                    stages[option or "scheme"] = report["ratings"]
++                data.append({"name": row["scouting"]["name"], "stages": stages})
++            return sorted(data, key=lambda x:x["name"])
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for key in ("original", "candidate", "save", "output"): cli.add_argument(key, type=Path)
++    a = cli.parse_args()
++    original, new = (capture(e.resolve(), a.save.resolve()) for e in [a.original,a.candidate])
++    proof=[]
++    for before, after in zip(original,new,strict=True):
++        assert before["name"] == after["name"]
++        orders = {}
++        for stage, rows in before["stages"].items():
++            updated = after["stages"][stage]
++            assert sorted(rows,key=lambda r:r["id"]) == sorted(updated,key=lambda r:r["id"])
++            if stage == "scheme": assert rows == updated
++            orders[stage] = {"before":[r["label"] for r in rows], "after":[r["label"] for r in updated]}
++        assert orders["chosen"]["after"][:2] == ["Movement speed", "Anchor strength"]
++        proof.append({"player":before["name"],"ratings":orders})
++    a.output.write_text(json.dumps(proof,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+diff --git a/Tools/Experiments/IndividualScoutRanges/private-card.ps1 b/Tools/Experiments/IndividualScoutRanges/private-card.ps1
+index 92ccfdd..0e37ed8 100644
+--- a/Tools/Experiments/IndividualScoutRanges/private-card.ps1
++++ b/Tools/Experiments/IndividualScoutRanges/private-card.ps1
+@@ -1,5 +1,5 @@
+ param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
+-      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log, [switch]$OnPrivate)
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log, [switch]$RequireMovementVisible, [switch]$OnPrivate)
+ $ErrorActionPreference = 'Stop'
+ $exe = (Resolve-Path $Executable).Path
+ $fixture = (Resolve-Path $CareerFile).Path
+@@ -9,6 +9,7 @@ if (!$OnPrivate) {
+     $env:SUNDAY_MOVEMENT_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
+     $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe +
+              '" -CareerFile "' + $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    if ($RequireMovementVisible) { $child += ' -RequireMovementVisible' }
+     exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_MOVEMENT_QA)
+ }
+ [PrivateQaDesktop]::Verify($env:SUNDAY_MOVEMENT_QA)
+@@ -37,6 +38,7 @@ try {
+         $rect = $label.Current.BoundingRectangle
+         $ready = $viewport.Contains($rect)
+         Write-Output ($name + ' | Movement speed ' + $rect + ' | report viewport ' + $viewport + ' | fully visible before scrolling: ' + $ready)
++        if ($RequireMovementVisible -and !$ready) { throw "$name still has to scroll to the selected role's movement." }
+         if (!$ready) {
+             $scroll = (WaitControl ReportScroll).GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+             $scroll.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount,[System.Windows.Automation.ScrollAmount]::LargeIncrement)
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/compact-corrected.txt b/Tools/Experiments/IndividualScoutRanges/results/compact-corrected.txt
+new file mode 100644
+index 0000000..fe573d9
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/compact-corrected.txt
+@@ -0,0 +1,3 @@
++Samir Acosta | Movement speed 796,515,73,75 | report viewport 792,385,281,210 | fully visible before scrolling: True
++Hugo Boyd | Movement speed 796,515,73,75 | report viewport 792,385,281,210 | fully visible before scrolling: True
++The copied-career window closed.
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/compact-paired-order.json b/Tools/Experiments/IndividualScoutRanges/results/compact-paired-order.json
+new file mode 100644
+index 0000000..feb9895
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/compact-paired-order.json
+@@ -0,0 +1,108 @@
++[
++  {
++    "player": "Hugo Boyd",
++    "ratings": {
++      "chosen": {
++        "before": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ],
++        "after": [
++          "Movement speed",
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Stamina"
++        ]
++      },
++      "Pass protector": {
++        "before": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ],
++        "after": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ]
++      },
++      "scheme": {
++        "before": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ],
++        "after": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ]
++      }
++    }
++  },
++  {
++    "player": "Samir Acosta",
++    "ratings": {
++      "chosen": {
++        "before": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ],
++        "after": [
++          "Movement speed",
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Stamina"
++        ]
++      },
++      "Pass protector": {
++        "before": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ],
++        "after": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ]
++      },
++      "scheme": {
++        "before": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ],
++        "after": [
++          "Anchor strength",
++          "Hand technique",
++          "Pressure recognition",
++          "Movement speed",
++          "Stamina"
++        ]
++      }
++    }
++  }
++]
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/compact-qa.json b/Tools/Experiments/IndividualScoutRanges/results/compact-qa.json
+new file mode 100644
+index 0000000..7e66ceb
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/compact-qa.json
+@@ -0,0 +1,19 @@
++{
++  "runtime": "b5a51033bae0d97951c1c8f30f94357e38543cf6",
++  "test": "d2dcace05dcdf489e10f5f83a606a61ecddd7f88",
++  "base": "4dd54a92eee5b867b50c349ffb3feec0d2c441a6",
++  "windowsZip": "DAACC5CCA6386B6ED4E14354FEEAC7856680329D3DB65A1E4742267588A44DF2",
++  "exe": "972D8602CB98C18334142755EA2E34E51053660610C30D7A64293332870F8192",
++  "focusedNativePassed": 13,
++  "oldViewport": "385..595",
++  "oldMovement": "679..754",
++  "newMovement": "515..590",
++  "savedReceiver": "Hassan Stokes: both filed roles retained every value after save/load; Catching and Speed led their respective role.",
++  "windowsOffseason": [
++    "Season review reached",
++    "All 6 draftees kept their faces from their college cards to the pro roster.",
++    "Rafael Burke returned to C1 after releasing Santiago Taylor. Damon Salazar stayed on the roster.",
++    "All owned picks, camp cutdown, year two, retirement and the read-only archive passed."
++  ],
++  "apple": "Swift parsing only; measured runtime bounds are Windows."
++}
+-- 
+2.51.0.windows.1
+

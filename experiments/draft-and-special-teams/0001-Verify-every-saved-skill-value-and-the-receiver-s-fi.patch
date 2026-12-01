@@ -1,0 +1,27 @@
+From d2dcace05dcdf489e10f5f83a606a61ecddd7f88 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:00:11 -0600
+Subject: [PATCH] Verify every saved skill value and the receiver's filed-role
+ order
+
+---
+ Windows/test-offseason.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 85a2005..69f0ad2 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -227,7 +227,8 @@ def test_role_confidence(send):
+         send("load", key=jobs["careerID"])
+         page = send("view", screen="Scouting")
+         report = next(r["scouting"] for r in page["rows"] if r["key"] == key)
+-        assert report["ratings"] == ratings
++        assert sorted(report["ratings"], key=lambda r: r["id"]) == sorted(ratings, key=lambda r: r["id"])
++        assert report["ratings"][0]["label"] == ("Catching" if role == "Possession receiver" else "Speed")
+         assert report["brief"]["role"] == report["boardRole"] == role
+         assert next(r["confidence"] for r in report["roles"] if r["name"] == role) == confidence
+         assert report["confidence"] == "Developing"
+-- 
+2.51.0.windows.1
+
