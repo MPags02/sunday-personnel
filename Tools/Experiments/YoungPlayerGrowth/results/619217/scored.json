@@ -1,0 +1,2048 @@
+{
+  "seed": 619217,
+  "draftYear": 2027,
+  "scouted": 22,
+  "unobserved": [],
+  "measurements": [
+    {
+      "name": "Kenneth Barrett",
+      "position": "OG",
+      "rank": 7,
+      "skill": "Anchor strength",
+      "attribute": "power",
+      "today": [
+        85,
+        99
+      ],
+      "outlook": "0 to +3",
+      "entry": 96,
+      "afterTwoSeasons": 96,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        561
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Kenneth Barrett",
+      "position": "OG",
+      "rank": 7,
+      "skill": "Hand technique",
+      "attribute": "technique",
+      "today": [
+        77,
+        93
+      ],
+      "outlook": "+3 to +7",
+      "entry": 95,
+      "afterTwoSeasons": 96,
+      "change": 1,
+      "seasonPositionSnaps": [
+        0,
+        561
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Kenneth Barrett",
+      "position": "OG",
+      "rank": 7,
+      "skill": "Pressure recognition",
+      "attribute": "awareness",
+      "today": [
+        78,
+        98
+      ],
+      "outlook": "+1 to +6",
+      "entry": 96,
+      "afterTwoSeasons": 98,
+      "change": 2,
+      "seasonPositionSnaps": [
+        0,
+        561
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Kenneth Barrett",
+      "position": "OG",
+      "rank": 7,
+      "skill": "Movement speed",
+      "attribute": "speed",
+      "today": [
+        50,
+        70
+      ],
+      "outlook": "+1 to +2",
+      "entry": 53,
+      "afterTwoSeasons": 53,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        561
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Kenneth Barrett",
+      "position": "OG",
+      "rank": 7,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        87,
+        99
+      ],
+      "outlook": "0 to +3",
+      "entry": 94,
+      "afterTwoSeasons": 95,
+      "change": 1,
+      "seasonPositionSnaps": [
+        0,
+        561
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Darius Miller",
+      "position": "WR",
+      "rank": 8,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        89,
+        99
+      ],
+      "outlook": "0 to +3",
+      "entry": 94,
+      "afterTwoSeasons": 96,
+      "change": 2,
+      "seasonPositionSnaps": [
+        888,
+        929
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Darius Miller",
+      "position": "WR",
+      "rank": 8,
+      "skill": "Catching",
+      "attribute": "hands",
+      "today": [
+        62,
+        80
+      ],
+      "outlook": "+3 to +5",
+      "entry": 73,
+      "afterTwoSeasons": 75,
+      "change": 2,
+      "seasonPositionSnaps": [
+        888,
+        929
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Darius Miller",
+      "position": "WR",
+      "rank": 8,
+      "skill": "Coverage reads",
+      "attribute": "awareness",
+      "today": [
+        59,
+        77
+      ],
+      "outlook": "+3 to +5",
+      "entry": 75,
+      "afterTwoSeasons": 78,
+      "change": 3,
+      "seasonPositionSnaps": [
+        888,
+        929
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Darius Miller",
+      "position": "WR",
+      "rank": 8,
+      "skill": "Strength",
+      "attribute": "power",
+      "today": [
+        74,
+        94
+      ],
+      "outlook": "+1 to +2",
+      "entry": 86,
+      "afterTwoSeasons": 87,
+      "change": 1,
+      "seasonPositionSnaps": [
+        888,
+        929
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Darius Miller",
+      "position": "WR",
+      "rank": 8,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        64,
+        88
+      ],
+      "outlook": "Around +2",
+      "entry": 84,
+      "afterTwoSeasons": 86,
+      "change": 2,
+      "seasonPositionSnaps": [
+        888,
+        929
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Calvin O'Brien",
+      "position": "CB",
+      "rank": 9,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        67,
+        87
+      ],
+      "outlook": "+1 to +2",
+      "entry": 85,
+      "afterTwoSeasons": 87,
+      "change": 2,
+      "seasonPositionSnaps": [
+        1147,
+        1068
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Calvin O'Brien",
+      "position": "CB",
+      "rank": 9,
+      "skill": "Coverage technique",
+      "attribute": "technique",
+      "today": [
+        72,
+        96
+      ],
+      "outlook": "+3 to +7",
+      "entry": 71,
+      "afterTwoSeasons": 79,
+      "change": 8,
+      "seasonPositionSnaps": [
+        1147,
+        1068
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Calvin O'Brien",
+      "position": "CB",
+      "rank": 9,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        79,
+        99
+      ],
+      "outlook": "0 to +6",
+      "entry": 89,
+      "afterTwoSeasons": 95,
+      "change": 6,
+      "seasonPositionSnaps": [
+        1147,
+        1068
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Calvin O'Brien",
+      "position": "CB",
+      "rank": 9,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        57,
+        77
+      ],
+      "outlook": "+1 to +2",
+      "entry": 67,
+      "afterTwoSeasons": 70,
+      "change": 3,
+      "seasonPositionSnaps": [
+        1147,
+        1068
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Calvin O'Brien",
+      "position": "CB",
+      "rank": 9,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        79,
+        99
+      ],
+      "outlook": "0 to +3",
+      "entry": 93,
+      "afterTwoSeasons": 96,
+      "change": 3,
+      "seasonPositionSnaps": [
+        1147,
+        1068
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Felix Diallo",
+      "position": "QB",
+      "rank": 10,
+      "skill": "Arm strength",
+      "attribute": "power",
+      "today": [
+        57,
+        79
+      ],
+      "outlook": "+1 to +3",
+      "entry": 65,
+      "afterTwoSeasons": 66,
+      "change": 1,
+      "seasonPositionSnaps": [
+        10,
+        6
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Felix Diallo",
+      "position": "QB",
+      "rank": 10,
+      "skill": "Ball placement",
+      "attribute": "technique",
+      "today": [
+        72,
+        92
+      ],
+      "outlook": "+1 to +6",
+      "entry": 86,
+      "afterTwoSeasons": 89,
+      "change": 3,
+      "seasonPositionSnaps": [
+        10,
+        6
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Felix Diallo",
+      "position": "QB",
+      "rank": 10,
+      "skill": "Coverage processing",
+      "attribute": "awareness",
+      "today": [
+        75,
+        91
+      ],
+      "outlook": "+1 to +4",
+      "entry": 82,
+      "afterTwoSeasons": 83,
+      "change": 1,
+      "seasonPositionSnaps": [
+        10,
+        6
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Felix Diallo",
+      "position": "QB",
+      "rank": 10,
+      "skill": "Mobility",
+      "attribute": "speed",
+      "today": [
+        64,
+        86
+      ],
+      "outlook": "0 to +1",
+      "entry": 72,
+      "afterTwoSeasons": 73,
+      "change": 1,
+      "seasonPositionSnaps": [
+        10,
+        6
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Felix Diallo",
+      "position": "QB",
+      "rank": 10,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        83,
+        99
+      ],
+      "outlook": "0 to +2",
+      "entry": 92,
+      "afterTwoSeasons": 93,
+      "change": 1,
+      "seasonPositionSnaps": [
+        10,
+        6
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Damian Garza",
+      "position": "LB",
+      "rank": 11,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        58,
+        80
+      ],
+      "outlook": "+1 to +3",
+      "entry": 71,
+      "afterTwoSeasons": 72,
+      "change": 1,
+      "seasonPositionSnaps": [
+        198,
+        552
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Damian Garza",
+      "position": "LB",
+      "rank": 11,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        77,
+        99
+      ],
+      "outlook": "0 to +6",
+      "entry": 65,
+      "afterTwoSeasons": 70,
+      "change": 5,
+      "seasonPositionSnaps": [
+        198,
+        552
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Damian Garza",
+      "position": "LB",
+      "rank": 11,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        74,
+        96
+      ],
+      "outlook": "+1 to +2",
+      "entry": 85,
+      "afterTwoSeasons": 87,
+      "change": 2,
+      "seasonPositionSnaps": [
+        198,
+        552
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Damian Garza",
+      "position": "LB",
+      "rank": 11,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        63,
+        91
+      ],
+      "outlook": "+2 to +3",
+      "entry": 87,
+      "afterTwoSeasons": 90,
+      "change": 3,
+      "seasonPositionSnaps": [
+        198,
+        552
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Clayton Reid",
+      "position": "DT",
+      "rank": 12,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        69,
+        81
+      ],
+      "outlook": "+2 to +4",
+      "entry": 79,
+      "afterTwoSeasons": 80,
+      "change": 1,
+      "seasonPositionSnaps": [
+        896,
+        950
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Clayton Reid",
+      "position": "DT",
+      "rank": 12,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        35,
+        57
+      ],
+      "outlook": "+1 to +2",
+      "entry": 50,
+      "afterTwoSeasons": 52,
+      "change": 2,
+      "seasonPositionSnaps": [
+        896,
+        950
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Clayton Reid",
+      "position": "DT",
+      "rank": 12,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        78,
+        94
+      ],
+      "outlook": "+3 to +6",
+      "entry": 85,
+      "afterTwoSeasons": 89,
+      "change": 4,
+      "seasonPositionSnaps": [
+        896,
+        950
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Clayton Reid",
+      "position": "DT",
+      "rank": 12,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        72,
+        99
+      ],
+      "outlook": "0 to +3",
+      "entry": 76,
+      "afterTwoSeasons": 78,
+      "change": 2,
+      "seasonPositionSnaps": [
+        896,
+        950
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Elijah Fowler",
+      "position": "CB",
+      "rank": 65,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        73,
+        95
+      ],
+      "outlook": "+1 to +2",
+      "entry": 75,
+      "afterTwoSeasons": 76,
+      "change": 1,
+      "seasonPositionSnaps": [
+        148,
+        82
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Elijah Fowler",
+      "position": "CB",
+      "rank": 65,
+      "skill": "Coverage technique",
+      "attribute": "technique",
+      "today": [
+        60,
+        88
+      ],
+      "outlook": "+2 to +7",
+      "entry": 82,
+      "afterTwoSeasons": 85,
+      "change": 3,
+      "seasonPositionSnaps": [
+        148,
+        82
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Elijah Fowler",
+      "position": "CB",
+      "rank": 65,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        49,
+        73
+      ],
+      "outlook": "+1 to +5",
+      "entry": 64,
+      "afterTwoSeasons": 66,
+      "change": 2,
+      "seasonPositionSnaps": [
+        148,
+        82
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Elijah Fowler",
+      "position": "CB",
+      "rank": 65,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        43,
+        65
+      ],
+      "outlook": "+1 to +2",
+      "entry": 62,
+      "afterTwoSeasons": 63,
+      "change": 1,
+      "seasonPositionSnaps": [
+        148,
+        82
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Elijah Fowler",
+      "position": "CB",
+      "rank": 65,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        39,
+        67
+      ],
+      "outlook": "+1 to +3",
+      "entry": 51,
+      "afterTwoSeasons": 53,
+      "change": 2,
+      "seasonPositionSnaps": [
+        148,
+        82
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Ryan Booker",
+      "position": "TE",
+      "rank": 66,
+      "skill": "Catching",
+      "attribute": "hands",
+      "today": [
+        62,
+        78
+      ],
+      "outlook": "+1 to +3",
+      "entry": 66,
+      "afterTwoSeasons": 71,
+      "change": 5,
+      "seasonPositionSnaps": [
+        288,
+        425
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Ryan Booker",
+      "position": "TE",
+      "rank": 66,
+      "skill": "Strength",
+      "attribute": "power",
+      "today": [
+        70,
+        92
+      ],
+      "outlook": "Around +1",
+      "entry": 76,
+      "afterTwoSeasons": 77,
+      "change": 1,
+      "seasonPositionSnaps": [
+        288,
+        425
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Ryan Booker",
+      "position": "TE",
+      "rank": 66,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        61,
+        75
+      ],
+      "outlook": "0 to +2",
+      "entry": 66,
+      "afterTwoSeasons": 68,
+      "change": 2,
+      "seasonPositionSnaps": [
+        288,
+        425
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Ryan Booker",
+      "position": "TE",
+      "rank": 66,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        66,
+        94
+      ],
+      "outlook": "+1 to +2",
+      "entry": 75,
+      "afterTwoSeasons": 77,
+      "change": 2,
+      "seasonPositionSnaps": [
+        288,
+        425
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Hugo Hampton",
+      "position": "OG",
+      "rank": 67,
+      "skill": "Anchor strength",
+      "attribute": "power",
+      "today": [
+        54,
+        76
+      ],
+      "outlook": "+1 to +2",
+      "entry": 74,
+      "afterTwoSeasons": 76,
+      "change": 2,
+      "seasonPositionSnaps": [
+        1059,
+        689
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Hugo Hampton",
+      "position": "OG",
+      "rank": 67,
+      "skill": "Hand technique",
+      "attribute": "technique",
+      "today": [
+        79,
+        91
+      ],
+      "outlook": "+2 to +6",
+      "entry": 84,
+      "afterTwoSeasons": 90,
+      "change": 6,
+      "seasonPositionSnaps": [
+        1059,
+        689
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Hugo Hampton",
+      "position": "OG",
+      "rank": 67,
+      "skill": "Pressure recognition",
+      "attribute": "awareness",
+      "today": [
+        54,
+        68
+      ],
+      "outlook": "+1 to +5",
+      "entry": 64,
+      "afterTwoSeasons": 69,
+      "change": 5,
+      "seasonPositionSnaps": [
+        1059,
+        689
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Hugo Hampton",
+      "position": "OG",
+      "rank": 67,
+      "skill": "Movement speed",
+      "attribute": "speed",
+      "today": [
+        55,
+        77
+      ],
+      "outlook": "0 to +2",
+      "entry": 62,
+      "afterTwoSeasons": 63,
+      "change": 1,
+      "seasonPositionSnaps": [
+        1059,
+        689
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Hugo Hampton",
+      "position": "OG",
+      "rank": 67,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        66,
+        94
+      ],
+      "outlook": "+1 to +2",
+      "entry": 77,
+      "afterTwoSeasons": 80,
+      "change": 3,
+      "seasonPositionSnaps": [
+        1059,
+        689
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Garrett Fernández",
+      "position": "RB",
+      "rank": 68,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        64,
+        80
+      ],
+      "outlook": "0 to +1",
+      "entry": 77,
+      "afterTwoSeasons": 77,
+      "change": 0,
+      "seasonPositionSnaps": [
+        251,
+        236
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Garrett Fernández",
+      "position": "RB",
+      "rank": 68,
+      "skill": "Power",
+      "attribute": "power",
+      "today": [
+        64,
+        78
+      ],
+      "outlook": "+1 to +3",
+      "entry": 75,
+      "afterTwoSeasons": 78,
+      "change": 3,
+      "seasonPositionSnaps": [
+        251,
+        236
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Garrett Fernández",
+      "position": "RB",
+      "rank": 68,
+      "skill": "Ball handling",
+      "attribute": "hands",
+      "today": [
+        56,
+        76
+      ],
+      "outlook": "+1 to +3",
+      "entry": 64,
+      "afterTwoSeasons": 67,
+      "change": 3,
+      "seasonPositionSnaps": [
+        251,
+        236
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Garrett Fernández",
+      "position": "RB",
+      "rank": 68,
+      "skill": "Running technique",
+      "attribute": "technique",
+      "today": [
+        59,
+        93
+      ],
+      "outlook": "+2 to +5",
+      "entry": 78,
+      "afterTwoSeasons": 81,
+      "change": 3,
+      "seasonPositionSnaps": [
+        251,
+        236
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Garrett Fernández",
+      "position": "RB",
+      "rank": 68,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        52,
+        72
+      ],
+      "outlook": "0 to +2",
+      "entry": 63,
+      "afterTwoSeasons": 64,
+      "change": 1,
+      "seasonPositionSnaps": [
+        251,
+        236
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Sebastian Scott",
+      "position": "DT",
+      "rank": 73,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        59,
+        73
+      ],
+      "outlook": "+1 to +3",
+      "entry": 63,
+      "afterTwoSeasons": 67,
+      "change": 4,
+      "seasonPositionSnaps": [
+        349,
+        469
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Sebastian Scott",
+      "position": "DT",
+      "rank": 73,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        31,
+        53
+      ],
+      "outlook": "0 to +2",
+      "entry": 40,
+      "afterTwoSeasons": 41,
+      "change": 1,
+      "seasonPositionSnaps": [
+        349,
+        469
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Sebastian Scott",
+      "position": "DT",
+      "rank": 73,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        59,
+        79
+      ],
+      "outlook": "+1 to +4",
+      "entry": 66,
+      "afterTwoSeasons": 71,
+      "change": 5,
+      "seasonPositionSnaps": [
+        349,
+        469
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Sebastian Scott",
+      "position": "DT",
+      "rank": 73,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        58,
+        86
+      ],
+      "outlook": "+1 to +2",
+      "entry": 64,
+      "afterTwoSeasons": 66,
+      "change": 2,
+      "seasonPositionSnaps": [
+        349,
+        469
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Francisco Hampton",
+      "position": "QB",
+      "rank": 76,
+      "skill": "Arm strength",
+      "attribute": "power",
+      "today": [
+        53,
+        73
+      ],
+      "outlook": "0 to +2",
+      "entry": 57,
+      "afterTwoSeasons": 59,
+      "change": 2,
+      "seasonPositionSnaps": [
+        12,
+        899
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Francisco Hampton",
+      "position": "QB",
+      "rank": 76,
+      "skill": "Ball placement",
+      "attribute": "technique",
+      "today": [
+        56,
+        76
+      ],
+      "outlook": "+1 to +3",
+      "entry": 60,
+      "afterTwoSeasons": 67,
+      "change": 7,
+      "seasonPositionSnaps": [
+        12,
+        899
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Francisco Hampton",
+      "position": "QB",
+      "rank": 76,
+      "skill": "Coverage processing",
+      "attribute": "awareness",
+      "today": [
+        71,
+        87
+      ],
+      "outlook": "+1 to +3",
+      "entry": 76,
+      "afterTwoSeasons": 80,
+      "change": 4,
+      "seasonPositionSnaps": [
+        12,
+        899
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Francisco Hampton",
+      "position": "QB",
+      "rank": 76,
+      "skill": "Mobility",
+      "attribute": "speed",
+      "today": [
+        42,
+        62
+      ],
+      "outlook": "0 to +1",
+      "entry": 54,
+      "afterTwoSeasons": 56,
+      "change": 2,
+      "seasonPositionSnaps": [
+        12,
+        899
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Francisco Hampton",
+      "position": "QB",
+      "rank": 76,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        71,
+        95
+      ],
+      "outlook": "0 to +1",
+      "entry": 74,
+      "afterTwoSeasons": 76,
+      "change": 2,
+      "seasonPositionSnaps": [
+        12,
+        899
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Andrés Butler",
+      "position": "LB",
+      "rank": 83,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        70,
+        92
+      ],
+      "outlook": "0 to +1",
+      "entry": 84,
+      "afterTwoSeasons": 85,
+      "change": 1,
+      "seasonPositionSnaps": [
+        998,
+        1099
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Andrés Butler",
+      "position": "LB",
+      "rank": 83,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        63,
+        91
+      ],
+      "outlook": "+1 to +4",
+      "entry": 81,
+      "afterTwoSeasons": 87,
+      "change": 6,
+      "seasonPositionSnaps": [
+        998,
+        1099
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Andrés Butler",
+      "position": "LB",
+      "rank": 83,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        50,
+        72
+      ],
+      "outlook": "Around +1",
+      "entry": 62,
+      "afterTwoSeasons": 64,
+      "change": 2,
+      "seasonPositionSnaps": [
+        998,
+        1099
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Andrés Butler",
+      "position": "LB",
+      "rank": 83,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        80,
+        99
+      ],
+      "outlook": "0 to +2",
+      "entry": 86,
+      "afterTwoSeasons": 88,
+      "change": 2,
+      "seasonPositionSnaps": [
+        998,
+        1099
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gideon Martin",
+      "position": "WR",
+      "rank": 88,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        41,
+        63
+      ],
+      "outlook": "+1 to +2",
+      "entry": 60,
+      "afterTwoSeasons": 61,
+      "change": 1,
+      "seasonPositionSnaps": [
+        721,
+        920
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gideon Martin",
+      "position": "WR",
+      "rank": 88,
+      "skill": "Catching",
+      "attribute": "hands",
+      "today": [
+        68,
+        84
+      ],
+      "outlook": "+1 to +3",
+      "entry": 75,
+      "afterTwoSeasons": 80,
+      "change": 5,
+      "seasonPositionSnaps": [
+        721,
+        920
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Gideon Martin",
+      "position": "WR",
+      "rank": 88,
+      "skill": "Coverage reads",
+      "attribute": "awareness",
+      "today": [
+        62,
+        76
+      ],
+      "outlook": "+1 to +4",
+      "entry": 75,
+      "afterTwoSeasons": 81,
+      "change": 6,
+      "seasonPositionSnaps": [
+        721,
+        920
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Gideon Martin",
+      "position": "WR",
+      "rank": 88,
+      "skill": "Strength",
+      "attribute": "power",
+      "today": [
+        44,
+        66
+      ],
+      "outlook": "+1 to +2",
+      "entry": 54,
+      "afterTwoSeasons": 56,
+      "change": 2,
+      "seasonPositionSnaps": [
+        721,
+        920
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gideon Martin",
+      "position": "WR",
+      "rank": 88,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        59,
+        87
+      ],
+      "outlook": "+1 to +2",
+      "entry": 79,
+      "afterTwoSeasons": 81,
+      "change": 2,
+      "seasonPositionSnaps": [
+        721,
+        920
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Carson Marshall",
+      "position": "QB",
+      "rank": 129,
+      "skill": "Arm strength",
+      "attribute": "power",
+      "today": [
+        71,
+        93
+      ],
+      "outlook": "0 to +2",
+      "entry": 80,
+      "afterTwoSeasons": 81,
+      "change": 1,
+      "seasonPositionSnaps": [
+        13,
+        27
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Carson Marshall",
+      "position": "QB",
+      "rank": 129,
+      "skill": "Ball placement",
+      "attribute": "technique",
+      "today": [
+        50,
+        64
+      ],
+      "outlook": "+1 to +3",
+      "entry": 57,
+      "afterTwoSeasons": 59,
+      "change": 2,
+      "seasonPositionSnaps": [
+        13,
+        27
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Carson Marshall",
+      "position": "QB",
+      "rank": 129,
+      "skill": "Coverage processing",
+      "attribute": "awareness",
+      "today": [
+        76,
+        88
+      ],
+      "outlook": "+1 to +3",
+      "entry": 80,
+      "afterTwoSeasons": 81,
+      "change": 1,
+      "seasonPositionSnaps": [
+        13,
+        27
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Carson Marshall",
+      "position": "QB",
+      "rank": 129,
+      "skill": "Mobility",
+      "attribute": "speed",
+      "today": [
+        55,
+        77
+      ],
+      "outlook": "0 to +1",
+      "entry": 66,
+      "afterTwoSeasons": 67,
+      "change": 1,
+      "seasonPositionSnaps": [
+        13,
+        27
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Carson Marshall",
+      "position": "QB",
+      "rank": 129,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        75,
+        99
+      ],
+      "outlook": "0 to +1",
+      "entry": 78,
+      "afterTwoSeasons": 79,
+      "change": 1,
+      "seasonPositionSnaps": [
+        13,
+        27
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Mason Gao",
+      "position": "EDGE",
+      "rank": 130,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        69,
+        81
+      ],
+      "outlook": "+1 to +3",
+      "entry": 76,
+      "afterTwoSeasons": 79,
+      "change": 3,
+      "seasonPositionSnaps": [
+        804,
+        429
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Mason Gao",
+      "position": "EDGE",
+      "rank": 130,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        75,
+        97
+      ],
+      "outlook": "0 to +2",
+      "entry": 77,
+      "afterTwoSeasons": 78,
+      "change": 1,
+      "seasonPositionSnaps": [
+        804,
+        429
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Mason Gao",
+      "position": "EDGE",
+      "rank": 130,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        55,
+        71
+      ],
+      "outlook": "+1 to +4",
+      "entry": 62,
+      "afterTwoSeasons": 65,
+      "change": 3,
+      "seasonPositionSnaps": [
+        804,
+        429
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Mason Gao",
+      "position": "EDGE",
+      "rank": 130,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        32,
+        60
+      ],
+      "outlook": "+1 to +2",
+      "entry": 50,
+      "afterTwoSeasons": 52,
+      "change": 2,
+      "seasonPositionSnaps": [
+        804,
+        429
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Kendall Hale",
+      "position": "LB",
+      "rank": 131,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        57,
+        79
+      ],
+      "outlook": "0 to +1",
+      "entry": 76,
+      "afterTwoSeasons": 77,
+      "change": 1,
+      "seasonPositionSnaps": [
+        636,
+        221
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Kendall Hale",
+      "position": "LB",
+      "rank": 131,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        41,
+        67
+      ],
+      "outlook": "+1 to +5",
+      "entry": 59,
+      "afterTwoSeasons": 63,
+      "change": 4,
+      "seasonPositionSnaps": [
+        636,
+        221
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Kendall Hale",
+      "position": "LB",
+      "rank": 131,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        47,
+        69
+      ],
+      "outlook": "+1 to +2",
+      "entry": 66,
+      "afterTwoSeasons": 68,
+      "change": 2,
+      "seasonPositionSnaps": [
+        636,
+        221
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Kendall Hale",
+      "position": "LB",
+      "rank": 131,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        61,
+        89
+      ],
+      "outlook": "+1 to +2",
+      "entry": 67,
+      "afterTwoSeasons": 70,
+      "change": 3,
+      "seasonPositionSnaps": [
+        636,
+        221
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Oliver Baldwin",
+      "position": "OT",
+      "rank": 135,
+      "skill": "Anchor strength",
+      "attribute": "power",
+      "today": [
+        47,
+        69
+      ],
+      "outlook": "+1 to +2",
+      "entry": 66,
+      "afterTwoSeasons": 69,
+      "change": 3,
+      "seasonPositionSnaps": [
+        1089,
+        1063
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Oliver Baldwin",
+      "position": "OT",
+      "rank": 135,
+      "skill": "Hand technique",
+      "attribute": "technique",
+      "today": [
+        68,
+        82
+      ],
+      "outlook": "+2 to +6",
+      "entry": 72,
+      "afterTwoSeasons": 81,
+      "change": 9,
+      "seasonPositionSnaps": [
+        1089,
+        1063
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Oliver Baldwin",
+      "position": "OT",
+      "rank": 135,
+      "skill": "Pressure recognition",
+      "attribute": "awareness",
+      "today": [
+        54,
+        70
+      ],
+      "outlook": "+1 to +5",
+      "entry": 62,
+      "afterTwoSeasons": 68,
+      "change": 6,
+      "seasonPositionSnaps": [
+        1089,
+        1063
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Oliver Baldwin",
+      "position": "OT",
+      "rank": 135,
+      "skill": "Movement speed",
+      "attribute": "speed",
+      "today": [
+        35,
+        57
+      ],
+      "outlook": "0 to +2",
+      "entry": 48,
+      "afterTwoSeasons": 50,
+      "change": 2,
+      "seasonPositionSnaps": [
+        1089,
+        1063
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Oliver Baldwin",
+      "position": "OT",
+      "rank": 135,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        63,
+        91
+      ],
+      "outlook": "+1 to +2",
+      "entry": 87,
+      "afterTwoSeasons": 90,
+      "change": 3,
+      "seasonPositionSnaps": [
+        1089,
+        1063
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Gregory McBride",
+      "position": "S",
+      "rank": 136,
+      "skill": "Closing speed",
+      "attribute": "speed",
+      "today": [
+        44,
+        66
+      ],
+      "outlook": "+1 to +2",
+      "entry": 60,
+      "afterTwoSeasons": 61,
+      "change": 1,
+      "seasonPositionSnaps": [
+        41,
+        8
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gregory McBride",
+      "position": "S",
+      "rank": 136,
+      "skill": "Coverage technique",
+      "attribute": "technique",
+      "today": [
+        56,
+        88
+      ],
+      "outlook": "+2 to +7",
+      "entry": 74,
+      "afterTwoSeasons": 78,
+      "change": 4,
+      "seasonPositionSnaps": [
+        41,
+        8
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gregory McBride",
+      "position": "S",
+      "rank": 136,
+      "skill": "Play recognition",
+      "attribute": "awareness",
+      "today": [
+        60,
+        88
+      ],
+      "outlook": "+1 to +5",
+      "entry": 63,
+      "afterTwoSeasons": 65,
+      "change": 2,
+      "seasonPositionSnaps": [
+        41,
+        8
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gregory McBride",
+      "position": "S",
+      "rank": 136,
+      "skill": "Play strength",
+      "attribute": "power",
+      "today": [
+        53,
+        75
+      ],
+      "outlook": "+1 to +2",
+      "entry": 62,
+      "afterTwoSeasons": 64,
+      "change": 2,
+      "seasonPositionSnaps": [
+        41,
+        8
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Gregory McBride",
+      "position": "S",
+      "rank": 136,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        55,
+        83
+      ],
+      "outlook": "+1 to +3",
+      "entry": 60,
+      "afterTwoSeasons": 62,
+      "change": 2,
+      "seasonPositionSnaps": [
+        41,
+        8
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Daniel Emery",
+      "position": "RB",
+      "rank": 137,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        61,
+        77
+      ],
+      "outlook": "0 to +1",
+      "entry": 74,
+      "afterTwoSeasons": 74,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Daniel Emery",
+      "position": "RB",
+      "rank": 137,
+      "skill": "Power",
+      "attribute": "power",
+      "today": [
+        48,
+        58
+      ],
+      "outlook": "+1 to +3",
+      "entry": 46,
+      "afterTwoSeasons": 46,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Daniel Emery",
+      "position": "RB",
+      "rank": 137,
+      "skill": "Ball handling",
+      "attribute": "hands",
+      "today": [
+        44,
+        64
+      ],
+      "outlook": "+1 to +3",
+      "entry": 59,
+      "afterTwoSeasons": 59,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Daniel Emery",
+      "position": "RB",
+      "rank": 137,
+      "skill": "Running technique",
+      "attribute": "technique",
+      "today": [
+        49,
+        65
+      ],
+      "outlook": "+2 to +5",
+      "entry": 47,
+      "afterTwoSeasons": 48,
+      "change": 1,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Daniel Emery",
+      "position": "RB",
+      "rank": 137,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        65,
+        85
+      ],
+      "outlook": "0 to +2",
+      "entry": 67,
+      "afterTwoSeasons": 66,
+      "change": -1,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Rory Holland",
+      "position": "WR",
+      "rank": 139,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        61,
+        83
+      ],
+      "outlook": "+1 to +2",
+      "entry": 76,
+      "afterTwoSeasons": 79,
+      "change": 3,
+      "seasonPositionSnaps": [
+        681,
+        854
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Rory Holland",
+      "position": "WR",
+      "rank": 139,
+      "skill": "Catching",
+      "attribute": "hands",
+      "today": [
+        57,
+        75
+      ],
+      "outlook": "+1 to +3",
+      "entry": 58,
+      "afterTwoSeasons": 61,
+      "change": 3,
+      "seasonPositionSnaps": [
+        681,
+        854
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Rory Holland",
+      "position": "WR",
+      "rank": 139,
+      "skill": "Coverage reads",
+      "attribute": "awareness",
+      "today": [
+        51,
+        67
+      ],
+      "outlook": "+1 to +4",
+      "entry": 59,
+      "afterTwoSeasons": 63,
+      "change": 4,
+      "seasonPositionSnaps": [
+        681,
+        854
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Rory Holland",
+      "position": "WR",
+      "rank": 139,
+      "skill": "Strength",
+      "attribute": "power",
+      "today": [
+        63,
+        85
+      ],
+      "outlook": "+1 to +2",
+      "entry": 73,
+      "afterTwoSeasons": 75,
+      "change": 2,
+      "seasonPositionSnaps": [
+        681,
+        854
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Rory Holland",
+      "position": "WR",
+      "rank": 139,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        53,
+        81
+      ],
+      "outlook": "+1 to +2",
+      "entry": 57,
+      "afterTwoSeasons": 60,
+      "change": 3,
+      "seasonPositionSnaps": [
+        681,
+        854
+      ],
+      "result": "above"
+    },
+    {
+      "name": "Silas Hampton",
+      "position": "TE",
+      "rank": 142,
+      "skill": "Catching",
+      "attribute": "hands",
+      "today": [
+        47,
+        61
+      ],
+      "outlook": "+1 to +3",
+      "entry": 55,
+      "afterTwoSeasons": 55,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Silas Hampton",
+      "position": "TE",
+      "rank": 142,
+      "skill": "Strength",
+      "attribute": "power",
+      "today": [
+        66,
+        88
+      ],
+      "outlook": "Around +1",
+      "entry": 71,
+      "afterTwoSeasons": 71,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "below"
+    },
+    {
+      "name": "Silas Hampton",
+      "position": "TE",
+      "rank": 142,
+      "skill": "Speed",
+      "attribute": "speed",
+      "today": [
+        56,
+        70
+      ],
+      "outlook": "0 to +2",
+      "entry": 61,
+      "afterTwoSeasons": 61,
+      "change": 0,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "within"
+    },
+    {
+      "name": "Silas Hampton",
+      "position": "TE",
+      "rank": 142,
+      "skill": "Stamina",
+      "attribute": "stamina",
+      "today": [
+        61,
+        89
+      ],
+      "outlook": "+1 to +2",
+      "entry": 64,
+      "afterTwoSeasons": 65,
+      "change": 1,
+      "seasonPositionSnaps": [
+        0,
+        0
+      ],
+      "result": "within"
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "classes": [
+    {
+      "seed": 216541,
+      "classDrafted": 224,
+      "scouted": 24,
+      "matchedPlayers": 23,
+      "unobserved": [
+        "Laurence Ellington"
+      ],
+      "results": {
+        "within": 83,
+        "above": 15,
+        "below": 5
+      }
+    },
+    {
+      "seed": 619217,
+      "classDrafted": 224,
+      "scouted": 22,
+      "matchedPlayers": 22,
+      "unobserved": [],
+      "results": {
+        "within": 71,
+        "below": 10,
+        "above": 21
+      }
+    },
+    {
+      "seed": 897301,
+      "classDrafted": 224,
+      "scouted": 24,
+      "matchedPlayers": 23,
+      "unobserved": [
+        "Matthew Rivera"
+      ],
+      "results": {
+        "within": 80,
+        "below": 6,
+        "above": 18
+      }
+    }
+  ],
+  "individualSkillOutcomes": {
+    "within": 234,
+    "above": 54,
+    "below": 21
+  },
+  "byUnderlyingSkill": {
+    "speed": {
+      "within": 59,
+      "above": 7,
+      "below": 2
+    },
+    "hands": {
+      "above": 6,
+      "within": 12,
+      "below": 6
+    },
+    "awareness": {
+      "above": 9,
+      "within": 28,
+      "below": 1
+    },
+    "power": {
+      "above": 13,
+      "within": 50,
+      "below": 5
+    },
+    "stamina": {
+      "above": 10,
+      "within": 57,
+      "below": 1
+    },
+    "technique": {
+      "above": 9,
+      "within": 28,
+      "below": 6
+    }
+  },
+  "twoSeasonRosteredLinemanTechniqueByPositionSnaps": {
+    "100to999": {
+      "players": 28,
+      "medianTechniqueChange": 2.96,
+      "observedExtent": [
+        0.94,
+        7.42
+      ]
+    },
+    "under100": {
+      "players": 42,
+      "medianTechniqueChange": 1.61,
+      "observedExtent": [
+        0.1,
+        3.25
+      ]
+    },
+    "1000orMore": {
+      "players": 63,
+      "medianTechniqueChange": 5.6,
+      "observedExtent": [
+        0.9,
+        12.55
+      ]
+    }
+  },
+  "contrastingPlayersWithTheSameForecast": {
+    "position": "QB",
+    "skill": "Ball placement",
+    "forecast": "+1 to +3",
+    "selection": "Largest difference in observed growth among pairs sharing position, reported skill and projected range",
+    "observations": [
+      {
+        "name": "Andrés Ibrahim",
+        "rank": 132,
+        "entry": 51,
+        "afterTwoSeasons": 51,
+        "change": 0,
+        "seasonPositionSnaps": [
+          5,
+          0
+        ],
+        "seed": 216541
+      },
+      {
+        "name": "Francisco Hampton",
+        "rank": 76,
+        "entry": 60,
+        "afterTwoSeasons": 67,
+        "change": 7,
+        "seasonPositionSnaps": [
+          12,
+          899
+        ],
+        "seed": 619217
+      }
+    ]
+  }
+}
