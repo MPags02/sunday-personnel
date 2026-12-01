@@ -210,6 +210,13 @@ public struct DraftOffice: Codable, Equatable {
 
     public var onClock: PickRight? { order.indices.contains(cursor) ? order[cursor] : nil }
 
+    public func availableTradePins(for club: Int) -> [Prospect] {
+        guard onClock?.owner == club else { return [] }
+        return board.filter { $0.teamID == nil && $0.pinned }.sorted {
+            ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id)
+        }
+    }
+
     public func pinsTakenAfterTrade(for club: Int) -> [Prospect] {
         guard let first = lastTradedSlot else { return [] }
         return selected.filter { $0.pinned && $0.teamID != club && ($0.draftSlot ?? 0) >= first }

@@ -803,7 +803,7 @@ struct DraftRoom: View {
     }
 }
 
-private struct ProspectRatings: View {
+struct ProspectRatings: View {
     let prospect: Prospect
     let observer: Int
     @State private var showGrowth = false

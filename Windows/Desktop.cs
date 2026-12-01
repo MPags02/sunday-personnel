@@ -417,6 +417,7 @@ namespace SundayPersonnel {
             chart.IsExpanded = false;
             var facts = row == null ? null : row.additionalStats ?? row.snapChart;
             chart.Header = row != null && row.additionalStats != null ? "More statistics" : "Snap chart";
+            if (page.screen.StartsWith("Draft trade pins/")) chart.Header = "Individual ratings";
             bool staffCalls = page.screen == "Staff" && row != null && row.additionalStats != null;
             if (staffCalls) chart.Header = "Defensive calls";
             Grid.SetRow(chart, staffCalls ? 0 : 1);

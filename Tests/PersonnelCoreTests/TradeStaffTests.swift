@@ -177,6 +177,24 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertEqual(game.draft?.remainingPicks(for: user).map(\.slot), [49])
     }
 
+    func testOnClockTradeShortlistUsesOnlyOurUnpickedPinsInPublishedBoardOrder() throws {
+        var game = Career(seed: 33_196)
+        let user = game.openings[0], rival = (user + 1) % 32
+        try game.acceptJob(user)
+        var draft = try XCTUnwrap(game.draft)
+        draft.order = [PickRight(year: game.year + 1, round: 1, original: user, owner: user)]
+        XCTAssertTrue(draft.availableTradePins(for: user).isEmpty)
+        for i in 0..<4 { draft.board[i].pinned = true }
+        draft.board[0].teamID = rival
+        draft.board[1].publicRank = nil
+        draft.board[2].publicRank = 36
+        draft.board[3].publicRank = 16
+        XCTAssertEqual(draft.availableTradePins(for: user).map(\.id), [draft.board[3].id, draft.board[2].id, draft.board[1].id])
+        XCTAssertTrue(draft.availableTradePins(for: rival).isEmpty)
+        draft.cursor = 1
+        XCTAssertTrue(draft.availableTradePins(for: user).isEmpty)
+    }
+
     func testConsecutiveTradeBacksRespectRetainedPicksAndReportOnlyNewlyTakenPins() throws {
         var game = Career(seed: 64_128)
         let user = game.openings[0], rival = (user + 1) % 32, other = (user + 2) % 32
