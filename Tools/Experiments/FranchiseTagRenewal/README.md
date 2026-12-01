@@ -50,3 +50,15 @@ python -B replay.py "C:/path/to/test/PersonnelEngine.exe" --retention "C:/scratc
 ```
 
 The optional native `screen_opening_prices.swift` diagnostic reads the generated retention and season-end checkpoints. Compile against an optimized testable PersonnelCore built from the source game, then pass the generated directory and optional last spring. Its columns match the TSV. It looks up actual settled tags first, requires the same prior rights owner and exact tender price, then evaluates an ordinary contract using only information available at the earlier spring. The later season statistics never enter that valuation.
+
+## Five consecutive seasons
+
+A second test starts both careers at Pacific’s 2029 spring and lets every result stand through 2033. The released league used 15, 14, 11, 12 and 15 designations. The trial used 6, 9, 5, 2 and 3. The 32-team NFL used eight in 2024, two in 2025 and three in 2026, counting franchise designations only. These recent figures provide context for the scale of the change. [NFL 2024](https://www.nfl.com/news/2024-nfl-franchise-tag-tracker-latest-tag-news-on-deadline-day) · [NFL 2025](https://media.nfl.com/football-information/2025/news/franchise-players-named) · [NFL 2026](https://media.nfl.com/football-information/2026/news/franchise-and-transition-players-named)
+
+Austin moved to Mill Creek in 2030 in the released game and punted for that club for four seasons. In the trial he and Pacific agreed on three years at $7.519M annually in 2030, $11.278M guaranteed. He punted 61, 75 and 67 times over the deal. He then signed for another two years at $7.280M per year with $7.280M guaranteed. Teams, clubs’ finances and future draft classes naturally diverge after the first change.
+
+```powershell
+python -B continuous.py "C:/path/to/PersonnelEngine.exe" --seasons 5
+```
+
+The [continuous receipts](continuous-results.json) list each designation, the player’s year-end employer and snaps, and the position prices frozen in each spring.
