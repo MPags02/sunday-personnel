@@ -83,20 +83,23 @@ def analyze(tracking, pbp, roster):
         WITH line AS (
           SELECT m.gameId,m.playId,t.x FROM timeline m JOIN track t USING(gameId,playId)
           WHERE t.id IS NULL AND t.frameId=coalesce(m.snap,m.autoSnap)
+        ), depth AS (
+          SELECT n.*, (n.x-l.x)*(CASE WHEN n.playDirection='left' THEN -1 ELSE 1 END) AS qbDepth
+          FROM nearest n JOIN line l USING(gameId,playId)
         ), history AS (
           SELECT gameId,playId,min(distance) FILTER (WHERE frameId>snap) AS nearestBeforeOrAtRun,
-                 min(observedDefense) AS defendersEveryFrame,count(*) AS observedFrames
-          FROM nearest GROUP BY gameId,playId
+                 min(observedDefense) AS defendersEveryFrame,count(*) AS observedFrames,min(qbDepth) AS deepest
+          FROM depth GROUP BY gameId,playId
         ), pairs AS (
           SELECT n.*, (n.x-l.x)*(CASE WHEN n.playDirection='left' THEN -1 ELSE 1 END) AS depth,
-                 nearestBeforeOrAtRun, defendersEveryFrame, observedFrames,
-                 earlier.defender AS earlierDefender
+                 nearestBeforeOrAtRun, defendersEveryFrame, observedFrames,deepest,
+                 earlier.defender AS earlierDefender, earlier.qbDepth AS halfSecondDepth
           FROM nearest n JOIN line l USING(gameId,playId) JOIN history USING (gameId,playId)
-          LEFT JOIN nearest earlier ON earlier.gameId=n.gameId AND earlier.playId=n.playId AND earlier.frameId=n.frameId-5
+          LEFT JOIN depth earlier ON earlier.gameId=n.gameId AND earlier.playId=n.playId AND earlier.frameId=n.frameId-5
           WHERE n.run=n.frameId
         )
         SELECT gameId,playId,snap,run,id,defender,role,defensivePressure,rushers,graded,chartedDefense,
-               distance,depth,nearestBeforeOrAtRun,defendersEveryFrame,observedFrames,earlierDefender
+               distance,depth,nearestBeforeOrAtRun,defendersEveryFrame,observedFrames,earlierDefender,deepest,halfSecondDepth
         FROM pairs ORDER BY gameId,playId
     """)
     columns = sql.columns
@@ -124,6 +127,10 @@ def analyze(tracking, pbp, roster):
                             "depthAtRun":round(r["depth"],2), "snapToRunSeconds":round((r["run"]-r["snap"])/10,1)})
         summary[label] = {
             "count":len(group), "medianSnapToRunSeconds":median((r["run"]-r["snap"])/10 for r in group),
+            "medianDeepestDrop":round(median(r["deepest"] for r in group),2),
+            "medianClimbFromDeepest":round(median(r["depth"]-r["deepest"] for r in group),2),
+            "medianClimbLastHalfSecond":round(median(r["depth"]-r["halfSecondDepth"] for r in group if r["halfSecondDepth"] is not None),2),
+            "climbedTwoYardsFromDeepest":sum(r["depth"]-r["deepest"]>=2 for r in group),
             "medianQBDepthAtRun":round(median(r["depth"] for r in group),2),
             "medianNearestAtRun":round(median(r["distance"] for r in group),2),
             "nearestAtRunUnder2":sum(r["distance"]<2 for r in group),

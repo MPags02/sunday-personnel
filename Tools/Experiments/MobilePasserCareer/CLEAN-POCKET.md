@@ -40,6 +40,8 @@ The NFL’s 2021 pass-rush tracking and PFF’s scouting file capture all eleven
 
 Josh Allen ran for eleven against Pittsburgh after 2.4 seconds, with Tyson Alualu 4.35 yards away. Dak Prescott gained one against Tampa Bay after six seconds, with Shaquil Barrett 1.04 yards away. For 129 of the 183 runs without credited pressure, the run tag came at least 3.5 seconds after the snap. PFF assigns pressure from the play. Distance on the tagged frame also depends on how the quarterback moved beforehand. [Named gamebook and tracking matches](tracks-before-the-run.json)
 
+On the 183 unpressured runs, the median deepest drop was 8.06 yards and the median advance between each quarterback’s own deepest spot and the run tag was 3.44 yards. On 123 plays he had already climbed at least two yards, and the median advance in his final half-second before the tag was 1.71 yards. A pursuit defender targeting the old throwing spot can arrive after the passer has stepped forward. [Observed drop and movement](tracks-before-the-run.json)
+
 The two simulator calendars had 941 clean, covered progressions with a held or covered outlet. On 539 the quarterback already took his normal action before 2.5 seconds, on 290 from 2.5 to under 3.5 seconds, and on 112 at or after 3.5. If he delayed a completed progression, 341 of those 941 would still precede the first modeled threat at four seconds. The pocket clocks alone cannot identify how many of those quarterbacks could have left safely. A trial should preserve real throws, measure when the passer gives up waiting and check whether his particular escape path stays clear. [Recorded decisions and pocket clocks](covered-before-pressure.json)
 
 ```text

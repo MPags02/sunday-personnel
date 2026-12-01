@@ -10,6 +10,10 @@
     "noChartedPressure": {
       "count": 183,
       "medianSnapToRunSeconds": 4.0,
+      "medianDeepestDrop": -8.06,
+      "medianClimbFromDeepest": 3.44,
+      "medianClimbLastHalfSecond": 1.71,
+      "climbedTwoYardsFromDeepest": 123,
       "medianQBDepthAtRun": -4.74,
       "medianNearestAtRun": 3.77,
       "nearestAtRunUnder2": 13,
@@ -141,6 +145,10 @@
     "chartedPressure": {
       "count": 199,
       "medianSnapToRunSeconds": 4.3,
+      "medianDeepestDrop": -8.4,
+      "medianClimbFromDeepest": 3.26,
+      "medianClimbLastHalfSecond": 1.46,
+      "climbedTwoYardsFromDeepest": 133,
       "medianQBDepthAtRun": -5.25,
       "medianNearestAtRun": 2.67,
       "nearestAtRunUnder2": 59,
