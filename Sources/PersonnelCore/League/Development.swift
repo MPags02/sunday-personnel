@@ -65,6 +65,7 @@ public struct DevelopmentReview: Equatable, Codable {
     private func assignmentEvidence(for season: PlayerSeason, at position: Position) -> String? {
         if position == .lb, role == PlayerRole.runFit.name { return season.line.linebackerContactEvidence }
         if [.ot, .og, .c].contains(position), role == "Movement blocker" { return season.line.movementBlockingEvidence }
+        if position == .wr, let receiver = ReceiverGroundWork(season.line).seasonFilm { return receiver }
         let reps = DevelopmentWork.assignment(position, season.line)
         return reps.count > 0 ? "\(reps.count) \(reps.description) on season film." : nil
     }
@@ -98,7 +99,17 @@ public struct DevelopmentReview: Equatable, Codable {
             notes.append("Practice squad · No regular-season snaps")
         }
         let roleSample = role == "Movement blocker" ? line.movementBlockingEvidence : nil
-        notes += (line.film?.assignments?.summary ?? []).filter { $0 != roleSample }
+        var duties = line.film?.assignments
+        if position == .wr, var known = duties {
+            let work = ReceiverGroundWork(line)
+            if work.hasGroundReps, known.carries == work.handoffs, known.runsFaced == 0, known.wideZone == 0 {
+                // The receiver's film line already names these carries and blocks. Keep the route/coverage detail.
+                known.carries = 0
+                known.blocks = 0
+                duties = known
+            }
+        }
+        notes += (duties?.summary ?? []).filter { $0 != roleSample }
         return notes
     }
 
@@ -110,6 +121,37 @@ public struct DevelopmentReview: Equatable, Codable {
 public extension PlayerSeason {
     func developmentNotes(at position: Position, observer: Int?) -> [String] {
         development?.notes(for: self, at: position, observer: observer) ?? []
+    }
+}
+
+/// A receiver may handle or block a handoff without being assigned a route or target.
+private struct ReceiverGroundWork {
+    let first, second, jet, other, blocks: Int
+    var routes: Int { first + second }
+    var handoffs: Int { jet + other }
+    var hasGroundReps: Bool { handoffs + blocks > 0 }
+
+    init(_ line: PlayerLine) {
+        let duties = line.film?.assignments, rush = line.rushUsage
+        first = line.film?.firstReads ?? 0
+        second = duties?.secondRoutes?.reads ?? 0
+        jet = rush?.receiverSweeps?.carries ?? 0
+        other = max(0, (rush?.runs[.handoff]?.carries ?? 0) - jet) + (rush?.runs[.optionGive]?.carries ?? 0)
+        blocks = duties?.blocks ?? 0
+    }
+
+    var seasonFilm: String? {
+        guard hasGroundReps else { return nil }
+        var facts = [String]()
+        if first > 0 { facts.append("\(first) first-read \(first == 1 ? "route" : "routes")") }
+        if second > 0 { facts.append("\(second) second-read \(second == 1 ? "route" : "routes")") }
+        if jet > 0 { facts.append("\(jet) jet \(jet == 1 ? "handoff" : "handoffs")") }
+        if other > 0 {
+            let label = jet > 0 ? "additional " : ""
+            facts.append("\(other) \(label)\(other == 1 ? "handoff" : "handoffs")")
+        }
+        if blocks > 0 { facts.append("\(blocks) run \(blocks == 1 ? "block" : "blocks")") }
+        return "Season film · " + facts.joined(separator: " · ")
     }
 }
 
@@ -128,6 +170,8 @@ enum DevelopmentWork {
         switch position {
         case .qb: return (line.attempts + line.sacksTaken, "pass attempts and sacks")
         case .wr:
+            let work = ReceiverGroundWork(line)
+            if work.hasGroundReps { return (work.routes + work.handoffs + work.blocks, "recorded receiver assignments") }
             if let second = film.assignments?.secondRoutes { return (film.firstReads + second.reads, "first- and second-read routes") }
             return (film.firstReads, "first-read routes")
         case .te:
@@ -161,7 +205,9 @@ enum DevelopmentWork {
         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
         func assignmentWork(_ line: PlayerLine) -> Double {
             let snaps = Double(line.positionSnaps(at: pos))
-            return specialist ? snaps / 100 : snaps / 900 + Double(assignment(pos, line).count) / 180
+            // A handoff is handling practice. A run block works strength. Neither is a route-running drill.
+            let reps = pos == .wr ? ReceiverGroundWork(line).routes : assignment(pos, line).count
+            return specialist ? snaps / 100 : snaps / 900 + Double(reps) / 180
         }
         let roleWork = min(1, assignmentWork(local))
         // Use each employer's film for the role that club actually taught.
@@ -194,13 +240,16 @@ enum DevelopmentWork {
         let laterPeak = specialist || pos == .qb ? 4 : 0
         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
-        let catchWork = min(1, Double(season.targets + (pos == .rb ? season.rushes : 0)) / 60)
+        let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
+        let carries = pos == .rb ? season.rushes : receiverWork?.handoffs ?? 0
+        let catchWork = min(1, Double(season.targets + carries) / 60)
+        let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
         let conditioning = min(1, Double(fieldReps + teams) / 500)
         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
         let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
-            (.power, practice * 0.4 - decline - 0.30 * physicalLoss),
+            (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
             (.speed, practice * 0.3 - decline * 1.4 - 0.45 * physicalLoss),
             (.hands, practice * 0.25 + catchWork * teaching * practiceAccess - decline * 0.24),
             (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
