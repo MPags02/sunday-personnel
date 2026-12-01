@@ -1,0 +1,478 @@
+{
+  "seeds": [
+    28501,
+    71318,
+    843917
+  ],
+  "original": {
+    "games": 816,
+    "points": 33587,
+    "rbCarries": 37482,
+    "rbYards": 165583,
+    "rbTwenty": 832,
+    "rbForty": 128,
+    "rbTouchdowns": 1016,
+    "rbFumbles": 261,
+    "ordinaryWraps": 24004,
+    "ordinaryEscapes": 5159,
+    "ordinaryContactless": 1561,
+    "yards_per_rb_carry": 4.418,
+    "ordinary_stops": {
+      "CB": 369,
+      "DT": 2965,
+      "EDGE": 1853,
+      "LB": 14843,
+      "S": 1065
+    },
+    "all_named_losses": {
+      "CB": 2,
+      "DT": 1514,
+      "EDGE": 873,
+      "LB": 131,
+      "S": 200
+    },
+    "credited_linebacker_losses_by_contact": {
+      "-4": [
+        2,
+        3
+      ],
+      "-3": [
+        11,
+        67
+      ],
+      "-2": [
+        11,
+        382
+      ],
+      "-1": [
+        9,
+        1150
+      ],
+      "0": [
+        0,
+        2221
+      ]
+    },
+    "top_rb_each_season": {
+      "28501": [
+        "Damon Ross #1304",
+        1983
+      ],
+      "71318": [
+        "Pedro Roberts #2404",
+        2399
+      ],
+      "843917": [
+        "Alec Hall #2405",
+        1837
+      ]
+    }
+  },
+  "trial": {
+    "games": 816,
+    "points": 33595,
+    "rbCarries": 37649,
+    "rbYards": 164137,
+    "rbTwenty": 841,
+    "rbForty": 122,
+    "rbTouchdowns": 1020,
+    "rbFumbles": 265,
+    "ordinaryWraps": 24246,
+    "ordinaryEscapes": 5189,
+    "ordinaryContactless": 1573,
+    "yards_per_rb_carry": 4.36,
+    "ordinary_stops": {
+      "CB": 356,
+      "DT": 3002,
+      "EDGE": 1854,
+      "LB": 15032,
+      "S": 1091
+    },
+    "all_named_losses": {
+      "CB": 1,
+      "DT": 1495,
+      "EDGE": 866,
+      "LB": 331,
+      "S": 181
+    },
+    "credited_linebacker_losses_by_contact": {
+      "-4": [
+        3,
+        3
+      ],
+      "-3": [
+        67,
+        84
+      ],
+      "-2": [
+        142,
+        368
+      ],
+      "-1": [
+        10,
+        1191
+      ],
+      "0": [
+        0,
+        2292
+      ]
+    },
+    "top_rb_each_season": {
+      "28501": [
+        "Tyler Gibbs #4",
+        1783
+      ],
+      "71318": [
+        "Pedro Roberts #2404",
+        2384
+      ],
+      "843917": [
+        "Alec Hall #2405",
+        1735
+      ]
+    }
+  },
+  "individual_calendars": [
+    {
+      "seed": 28501,
+      "original": {
+        "games": 272,
+        "points": 10884,
+        "rbCarries": 12735,
+        "rbYards": 55320,
+        "rbTwenty": 282,
+        "rbForty": 42,
+        "rbTouchdowns": 332,
+        "rbFumbles": 102,
+        "ordinaryWraps": 8127,
+        "ordinaryEscapes": 1827,
+        "ordinaryContactless": 512,
+        "yards_per_rb_carry": 4.344,
+        "ordinary_stops": {
+          "CB": 130,
+          "DT": 1074,
+          "EDGE": 695,
+          "LB": 4902,
+          "S": 301
+        },
+        "all_named_losses": {
+          "CB": 2,
+          "DT": 534,
+          "EDGE": 326,
+          "LB": 43,
+          "S": 62
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            0,
+            1
+          ],
+          "-3": [
+            3,
+            34
+          ],
+          "-2": [
+            3,
+            149
+          ],
+          "-1": [
+            1,
+            406
+          ],
+          "0": [
+            0,
+            774
+          ]
+        },
+        "top_rb_each_season": {
+          "28501": [
+            "Damon Ross #1304",
+            1983
+          ]
+        }
+      },
+      "trial": {
+        "games": 272,
+        "points": 10698,
+        "rbCarries": 12784,
+        "rbYards": 54007,
+        "rbTwenty": 275,
+        "rbForty": 34,
+        "rbTouchdowns": 317,
+        "rbFumbles": 104,
+        "ordinaryWraps": 8267,
+        "ordinaryEscapes": 1806,
+        "ordinaryContactless": 507,
+        "yards_per_rb_carry": 4.225,
+        "ordinary_stops": {
+          "CB": 128,
+          "DT": 1091,
+          "EDGE": 692,
+          "LB": 5012,
+          "S": 310
+        },
+        "all_named_losses": {
+          "CB": 1,
+          "DT": 538,
+          "EDGE": 320,
+          "LB": 135,
+          "S": 54
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            1,
+            1
+          ],
+          "-3": [
+            36,
+            43
+          ],
+          "-2": [
+            48,
+            142
+          ],
+          "-1": [
+            3,
+            429
+          ],
+          "0": [
+            0,
+            795
+          ]
+        },
+        "top_rb_each_season": {
+          "28501": [
+            "Tyler Gibbs #4",
+            1783
+          ]
+        }
+      }
+    },
+    {
+      "seed": 71318,
+      "original": {
+        "games": 272,
+        "points": 10867,
+        "rbCarries": 13003,
+        "rbYards": 58582,
+        "rbTwenty": 304,
+        "rbForty": 47,
+        "rbTouchdowns": 376,
+        "rbFumbles": 92,
+        "ordinaryWraps": 8324,
+        "ordinaryEscapes": 1764,
+        "ordinaryContactless": 567,
+        "yards_per_rb_carry": 4.505,
+        "ordinary_stops": {
+          "CB": 155,
+          "DT": 960,
+          "EDGE": 601,
+          "LB": 5179,
+          "S": 416
+        },
+        "all_named_losses": {
+          "DT": 501,
+          "EDGE": 290,
+          "LB": 46,
+          "S": 90
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            1,
+            1
+          ],
+          "-3": [
+            4,
+            13
+          ],
+          "-2": [
+            6,
+            117
+          ],
+          "-1": [
+            2,
+            393
+          ],
+          "0": [
+            0,
+            763
+          ]
+        },
+        "top_rb_each_season": {
+          "71318": [
+            "Pedro Roberts #2404",
+            2399
+          ]
+        }
+      },
+      "trial": {
+        "games": 272,
+        "points": 10964,
+        "rbCarries": 13074,
+        "rbYards": 58380,
+        "rbTwenty": 301,
+        "rbForty": 49,
+        "rbTouchdowns": 368,
+        "rbFumbles": 94,
+        "ordinaryWraps": 8383,
+        "ordinaryEscapes": 1784,
+        "ordinaryContactless": 571,
+        "yards_per_rb_carry": 4.465,
+        "ordinary_stops": {
+          "CB": 147,
+          "DT": 956,
+          "EDGE": 608,
+          "LB": 5225,
+          "S": 431
+        },
+        "all_named_losses": {
+          "DT": 479,
+          "EDGE": 288,
+          "LB": 100,
+          "S": 83
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            0,
+            0
+          ],
+          "-3": [
+            15,
+            20
+          ],
+          "-2": [
+            50,
+            117
+          ],
+          "-1": [
+            2,
+            407
+          ],
+          "0": [
+            0,
+            788
+          ]
+        },
+        "top_rb_each_season": {
+          "71318": [
+            "Pedro Roberts #2404",
+            2384
+          ]
+        }
+      }
+    },
+    {
+      "seed": 843917,
+      "original": {
+        "games": 272,
+        "points": 11836,
+        "rbCarries": 11744,
+        "rbYards": 51681,
+        "rbTwenty": 246,
+        "rbForty": 39,
+        "rbTouchdowns": 308,
+        "rbFumbles": 67,
+        "ordinaryWraps": 7553,
+        "ordinaryEscapes": 1568,
+        "ordinaryContactless": 482,
+        "yards_per_rb_carry": 4.401,
+        "ordinary_stops": {
+          "CB": 84,
+          "DT": 931,
+          "EDGE": 557,
+          "LB": 4762,
+          "S": 348
+        },
+        "all_named_losses": {
+          "DT": 479,
+          "EDGE": 257,
+          "LB": 42,
+          "S": 48
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            1,
+            1
+          ],
+          "-3": [
+            4,
+            20
+          ],
+          "-2": [
+            2,
+            116
+          ],
+          "-1": [
+            6,
+            351
+          ],
+          "0": [
+            0,
+            684
+          ]
+        },
+        "top_rb_each_season": {
+          "843917": [
+            "Alec Hall #2405",
+            1837
+          ]
+        }
+      },
+      "trial": {
+        "games": 272,
+        "points": 11933,
+        "rbCarries": 11791,
+        "rbYards": 51750,
+        "rbTwenty": 265,
+        "rbForty": 39,
+        "rbTouchdowns": 335,
+        "rbFumbles": 67,
+        "ordinaryWraps": 7596,
+        "ordinaryEscapes": 1599,
+        "ordinaryContactless": 495,
+        "yards_per_rb_carry": 4.389,
+        "ordinary_stops": {
+          "CB": 81,
+          "DT": 955,
+          "EDGE": 554,
+          "LB": 4795,
+          "S": 350
+        },
+        "all_named_losses": {
+          "DT": 478,
+          "EDGE": 258,
+          "LB": 96,
+          "S": 44
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            2,
+            2
+          ],
+          "-3": [
+            16,
+            21
+          ],
+          "-2": [
+            44,
+            109
+          ],
+          "-1": [
+            5,
+            355
+          ],
+          "0": [
+            0,
+            709
+          ]
+        },
+        "top_rb_each_season": {
+          "843917": [
+            "Alec Hall #2405",
+            1735
+          ]
+        }
+      }
+    }
+  ]
+}

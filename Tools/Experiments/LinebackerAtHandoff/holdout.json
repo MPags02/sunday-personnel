@@ -1,0 +1,474 @@
+{
+  "seeds": [
+    962003,
+    405793,
+    1127017
+  ],
+  "original": {
+    "games": 816,
+    "points": 35083,
+    "rbCarries": 38027,
+    "rbYards": 167217,
+    "rbTwenty": 773,
+    "rbForty": 130,
+    "rbTouchdowns": 1105,
+    "rbFumbles": 293,
+    "ordinaryWraps": 24558,
+    "ordinaryEscapes": 5300,
+    "ordinaryContactless": 1600,
+    "yards_per_rb_carry": 4.397,
+    "ordinary_stops": {
+      "CB": 313,
+      "DT": 3004,
+      "EDGE": 1871,
+      "LB": 15244,
+      "S": 1103
+    },
+    "all_named_losses": {
+      "DT": 1665,
+      "EDGE": 867,
+      "LB": 138,
+      "S": 234
+    },
+    "credited_linebacker_losses_by_contact": {
+      "-4": [
+        2,
+        3
+      ],
+      "-3": [
+        15,
+        92
+      ],
+      "-2": [
+        17,
+        421
+      ],
+      "-1": [
+        14,
+        1168
+      ],
+      "0": [
+        0,
+        2161
+      ]
+    },
+    "top_rb_each_season": {
+      "962003": [
+        "Tyler Cobb #3104",
+        1901
+      ],
+      "405793": [
+        "Leandro Lee #404",
+        2513
+      ],
+      "1127017": [
+        "Ahmad Serrano #204",
+        2141
+      ]
+    }
+  },
+  "trial": {
+    "games": 816,
+    "points": 35141,
+    "rbCarries": 37921,
+    "rbYards": 164495,
+    "rbTwenty": 784,
+    "rbForty": 127,
+    "rbTouchdowns": 1080,
+    "rbFumbles": 302,
+    "ordinaryWraps": 24605,
+    "ordinaryEscapes": 5286,
+    "ordinaryContactless": 1585,
+    "yards_per_rb_carry": 4.338,
+    "ordinary_stops": {
+      "CB": 316,
+      "DT": 3009,
+      "EDGE": 1898,
+      "LB": 15252,
+      "S": 1101
+    },
+    "all_named_losses": {
+      "DT": 1649,
+      "EDGE": 856,
+      "LB": 339,
+      "S": 240
+    },
+    "credited_linebacker_losses_by_contact": {
+      "-4": [
+        3,
+        3
+      ],
+      "-3": [
+        71,
+        87
+      ],
+      "-2": [
+        147,
+        394
+      ],
+      "-1": [
+        17,
+        1162
+      ],
+      "0": [
+        0,
+        2196
+      ]
+    },
+    "top_rb_each_season": {
+      "962003": [
+        "Tyler Cobb #3104",
+        1813
+      ],
+      "405793": [
+        "Leandro Lee #404",
+        2394
+      ],
+      "1127017": [
+        "Ahmad Serrano #204",
+        2104
+      ]
+    }
+  },
+  "individual_calendars": [
+    {
+      "seed": 962003,
+      "original": {
+        "games": 272,
+        "points": 11632,
+        "rbCarries": 12810,
+        "rbYards": 55700,
+        "rbTwenty": 257,
+        "rbForty": 37,
+        "rbTouchdowns": 358,
+        "rbFumbles": 106,
+        "ordinaryWraps": 8244,
+        "ordinaryEscapes": 1763,
+        "ordinaryContactless": 501,
+        "yards_per_rb_carry": 4.348,
+        "ordinary_stops": {
+          "CB": 87,
+          "DT": 959,
+          "EDGE": 613,
+          "LB": 5178,
+          "S": 418
+        },
+        "all_named_losses": {
+          "DT": 537,
+          "EDGE": 296,
+          "LB": 49,
+          "S": 105
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            2,
+            2
+          ],
+          "-3": [
+            4,
+            29
+          ],
+          "-2": [
+            10,
+            143
+          ],
+          "-1": [
+            2,
+            432
+          ],
+          "0": [
+            0,
+            725
+          ]
+        },
+        "top_rb_each_season": {
+          "962003": [
+            "Tyler Cobb #3104",
+            1901
+          ]
+        }
+      },
+      "trial": {
+        "games": 272,
+        "points": 11677,
+        "rbCarries": 12779,
+        "rbYards": 54856,
+        "rbTwenty": 253,
+        "rbForty": 36,
+        "rbTouchdowns": 333,
+        "rbFumbles": 110,
+        "ordinaryWraps": 8251,
+        "ordinaryEscapes": 1781,
+        "ordinaryContactless": 490,
+        "yards_per_rb_carry": 4.293,
+        "ordinary_stops": {
+          "CB": 83,
+          "DT": 980,
+          "EDGE": 623,
+          "LB": 5171,
+          "S": 409
+        },
+        "all_named_losses": {
+          "DT": 533,
+          "EDGE": 285,
+          "LB": 114,
+          "S": 103
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            2,
+            2
+          ],
+          "-3": [
+            19,
+            28
+          ],
+          "-2": [
+            57,
+            143
+          ],
+          "-1": [
+            5,
+            407
+          ],
+          "0": [
+            0,
+            746
+          ]
+        },
+        "top_rb_each_season": {
+          "962003": [
+            "Tyler Cobb #3104",
+            1813
+          ]
+        }
+      }
+    },
+    {
+      "seed": 405793,
+      "original": {
+        "games": 272,
+        "points": 11134,
+        "rbCarries": 12647,
+        "rbYards": 54886,
+        "rbTwenty": 253,
+        "rbForty": 48,
+        "rbTouchdowns": 364,
+        "rbFumbles": 98,
+        "ordinaryWraps": 8320,
+        "ordinaryEscapes": 1769,
+        "ordinaryContactless": 528,
+        "yards_per_rb_carry": 4.34,
+        "ordinary_stops": {
+          "CB": 127,
+          "DT": 1060,
+          "EDGE": 635,
+          "LB": 5130,
+          "S": 327
+        },
+        "all_named_losses": {
+          "DT": 586,
+          "EDGE": 306,
+          "LB": 47,
+          "S": 58
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            0,
+            1
+          ],
+          "-3": [
+            8,
+            32
+          ],
+          "-2": [
+            3,
+            149
+          ],
+          "-1": [
+            9,
+            373
+          ],
+          "0": [
+            0,
+            713
+          ]
+        },
+        "top_rb_each_season": {
+          "405793": [
+            "Leandro Lee #404",
+            2513
+          ]
+        }
+      },
+      "trial": {
+        "games": 272,
+        "points": 11050,
+        "rbCarries": 12603,
+        "rbYards": 53537,
+        "rbTwenty": 251,
+        "rbForty": 43,
+        "rbTouchdowns": 370,
+        "rbFumbles": 97,
+        "ordinaryWraps": 8345,
+        "ordinaryEscapes": 1738,
+        "ordinaryContactless": 538,
+        "yards_per_rb_carry": 4.248,
+        "ordinary_stops": {
+          "CB": 128,
+          "DT": 1053,
+          "EDGE": 638,
+          "LB": 5126,
+          "S": 360
+        },
+        "all_named_losses": {
+          "DT": 573,
+          "EDGE": 312,
+          "LB": 101,
+          "S": 59
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            0,
+            0
+          ],
+          "-3": [
+            24,
+            28
+          ],
+          "-2": [
+            36,
+            128
+          ],
+          "-1": [
+            9,
+            382
+          ],
+          "0": [
+            0,
+            736
+          ]
+        },
+        "top_rb_each_season": {
+          "405793": [
+            "Leandro Lee #404",
+            2394
+          ]
+        }
+      }
+    },
+    {
+      "seed": 1127017,
+      "original": {
+        "games": 272,
+        "points": 12317,
+        "rbCarries": 12570,
+        "rbYards": 56631,
+        "rbTwenty": 263,
+        "rbForty": 45,
+        "rbTouchdowns": 383,
+        "rbFumbles": 89,
+        "ordinaryWraps": 7994,
+        "ordinaryEscapes": 1768,
+        "ordinaryContactless": 571,
+        "yards_per_rb_carry": 4.505,
+        "ordinary_stops": {
+          "CB": 99,
+          "DT": 985,
+          "EDGE": 623,
+          "LB": 4936,
+          "S": 358
+        },
+        "all_named_losses": {
+          "DT": 542,
+          "EDGE": 265,
+          "LB": 42,
+          "S": 71
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            0,
+            0
+          ],
+          "-3": [
+            3,
+            31
+          ],
+          "-2": [
+            4,
+            129
+          ],
+          "-1": [
+            3,
+            363
+          ],
+          "0": [
+            0,
+            723
+          ]
+        },
+        "top_rb_each_season": {
+          "1127017": [
+            "Ahmad Serrano #204",
+            2141
+          ]
+        }
+      },
+      "trial": {
+        "games": 272,
+        "points": 12414,
+        "rbCarries": 12539,
+        "rbYards": 56102,
+        "rbTwenty": 280,
+        "rbForty": 48,
+        "rbTouchdowns": 377,
+        "rbFumbles": 95,
+        "ordinaryWraps": 8009,
+        "ordinaryEscapes": 1767,
+        "ordinaryContactless": 557,
+        "yards_per_rb_carry": 4.474,
+        "ordinary_stops": {
+          "CB": 105,
+          "DT": 976,
+          "EDGE": 637,
+          "LB": 4955,
+          "S": 332
+        },
+        "all_named_losses": {
+          "DT": 543,
+          "EDGE": 259,
+          "LB": 124,
+          "S": 78
+        },
+        "credited_linebacker_losses_by_contact": {
+          "-4": [
+            1,
+            1
+          ],
+          "-3": [
+            28,
+            31
+          ],
+          "-2": [
+            54,
+            123
+          ],
+          "-1": [
+            3,
+            373
+          ],
+          "0": [
+            0,
+            714
+          ]
+        },
+        "top_rb_each_season": {
+          "1127017": [
+            "Ahmad Serrano #204",
+            2104
+          ]
+        }
+      }
+    }
+  ]
+}

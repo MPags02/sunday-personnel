@@ -1,0 +1,78 @@
+{
+  "-3 / loss": {
+    "plays": 22,
+    "median_back_forward_yd_s": 2.1,
+    "median_defender_forward_yd_s": -2.43,
+    "median_back_lateral_yd_s": 3.47,
+    "median_defender_lateral_yd_s": 4.03,
+    "median_gain_after_first_contact_yd": 0.9
+  },
+  "-3 / recovered": {
+    "plays": 2,
+    "median_back_forward_yd_s": 3.12,
+    "median_defender_forward_yd_s": 0.0,
+    "median_back_lateral_yd_s": 7.98,
+    "median_defender_lateral_yd_s": 7.7,
+    "median_gain_after_first_contact_yd": 3.15
+  },
+  "-2 / loss": {
+    "plays": 16,
+    "median_back_forward_yd_s": 2.48,
+    "median_defender_forward_yd_s": -2.3,
+    "median_back_lateral_yd_s": 2.1,
+    "median_defender_lateral_yd_s": 2.8,
+    "median_gain_after_first_contact_yd": 0.91
+  },
+  "-2 / recovered": {
+    "plays": 23,
+    "median_back_forward_yd_s": 3.05,
+    "median_defender_forward_yd_s": -1.9,
+    "median_back_lateral_yd_s": 3.05,
+    "median_defender_lateral_yd_s": 3.3,
+    "median_gain_after_first_contact_yd": 2.3
+  },
+  "-1 / loss": {
+    "plays": 3,
+    "median_back_forward_yd_s": 0.95,
+    "median_defender_forward_yd_s": -3.4,
+    "median_back_lateral_yd_s": 3.3,
+    "median_defender_lateral_yd_s": 0.6,
+    "median_gain_after_first_contact_yd": -0.35
+  },
+  "-1 / recovered": {
+    "plays": 66,
+    "median_back_forward_yd_s": 3.47,
+    "median_defender_forward_yd_s": -1.1,
+    "median_back_lateral_yd_s": 2.1,
+    "median_defender_lateral_yd_s": 2.13,
+    "median_gain_after_first_contact_yd": 1.96
+  },
+  "gamebook_examples": [
+    {
+      "gameId": 2022091103,
+      "playId": 1947,
+      "ballCarrierDisplayName": "Joe Mixon",
+      "name": "Myles Jack",
+      "playResult": -3,
+      "playDescription": "(14:23) J.Mixon left tackle to CIN 27 for -3 yards (M.Jack).",
+      "depth": -2.94,
+      "backForward": 0.4,
+      "defenderForward": -2.55,
+      "backAcross": -0.3,
+      "defenderAcross": -1.9
+    },
+    {
+      "gameId": 2022100910,
+      "playId": 3711,
+      "ballCarrierDisplayName": "Tevin Coleman",
+      "name": "Shaq Thompson",
+      "playResult": 2,
+      "playDescription": "(4:40) T.Coleman left tackle to CAR 42 for 2 yards (S.Thompson).",
+      "depth": -1.59,
+      "backForward": 4.75,
+      "defenderForward": -3.15,
+      "backAcross": 3.05,
+      "defenderAcross": 3.35
+    }
+  ]
+}
