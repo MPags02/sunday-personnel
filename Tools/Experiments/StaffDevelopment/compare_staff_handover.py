@@ -2,6 +2,7 @@
 
 python Tools/Experiments/StaffDevelopment/compare_staff_handover.py --engine path/to/PersonnelEngine.exe
 Select one career with --seed 39173, 54427 or 69131.
+Use --quarterback-handover alone to replay the incumbent's veteran passing style after a switch.
 """
 import argparse
 import hashlib
@@ -26,6 +27,16 @@ def copy_save(source, folder):
     return Path(shutil.copy2(source, folder))
 
 
+def canonical_line(line):
+    # Swift encodes these enum-keyed maps as alternating keys and values in unspecified order.
+    for group, key in ((line.get("film", {}).get("receivingAlignment", {}), "locations"),
+                       (line.get("rushUsage", {}), "runs")):
+        entries = group.get(key)
+        if isinstance(entries, list):
+            group[key] = dict(zip(entries[::2], entries[1::2]))
+    return line
+
+
 def receipt(state, club, player):
     work = state["teamStatistics"][str(club)][str(player)]
     ledger = plistlib.loads(state["leagueGameSeasons"]["2026"]["data"])
@@ -33,12 +44,7 @@ def receipt(state, club, player):
     practice = state["market"]["trainingThisSeason"]["healthyWeeksByClub"][str(club)].get(str(player), 0)
     for players in state["teamStatistics"].values():
         for line in players.values():
-            # Swift encodes these enum-keyed maps as alternating keys and values in unspecified order.
-            for group, key in ((line.get("film", {}).get("receivingAlignment", {}), "locations"),
-                               (line.get("rushUsage", {}), "runs")):
-                entries = group.get(key)
-                if isinstance(entries, list):
-                    group[key] = dict(zip(entries[::2], entries[1::2]))
+            canonical_line(line)
     football = ([(g["id"], g["homeScore"], g["awayScore"]) for g in state["schedule"]], state["teamStatistics"])
     digest = hashlib.sha256(plistlib.dumps(football, fmt=plistlib.FMT_BINARY, sort_keys=True)).hexdigest()
     return work, weeks, practice, digest
@@ -91,13 +97,46 @@ def play(exe, source, folder, seed, dev_week=None, caller_week=None):
                 "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": digest}
 
 
-def study(exe, root, seed):
+def quarterback_handover(exe, source, root, hire):
+    folder = root / ("new-caller" if hire else "old-caller")
+    file = copy_save(source, folder)
+    with ENGINE(exe, folder) as send:
+        send("load", key=file.stem)
+        for _ in range(9):
+            send("week")
+        before = READ(file, include_history=False)
+        for _ in range(2):
+            send("lower", key="601", screen="Roster")
+        if hire:
+            send("hire", key="229", option="Offensive coordinator", screen="Staff")
+        send("load", key=file.stem)
+        send("seasonEnd")
+        end = READ(file, include_history=False)
+        played = end["statistics"]["601"]
+        assert canonical_line(played) == canonical_line(before["statistics"]["601"])
+        assert played["snaps"] == 483 and played["attempts"] == 202
+        def passer(career):
+            return next(p for p in career["clubs"][6]["players"] if p["id"] == 601)
+        send("retention")
+        send("load", key=file.stem)
+        spring = READ(file)
+        return {"player": passer(before)["name"], "weekTenHiredNash": hire,
+                "timesPassedBeforeBenching": played["attempts"], "totalOffensiveSnaps": played["snaps"],
+                "yearEndStyle": passer(end)["style"], "springStyle": passer(spring)["style"],
+                "seasonReview": spring["playerHistory"]["601"][-1]["development"]}
+
+
+def study(exe, root, seed, quarterback=False):
     original = root / "original"
     original.mkdir(parents=True)
     with ENGINE(exe, original) as send:
         job = send("new", seed=seed)
         send("job", key=job["rows"][0]["key"])
         source = original / (job["careerID"] + ".career")
+    if quarterback:
+        for hire in (False, True):
+            print(json.dumps(quarterback_handover(exe, source, root, hire), ensure_ascii=False), flush=True)
+        return
     baseline = None
     change = CASES[seed][1]
     choices = [(None, None), (1, None), (10, None)]
@@ -117,7 +156,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, required=True)
     parser.add_argument("--seed", type=int, choices=CASES, action="append")
+    parser.add_argument("--quarterback-handover", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as temp:
-        for seed in args.seed or CASES:
-            study(args.engine.resolve(strict=True), Path(temp) / str(seed), seed)
+        seeds = [39173] if args.quarterback_handover else args.seed or CASES
+        for seed in seeds:
+            study(args.engine.resolve(strict=True), Path(temp) / str(seed), seed, args.quarterback_handover)
