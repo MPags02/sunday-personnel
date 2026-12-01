@@ -28,6 +28,23 @@ struct HandoffApproach {
 /// The front can disrupt a handoff only when a defender clears his blocker and
 /// reaches the runner's track before the runner gets beyond the line.
 struct RunFrontContact {
+    /// The center and playside guard work the interior shade. One stays on the tackle and the other releases.
+    struct Combination {
+        let shade: Double
+        let anchor, climber, tackle: Athlete
+        let climbWidth: Double
+
+        init(in group: Formation, random: inout RandomSource) {
+            let left = group.tackle.id == group.offense[2].id
+            shade = 0.7 + random.unit() * 2.0
+            let guardPlayer = group.offense[left ? 3 : 5]
+            anchor = shade < 1.25 ? group.offense[4] : guardPlayer
+            climber = shade < 1.25 ? guardPlayer : group.offense[4]
+            tackle = group.defense[left ? 2 : 1]
+            climbWidth = shade < 1.25 ? 2.1 : 0
+        }
+    }
+
     private struct Block {
         let blocker, defender: Athlete
         let arrival, gap: Double
@@ -47,13 +64,10 @@ struct RunFrontContact {
     }
 
     init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
-          earlyRead: RunRead?, random: inout RandomSource) {
-        let left = group.tackle.id == group.offense[2].id
-        let guardPlayer = group.offense[left ? 3 : 5]
-        let tackle = group.defense[left ? 2 : 1]
+          earlyRead: RunRead?, combination: Combination? = nil, random: inout RandomSource) {
         exchangeTime = approach.time
         let exchangeDepth = approach.depth, width = approach.width
-        let shade = 0.7 + random.unit() * 2.0
+        let interior = combination ?? Combination(in: group, random: &random)
         var blockRead = RandomSource(seed: random.state ^ 0xb630f2a18d9749cd)
 
         func duel(_ blocker: Athlete, _ defender: Athlete, landmark: Double, edge: Bool, reaction: Double) -> Block {
@@ -71,8 +85,8 @@ struct RunFrontContact {
             return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
         }
 
-        let inside = duel(shade < 1.25 ? group.offense[4] : guardPlayer, tackle,
-                          landmark: shade, edge: false, reaction: random.unit())
+        let inside = duel(interior.anchor, interior.tackle,
+                          landmark: interior.shade, edge: false, reaction: random.unit())
         let outside = duel(group.tackle, group.edge, landmark: 4.6, edge: true, reaction: random.unit())
         let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
         blocker = first.blocker

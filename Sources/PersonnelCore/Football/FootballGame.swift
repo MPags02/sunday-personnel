@@ -692,15 +692,33 @@ public struct FootballGame {
         let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
             tired: tired, random: &frontDraw) : nil
+        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
-            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead, random: &frontDraw) }
+            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
+            combination: combination, random: &frontDraw) }
         if frontContact?.acrossAtExchange == true { read = earlyRead }
         let timingGain = read.timingYards(zone: zone)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
         let yards: Double
         if read.lane == .penetration {
             let wrap = random.unit()
-            if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
+            var gapDraw = RandomSource(seed: frontDraw.state ^ 0x727f8f31586adf13)
+            let gap: HandoffGapRead?
+            if event.readOption == nil, initialLane < 0.20, let combination, let approach {
+                gap = HandoffGapRead(in: group, combination: combination, approach: approach, read: read,
+                                    zone: zone, safetyDown: safetyDown, front: frontContact, random: &gapDraw)
+            } else { gap = nil }
+            read.climbingBlock = gap?.chart
+            if let gap, !gap.chart.blockerSealed, let approach {
+                let finish = gap.finish(runner: back, approach: approach, pressed: read.pressed, zone: zone,
+                                        tired: tired, wrap: wrap, random: &gapDraw)
+                yards = finish.yards
+                let mark = Int(gap.depth.rounded()), defender = gap.arrival.defender
+                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: finish.escaped,
+                                                    yardsFromLine: mark >= -spot ? mark : nil)
+                read.fitTrack = gap.arrival.track
+                event.detail = "\(defender.name) met \(back.name) in the backfield."
+            } else if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
                 let finish = contact.finish(back: back, tired: tired, wrap: wrap, random: &frontDraw)
                 if finish.escaped, unblockedTrack {
                     let lostTime = min(1.0, (finish.yards - contact.depth) / (4.4 + back.skills.speed * 0.030))
