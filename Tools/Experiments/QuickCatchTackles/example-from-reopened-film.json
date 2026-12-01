@@ -1,0 +1,16 @@
+{
+  "open": true,
+  "gain": 10,
+  "week": 4,
+  "position": "WR",
+  "toGo": 8,
+  "seed": 917323,
+  "air": 5,
+  "beatFirst": false,
+  "helpTackle": false,
+  "target": "underneath",
+  "first": true,
+  "snap": 50,
+  "receiver": "Patrick Cobb",
+  "tackler": "Gregory Bryant"
+}

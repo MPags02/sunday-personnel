@@ -59,9 +59,10 @@ enum FieldCatchPoint {
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
                                 lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
-                                bracket: ReceiverBracket? = nil) -> Arrival? {
+                                bracket: ReceiverBracket? = nil, includeShortTackle: Bool = false) -> Arrival? {
         let bracketed = bracket?.receiver.id == receiver.id
-        guard bracketed || (air >= 6 && air < goal && (receiver.position == .wr || receiver.position == .te)) else { return nil }
+        let minimumDepth = includeShortTackle ? 1 : 6
+        guard bracketed || (air >= minimumDepth && air < goal && (receiver.position == .wr || receiver.position == .te)) else { return nil }
         let depth = Double(air)
         // Start from the first defender’s leverage at release. The relative speed and the
         // defender’s view of the ball determine whether that window widens during the throw.
@@ -117,7 +118,7 @@ enum FieldCatchPoint {
             }
             if helpRoom < room { room = helpRoom; nearest = helper }
         }
-        guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
+        guard room < 2, includeShortTackle || bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room)
     }
 

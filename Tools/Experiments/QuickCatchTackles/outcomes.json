@@ -1,0 +1,99 @@
+{
+  "first24Jobs": {
+    "before": {
+      "games": 408,
+      "secondDownCompletions": 1636,
+      "secondDownCompletionsConverting": 1033,
+      "oneToThreeShort": {
+        "catches": 309,
+        "leftOne": 49,
+        "converted": 197,
+        "medianYac": 3,
+        "stoppedAtCatch": 72
+      },
+      "thirdAndOne": 904
+    },
+    "trial": {
+      "games": 408,
+      "secondDownCompletions": 1659,
+      "secondDownCompletionsConverting": 1080,
+      "oneToThreeShort": {
+        "catches": 278,
+        "leftOne": 51,
+        "converted": 179,
+        "medianYac": 3.0,
+        "stoppedAtCatch": 61
+      },
+      "thirdAndOne": 871
+    }
+  },
+  "twelveFreshJobs": {
+    "before": {
+      "games": 204,
+      "secondDownCompletions": 837,
+      "secondDownCompletionsConverting": 565,
+      "oneToThreeShort": {
+        "catches": 160,
+        "leftOne": 29,
+        "converted": 102,
+        "medianYac": 3.0,
+        "stoppedAtCatch": 34
+      },
+      "thirdAndOne": 443
+    },
+    "trial": {
+      "games": 204,
+      "secondDownCompletions": 857,
+      "secondDownCompletionsConverting": 569,
+      "oneToThreeShort": {
+        "catches": 150,
+        "leftOne": 14,
+        "converted": 115,
+        "medianYac": 3.0,
+        "stoppedAtCatch": 22
+      },
+      "thirdAndOne": 404
+    }
+  },
+  "all36Jobs": {
+    "before": {
+      "games": 612,
+      "secondDownCompletions": 2473,
+      "secondDownCompletionsConverting": 1598,
+      "oneToThreeShort": {
+        "catches": 469,
+        "leftOne": 78,
+        "converted": 299,
+        "medianYac": 3,
+        "stoppedAtCatch": 106
+      },
+      "thirdAndOne": 1347
+    },
+    "trial": {
+      "games": 612,
+      "secondDownCompletions": 2516,
+      "secondDownCompletionsConverting": 1649,
+      "oneToThreeShort": {
+        "catches": 428,
+        "leftOne": 65,
+        "converted": 294,
+        "medianYac": 3.0,
+        "stoppedAtCatch": 83
+      },
+      "thirdAndOne": 1275
+    }
+  },
+  "nflFiveRegularSeasons": {
+    "games": 1359,
+    "secondDownCompletions": 7288,
+    "secondDownCompletionsConverting": 3967,
+    "oneToThreeShort": {
+      "catches": 1507,
+      "leftOne": 351,
+      "converted": 751,
+      "medianYac": 2,
+      "stoppedAtCatch": 460
+    },
+    "thirdAndOne": 4271
+  }
+}

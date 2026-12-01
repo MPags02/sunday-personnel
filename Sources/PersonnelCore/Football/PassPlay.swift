@@ -641,11 +641,14 @@ public enum Passing {
         let outletRead = outlet ? matchup.duties?.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed) : nil
         let lead = outletRead?.lead ?? (secondTarget == nil ? separation - separationDraw : next?.lead ?? 0)
         let targetMarker = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
-        if (!outlet || targetBracket != nil) && matchup.screen == nil, let defender = targetMarker {
+        func nearbyDefender(_ defender: Athlete, forShortTackle: Bool = false) -> FieldCatchPoint.Arrival? {
             let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
-            arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
+            return FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
-                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
+                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket, includeShortTackle: forShortTackle)
+        }
+        if (!outlet || targetBracket != nil) && matchup.screen == nil, let defender = targetMarker {
+            arrival = nearbyDefender(defender)
         }
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
@@ -721,7 +724,9 @@ public enum Passing {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
             let approach: RouteCatchRun.Contact?
-            if let arrival, arrival.defender.id == assignedDefender.id {
+            // A defender who could not contest a quick throw can still meet the receiver as he turns.
+            let tackleArrival = arrival ?? (air < 10 ? nearbyDefender(assignedDefender, forShortTackle: true) : nil)
+            if let arrival = tackleArrival, arrival.defender.id == assignedDefender.id {
                 let pattern = (secondTarget == nil ? primary : secondary)?.pattern
                 approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
                                                   vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
