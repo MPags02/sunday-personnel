@@ -325,6 +325,7 @@ season-and-defense/playoffs.patch	433125230f9c12a6542673271c4d620bee454c8768a6a9
 season-and-defense/positive-defensive-game-log.patch	82ee05f60bac2e45706ebdde4e7865bd2fe38dc9560ab80a639b864da7f5f260	2
 season-and-defense/postseason-record.patch	3855163104ad66bcd96216e70ba896fe0e2a656bfd86f1314b38d0ca420d7151	12
 season-and-defense/prior-playoff-files-after-camp-reproducer.patch	5058cec917c66a381e5b57e807739e4559676700bafc12b81d6ccc64a3b7cc74	2
+season-and-defense/prior-season-playoff-boxes-source-and-observers.patch	29ba51e94a12b0ebbce14f5150e0084bc3ede90c249c7952fb9b468e56a86206	10
 season-and-defense/punt-constant-boundary-trial.patch	02ffd879b9f2c249b75cf77bd194e571a45835457ff808f68153c5c2e69612ea	3
 season-and-defense/punt-field-pursuit-alone.patch	6a3582411238d4b5f63d2c09c0d39ca7c97ed0c18b316788e7a80c1fa5e78e6f	9
 season-and-defense/punt-field-pursuit-public.patch	bb7b43c3d67c44bcc0eea84e768a4fb74edb41c4f7e811ac1f93ab5ff9da0dbb	9
@@ -376,6 +377,7 @@ season-and-defense/verified-reception-finish-regressions.patch	7bad702114c3acc90
 simulation/0001-Check-a-recovered-onside-kick-from-its-actual-starti.patch	c518627706d98d182db5976c4c2a9ae0c00b74e8f5734cc1a6b5d97346a21df4	1
 simulation/0001-Choose-protection-and-the-primary-route-together-in-.patch	af892d970a4850cbfbabeea3beee0bbae1d07f013fdc6ccd7ead45c4b0ba977f	5
 simulation/0001-Compare-the-second-tight-end-on-paired-handoffs-and-.patch	a4bfa946a2179bfefffa80e0cdb4f662c72262d6f2aaa4a9e3ea952b73153909	4
+simulation/0001-File-the-two-actual-perimeter-assignments-and-keep-t.patch	c49e1afbeca20424f5433a934b680854568dbd00ebc07b441345a77a58ee6e02	2
 simulation/0001-Follow-available-tight-ends-and-the-partner-each-coa.patch	28551c19a720d16d9ac53e9728039ae1540447a2abf79950befcc305e70790cb	6
 simulation/0001-Follow-receiving-and-protection-assignments-in-twent.patch	7ba82db2e6cfdb8d0bafd0880b9d3312094367226e467109f6ebf94b271631f3	4
 simulation/0001-Measure-defensive-back-usage-against-two-established.patch	3e4f51f116e17f8baf6dcac43e8e2c481c85a6457a532548523d86da290f7dc2	4

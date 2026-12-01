@@ -1,0 +1,101 @@
+From 636bec640b4b7c211ac8168ac9db60aa464f0b6b Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:12:44 -0600
+Subject: [PATCH] File the two actual perimeter assignments and keep the
+ leverage calculation in the play
+
+---
+ .../Football/ShortYardageFront.swift             | 16 ++++++++++------
+ .../MatchedHandoffs/main.swift                   | 14 ++++++++++++--
+ 2 files changed, 22 insertions(+), 8 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/ShortYardageFront.swift b/Sources/PersonnelCore/Football/ShortYardageFront.swift
+index 626ad2c..8083a13 100644
+--- a/Sources/PersonnelCore/Football/ShortYardageFront.swift
++++ b/Sources/PersonnelCore/Football/ShortYardageFront.swift
+@@ -11,7 +11,14 @@ public struct ShortYardageFront: Codable, Equatable {
+     public private(set) var blockerID, defenderID: Int?
+     public struct PerimeterBlock: Codable, Equatable {
+         public let blockerID, defenderID: Int
+-        let leverage: Double
++
++        func leverage(in group: Formation) -> Double {
++            guard let attached = group.offense.first(where: { $0.id == blockerID }),
++                  let force = group.defense.first(where: { $0.id == defenderID }) else { return 0 }
++            let seal = attached.skills.power * 0.45 + attached.skills.technique * 0.35 + attached.skills.speed * 0.20
++            let shed = force.skills.power * 0.45 + force.skills.awareness * 0.35 + force.skills.speed * 0.20
++            return min(0.16, max(-0.16, (seal - shed) * 0.005))
++        }
+     }
+     public private(set) var perimeterBlock: PerimeterBlock?
+ 
+@@ -62,10 +69,7 @@ public struct ShortYardageFront: Codable, Equatable {
+                 let shoulder = left ? 5 : (group.personnel.nickel ? 4 : 6)
+                 let force = group.defense[shoulder]
+                 if attached.position == .te, [.lb, .s, .cb].contains(force.position) {
+-                    let seal = attached.skills.power * 0.45 + attached.skills.technique * 0.35 + attached.skills.speed * 0.20
+-                    let shed = force.skills.power * 0.45 + force.skills.awareness * 0.35 + force.skills.speed * 0.20
+-                    perimeterBlock = PerimeterBlock(blockerID: attached.id, defenderID: force.id,
+-                                                    leverage: min(0.16, max(-0.16, (seal - shed) * 0.005)))
++                    perimeterBlock = PerimeterBlock(blockerID: attached.id, defenderID: force.id)
+                 }
+             }
+         } else {
+@@ -90,7 +94,7 @@ public struct ShortYardageFront: Codable, Equatable {
+             let contain = end.power * 0.55 + end.speed * 0.45
+             return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002
+                 - 0.09 - proximity * 0.11 - (group.edge.style.vertical - 0.5) * 0.34 + (pinched ? 0.05 : 0)
+-                + (perimeterBlock?.leverage ?? 0)
++                + (perimeterBlock?.leverage(in: group) ?? 0)
+         }
+         let left = group.edge.id == group.defense[3].id
+         let guardSkills = group.offense[left ? 3 : 5].skills, center = group.offense[4].skills
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift
+index 7bb048f..8050b2b 100644
+--- a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/main.swift
+@@ -5,6 +5,10 @@ struct Comparison: Codable {
+     var opportunities = 0, identicalEvents = 0, changedYards = 0, changedCarrier = 0
+     var namedAsBlocker = 0
+ }
++struct FiledShoulderBlock: Decodable {
++    struct Assignment: Decodable { let blockerID: Int }
++    let perimeterBlock: Assignment?
++}
+ struct DifferentHandoff: Codable {
+     let home, away, tightEnd: String
+     let seed: UInt64
+@@ -41,6 +45,7 @@ for i in 0..<iterations {
+         let relevant = samePersonnel && first.personnel?.twoTightEnds == true && first.offensiveUnit.contains(player)
+         if relevant {
+             var groups = [String]()
++            var perimeterBlocker: Int?
+             if first.runRead != nil && second.runRead != nil && first.readOption?.kept != true && second.readOption?.kept != true {
+                 groups.append("Handoffs")
+                 if first != second && result.differentHandoffs.count < 12 {
+@@ -51,7 +56,11 @@ for i in 0..<iterations {
+                 }
+                 if first.handoffConcept == .wideZone { groups.append("Wide zone handoffs") }
+                 if first.spot >= 95 || first.toGo <= 2 { groups.append("Short yardage or inside five handoffs") }
+-                if first.shortYardage?.track == .outside { groups.append("Marked outside short-yardage handoffs") }
++                if let front = first.shortYardage, front.track == .outside {
++                    groups.append("Marked outside short-yardage handoffs")
++                    let filed = try JSONDecoder().decode(FiledShoulderBlock.self, from: JSONEncoder().encode(front))
++                    perimeterBlocker = filed.perimeterBlock?.blockerID
++                }
+             } else if first.pass != nil && second.pass != nil {
+                 groups.append("Passes")
+                 if first.pass?.pickup?.playerID == player { groups.append("Named pass protection by this end") }
+@@ -62,7 +71,8 @@ for i in 0..<iterations {
+                 if first == second { count.identicalEvents += 1 }
+                 if first.yards != second.yards { count.changedYards += 1 }
+                 if first.carrierID != second.carrierID { count.changedCarrier += 1 }
+-                if first.blockerID == player || first.shortYardage?.blockerID == player || first.pass?.pickup?.playerID == player {
++                if first.blockerID == player || first.shortYardage?.blockerID == player ||
++                    first.pass?.pickup?.playerID == player || perimeterBlocker == player {
+                     count.namedAsBlocker += 1
+                 }
+                 result.groups[key] = count
+-- 
+2.51.0.windows.1
+
