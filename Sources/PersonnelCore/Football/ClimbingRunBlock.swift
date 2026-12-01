@@ -37,9 +37,11 @@ struct HandoffGapRead {
             let width = approach.meshWidth + travel / approach.depth * (approach.width - approach.meshWidth)
             return (travel - approach.depth, width)
         }
-        // Stop at the line or at a front defender's earlier contact. A later chase already has its own fit.
+        // Leave the established front contact in place if both defenders reach the same yard of the back's track.
+        // A late arrival can still join a tackle, but it cannot establish a separate first collision.
         var low = approach.time
-        var high = min(approach.time + approach.depth / runnerSpeed, (front?.contactTime ?? .infinity) - 0.10)
+        let stepTime = 1 / runnerSpeed
+        var high = min(approach.time + approach.depth / runnerSpeed, (front?.contactTime ?? .infinity) - stepTime)
         func canReach(_ time: Double) -> Bool {
             let runner = back(time)
             return distance(time) >= hypot(fitDepth - runner.depth, fitWidth - runner.width)
