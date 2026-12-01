@@ -70,7 +70,7 @@ final class ProspectScoutingBriefTests: XCTestCase {
         XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
     }
 
-    func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAnInteriorAnchor() throws {
+    func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAFirmAnchor() throws {
         for wins in [0, 360] {
             let full = CollegeAssignment(roleName: "Pass protector", unit: "unassisted pass sets", reps: 360,
                                          wins: wins, primaryWins: wins, supportingWins: wins)
@@ -98,7 +98,10 @@ final class ProspectScoutingBriefTests: XCTestCase {
             let low = try XCTUnwrap(rating.low), high = try XCTUnwrap(rating.high)
             let brief = filed.scoutingBrief(for: role, observer: club)
             guard low > benchmark || high < benchmark else {
-                XCTAssertFalse(brief.source.contains("Position workout"))
+                let power = try XCTUnwrap(filed.individualRatings(observer: club).first { $0.id == PersonnelSkill.power.rawValue })
+                let anchorLow = try XCTUnwrap(power.low), anchorHigh = try XCTUnwrap(power.high)
+                let showsTackleAnchor = edge && (anchorLow > 66 || anchorHigh < 66)
+                XCTAssertEqual(brief.source.contains("Position workout"), showsTackleAnchor)
                 continue
             }
             let strong = low > benchmark
@@ -125,6 +128,33 @@ final class ProspectScoutingBriefTests: XCTestCase {
             XCTAssertEqual(restored.scoutingBrief(for: role, observer: club), brief)
         }
         XCTAssertEqual(jobs, ["edge-strong", "edge-weak", "inside-strong", "inside-weak"])
+    }
+
+    func testAnOutsideSetUsesTheFiledAnchorWhenTheTacklesFeetAreStillUncertain() throws {
+        var game = Career(seed: 106724)
+        let club = 2
+        try game.acceptJob(club)
+        let role = PlayerRole.options(at: .ot)[0]
+        let id = try XCTUnwrap(game.draft?.board.first { $0.athlete.name == "Russell Dennis" }).id
+        try game.scout(id, method: .film, roleName: role.name)
+        let untested = try XCTUnwrap(game.draft?.board.first { $0.id == id })
+        XCTAssertFalse(untested.scoutingBrief(for: role, observer: club).source.contains("Position workout"))
+        try game.scout(id, method: .workout)
+        let filed = try XCTUnwrap(game.draft?.board.first { $0.id == id })
+        let brief = filed.scoutingBrief(for: role, observer: club)
+        XCTAssertTrue(brief.takeaway.contains("hold his ground against a tight rush"), brief.takeaway)
+        XCTAssertFalse(brief.takeaway.contains("wide rusher"))
+        XCTAssertTrue(brief.strength?.contains("Workout · anchor strength") == true)
+        XCTAssertTrue(brief.source.contains("Position workout"))
+        let weak = ScoutedRating(id: PersonnelSkill.power.rawValue, label: "Anchor strength", low: 40, high: 54, evidence: "Workout")
+        let strong = ScoutedRating(id: PersonnelSkill.power.rawValue, label: "Anchor strength", low: 76, high: 90, evidence: "Workout")
+        let weakRead = filed.initialRoleReading(role, observer: club, measurements: [weak])
+        let strongRead = filed.initialRoleReading(role, observer: club, measurements: [strong])
+        XCTAssertGreaterThan(strongRead.center, weakRead.center)
+        XCTAssertEqual(strongRead.variance, weakRead.variance)
+        XCTAssertEqual(filed.collegeAssignments, untested.collegeAssignments)
+        let saved = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(filed))
+        XCTAssertEqual(saved.scoutingBrief(for: role, observer: club), brief)
     }
 
     func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {

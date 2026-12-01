@@ -7,6 +7,30 @@ public struct ProspectScoutingBrief: Encodable, Equatable {
     public var source: String
 }
 
+private struct ProtectionDrill {
+    let strong: Bool
+    let projection, drill, detail: String
+
+    init?(rating: ScoutedRating, skill: PersonnelSkill, offset: Double, position: Position) {
+        guard let low = rating.low, let high = rating.high else { return nil }
+        let benchmark = 66 - Int(offset)
+        guard low > benchmark || high < benchmark else { return nil }
+        strong = low > benchmark
+        if skill == .speed {
+            projection = strong ? "Has the feet to mirror a wide rusher." : "Speed off the edge could give him trouble."
+            drill = strong ? "Quick feet" : "Slow feet"
+        } else {
+            if position == .ot {
+                projection = strong ? "Can hold his ground against a tight rush." : "A tight rush could drive him back."
+            } else {
+                projection = strong ? "Can anchor against inside power." : "An inside power rush could move him."
+            }
+            drill = strong ? "Strong anchor" : "Weak anchor"
+        }
+        detail = projection + " Workout · \(rating.label.lowercased()) \(low)–\(high)"
+    }
+}
+
 private extension PlayerRole {
     func quickRead(for skill: PersonnelSkill, strength: Bool) -> String {
         let primary: (String, String), supporting: (String, String)
@@ -228,34 +252,36 @@ public extension Prospect {
         }
         // Workout and interview may have contributed to the ranges even when film is available.
         var protectionWorkout: ScoutVisit?
-        if let trait = role.protectionWorkout(at: athlete.position), studied != nil,
-           let workout = visits.last(where: { $0.method == .workout }) {
-            let edge = trait.skill == .speed
-            let benchmark = 66 - Int(trait.offset)
+        let traits = role.protectionWorkout(at: athlete.position)
+        if studied != nil, !traits.isEmpty, let workout = visits.last(where: { $0.method == .workout }) {
             let testing = individualRatings(observer: observer, using: [workout])
-            if let rating = testing.first(where: { $0.id == trait.skill.rawValue }), let low = rating.low, let high = rating.high,
-               low > benchmark || high < benchmark {
+            let drills = traits.compactMap { trait -> ProtectionDrill? in
+                guard let rating = testing.first(where: { $0.id == trait.skill.rawValue }) else { return nil }
+                return ProtectionDrill(rating: rating, skill: trait.skill, offset: trait.offset, position: athlete.position)
+            }
+            if let first = drills.first {
                 protectionWorkout = workout
-                let strong = low > benchmark
-                let phrase = edge ? (strong ? "Has the feet to mirror a wide rusher." : "Speed off the edge could give him trouble.")
-                                  : (strong ? "Can anchor against inside power." : "An inside power rush could move him.")
-                let detail = phrase + " Workout · \(rating.label.lowercased()) \(low)–\(high)"
+                let opposing = drills.first { $0.strong != first.strong }
+                let findings = [first, opposing].compactMap { $0 }
                 if file?.limitedSoloSets == true {
-                    let drill = edge ? (strong ? "Quick feet in drills." : "Slow feet in drills.")
-                                     : (strong ? "Strong anchor in drills." : "His anchor tested poorly.")
-                    brief.takeaway = drill + " Few solo pass sets on film."
+                    let drill = first.drill + (opposing.map { " but " + $0.drill.lowercased() } ?? "")
+                    brief.takeaway = drill + " in drills. Few solo pass sets on film."
                     brief.question = "How does he hold up on more solo sets?"
+                } else if opposing != nil {
+                    brief.takeaway = findings.map(\.projection).joined(separator: " ")
                 } else {
                     // Prefer the contrasting cue when his film and workout point in different directions.
-                    let useStrength = best != nil && (!strong || risk == nil)
+                    let useStrength = best != nil && (!first.strong || risk == nil)
                     let film = useStrength ? best : risk
                     let cue = film.map { cue in
                         cue.skill == .technique && cue.observedOnFilm ?
                             (useStrength ? "Uses his hands well." : "His hands need work.") : cue.short
                     }
-                    brief.takeaway = [cue, phrase].compactMap { $0 }.joined(separator: " ")
+                    brief.takeaway = [cue, first.projection].compactMap { $0 }.joined(separator: " ")
                 }
-                if strong { brief.strength = detail } else { brief.concern = detail }
+                for finding in findings {
+                    if finding.strong { brief.strength = finding.detail } else { brief.concern = finding.detail }
+                }
             }
         }
         if studied != nil, protectionWorkout == nil, file?.limitedSoloSets == true {

@@ -263,17 +263,18 @@ extension Skills {
 
     // OL movement is on the common skill scale; their typical movement is below their anchor.
     static let lineMovementOffset = 15.0
+    static let edgePhysicalShare = 0.35
 
     static func mirrorShare(width: Double, speedAdvantage: Double) -> Double {
         let speedThreat = min(1, max(0, 0.5 + speedAdvantage / 40))
-        return 0.35 * min(1, max(0, width)) * speedThreat
+        return edgePhysicalShare * min(1, max(0, width)) * speedThreat
     }
 
     func edgeProtection(width: Double = 0.5, speedAdvantage: Double = 0) -> Double {
         // A wide speed rush tests the kick slide and ability to keep the outside shoulder.
         // The closer the defender plays to the blocker's chest, the more a firm anchor matters.
         let mirror = Self.mirrorShare(width: width, speedAdvantage: speedAdvantage)
-        return 0.65 * technique + (0.35 - mirror) * power + mirror * (speed + Self.lineMovementOffset)
+        return 0.65 * technique + (Self.edgePhysicalShare - mirror) * power + mirror * (speed + Self.lineMovementOffset)
     }
 
     static let interiorAnchorShare = 0.38

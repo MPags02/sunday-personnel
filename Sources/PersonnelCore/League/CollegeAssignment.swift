@@ -238,17 +238,16 @@ extension Prospect {
         } else { fit = role.tendencyFit(athlete) }
         var grade = base + fit
         var measured = 0.0
-        let workout = role.protectionWorkout(at: athlete.position).flatMap { trait in
-            measurements.contains { $0.id == trait.skill.rawValue && $0.low != nil } ? trait : nil
+        let workout = role.protectionWorkout(at: athlete.position).filter { trait in
+            measurements.contains { $0.id == trait.skill.rawValue && $0.low != nil && $0.high != nil }
         }
+        let filmShare = 1 - workout.reduce(0) { $0 + $1.share }
         for rating in measurements {
             guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { continue }
             let precision = 1 / (1 + pow(Double(high - low) / 34, 2))
-            var weight = role.contribution(of: skill), offset = 0.0
-            if let workout {
-                if skill == workout.skill { weight = workout.share; offset = workout.offset }
-                else { weight *= 1 - workout.share }
-            }
+            let trait = workout.first { $0.skill == skill }
+            let weight = trait?.share ?? role.contribution(of: skill) * filmShare
+            let offset = trait?.offset ?? 0
             let share = weight * precision
             grade += 0.70 * share * (Double(low + high) / 2 + offset - base)
             measured += share
