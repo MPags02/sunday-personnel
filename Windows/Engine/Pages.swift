@@ -57,6 +57,13 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         else { p = officePage(g, t, m) }
     case "GM career": p = gmCareerPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
+    case "New starter injuries":
+        p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
+        p.actions = [Choice("navigate", "Back to Office", option: "Office")]
+        p.rows = (g.weeklyStarterInjuries(for: id)?.players ?? []).map { player in
+            Entry(key: String(player.id), cells: [player.name, player.position.rawValue, WeeklyStarterInjuries.absence(player)],
+                  detail: WeeklyStarterInjuries.absence(player), actions: [Choice("focus", "Open player file", option: "Roster")])
+        }
     case let room where room.hasPrefix("Return depth/"):
         let duty = ReturnDuty(rawValue: String(room.dropFirst("Return depth/".count))) ?? .kickoff
         p = returnDepthPage(g, t, duty)
@@ -323,6 +330,14 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             let title = returns.count == 1 ? "\(first.name) cleared · Review return" : "\(returns.count) cleared from IR"
             p.actions.insert(Choice("navigate", title, option: returns.count == 1 ? "IR return/\(first.id)" : "Reserves"), at: 0)
         }
+        if let injuries = g.weeklyStarterInjuries(for: t.id) {
+            var action = Choice("navigate", injuries.title, option: "New starter injuries")
+            if injuries.players.count == 1, let player = injuries.players.first {
+                action = Choice("focus", injuries.title, option: "Roster")
+                action.focusKey = String(player.id)
+            }
+            p.actions.insert(action, at: 1)
+        }
     case .review:
         p.subtitle = g.history.last.map { "\(g.clubs[$0.champion].name) won the championship." } ?? "The playoffs are complete."
         p.actions = [Choice("retention", "Open retention")]
@@ -390,7 +405,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             coordinatorOpeningRow(job, game: g, cells: ["\(job.abbreviation) opening", job.departure(in: g)])
         }, at: 0)
     }
-    if let events = g.calendarEvents {
+    if let events = g.officeCalendarEvents {
         p.rows = events.enumerated().map { index, event in
             let target: (String, String)
             switch event.subject {
