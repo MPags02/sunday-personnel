@@ -399,7 +399,15 @@ public enum Evaluation {
             notes += earlierNote
         }
         let projected = observed + fit + performance
-        let starterValue = pow(max(0.12, (projected - 45) / 33), 2.35)
+        let estimate = annualEstimate(for: player, grade: projected, opportunity: opportunity, cap: cap)
+        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
+        return Valuation(estimate: estimate, projectedGrade: projected,
+                         expectedRole: opportunity, fit: description + roleNote, evidence: notes,
+                         earlierFilmYear: earlierFilmYear, receiving: receiving)
+    }
+
+    static func annualEstimate(for player: Athlete, grade: Double, opportunity: Double, cap: Int) -> Int {
+        let starterValue = pow(max(0.12, (grade - 45) / 33), 2.35)
         // Above starter pay, each additional grade commands a smaller premium at these positions.
         let gradualPremium = player.position == .ot || player.position == .cb || player.position == .wr
         let talent = gradualPremium && starterValue > 1 ? 1 + log(starterValue) : starterValue
@@ -407,10 +415,7 @@ public enum Evaluation {
         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
-        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
-        return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
-                         expectedRole: opportunity, fit: description + roleNote, evidence: notes,
-                         earlierFilmYear: earlierFilmYear, receiving: receiving)
+        return max(750, Int(estimate / 50) * 50)
     }
 
     private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
