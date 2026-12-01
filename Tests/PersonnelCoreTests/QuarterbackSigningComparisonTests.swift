@@ -62,11 +62,32 @@ final class QuarterbackSigningComparisonTests: XCTestCase {
         XCTAssertTrue(notes[0].contains("349 recorded"))
         XCTAssertTrue(notes[1].contains("spring 2030"))
         XCTAssertTrue(notes[1].contains("400 recorded"))
-        XCTAssertTrue(notes.allSatisfy { $0.contains(initial.benchmark) })
+        XCTAssertEqual(notes.filter { $0.contains(initial.benchmark) }.count, 1)
+        XCTAssertTrue(notes.allSatisfy { $0.hasSuffix("so far") })
+        game.week = 19
+        let postseason = game.quarterbackSigningNotes(for: id)
+        XCTAssertTrue(postseason[0].hasSuffix("so far"))
+        XCTAssertFalse(postseason[1].hasSuffix("so far"))
         game.year = 2035
         game.statistics[id] = attempts(999)
         game.playerHistory?[id]?.append(PlayerSeason(year: 2031, club: 3, line: attempts(349)))
-        XCTAssertEqual(game.quarterbackSigningNotes(for: id), notes)
+        XCTAssertEqual(game.quarterbackSigningNotes(for: id),
+                       notes.map { $0.replacingOccurrences(of: " so far", with: "") })
+    }
+
+    func testAnEarlierSigningKeepsItsDistinctFiledBenchmark() throws {
+        var game = Career(seed: 69_185)
+        var passer = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
+        passer.age = 24
+        let later = try XCTUnwrap(QuarterbackSigningComparison(player: passer, firstSeason: 2031, club: 3))
+        let archived = Data(#"{"firstSeason":2030,"club":2,"benchmark":"Earlier filed league comparison"}"#.utf8)
+        let earlier = try JSONDecoder().decode(QuarterbackSigningComparison.self, from: archived)
+        game.market?.fileQuarterbackComparison(earlier, playerID: passer.id)
+        game.market?.fileQuarterbackComparison(later, playerID: passer.id)
+        let notes = game.quarterbackSigningNotes(for: passer.id)
+        XCTAssertEqual(notes.count, 2)
+        XCTAssertTrue(notes[0].contains(later.benchmark))
+        XCTAssertTrue(notes[1].contains(earlier.benchmark))
     }
 
     func testAnOlderUnsignedFileAndFailedOfferHaveNoInventedDatedProjection() throws {

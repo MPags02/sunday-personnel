@@ -35,6 +35,7 @@ public extension Career {
     func quarterbackSigningNotes(for playerID: Int) -> [String] {
         guard let files = market?.quarterbackSigningComparisons?[playerID] else { return [] }
         let seasons = priorSeasons(playerID)
+        var precedingBenchmark: String?
         return files.reversed().map { file in
             let last = file.firstSeason + 1
             let years = file.firstSeason...last
@@ -44,9 +45,16 @@ public extension Career {
             if years.contains(year), !seasons.contains(where: { $0.year == year }) {
                 attempts += statistics[playerID]?.attempts ?? 0
             }
-            let result = year < file.firstSeason ? "Regular season starts in \(file.firstSeason)" :
-                "\(file.firstSeason)–\(last) · \(attempts) recorded regular-season \(attempts == 1 ? "attempt" : "attempts")"
-            return [title, file.benchmark, result].joined(separator: "\n")
+            let result: String
+            if year < file.firstSeason {
+                result = "Regular season starts in \(file.firstSeason)"
+            } else {
+                let active = year < last || (year == last && week <= 18 && market?.phase.preparesNextSeason != true)
+                result = "\(file.firstSeason)–\(last) · \(attempts) recorded regular-season \(attempts == 1 ? "attempt" : "attempts")" + (active ? " so far" : "")
+            }
+            let comparison = file.benchmark == precedingBenchmark ? [] : [file.benchmark]
+            precedingBenchmark = file.benchmark
+            return ([title] + comparison + [result]).joined(separator: "\n")
         }
     }
 }
