@@ -30,12 +30,14 @@ public struct PlayerRole {
 
     /// A workout can inform a solo set even though the college hand/recognition cues
     /// did not measure an athletic trait. Use neutral opponent alignment for a draft grade.
-    func protectionWorkout(at position: Position) -> (skill: PersonnelSkill, offset: Double, share: Double)? {
-        guard name == "Pass protector" else { return nil }
+    func protectionWorkout(at position: Position) -> [(skill: PersonnelSkill, offset: Double, share: Double)] {
+        guard name == "Pass protector" else { return [] }
         switch position {
-        case .ot: return (.speed, Skills.lineMovementOffset, Skills.mirrorShare(width: 0.5, speedAdvantage: 0))
-        case .og, .c: return (.power, 0, Skills.interiorAnchorShare)
-        default: return nil
+        case .ot:
+            let mirror = Skills.mirrorShare(width: 0.5, speedAdvantage: 0)
+            return [(.speed, Skills.lineMovementOffset, mirror), (.power, 0, Skills.edgePhysicalShare - mirror)]
+        case .og, .c: return [(.power, 0, Skills.interiorAnchorShare)]
+        default: return []
         }
     }
 
