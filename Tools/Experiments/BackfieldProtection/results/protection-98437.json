@@ -1,0 +1,93 @@
+{
+  "seed": 98437,
+  "club": "North Sound Orcas",
+  "draft": "On the clock  ·  Round 4, pick 102 overall  ·  Next club pick #134  ·  6 scouting visits left.\n4 years · $0.84M/yr · $1.68M guaranteed",
+  "reconciled": [
+    {
+      "player": {
+        "id": "3027140",
+        "name": "Christian Phillips",
+        "rank": 104
+      },
+      "preDraft": {
+        "question": "Can he handle a larger protection role?",
+        "source": "Got into the rusher’s path on 3/4 assigned pickups. 6 pass-protection snaps. · Ian Scott · 2026 · Week 4",
+        "takeaway": "Few pass-protection pickups on film.",
+        "role": "Backfield protection"
+      },
+      "role": {
+        "teamRole": false,
+        "confidence": "Developing",
+        "reps": 4,
+        "assignment": "Pick up the rusher before he reaches the quarterback.",
+        "low": 58,
+        "name": "Backfield protection",
+        "inventory": "4 assigned rushers on film",
+        "high": 76
+      },
+      "career": [
+        "2027 draft · Backfield protection",
+        "Few pass-protection pickups on film.",
+        "2027 regular season · Contact on 27/38 assigned pickups"
+      ],
+      "proWork": {
+        "snaps": 397,
+        "rushes": 178,
+        "rushYards": 684,
+        "targets": 20,
+        "catches": 11,
+        "receivingYards": 76
+      },
+      "proProtection": {
+        "sets": 38,
+        "contacts": 27,
+        "releases": 3,
+        "expectedHundredths": 2624
+      },
+      "verifiedGamebooks": 17
+    },
+    {
+      "player": {
+        "id": "3027112",
+        "name": "Anthony Maxwell",
+        "rank": 161
+      },
+      "preDraft": {
+        "takeaway": "Can he pick up the rush consistently?",
+        "source": "Got into the rusher’s path on 13/15 assigned pickups. 31 pass-protection snaps. · Ian Scott · 2026 · Week 3",
+        "question": "Can he handle a larger protection role?",
+        "role": "Backfield protection"
+      },
+      "role": {
+        "high": 69,
+        "name": "Backfield protection",
+        "low": 51,
+        "assignment": "Pick up the rusher before he reaches the quarterback.",
+        "teamRole": false,
+        "inventory": "15 assigned rushers on film",
+        "reps": 15,
+        "confidence": "Developing"
+      },
+      "career": [
+        "2027 draft · Backfield protection",
+        "Can he pick up the rush consistently?",
+        "2027 regular season · Contact on 14/24 assigned pickups"
+      ],
+      "proWork": {
+        "snaps": 361,
+        "rushes": 152,
+        "rushYards": 434,
+        "targets": 11,
+        "catches": 8,
+        "receivingYards": 25
+      },
+      "proProtection": {
+        "sets": 24,
+        "contacts": 14,
+        "releases": 0,
+        "expectedHundredths": 1642
+      },
+      "verifiedGamebooks": 17
+    }
+  ]
+}

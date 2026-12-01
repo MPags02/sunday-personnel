@@ -1,0 +1,20 @@
+{
+  "source": "a7963a00018ecef451d4deacc7723b6041a84fb4",
+  "base": "7cd4e78de51b0c71c3732106dd36c3389678c77d",
+  "windowsZipSha256": "E02247681A2210A29B3476F9687FD9D3E46DA46B138B4962F7D8B8CAD97C079A",
+  "exeSha256": "E5F2CAB5AE7DD8FBD216039ACDEB042444D24F53392D93199F65A2CDC4C55B6F",
+  "windowsOffseason": [
+    "Season review reached",
+    "All 6 draftees kept their faces from their college cards to the pro roster.",
+    "Drew Alston returned to TE1 after releasing Jordan Henderson. Gregory Brown stayed on the roster.",
+    "All owned picks, camp cutdown, year two, retirement and the read-only archive passed."
+  ],
+  "nativePassed": 95,
+  "nativeFilter": "Scout|Draft|Protection|PassingTests|Backfield|Compatibility|CollegeClass|RunningBack",
+  "originalBinary2026ResumedIntoFollowingSeason": true,
+  "compactDesktop": "Private Windows desktop, 760 x 545",
+  "regularSeasons": 4,
+  "verifiedFeaturedGames": 68,
+  "olderAvailableReports": 336,
+  "macBuild": "Not run for this isolated trial"
+}

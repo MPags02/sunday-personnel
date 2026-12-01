@@ -1,0 +1,148 @@
+{
+  "players": 480,
+  "proAssignedRushes": 460800,
+  "byRead": {
+    "Can he pick up the rush consistently?": {
+      "prospects": 231,
+      "collegeAssignments": 6420,
+      "proAssignments": 221760,
+      "proContacts": 139759,
+      "boughtReleases": 16419,
+      "teamSacks": 12446
+    },
+    "Can miss the rusher in protection.": {
+      "prospects": 88,
+      "collegeAssignments": 3353,
+      "proAssignments": 84480,
+      "proContacts": 43597,
+      "boughtReleases": 2975,
+      "teamSacks": 5731
+    },
+    "Few pass-protection pickups on film.": {
+      "prospects": 114,
+      "collegeAssignments": 578,
+      "proAssignments": 109440,
+      "proContacts": 65879,
+      "boughtReleases": 7083,
+      "teamSacks": 6457
+    },
+    "Gets into the rusher’s path.": {
+      "prospects": 45,
+      "collegeAssignments": 1793,
+      "proAssignments": 43200,
+      "proContacts": 32387,
+      "boughtReleases": 5240,
+      "teamSacks": 1884
+    },
+    "No college pickups to evaluate.": {
+      "prospects": 2,
+      "collegeAssignments": 0,
+      "proAssignments": 1920,
+      "proContacts": 1190,
+      "boughtReleases": 129,
+      "teamSacks": 112
+    }
+  },
+  "leaveOneClassOutMeanAbsoluteErrorPercentagePoints": {
+    "before": 4.654,
+    "after": 4.151
+  },
+  "perLeague": {
+    "78201": {
+      "before": 4.638,
+      "after": 3.403
+    },
+    "78202": {
+      "before": 4.864,
+      "after": 4.823
+    },
+    "78203": {
+      "before": 5.483,
+      "after": 5.07
+    },
+    "78204": {
+      "before": 4.514,
+      "after": 3.687
+    },
+    "78205": {
+      "before": 5.347,
+      "after": 4.898
+    },
+    "78206": {
+      "before": 4.399,
+      "after": 3.469
+    },
+    "78207": {
+      "before": 4.367,
+      "after": 3.647
+    },
+    "78208": {
+      "before": 4.292,
+      "after": 4.325
+    },
+    "78209": {
+      "before": 4.175,
+      "after": 4.245
+    },
+    "78210": {
+      "before": 4.894,
+      "after": 4.565
+    },
+    "78211": {
+      "before": 4.643,
+      "after": 3.363
+    },
+    "78212": {
+      "before": 6.089,
+      "after": 5.21
+    },
+    "78213": {
+      "before": 4.381,
+      "after": 3.316
+    },
+    "78214": {
+      "before": 6.0,
+      "after": 5.295
+    },
+    "78215": {
+      "before": 5.442,
+      "after": 5.119
+    },
+    "78216": {
+      "before": 5.108,
+      "after": 4.618
+    },
+    "78217": {
+      "before": 5.144,
+      "after": 4.331
+    },
+    "78218": {
+      "before": 3.054,
+      "after": 3.51
+    },
+    "78219": {
+      "before": 3.784,
+      "after": 3.04
+    },
+    "78220": {
+      "before": 4.581,
+      "after": 4.414
+    },
+    "78221": {
+      "before": 4.314,
+      "after": 4.044
+    },
+    "78222": {
+      "before": 3.894,
+      "after": 3.493
+    },
+    "78223": {
+      "before": 4.661,
+      "after": 3.457
+    },
+    "78224": {
+      "before": 3.034,
+      "after": 3.869
+    }
+  }
+}

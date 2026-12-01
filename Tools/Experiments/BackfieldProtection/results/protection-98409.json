@@ -1,0 +1,93 @@
+{
+  "seed": 98409,
+  "club": "Lake City Herons",
+  "draft": "On the clock  ·  Round 4, pick 108 overall  ·  Next club pick #140  ·  6 scouting visits left.\n4 years · $0.83M/yr · $1.66M guaranteed",
+  "reconciled": [
+    {
+      "player": {
+        "id": "3027055",
+        "name": "Tristan Austin",
+        "rank": 117
+      },
+      "preDraft": {
+        "question": "Can he handle a larger protection role?",
+        "source": "Got into the rusher’s path on 22/26 assigned pickups. 37 pass-protection snaps. · Malik Carroll · 2026 · Week 4",
+        "takeaway": "Can he pick up the rush consistently?",
+        "role": "Backfield protection"
+      },
+      "role": {
+        "confidence": "Developing",
+        "inventory": "26 assigned rushers on film",
+        "low": 67,
+        "assignment": "Pick up the rusher before he reaches the quarterback.",
+        "reps": 26,
+        "high": 83,
+        "teamRole": false,
+        "name": "Backfield protection"
+      },
+      "career": [
+        "2027 draft · Backfield protection",
+        "Can he pick up the rush consistently?",
+        "2027 regular season · Contact on 12/15 assigned pickups"
+      ],
+      "proWork": {
+        "snaps": 507,
+        "rushes": 167,
+        "rushYards": 501,
+        "targets": 87,
+        "catches": 62,
+        "receivingYards": 321
+      },
+      "proProtection": {
+        "sets": 15,
+        "contacts": 12,
+        "releases": 1,
+        "expectedHundredths": 1050
+      },
+      "verifiedGamebooks": 17
+    },
+    {
+      "player": {
+        "id": "3027268",
+        "name": "Isaac Mensah",
+        "rank": 125
+      },
+      "preDraft": {
+        "source": "Got into the rusher’s path on 39/61 assigned pickups. 95 pass-protection snaps. · Malik Carroll · 2026 · Week 1",
+        "concern": "Missed more assigned rushers than expected against this competition.",
+        "role": "Backfield protection",
+        "takeaway": "Can miss the rusher in protection."
+      },
+      "role": {
+        "confidence": "Developing",
+        "reps": 61,
+        "assignment": "Pick up the rusher before he reaches the quarterback.",
+        "name": "Backfield protection",
+        "teamRole": false,
+        "inventory": "61 assigned rushers on film",
+        "low": 59,
+        "high": 73
+      },
+      "career": [
+        "2027 draft · Backfield protection",
+        "Can miss the rusher in protection.",
+        "2027 regular season · Contact on 7/8 assigned pickups"
+      ],
+      "proWork": {
+        "snaps": 587,
+        "rushes": 187,
+        "rushYards": 682,
+        "targets": 83,
+        "catches": 60,
+        "receivingYards": 284
+      },
+      "proProtection": {
+        "sets": 8,
+        "contacts": 7,
+        "releases": 0,
+        "expectedHundredths": 576
+      },
+      "verifiedGamebooks": 17
+    }
+  ]
+}

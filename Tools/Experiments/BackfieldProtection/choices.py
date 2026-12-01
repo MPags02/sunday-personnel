@@ -19,7 +19,7 @@ def find(page,key):
     return next(r for r in page["rows"] if r["key"]==key)
 
 
-def start(engine,dest,seed):
+def start(engine,dest,seed,protection):
     dest.mkdir(parents=True,exist_ok=False)
     folder=dest/"office"
     folder.mkdir()
@@ -37,6 +37,11 @@ def start(engine,dest,seed):
         for row in wanted:
             key=row["key"]
             roles=[t["name"] for t in row["scouting"]["roles"]]
+            if protection:
+                page=send("boardRole",key=key,screen="Scouting",option="Backfield protection")
+                assert find(page,key)["scouting"]["brief"]["takeaway"] in (
+                    "No film study yet.","No college pickups to evaluate.")
+                roles=["Backfield protection"]
             options=[("film",name) for name in roles] + [("interview",None),("workout",None)]
             for code,role in options:
                 def offered(record):
@@ -132,7 +137,7 @@ def fork(engine,dest,choice):
         output={"player":player,"club":data["club"],"opening":opening,"work":{k:line[k] for k in
                 ("snaps","specialSnaps","rushes","rushYards","targets","catches","receivingYards") if k in line},
                 "pickups":sets,"weekly":games,"professionalOriginal":pro_file["reports"].get("draft"),
-                "onCard":pro_file["detail"]}
+                "rookieRoleCheck":pro_file["reports"].get("draftOverview"),"onCard":pro_file["detail"]}
         dump(dest/f"choice-{choice}.json",output)
         print(player["name"],"opened",default,"->",opening["room"][1],"sets",sets,flush=True)
 
@@ -143,9 +148,10 @@ if __name__=="__main__":
     cli.add_argument("directory",type=Path)
     cli.add_argument("--seed",type=int)
     cli.add_argument("--choice",type=int,choices=[0,1])
+    cli.add_argument("--protection",action="store_true")
     a=cli.parse_args()
     if a.choice is None:
         assert a.seed is not None
-        start(a.engine.resolve(),a.directory.resolve(),a.seed)
+        start(a.engine.resolve(),a.directory.resolve(),a.seed,a.protection)
     else:
         fork(a.engine.resolve(),a.directory.resolve(),a.choice)
