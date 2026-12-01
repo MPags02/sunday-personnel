@@ -71,7 +71,9 @@ final class ScrambleSlideTests: XCTestCase {
                 XCTAssertEqual(restored.carrierID, restored.passerID)
                 XCTAssertEqual(restored.firstDown, restored.yards >= restored.toGo)
                 let finish = restored.pass?.ranFromCleanPocket == true ? "Clean-pocket scramble" : "QB scramble"
-                XCTAssertEqual(restored.film(name: career.filmNameLookup()).result, "\(finish) · \(restored.yards) yards · slide")
+                let distance = "\(abs(restored.yards)) " + (abs(restored.yards) == 1 ? "yard" : "yards")
+                let call = play.pass?.screen.map { " · " + $0.rawValue.lowercased() } ?? ""
+                XCTAssertEqual(restored.film(name: career.filmNameLookup()).result, "\(finish) · \(distance) · slide" + call)
                 let id = try XCTUnwrap(play.carrierID)
                 let offense = career.clubs[play.offenseID]
                 let players = play.offensiveUnit.compactMap { slot in offense.players.first { $0.id == slot } }
