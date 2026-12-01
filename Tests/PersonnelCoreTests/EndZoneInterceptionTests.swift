@@ -16,6 +16,23 @@ final class EndZoneInterceptionTests: XCTestCase {
         XCTAssertTrue(lastChance.bringItOut(cb, from: -4, closest: 3, laneThreats: 2, towardsField: 1, decision: 0.4))
     }
 
+    func testScreenInterceptedInTheFieldDoesNotFileAnUnusedEscort() throws {
+        let seed: UInt64 = 516079
+        var league = Career(seed: seed)
+        try league.acceptJob(league.openings[0])
+        let fixture = try XCTUnwrap(league.schedule.first { $0.id == 206 })
+        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
+        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
+        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
+        let play = try XCTUnwrap(game.finish().events.first { $0.id == 126 })
+        XCTAssertEqual(play.kind, .interception)
+        XCTAssertEqual(play.spot, 95)
+        XCTAssertEqual(play.pass?.targetAirYards, 1)
+        XCTAssertEqual(play.returnYards, 3)
+        XCTAssertNil(play.interceptionRun)
+        XCTAssertNil(play.pass?.interceptedScreenEscort)
+    }
+
     func testSignedFixturesKeepTheAwardTheLiveRunAndOriginalGoalDistinct() throws {
         let seed: UInt64 = 99113
         var league = Career(seed: seed)
@@ -64,6 +81,14 @@ final class EndZoneInterceptionTests: XCTestCase {
                     spot = (chart.returnFrom ?? origin) + (try XCTUnwrap(p.returnYards))
                     if chart.finish == .touchdown { XCTAssertEqual(spot, 100); XCTAssertGreaterThanOrEqual(p.points, 6) }
                     else { XCTAssertTrue((1...99).contains(spot)) }
+                }
+                let film = p.film(name: { String($0) })
+                if chart.finish == .momentum || chart.finish == .touchback {
+                    XCTAssertEqual(film.credits.first { $0.label == "Ball awarded" }?.value, "Own \(spot)")
+                } else {
+                    let start = try XCTUnwrap(film.chart.first { $0.label == "Intercepted at" }?.value)
+                    let end = chart.finish == .touchdown ? "Touchdown" : spot == 50 ? "Midfield" : spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)"
+                    XCTAssertEqual(film.credits.first { $0.label == "Return" }?.value, "\(start) → \(end)")
                 }
                 if chart.finish != .touchdown, i + 1 < book.events.count, book.events[i+1].quarter == p.quarter {
                     XCTAssertEqual(book.events[i+1].spot, spot)

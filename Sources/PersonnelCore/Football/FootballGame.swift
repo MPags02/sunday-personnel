@@ -898,6 +898,8 @@ public struct FootballGame {
                     return
                 }
             }
+            // The nearby screen blocker is evidence only when the return chart used him.
+            event.pass?.interceptedScreenEscort = nil
             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
             if catchSpot >= 100 { changePossession(at: 20) }
             else {

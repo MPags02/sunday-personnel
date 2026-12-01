@@ -499,7 +499,11 @@ public extension PlayEvent {
                 let catchMark = pick.fieldedAt < 0 ? "\(-pick.fieldedAt) yd deep" : pick.fieldedAt == 0 ? "Goal line" : "Own \(pick.fieldedAt)"
                 film.chart.append(FilmFact(label: "Intercepted at", value: catchMark))
                 if pick.finish == .touchback || pick.finish == .momentum {
-                    film.chart.append(FilmFact(label: "Ball awarded", value: "Own \(pick.finish == .momentum ? pick.fieldedAt : 20)"))
+                    film.credits.append(FilmFact(label: "Ball awarded", value: yardLine(pick.finish == .momentum ? pick.fieldedAt : 20)))
+                } else if let returnYards {
+                    let deadBall = (pick.returnFrom ?? pick.fieldedAt) + returnYards
+                    let end = pick.finish == .touchdown ? "Touchdown" : yardLine(deadBall)
+                    film.credits.append(FilmFact(label: "Return", value: "\(catchMark) → \(end)"))
                 }
             }
         }
