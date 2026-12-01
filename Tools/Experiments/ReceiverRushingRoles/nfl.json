@@ -1,0 +1,107 @@
+{
+  "2021": {
+    "wr_rushes": 433,
+    "receivers": 104,
+    "teams": 32,
+    "td": 22,
+    "top": [
+      [
+        "Deebo Samuel",
+        59
+      ],
+      [
+        "Rondale Moore",
+        18
+      ],
+      [
+        "Ty Montgomery",
+        15
+      ]
+    ],
+    "median_active_wr_carries": 2.0
+  },
+  "2022": {
+    "wr_rushes": 470,
+    "receivers": 98,
+    "teams": 32,
+    "td": 25,
+    "top": [
+      [
+        "Deebo Samuel",
+        42
+      ],
+      [
+        "Curtis Samuel",
+        38
+      ],
+      [
+        "Brandon Powell",
+        17
+      ]
+    ],
+    "median_active_wr_carries": 3.0
+  },
+  "2023": {
+    "wr_rushes": 464,
+    "receivers": 97,
+    "teams": 31,
+    "td": 23,
+    "top": [
+      [
+        "Deebo Samuel",
+        37
+      ],
+      [
+        "Rondale Moore",
+        28
+      ],
+      [
+        "Derius Davis",
+        14
+      ]
+    ],
+    "median_active_wr_carries": 3
+  },
+  "2024": {
+    "wr_rushes": 420,
+    "receivers": 88,
+    "teams": 32,
+    "td": 14,
+    "top": [
+      [
+        "Deebo Samuel Sr.",
+        42
+      ],
+      [
+        "Xavier Worthy",
+        20
+      ],
+      [
+        "Jayden Reed",
+        20
+      ]
+    ],
+    "median_active_wr_carries": 3.0
+  },
+  "2025": {
+    "wr_rushes": 367,
+    "receivers": 81,
+    "teams": 31,
+    "td": 12,
+    "top": [
+      [
+        "KaVontae Turpin",
+        17
+      ],
+      [
+        "Malik Washington",
+        17
+      ],
+      [
+        "Deebo Samuel Sr.",
+        17
+      ]
+    ],
+    "median_active_wr_carries": 3
+  }
+}

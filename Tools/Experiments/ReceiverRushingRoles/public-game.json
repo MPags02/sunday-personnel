@@ -1,0 +1,12 @@
+{
+  "QB" : {
+    "rushes" : 5752,
+    "touchdowns" : 233,
+    "yards" : 28282
+  },
+  "RB" : {
+    "rushes" : 38027,
+    "touchdowns" : 1105,
+    "yards" : 167217
+  }
+}
