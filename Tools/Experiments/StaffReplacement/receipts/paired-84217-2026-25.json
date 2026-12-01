@@ -1,0 +1,869 @@
+[
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 17,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 1089,
+      "attempts" : 1104,
+      "passingYards" : 8952,
+      "points" : 662,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 175,
+          "receivingYards" : 2556,
+          "targets" : 274
+        },
+        "Simon Moore" : {
+          "attempts" : 1086,
+          "passYards" : 8880,
+          "sacks" : 52
+        }
+      },
+      "rushes" : 771,
+      "rushingYards" : 2565,
+      "sacks" : 55
+    },
+    "draws" : 32,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 1043,
+      "attempts" : 1034,
+      "passingYards" : 7287,
+      "points" : 548,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 166,
+          "receivingYards" : 1936,
+          "targets" : 235
+        },
+        "Simon Moore" : {
+          "attempts" : 1001,
+          "passYards" : 7128,
+          "sacks" : 56
+        }
+      },
+      "rushes" : 870,
+      "rushingYards" : 3396,
+      "sacks" : 59
+    },
+    "staff" : "Keane Robinson",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 23,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 741,
+      "attempts" : 1014,
+      "passingYards" : 7696,
+      "points" : 626,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 136,
+          "receivingYards" : 1668,
+          "targets" : 218
+        },
+        "Simon Moore" : {
+          "attempts" : 1008,
+          "passYards" : 7644,
+          "sacks" : 57
+        }
+      },
+      "rushes" : 799,
+      "rushingYards" : 2824,
+      "sacks" : 57
+    },
+    "draws" : 32,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 567,
+      "attempts" : 862,
+      "passingYards" : 6322,
+      "points" : 534,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 111,
+          "receivingYards" : 1319,
+          "targets" : 176
+        },
+        "Simon Moore" : {
+          "attempts" : 848,
+          "passYards" : 6271,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 1006,
+      "rushingYards" : 3420,
+      "sacks" : 40
+    },
+    "staff" : "Keane Robinson",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 21,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 432,
+      "attempts" : 996,
+      "passingYards" : 7665,
+      "points" : 746,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 175,
+          "receivingYards" : 2324,
+          "targets" : 272
+        },
+        "Simon Moore" : {
+          "attempts" : 993,
+          "passYards" : 7663,
+          "sacks" : 46
+        }
+      },
+      "rushes" : 1127,
+      "rushingYards" : 5064,
+      "sacks" : 46
+    },
+    "draws" : 32,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 449,
+      "attempts" : 916,
+      "passingYards" : 6359,
+      "points" : 775,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 186,
+          "receivingYards" : 2150,
+          "targets" : 253
+        },
+        "Simon Moore" : {
+          "attempts" : 882,
+          "passYards" : 6125,
+          "sacks" : 29
+        }
+      },
+      "rushes" : 1207,
+      "rushingYards" : 5803,
+      "sacks" : 31
+    },
+    "staff" : "Keane Robinson",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 29,
+    "actualFor" : 30,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 716,
+      "attempts" : 1011,
+      "passingYards" : 8861,
+      "points" : 830,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 98,
+          "receivingYards" : 1279,
+          "targets" : 166
+        },
+        "Simon Moore" : {
+          "attempts" : 1006,
+          "passYards" : 8802,
+          "sacks" : 32
+        }
+      },
+      "rushes" : 937,
+      "rushingYards" : 3554,
+      "sacks" : 32
+    },
+    "draws" : 32,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 628,
+      "attempts" : 853,
+      "passingYards" : 7284,
+      "points" : 688,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 87,
+          "receivingYards" : 1251,
+          "targets" : 124
+        },
+        "Simon Moore" : {
+          "attempts" : 853,
+          "passYards" : 7284,
+          "sacks" : 32
+        }
+      },
+      "rushes" : 1003,
+      "rushingYards" : 3773,
+      "sacks" : 32
+    },
+    "staff" : "Keane Robinson",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 37,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 532,
+      "attempts" : 971,
+      "passingYards" : 7991,
+      "points" : 841,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 129,
+          "receivingYards" : 1774,
+          "targets" : 186
+        },
+        "Simon Moore" : {
+          "attempts" : 957,
+          "passYards" : 7902,
+          "sacks" : 50
+        }
+      },
+      "rushes" : 1101,
+      "rushingYards" : 4348,
+      "sacks" : 51
+    },
+    "draws" : 32,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 529,
+      "attempts" : 891,
+      "passingYards" : 6663,
+      "points" : 748,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 95,
+          "receivingYards" : 1118,
+          "targets" : 133
+        },
+        "Simon Moore" : {
+          "attempts" : 891,
+          "passYards" : 6663,
+          "sacks" : 31
+        }
+      },
+      "rushes" : 1232,
+      "rushingYards" : 4915,
+      "sacks" : 31
+    },
+    "staff" : "Keane Robinson",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 20,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 607,
+      "attempts" : 1091,
+      "passingYards" : 8553,
+      "points" : 616,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 149,
+          "receivingYards" : 1865,
+          "targets" : 214
+        },
+        "Simon Moore" : {
+          "attempts" : 1090,
+          "passYards" : 8550,
+          "sacks" : 68
+        }
+      },
+      "rushes" : 971,
+      "rushingYards" : 3061,
+      "sacks" : 69
+    },
+    "draws" : 32,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 614,
+      "attempts" : 1002,
+      "passingYards" : 6652,
+      "points" : 521,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 133,
+          "receivingYards" : 1517,
+          "targets" : 196
+        },
+        "Simon Moore" : {
+          "attempts" : 1001,
+          "passYards" : 6640,
+          "sacks" : 36
+        }
+      },
+      "rushes" : 979,
+      "rushingYards" : 3026,
+      "sacks" : 36
+    },
+    "staff" : "Keane Robinson",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 19,
+    "actualFor" : 13,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 687,
+      "attempts" : 956,
+      "passingYards" : 7543,
+      "points" : 559,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 157,
+          "receivingYards" : 2384,
+          "targets" : 255
+        },
+        "Simon Moore" : {
+          "attempts" : 953,
+          "passYards" : 7486,
+          "sacks" : 55
+        }
+      },
+      "rushes" : 779,
+      "rushingYards" : 2935,
+      "sacks" : 55
+    },
+    "draws" : 32,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 647,
+      "attempts" : 922,
+      "passingYards" : 6095,
+      "points" : 386,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 177,
+          "receivingYards" : 1809,
+          "targets" : 252
+        },
+        "Simon Moore" : {
+          "attempts" : 887,
+          "passYards" : 5811,
+          "sacks" : 54
+        }
+      },
+      "rushes" : 874,
+      "rushingYards" : 3051,
+      "sacks" : 56
+    },
+    "staff" : "Keane Robinson",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 24,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 415,
+      "attempts" : 1043,
+      "passingYards" : 9227,
+      "points" : 987,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 134,
+          "receivingYards" : 1897,
+          "targets" : 218
+        },
+        "Simon Moore" : {
+          "attempts" : 1003,
+          "passYards" : 8906,
+          "sacks" : 38
+        }
+      },
+      "rushes" : 1203,
+      "rushingYards" : 5651,
+      "sacks" : 43
+    },
+    "draws" : 32,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 398,
+      "attempts" : 874,
+      "passingYards" : 7084,
+      "points" : 855,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 126,
+          "receivingYards" : 1842,
+          "targets" : 179
+        },
+        "Simon Moore" : {
+          "attempts" : 798,
+          "passYards" : 6601,
+          "sacks" : 21
+        }
+      },
+      "rushes" : 1362,
+      "rushingYards" : 6760,
+      "sacks" : 24
+    },
+    "staff" : "Keane Robinson",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 31,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 671,
+      "attempts" : 1028,
+      "passingYards" : 8409,
+      "points" : 825,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 126,
+          "receivingYards" : 1918,
+          "targets" : 195
+        },
+        "Simon Moore" : {
+          "attempts" : 1025,
+          "passYards" : 8400,
+          "sacks" : 35
+        }
+      },
+      "rushes" : 867,
+      "rushingYards" : 3843,
+      "sacks" : 35
+    },
+    "draws" : 32,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 658,
+      "attempts" : 839,
+      "passingYards" : 6804,
+      "points" : 758,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 100,
+          "receivingYards" : 1250,
+          "targets" : 143
+        },
+        "Simon Moore" : {
+          "attempts" : 822,
+          "passYards" : 6705,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 1092,
+      "rushingYards" : 4587,
+      "sacks" : 40
+    },
+    "staff" : "Keane Robinson",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 9,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 617,
+      "attempts" : 985,
+      "passingYards" : 8713,
+      "points" : 793,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 187,
+          "receivingYards" : 2859,
+          "targets" : 246
+        },
+        "Simon Moore" : {
+          "attempts" : 949,
+          "passYards" : 8400,
+          "sacks" : 49
+        }
+      },
+      "rushes" : 914,
+      "rushingYards" : 3778,
+      "sacks" : 51
+    },
+    "draws" : 32,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 460,
+      "attempts" : 895,
+      "passingYards" : 6860,
+      "points" : 625,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 138,
+          "receivingYards" : 1694,
+          "targets" : 190
+        },
+        "Simon Moore" : {
+          "attempts" : 884,
+          "passYards" : 6780,
+          "sacks" : 28
+        }
+      },
+      "rushes" : 1107,
+      "rushingYards" : 4221,
+      "sacks" : 29
+    },
+    "staff" : "Keane Robinson",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 25,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 677,
+      "attempts" : 947,
+      "passingYards" : 7896,
+      "points" : 796,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 148,
+          "receivingYards" : 2234,
+          "targets" : 213
+        },
+        "Simon Moore" : {
+          "attempts" : 936,
+          "passYards" : 7774,
+          "sacks" : 55
+        }
+      },
+      "rushes" : 910,
+      "rushingYards" : 3694,
+      "sacks" : 55
+    },
+    "draws" : 32,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 593,
+      "attempts" : 872,
+      "passingYards" : 6696,
+      "points" : 726,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 128,
+          "receivingYards" : 1585,
+          "targets" : 179
+        },
+        "Simon Moore" : {
+          "attempts" : 870,
+          "passYards" : 6696,
+          "sacks" : 36
+        }
+      },
+      "rushes" : 1117,
+      "rushingYards" : 4629,
+      "sacks" : 36
+    },
+    "staff" : "Keane Robinson",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 15,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 588,
+      "attempts" : 1008,
+      "passingYards" : 8931,
+      "points" : 835,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 112,
+          "receivingYards" : 1599,
+          "targets" : 183
+        },
+        "Simon Moore" : {
+          "attempts" : 975,
+          "passYards" : 8673,
+          "sacks" : 51
+        }
+      },
+      "rushes" : 987,
+      "rushingYards" : 4033,
+      "sacks" : 53
+    },
+    "draws" : 32,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 516,
+      "attempts" : 813,
+      "passingYards" : 6709,
+      "points" : 763,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 115,
+          "receivingYards" : 1501,
+          "targets" : 161
+        },
+        "Simon Moore" : {
+          "attempts" : 810,
+          "passYards" : 6646,
+          "sacks" : 31
+        }
+      },
+      "rushes" : 1080,
+      "rushingYards" : 4160,
+      "sacks" : 31
+    },
+    "staff" : "Keane Robinson",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 23,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 772,
+      "attempts" : 1077,
+      "passingYards" : 8822,
+      "points" : 851,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 167,
+          "receivingYards" : 2264,
+          "targets" : 263
+        },
+        "Simon Moore" : {
+          "attempts" : 1076,
+          "passYards" : 8822,
+          "sacks" : 73
+        }
+      },
+      "rushes" : 1045,
+      "rushingYards" : 5423,
+      "sacks" : 73
+    },
+    "draws" : 32,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 816,
+      "attempts" : 993,
+      "passingYards" : 7387,
+      "points" : 851,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 142,
+          "receivingYards" : 1501,
+          "targets" : 219
+        },
+        "Simon Moore" : {
+          "attempts" : 977,
+          "passYards" : 7295,
+          "sacks" : 49
+        }
+      },
+      "rushes" : 1178,
+      "rushingYards" : 6182,
+      "sacks" : 51
+    },
+    "staff" : "Keane Robinson",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 38,
+    "actualFor" : 19,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 928,
+      "attempts" : 915,
+      "passingYards" : 7845,
+      "points" : 695,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 145,
+          "receivingYards" : 2106,
+          "targets" : 209
+        },
+        "Simon Moore" : {
+          "attempts" : 907,
+          "passYards" : 7774,
+          "sacks" : 41
+        }
+      },
+      "rushes" : 728,
+      "rushingYards" : 3068,
+      "sacks" : 41
+    },
+    "draws" : 32,
+    "opponent" : 8,
+    "original" : {
+      "allowed" : 874,
+      "attempts" : 882,
+      "passingYards" : 6731,
+      "points" : 621,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 134,
+          "receivingYards" : 1489,
+          "targets" : 180
+        },
+        "Simon Moore" : {
+          "attempts" : 870,
+          "passYards" : 6610,
+          "sacks" : 31
+        }
+      },
+      "rushes" : 815,
+      "rushingYards" : 3354,
+      "sacks" : 33
+    },
+    "staff" : "Keane Robinson",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 20,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 1117,
+      "attempts" : 1117,
+      "passingYards" : 8856,
+      "points" : 680,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 184,
+          "receivingYards" : 2650,
+          "targets" : 273
+        },
+        "Simon Moore" : {
+          "attempts" : 1077,
+          "passYards" : 8726,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 819,
+      "rushingYards" : 3026,
+      "sacks" : 42
+    },
+    "draws" : 32,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 1020,
+      "attempts" : 975,
+      "passingYards" : 7061,
+      "points" : 535,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 175,
+          "receivingYards" : 2151,
+          "targets" : 240
+        },
+        "Simon Moore" : {
+          "attempts" : 969,
+          "passYards" : 7011,
+          "sacks" : 32
+        }
+      },
+      "rushes" : 940,
+      "rushingYards" : 3485,
+      "sacks" : 32
+    },
+    "staff" : "Keane Robinson",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 23,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 522,
+      "attempts" : 993,
+      "passingYards" : 7332,
+      "points" : 594,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 140,
+          "receivingYards" : 1917,
+          "targets" : 211
+        },
+        "Simon Moore" : {
+          "attempts" : 993,
+          "passYards" : 7332,
+          "sacks" : 48
+        }
+      },
+      "rushes" : 902,
+      "rushingYards" : 3366,
+      "sacks" : 48
+    },
+    "draws" : 32,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 611,
+      "attempts" : 902,
+      "passingYards" : 6741,
+      "points" : 643,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 126,
+          "receivingYards" : 1514,
+          "targets" : 177
+        },
+        "Simon Moore" : {
+          "attempts" : 899,
+          "passYards" : 6714,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 941,
+      "rushingYards" : 3377,
+      "sacks" : 40
+    },
+    "staff" : "Keane Robinson",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 9,
+    "actualFor" : 19,
+    "alternative" : "Sean Evans",
+    "counterfactual" : {
+      "allowed" : 459,
+      "attempts" : 989,
+      "passingYards" : 8136,
+      "points" : 908,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 177,
+          "receivingYards" : 2443,
+          "targets" : 270
+        },
+        "Simon Moore" : {
+          "attempts" : 977,
+          "passYards" : 8060,
+          "sacks" : 41
+        }
+      },
+      "rushes" : 1163,
+      "rushingYards" : 6092,
+      "sacks" : 43
+    },
+    "draws" : 32,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 501,
+      "attempts" : 917,
+      "passingYards" : 7220,
+      "points" : 844,
+      "returningPlayers" : {
+        "Quentin Palmer" : {
+          "catches" : 171,
+          "receivingYards" : 2108,
+          "targets" : 232
+        },
+        "Simon Moore" : {
+          "attempts" : 908,
+          "passYards" : 7143,
+          "sacks" : 21
+        }
+      },
+      "rushes" : 1234,
+      "rushingYards" : 6334,
+      "sacks" : 21
+    },
+    "staff" : "Keane Robinson",
+    "week" : 18
+  }
+]

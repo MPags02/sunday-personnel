@@ -1,0 +1,869 @@
+[
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 10,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 640,
+      "attempts" : 1271,
+      "passingYards" : 6995,
+      "points" : 542,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 129,
+          "receivingYards" : 1357,
+          "targets" : 194
+        },
+        "Paul Knight" : {
+          "attempts" : 1267,
+          "passYards" : 6979,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 788,
+      "rushingYards" : 3268,
+      "sacks" : 41
+    },
+    "draws" : 32,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 566,
+      "attempts" : 1263,
+      "passingYards" : 7373,
+      "points" : 652,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 136,
+          "receivingYards" : 1257,
+          "targets" : 189
+        },
+        "Paul Knight" : {
+          "attempts" : 1240,
+          "passYards" : 7314,
+          "sacks" : 56
+        }
+      },
+      "rushes" : 778,
+      "rushingYards" : 3332,
+      "sacks" : 59
+    },
+    "staff" : "Ellis Bates",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 0,
+    "actualFor" : 16,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 520,
+      "attempts" : 1168,
+      "passingYards" : 7332,
+      "points" : 604,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 190,
+          "receivingYards" : 1954,
+          "targets" : 263
+        },
+        "Paul Knight" : {
+          "attempts" : 1131,
+          "passYards" : 7138,
+          "sacks" : 49
+        }
+      },
+      "rushes" : 848,
+      "rushingYards" : 3372,
+      "sacks" : 54
+    },
+    "draws" : 32,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 542,
+      "attempts" : 1223,
+      "passingYards" : 7410,
+      "points" : 622,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 181,
+          "receivingYards" : 1800,
+          "targets" : 253
+        },
+        "Paul Knight" : {
+          "attempts" : 1217,
+          "passYards" : 7382,
+          "sacks" : 80
+        }
+      },
+      "rushes" : 771,
+      "rushingYards" : 3236,
+      "sacks" : 80
+    },
+    "staff" : "Ellis Bates",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 13,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 521,
+      "attempts" : 1173,
+      "passingYards" : 7295,
+      "points" : 580,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 160,
+          "receivingYards" : 1473,
+          "targets" : 215
+        },
+        "Paul Knight" : {
+          "attempts" : 1130,
+          "passYards" : 7116,
+          "sacks" : 29
+        }
+      },
+      "rushes" : 838,
+      "rushingYards" : 3098,
+      "sacks" : 31
+    },
+    "draws" : 32,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 511,
+      "attempts" : 1196,
+      "passingYards" : 7834,
+      "points" : 715,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 144,
+          "receivingYards" : 1453,
+          "targets" : 227
+        },
+        "Paul Knight" : {
+          "attempts" : 1137,
+          "passYards" : 7618,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 746,
+      "rushingYards" : 3089,
+      "sacks" : 49
+    },
+    "staff" : "Ellis Bates",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 22,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 767,
+      "attempts" : 1281,
+      "passingYards" : 8131,
+      "points" : 828,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 201,
+          "receivingYards" : 1814,
+          "targets" : 288
+        },
+        "Paul Knight" : {
+          "attempts" : 1279,
+          "passYards" : 8095,
+          "sacks" : 42
+        }
+      },
+      "rushes" : 888,
+      "rushingYards" : 5075,
+      "sacks" : 42
+    },
+    "draws" : 32,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 791,
+      "attempts" : 1309,
+      "passingYards" : 8714,
+      "points" : 807,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 168,
+          "receivingYards" : 1911,
+          "targets" : 250
+        },
+        "Paul Knight" : {
+          "attempts" : 1284,
+          "passYards" : 8591,
+          "sacks" : 58
+        }
+      },
+      "rushes" : 815,
+      "rushingYards" : 4676,
+      "sacks" : 60
+    },
+    "staff" : "Ellis Bates",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 19,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 598,
+      "attempts" : 1141,
+      "passingYards" : 7459,
+      "points" : 734,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 146,
+          "receivingYards" : 1559,
+          "targets" : 221
+        },
+        "Paul Knight" : {
+          "attempts" : 1140,
+          "passYards" : 7447,
+          "sacks" : 52
+        }
+      },
+      "rushes" : 761,
+      "rushingYards" : 3721,
+      "sacks" : 52
+    },
+    "draws" : 32,
+    "opponent" : 17,
+    "original" : {
+      "allowed" : 690,
+      "attempts" : 1201,
+      "passingYards" : 8421,
+      "points" : 766,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 170,
+          "receivingYards" : 2094,
+          "targets" : 231
+        },
+        "Paul Knight" : {
+          "attempts" : 1185,
+          "passYards" : 8375,
+          "sacks" : 61
+        }
+      },
+      "rushes" : 723,
+      "rushingYards" : 3750,
+      "sacks" : 63
+    },
+    "staff" : "Ellis Bates",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 21,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 639,
+      "attempts" : 1249,
+      "passingYards" : 7682,
+      "points" : 548,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 144,
+          "receivingYards" : 1434,
+          "targets" : 206
+        },
+        "Paul Knight" : {
+          "attempts" : 1244,
+          "passYards" : 7672,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 690,
+      "rushingYards" : 2425,
+      "sacks" : 39
+    },
+    "draws" : 32,
+    "opponent" : 16,
+    "original" : {
+      "allowed" : 670,
+      "attempts" : 1182,
+      "passingYards" : 7331,
+      "points" : 558,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 137,
+          "receivingYards" : 1363,
+          "targets" : 203
+        },
+        "Paul Knight" : {
+          "attempts" : 1182,
+          "passYards" : 7331,
+          "sacks" : 70
+        }
+      },
+      "rushes" : 652,
+      "rushingYards" : 2545,
+      "sacks" : 70
+    },
+    "staff" : "Ellis Bates",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 49,
+    "actualFor" : 44,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 755,
+      "attempts" : 1221,
+      "passingYards" : 7704,
+      "points" : 607,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 152,
+          "receivingYards" : 1601,
+          "targets" : 202
+        },
+        "Paul Knight" : {
+          "attempts" : 1216,
+          "passYards" : 7674,
+          "sacks" : 54
+        }
+      },
+      "rushes" : 718,
+      "rushingYards" : 2943,
+      "sacks" : 54
+    },
+    "draws" : 32,
+    "opponent" : 19,
+    "original" : {
+      "allowed" : 710,
+      "attempts" : 1181,
+      "passingYards" : 7712,
+      "points" : 723,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 121,
+          "receivingYards" : 1300,
+          "targets" : 184
+        },
+        "Paul Knight" : {
+          "attempts" : 1150,
+          "passYards" : 7591,
+          "sacks" : 51
+        }
+      },
+      "rushes" : 718,
+      "rushingYards" : 3082,
+      "sacks" : 56
+    },
+    "staff" : "Ellis Bates",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 36,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 566,
+      "attempts" : 1253,
+      "passingYards" : 7755,
+      "points" : 575,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 162,
+          "receivingYards" : 1767,
+          "targets" : 224
+        },
+        "Paul Knight" : {
+          "attempts" : 1204,
+          "passYards" : 7418,
+          "sacks" : 30
+        }
+      },
+      "rushes" : 755,
+      "rushingYards" : 2655,
+      "sacks" : 32
+    },
+    "draws" : 32,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 696,
+      "attempts" : 1256,
+      "passingYards" : 8049,
+      "points" : 621,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 154,
+          "receivingYards" : 1721,
+          "targets" : 215
+        },
+        "Paul Knight" : {
+          "attempts" : 1256,
+          "passYards" : 8049,
+          "sacks" : 53
+        }
+      },
+      "rushes" : 653,
+      "rushingYards" : 2406,
+      "sacks" : 53
+    },
+    "staff" : "Ellis Bates",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 9,
+    "actualFor" : 6,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 367,
+      "attempts" : 1133,
+      "passingYards" : 6665,
+      "points" : 514,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 89,
+          "receivingYards" : 809,
+          "targets" : 135
+        },
+        "Paul Knight" : {
+          "attempts" : 1133,
+          "passYards" : 6665,
+          "sacks" : 37
+        }
+      },
+      "rushes" : 888,
+      "rushingYards" : 3515,
+      "sacks" : 37
+    },
+    "draws" : 32,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 473,
+      "attempts" : 1141,
+      "passingYards" : 7413,
+      "points" : 533,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 92,
+          "receivingYards" : 1081,
+          "targets" : 136
+        },
+        "Paul Knight" : {
+          "attempts" : 1141,
+          "passYards" : 7413,
+          "sacks" : 64
+        }
+      },
+      "rushes" : 716,
+      "rushingYards" : 3101,
+      "sacks" : 64
+    },
+    "staff" : "Ellis Bates",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 21,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 555,
+      "attempts" : 1198,
+      "passingYards" : 7199,
+      "points" : 753,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 153,
+          "receivingYards" : 1429,
+          "targets" : 210
+        },
+        "Paul Knight" : {
+          "attempts" : 1181,
+          "passYards" : 7119,
+          "sacks" : 34
+        }
+      },
+      "rushes" : 888,
+      "rushingYards" : 4040,
+      "sacks" : 34
+    },
+    "draws" : 32,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 631,
+      "attempts" : 1228,
+      "passingYards" : 8129,
+      "points" : 744,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 134,
+          "receivingYards" : 1330,
+          "targets" : 190
+        },
+        "Paul Knight" : {
+          "attempts" : 1178,
+          "passYards" : 7839,
+          "sacks" : 50
+        }
+      },
+      "rushes" : 800,
+      "rushingYards" : 3804,
+      "sacks" : 54
+    },
+    "staff" : "Ellis Bates",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 17,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 575,
+      "attempts" : 1092,
+      "passingYards" : 6676,
+      "points" : 681,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 145,
+          "receivingYards" : 1315,
+          "targets" : 194
+        },
+        "Paul Knight" : {
+          "attempts" : 1047,
+          "passYards" : 6439,
+          "sacks" : 20
+        }
+      },
+      "rushes" : 790,
+      "rushingYards" : 3474,
+      "sacks" : 23
+    },
+    "draws" : 32,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 546,
+      "attempts" : 1055,
+      "passingYards" : 6843,
+      "points" : 718,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 115,
+          "receivingYards" : 1095,
+          "targets" : 177
+        },
+        "Paul Knight" : {
+          "attempts" : 1027,
+          "passYards" : 6651,
+          "sacks" : 51
+        }
+      },
+      "rushes" : 730,
+      "rushingYards" : 3387,
+      "sacks" : 56
+    },
+    "staff" : "Ellis Bates",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 3,
+    "actualFor" : 30,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 382,
+      "attempts" : 1200,
+      "passingYards" : 7179,
+      "points" : 677,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 139,
+          "receivingYards" : 1301,
+          "targets" : 186
+        },
+        "Paul Knight" : {
+          "attempts" : 1197,
+          "passYards" : 7176,
+          "sacks" : 47
+        }
+      },
+      "rushes" : 947,
+      "rushingYards" : 4114,
+      "sacks" : 47
+    },
+    "draws" : 32,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 427,
+      "attempts" : 1177,
+      "passingYards" : 7776,
+      "points" : 691,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 120,
+          "receivingYards" : 1449,
+          "targets" : 194
+        },
+        "Paul Knight" : {
+          "attempts" : 1166,
+          "passYards" : 7727,
+          "sacks" : 61
+        }
+      },
+      "rushes" : 839,
+      "rushingYards" : 3467,
+      "sacks" : 61
+    },
+    "staff" : "Ellis Bates",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 23,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 731,
+      "attempts" : 1218,
+      "passingYards" : 6974,
+      "points" : 458,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 152,
+          "receivingYards" : 1449,
+          "targets" : 210
+        },
+        "Paul Knight" : {
+          "attempts" : 1209,
+          "passYards" : 6914,
+          "sacks" : 41
+        }
+      },
+      "rushes" : 680,
+      "rushingYards" : 2319,
+      "sacks" : 41
+    },
+    "draws" : 32,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 839,
+      "attempts" : 1322,
+      "passingYards" : 8238,
+      "points" : 627,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 148,
+          "receivingYards" : 1421,
+          "targets" : 207
+        },
+        "Paul Knight" : {
+          "attempts" : 1312,
+          "passYards" : 8211,
+          "sacks" : 49
+        }
+      },
+      "rushes" : 674,
+      "rushingYards" : 2567,
+      "sacks" : 50
+    },
+    "staff" : "Ellis Bates",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 24,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 711,
+      "attempts" : 1214,
+      "passingYards" : 7394,
+      "points" : 573,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 153,
+          "receivingYards" : 1637,
+          "targets" : 210
+        },
+        "Paul Knight" : {
+          "attempts" : 1205,
+          "passYards" : 7361,
+          "sacks" : 35
+        }
+      },
+      "rushes" : 759,
+      "rushingYards" : 2435,
+      "sacks" : 38
+    },
+    "draws" : 32,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 746,
+      "attempts" : 1253,
+      "passingYards" : 8399,
+      "points" : 699,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 141,
+          "receivingYards" : 1519,
+          "targets" : 209
+        },
+        "Paul Knight" : {
+          "attempts" : 1188,
+          "passYards" : 7982,
+          "sacks" : 68
+        }
+      },
+      "rushes" : 633,
+      "rushingYards" : 2167,
+      "sacks" : 77
+    },
+    "staff" : "Ellis Bates",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 27,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 517,
+      "attempts" : 1258,
+      "passingYards" : 7449,
+      "points" : 705,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 170,
+          "receivingYards" : 1617,
+          "targets" : 234
+        },
+        "Paul Knight" : {
+          "attempts" : 1203,
+          "passYards" : 7214,
+          "sacks" : 28
+        }
+      },
+      "rushes" : 921,
+      "rushingYards" : 3769,
+      "sacks" : 30
+    },
+    "draws" : 32,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 600,
+      "attempts" : 1297,
+      "passingYards" : 7814,
+      "points" : 718,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 137,
+          "receivingYards" : 1603,
+          "targets" : 210
+        },
+        "Paul Knight" : {
+          "attempts" : 1283,
+          "passYards" : 7729,
+          "sacks" : 38
+        }
+      },
+      "rushes" : 803,
+      "rushingYards" : 3360,
+      "sacks" : 39
+    },
+    "staff" : "Ellis Bates",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 27,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 587,
+      "attempts" : 1227,
+      "passingYards" : 7155,
+      "points" : 582,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 163,
+          "receivingYards" : 1558,
+          "targets" : 220
+        },
+        "Paul Knight" : {
+          "attempts" : 1192,
+          "passYards" : 6976,
+          "sacks" : 31
+        }
+      },
+      "rushes" : 803,
+      "rushingYards" : 3052,
+      "sacks" : 32
+    },
+    "draws" : 32,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 684,
+      "attempts" : 1294,
+      "passingYards" : 7887,
+      "points" : 609,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 125,
+          "receivingYards" : 1287,
+          "targets" : 198
+        },
+        "Paul Knight" : {
+          "attempts" : 1289,
+          "passYards" : 7853,
+          "sacks" : 59
+        }
+      },
+      "rushes" : 711,
+      "rushingYards" : 3035,
+      "sacks" : 60
+    },
+    "staff" : "Ellis Bates",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 17,
+    "alternative" : "Cecil Barker",
+    "counterfactual" : {
+      "allowed" : 550,
+      "attempts" : 1182,
+      "passingYards" : 8037,
+      "points" : 703,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 191,
+          "receivingYards" : 1846,
+          "targets" : 243
+        },
+        "Paul Knight" : {
+          "attempts" : 1111,
+          "passYards" : 7634,
+          "sacks" : 18
+        }
+      },
+      "rushes" : 836,
+      "rushingYards" : 3188,
+      "sacks" : 20
+    },
+    "draws" : 32,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 526,
+      "attempts" : 1224,
+      "passingYards" : 8573,
+      "points" : 753,
+      "returningPlayers" : {
+        "Jacob Curtis" : {
+          "catches" : 152,
+          "receivingYards" : 1622,
+          "targets" : 212
+        },
+        "Paul Knight" : {
+          "attempts" : 1223,
+          "passYards" : 8568,
+          "sacks" : 32
+        }
+      },
+      "rushes" : 807,
+      "rushingYards" : 3127,
+      "sacks" : 32
+    },
+    "staff" : "Ellis Bates",
+    "week" : 18
+  }
+]

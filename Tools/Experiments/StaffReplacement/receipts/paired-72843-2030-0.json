@@ -1,0 +1,793 @@
+[
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 24,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 861,
+      "attempts" : 944,
+      "passingYards" : 7377,
+      "points" : 714,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 42,
+          "rushOpportunities" : 428
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 159,
+          "targetsAgainst" : 220
+        }
+      },
+      "rushes" : 922,
+      "rushingYards" : 3966,
+      "sacks" : 57
+    },
+    "draws" : 32,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 858,
+      "attempts" : 888,
+      "passingYards" : 7637,
+      "points" : 783,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 48,
+          "rushOpportunities" : 422
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 137,
+          "targetsAgainst" : 199
+        }
+      },
+      "rushes" : 1001,
+      "rushingYards" : 4308,
+      "sacks" : 55
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 27,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 729,
+      "attempts" : 825,
+      "passingYards" : 7576,
+      "points" : 823,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 81,
+          "rushOpportunities" : 526
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 246,
+          "targetsAgainst" : 296
+        }
+      },
+      "rushes" : 980,
+      "rushingYards" : 4215,
+      "sacks" : 31
+    },
+    "draws" : 32,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 742,
+      "attempts" : 814,
+      "passingYards" : 7431,
+      "points" : 835,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 70,
+          "rushOpportunities" : 487
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 249,
+          "targetsAgainst" : 306
+        }
+      },
+      "rushes" : 982,
+      "rushingYards" : 4527,
+      "sacks" : 37
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 13,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 483,
+      "attempts" : 930,
+      "passingYards" : 7869,
+      "points" : 761,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 88,
+          "rushOpportunities" : 495
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 188,
+          "targetsAgainst" : 269
+        }
+      },
+      "rushes" : 1170,
+      "rushingYards" : 4193,
+      "sacks" : 35
+    },
+    "draws" : 32,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 429,
+      "attempts" : 906,
+      "passingYards" : 8276,
+      "points" : 763,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 79,
+          "rushOpportunities" : 494
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 179,
+          "targetsAgainst" : 250
+        }
+      },
+      "rushes" : 1144,
+      "rushingYards" : 3998,
+      "sacks" : 39
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 38,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 762,
+      "attempts" : 850,
+      "passingYards" : 7590,
+      "points" : 702,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 17,
+          "rushOpportunities" : 396
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 225,
+          "targetsAgainst" : 286
+        }
+      },
+      "rushes" : 848,
+      "rushingYards" : 2868,
+      "sacks" : 29
+    },
+    "draws" : 32,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 721,
+      "attempts" : 865,
+      "passingYards" : 7546,
+      "points" : 682,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 23,
+          "rushOpportunities" : 380
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 194,
+          "targetsAgainst" : 265
+        }
+      },
+      "rushes" : 905,
+      "rushingYards" : 3087,
+      "sacks" : 41
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 19,
+    "actualFor" : 13,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 813,
+      "attempts" : 895,
+      "passingYards" : 8162,
+      "points" : 750,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 89,
+          "rushOpportunities" : 547
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 229,
+          "targetsAgainst" : 307
+        }
+      },
+      "rushes" : 990,
+      "rushingYards" : 3674,
+      "sacks" : 43
+    },
+    "draws" : 32,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 811,
+      "attempts" : 893,
+      "passingYards" : 7591,
+      "points" : 758,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 74,
+          "rushOpportunities" : 525
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 245,
+          "targetsAgainst" : 336
+        }
+      },
+      "rushes" : 1055,
+      "rushingYards" : 4042,
+      "sacks" : 44
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 12,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 656,
+      "attempts" : 947,
+      "passingYards" : 7893,
+      "points" : 679,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 53,
+          "rushOpportunities" : 468
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 107,
+          "targetsAgainst" : 178
+        }
+      },
+      "rushes" : 1100,
+      "rushingYards" : 3633,
+      "sacks" : 51
+    },
+    "draws" : 32,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 808,
+      "attempts" : 915,
+      "passingYards" : 8557,
+      "points" : 860,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 58,
+          "rushOpportunities" : 497
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 113,
+          "targetsAgainst" : 192
+        }
+      },
+      "rushes" : 1131,
+      "rushingYards" : 3517,
+      "sacks" : 42
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 27,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 834,
+      "attempts" : 866,
+      "passingYards" : 8451,
+      "points" : 1069,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 65,
+          "rushOpportunities" : 480
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 135,
+          "targetsAgainst" : 190
+        }
+      },
+      "rushes" : 1153,
+      "rushingYards" : 5632,
+      "sacks" : 28
+    },
+    "draws" : 32,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 791,
+      "attempts" : 886,
+      "passingYards" : 8187,
+      "points" : 975,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 72,
+          "rushOpportunities" : 495
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 130,
+          "targetsAgainst" : 191
+        }
+      },
+      "rushes" : 1069,
+      "rushingYards" : 5158,
+      "sacks" : 36
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 17,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 842,
+      "attempts" : 876,
+      "passingYards" : 7672,
+      "points" : 839,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 81,
+          "rushOpportunities" : 503
+        }
+      },
+      "rushes" : 1079,
+      "rushingYards" : 4446,
+      "sacks" : 55
+    },
+    "draws" : 32,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 843,
+      "attempts" : 918,
+      "passingYards" : 7826,
+      "points" : 856,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 58,
+          "rushOpportunities" : 526
+        }
+      },
+      "rushes" : 1086,
+      "rushingYards" : 4608,
+      "sacks" : 50
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 42,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 888,
+      "attempts" : 854,
+      "passingYards" : 7881,
+      "points" : 799,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 53,
+          "rushOpportunities" : 359
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 145,
+          "targetsAgainst" : 186
+        }
+      },
+      "rushes" : 985,
+      "rushingYards" : 4292,
+      "sacks" : 33
+    },
+    "draws" : 32,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 821,
+      "attempts" : 858,
+      "passingYards" : 7772,
+      "points" : 762,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 33,
+          "rushOpportunities" : 346
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 111,
+          "targetsAgainst" : 159
+        }
+      },
+      "rushes" : 1025,
+      "rushingYards" : 4556,
+      "sacks" : 45
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 25,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 753,
+      "attempts" : 854,
+      "passingYards" : 6892,
+      "points" : 662,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 41,
+          "rushOpportunities" : 404
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 138,
+          "targetsAgainst" : 189
+        }
+      },
+      "rushes" : 873,
+      "rushingYards" : 3445,
+      "sacks" : 60
+    },
+    "draws" : 32,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 755,
+      "attempts" : 839,
+      "passingYards" : 6742,
+      "points" : 578,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 31,
+          "rushOpportunities" : 379
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 148,
+          "targetsAgainst" : 185
+        }
+      },
+      "rushes" : 909,
+      "rushingYards" : 3657,
+      "sacks" : 39
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 29,
+    "actualFor" : 26,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 765,
+      "attempts" : 899,
+      "passingYards" : 7553,
+      "points" : 792,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 64,
+          "rushOpportunities" : 416
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 172,
+          "targetsAgainst" : 222
+        }
+      },
+      "rushes" : 936,
+      "rushingYards" : 3622,
+      "sacks" : 37
+    },
+    "draws" : 32,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 648,
+      "attempts" : 875,
+      "passingYards" : 7356,
+      "points" : 772,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 56,
+          "rushOpportunities" : 422
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 159,
+          "targetsAgainst" : 215
+        }
+      },
+      "rushes" : 1027,
+      "rushingYards" : 3800,
+      "sacks" : 41
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 30,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 831,
+      "attempts" : 828,
+      "passingYards" : 8491,
+      "points" : 1122,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 104,
+          "rushOpportunities" : 480
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 156,
+          "targetsAgainst" : 207
+        }
+      },
+      "rushes" : 1217,
+      "rushingYards" : 6152,
+      "sacks" : 22
+    },
+    "draws" : 32,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 792,
+      "attempts" : 831,
+      "passingYards" : 9188,
+      "points" : 1150,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 101,
+          "rushOpportunities" : 462
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 141,
+          "targetsAgainst" : 188
+        }
+      },
+      "rushes" : 1185,
+      "rushingYards" : 6307,
+      "sacks" : 24
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 3,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 899,
+      "attempts" : 955,
+      "passingYards" : 7650,
+      "points" : 673,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 51,
+          "rushOpportunities" : 393
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 163,
+          "targetsAgainst" : 229
+        }
+      },
+      "rushes" : 875,
+      "rushingYards" : 2853,
+      "sacks" : 47
+    },
+    "draws" : 32,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 702,
+      "attempts" : 893,
+      "passingYards" : 7292,
+      "points" : 637,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 58,
+          "rushOpportunities" : 442
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 153,
+          "targetsAgainst" : 198
+        }
+      },
+      "rushes" : 985,
+      "rushingYards" : 3069,
+      "sacks" : 45
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 14,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 444,
+      "attempts" : 834,
+      "passingYards" : 6600,
+      "points" : 641,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 64,
+          "rushOpportunities" : 541
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 227,
+          "targetsAgainst" : 332
+        }
+      },
+      "rushes" : 1052,
+      "rushingYards" : 3247,
+      "sacks" : 38
+    },
+    "draws" : 32,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 398,
+      "attempts" : 851,
+      "passingYards" : 6858,
+      "points" : 622,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 65,
+          "rushOpportunities" : 543
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 220,
+          "targetsAgainst" : 319
+        }
+      },
+      "rushes" : 1095,
+      "rushingYards" : 3210,
+      "sacks" : 41
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 20,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 831,
+      "attempts" : 991,
+      "passingYards" : 7412,
+      "points" : 796,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 45,
+          "rushOpportunities" : 451
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 182,
+          "targetsAgainst" : 256
+        }
+      },
+      "rushes" : 1037,
+      "rushingYards" : 4734,
+      "sacks" : 31
+    },
+    "draws" : 32,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 779,
+      "attempts" : 938,
+      "passingYards" : 7404,
+      "points" : 728,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 43,
+          "rushOpportunities" : 433
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 145,
+          "targetsAgainst" : 196
+        }
+      },
+      "rushes" : 1007,
+      "rushingYards" : 4583,
+      "sacks" : 28
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 24,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 747,
+      "attempts" : 899,
+      "passingYards" : 6927,
+      "points" : 733,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 79,
+          "rushOpportunities" : 464
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 139,
+          "targetsAgainst" : 193
+        }
+      },
+      "rushes" : 949,
+      "rushingYards" : 4216,
+      "sacks" : 21
+    },
+    "draws" : 32,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 754,
+      "attempts" : 887,
+      "passingYards" : 6888,
+      "points" : 809,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 72,
+          "rushOpportunities" : 496
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 189,
+          "targetsAgainst" : 232
+        }
+      },
+      "rushes" : 988,
+      "rushingYards" : 4231,
+      "sacks" : 16
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 34,
+    "alternative" : "Grant Graham",
+    "counterfactual" : {
+      "allowed" : 400,
+      "attempts" : 940,
+      "passingYards" : 7505,
+      "points" : 652,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 97,
+          "rushOpportunities" : 498
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 188,
+          "targetsAgainst" : 295
+        }
+      },
+      "rushes" : 1234,
+      "rushingYards" : 4091,
+      "sacks" : 29
+    },
+    "draws" : 32,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 408,
+      "attempts" : 962,
+      "passingYards" : 7403,
+      "points" : 715,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 95,
+          "rushOpportunities" : 509
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 182,
+          "targetsAgainst" : 281
+        }
+      },
+      "rushes" : 1188,
+      "rushingYards" : 3907,
+      "sacks" : 36
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 18
+  }
+]

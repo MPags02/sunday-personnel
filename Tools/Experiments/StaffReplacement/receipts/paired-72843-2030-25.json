@@ -1,0 +1,801 @@
+[
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 37,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 666,
+      "attempts" : 1210,
+      "passingYards" : 9027,
+      "points" : 968,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 74,
+          "rushOpportunities" : 613
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 99,
+          "targetsAgainst" : 160
+        }
+      },
+      "rushes" : 868,
+      "rushingYards" : 3160,
+      "sacks" : 34
+    },
+    "draws" : 32,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 740,
+      "attempts" : 1233,
+      "passingYards" : 9076,
+      "points" : 870,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 81,
+          "rushOpportunities" : 562
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 84,
+          "targetsAgainst" : 135
+        }
+      },
+      "rushes" : 870,
+      "rushingYards" : 3644,
+      "sacks" : 34
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 17,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 664,
+      "attempts" : 1264,
+      "passingYards" : 9430,
+      "points" : 873,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 81,
+          "rushOpportunities" : 446
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 142,
+          "targetsAgainst" : 215
+        }
+      },
+      "rushes" : 924,
+      "rushingYards" : 3718,
+      "sacks" : 34
+    },
+    "draws" : 32,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 717,
+      "attempts" : 1300,
+      "passingYards" : 9499,
+      "points" : 818,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 92,
+          "rushOpportunities" : 489
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 122,
+          "targetsAgainst" : 192
+        }
+      },
+      "rushes" : 895,
+      "rushingYards" : 3402,
+      "sacks" : 35
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 3,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 705,
+      "attempts" : 1172,
+      "passingYards" : 8265,
+      "points" : 670,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 69,
+          "rushOpportunities" : 473
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 107,
+          "targetsAgainst" : 139
+        }
+      },
+      "rushes" : 704,
+      "rushingYards" : 2244,
+      "sacks" : 47
+    },
+    "draws" : 32,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 739,
+      "attempts" : 1271,
+      "passingYards" : 9008,
+      "points" : 683,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 63,
+          "rushOpportunities" : 480
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 107,
+          "targetsAgainst" : 140
+        }
+      },
+      "rushes" : 711,
+      "rushingYards" : 2185,
+      "sacks" : 38
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 13,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 705,
+      "attempts" : 1205,
+      "passingYards" : 8140,
+      "points" : 741,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 38,
+          "rushOpportunities" : 378
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 88,
+          "targetsAgainst" : 141
+        }
+      },
+      "rushes" : 806,
+      "rushingYards" : 3386,
+      "sacks" : 36
+    },
+    "draws" : 32,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 786,
+      "attempts" : 1177,
+      "passingYards" : 8233,
+      "points" : 727,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 48,
+          "rushOpportunities" : 389
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 83,
+          "targetsAgainst" : 123
+        }
+      },
+      "rushes" : 758,
+      "rushingYards" : 3277,
+      "sacks" : 37
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 20,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 467,
+      "attempts" : 1098,
+      "passingYards" : 7057,
+      "points" : 635,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 40,
+          "rushOpportunities" : 389
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 50,
+          "targetsAgainst" : 81
+        }
+      },
+      "rushes" : 830,
+      "rushingYards" : 2924,
+      "sacks" : 28
+    },
+    "draws" : 32,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 584,
+      "attempts" : 1133,
+      "passingYards" : 6854,
+      "points" : 516,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 40,
+          "rushOpportunities" : 378
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 63,
+          "targetsAgainst" : 86
+        }
+      },
+      "rushes" : 774,
+      "rushingYards" : 2745,
+      "sacks" : 40
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 13,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 665,
+      "attempts" : 1267,
+      "passingYards" : 8548,
+      "points" : 704,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 32,
+          "rushOpportunities" : 371
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 109,
+          "targetsAgainst" : 155
+        }
+      },
+      "rushes" : 677,
+      "rushingYards" : 1779,
+      "sacks" : 36
+    },
+    "draws" : 32,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 642,
+      "attempts" : 1124,
+      "passingYards" : 7203,
+      "points" : 570,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 44,
+          "rushOpportunities" : 357
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 96,
+          "targetsAgainst" : 145
+        }
+      },
+      "rushes" : 703,
+      "rushingYards" : 1743,
+      "sacks" : 31
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 23,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 653,
+      "attempts" : 1283,
+      "passingYards" : 8639,
+      "points" : 721,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 78,
+          "rushOpportunities" : 553
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 92,
+          "targetsAgainst" : 142
+        }
+      },
+      "rushes" : 790,
+      "rushingYards" : 2946,
+      "sacks" : 35
+    },
+    "draws" : 32,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 702,
+      "attempts" : 1195,
+      "passingYards" : 8465,
+      "points" : 761,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 101,
+          "rushOpportunities" : 559
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 76,
+          "targetsAgainst" : 122
+        }
+      },
+      "rushes" : 848,
+      "rushingYards" : 3000,
+      "sacks" : 27
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 30,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 765,
+      "attempts" : 1282,
+      "passingYards" : 9191,
+      "points" : 818,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 71,
+          "rushOpportunities" : 520
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 58,
+          "targetsAgainst" : 112
+        }
+      },
+      "rushes" : 862,
+      "rushingYards" : 3263,
+      "sacks" : 34
+    },
+    "draws" : 32,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 771,
+      "attempts" : 1238,
+      "passingYards" : 8379,
+      "points" : 723,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 73,
+          "rushOpportunities" : 520
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 59,
+          "targetsAgainst" : 109
+        }
+      },
+      "rushes" : 843,
+      "rushingYards" : 3154,
+      "sacks" : 35
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 9,
+    "actualFor" : 15,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 764,
+      "attempts" : 1279,
+      "passingYards" : 9011,
+      "points" : 732,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 57,
+          "rushOpportunities" : 522
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 131,
+          "targetsAgainst" : 184
+        }
+      },
+      "rushes" : 774,
+      "rushingYards" : 2773,
+      "sacks" : 49
+    },
+    "draws" : 32,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 782,
+      "attempts" : 1211,
+      "passingYards" : 8830,
+      "points" : 804,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 82,
+          "rushOpportunities" : 549
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 133,
+          "targetsAgainst" : 188
+        }
+      },
+      "rushes" : 775,
+      "rushingYards" : 2770,
+      "sacks" : 38
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 20,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 658,
+      "attempts" : 1228,
+      "passingYards" : 7944,
+      "points" : 684,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 70,
+          "rushOpportunities" : 494
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 109,
+          "targetsAgainst" : 160
+        }
+      },
+      "rushes" : 810,
+      "rushingYards" : 2877,
+      "sacks" : 46
+    },
+    "draws" : 32,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 739,
+      "attempts" : 1259,
+      "passingYards" : 7545,
+      "points" : 597,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 58,
+          "rushOpportunities" : 463
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 134,
+          "targetsAgainst" : 201
+        }
+      },
+      "rushes" : 686,
+      "rushingYards" : 2611,
+      "sacks" : 41
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 37,
+    "actualFor" : 27,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 793,
+      "attempts" : 1205,
+      "passingYards" : 8712,
+      "points" : 883,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 67,
+          "rushOpportunities" : 446
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 102,
+          "targetsAgainst" : 153
+        }
+      },
+      "rushes" : 868,
+      "rushingYards" : 3245,
+      "sacks" : 18
+    },
+    "draws" : 32,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 928,
+      "attempts" : 1261,
+      "passingYards" : 9426,
+      "points" : 904,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 60,
+          "rushOpportunities" : 435
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 105,
+          "targetsAgainst" : 160
+        }
+      },
+      "rushes" : 792,
+      "rushingYards" : 2896,
+      "sacks" : 14
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 16,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 527,
+      "attempts" : 1187,
+      "passingYards" : 7586,
+      "points" : 600,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 68,
+          "rushOpportunities" : 486
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 120,
+          "targetsAgainst" : 182
+        }
+      },
+      "rushes" : 762,
+      "rushingYards" : 2461,
+      "sacks" : 30
+    },
+    "draws" : 32,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 528,
+      "attempts" : 1157,
+      "passingYards" : 7773,
+      "points" : 612,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 76,
+          "rushOpportunities" : 525
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 129,
+          "targetsAgainst" : 185
+        }
+      },
+      "rushes" : 730,
+      "rushingYards" : 2176,
+      "sacks" : 32
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 17,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 352,
+      "attempts" : 1070,
+      "passingYards" : 7267,
+      "points" : 691,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 69,
+          "rushOpportunities" : 451
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 46,
+          "targetsAgainst" : 79
+        }
+      },
+      "rushes" : 857,
+      "rushingYards" : 3026,
+      "sacks" : 44
+    },
+    "draws" : 32,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 377,
+      "attempts" : 1050,
+      "passingYards" : 7051,
+      "points" : 661,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 73,
+          "rushOpportunities" : 421
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 31,
+          "targetsAgainst" : 56
+        }
+      },
+      "rushes" : 850,
+      "rushingYards" : 2803,
+      "sacks" : 37
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 37,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 835,
+      "attempts" : 1166,
+      "passingYards" : 10171,
+      "points" : 1120,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 117,
+          "rushOpportunities" : 508
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 111,
+          "targetsAgainst" : 156
+        }
+      },
+      "rushes" : 915,
+      "rushingYards" : 4279,
+      "sacks" : 23
+    },
+    "draws" : 32,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 789,
+      "attempts" : 1146,
+      "passingYards" : 10155,
+      "points" : 1108,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 118,
+          "rushOpportunities" : 514
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 101,
+          "targetsAgainst" : 141
+        }
+      },
+      "rushes" : 927,
+      "rushingYards" : 4421,
+      "sacks" : 20
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 15,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 442,
+      "attempts" : 1117,
+      "passingYards" : 8141,
+      "points" : 910,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 106,
+          "rushOpportunities" : 565
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 90,
+          "targetsAgainst" : 140
+        }
+      },
+      "rushes" : 994,
+      "rushingYards" : 3732,
+      "sacks" : 24
+    },
+    "draws" : 32,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 468,
+      "attempts" : 1131,
+      "passingYards" : 8659,
+      "points" : 922,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 129,
+          "rushOpportunities" : 540
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 77,
+          "targetsAgainst" : 131
+        }
+      },
+      "rushes" : 969,
+      "rushingYards" : 3754,
+      "sacks" : 24
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 31,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 680,
+      "attempts" : 1285,
+      "passingYards" : 9589,
+      "points" : 777,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 70,
+          "rushOpportunities" : 449
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 109,
+          "targetsAgainst" : 185
+        }
+      },
+      "rushes" : 856,
+      "rushingYards" : 3072,
+      "sacks" : 38
+    },
+    "draws" : 32,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 746,
+      "attempts" : 1316,
+      "passingYards" : 9473,
+      "points" : 761,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 60,
+          "rushOpportunities" : 472
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 129,
+          "targetsAgainst" : 187
+        }
+      },
+      "rushes" : 800,
+      "rushingYards" : 2816,
+      "sacks" : 46
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 17,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 662,
+      "attempts" : 1235,
+      "passingYards" : 8593,
+      "points" : 660,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 52,
+          "rushOpportunities" : 483
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 104,
+          "targetsAgainst" : 145
+        }
+      },
+      "rushes" : 738,
+      "rushingYards" : 2058,
+      "sacks" : 43
+    },
+    "draws" : 32,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 685,
+      "attempts" : 1226,
+      "passingYards" : 8522,
+      "points" : 598,
+      "returningPlayers" : {
+        "Jamal Serrano" : {
+          "pressures" : 51,
+          "rushOpportunities" : 504
+        },
+        "Rashad Ferguson" : {
+          "catchesAgainst" : 99,
+          "targetsAgainst" : 144
+        }
+      },
+      "rushes" : 658,
+      "rushingYards" : 1920,
+      "sacks" : 41
+    },
+    "staff" : "Aaron Cameron",
+    "week" : 18
+  }
+]
