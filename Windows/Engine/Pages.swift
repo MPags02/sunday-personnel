@@ -92,6 +92,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
     case "Head coach interviews": p = availableHeadCoachPage(g)
+    case let route where route.hasPrefix("Return to staff/"): p = returningCoordinatorPage(g, screen: route)
     case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
     case "Trade calls": p = tradePage(g, t)
     case "Waiver wire report": p = weeklyWaiverPage(g, t)
@@ -800,6 +801,9 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             var interview = Choice("focus", "Head-coach interview", option: "Head coach interviews")
             interview.focusKey = String(member.id)
             row.actions.append(interview)
+        }
+        if let role = office.returningRole(for: member, at: t.id) {
+            row.actions.append(Choice("navigate", "Review \(role.rawValue.lowercased()) job", option: "Return to staff/\(member.id)"))
         }
         p.rows.append(row)
     }

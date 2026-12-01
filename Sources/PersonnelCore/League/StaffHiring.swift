@@ -81,7 +81,8 @@ extension StaffOffice {
         case let .available(id, role):
             guard let i = candidates.firstIndex(where: { $0.id == id }) else { return nil }
             hire = candidates[i]
-            guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
+            guard hire.role == role || (role == .head && hire.role.isCoordinator)
+                || returningRole(for: hire, at: club) == role else { return nil }
             next.candidates.remove(at: i)
         case let .confirmActing(id, role):
             guard actingCoordinators?.contains(where: { $0.club == club && $0.role == role && $0.interim == id }) == true,
@@ -92,7 +93,9 @@ extension StaffOffice {
                   [.offense, .defense, .special].contains(staffs[source][i].role),
                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
             hire = staffs[source][i]
-            guard let assistant = candidates.filter({ $0.role == hire.role }).min(by: { $0.salary < $1.salary }) else { return nil }
+            let eligible = coordinatorCandidates(for: hire.role, at: source)
+            guard var assistant = eligible.min(by: { $0.salary(as: hire.role) < $1.salary(as: hire.role) }) else { return nil }
+            assistant.role = hire.role
             next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
             next.staffs[source][i] = assistant
             next.candidates.removeAll { $0.id == assistant.id }
