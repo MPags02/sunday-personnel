@@ -282,6 +282,7 @@ public struct Career: Codable, Equatable, Identifiable {
     mutating func updateAvailability(_ injuries: [Int: Int]) {
         let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
         recoverMedicalTime(ending: date)
+        staffOffice?.lastPracticeBeforeInstall = nil
         for club in clubs.indices {
             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)

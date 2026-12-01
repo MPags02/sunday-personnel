@@ -79,6 +79,7 @@ public struct StaffOffice: Codable, Equatable {
     public var retired = false
     public var appointments: [CoachAppointment]?
     var actingCoordinators: [ActingCoordinator]?
+    var lastPracticeBeforeInstall: [Int: PracticedSchemes]?
     var creditsGamesAsPlayed: Bool?
     var creditsPlayoffsAsPlayed: Bool?
     private var previousDefensiveCallers: [Int: Int]?
@@ -221,8 +222,21 @@ public extension Career {
     mutating func refreshScheme(_ id: Int) {
         guard let head = staffMember(.head, club: id), let caller = staffOffice?.offensiveCaller(at: id),
               let dc = staffMember(.defense, club: id) else { return }
-        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
-        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
+        let before = clubs[id].plan
+        if before.offense != caller.attack || before.defense != dc.defense {
+            let lastPractice = staffOffice?.lastPracticeBeforeInstall?[id]
+            let install = SchemeInstallation(from: before, offense: caller.attack, defense: dc.defense, lastPractice: lastPractice)
+            if let lastPractice {
+                if lastPractice.offense == caller.attack && lastPractice.defense == dc.defense {
+                    staffOffice?.lastPracticeBeforeInstall?.removeValue(forKey: id)
+                }
+            } else {
+                if staffOffice?.lastPracticeBeforeInstall == nil { staffOffice?.lastPracticeBeforeInstall = [:] }
+                staffOffice?.lastPracticeBeforeInstall?[id] = PracticedSchemes(before)
+            }
+            if before.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = install.offense.familiarity }
+            if before.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = install.defense.familiarity }
+        }
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.sneakPreference = caller.sneakPreference
         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
