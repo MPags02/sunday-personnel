@@ -273,7 +273,10 @@ namespace SundayPersonnel {
                 var widths = growth ? new[] {1.65, .75, 1.0} : new[] {1.0, .82, 1.45};
                 foreach (double weight in widths) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
                 AddRatingLine(grid,new[] {"Skill",growth ? "Today" : "Estimate",growth ? "2-year change" : "Evidence / next look"},true,true);
-                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? rating.twoYearChange ?? "Unscouted" : rating.evidence},false,true);
+                foreach (var rating in s.ratings) {
+                    var outlook = rating.twoYearChange ?? (rating.low.HasValue ? "No projection" : "Unscouted");
+                    AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? outlook : rating.evidence},false,true);
+                }
                 body.Children.Add(grid);
                 if (growth) body.Children.Add(Copy("Typical change in rating points. Reps, coaching and health affect growth.",12,"Muted",false));
                 body.Children.Add(reportActions);

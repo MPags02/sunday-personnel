@@ -1,7 +1,7 @@
-/// Whole rating-point changes from two seasons of comparable drafted players.
+/// Whole rating-point changes over the first two pro seasons of comparable prospects.
 /// Scouting can limit headroom but never supplies the underlying player value.
 struct DraftGrowthOutlook {
-    let changes: [ClosedRange<Int>]
+    let changes: [ClosedRange<Int>?]
 
     init?(position: Position, age: Int, publicRank: Int?) {
         guard let publicRank, publicRank > 0, (20...24).contains(age) else { return nil }
@@ -10,7 +10,15 @@ struct DraftGrowthOutlook {
         case .c, .og, .ot: family = "OL"
         case .dt, .edge: family = "DL"
         case .cb, .s: family = "DB"
-        case .k, .p: return nil
+        case .k, .p:
+            // 103 prospects across nine classes, including undrafted players. Public
+            // rank forecasts opportunity; actual draft slot and career work are unknown.
+            let leg = Self.specialistRange(at: publicRank, early: 1.957...3.315,
+                                           middle: 0.316...2.139, late: 0.108...0.499)
+            let placement = Self.specialistRange(at: publicRank, early: 3.994...9.221,
+                                                 middle: 1.074...5.355, late: 0.270...1.259)
+            changes = [leg, nil, placement, nil, nil, nil]
+            return
         default: family = position.rawValue
         }
         let rank = publicRank <= 64 ? "top64" : "later"
@@ -20,9 +28,23 @@ struct DraftGrowthOutlook {
         changes = sample
     }
 
+    /// Interpolate the observed 20th–80th percentiles at the three groups' median
+    /// public ranks, keeping the nearest estimate beyond the observed landmarks.
+    private static func specialistRange(at rank: Int, early: ClosedRange<Double>,
+                                        middle: ClosedRange<Double>, late: ClosedRange<Double>) -> ClosedRange<Int> {
+        let (first, second) = rank <= 226 ? (early, middle) : (middle, late)
+        let ranks = rank <= 226 ? 164...226 : 226...258
+        let fraction = Double(min(ranks.upperBound, max(ranks.lowerBound, rank)) - ranks.lowerBound)
+            / Double(ranks.upperBound - ranks.lowerBound)
+        func blend(_ a: Double, _ b: Double) -> Int {
+            Int((a + (b - a) * fraction).rounded())
+        }
+        return blend(first.lowerBound, second.lowerBound)...blend(first.upperBound, second.upperBound)
+    }
+
     func estimate(for rating: ScoutedRating) -> String? {
-        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id) else { return nil }
-        let usual = changes[rating.id]
+        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id),
+              let usual = changes[rating.id] else { return nil }
         let lower = min(usual.lowerBound, 99 - high)
         let upper = min(usual.upperBound, 99 - low)
         func signed(_ number: Int) -> String { number > 0 ? "+\(number)" : String(number) }
