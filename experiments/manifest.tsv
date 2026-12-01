@@ -51,6 +51,7 @@ draft-and-special-teams/0001-Trial-two-interior-rushes-with-a-timed-adjacent-lin
 draft-and-special-teams/0001-Use-healthy-club-weeks-to-count-field-drills-for-cle.patch	b10fae4284c163d270655b27a4748c94b99eb210426a863ab21deead3fb0284d	4
 draft-and-special-teams/0001-Use-the-full-scouting-range-for-both-quarterback-res.patch	13389fa5eec650322851184708f5971551baa1c2db56d226d44a881e0c2f605d	2
 draft-and-special-teams/0001-Value-a-rival-quarterback-prospect-against-funded-re.patch	6d0bd3aa7570f917f3ab1d2f23bf74000e2e29dba58cc7977e49dbf6dc8b4b46	4
+draft-and-special-teams/0001-Value-settled-spring-picks-at-their-recorded-draft-p.patch	072abeb4dbf2c0c52d6665dd95a7ba1ac9dddcde485c742b03e53fd33fe8c69e	4
 draft-and-special-teams/0002-Date-joint-protection-from-contact-by-both-linemen.patch	f44b4718288bceca22a9512ca032071ae442470d16efe124b0bb2a24b7788584	3
 draft-and-special-teams/adjacent-interior-line-help-on-0c44d4a.patch	421b218582f5507a691ff0fd9c53f27a34998de1321b7a137a15a01106d338ad	6
 draft-and-special-teams/blocker-scout-report-current.patch	ca0f8418f82aa3bdda2c44ecc6608f51a420be570d73dc6f2513a2804603913e	4
@@ -164,6 +165,7 @@ draft-and-special-teams/wr-deployment.patch	9737623b3b12ae55cb339d369001e5cdb31b
 roster-and-market/active-practice-foreground-trial.patch	335271337fbb40f9415074100e8916890305ddb428ba331753b2a6931dd0c914	4
 roster-and-market/archive-the-actual-cca83bd-quarterback-and-cofunded-market.patch	cfd83112b354e868c18c62959dd6e5cf6bce4ab3c44d1d4ad3c5d60e3ff91dcd	3
 roster-and-market/bid-live-offer.patch	1bbdaed4455a5d09fa4a512ef87e79347f648292abb1cdb32df9224ba35a028a	5
+roster-and-market/camp-minimum-offer-agent-controls.patch	db41094480d34b4630c7c4366f23af1280e3b2ef608024e5a09fe0c3d494ae7b	1
 roster-and-market/camp-practice-interest-and-promotion.patch	fdea00820aeee7727e9a3a81a9d3d4bd0fe3397426688abeed1016e3c2e4b3cd	7
 roster-and-market/camp-quarterback-practice-final.patch	13c086b40a35f9523189b0264c0530a36ac048177ae5c31d509ea8f700eeae8f	6
 roster-and-market/camp-recruitment.patch	70c0668469d61348c6ca4a70ca5f460ae8b4013d78ce8d2379ae59fbb9b77c35	14
@@ -385,6 +387,7 @@ season-and-defense/scoring.patch	ceeed62e79caf32f760c8b1d292c8a68fe3130b2b403c83
 season-and-defense/screen-help-first-trial.patch	ffbb4fdbfad9f3d635b8b4a76b637b030a8fb8b2afff9a9b7c8c0edc983b05be	3
 season-and-defense/screen-lead-and-cut-review.patch	81695af8c27875ce1f07297b7eb0daaa53a057d1b3eb203f03ef7a98a9876cc5	1
 season-and-defense/season-teaching-records.patch	80efc4a23f97964aa21eacd4bfd40a6aacefc8544c91ac6409f2e39c04304c1d	7
+season-and-defense/secondary-depth-and-ball-skills-study.patch	23be74070fffb22164042358383ff04956791593c33fc935891c989912cd4b95	7
 season-and-defense/selected-year-defensive-game-log-b59823b.patch	82a4c6ab9bed055a94d8d165691b76fb44ae845909313c43feb05dd1b522bd7b	5
 season-and-defense/shipping-context.patch	60e5f567dca261389a5d2d24bb289c22eed39a0d635d387944207b5613767ad2	16
 season-and-defense/short-yardage-front.patch	d87f209a949629368df824f987d477bafdfeeb73f3419a5aeba8dd322343864f	7
@@ -520,6 +523,7 @@ simulation/pocket-fumble-spots-and-players-who-reach-the-ball.patch	afae1e9ae7fe
 simulation/pocket-rally-integration.patch	df9d0e7e9208501c0eef6844658a93c6a0a4d096b23f8c74e522a440199604b7	6
 simulation/pocket-reset-source.patch	e2c7f8dd9abe91b8c383ebede386b7bf1043d129679aa061803ca3ef73eeb657	4
 simulation/pocket-shipping-release.patch	68968fcf244fa807e6e4b12a55ae61d6993ee2b795d29f61291614b43cebd043	6
+simulation/preserve-a-career-when-the-receipts-show-no-practice-contract.patch	f56bc28b30dc2287b4343ffa8ec9270e77451b9b54950ba0463dc33cd21acf0c	1
 simulation/pressure-career-coverage.patch	bd8c3dc7f2db6a5003ca6bd28cf06e2040b2df548aac9d4d199d962035ee8faa	3
 simulation/pressure-design.patch	d0932f354251ff581484a14d8d1ce5f87be8f0b596c06df91cea8a62d7ed6515	1
 simulation/pressure-trends.patch	841e5802b6059dafadcde7a521ba63c18bff5cd3f97628e2255ce59f7cf762f3	2
@@ -577,6 +581,7 @@ simulation/standalone-player-protection-and-shared-run-stops.patch	e522e74160c7d
 simulation/targets-audit.patch	1e944b5ed9a849bced1b8d753d64b51fb876c2a2329c26eca7020aef87d58b44	1
 simulation/test-game-situations-against-the-actual-offensive-package.patch	1753c6223ad8ebe86f79df010c88d891897e983595d47899c918228f0ee2ae08	5
 simulation/third-down-anticipated-breaks-tested.patch	b6ddfe69cab5a8a135cfa5a87cfddc6425a9b084617e558508fe48889e876b68	5
+simulation/third-down-distance-in-featured-games-and-the-nfl.patch	c972cf606f4b49f92e5ccf255a27ca68a6ff98d8e51dc05442c15086c3a5f382	4
 simulation/third-down-receiver-landmarks.patch	2e8c624cc84ba0e9ec2bdca0e27af00a8cb35a06d1df8ee9f12753e1622e9824	5
 simulation/third-edge-rusher-over-a-guard-in-six-back-personnel.patch	6332f1100322ff38696f9f8fb2d7ed660d6abf1090955c2c56585d82e541e8b7	9
 simulation/trace-rushing-and-receiving-through-four-quarters.patch	e8e46b96c2dc64bb3655bd322194ef712726c5993b14e42d37c2be3d54121651	2

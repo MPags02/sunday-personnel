@@ -1,0 +1,560 @@
+From 6f3acfa4beee5f97be3dca30293d2d2b8f710cb4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 19:38:20 -0600
+Subject: [PATCH] Compare third-down distance and conversion against every
+ official NFL attempt
+
+---
+ .../ThirdDown/README.md                       |  15 +
+ .../ThirdDown/distance-and-conversions.json   | 351 ++++++++++++++++++
+ .../ThirdDown/distance.py                     |  81 ++++
+ .../ThirdDown/main.swift                      |  69 ++++
+ 4 files changed, 516 insertions(+)
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/README.md
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance-and-conversions.json
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance.py
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/main.swift
+
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/README.md b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/README.md
+new file mode 100644
+index 0000000..b2ad0d8
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/README.md
+@@ -0,0 +1,15 @@
++# How far the offense has to go on third down
++
++The featured teams converted 37.58% of 11,268 third downs in 408 games. NFL teams converted 39.69% of 6,874 third downs in 2024. Applying the NFL conversion rate for each distance to the game's mix of distances gives 38.31%. Part of the gap appears before the third-down call. The game creates fewer third-and-one situations and more third-and-seven through ten. [Distance and conversion counts](distance-and-conversions.json)
++
++| Yards needed | Game share | NFL share | Game converted | NFL converted |
++| --- | ---: | ---: | ---: | ---: |
++| 1 or less | 7.6% | 11.8% | 68.7% | 69.5% |
++| 2–3 | 15.9% | 17.0% | 57.0% | 52.2% |
++| 4–6 | 26.7% | 25.0% | 45.3% | 44.8% |
++| 7–10 | 31.6% | 27.0% | 29.0% | 32.2% |
++| 11+ | 18.2% | 19.2% | 11.1% | 14.1% |
++
++On fourth down the two overall conversion percentages were 56.82% in the game and 56.79% in the NFL. The game went for it 887 times across 408 featured fixtures, while NFL teams went for it 766 times across 272 fixtures. The situations in which coaches choose to try are part of that comparison. [Official NFL totals](https://www.nfl.com/stats/team-stats/offense/downs/2024/reg/all)
++
++Compile `main.swift` against the public starting game's testing-enabled core at `d520db8` and pass a raw JSON output path. Run `python distance.py play_by_play_2024.csv.gz raw.json distance-and-conversions.json` using nflverse's completed 2024 play file. The counted NFL third and fourth downs each exactly reproduce the official NFL attempts and conversions. The simulation observer uses regulation and overtime scrimmage plays, includes scrambles and excludes kicks and penalties. Both sides of each featured fixture are included. [nflverse play-by-play releases](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance-and-conversions.json b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance-and-conversions.json
+new file mode 100644
+index 0000000..25ef7ff
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance-and-conversions.json
+@@ -0,0 +1,351 @@
++{
++  "third": {
++    "nflAttempts": 6874,
++    "nflConversions": 2728,
++    "gameAttempts": 11268,
++    "gameConversions": 4235,
++    "nflOverallPct": 39.69,
++    "gameOverallPct": 37.58,
++    "nflRatesAppliedToGameDistanceMixPct": 38.31,
++    "distance": [
++      {
++        "distance": "1 or less",
++        "nfl": {
++          "attempts": 814,
++          "converted": 566,
++          "yardsToGo": 814,
++          "calledPass": 202,
++          "completion": 109,
++          "completedShort": 2,
++          "sack": 16,
++          "interception": 5
++        },
++        "game": {
++          "attempts": 857,
++          "calledPass": 236,
++          "completedShort": 2,
++          "completion": 138,
++          "converted": 589,
++          "fumble": 7,
++          "interception": 4,
++          "kneel": 1,
++          "rush": 613,
++          "sack": 12,
++          "scramble": 5,
++          "yardsToGo": 857
++        },
++        "nflConversionPct": 69.53,
++        "gameConversionPct": 68.73,
++        "nflAttemptShare": 0.1184,
++        "gameAttemptShare": 0.0761
++      },
++      {
++        "distance": "2-3",
++        "nfl": {
++          "attempts": 1166,
++          "converted": 609,
++          "yardsToGo": 2906,
++          "calledPass": 810,
++          "completion": 405,
++          "completedShort": 36,
++          "sack": 66,
++          "interception": 15
++        },
++        "game": {
++          "attempts": 1793,
++          "calledPass": 1012,
++          "completedShort": 49,
++          "completion": 578,
++          "converted": 1022,
++          "fumble": 2,
++          "interception": 27,
++          "kneel": 1,
++          "rush": 778,
++          "sack": 64,
++          "scramble": 30,
++          "yardsToGo": 4493
++        },
++        "nflConversionPct": 52.23,
++        "gameConversionPct": 57.0,
++        "nflAttemptShare": 0.1696,
++        "gameAttemptShare": 0.1591
++      },
++      {
++        "distance": "4-6",
++        "nfl": {
++          "attempts": 1715,
++          "converted": 768,
++          "yardsToGo": 8535,
++          "calledPass": 1564,
++          "completion": 784,
++          "completedShort": 134,
++          "sack": 154,
++          "interception": 24
++        },
++        "game": {
++          "attempts": 3009,
++          "calledPass": 2416,
++          "completedShort": 274,
++          "completion": 1365,
++          "converted": 1363,
++          "fumble": 7,
++          "interception": 65,
++          "kneel": 3,
++          "rush": 583,
++          "sack": 162,
++          "scramble": 91,
++          "yardsToGo": 15092
++        },
++        "nflConversionPct": 44.78,
++        "gameConversionPct": 45.3,
++        "nflAttemptShare": 0.2495,
++        "gameAttemptShare": 0.267
++      },
++      {
++        "distance": "7-10",
++        "nfl": {
++          "attempts": 1856,
++          "converted": 598,
++          "yardsToGo": 15850,
++          "calledPass": 1742,
++          "completion": 808,
++          "completedShort": 291,
++          "sack": 176,
++          "interception": 43
++        },
++        "game": {
++          "attempts": 3564,
++          "calledPass": 2895,
++          "completedShort": 569,
++          "completion": 1478,
++          "converted": 1035,
++          "fumble": 4,
++          "interception": 61,
++          "kneel": 10,
++          "rush": 655,
++          "sack": 289,
++          "scramble": 111,
++          "yardsToGo": 30411
++        },
++        "nflConversionPct": 32.22,
++        "gameConversionPct": 29.04,
++        "nflAttemptShare": 0.27,
++        "gameAttemptShare": 0.3163
++      },
++      {
++        "distance": "11+",
++        "nfl": {
++          "attempts": 1323,
++          "converted": 187,
++          "yardsToGo": 20330,
++          "calledPass": 1136,
++          "completion": 612,
++          "completedShort": 449,
++          "sack": 117,
++          "interception": 31
++        },
++        "game": {
++          "attempts": 2045,
++          "calledPass": 1648,
++          "completedShort": 642,
++          "completion": 839,
++          "converted": 226,
++          "fumble": 4,
++          "interception": 32,
++          "kneel": 48,
++          "rush": 345,
++          "sack": 175,
++          "scramble": 72,
++          "yardsToGo": 30351
++        },
++        "nflConversionPct": 14.13,
++        "gameConversionPct": 11.05,
++        "nflAttemptShare": 0.1925,
++        "gameAttemptShare": 0.1815
++      }
++    ]
++  },
++  "fourth": {
++    "nflAttempts": 766,
++    "nflConversions": 435,
++    "gameAttempts": 887,
++    "gameConversions": 504,
++    "nflOverallPct": 56.79,
++    "gameOverallPct": 56.82,
++    "nflRatesAppliedToGameDistanceMixPct": 57.51,
++    "distance": [
++      {
++        "distance": "1 or less",
++        "nfl": {
++          "attempts": 298,
++          "converted": 213,
++          "yardsToGo": 298,
++          "calledPass": 65,
++          "completion": 37,
++          "completedShort": 2,
++          "sack": 6,
++          "interception": 1
++        },
++        "game": {
++          "attempts": 362,
++          "calledPass": 102,
++          "completedShort": 4,
++          "completion": 54,
++          "converted": 255,
++          "fumble": 3,
++          "interception": 3,
++          "kneel": 0,
++          "rush": 257,
++          "sack": 7,
++          "scramble": 5,
++          "yardsToGo": 362
++        },
++        "nflConversionPct": 71.48,
++        "gameConversionPct": 70.44,
++        "nflAttemptShare": 0.389,
++        "gameAttemptShare": 0.4081
++      },
++      {
++        "distance": "2-3",
++        "nfl": {
++          "attempts": 214,
++          "converted": 124,
++          "yardsToGo": 528,
++          "calledPass": 186,
++          "completion": 103,
++          "completedShort": 6,
++          "sack": 14,
++          "interception": 3
++        },
++        "game": {
++          "attempts": 286,
++          "calledPass": 216,
++          "completedShort": 7,
++          "completion": 126,
++          "converted": 169,
++          "fumble": 0,
++          "interception": 7,
++          "kneel": 0,
++          "rush": 70,
++          "sack": 13,
++          "scramble": 6,
++          "yardsToGo": 625
++        },
++        "nflConversionPct": 57.94,
++        "gameConversionPct": 59.09,
++        "nflAttemptShare": 0.2794,
++        "gameAttemptShare": 0.3224
++      },
++      {
++        "distance": "4-6",
++        "nfl": {
++          "attempts": 123,
++          "converted": 59,
++          "yardsToGo": 583,
++          "calledPass": 117,
++          "completion": 56,
++          "completedShort": 9,
++          "sack": 3,
++          "interception": 4
++        },
++        "game": {
++          "attempts": 87,
++          "calledPass": 74,
++          "completedShort": 9,
++          "completion": 41,
++          "converted": 34,
++          "fumble": 0,
++          "interception": 2,
++          "kneel": 0,
++          "rush": 13,
++          "sack": 5,
++          "scramble": 1,
++          "yardsToGo": 419
++        },
++        "nflConversionPct": 47.97,
++        "gameConversionPct": 39.08,
++        "nflAttemptShare": 0.1606,
++        "gameAttemptShare": 0.0981
++      },
++      {
++        "distance": "7-10",
++        "nfl": {
++          "attempts": 82,
++          "converted": 27,
++          "yardsToGo": 698,
++          "calledPass": 77,
++          "completion": 30,
++          "completedShort": 7,
++          "sack": 5,
++          "interception": 6
++        },
++        "game": {
++          "attempts": 79,
++          "calledPass": 75,
++          "completedShort": 16,
++          "completion": 47,
++          "converted": 35,
++          "fumble": 0,
++          "interception": 2,
++          "kneel": 0,
++          "rush": 4,
++          "sack": 4,
++          "scramble": 3,
++          "yardsToGo": 666
++        },
++        "nflConversionPct": 32.93,
++        "gameConversionPct": 44.3,
++        "nflAttemptShare": 0.107,
++        "gameAttemptShare": 0.0891
++      },
++      {
++        "distance": "11+",
++        "nfl": {
++          "attempts": 49,
++          "converted": 12,
++          "yardsToGo": 757,
++          "calledPass": 48,
++          "completion": 15,
++          "completedShort": 5,
++          "sack": 5,
++          "interception": 3
++        },
++        "game": {
++          "attempts": 73,
++          "calledPass": 71,
++          "completedShort": 26,
++          "completion": 37,
++          "converted": 11,
++          "fumble": 0,
++          "interception": 1,
++          "kneel": 0,
++          "rush": 2,
++          "sack": 9,
++          "scramble": 3,
++          "yardsToGo": 1125
++        },
++        "nflConversionPct": 24.49,
++        "gameConversionPct": 15.07,
++        "nflAttemptShare": 0.064,
++        "gameAttemptShare": 0.0823
++      }
++    ]
++  },
++  "officialDowns": {
++    "third": [
++      6874,
++      2728
++    ],
++    "fourth": [
++      766,
++      435
++    ],
++    "source": "https://www.nfl.com/stats/team-stats/offense/downs/2024/reg/all"
++  },
++  "playData": {
++    "games": 272,
++    "source": "https://github.com/nflverse/nflverse-data/releases/tag/pbp",
++    "sourceSHA256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13"
++  },
++  "featuredGames": 408
++}
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance.py b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance.py
+new file mode 100644
+index 0000000..a58828a
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/distance.py
+@@ -0,0 +1,81 @@
++"""Compare distance to gain and success within distance using actual marked late downs."""
++from collections import Counter, defaultdict
++import csv
++import gzip
++import hashlib
++import json
++from pathlib import Path
++import sys
++
++def distance(y):
++    if y<=1:return '1 or less'
++    if y<=3:return '2-3'
++    if y<=6:return '4-6'
++    if y<=10:return '7-10'
++    return '11+'
++
++def flag(row,key):
++    return row[key] in ('1','1.0','TRUE')
++
++def reference(path):
++    all_plays={n:defaultdict(Counter) for n in ('third','fourth')}
++    dates=set()
++    with gzip.open(path,'rt',encoding='utf8') as f:
++        for r in csv.DictReader(f):
++            if r['season_type']!='REG': continue
++            dates.add(r['game_id'])
++            for down,number in [('third',3),('fourth',4)]:
++                win=flag(r,down+'_down_converted')
++                lost=flag(r,down+'_down_failed')
++                if not (win or lost) or r['down'] not in (str(number),str(number)+'.0') or not r['ydstogo']:continue
++                y=int(float(r['ydstogo']))
++                stats=all_plays[down][distance(y)]
++                stats['attempts']+=1
++                stats['converted']+=win
++                stats['yardsToGo']+=y
++                stats['calledPass']+=flag(r,'qb_dropback')
++                stats['completion']+=flag(r,'complete_pass')
++                stats['completedShort']+=flag(r,'complete_pass') and not win
++                stats['sack']+=flag(r,'sack')
++                stats['interception']+=flag(r,'interception')
++    assert len(dates)==272
++    return all_plays
++
++def collapse(seasons,key):
++    result=defaultdict(Counter)
++    for s in seasons:
++        for k,v in s[key].items():result[k].update(v)
++    return result
++
++def evaluate(real,sim):
++    totals=[sum(v['attempts'] for v in sample.values()) for sample in (real,sim)]
++    wins=[sum(v['converted'] for v in sample.values()) for sample in (real,sim)]
++    rows=[]
++    weighted=0
++    for key in ('1 or less','2-3','4-6','7-10','11+'):
++        a,b=real[key],sim[key]
++        reference=a['converted']/a['attempts']
++        weighted+=b['attempts']*reference
++        rows.append(dict(distance=key,nfl=dict(a),game=dict(b),
++                         nflConversionPct=round(100*reference,2),
++                         gameConversionPct=round(100*b['converted']/b['attempts'],2),
++                         nflAttemptShare=round(a['attempts']/totals[0],4),gameAttemptShare=round(b['attempts']/totals[1],4)))
++    return dict(nflAttempts=totals[0],nflConversions=wins[0],gameAttempts=totals[1],gameConversions=wins[1],
++                nflOverallPct=round(100*wins[0]/totals[0],2),gameOverallPct=round(100*wins[1]/totals[1],2),
++                nflRatesAppliedToGameDistanceMixPct=round(100*weighted/totals[1],2),distance=rows)
++
++if __name__=='__main__':
++    events,games,output=map(Path,sys.argv[1:])
++    nfl=reference(events)
++    seasons=json.loads(games.read_bytes())
++    assert len(seasons)==24 and sum(r['games'] for r in seasons)==408
++    report={key:evaluate(nfl[key],collapse(seasons,key)) for key in ('third','fourth')}
++    report['officialDowns']={'third':[6874,2728],'fourth':[766,435],
++                             'source':'https://www.nfl.com/stats/team-stats/offense/downs/2024/reg/all'}
++    report['playData']={'games':272,'source':'https://github.com/nflverse/nflverse-data/releases/tag/pbp',
++                        'sourceSHA256':hashlib.sha256(events.read_bytes()).hexdigest()}
++    report['featuredGames']=408
++    output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
++    for n in ('third','fourth'):
++        print(n,*(report[n][k] for k in ('nflAttempts','nflConversions','gameAttempts','gameConversions','nflOverallPct','gameOverallPct','nflRatesAppliedToGameDistanceMixPct')))
++        for r in report[n]['distance']:print(r['distance'],r['nflConversionPct'],r['gameConversionPct'],r['nflAttemptShare'],r['gameAttemptShare'])
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/main.swift b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/main.swift
+new file mode 100644
+index 0000000..1f8a595
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/ThirdDown/main.swift
+@@ -0,0 +1,69 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Bucket: Codable {
++    var attempts = 0, converted = 0, calledPass = 0, completion = 0, sack = 0, interception = 0
++    var completedShort = 0, scramble = 0, rush = 0, kneel = 0, fumble = 0
++    var yardsToGo = 0
++
++    mutating func record(_ play: PlayEvent) {
++        attempts += 1
++        yardsToGo += play.toGo
++        let success = play.firstDown || (play.scoringTeam == play.offenseID && play.points >= 6)
++        if success { converted += 1 }
++        if [.sack,.completion,.incompletion,.interception,.scramble].contains(play.kind) { calledPass += 1 }
++        switch play.kind {
++        case .completion:
++            completion += 1
++            if !success { completedShort += 1 }
++        case .sack: sack += 1
++        case .interception: interception += 1
++        case .scramble: scramble += 1
++        case .run: rush += 1
++        case .kneel: kneel += 1
++        case .fumble: fumble += 1
++        default: break
++        }
++    }
++}
++
++struct Season: Codable {
++    let seed: UInt64
++    var games = 0
++    var third = [String:Bucket]()
++    var fourth = [String:Bucket]()
++}
++
++func distance(_ yards: Int) -> String {
++    switch yards {
++    case ...1: return "1 or less"
++    case 2...3: return "2-3"
++    case 4...6: return "4-6"
++    case 7...10: return "7-10"
++    default: return "11+"
++    }
++}
++
++var seasons = [Season]()
++for index in 0..<24 {
++    let seed = UInt64(812471 + index*157)
++    var game = Career(seed: seed)
++    let club = game.openings[index % 3]
++    try game.acceptJob(club)
++    var result = Season(seed: seed)
++    while game.week <= 18 {
++        let scheduled = game.schedule.contains { $0.week == game.week && $0.includes(club) }
++        try game.advanceWeek()
++        guard scheduled, let book = game.latestGame else { continue }
++        result.games += 1
++        for play in book.events where ![.kickoff,.punt,.fieldGoal,.missedKick,.offensivePenalty,.defensivePenalty].contains(play.kind) {
++            if play.down == 3 { result.third[distance(play.toGo),default:Bucket()].record(play) }
++            if play.down == 4 { result.fourth[distance(play.toGo),default:Bucket()].record(play) }
++        }
++    }
++    precondition(result.games == 17)
++    seasons.append(result)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = .sortedKeys
++try encoder.encode(seasons).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+-- 
+2.51.0.windows.1
+

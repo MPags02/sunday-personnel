@@ -1,0 +1,1688 @@
+diff --git a/Tools/Experiments/SecondaryBallSkills/README.md b/Tools/Experiments/SecondaryBallSkills/README.md
+new file mode 100644
+index 0000000..7bbffcb
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/README.md
+@@ -0,0 +1,24 @@
++# Defensive depth and interception opportunities
++
++Using seed 51272, I took Fox River's pressure-man job and replayed the season with Felix Smith promoted from CB2 to CB1 ahead of Victor Collins. Both are outside corners. Smith has better hands, Collins has better matching technique, and the GM's only tactical action was a place on the depth chart. I repeated the same experiment at Silver Basin in a split-safety system with Gregory Fisher and Jacob Coleman. These are four related 272-game league paths; their games cannot be treated as independent observations.
++
++| Club | Corner | Original INT / breakups | Promoted INT / breakups | Team picks | Opponent passing yards |
++| --- | --- | --- | --- | --- | --- |
++| Fox River | Felix Smith | 1 / 1 on 576 total snaps | 5 / 8 on 1,082 | 15 → 15 | 3,516 → 3,468 |
++| Silver Basin | Gregory Fisher | 5 / 3 on 1,076 total snaps | 1 / 0 on 1,051 | 15 → 16 | 4,345 → 4,432 |
++
++In Fox River's 30–3 Week 18 win over Lake City's spread vertical offense, Smith returned interceptions 42 yards for a touchdown and 11 yards to the opponent's 34. The opponent threw for 109 yards. His regular-season card identified 114 of 203 first-read windows open, 88 of 138 first-read targets caught and five takeaways. His new position changed the assignment volume. Split-safety workloads moved differently, and these two outcomes alone cannot identify the cause of the interceptions.
++
++The released core replay changed only the assigned defender's hands from 45 to 90 on each actual throw, retaining the original QB read, pressure, target and air yards. Different arriving helpers, brackets and screens were excluded. On 12,940 throws from 272 full fixtures, 114 breakup contact labels changed but no pass changed outcome. Both arms produced 236 first-read interceptions, 50 second-read interceptions and 48 outlet interceptions. An existing independent arriving-safety mechanism on otherwise completed balls remains outside this sample. The matched-throw comparison is in main.swift and the 17-game GM replay is in season.py.
++
++Across the four league paths, 469–496 passes were intercepted and 784–837 passes were broken up. The 2021–25 NFL play-by-play files give 380–440 interceptions and 1,762–1,874 distinct non-intercepted passes with a credited pass defender per regular season. Those event definitions distinguish an interception from another defender playing the ball. A tracking nearest defender can differ from the original assignment. The NFL scouting comparison describes mirroring a route and securing an interception as different skills. [NFL evaluator's ball-skill study](https://www.nfl.com/news/which-top-cb-prospects-are-stickiest-in-coverage-0ap3000000517157) · [NFL 2024 interception totals](https://www.nfl.com/stats/team-stats/defense/interceptions/2024/reg/all) · [Play-by-play source](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
++
++```text
++python season.py ENGINE NEW_FOX_DIRECTORY fox.json --club 3
++python season.py ENGINE NEW_PROMOTED_DIRECTORY promoted.json --club 3 --promote
++python season.py ENGINE NEW_SILVER_DIRECTORY silver.json --club 13
++python season.py ENGINE NEW_SILVER_PROMOTED_DIRECTORY silver-promoted.json --club 13 --promote
++python nfl.py NFLVERSE_PBP_AND_ROSTER_DIR nfl.json
++```
++
++Compile main.swift against a testing-enabled release PersonnelCore library and module. Supply an optional numeric offset to replay another 272 fixtures. The recorded files give the named player and unit outcomes, individual season highs, position totals and every week's opponent. [Simulation finding](https://github.com/MPags02/sunday-personnel/issues/125) · [Film finding](https://github.com/MPags02/sunday-personnel/issues/124)
+diff --git a/Tools/Experiments/SecondaryBallSkills/main.swift b/Tools/Experiments/SecondaryBallSkills/main.swift
+new file mode 100644
+index 0000000..3af6e83
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/main.swift
+@@ -0,0 +1,53 @@
++import Foundation
++@testable import PersonnelCore
++
++// Change the actual first/second/outlet marker's hands, keeping the play, QB and release the same.
++// Exclude other arriving defenders and named brackets so another player's catching never changes.
++func markerHands(_ hands: Double, player id: Int, in match: PassMatchup) -> PassMatchup {
++    var altered = match
++    if altered.duties?.short.id == id { altered.duties?.short.skills.hands = hands }
++    if altered.duties?.deep.id == id { altered.duties?.deep.skills.hands = hands }
++    if altered.duties?.outlet.id == id { altered.duties?.outlet.skills.hands = hands }
++    if let second = altered.secondRoute, second.defender.id == id {
++        var defender = second.defender
++        defender.skills.hands = hands
++        altered.secondRoute = SecondRoute(receiver: second.receiver, defender: defender, deep: second.deep)
++    }
++    return altered
++}
++
++let source = Career(seed: 51272)
++var stats: [String: Int] = [:]
++for fixture in source.schedule where fixture.week <= 18 {
++    var fixtureSeed = UInt64(714073) + UInt64(fixture.id) * 53
++    if let argument = CommandLine.arguments.dropFirst().first, let offset = UInt64(argument) { fixtureSeed += offset }
++    var game = try FootballGame(home: source.clubs[fixture.home], away: source.clubs[fixture.away], seed: fixtureSeed)
++    var matched: (PassMatchup, UInt64)?
++    game.observePass = { _, _, match, draw in matched = (match, draw) }
++    while !game.record.final {
++        matched = nil
++        guard let snap = game.advance(), let pass = snap.pass, let (match, ball) = matched,
++              ["caught", "incomplete", "intercepted"].contains(pass.result.rawValue),
++              let id = snap.targetDefender, match.screen == nil, match.bracket == nil,
++              pass.catchPointDefenderID == nil || pass.catchPointDefenderID == id else { continue }
++        guard [match.duties?.short.id, match.duties?.deep.id, match.duties?.outlet.id,
++               match.secondRoute?.defender.id].contains(id) else { continue }
++        let weak = Passing.resolve(markerHands(45, player: id, in: match), seed: ball)
++        let strong = Passing.resolve(markerHands(90, player: id, in: match), seed: ball)
++        precondition(weak.target == strong.target && weak.targetAirYards == strong.targetAirYards
++            && weak.pressureTime == strong.pressureTime && weak.actionTime == strong.actionTime
++            && weak.targetOpen == strong.targetOpen)
++        let read = pass.target == .outlet ? "outlet" : pass.secondRead?.targeted == true ? "second" : "first"
++        stats["throws", default: 0] += 1
++        stats[read + " throws", default: 0] += 1
++        stats["weak " + weak.result.rawValue, default: 0] += 1
++        stats["strong " + strong.result.rawValue, default: 0] += 1
++        if weak.result == .intercepted { stats[read + " weak interceptions", default: 0] += 1 }
++        if strong.result == .intercepted { stats[read + " strong interceptions", default: 0] += 1 }
++        if pass.catchPointDefenderID == id { stats["named arrival", default: 0] += 1 }
++        if weak.breakupContact != strong.breakupContact { stats["breakup contact changed", default: 0] += 1 }
++        if weak.result != strong.result { stats["result changed", default: 0] += 1 }
++    }
++}
++let output = try JSONSerialization.data(withJSONObject: stats, options: [.prettyPrinted, .sortedKeys])
++print(String(decoding: output, as: UTF8.self))
+diff --git a/Tools/Experiments/SecondaryBallSkills/nfl-2021-to-2025.json b/Tools/Experiments/SecondaryBallSkills/nfl-2021-to-2025.json
+new file mode 100644
+index 0000000..d299138
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/nfl-2021-to-2025.json
+@@ -0,0 +1,82 @@
++[
++  {
++    "year": 2021,
++    "totals": {
++      "attempts": 18712,
++      "brokenUpPasses": 1762,
++      "interceptions": 440
++    },
++    "minClub": 6,
++    "maxClub": 26,
++    "topIndividual": 11,
++    "positions": {
++      "DB": 346,
++      "LB": 79,
++      "DL": 15
++    }
++  },
++  {
++    "year": 2022,
++    "totals": {
++      "attempts": 18069,
++      "interceptions": 418,
++      "brokenUpPasses": 1796
++    },
++    "minClub": 6,
++    "maxClub": 20,
++    "topIndividual": 6,
++    "positions": {
++      "DB": 339,
++      "LB": 65,
++      "DL": 14
++    }
++  },
++  {
++    "year": 2023,
++    "totals": {
++      "attempts": 18315,
++      "brokenUpPasses": 1866,
++      "interceptions": 430
++    },
++    "minClub": 6,
++    "maxClub": 22,
++    "topIndividual": 9,
++    "positions": {
++      "LB": 79,
++      "DB": 339,
++      "DL": 12
++    }
++  },
++  {
++    "year": 2024,
++    "totals": {
++      "attempts": 17811,
++      "brokenUpPasses": 1812,
++      "interceptions": 387
++    },
++    "minClub": 4,
++    "maxClub": 24,
++    "topIndividual": 9,
++    "positions": {
++      "LB": 68,
++      "DB": 302,
++      "DL": 17
++    }
++  },
++  {
++    "year": 2025,
++    "totals": {
++      "attempts": 17438,
++      "brokenUpPasses": 1874,
++      "interceptions": 380
++    },
++    "minClub": 6,
++    "maxClub": 23,
++    "topIndividual": 7,
++    "positions": {
++      "LB": 82,
++      "DB": 282,
++      "DL": 16
++    }
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/SecondaryBallSkills/nfl.py b/Tools/Experiments/SecondaryBallSkills/nfl.py
+new file mode 100644
+index 0000000..77d8540
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/nfl.py
+@@ -0,0 +1,36 @@
++"""Count regular-season interceptions, distinct broken-up attempts, and the positions of named interceptors."""
++import argparse
++from collections import Counter
++import csv
++import gzip
++import json
++from pathlib import Path
++
++def season(directory, year):
++    with (directory / f"roster_{year}.csv").open(encoding="utf-8") as stream:
++        positions = {r["gsis_id"]: r["position"] for r in csv.DictReader(stream) if r["gsis_id"]}
++    teams, players, types = Counter(), Counter(), Counter()
++    totals = Counter()
++    with gzip.open(directory / f"play_by_play_{year}.csv.gz", "rt", encoding="utf-8") as stream:
++        for row in csv.DictReader(stream):
++            if row["season_type"]!="REG" or row["play_type"]=="no_play" or row.get("two_point_attempt") in {"1", "1.0"}:
++                continue
++            if row["pass_attempt"] in {"1", "1.0"} and row.get("sack") not in {"1", "1.0"}:
++                totals["attempts"]+=1
++            if row["interception"] not in {"1", "1.0"}:
++                if row["pass_defense_1_player_id"] or row["pass_defense_2_player_id"]:
++                    totals["brokenUpPasses"]+=1
++                continue
++            totals["interceptions"]+=1
++            teams[row["defteam"]]+=1
++            pid=row["interception_player_id"]
++            players[pid]+=1
++            types[positions.get(pid,"unlisted")]+=1
++    return dict(year=year, totals=dict(totals), minClub=min(teams.values()), maxClub=max(teams.values()),
++                topIndividual=max(players.values()), positions=dict(types))
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("directory",type=Path);p.add_argument("output",type=Path)
++    a=p.parse_args()
++    a.output.write_text(json.dumps([season(a.directory,y) for y in range(2021,2026)],indent=2),encoding="utf-8")
+diff --git a/Tools/Experiments/SecondaryBallSkills/released-identical-throws.json b/Tools/Experiments/SecondaryBallSkills/released-identical-throws.json
+new file mode 100644
+index 0000000..380caba
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/released-identical-throws.json
+@@ -0,0 +1,20 @@
++{
++  "breakup contact changed" : 114,
++  "first strong interceptions" : 236,
++  "first throws" : 9999,
++  "first weak interceptions" : 236,
++  "named arrival" : 1247,
++  "outlet strong interceptions" : 48,
++  "outlet throws" : 1752,
++  "outlet weak interceptions" : 48,
++  "second strong interceptions" : 50,
++  "second throws" : 1189,
++  "second weak interceptions" : 50,
++  "strong caught" : 8347,
++  "strong incomplete" : 4259,
++  "strong intercepted" : 334,
++  "throws" : 12940,
++  "weak caught" : 8347,
++  "weak incomplete" : 4259,
++  "weak intercepted" : 334
++}
+diff --git a/Tools/Experiments/SecondaryBallSkills/released-seasons.json b/Tools/Experiments/SecondaryBallSkills/released-seasons.json
+new file mode 100644
+index 0000000..a835b40
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/released-seasons.json
+@@ -0,0 +1,1330 @@
++{
++  "club-13-control": {
++    "team": "Silver Basin Comets",
++    "scheme": "Split safeties",
++    "corners": [
++      {
++        "name": "Jacob Coleman",
++        "seasonSnaps": 692,
++        "picks": 0,
++        "breakups": 0,
++        "firstRead": "2026 · First reads · 74/95 open · 58.8 expected"
++      },
++      {
++        "name": "Gregory Fisher",
++        "seasonSnaps": 1076,
++        "picks": 5,
++        "breakups": 3,
++        "firstRead": "2026 · First reads · 113/165 open · 94.1 expected"
++      }
++    ],
++    "opponentPassYards": 4345,
++    "clubPicks": 15,
++    "leagueBreakups": 835,
++    "leagueAttempts": 19025,
++    "leaguePicks": 481,
++    "byPosition": {
++      "S": 103,
++      "CB": 306,
++      "LB": 72
++    },
++    "highestPlayerPicks": 7,
++    "weekly": [
++      {
++        "week": 1,
++        "opponent": "Red Mesa Bighorns",
++        "offense": "Quick game",
++        "opponentPassYards": 330,
++        "picked": 2,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 66,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 65,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 2,
++        "opponent": "High Desert Owls",
++        "offense": "Wide zone",
++        "opponentPassYards": 301,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 63,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 62,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 3,
++        "opponent": "Sun Valley Kestrels",
++        "offense": "Spread vertical",
++        "opponentPassYards": 355,
++        "picked": 0,
++        "allowedTD": 4,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 76,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 75,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 4,
++        "opponent": "Port Union Beacons",
++        "offense": "Quick game",
++        "opponentPassYards": 327,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 80,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 77,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 5,
++        "opponent": "Atlantic Reach Sailors",
++        "offense": "Spread vertical",
++        "opponentPassYards": 195,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 59,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 58,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 6,
++        "opponent": "Granite Coast Breakers",
++        "offense": "Wide zone",
++        "opponentPassYards": 198,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 64,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 64,
++            "takeaways": 1,
++            "passBreakups": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 7,
++        "opponent": "Eastgate Foxes",
++        "offense": "Quick game",
++        "opponentPassYards": 273,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 74,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 71,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 8,
++        "opponent": "Flint Hills Copperheads",
++        "offense": "Wide zone",
++        "opponentPassYards": 254,
++        "picked": 1,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 66,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 64,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 10,
++        "opponent": "Big Bend Rooks",
++        "offense": "Spread vertical",
++        "opponentPassYards": 304,
++        "picked": 3,
++        "allowedTD": 4,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 60,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 59,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 11,
++        "opponent": "Mill Creek Foundry",
++        "offense": "Spread vertical",
++        "opponentPassYards": 323,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 61,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 60,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 12,
++        "opponent": "Prairie City Bison",
++        "offense": "Quick game",
++        "opponentPassYards": 237,
++        "picked": 2,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 23,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 55,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 13,
++        "opponent": "Cypress City Kings",
++        "offense": "Spread vertical",
++        "opponentPassYards": 138,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 47,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 14,
++        "opponent": "Iron Harbor Riveters",
++        "offense": "Spread vertical",
++        "opponentPassYards": 151,
++        "picked": 1,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 62,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 15,
++        "opponent": "Laurel City Swifts",
++        "offense": "Max protection",
++        "opponentPassYards": 206,
++        "picked": 2,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 59,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 16,
++        "opponent": "Red Mesa Bighorns",
++        "offense": "Quick game",
++        "opponentPassYards": 291,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 72,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 17,
++        "opponent": "High Desert Owls",
++        "offense": "Wide zone",
++        "opponentPassYards": 177,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 64,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 18,
++        "opponent": "Sun Valley Kestrels",
++        "offense": "Spread vertical",
++        "opponentPassYards": 285,
++        "picked": 0,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 62,
++            "takeaways": 0
++          }
++        }
++      }
++    ]
++  },
++  "club-13-promoted": {
++    "team": "Silver Basin Comets",
++    "scheme": "Split safeties",
++    "corners": [
++      {
++        "name": "Jacob Coleman",
++        "seasonSnaps": 619,
++        "picks": 1,
++        "breakups": 0,
++        "firstRead": "2026 · First reads · 47/58 open · 34.7 expected"
++      },
++      {
++        "name": "Gregory Fisher",
++        "seasonSnaps": 1051,
++        "picks": 1,
++        "breakups": 0,
++        "firstRead": "2026 · First reads · 116/146 open · 90.4 expected"
++      }
++    ],
++    "opponentPassYards": 4432,
++    "clubPicks": 16,
++    "leagueBreakups": 797,
++    "leagueAttempts": 19065,
++    "leaguePicks": 496,
++    "byPosition": {
++      "CB": 320,
++      "S": 107,
++      "LB": 69
++    },
++    "highestPlayerPicks": 9,
++    "weekly": [
++      {
++        "week": 1,
++        "opponent": "Red Mesa Bighorns",
++        "offense": "Quick game",
++        "opponentPassYards": 203,
++        "picked": 2,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 65,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 63,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 2,
++        "opponent": "High Desert Owls",
++        "offense": "Wide zone",
++        "opponentPassYards": 304,
++        "picked": 1,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 62,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          },
++          "Gregory Fisher": {
++            "snaps": 61,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 3,
++        "opponent": "Sun Valley Kestrels",
++        "offense": "Spread vertical",
++        "opponentPassYards": 258,
++        "picked": 1,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 59,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 58,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 4,
++        "opponent": "Port Union Beacons",
++        "offense": "Quick game",
++        "opponentPassYards": 359,
++        "picked": 1,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 71,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 68,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 5,
++        "opponent": "Atlantic Reach Sailors",
++        "offense": "Spread vertical",
++        "opponentPassYards": 195,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 59,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 58,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 6,
++        "opponent": "Granite Coast Breakers",
++        "offense": "Wide zone",
++        "opponentPassYards": 239,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 81,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 79,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 7,
++        "opponent": "Eastgate Foxes",
++        "offense": "Quick game",
++        "opponentPassYards": 318,
++        "picked": 0,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 71,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 69,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 8,
++        "opponent": "Flint Hills Copperheads",
++        "offense": "Wide zone",
++        "opponentPassYards": 192,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 13,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 52,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 10,
++        "opponent": "Big Bend Rooks",
++        "offense": "Spread vertical",
++        "opponentPassYards": 461,
++        "picked": 1,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 69,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 11,
++        "opponent": "Mill Creek Foundry",
++        "offense": "Spread vertical",
++        "opponentPassYards": 314,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 61,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 12,
++        "opponent": "Prairie City Bison",
++        "offense": "Quick game",
++        "opponentPassYards": 193,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 70,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 13,
++        "opponent": "Cypress City Kings",
++        "offense": "Spread vertical",
++        "opponentPassYards": 219,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 56,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 56,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 14,
++        "opponent": "Iron Harbor Riveters",
++        "offense": "Spread vertical",
++        "opponentPassYards": 355,
++        "picked": 1,
++        "allowedTD": 5,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 74,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 71,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 15,
++        "opponent": "Laurel City Swifts",
++        "offense": "Max protection",
++        "opponentPassYards": 214,
++        "picked": 4,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Jacob Coleman": {
++            "snaps": 8,
++            "takeaways": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 53,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 16,
++        "opponent": "Red Mesa Bighorns",
++        "offense": "Quick game",
++        "opponentPassYards": 193,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 44,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 17,
++        "opponent": "High Desert Owls",
++        "offense": "Wide zone",
++        "opponentPassYards": 194,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 69,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 18,
++        "opponent": "Sun Valley Kestrels",
++        "offense": "Spread vertical",
++        "opponentPassYards": 221,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Jacob Coleman": {},
++          "Gregory Fisher": {
++            "snaps": 50,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      }
++    ]
++  },
++  "club-3-control": {
++    "team": "Fox River Pilots",
++    "scheme": "Pressure man",
++    "corners": [
++      {
++        "name": "Victor Collins",
++        "seasonSnaps": 1067,
++        "picks": 1,
++        "breakups": 5,
++        "firstRead": "2026 · First reads · 51/106 open · 58.9 expected"
++      },
++      {
++        "name": "Felix Smith",
++        "seasonSnaps": 576,
++        "picks": 1,
++        "breakups": 1,
++        "firstRead": "2026 · First reads · 38/72 open · 39.2 expected"
++      }
++    ],
++    "opponentPassYards": 3516,
++    "clubPicks": 15,
++    "leagueBreakups": 837,
++    "leagueAttempts": 19040,
++    "leaguePicks": 491,
++    "byPosition": {
++      "LB": 76,
++      "CB": 277,
++      "S": 138
++    },
++    "highestPlayerPicks": 8,
++    "weekly": [
++      {
++        "week": 1,
++        "opponent": "Cedar Falls Elk",
++        "offense": "Max protection",
++        "opponentPassYards": 138,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 68,
++            "takeaways": 0,
++            "passBreakups": 1
++          },
++          "Felix Smith": {
++            "snaps": 65,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 2,
++        "opponent": "Iron Harbor Riveters",
++        "offense": "Spread vertical",
++        "opponentPassYards": 277,
++        "picked": 1,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 71,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 63,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 3,
++        "opponent": "Lake City Herons",
++        "offense": "Spread vertical",
++        "opponentPassYards": 161,
++        "picked": 3,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 66,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          },
++          "Felix Smith": {
++            "snaps": 62,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 4,
++        "opponent": "Magnolia Forge",
++        "offense": "Spread vertical",
++        "opponentPassYards": 119,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 54,
++            "takeaways": 0,
++            "passBreakups": 2
++          },
++          "Felix Smith": {
++            "snaps": 55,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 5,
++        "opponent": "Bayou Port Egrets",
++        "offense": "Quick game",
++        "opponentPassYards": 275,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 72,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 72,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 6,
++        "opponent": "Cypress City Kings",
++        "offense": "Spread vertical",
++        "opponentPassYards": 303,
++        "picked": 2,
++        "allowedTD": 4,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 31,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 72,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 7,
++        "opponent": "Gulf Landing Skippers",
++        "offense": "Max protection",
++        "opponentPassYards": 95,
++        "picked": 1,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 36,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 36,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 8,
++        "opponent": "Laurel City Swifts",
++        "offense": "Max protection",
++        "opponentPassYards": 159,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 76,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 77,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 10,
++        "opponent": "Blue Ridge Lanterns",
++        "offense": "Spread vertical",
++        "opponentPassYards": 224,
++        "picked": 2,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 80,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 53,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 11,
++        "opponent": "Piedmont Copperwings",
++        "offense": "Spread vertical",
++        "opponentPassYards": 257,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 74,
++            "takeaways": 0
++          },
++          "Felix Smith": {}
++        }
++      },
++      {
++        "week": 12,
++        "opponent": "Tidewater Ospreys",
++        "offense": "Quick game",
++        "opponentPassYards": 182,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 62,
++            "takeaways": 0
++          },
++          "Felix Smith": {}
++        }
++      },
++      {
++        "week": 13,
++        "opponent": "Eastgate Foxes",
++        "offense": "Quick game",
++        "opponentPassYards": 252,
++        "picked": 0,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 69,
++            "takeaways": 0
++          },
++          "Felix Smith": {}
++        }
++      },
++      {
++        "week": 14,
++        "opponent": "Sun Valley Kestrels",
++        "offense": "Spread vertical",
++        "opponentPassYards": 215,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 62,
++            "takeaways": 0
++          },
++          "Felix Smith": {}
++        }
++      },
++      {
++        "week": 15,
++        "opponent": "Redwood City Lynx",
++        "offense": "Spread vertical",
++        "opponentPassYards": 199,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 59,
++            "takeaways": 0
++          },
++          "Felix Smith": {}
++        }
++      },
++      {
++        "week": 16,
++        "opponent": "Cedar Falls Elk",
++        "offense": "Max protection",
++        "opponentPassYards": 236,
++        "picked": 1,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 81,
++            "takeaways": 0,
++            "passBreakups": 2
++          },
++          "Felix Smith": {}
++        }
++      },
++      {
++        "week": 17,
++        "opponent": "Iron Harbor Riveters",
++        "offense": "Spread vertical",
++        "opponentPassYards": 176,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 70,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 21,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 18,
++        "opponent": "Lake City Herons",
++        "offense": "Spread vertical",
++        "opponentPassYards": 248,
++        "picked": 3,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 36,
++            "takeaways": 0
++          },
++          "Felix Smith": {}
++        }
++      }
++    ]
++  },
++  "club-3-promoted": {
++    "team": "Fox River Pilots",
++    "scheme": "Pressure man",
++    "corners": [
++      {
++        "name": "Victor Collins",
++        "seasonSnaps": 1082,
++        "picks": 2,
++        "breakups": 1,
++        "firstRead": "2026 · First reads · 37/85 open · 44.6 expected"
++      },
++      {
++        "name": "Felix Smith",
++        "seasonSnaps": 1082,
++        "picks": 5,
++        "breakups": 8,
++        "firstRead": "2026 · First reads · 114/203 open · 115.3 expected"
++      }
++    ],
++    "opponentPassYards": 3468,
++    "clubPicks": 15,
++    "leagueBreakups": 784,
++    "leagueAttempts": 19114,
++    "leaguePicks": 469,
++    "byPosition": {
++      "CB": 282,
++      "S": 121,
++      "LB": 66
++    },
++    "highestPlayerPicks": 7,
++    "weekly": [
++      {
++        "week": 1,
++        "opponent": "Cedar Falls Elk",
++        "offense": "Max protection",
++        "opponentPassYards": 143,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 68,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 65,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 2,
++        "opponent": "Iron Harbor Riveters",
++        "offense": "Spread vertical",
++        "opponentPassYards": 271,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 77,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 73,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 3,
++        "opponent": "Lake City Herons",
++        "offense": "Spread vertical",
++        "opponentPassYards": 163,
++        "picked": 2,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 65,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 61,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 4,
++        "opponent": "Magnolia Forge",
++        "offense": "Spread vertical",
++        "opponentPassYards": 129,
++        "picked": 2,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 43,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          },
++          "Felix Smith": {
++            "snaps": 43,
++            "takeaways": 0,
++            "passBreakups": 2
++          }
++        }
++      },
++      {
++        "week": 5,
++        "opponent": "Bayou Port Egrets",
++        "offense": "Quick game",
++        "opponentPassYards": 307,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 66,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 67,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 6,
++        "opponent": "Cypress City Kings",
++        "offense": "Spread vertical",
++        "opponentPassYards": 199,
++        "picked": 1,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 62,
++            "takeaways": 0,
++            "passBreakups": 1
++          },
++          "Felix Smith": {
++            "snaps": 63,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 7,
++        "opponent": "Gulf Landing Skippers",
++        "offense": "Max protection",
++        "opponentPassYards": 98,
++        "picked": 1,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 41,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 42,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 8,
++        "opponent": "Laurel City Swifts",
++        "offense": "Max protection",
++        "opponentPassYards": 210,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 52,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 52,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 10,
++        "opponent": "Blue Ridge Lanterns",
++        "offense": "Spread vertical",
++        "opponentPassYards": 280,
++        "picked": 0,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 69,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 69,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 11,
++        "opponent": "Piedmont Copperwings",
++        "offense": "Spread vertical",
++        "opponentPassYards": 306,
++        "picked": 1,
++        "allowedTD": 3,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 70,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 70,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 12,
++        "opponent": "Tidewater Ospreys",
++        "offense": "Quick game",
++        "opponentPassYards": 242,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 70,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 72,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 13,
++        "opponent": "Eastgate Foxes",
++        "offense": "Quick game",
++        "opponentPassYards": 250,
++        "picked": 2,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 66,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          },
++          "Felix Smith": {
++            "snaps": 68,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 14,
++        "opponent": "Sun Valley Kestrels",
++        "offense": "Spread vertical",
++        "opponentPassYards": 127,
++        "picked": 0,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 66,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 66,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 15,
++        "opponent": "Redwood City Lynx",
++        "offense": "Spread vertical",
++        "opponentPassYards": 216,
++        "picked": 1,
++        "allowedTD": 1,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 64,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 65,
++            "takeaways": 1,
++            "interceptionsMade": 1
++          }
++        }
++      },
++      {
++        "week": 16,
++        "opponent": "Cedar Falls Elk",
++        "offense": "Max protection",
++        "opponentPassYards": 146,
++        "picked": 1,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 66,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 66,
++            "takeaways": 0,
++            "passBreakups": 1
++          }
++        }
++      },
++      {
++        "week": 17,
++        "opponent": "Iron Harbor Riveters",
++        "offense": "Spread vertical",
++        "opponentPassYards": 272,
++        "picked": 0,
++        "allowedTD": 2,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 77,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 79,
++            "takeaways": 0
++          }
++        }
++      },
++      {
++        "week": 18,
++        "opponent": "Lake City Herons",
++        "offense": "Spread vertical",
++        "opponentPassYards": 109,
++        "picked": 2,
++        "allowedTD": 0,
++        "cornerLines": {
++          "Victor Collins": {
++            "snaps": 60,
++            "takeaways": 0
++          },
++          "Felix Smith": {
++            "snaps": 61,
++            "takeaways": 2,
++            "passBreakups": 2,
++            "interceptionsMade": 2
++          }
++        }
++      }
++    ]
++  }
++}
+diff --git a/Tools/Experiments/SecondaryBallSkills/season.py b/Tools/Experiments/SecondaryBallSkills/season.py
+new file mode 100644
+index 0000000..6311851
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/season.py
+@@ -0,0 +1,100 @@
++"""Compare a GM's corner depth decision in normal Windows games and reconcile full-season interceptions."""
++from collections import Counter
++from pathlib import Path
++import argparse
++import json
++import runpy
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def play(executable, folder, club, promote):
++    folder.mkdir(parents=True)
++    with engine(executable, folder) as send:
++        jobs = send("new", seed=51272)
++        key = jobs["careerID"]
++        send("job", key=str(club))
++        path = folder / (key + ".career")
++        def state():
++            return read_career(path, include_history=False)
++        def cards():
++            return {int(r["key"]): r for r in send("view", screen="Roster")["rows"]}
++        opening = state()
++        people = opening["market"]["freeAgents"] + [p for t in opening["clubs"] for p in t["players"]]
++        positions = {p["id"]: p["position"] for p in people}
++        names = {p["id"]: p["name"] for p in people}
++        scout = cards()
++        pair = [p for p in opening["clubs"][club]["players"] if p["position"] == "CB"][:2]
++        ids = [p["id"] for p in pair]
++        if promote:
++            assert any(a["code"] == "raise" for a in scout[ids[1]]["actions"])
++            send("raise", screen="Roster", key=str(ids[1]))
++            send("load", key=key)
++        club_name = opening["clubs"][club]["name"]
++        weekly, picks = [], []
++        for week in range(1, 19):
++            send("week")
++            live = state()
++            game = live.get("latestGame")
++            if not game or game["playedFixture"]["scheduled"]["week"] != week:
++                continue
++            opponent = next(t for t in [game["homeID"], game["awayID"]] if t != club)
++            plays = [p for p in game["events"] if p["offenseID"] == opponent and p.get("pass")]
++            lines = game["players"]
++            def named(pid):
++                return {str(k): v for k, v in lines.get(str(pid), {}).items() if k in
++                        ["passBreakups", "interceptionsMade", "takeaways", "snaps", "defensiveSnaps"]}
++            match = dict(week=week, opponent=live["clubs"][opponent]["name"],
++                         offense=live["clubs"][opponent]["plan"]["offense"],
++                         opponentPassYards=sum(p["yards"] for p in plays if p["pass"]["result"]=="caught"),
++                         picked=sum(p["pass"]["result"]=="intercepted" for p in plays),
++                         allowedTD=sum(p["points"]>=6 and p.get("scoringTeam")==opponent for p in plays),
++                         cornerLines={names[pid]:named(pid) for pid in ids})
++            weekly.append(match)
++            for p in plays:
++                a=p["pass"]
++                if a["result"]=="intercepted":
++                    picks.append(dict(week=week, id=p["id"], player=p.get("defenderID"), name=names.get(p.get("defenderID")),
++                                      depth=a.get("targetAirYards"), targetKind=a.get("target"),
++                                      arrival=a.get("catchPointDefenderID"), cover=p.get("coverID"),
++                                      routeWindow=a.get("separated"), caughtByReceiver=a.get("catchable"),
++                                      returnYards=p.get("returnYards",0), detail=p["detail"]))
++        assert len(weekly)==17, weekly
++        final = state()
++        assert final["week"]==19
++        finalCards=cards()
++        clubs={}
++        for team, lines in final["teamStatistics"].items():
++            positionPicks=Counter()
++            for pid, line in lines.items():
++                positionPicks[positions.get(int(pid),"unlisted")] += line.get("interceptionsMade",0)
++            clubs[team]=dict(interceptions=sum(positionPicks.values()),
++                             byPosition={k:v for k,v in positionPicks.items() if v},
++                             passBreakups=sum(l.get("passBreakups",0) for l in lines.values()),
++                             attempts=sum(l.get("attempts",0) for l in lines.values()),
++                             thrown=sum(l.get("interceptions",0) for l in lines.values()))
++        assert sum(t["interceptions"] for t in clubs.values())==sum(t["thrown"] for t in clubs.values())
++        assert clubs[str(club)]["interceptions"]==len(picks)
++        people={}
++        for p in pair:
++            pid=p["id"]
++            line=final["teamStatistics"][str(club)][str(pid)]
++            people[p["name"]]=dict(id=pid,season=line,openingCard=scout[pid]["detail"],
++                                   finalCard=finalCards[pid]["detail"],skills=p["skills"])
++        result=dict(team=club_name,scheme=opening["clubs"][club]["plan"]["defense"],promoted=promote,
++                    weekly=weekly,interceptions=picks,corners=people,league=clubs)
++        send("load",key=key)
++        assert cards()[ids[0]]["detail"]==finalCards[ids[0]]["detail"]
++    return result
++
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("engine",type=Path);p.add_argument("folder",type=Path);p.add_argument("output",type=Path)
++    p.add_argument("--club",type=int,default=3);p.add_argument("--promote",action="store_true")
++    a=p.parse_args()
++    a.output.write_text(json.dumps(play(a.engine,a.folder,a.club,a.promote),ensure_ascii=False,indent=2),encoding="utf-8")
