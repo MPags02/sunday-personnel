@@ -1,0 +1,21 @@
+# Midseason trade decisions and the deadline
+
+`replay.py` creates new normal Windows careers and visits Office, Trade calls and Roster for weeks five through ten. It writes ordinary save files without editing them. At a saved Week 9, compare waiting against actually accepting an incoming call, or launch a real Week 7 purchase and decide whether to place the new player on the chart. Each option continues until season review and reopens the career. The report retains named pre/post team production, the calendar and full player game logs.
+
+```powershell
+$script = 'Tools/Experiments/DeadlineRoles/replay.py'
+python $script $engine prepare magnolia --seed 26902 --job 2
+python $script $engine calendar magnolia/week-8.career automatic
+python $script $engine play magnolia/week-9.career keep --decision wait --seller
+python $script $engine play magnolia/week-9.career sell --decision accept --seller
+python $script $engine prepare flint --seed 26901 --job 0
+python $script $engine play flint/week-7.career wait --decision wait
+python $script $engine play flint/week-7.career keep-chart --decision accept
+python $script $engine play flint/week-7.career change-chart --decision place
+```
+
+On the public 5dc503b game Magnolia's Week 9 Office said the club had no game that week. Its first action advanced the calendar. The trade desk contained Pacific Point's live offer for 29-year-old DT Lorenzo Ibrahim, a $5.78M increase in Magnolia's current cap room in exchange for him for the Terns' 2029 second and S Hunter Smith. Advancing to Week 10 closed the window. The same Week 8 save advanced with the multiday calendar stopped at Week 9 and exposed the notice and live call. Flint Hills 26901 and Mill Creek 26903 (job 1) also lacked the deadline when advancing one week, including periods when no rival had called.
+
+Ibrahim's actual split after the sale was 176 defensive snaps, five pressures and 1.5 sacks at Magnolia, then 454 defensive snaps, 17 pressures and six sacks at Pacific Point. Hunter Smith entered the GM's S5 slot; he played two defensive and 128 special-teams snaps after arriving. The wait control produced 656 defensive snaps, 29 pressures and 5.5 sacks for Ibrahim at Magnolia. Week 7 buyer Flint Hills sent reserve WR Asa Knight and its 2027 third for Iron Harbor receiver Luis Young. Young had caught 16 balls for 176 yards before moving. Leaving him in the acquired WR6 slot produced 224 offensive snaps and 11 catches for 87 yards with Flint Hills. Taking the depth-placement action instead produced 649 offensive snaps and 39 catches for 408 yards. Each line comes from the actual club's regular-season record. The remaining schedule and subsequent opportunities can diverge between the alternatives.
+
+The NFL moved the trade deadline to follow the Week 9 games in 2024. [NFL announcement](https://www.nfl.com/news/nfl-owners-extend-trade-deadline-to-follow-week-9-games-of-2024-nfl-season)
