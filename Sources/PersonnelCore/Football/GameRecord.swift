@@ -28,6 +28,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var puntChart: PuntChart?
     public var onside: OnsideKick?
     public var safetyKick: SafetyKick?
+    public var kickoffPlacement: KickoffPlacement?
     public var attack: Attack?
     public var coverage: Coverage?
     var personnel: ScrimmagePersonnel?

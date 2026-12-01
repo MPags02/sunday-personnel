@@ -264,6 +264,26 @@ public extension PlayEvent {
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
+                if let chart = kickoffPlacement {
+                    switch chart.finish {
+                    case .deepTouchback: film.result = "Kickoff · touchback at 35"
+                    case .bouncedTouchback: film.result = "Kickoff · bounced into end zone · touchback at 20"
+                    case .shortOfZone: film.result = "Kickoff · short of landing zone · ball at 40"
+                    case .sideline: film.result = "Kickoff · out of bounds · ball at 40"
+                    case .returned:
+                        if points < 6, let start = chart.fieldedAt, let yards = returnYards {
+                            film.credits.insert(FilmFact(label: "Receiving start", value: yardLine(start + yards)), at: 0)
+                        }
+                    }
+                    if let fact = player("Kicker", chart.kickerID) { film.credits.append(fact) }
+                    let call: String
+                    switch chart.call {
+                    case .landingZone: call = "Target the landing zone"
+                    case .deep: call = "Kick deep"
+                    case .squib: call = "Squib kick"
+                    }
+                    film.chart.append(FilmFact(label: "Kick call", value: call))
+                }
                 if let restart = safetyKick {
                     if let specialist = player("Kicker", restart.kickerID) { film.credits.append(specialist) }
                     if let distance = restart.distance {

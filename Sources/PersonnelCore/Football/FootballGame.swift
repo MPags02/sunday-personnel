@@ -1047,31 +1047,39 @@ public struct FootballGame {
         }
         if declared {
             resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, from: afterSafety ? 20 : 35, event: &event)
-        } else if let safetyLanding, safetyLanding > 20 {
-            event.safetyKick?.shortOfZone = true
-            event.spot = safetyLanding
-            event.detail = "\(kicker.name)'s safety kick landed short of the receiving zone."
-            resetSeries(at: max(50, safetyLanding))
-        } else if safetyLanding.map({ $0 <= 0 }) ??
-                    (random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25)) {
-            event.detail = afterSafety ? "\(kicker.name)'s safety kick landed in the end zone for a touchback." : "\(kicker.name) kicked a touchback."
-            resetSeries(at: event.spot)
-        } else {
-            let start = safetyLanding ?? random.integer(1...8)
-            let blocking = random.unit()
-            let big = blocking > 0.985 && specialist.skills.speed > 70
-            let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
-            let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
-            let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
-            event.returnerID = specialist.id
-            event.returnYards = gain
-            event.yards = gain
-            event.spot = start
-            let kick = afterSafety ? "safety kick" : "kickoff"
-            event.detail = "\(specialist.name) returned the \(kick) \(gain) yards."
-            if start + gain == 100 { touchdown(for: side, event: &event) }
-            else { resetSeries(at: start + gain) }
-            seconds = max(0, seconds - random.integer(5...12))
+        } else if !afterSafety {
+            let kick = OrdinaryKickoff(kicker: kicker, returner: specialist, blockers: returning, coverage: coverage,
+                staff: rosters[kickingSide].club.plan, quarter: quarter, seconds: seconds, kickingLead: -lead)
+            let result = kick.play(random: &random)
+            event.kickoffPlacement = result.chart
+            if let fielding = result.chart.fieldedAt, let yards = result.yards {
+                finishKickReturn(specialist, from: fielding, yards: yards, safety: false, event: &event)
+            } else if let award = result.chart.awardedSpot {
+                event.spot = award
+                switch result.chart.finish {
+                case .shortOfZone: event.detail = "\(kicker.name)'s kickoff fell short of the landing zone. Ball at the \(award)."
+                case .sideline: event.detail = "\(kicker.name)'s kickoff went out of bounds. Ball at the \(award)."
+                default: event.detail = "\(kicker.name) kicked a touchback to the \(award)."
+                }
+                resetSeries(at: award)
+            }
+        } else if let start = safetyLanding {
+            if start > 20 {
+                event.safetyKick?.shortOfZone = true
+                event.spot = start
+                event.detail = "\(kicker.name)'s safety kick landed short of the receiving zone."
+                resetSeries(at: max(50, start))
+            } else if start <= 0 {
+                event.detail = "\(kicker.name)'s safety kick landed in the end zone for a touchback."
+                resetSeries(at: event.spot)
+            } else {
+                let blocking = random.unit()
+                let big = blocking > 0.985 && specialist.skills.speed > 70
+                let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
+                let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
+                let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
+                finishKickReturn(specialist, from: start, yards: gain, safety: true, event: &event)
+            }
         }
         event.twoMinuteWarningClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: event.seconds,
                                                             atWhistle: seconds, nextSnap: seconds)
@@ -1082,6 +1090,18 @@ public struct FootballGame {
         if quarter >= 5 && overtimePossessions.count == 2 && record.homePoints != record.awayPoints { record.final = true }
         if seconds == 0 && !record.final { endPeriod() }
         return event
+    }
+
+    private mutating func finishKickReturn(_ returner: Athlete, from start: Int, yards: Int, safety: Bool, event: inout PlayEvent) {
+        event.spot = start
+        event.returnerID = returner.id
+        event.returnYards = yards
+        event.yards = yards
+        let name = safety ? "safety kick" : "kickoff"
+        event.detail = "\(returner.name) returned the \(name) \(yards) yards."
+        if start + yards == 100 { touchdown(for: side, event: &event) }
+        else { resetSeries(at: start + yards) }
+        seconds = max(0, seconds - random.integer(5...12))
     }
 
     private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
