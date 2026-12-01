@@ -1,0 +1,753 @@
+{
+  "staffMarkets": [
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Cole Joseph",
+      "candidateProfile": "Teaching 56 · OT background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.72M/yr\nStaff payroll · $11.66M / $15.11M (−$0.28M)\nTeaching 56 · Adaptation 92 · Evaluation 48",
+      "club": "Eastgate Foxes",
+      "development": {
+        "club": 6,
+        "clubReps": 192,
+        "coach": "Bennett Bradford",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 3
+        },
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Movement blocker"
+      },
+      "developmentHireWeek": null,
+      "gamesPlayed": [
+        1,
+        2,
+        3
+      ],
+      "healthyPracticeWeeks": 3,
+      "player": "Ahmad Barnes",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "aa6d81e1b7de9e9f590f52615b7a6be0820557946f814c036d26bb916d2f7f36",
+      "retained": "Bennett Bradford",
+      "seed": 39173,
+      "springSkills": {
+        "awareness": 65.06884847221336,
+        "hands": 75.79662253343557,
+        "power": 53.437244955954704,
+        "speed": 42.2038956582458,
+        "stamina": 77.38696295091272,
+        "technique": 79.14099114472438
+      },
+      "staffPayroll": "$11.94M in staff salaries  ·  $15.11M owner budget.",
+      "totalSnaps": 203
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Cole Joseph",
+      "candidateProfile": "Teaching 56 · OT background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.72M/yr\nStaff payroll · $11.66M / $15.11M (−$0.28M)\nTeaching 56 · Adaptation 92 · Evaluation 48",
+      "club": "Eastgate Foxes",
+      "development": {
+        "club": 6,
+        "clubReps": 192,
+        "coach": "Cole Joseph",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 3
+        },
+        "gain": 3,
+        "loss": 1,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Movement blocker"
+      },
+      "developmentHireWeek": 1,
+      "gamesPlayed": [
+        1,
+        2,
+        3
+      ],
+      "healthyPracticeWeeks": 3,
+      "player": "Ahmad Barnes",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "aa6d81e1b7de9e9f590f52615b7a6be0820557946f814c036d26bb916d2f7f36",
+      "retained": "Bennett Bradford",
+      "seed": 39173,
+      "springSkills": {
+        "awareness": 65.06884847221336,
+        "hands": 75.77086444044468,
+        "power": 53.22459867383596,
+        "speed": 41.90924235691315,
+        "stamina": 77.36120485792183,
+        "technique": 79.03795877276086
+      },
+      "staffPayroll": "$11.66M in staff salaries  ·  $15.11M owner budget.",
+      "totalSnaps": 203
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Cole Joseph",
+      "candidateProfile": "Teaching 56 · OT background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.72M/yr\nStaff payroll · $11.66M / $15.11M (−$0.28M)\nTeaching 56 · Adaptation 92 · Evaluation 48",
+      "club": "Eastgate Foxes",
+      "development": {
+        "club": 6,
+        "clubReps": 192,
+        "coach": "Bennett Bradford",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 3
+        },
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Movement blocker",
+        "teachingSummary": "Bennett Bradford · movement blocker · 9 weeks, 192 snaps / Cole Joseph · movement blocker · 9 weeks, 0 snaps"
+      },
+      "developmentHireWeek": 10,
+      "gamesPlayed": [
+        1,
+        2,
+        3
+      ],
+      "healthyPracticeWeeks": 3,
+      "player": "Ahmad Barnes",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "aa6d81e1b7de9e9f590f52615b7a6be0820557946f814c036d26bb916d2f7f36",
+      "retained": "Bennett Bradford",
+      "seed": 39173,
+      "springSkills": {
+        "awareness": 65.06884847221336,
+        "hands": 75.78374348694012,
+        "power": 53.416638481561996,
+        "speed": 42.18844080245127,
+        "stamina": 77.37408390441728,
+        "technique": 79.08947495874263
+      },
+      "staffPayroll": "$11.66M in staff salaries  ·  $15.11M owner budget.",
+      "totalSnaps": 203
+    },
+    {
+      "callerHireWeek": 4,
+      "callerProfile": "Spread vertical · Adaptability 70\nNo regular-season games recorded\nIf hired\nOffensive coordinator · $2.11M/yr\nStaff payroll · $12.20M / $15.11M (+$0.26M)\nOffense · Spread vertical (new scheme, 40% familiar) · OC Nolan Nash calls plays\nTeaching 92 · Adaptation 70 · Evaluation 82",
+      "candidate": "Cole Joseph",
+      "candidateProfile": "Teaching 56 · OT background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.72M/yr\nStaff payroll · $11.66M / $15.11M (−$0.28M)\nTeaching 56 · Adaptation 92 · Evaluation 48",
+      "club": "Eastgate Foxes",
+      "development": {
+        "club": 6,
+        "clubReps": 192,
+        "coach": "Bennett Bradford",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 3
+        },
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Movement blocker",
+        "teachingSummary": "Bennett Bradford · movement blocker · 3 weeks, 192 snaps / Bennett Bradford · pass protector · 15 weeks, 0 snaps"
+      },
+      "developmentHireWeek": null,
+      "gamesPlayed": [
+        1,
+        2,
+        3
+      ],
+      "healthyPracticeWeeks": 3,
+      "player": "Ahmad Barnes",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "46ce72d4c02a2887b5d1ff96fe1da5596ae964f56ad561a6733ba305b4e4b88f",
+      "retained": "Bennett Bradford",
+      "seed": 39173,
+      "springSkills": {
+        "awareness": 65.06884847221336,
+        "hands": 75.79662253343557,
+        "power": 53.437244955954704,
+        "speed": 42.2038956582458,
+        "stamina": 77.38696295091272,
+        "technique": 79.14099114472438
+      },
+      "staffPayroll": "$12.20M in staff salaries  ·  $15.11M owner budget.",
+      "totalSnaps": 203
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Cole Joseph",
+      "candidateProfile": "Teaching 56 · OT background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.72M/yr\nStaff payroll · $11.66M / $15.11M (−$0.28M)\nTeaching 56 · Adaptation 92 · Evaluation 48",
+      "club": "Eastgate Foxes",
+      "development": {
+        "club": 6,
+        "clubReps": 192,
+        "coach": "Cole Joseph",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 3
+        },
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Movement blocker",
+        "teachingSummary": "Bennett Bradford · movement blocker · 3 weeks, 192 snaps / Cole Joseph · movement blocker · 15 weeks, 0 snaps"
+      },
+      "developmentHireWeek": 4,
+      "gamesPlayed": [
+        1,
+        2,
+        3
+      ],
+      "healthyPracticeWeeks": 3,
+      "player": "Ahmad Barnes",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "aa6d81e1b7de9e9f590f52615b7a6be0820557946f814c036d26bb916d2f7f36",
+      "retained": "Bennett Bradford",
+      "seed": 39173,
+      "springSkills": {
+        "awareness": 65.06884847221336,
+        "hands": 75.77515745594317,
+        "power": 53.40290083196686,
+        "speed": 42.178137565254914,
+        "stamina": 77.36549787342031,
+        "technique": 79.05513083475478
+      },
+      "staffPayroll": "$11.66M in staff salaries  ·  $15.11M owner budget.",
+      "totalSnaps": 203
+    },
+    {
+      "callerHireWeek": 4,
+      "callerProfile": "Spread vertical · Adaptability 70\nNo regular-season games recorded\nIf hired\nOffensive coordinator · $2.11M/yr\nStaff payroll · $12.20M / $15.11M (+$0.26M)\nOffense · Spread vertical (new scheme, 40% familiar) · OC Nolan Nash calls plays\nTeaching 92 · Adaptation 70 · Evaluation 82",
+      "candidate": "Cole Joseph",
+      "candidateProfile": "Teaching 56 · OT background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.72M/yr\nStaff payroll · $11.66M / $15.11M (−$0.28M)\nTeaching 56 · Adaptation 92 · Evaluation 48",
+      "club": "Eastgate Foxes",
+      "development": {
+        "club": 6,
+        "clubReps": 192,
+        "coach": "Cole Joseph",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 3
+        },
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Movement blocker",
+        "teachingSummary": "Bennett Bradford · movement blocker · 3 weeks, 192 snaps / Cole Joseph · pass protector · 15 weeks, 0 snaps"
+      },
+      "developmentHireWeek": 4,
+      "gamesPlayed": [
+        1,
+        2,
+        3
+      ],
+      "healthyPracticeWeeks": 3,
+      "player": "Ahmad Barnes",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "46ce72d4c02a2887b5d1ff96fe1da5596ae964f56ad561a6733ba305b4e4b88f",
+      "retained": "Bennett Bradford",
+      "seed": 39173,
+      "springSkills": {
+        "awareness": 65.06884847221336,
+        "hands": 75.77515745594317,
+        "power": 53.40290083196686,
+        "speed": 42.178137565254914,
+        "stamina": 77.36549787342031,
+        "technique": 79.05513083475478
+      },
+      "staffPayroll": "$11.92M in staff salaries  ·  $15.11M owner budget.",
+      "totalSnaps": 203
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Axel Chapman",
+      "candidateProfile": "Teaching 89 · P background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.78M/yr\nStaff payroll · $12.05M / $13.29M (−$0.06M)\nTeaching 89 · Adaptation 58 · Evaluation 67",
+      "club": "Granite Coast Breakers",
+      "development": {
+        "club": 7,
+        "clubReps": 161,
+        "coach": "Simon Duarte",
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Distance punter"
+      },
+      "developmentHireWeek": null,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "healthyPracticeWeeks": 18,
+      "player": "DeAndre Ortiz",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "ca2e37037bd415a063fef3df326d11cff2ef8ece720b87a13cebc16ed5ff2a1c",
+      "retained": "Simon Duarte",
+      "seed": 54427,
+      "springSkills": {
+        "awareness": 61.48246092546347,
+        "hands": 74.96155175120025,
+        "power": 81.40407979977338,
+        "speed": 77.98916057808401,
+        "stamina": 65.65775397310013,
+        "technique": 90.46150551115508
+      },
+      "staffPayroll": "$12.11M in staff salaries  ·  $13.29M owner budget.",
+      "totalSnaps": 161
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Axel Chapman",
+      "candidateProfile": "Teaching 89 · P background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.78M/yr\nStaff payroll · $12.05M / $13.29M (−$0.06M)\nTeaching 89 · Adaptation 58 · Evaluation 67",
+      "club": "Granite Coast Breakers",
+      "development": {
+        "club": 7,
+        "clubReps": 161,
+        "coach": "Axel Chapman",
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Distance punter"
+      },
+      "developmentHireWeek": 1,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "healthyPracticeWeeks": 18,
+      "player": "DeAndre Ortiz",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "ca2e37037bd415a063fef3df326d11cff2ef8ece720b87a13cebc16ed5ff2a1c",
+      "retained": "Simon Duarte",
+      "seed": 54427,
+      "springSkills": {
+        "awareness": 61.48246092546347,
+        "hands": 75.04251455282096,
+        "power": 82.01054335928961,
+        "speed": 78.08631594002887,
+        "stamina": 65.73871677472084,
+        "technique": 91.09535671763796
+      },
+      "staffPayroll": "$12.05M in staff salaries  ·  $13.29M owner budget.",
+      "totalSnaps": 161
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Axel Chapman",
+      "candidateProfile": "Teaching 89 · P background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.78M/yr\nStaff payroll · $12.05M / $13.29M (−$0.06M)\nTeaching 89 · Adaptation 58 · Evaluation 67",
+      "club": "Granite Coast Breakers",
+      "development": {
+        "club": 7,
+        "clubReps": 161,
+        "coach": "Simon Duarte",
+        "gain": 3,
+        "practiceSquad": false,
+        "recovering": false,
+        "role": "Distance punter",
+        "teachingSummary": "Simon Duarte · distance punter · 9 weeks, 81 snaps / Axel Chapman · distance punter · 9 weeks, 80 snaps"
+      },
+      "developmentHireWeek": 10,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "healthyPracticeWeeks": 18,
+      "player": "DeAndre Ortiz",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "ca2e37037bd415a063fef3df326d11cff2ef8ece720b87a13cebc16ed5ff2a1c",
+      "retained": "Simon Duarte",
+      "seed": 54427,
+      "springSkills": {
+        "awareness": 61.48246092546347,
+        "hands": 75.00203315201061,
+        "power": 81.70583045196341,
+        "speed": 78.03773825905644,
+        "stamina": 65.69823537391048,
+        "technique": 90.77746838147726
+      },
+      "staffPayroll": "$12.05M in staff salaries  ·  $13.29M owner budget.",
+      "totalSnaps": 161
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Landon Lindsey",
+      "candidateProfile": "Teaching 50 · S background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.67M/yr\nStaff payroll · $11.39M / $12.56M (−$0.13M)\nTeaching 50 · Adaptation 66 · Evaluation 68",
+      "club": "Redwood City Lynx",
+      "development": {
+        "club": 30,
+        "clubReps": 596,
+        "coach": "Alonzo Fisher",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 10
+        },
+        "gain": 2,
+        "practiceSquad": false,
+        "recovering": true,
+        "role": "Zone coverage"
+      },
+      "developmentHireWeek": null,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "healthyPracticeWeeks": 10,
+      "player": "Thomas Cameron",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "7f00cf563cfe9784193739184d65a690125ba2eadc15e9899189f1face1fe0f0",
+      "retained": "Alonzo Fisher",
+      "seed": 69131,
+      "springSkills": {
+        "awareness": 75.98875903533784,
+        "hands": 57.646860819744596,
+        "power": 90.03497731159136,
+        "speed": 83.77623298369352,
+        "stamina": 77.34686081974459,
+        "technique": 87.04902772342284
+      },
+      "staffPayroll": "$11.52M in staff salaries  ·  $12.56M owner budget.",
+      "totalSnaps": 630
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Landon Lindsey",
+      "candidateProfile": "Teaching 50 · S background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.67M/yr\nStaff payroll · $11.39M / $12.56M (−$0.13M)\nTeaching 50 · Adaptation 66 · Evaluation 68",
+      "club": "Redwood City Lynx",
+      "development": {
+        "club": 30,
+        "clubReps": 596,
+        "coach": "Landon Lindsey",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 10
+        },
+        "gain": 2,
+        "practiceSquad": false,
+        "recovering": true,
+        "role": "Zone coverage"
+      },
+      "developmentHireWeek": 1,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "healthyPracticeWeeks": 10,
+      "player": "Thomas Cameron",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "7f00cf563cfe9784193739184d65a690125ba2eadc15e9899189f1face1fe0f0",
+      "retained": "Alonzo Fisher",
+      "seed": 69131,
+      "springSkills": {
+        "awareness": 75.71860091567972,
+        "hands": 57.40077246440698,
+        "power": 89.64123594305117,
+        "speed": 83.48092695728837,
+        "stamina": 77.10077246440697,
+        "technique": 85.8890715242946
+      },
+      "staffPayroll": "$11.39M in staff salaries  ·  $12.56M owner budget.",
+      "totalSnaps": 630
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Landon Lindsey",
+      "candidateProfile": "Teaching 50 · S background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.67M/yr\nStaff payroll · $11.39M / $12.56M (−$0.13M)\nTeaching 50 · Adaptation 66 · Evaluation 68",
+      "club": "Redwood City Lynx",
+      "development": {
+        "club": 30,
+        "clubReps": 596,
+        "coach": "Alonzo Fisher",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 10
+        },
+        "gain": 2,
+        "practiceSquad": false,
+        "recovering": true,
+        "role": "Zone coverage",
+        "teachingSummary": "Alonzo Fisher · zone coverage · 9 weeks, 541 snaps / Landon Lindsey · zone coverage · 9 weeks, 55 snaps"
+      },
+      "developmentHireWeek": 10,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "healthyPracticeWeeks": 10,
+      "player": "Thomas Cameron",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "7f00cf563cfe9784193739184d65a690125ba2eadc15e9899189f1face1fe0f0",
+      "retained": "Alonzo Fisher",
+      "seed": 69131,
+      "springSkills": {
+        "awareness": 75.96078894986775,
+        "hands": 57.523816642075786,
+        "power": 89.83810662732127,
+        "speed": 83.62857997049095,
+        "stamina": 77.22381664207579,
+        "technique": 86.53867045719205
+      },
+      "staffPayroll": "$11.39M in staff salaries  ·  $12.56M owner budget.",
+      "totalSnaps": 630
+    },
+    {
+      "callerHireWeek": 11,
+      "callerProfile": "Pressure man · Base blitz 47%, nickel 60% · Teaching 83\nNo regular-season games recorded\nIf hired\nDefensive coordinator · $1.69M/yr\nStaff payroll · $11.72M / $12.56M (+$0.20M)\nDefense · Pressure man (new scheme, 40% familiar) · DC Walter Hale\nAdaptation 62 · Evaluation 50",
+      "candidate": "Landon Lindsey",
+      "candidateProfile": "Teaching 50 · S background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.67M/yr\nStaff payroll · $11.39M / $12.56M (−$0.13M)\nTeaching 50 · Adaptation 66 · Evaluation 68",
+      "club": "Redwood City Lynx",
+      "development": {
+        "club": 30,
+        "clubReps": 596,
+        "coach": "Alonzo Fisher",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 10
+        },
+        "gain": 2,
+        "practiceSquad": false,
+        "recovering": true,
+        "role": "Zone coverage",
+        "teachingSummary": "Alonzo Fisher · zone coverage · 10 weeks, 596 snaps / Alonzo Fisher · man coverage · 8 weeks, 0 snaps"
+      },
+      "developmentHireWeek": null,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "healthyPracticeWeeks": 10,
+      "player": "Thomas Cameron",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "c1b67842bd2b736361c85e278333dddc8c2cc6565358e14960e596c8c2acc0c2",
+      "retained": "Alonzo Fisher",
+      "seed": 69131,
+      "springSkills": {
+        "awareness": 75.98875903533784,
+        "hands": 57.646860819744596,
+        "power": 90.03497731159136,
+        "speed": 83.77623298369352,
+        "stamina": 77.34686081974459,
+        "technique": 87.04902772342284
+      },
+      "staffPayroll": "$11.72M in staff salaries  ·  $12.56M owner budget.",
+      "totalSnaps": 630
+    },
+    {
+      "callerHireWeek": null,
+      "callerProfile": null,
+      "candidate": "Landon Lindsey",
+      "candidateProfile": "Teaching 50 · S background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.67M/yr\nStaff payroll · $11.39M / $12.56M (−$0.13M)\nTeaching 50 · Adaptation 66 · Evaluation 68",
+      "club": "Redwood City Lynx",
+      "development": {
+        "club": 30,
+        "clubReps": 596,
+        "coach": "Alonzo Fisher",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 10
+        },
+        "gain": 2,
+        "practiceSquad": false,
+        "recovering": true,
+        "role": "Zone coverage",
+        "teachingSummary": "Alonzo Fisher · zone coverage · 10 weeks, 596 snaps / Landon Lindsey · zone coverage · 8 weeks, 0 snaps"
+      },
+      "developmentHireWeek": 11,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "healthyPracticeWeeks": 10,
+      "player": "Thomas Cameron",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "7f00cf563cfe9784193739184d65a690125ba2eadc15e9899189f1face1fe0f0",
+      "retained": "Alonzo Fisher",
+      "seed": 69131,
+      "springSkills": {
+        "awareness": 75.98875903533784,
+        "hands": 57.53748821737232,
+        "power": 89.85998114779572,
+        "speed": 83.64498586084679,
+        "stamina": 77.23748821737232,
+        "technique": 86.61153731393374
+      },
+      "staffPayroll": "$11.39M in staff salaries  ·  $12.56M owner budget.",
+      "totalSnaps": 630
+    },
+    {
+      "callerHireWeek": 11,
+      "callerProfile": "Pressure man · Base blitz 47%, nickel 60% · Teaching 83\nNo regular-season games recorded\nIf hired\nDefensive coordinator · $1.69M/yr\nStaff payroll · $11.72M / $12.56M (+$0.20M)\nDefense · Pressure man (new scheme, 40% familiar) · DC Walter Hale\nAdaptation 62 · Evaluation 50",
+      "candidate": "Landon Lindsey",
+      "candidateProfile": "Teaching 50 · S background\nNo regular-season games recorded\nIf hired\nPlayer development · $0.67M/yr\nStaff payroll · $11.39M / $12.56M (−$0.13M)\nTeaching 50 · Adaptation 66 · Evaluation 68",
+      "club": "Redwood City Lynx",
+      "development": {
+        "club": 30,
+        "clubReps": 596,
+        "coach": "Alonzo Fisher",
+        "fieldPractice": {
+          "attached": 18,
+          "healthy": 10
+        },
+        "gain": 2,
+        "practiceSquad": false,
+        "recovering": true,
+        "role": "Zone coverage",
+        "teachingSummary": "Alonzo Fisher · zone coverage · 10 weeks, 596 snaps / Landon Lindsey · man coverage · 8 weeks, 0 snaps"
+      },
+      "developmentHireWeek": 11,
+      "gamesPlayed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "healthyPracticeWeeks": 10,
+      "player": "Thomas Cameron",
+      "regularAndPlayoffScoresAndOfficialRegularSeasonLinesSHA256": "c1b67842bd2b736361c85e278333dddc8c2cc6565358e14960e596c8c2acc0c2",
+      "retained": "Alonzo Fisher",
+      "seed": 69131,
+      "springSkills": {
+        "awareness": 75.98875903533784,
+        "hands": 57.53748821737232,
+        "power": 89.85998114779572,
+        "speed": 83.64498586084679,
+        "stamina": 77.23748821737232,
+        "technique": 86.61153731393374
+      },
+      "staffPayroll": "$11.59M in staff salaries  ·  $12.56M owner budget.",
+      "totalSnaps": 630
+    }
+  ],
+  "benchedQuarterback": [
+    {
+      "player": "Fernando Harlan",
+      "weekTenHiredNash": false,
+      "timesPassedBeforeBenching": 202,
+      "totalOffensiveSnaps": 483,
+      "yearEndStyle": {
+        "vertical": 0.1051201591199884,
+        "risk": 0.25195396098133926,
+        "patience": 0.4904640144186426
+      },
+      "springStyle": {
+        "vertical": 0.1228182313747754,
+        "risk": 0.25195396098133926,
+        "patience": 0.4810618166164448
+      },
+      "seasonReview": {
+        "club": 6,
+        "coach": "Bennett Bradford",
+        "role": "Timing passer",
+        "practiceSquad": false,
+        "recovering": false,
+        "gain": 2,
+        "clubReps": 483
+      }
+    },
+    {
+      "player": "Fernando Harlan",
+      "weekTenHiredNash": true,
+      "timesPassedBeforeBenching": 202,
+      "totalOffensiveSnaps": 483,
+      "yearEndStyle": {
+        "vertical": 0.1051201591199884,
+        "risk": 0.25195396098133926,
+        "patience": 0.4904640144186426
+      },
+      "springStyle": {
+        "vertical": 0.1228182313747754,
+        "risk": 0.25195396098133926,
+        "patience": 0.4810618166164448
+      },
+      "seasonReview": {
+        "club": 6,
+        "coach": "Bennett Bradford",
+        "role": "Timing passer",
+        "practiceSquad": false,
+        "recovering": false,
+        "gain": 2,
+        "clubReps": 483,
+        "teachingSummary": "Bennett Bradford · timing passer · 9 weeks, 483 snaps / Bennett Bradford · vertical passer · 9 weeks, 0 snaps"
+      }
+    }
+  ],
+  "nativeCasesInFocusedRun": 30,
+  "desktop": true,
+  "source": "ef9aaad614555788bfe4247338b0673eeab32325",
+  "windowsZipSha256": "928efc263e6ac47f8f2354a038fb96647df8cb1c7efe471abfbe3859159428e8",
+  "previousWindowsZipSha256": "53108fbd5e1e474822d8960c592e0e50fcde146d485f5b154184b096194008d3"
+}
