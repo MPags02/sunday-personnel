@@ -1,0 +1,264 @@
+{
+  "springs": [
+    {
+      "seed": 6026,
+      "common_winter_sha256": "ada23441a1c5e281c659a4231f089ddbcd21a8970cbc7e41aa86e7195a65e02c",
+      "shared_spring_people": 1698,
+      "unchanged_previous_season_stat_lines": 1663,
+      "affected_receivers": 96,
+      "changes": {
+        "hands": 13,
+        "hands/power": 10,
+        "power": 73
+      },
+      "added_practice_by_skill": {
+        "hands": {
+          "n": 23,
+          "min": 0.01029487,
+          "median": 0.020769,
+          "max": 0.16615385
+        },
+        "power": {
+          "n": 83,
+          "min": 0.00018697,
+          "median": 0.005154,
+          "max": 0.05446981
+        }
+      },
+      "untargeted_receivers": [
+        {
+          "player": "Bryce Ingram",
+          "id": "1213",
+          "age": 32,
+          "club": 12,
+          "first_routes": 0,
+          "second_routes": 1,
+          "targets": 0,
+          "charted_jet_handoffs": 0,
+          "recorded_blocks": 1,
+          "previous_review": [
+            "2026 season review",
+            "1 first- and second-read routes on season film.",
+            "1 run-blocking snaps (0 wide zone)",
+            "Second read · open on 0/1 · no targets"
+          ],
+          "new_review": [
+            "2026 season review",
+            "Season film · 1 second-read route · 1 run block",
+            "Second read · open on 0/1 · no targets"
+          ],
+          "previous_skill_changes": {
+            "power": -2.354202,
+            "speed": -3.565634,
+            "technique": -1.731701,
+            "awareness": 0.086533,
+            "hands": -0.382276,
+            "stamina": -2.077647
+          },
+          "new_skill_changes": {
+            "power": -2.347798,
+            "speed": -3.565634,
+            "technique": -1.731701,
+            "awareness": 0.086533,
+            "hands": -0.382276,
+            "stamina": -2.077647
+          }
+        }
+      ]
+    },
+    {
+      "seed": 91837,
+      "common_winter_sha256": "6c6e0d746c9d8d361b82e2a34af2937ad73c94c5e2552954a52ed862f012fab8",
+      "shared_spring_people": 1698,
+      "unchanged_previous_season_stat_lines": 1645,
+      "affected_receivers": 81,
+      "changes": {
+        "hands": 11,
+        "hands/power": 6,
+        "power": 64
+      },
+      "added_practice_by_skill": {
+        "hands": {
+          "n": 17,
+          "min": 0.0125641,
+          "median": 0.019487,
+          "max": 0.07327066
+        },
+        "power": {
+          "n": 70,
+          "min": 4.793e-05,
+          "median": 0.003965,
+          "max": 0.04232299
+        }
+      },
+      "untargeted_receivers": [
+        {
+          "player": "Pedro Banks",
+          "id": "413",
+          "age": 34,
+          "club": 4,
+          "first_routes": 2,
+          "second_routes": 0,
+          "targets": 0,
+          "charted_jet_handoffs": 1,
+          "recorded_blocks": 0,
+          "previous_review": [
+            "2026 season review",
+            "2 first-read routes on season film.",
+            "101 of 117 snaps came on special teams.",
+            "1 designed carries (0 wide zone)"
+          ],
+          "new_review": [
+            "2026 season review",
+            "Season film · 2 first-read routes · 1 jet handoff",
+            "101 of 117 snaps came on special teams."
+          ],
+          "previous_skill_changes": {
+            "power": -3.369743,
+            "speed": -4.853294,
+            "technique": -3.056695,
+            "awareness": 0.938354,
+            "hands": -0.695056,
+            "stamina": -2.747438
+          },
+          "new_skill_changes": {
+            "power": -3.369743,
+            "speed": -4.853294,
+            "technique": -3.056695,
+            "awareness": 0.938354,
+            "hands": -0.675825,
+            "stamina": -2.747438
+          }
+        }
+      ]
+    },
+    {
+      "seed": 845001,
+      "common_winter_sha256": "66618c00beaab88319ee5386a7842f412819bac791967a7b944cd1d48ec6658a",
+      "shared_spring_people": 1690,
+      "unchanged_previous_season_stat_lines": 1657,
+      "affected_receivers": 88,
+      "changes": {
+        "hands": 12,
+        "hands/power": 14,
+        "power": 62
+      },
+      "added_practice_by_skill": {
+        "hands": {
+          "n": 26,
+          "min": 0.00874359,
+          "median": 0.016667,
+          "max": 0.1
+        },
+        "power": {
+          "n": 76,
+          "min": 2.185e-05,
+          "median": 0.003911,
+          "max": 0.04143143
+        }
+      },
+      "untargeted_receivers": [
+        {
+          "player": "Thomas Robinson",
+          "id": "1413",
+          "age": 25,
+          "club": 14,
+          "first_routes": 0,
+          "second_routes": 0,
+          "targets": 0,
+          "charted_jet_handoffs": 0,
+          "recorded_blocks": 1,
+          "previous_review": [
+            "2026 season review",
+            "10 regular-season snaps.",
+            "1 run-blocking snaps (0 wide zone)"
+          ],
+          "new_review": [
+            "2026 season review",
+            "Season film · 1 run block"
+          ],
+          "previous_skill_changes": {
+            "power": 0.119002,
+            "speed": 0.100533,
+            "technique": 0.304838,
+            "awareness": 0.412475,
+            "hands": 0.074376,
+            "stamina": 0.088376
+          },
+          "new_skill_changes": {
+            "power": 0.120008,
+            "speed": 0.100533,
+            "technique": 0.304838,
+            "awareness": 0.412475,
+            "hands": 0.074376,
+            "stamina": 0.088376
+          }
+        }
+      ]
+    },
+    {
+      "seed": 193117,
+      "common_winter_sha256": "ddd05d60cc627b2b4c0fd1135f4e170554cee81c8e221fdcaf70d7ff2879fe6c",
+      "shared_spring_people": 1873,
+      "unchanged_previous_season_stat_lines": 1615,
+      "affected_receivers": 95,
+      "changes": {
+        "hands": 9,
+        "hands/power": 7,
+        "power": 79
+      },
+      "added_practice_by_skill": {
+        "hands": {
+          "n": 16,
+          "min": 0.01230769,
+          "median": 0.02,
+          "max": 0.12461538
+        },
+        "power": {
+          "n": 86,
+          "min": 8.367e-05,
+          "median": 0.005498,
+          "max": 0.04586283
+        }
+      },
+      "untargeted_receivers": []
+    },
+    {
+      "seed": 284503,
+      "common_winter_sha256": "95ed79035637e4e01bb61ba63a2a2901a2982ad6cd9a1410713a525027f44267",
+      "shared_spring_people": 1841,
+      "unchanged_previous_season_stat_lines": 1640,
+      "affected_receivers": 77,
+      "changes": {
+        "hands": 7,
+        "hands/power": 7,
+        "power": 63
+      },
+      "added_practice_by_skill": {
+        "hands": {
+          "n": 14,
+          "min": 0.00747436,
+          "median": 0.022051,
+          "max": 0.06923077
+        },
+        "power": {
+          "n": 70,
+          "min": 0.00011864,
+          "median": 0.004763,
+          "max": 0.06732304
+        }
+      },
+      "untargeted_receivers": []
+    }
+  ],
+  "freshLeagueSeeds": [
+    193117,
+    284503
+  ],
+  "nativeChecks": 33,
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Eastgate Foxes   /   2027   /   Week 1   /   $23.30M cap room",
+  "replay": "https://github.com/MPags02/sunday-personnel/tree/1b373793ac1479c7cbd27554f13a352984fa5fb4/Tools/Experiments/ReceiverRushingRoles",
+  "source": "6f85fb82aebf1c117d4e511e1d777e98fd7e8b2e",
+  "windowsZipSha256": "ad283524d665c5403d8d17699f5dee79dbbe450df9aceb638283e2e1b06afcf0",
+  "previousWindowsZipSha256": "a32fc38b84d8cb74979340bd9a0424bb42af8d959baaa0a0a13bdbaf6b8c47af"
+}
