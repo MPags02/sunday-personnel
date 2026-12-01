@@ -1,0 +1,539 @@
+{
+  "pairedGamebooks": {
+    "totals": {
+      "games": 816,
+      "identicalEvents": 114971,
+      "identicalDropbacks": 53130,
+      "identicalPressures": 13225,
+      "identicalSacks": 3419,
+      "identicalPressuredRuns": 2009,
+      "entireBookIdentical": 686,
+      "firstChangeWasChoiceOnOriginalCall": 130,
+      "earlierFirstDowns": 24,
+      "runFirstDowns": 69,
+      "earlierOffensiveTDs": 5,
+      "runTDs": 20
+    },
+    "firstDifference": {
+      "thrownAway": 42,
+      "caught": 39,
+      "incomplete": 43,
+      "intercepted": 6
+    },
+    "witnesses": [
+      {
+        "calendar": 616121,
+        "game": 6,
+        "play": 63,
+        "passer": 1301,
+        "down": 3,
+        "toGo": 3,
+        "spot": 75,
+        "quarter": 2,
+        "seconds": 115,
+        "former": "thrownAway",
+        "formerYards": 0,
+        "runYards": 5
+      },
+      {
+        "calendar": 616121,
+        "game": 11,
+        "play": 50,
+        "passer": 2201,
+        "down": 2,
+        "toGo": 8,
+        "spot": 92,
+        "quarter": 2,
+        "seconds": 714,
+        "former": "caught",
+        "formerYards": 2,
+        "runYards": 7
+      },
+      {
+        "calendar": 616121,
+        "game": 16,
+        "play": 67,
+        "passer": 2,
+        "down": 2,
+        "toGo": 10,
+        "spot": 23,
+        "quarter": 2,
+        "seconds": 120,
+        "former": "thrownAway",
+        "formerYards": 0,
+        "runYards": 5
+      },
+      {
+        "calendar": 616121,
+        "game": 26,
+        "play": 40,
+        "passer": 2201,
+        "down": 3,
+        "toGo": 10,
+        "spot": 23,
+        "quarter": 2,
+        "seconds": 702,
+        "former": "incomplete",
+        "formerYards": 0,
+        "runYards": 8
+      },
+      {
+        "calendar": 616121,
+        "game": 27,
+        "play": 81,
+        "passer": 2301,
+        "down": 3,
+        "toGo": 3,
+        "spot": 97,
+        "quarter": 3,
+        "seconds": 755,
+        "former": "incomplete",
+        "formerYards": 0,
+        "runYards": 3
+      },
+      {
+        "calendar": 616121,
+        "game": 28,
+        "play": 128,
+        "passer": 2401,
+        "down": 1,
+        "toGo": 10,
+        "spot": 75,
+        "quarter": 4,
+        "seconds": 495,
+        "former": "intercepted",
+        "formerYards": 0,
+        "runYards": 11
+      },
+      {
+        "calendar": 616121,
+        "game": 30,
+        "play": 77,
+        "passer": 2801,
+        "down": 1,
+        "toGo": 10,
+        "spot": 43,
+        "quarter": 3,
+        "seconds": 894,
+        "former": "incomplete",
+        "formerYards": 0,
+        "runYards": 4
+      },
+      {
+        "calendar": 616121,
+        "game": 42,
+        "play": 128,
+        "passer": 2002,
+        "down": 1,
+        "toGo": 10,
+        "spot": 51,
+        "quarter": 4,
+        "seconds": 825,
+        "former": "caught",
+        "formerYards": 1,
+        "runYards": 4
+      },
+      {
+        "calendar": 616121,
+        "game": 45,
+        "play": 21,
+        "passer": 2501,
+        "down": 2,
+        "toGo": 4,
+        "spot": 92,
+        "quarter": 1,
+        "seconds": 254,
+        "former": "caught",
+        "formerYards": 7,
+        "runYards": 8
+      },
+      {
+        "calendar": 616121,
+        "game": 48,
+        "play": 82,
+        "passer": 801,
+        "down": 2,
+        "toGo": 10,
+        "spot": 53,
+        "quarter": 3,
+        "seconds": 469,
+        "former": "thrownAway",
+        "formerYards": 0,
+        "runYards": 3
+      },
+      {
+        "calendar": 616121,
+        "game": 61,
+        "play": 47,
+        "passer": 2902,
+        "down": 1,
+        "toGo": 10,
+        "spot": 45,
+        "quarter": 2,
+        "seconds": 526,
+        "former": "incomplete",
+        "formerYards": 0,
+        "runYards": 6
+      },
+      {
+        "calendar": 616121,
+        "game": 62,
+        "play": 107,
+        "passer": 3001,
+        "down": 3,
+        "toGo": 1,
+        "spot": 83,
+        "quarter": 3,
+        "seconds": 166,
+        "former": "thrownAway",
+        "formerYards": 0,
+        "runYards": 14
+      }
+    ]
+  },
+  "observedFirstChangesOnly": true,
+  "calendars": [
+    616121,
+    973171,
+    973249
+  ],
+  "recordedFilm": [
+    {
+      "week": 2,
+      "fixture": 26,
+      "snap": 40,
+      "quarterback": 2201,
+      "down": 1,
+      "toGo": 10,
+      "spot": 40,
+      "yards": 5,
+      "rows": [
+        {
+          "screen": "Film",
+          "cells": [
+            "Q2 13:40",
+            "Big Bend Rooks",
+            "Clean-pocket scramble · 5 yards · slide",
+            "5"
+          ],
+          "chart": [
+            "Deep safety: Brennan Porter",
+            "First read: Quincy Murphy · Post",
+            "Blocker: Jack Emery",
+            "Second read: Avery Carroll · Covered",
+            "Second defender: Nolan Bernard",
+            "QB decision: 3.08 s",
+            "First route ready: 2.39 s",
+            "Escape lane: Interior · from 6.4 yd deep",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ],
+          "detail": "Q2 13:40 · 1 & 10 · Own 40 · Big Bend Rooks\nQuarterback: Eric Hart"
+        },
+        {
+          "screen": "Box/22/player/2201",
+          "cells": [
+            "Q2 13:40",
+            "Big Bend Rooks",
+            "Clean-pocket scramble · 5 yards · slide",
+            "5"
+          ],
+          "chart": [
+            "Deep safety: Brennan Porter",
+            "First read: Quincy Murphy · Post",
+            "Blocker: Jack Emery",
+            "Second read: Avery Carroll · Covered",
+            "Second defender: Nolan Bernard",
+            "QB decision: 3.08 s",
+            "First route ready: 2.39 s",
+            "Escape lane: Interior · from 6.4 yd deep",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ],
+          "detail": "Q2 13:40 · 1 & 10 · Own 40 · Big Bend Rooks\nQuarterback: Eric Hart"
+        },
+        {
+          "screen": "Box/22/stat/Rushing yards",
+          "cells": [
+            "Q2 13:40",
+            "Big Bend Rooks",
+            "Clean-pocket scramble · 5 yards · slide",
+            "5"
+          ],
+          "chart": [
+            "Deep safety: Brennan Porter",
+            "First read: Quincy Murphy · Post",
+            "Blocker: Jack Emery",
+            "Second read: Avery Carroll · Covered",
+            "Second defender: Nolan Bernard",
+            "QB decision: 3.08 s",
+            "First route ready: 2.39 s",
+            "Escape lane: Interior · from 6.4 yd deep",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ],
+          "detail": "Q2 13:40 · 1 & 10 · Own 40 · Big Bend Rooks\nQuarterback: Eric Hart"
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "fixture": 267,
+      "snap": 26,
+      "quarterback": 2201,
+      "down": 2,
+      "toGo": 2,
+      "spot": 73,
+      "yards": 6,
+      "rows": [
+        {
+          "screen": "Film",
+          "cells": [
+            "Q1 2:00",
+            "Big Bend Rooks",
+            "Clean-pocket scramble · 6 yards",
+            "6"
+          ],
+          "chart": [
+            "Deep safety: Victor Davenport",
+            "Pickup: Ronan Delgado vs. Nico Holland · missed",
+            "First read: Avery Carroll · Post",
+            "Blocker: Jack Emery",
+            "Second read: Benjamin Lewis · Go · Covered",
+            "Second defender: Blake Carter",
+            "QB decision: 3.52 s",
+            "First route ready: 2.57 s",
+            "Escape lane: Interior · from 7.3 yd deep",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ],
+          "detail": "Q1 2:00 · 2 & 2 · Opponent 27 · Big Bend Rooks\nQuarterback: Eric Hart"
+        },
+        {
+          "screen": "Box/22/player/2201",
+          "cells": [
+            "Q1 2:00",
+            "Big Bend Rooks",
+            "Clean-pocket scramble · 6 yards",
+            "6"
+          ],
+          "chart": [
+            "Deep safety: Victor Davenport",
+            "Pickup: Ronan Delgado vs. Nico Holland · missed",
+            "First read: Avery Carroll · Post",
+            "Blocker: Jack Emery",
+            "Second read: Benjamin Lewis · Go · Covered",
+            "Second defender: Blake Carter",
+            "QB decision: 3.52 s",
+            "First route ready: 2.57 s",
+            "Escape lane: Interior · from 7.3 yd deep",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ],
+          "detail": "Q1 2:00 · 2 & 2 · Opponent 27 · Big Bend Rooks\nQuarterback: Eric Hart"
+        },
+        {
+          "screen": "Box/22/stat/Rushing yards",
+          "cells": [
+            "Q1 2:00",
+            "Big Bend Rooks",
+            "Clean-pocket scramble · 6 yards",
+            "6"
+          ],
+          "chart": [
+            "Deep safety: Victor Davenport",
+            "Pickup: Ronan Delgado vs. Nico Holland · missed",
+            "First read: Avery Carroll · Post",
+            "Blocker: Jack Emery",
+            "Second read: Benjamin Lewis · Go · Covered",
+            "Second defender: Blake Carter",
+            "QB decision: 3.52 s",
+            "First route ready: 2.57 s",
+            "Escape lane: Interior · from 7.3 yd deep",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ],
+          "detail": "Q1 2:00 · 2 & 2 · Opponent 27 · Big Bend Rooks\nQuarterback: Eric Hart"
+        }
+      ]
+    }
+  ],
+  "cleanRunsAtEachFieldZone": {
+    "game": {
+      "21+": {
+        "runs": 118,
+        "touchdowns": 0,
+        "medianYards": 7.0
+      },
+      "6–10": {
+        "runs": 12,
+        "touchdowns": 7,
+        "medianYards": 7.0
+      },
+      "1–5": {
+        "runs": 12,
+        "touchdowns": 12,
+        "medianYards": 3.0
+      },
+      "11–20": {
+        "runs": 13,
+        "touchdowns": 1,
+        "medianYards": 6
+      }
+    },
+    "league": {
+      "6–10": {
+        "runs": 72,
+        "touchdowns": 27,
+        "medianYards": 6.0
+      },
+      "21+": {
+        "runs": 1443,
+        "touchdowns": 2,
+        "medianYards": 6
+      },
+      "1–5": {
+        "runs": 55,
+        "touchdowns": 29,
+        "medianYards": 3
+      },
+      "11–20": {
+        "runs": 143,
+        "touchdowns": 14,
+        "medianYards": 5
+      }
+    },
+    "expectedTouchdownsAtLeagueRatesForSameFieldZone": 12.26,
+    "source": "FTN Data via nflverse, 2023–25 regular seasons. Only joined scrambles with a recorded false pressure flag.",
+    "sourceURL": "https://nflreadr.nflverse.com/reference/load_participation.html"
+  },
+  "compressedFieldControls": {
+    "released": {
+      "pressure": {
+        "1": {
+          "runs": 5,
+          "touchdowns": 5
+        },
+        "2": {
+          "runs": 9,
+          "touchdowns": 9
+        },
+        "3": {
+          "runs": 5,
+          "touchdowns": 5
+        },
+        "4": {
+          "runs": 2,
+          "touchdowns": 1
+        },
+        "5": {
+          "runs": 9,
+          "touchdowns": 9
+        }
+      }
+    },
+    "candidate": {
+      "pressure": {
+        "1": {
+          "runs": 6,
+          "touchdowns": 6
+        },
+        "2": {
+          "runs": 7,
+          "touchdowns": 7
+        },
+        "3": {
+          "runs": 5,
+          "touchdowns": 5
+        },
+        "4": {
+          "runs": 3,
+          "touchdowns": 2
+        },
+        "5": {
+          "runs": 9,
+          "touchdowns": 9
+        }
+      },
+      "clean": {
+        "1": {
+          "runs": 1,
+          "touchdowns": 1
+        },
+        "2": {
+          "runs": 4,
+          "touchdowns": 4
+        },
+        "3": {
+          "runs": 3,
+          "touchdowns": 3
+        },
+        "4": {
+          "runs": 2,
+          "touchdowns": 2
+        },
+        "5": {
+          "runs": 2,
+          "touchdowns": 2
+        }
+      }
+    },
+    "NFL": {
+      "clean": {
+        "1": {
+          "runs": 7,
+          "touchdowns": 7
+        },
+        "2": {
+          "runs": 10,
+          "touchdowns": 5
+        },
+        "3": {
+          "runs": 10,
+          "touchdowns": 6
+        },
+        "4": {
+          "runs": 11,
+          "touchdowns": 4
+        },
+        "5": {
+          "runs": 17,
+          "touchdowns": 7
+        }
+      },
+      "pressure": {
+        "1": {
+          "runs": 3,
+          "touchdowns": 3
+        },
+        "2": {
+          "runs": 2,
+          "touchdowns": 2
+        },
+        "3": {
+          "runs": 4,
+          "touchdowns": 3
+        },
+        "4": {
+          "runs": 7,
+          "touchdowns": 4
+        },
+        "5": {
+          "runs": 6,
+          "touchdowns": 2
+        }
+      }
+    }
+  },
+  "windowsDesktop": "Windows desktop controls passed through 8 club picks, camp, a saved relaunch and retirement: Piedmont Copperwings   /   2027   /   Week 1   /   $60.34M cap room",
+  "furtherCalibration": "Frequency of clean runs and pursuit leverage at the goal line remain under investigation.",
+  "priorFullNativeSuiteForScoutingAndSlideBuild": {
+    "tests": 584,
+    "skipped": 1,
+    "failures": 0
+  },
+  "focusedNativeChecks": 16,
+  "source": "f623a2de0a7cd025629ef0297bd9de71ec585cc7",
+  "windowsZipSha256": "fea835c19d1730652011bd336b23b73e03e9b9a9ca1d206e90b2dba5011d2069",
+  "previousWindowsZipSha256": "676a7ce01c10250529f6d9d180baeade63ea25122762bccde97e22a6a3148a59"
+}
