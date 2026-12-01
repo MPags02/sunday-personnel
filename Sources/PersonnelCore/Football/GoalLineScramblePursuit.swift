@@ -3,7 +3,7 @@ import Foundation
 /// Field-side assignments at the snap, from the edge used by this protection.
 struct ScrambleCoverageSide {
     let receiverIDs: Set<Int>
-    let safetyID: Int
+    let safetyID, backfieldID: Int
 }
 
 /// A defender must reach the runner before the runner reaches the plane. A player
@@ -48,7 +48,8 @@ struct GoalLineScramblePursuit {
 
         if let cover, cover.id != matchup.blitz?.rusher.id {
             let spread = phase.unit()
-            let landmark = max(1.0, min(5.2 + 2.8 * spread, goal - 1.0 + (spread - 0.5) * 3.6))
+            var ordinaryDepth = 5.2 + 2.8 * spread
+            let landmark = max(1.0, min(ordinaryDepth, goal - 1.0 + (spread - 0.5) * 3.6))
             var width = 1.0 + 5.0 * phase.unit()
             var depth = landmark
             var turn = 0.22 + 0.28 * phase.unit()
@@ -57,12 +58,15 @@ struct GoalLineScramblePursuit {
                                                    releaseTime: 2.5, seed: seed ^ UInt64(truncatingIfNeeded: receiver.id))
                 // The back starts in the middle. A split receiver may draw his marker
                 // across the formation from the lane the quarterback actually takes.
-                let signed = side.receiverIDs.contains(receiver.id) || receiver.position == .rb ? 1.0 : -1.0
+                let signed = side.receiverIDs.contains(receiver.id) || side.backfieldID == receiver.id ? 1.0 : -1.0
                 width = abs(signed * release.lateralDistance - laneWidth)
-                depth = downfield ? min(goal + 3, 10.0) : landmark
+                if downfield {
+                    ordinaryDepth = 10.0
+                    depth = min(goal + 3, ordinaryDepth)
+                }
                 turn += matchup.shell == .press ? 0.64 : 0.23
             }
-            underneath = meeting(cover, depth: depth, offset: width, reaction: turn)
+            underneath = depth < ordinaryDepth ? meeting(cover, depth: depth, offset: width, reaction: turn) : nil
         } else { underneath = nil }
 
         if let safety, safety.id != cover?.id, safety.id != matchup.bracket?.safety.id,
@@ -72,7 +76,8 @@ struct GoalLineScramblePursuit {
             let depth = min(ordinaryDepth, goal + (spread - 0.50) * 5.5)
             let near = safety.id == side.safetyID
             let offset = near ? abs(3 + 8 * phase.unit() - laneWidth) : 8 + laneWidth + 5 * phase.unit()
-            high = meeting(safety, depth: depth, offset: offset, reaction: 0.42 + 0.40 * phase.unit())
+            let turn = 0.42 + 0.40 * phase.unit()
+            high = depth < ordinaryDepth ? meeting(safety, depth: depth, offset: offset, reaction: turn) : nil
         } else { high = nil }
     }
 }

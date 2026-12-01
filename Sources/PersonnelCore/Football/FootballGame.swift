@@ -424,7 +424,7 @@ public struct FootballGame {
         if matchup.yardsToGoal < 18 {
             let near = leftRush ? [7, 9] : [8, 10]
             matchup.scrambleSide = ScrambleCoverageSide(receiverIDs: Set(near.map { group.offense[$0].id }),
-                                                        safetyID: safeties[0].id)
+                                                        safetyID: safeties[0].id, backfieldID: group.back.id)
         }
         matchup.blitz = blitzer
         let insideShade = front.unit() < (inside.blocker.position == .c ? 0.49 : 0.34)
