@@ -15,9 +15,9 @@ struct CampDepth {
         return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + camp
     }
 
-    init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
+    init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>, returnMerit: [Int: Double] = [:]) throws {
         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
-            (p.id, Self.score(p, club: club, film: film[p.id]))
+            (p.id, Self.score(p, club: club, film: film[p.id]) + (returnMerit[p.id] ?? 0))
         })
         self.scores = scores
         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
@@ -147,6 +147,16 @@ struct CampDepth {
 }
 
 extension Career {
+    func campReturnMerit(_ player: Athlete, for club: GameClub, ledger: LeagueMarket) -> Double {
+        func observations(_ id: Int) -> PlayerLine {
+            var regular = ledger.lastSeason[id] ?? PlayerLine()
+            if let exhibition = preseasonStatistics?[id] { regular.add(exhibition) }
+            return regular
+        }
+        return ReturnJobValue.assess(player, club: club, film: observations(player.id), weeks: 18,
+                                     filmFor: observations)?.depthMerit ?? 0
+    }
+
     /// Price a real offer for the assignment left open after cuts, using the players and guarantees still on the roster.
     func campSigning(at position: Position, for club: GameClub, ledger: LeagueMarket, pool: [Athlete],
                      excluding released: Set<Int>, budget: Int) throws -> (index: Int, terms: Deal)? {
@@ -154,8 +164,9 @@ extension Career {
         let ranked = pool.indices.compactMap { index -> (index: Int, merit: Double)? in
             let player = pool[index]
             guard player.position == position, player.weeksOut == 0, !released.contains(player.id) else { return nil }
-            return (index, CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
-                                                     lastSeason: ledger.lastSeason[player.id]))
+            let role = CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
+                                                  lastSeason: ledger.lastSeason[player.id])
+            return (index, role + campReturnMerit(player, for: club, ledger: ledger))
         }.sorted { left, right in
             if left.merit != right.merit { return left.merit > right.merit }
             let a = pool[left.index], b = pool[right.index]
