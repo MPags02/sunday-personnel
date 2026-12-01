@@ -1,0 +1,430 @@
+{
+  "39067": {
+    "13-19": {
+      "assigned": {
+        "brokenUp": 10,
+        "catches": 70,
+        "drops": 4,
+        "incompleteWithoutContact": 102,
+        "intercepted": 6,
+        "openAtRelease": 126,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 65,
+        "targets": 192
+      },
+      "helper": {
+        "brokenUp": 1,
+        "catches": 10,
+        "drops": 0,
+        "incompleteWithoutContact": 10,
+        "intercepted": 1,
+        "openAtRelease": 22,
+        "openAtReleaseBreakups": 1,
+        "openAtReleaseUncreditedMisses": 10,
+        "targets": 22
+      },
+      "none recorded": {
+        "brokenUp": 2,
+        "catches": 302,
+        "drops": 8,
+        "incompleteWithoutContact": 222,
+        "intercepted": 20,
+        "openAtRelease": 549,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 220,
+        "targets": 554
+      }
+    },
+    "20+": {
+      "assigned": {
+        "brokenUp": 10,
+        "catches": 149,
+        "drops": 4,
+        "incompleteWithoutContact": 306,
+        "intercepted": 28,
+        "openAtRelease": 366,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 227,
+        "targets": 497
+      },
+      "helper": {
+        "brokenUp": 10,
+        "catches": 18,
+        "drops": 1,
+        "incompleteWithoutContact": 54,
+        "intercepted": 7,
+        "openAtRelease": 89,
+        "openAtReleaseBreakups": 9,
+        "openAtReleaseUncreditedMisses": 54,
+        "targets": 90
+      },
+      "none recorded": {
+        "brokenUp": 0,
+        "catches": 267,
+        "drops": 5,
+        "incompleteWithoutContact": 478,
+        "intercepted": 24,
+        "openAtRelease": 765,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 472,
+        "targets": 774
+      }
+    },
+    "6-12": {
+      "assigned": {
+        "brokenUp": 34,
+        "catches": 215,
+        "drops": 10,
+        "incompleteWithoutContact": 158,
+        "intercepted": 20,
+        "openAtRelease": 206,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 71,
+        "targets": 437
+      },
+      "helper": {
+        "brokenUp": 9,
+        "catches": 17,
+        "drops": 0,
+        "incompleteWithoutContact": 12,
+        "intercepted": 2,
+        "openAtRelease": 39,
+        "openAtReleaseBreakups": 9,
+        "openAtReleaseUncreditedMisses": 11,
+        "targets": 40
+      },
+      "none recorded": {
+        "brokenUp": 86,
+        "catches": 2345,
+        "drops": 59,
+        "incompleteWithoutContact": 1091,
+        "intercepted": 65,
+        "openAtRelease": 3207,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 915,
+        "targets": 3646
+      }
+    }
+  },
+  "51272": {
+    "13-19": {
+      "assigned": {
+        "brokenUp": 21,
+        "catches": 73,
+        "drops": 1,
+        "incompleteWithoutContact": 90,
+        "intercepted": 18,
+        "openAtRelease": 93,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 43,
+        "targets": 203
+      },
+      "helper": {
+        "brokenUp": 4,
+        "catches": 5,
+        "drops": 0,
+        "incompleteWithoutContact": 12,
+        "intercepted": 2,
+        "openAtRelease": 20,
+        "openAtReleaseBreakups": 4,
+        "openAtReleaseUncreditedMisses": 11,
+        "targets": 23
+      },
+      "none recorded": {
+        "brokenUp": 0,
+        "catches": 172,
+        "drops": 3,
+        "incompleteWithoutContact": 171,
+        "intercepted": 12,
+        "openAtRelease": 351,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 167,
+        "targets": 358
+      }
+    },
+    "20+": {
+      "assigned": {
+        "brokenUp": 20,
+        "catches": 119,
+        "drops": 5,
+        "incompleteWithoutContact": 252,
+        "intercepted": 31,
+        "openAtRelease": 271,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 165,
+        "targets": 427
+      },
+      "helper": {
+        "brokenUp": 8,
+        "catches": 8,
+        "drops": 0,
+        "incompleteWithoutContact": 27,
+        "intercepted": 5,
+        "openAtRelease": 47,
+        "openAtReleaseBreakups": 8,
+        "openAtReleaseUncreditedMisses": 26,
+        "targets": 48
+      },
+      "none recorded": {
+        "brokenUp": 4,
+        "catches": 172,
+        "drops": 5,
+        "incompleteWithoutContact": 240,
+        "intercepted": 16,
+        "openAtRelease": 428,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 237,
+        "targets": 437
+      }
+    },
+    "6-12": {
+      "assigned": {
+        "brokenUp": 68,
+        "catches": 283,
+        "drops": 21,
+        "incompleteWithoutContact": 216,
+        "intercepted": 29,
+        "openAtRelease": 237,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 78,
+        "targets": 617
+      },
+      "helper": {
+        "brokenUp": 8,
+        "catches": 10,
+        "drops": 0,
+        "incompleteWithoutContact": 12,
+        "intercepted": 6,
+        "openAtRelease": 27,
+        "openAtReleaseBreakups": 5,
+        "openAtReleaseUncreditedMisses": 9,
+        "targets": 36
+      },
+      "none recorded": {
+        "brokenUp": 92,
+        "catches": 2509,
+        "drops": 86,
+        "incompleteWithoutContact": 1065,
+        "intercepted": 66,
+        "openAtRelease": 3247,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 865,
+        "targets": 3818
+      }
+    }
+  },
+  "61821": {
+    "13-19": {
+      "assigned": {
+        "brokenUp": 8,
+        "catches": 63,
+        "drops": 5,
+        "incompleteWithoutContact": 48,
+        "intercepted": 13,
+        "openAtRelease": 87,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 23,
+        "targets": 137
+      },
+      "helper": {
+        "brokenUp": 5,
+        "catches": 4,
+        "drops": 0,
+        "incompleteWithoutContact": 14,
+        "intercepted": 3,
+        "openAtRelease": 26,
+        "openAtReleaseBreakups": 5,
+        "openAtReleaseUncreditedMisses": 14,
+        "targets": 26
+      },
+      "none recorded": {
+        "brokenUp": 1,
+        "catches": 236,
+        "drops": 6,
+        "incompleteWithoutContact": 195,
+        "intercepted": 13,
+        "openAtRelease": 443,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 190,
+        "targets": 451
+      }
+    },
+    "20+": {
+      "assigned": {
+        "brokenUp": 21,
+        "catches": 118,
+        "drops": 1,
+        "incompleteWithoutContact": 268,
+        "intercepted": 27,
+        "openAtRelease": 287,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 175,
+        "targets": 435
+      },
+      "helper": {
+        "brokenUp": 8,
+        "catches": 7,
+        "drops": 0,
+        "incompleteWithoutContact": 36,
+        "intercepted": 13,
+        "openAtRelease": 63,
+        "openAtReleaseBreakups": 8,
+        "openAtReleaseUncreditedMisses": 35,
+        "targets": 64
+      },
+      "none recorded": {
+        "brokenUp": 0,
+        "catches": 217,
+        "drops": 8,
+        "incompleteWithoutContact": 335,
+        "intercepted": 43,
+        "openAtRelease": 595,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 333,
+        "targets": 603
+      }
+    },
+    "6-12": {
+      "assigned": {
+        "brokenUp": 61,
+        "catches": 279,
+        "drops": 14,
+        "incompleteWithoutContact": 181,
+        "intercepted": 23,
+        "openAtRelease": 255,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 74,
+        "targets": 558
+      },
+      "helper": {
+        "brokenUp": 10,
+        "catches": 10,
+        "drops": 1,
+        "incompleteWithoutContact": 13,
+        "intercepted": 6,
+        "openAtRelease": 36,
+        "openAtReleaseBreakups": 9,
+        "openAtReleaseUncreditedMisses": 12,
+        "targets": 40
+      },
+      "none recorded": {
+        "brokenUp": 89,
+        "catches": 2550,
+        "drops": 65,
+        "incompleteWithoutContact": 1002,
+        "intercepted": 91,
+        "openAtRelease": 3283,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 844,
+        "targets": 3797
+      }
+    }
+  },
+  "72673": {
+    "13-19": {
+      "assigned": {
+        "brokenUp": 20,
+        "catches": 69,
+        "drops": 3,
+        "incompleteWithoutContact": 59,
+        "intercepted": 5,
+        "openAtRelease": 89,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 33,
+        "targets": 156
+      },
+      "helper": {
+        "brokenUp": 5,
+        "catches": 11,
+        "drops": 1,
+        "incompleteWithoutContact": 10,
+        "intercepted": 0,
+        "openAtRelease": 27,
+        "openAtReleaseBreakups": 5,
+        "openAtReleaseUncreditedMisses": 10,
+        "targets": 27
+      },
+      "none recorded": {
+        "brokenUp": 0,
+        "catches": 250,
+        "drops": 12,
+        "incompleteWithoutContact": 209,
+        "intercepted": 7,
+        "openAtRelease": 470,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 207,
+        "targets": 478
+      }
+    },
+    "20+": {
+      "assigned": {
+        "brokenUp": 16,
+        "catches": 123,
+        "drops": 3,
+        "incompleteWithoutContact": 239,
+        "intercepted": 26,
+        "openAtRelease": 268,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 154,
+        "targets": 407
+      },
+      "helper": {
+        "brokenUp": 6,
+        "catches": 15,
+        "drops": 0,
+        "incompleteWithoutContact": 41,
+        "intercepted": 6,
+        "openAtRelease": 67,
+        "openAtReleaseBreakups": 6,
+        "openAtReleaseUncreditedMisses": 40,
+        "targets": 68
+      },
+      "none recorded": {
+        "brokenUp": 3,
+        "catches": 276,
+        "drops": 4,
+        "incompleteWithoutContact": 427,
+        "intercepted": 41,
+        "openAtRelease": 734,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 419,
+        "targets": 751
+      }
+    },
+    "6-12": {
+      "assigned": {
+        "brokenUp": 54,
+        "catches": 223,
+        "drops": 9,
+        "incompleteWithoutContact": 175,
+        "intercepted": 18,
+        "openAtRelease": 209,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 70,
+        "targets": 479
+      },
+      "helper": {
+        "brokenUp": 8,
+        "catches": 12,
+        "drops": 0,
+        "incompleteWithoutContact": 9,
+        "intercepted": 1,
+        "openAtRelease": 26,
+        "openAtReleaseBreakups": 8,
+        "openAtReleaseUncreditedMisses": 6,
+        "targets": 30
+      },
+      "none recorded": {
+        "brokenUp": 81,
+        "catches": 2692,
+        "drops": 83,
+        "incompleteWithoutContact": 1204,
+        "intercepted": 82,
+        "openAtRelease": 3633,
+        "openAtReleaseBreakups": 0,
+        "openAtReleaseUncreditedMisses": 1025,
+        "targets": 4142
+      }
+    }
+  }
+}
