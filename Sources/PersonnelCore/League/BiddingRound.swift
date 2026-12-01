@@ -98,6 +98,14 @@ public struct SpringBiddingRound: Codable, Equatable {
     public var title: String { "\(year) free agency · Round \(number)" }
     public var summary: String { "\(signingCount) signed · \(contestedCount) drew multiple bids" }
 
+    public func hasCurrentActions(in career: Career) -> Bool {
+        guard career.userClub == managedClub, career.staffOffice?.retired != true,
+              year == career.personnelYear, let ledger = career.market,
+              [.freeAgency, .draft, .camp].contains(ledger.phase),
+              let latest = ledger.lastBiddingRound else { return false }
+        return latest.year == year && latest.number == number && latest.managedClub == managedClub
+    }
+
     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
                         signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
                         earlierResponses: [Int: BidOutcome] = [:], personalResponses: [Int: String] = [:],
@@ -155,9 +163,7 @@ extension GameClub {
 
 public extension Career {
     func signingDepth(for playerID: Int) -> SigningDepth? {
-        guard let club = userClub, staffOffice?.retired != true, let ledger = market,
-              [.freeAgency, .draft, .camp].contains(ledger.phase), let round = ledger.lastBiddingRound,
-              round.managedClub == club,
+        guard let club = userClub, let round = market?.lastBiddingRound, round.hasCurrentActions(in: self),
               let entry = round.entries.first(where: { $0.id == playerID }),
               entry.bid?.outcome == .signed, entry.signing?.club == club else { return nil }
         return newcomerDepth(for: entry.player, at: club, context: "\(round.year)/\(round.number)") {

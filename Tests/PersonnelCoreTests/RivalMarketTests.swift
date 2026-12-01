@@ -182,6 +182,22 @@ final class RivalMarketTests: XCTestCase {
         XCTAssertThrowsError(try game.placeSigning(second, placementKey: other.key))
         let revised = try XCTUnwrap(game.signingDepth(for: second)?.placement)
         XCTAssertTrue(revised.action.contains("WR2"))
+        let filed = try XCTUnwrap(game.market?.lastBiddingRound)
+        game.market?.phase = .camp
+        XCTAssertTrue(filed.hasCurrentActions(in: game))
+        XCTAssertEqual(game.signingDepth(for: second)?.placement?.key, revised.key)
+        game.market?.phase = .freeAgency
+        var nextSpring = game
+        nextSpring.year += 1
+        XCTAssertFalse(filed.hasCurrentActions(in: nextSpring))
+        XCTAssertNil(nextSpring.signingDepth(for: second))
+        XCTAssertThrowsError(try nextSpring.placeSigning(second, placementKey: revised.key))
+        XCTAssertEqual(nextSpring.clubs[club].depth(at: .wr), game.clubs[club].depth(at: .wr))
+        var laterRound = game
+        laterRound.market?.lastBiddingRound = SpringBiddingRound(year: filed.year, number: filed.number + 1,
+                                                                 managedClub: club, entries: entries)
+        XCTAssertFalse(filed.hasCurrentActions(in: laterRound))
+        XCTAssertEqual(filed.entries, entries)
         game.userClub = (club + 1) % game.clubs.count
         XCTAssertNil(game.signingDepth(for: second))
         XCTAssertThrowsError(try game.placeSigning(second, placementKey: revised.key))
