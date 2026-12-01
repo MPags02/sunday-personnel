@@ -1,0 +1,257 @@
+{
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Atlantic Reach Sailors   /   2027   /   Week 1   /   $53.87M cap room",
+  "nativeFocusedTestsPassed": 51,
+  "signingReport": {
+    "previousLive": {
+      "year": 2027,
+      "filedYear": 2027,
+      "filedGrade": "83",
+      "action": "Move to TE1 ahead of Jack Bates",
+      "orderBefore": [
+        "Jack Bates",
+        "Ethan Stokes",
+        "Devon Tanner"
+      ],
+      "orderAfter": [
+        "Devon Tanner",
+        "Jack Bates",
+        "Ethan Stokes"
+      ]
+    },
+    "candidateLive": {
+      "year": 2027,
+      "filedYear": 2027,
+      "filedGrade": "83",
+      "action": "Move to TE1 ahead of Jack Bates",
+      "orderBefore": [
+        "Jack Bates",
+        "Ethan Stokes",
+        "Devon Tanner"
+      ],
+      "orderAfter": [
+        "Devon Tanner",
+        "Jack Bates",
+        "Ethan Stokes"
+      ]
+    },
+    "previousArchive": {
+      "year": 2028,
+      "filedYear": 2027,
+      "filedGrade": "83",
+      "action": "Move to TE1 ahead of Ethan Stokes",
+      "orderBefore": [
+        "Ethan Stokes",
+        "Devon Tanner"
+      ],
+      "orderAfter": [
+        "Devon Tanner",
+        "Ethan Stokes"
+      ]
+    },
+    "candidateArchive": {
+      "year": 2028,
+      "filedYear": 2027,
+      "filedGrade": "83",
+      "action": null,
+      "orderBefore": [
+        "Ethan Stokes",
+        "Devon Tanner"
+      ],
+      "orderAfter": [
+        "Ethan Stokes",
+        "Devon Tanner"
+      ],
+      "afterCurrentRosterMove": [
+        "Devon Tanner",
+        "Ethan Stokes"
+      ]
+    }
+  },
+  "preDraftTradePrices": [
+    {
+      "seed": 96317,
+      "beforeDraftPreviously": false,
+      "onClockPreviously": true,
+      "buyerUnchanged": true,
+      "sellerUnchanged": true,
+      "buyerChange": null,
+      "sameBeforeAndDuringDraft": {
+        "seller": 4,
+        "player": 419,
+        "pickID": 2027082,
+        "pick": "2027 R2 · #44 · Cedar Falls Elk",
+        "pickTerms": "Original club · Cedar Falls Elk\n4 years · $1.64M/yr · $4.92M guaranteed",
+        "clubReply": "Atlantic Reach Sailors sees enough value in the incoming assets.\n\nSend · 2027 R2 · #44 · Cedar Falls Elk\n\nReceive · Nathan James (enters at OT4)\n\n2027 cap room · $69.31M → $63.46M\n\n2028 cap room after trade · $163.05M\n\n2027 unsigned rookie salaries · $10.74M → $9.10M\n\nNathan James · $5.85M cap hit, 3 years under contract, $1.95M guaranteed remaining.\n\nOT after trade · Ahmad Nelson, Quincy Clay. Next up · Jamal Reynolds",
+        "accepted": true,
+        "screen": "Trade/4"
+      }
+    },
+    {
+      "seed": 96323,
+      "beforeDraftPreviously": true,
+      "onClockPreviously": true,
+      "buyerUnchanged": false,
+      "sellerUnchanged": true,
+      "buyerChange": "One incumbent injury countdown advanced from 16 to 10 weeks. Identical players and contract terms.",
+      "sameBeforeAndDuringDraft": {
+        "seller": 1,
+        "player": 119,
+        "pickID": 2027090,
+        "pick": "2027 R2 · #37 · Gulf Landing Skippers",
+        "pickTerms": "Original club · Gulf Landing Skippers\n4 years · $1.85M/yr · $5.55M guaranteed",
+        "clubReply": "Iron Harbor Riveters sees enough value in the incoming assets.\n\nSend · 2027 R2 · #37 · Gulf Landing Skippers\n\nReceive · Donovan Francis (enters at OT5)\n\n2027 cap room · $92.40M → $86.90M\n\n2028 cap room after trade · $122.80M\n\n2027 unsigned rookie salaries · $11.22M → $9.37M\n\nDonovan Francis · $5.50M cap hit, 3 years under contract, $1.83M guaranteed remaining.\n\nOT after trade · Laurence Greene, Keane Boyd. Next up · Jacob Chandler",
+        "accepted": true,
+        "screen": "Trade/1"
+      }
+    }
+  ],
+  "twoFullSeasonChoicesForEachClub": [
+    {
+      "seed": 96317,
+      "alternatives": {
+        "trade": {
+          "pick": {
+            "slot": 44,
+            "selection": [
+              "LB · Calvin Abbott",
+              "#44",
+              "Tidewater Ospreys",
+              ""
+            ]
+          },
+          "player": [
+            "Emmanuel Archer",
+            "OT1",
+            "70",
+            "28",
+            "2 yr · $2.45M/yr"
+          ],
+          "results": [
+            "2027 regular season · 5 sacks allowed · 161 charted pass blocks",
+            "523 offense · 13 special teams · 299 recorded in pass protection",
+            "28 pressures allowed on 161 charted pass blocks · 1 after the first threat · 27 first pressures vs 21.9 expected on 161 comparable snaps"
+          ]
+        },
+        "keep": {
+          "pick": {
+            "slot": 44,
+            "selection": [
+              "OT · Nico Nguyen",
+              "#44",
+              "Mill Creek Foundry",
+              "Our pick"
+            ]
+          },
+          "player": [
+            "Nico Nguyen",
+            "OT1",
+            "77",
+            "22",
+            "4 yr · $1.64M/yr"
+          ],
+          "results": [
+            "2027 regular season · 8 sacks allowed · 301 charted pass blocks",
+            "987 offense · 20 special teams · 563 recorded in pass protection",
+            "41 pressures allowed on 301 charted pass blocks · 1 after the first threat · 40 first pressures vs 41.9 expected on 301 comparable snaps"
+          ]
+        }
+      }
+    },
+    {
+      "seed": 96323,
+      "alternatives": {
+        "trade": {
+          "pick": {
+            "slot": 69,
+            "selection": [
+              "LB · Hassan Irving",
+              "#69",
+              "High Desert Owls",
+              ""
+            ]
+          },
+          "player": [
+            "Eli Rivera",
+            "CB1",
+            "72",
+            "30",
+            "3 yr · $4.20M/yr"
+          ],
+          "results": [
+            "2027 regular season · 1 INT · 2 PD",
+            "570 defense · 53 special teams snaps",
+            "Recorded tackles · 26 · 26 solo"
+          ]
+        },
+        "keep": {
+          "pick": {
+            "slot": 69,
+            "selection": [
+              "CB · Dominic Salazar",
+              "#69",
+              "Gulf Landing Skippers",
+              "Our pick"
+            ]
+          },
+          "player": [
+            "Dominic Salazar",
+            "CB1",
+            "68",
+            "20",
+            "4 yr · $1.02M/yr"
+          ],
+          "results": [
+            "2027 regular season · 0 INT · 1 PD",
+            "406 defense · 44 special teams snaps",
+            "Recorded tackles · 8 · 8 solo"
+          ]
+        }
+      }
+    }
+  ],
+  "draftRightsRecoveredFromOlderSave": {
+    "prior": {
+      "2027": [
+        "2027 round 1",
+        "2027 round 2",
+        "2027 round 3",
+        "2027 round 4",
+        "2027 round 5",
+        "2027 round 6",
+        "2027 round 7"
+      ],
+      "2028": [
+        "2028 round 1",
+        "2028 round 2",
+        "2028 round 3",
+        "2028 round 4",
+        "2028 round 5",
+        "2028 round 6",
+        "2028 round 7"
+      ]
+    },
+    "candidate": {
+      "2027": [
+        "2027 round 1 · #15",
+        "2027 round 2 · #47",
+        "2027 round 3 · #79",
+        "2027 round 4 · #111",
+        "2027 round 5 · #143",
+        "2027 round 6 · #175",
+        "2027 round 7 · #207"
+      ],
+      "2028": [
+        "2028 round 1",
+        "2028 round 2",
+        "2028 round 3",
+        "2028 round 4",
+        "2028 round 5",
+        "2028 round 6",
+        "2028 round 7"
+      ]
+    }
+  },
+  "source": "d557d8098819a043683025300526bd0352e99ee2",
+  "windowsZipSha256": "893939651862a36cdc5225035549cb27c5f459a11bb96bfe0cce2b94912220ee",
+  "previousWindowsZipSha256": "fcddf896d8e5e7810317bbe7b1c527f02567433a4f6e7a14d3febbce4db80782"
+}
