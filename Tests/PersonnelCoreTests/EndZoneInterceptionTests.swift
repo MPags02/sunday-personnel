@@ -17,10 +17,11 @@ final class EndZoneInterceptionTests: XCTestCase {
     }
 
     func testSignedFixturesKeepTheAwardTheLiveRunAndOriginalGoalDistinct() throws {
-        let seed: UInt64 = 168817
+        let seed: UInt64 = 507301
         var league = Career(seed: seed)
         try league.acceptJob(league.openings[0])
         var knee = 0, ran = 0, fromField = 0
+        var filedMomentum = false
         for f in league.schedule where f.week <= 18 {
             let home = league.weeklyPlan(for: f.home, against: f.away).team
             let away = league.weeklyPlan(for: f.away, against: f.home).team
@@ -30,7 +31,7 @@ final class EndZoneInterceptionTests: XCTestCase {
                 let chart = try XCTUnwrap(p.interceptionRun)
                 let origin = min(100, max(-9,100 - p.spot - (try XCTUnwrap(p.pass?.targetAirYards))))
                 XCTAssertEqual(chart.fieldedAt, origin)
-                guard origin <= 0 || chart.finish == .momentum else { continue }
+                guard origin <= 0 || chart.returnFrom != nil else { continue }
                 let spot: Int
                 if chart.finish == .touchback || chart.finish == .momentum {
                     XCTAssertNil(p.returnerID)
@@ -40,6 +41,13 @@ final class EndZoneInterceptionTests: XCTestCase {
                         fromField += 1
                         XCTAssertGreaterThan(origin, 0)
                         XCTAssertLessThanOrEqual(try XCTUnwrap(chart.returnFrom), 0)
+                        if f.id == 20 && p.id == 12 {
+                            let interceptor = try XCTUnwrap((home.players + away.players).first { $0.id == p.defenderID })
+                            XCTAssertEqual(interceptor.name, "Russell Patel")
+                            XCTAssertEqual(origin, 2)
+                            XCTAssertEqual(chart.returnFrom, -2)
+                            filedMomentum = true
+                        }
                         spot = origin
                     } else {
                         knee += 1
@@ -65,5 +73,6 @@ final class EndZoneInterceptionTests: XCTestCase {
         XCTAssertGreaterThan(knee,0)
         XCTAssertGreaterThan(ran,0)
         XCTAssertGreaterThan(fromField,0)
+        XCTAssertTrue(filedMomentum)
     }
 }
