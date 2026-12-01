@@ -26,3 +26,20 @@ The script signs the first job, plays the 18-week schedule, opens full film and 
 ## Football reference
 
 Todd Gurley credited Robert Woods, Cooper Kupp, Brandin Cooks and tight end Tyler Higbee for creating rushing lanes. This is direct evidence of receivers' run-game roles. The study does not turn proximity into official blocking grades or establish a league block rate. [Los Angeles Rams](https://www.therams.com/news/gurley-appreciates-teammates-for-creating-run-lanes)
+
+## Tested film change
+
+The [five-file source and regression](https://github.com/MPags02/sunday-personnel/commit/8cd0721ce94c2a662dfe54636efc0dbdbcb7446c) are cumulative from `cfc894e9728bb89c11197685333aa390f115e68e`. The identical original patch is in `film-the-receivers-block.zip` (unpacked SHA-256 `20e5ac86d1bbdc5233924bc2c91e5f7ebfcb8fb5cde816708cf89f908cd04cf4`).
+
+On an ordinary non-motion handoff with a first contact, an outside CB must have a route to the ball at least a yard earlier without the modeled WR block. The comparison uses the same player's starting alignment, running path, release, speed and acceleration. It removes only the existing delay from that receiver's stalk, including any prior downfield movement during the delay. The chart names the earliest qualifying matchup and distinguishes the corner shedding to reach the back from another defender getting there first. Headline, tackle allocation, runner credit and earlier gamebooks stay intact. Open breakaways and short-yardage packages use other models and do not gain this fact.
+
+On the Darius Blake play the chart distinguishes both branches. The Noel Sanders play stays uncharted because the change in the corner's access was below a full yard. The final spot includes the back's work after contact. `follow.swift` replays those four variants on either runtime; its candidate output is in `paired-matched-plays.txt`.
+
+Six focused native tests passed. The [independent game/box digest](https://github.com/MPags02/sunday-personnel/blob/78fe69faaa9eed842d471301eac7919e208fd11d/Tools/Experiments/WhoCommittedTheHold/calendars.swift) matched all 127,313 plays and individual boxes on 816 completed games, seeds 168817, 507301 and 640239. Two signed and reopened Windows jobs independently matched all 34 complete gamebooks after removing only the optional block field, 3,008 player game lines, 3,252 player season lines and each league's injuries and random state. Reopening their last pre-chart games on both engines returned the same 330 expanded film rows. On the 34 new games, 23 receiving assignments delayed pursuit and six corners shed to reach the back.
+
+```
+python Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py path/to/original/PersonnelEngine.exe path/to/new/original-saves 168817
+python Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py path/to/trial/PersonnelEngine.exe path/to/new/trial-saves 168817
+```
+
+Redirect those two JSON results to files and pass them to `compare_jobs.py` followed by the original engine, candidate engine and original job's `.career` file. Repeat with seed 507301. `film-after-*.json` includes both signed-season gamebook and season-line digests and every added optional fact.

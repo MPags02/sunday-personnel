@@ -1,0 +1,216 @@
+{
+  "seed": 507301,
+  "games": [
+    {
+      "week": 1,
+      "fixture": 214,
+      "book": "716aa70b46f9066cc2253aabe6096a039d12c0a218f98bf119318c9b5252d616",
+      "player_lines": 87
+    },
+    {
+      "week": 2,
+      "fixture": 135,
+      "book": "90b62c9595bc924addc6e3d76069ba79ff593d042fda7492cc973a1e40486d92",
+      "player_lines": 89
+    },
+    {
+      "week": 3,
+      "fixture": 227,
+      "book": "e2f56eef45e642c1d14d9d0deaebb3bb1595fa80c77f0051b320366abb055d2b",
+      "player_lines": 90
+    },
+    {
+      "week": 4,
+      "fixture": 34,
+      "book": "14b74cd118b4d05be8de42330f9ddb835545b31874ed97caa57e8e5289574a0d",
+      "player_lines": 90
+    },
+    {
+      "week": 5,
+      "fixture": 71,
+      "book": "f2c3e1229011d246b4e5105309994d5cc837c733b3213171153ff0aafb1e3edf",
+      "player_lines": 86
+    },
+    {
+      "week": 6,
+      "fixture": 87,
+      "book": "126d307e4f764d6c7c5b5cc70736a8853c5035ac199f9af71ffbdc1d541be3b1",
+      "player_lines": 88
+    },
+    {
+      "week": 7,
+      "fixture": 103,
+      "book": "62a4d4a6c0a6b835afbc1eef8d40accd52b393e08252e3890eeac30223ad8e5a",
+      "player_lines": 89
+    },
+    {
+      "week": 8,
+      "fixture": 178,
+      "book": "b643cde4c665aed5bed74cae52b7d85911968c8d11222018c8b83d3e17cfd3da",
+      "player_lines": 86
+    },
+    {
+      "week": 9,
+      "fixture": 151,
+      "book": "f7c24b171dbce0106ee7aa01ae6ad00767f0f6b57e0770fa99d854fbf54027ee",
+      "player_lines": 86
+    },
+    {
+      "week": 11,
+      "fixture": 119,
+      "book": "9ba2a0e9f9a182654dd128dc3117e6c4476f76775682f126492d220dd4282ae8",
+      "player_lines": 86
+    },
+    {
+      "week": 12,
+      "fixture": 167,
+      "book": "8d619372c0170f19e2a9650bfcf91edf16b0fae1b8b477ae92b5f1cffe72ba71",
+      "player_lines": 89
+    },
+    {
+      "week": 13,
+      "fixture": 3,
+      "book": "560bfa5769d4e083f650be69a9f6d63dad83eabe5e8039dfd3db8b600b42e821",
+      "player_lines": 87
+    },
+    {
+      "week": 14,
+      "fixture": 243,
+      "book": "d86d33b99e91e69fdfcee9f5a0e603ade5cec0eb04e578c78578a86087d670af",
+      "player_lines": 85
+    },
+    {
+      "week": 15,
+      "fixture": 55,
+      "book": "567988f4531a89fba1baf7172650dfa8dbecce1a948b15026dc1f178fb46eb83",
+      "player_lines": 85
+    },
+    {
+      "week": 16,
+      "fixture": 19,
+      "book": "24225c14c0698b5d5be71bb4e0a056e1138d06773f1e79beeee93500e63e7fdd",
+      "player_lines": 88
+    },
+    {
+      "week": 17,
+      "fixture": 194,
+      "book": "4b36624cb0a6fe68c04c83dc72208bb748c36c65977f3682e86322d8cefa493c",
+      "player_lines": 85
+    },
+    {
+      "week": 18,
+      "fixture": 258,
+      "book": "5e9673a72d81e10f8f0448a06d39dfffb63cffec1a3c4b75fd9c53943e2f9d91",
+      "player_lines": 90
+    }
+  ],
+  "reopened": {
+    "schedule": "df7053b9d055683aa9c59ddaab1c050c5543e6db062e6fbbfb17646e8679e439",
+    "statistics": "303b6d7864e8458a6a6c6c3ffa6aab74a5088ae1ae4ed23684802c4280149434",
+    "teamStatistics": "a6f324508fc056c530bc110cf0526b39b3bbbbd265328d3a84744e3eebd53e87",
+    "random": "89e3460bcb17c5b85df728dff4d62f6e8e1589b95350b9ca82293043ef534e05",
+    "injuriesByPlayer": "42c4fe80f214d35fdbba90521821bf3315cd47e5fb5fb0c7ff4d443bef172c97"
+  },
+  "blocks": [
+    {
+      "week": 2,
+      "play": 3,
+      "phase": 1,
+      "clock": 845,
+      "result": "Run · 3 yards",
+      "runner": "Jackson Frost",
+      "first": "Brandon Walden",
+      "evidence": "Perimeter block: Landon Watson vs Brandon Walden · corner shed to reach runner"
+    },
+    {
+      "week": 4,
+      "play": 35,
+      "phase": 1,
+      "clock": 30,
+      "result": "Run · 5 yards",
+      "runner": "Rashad Bowen",
+      "first": "Brennan Kim",
+      "evidence": "Perimeter block: Levi Carter vs Brandon Walden · delayed pursuit"
+    },
+    {
+      "week": 6,
+      "play": 38,
+      "phase": 2,
+      "clock": 895,
+      "result": "Run · 17 yards",
+      "runner": "David Esparza",
+      "first": "Andrés Akins",
+      "evidence": "Perimeter block: Aaron Thompson vs Felix Grant · delayed pursuit"
+    },
+    {
+      "week": 7,
+      "play": 86,
+      "phase": 3,
+      "clock": 600,
+      "result": "Run · 6 yards",
+      "runner": "Eli Navarro",
+      "first": "Brennan Kim",
+      "evidence": "Perimeter block: Nico Blackwell vs Brandon Walden · delayed pursuit"
+    },
+    {
+      "week": 8,
+      "play": 98,
+      "phase": 3,
+      "clock": 489,
+      "result": "Run · 15 yards",
+      "runner": "Spencer Rivera",
+      "first": "Louis Lewis",
+      "evidence": "Perimeter block: Fernando Morales vs Clifton Little · delayed pursuit"
+    },
+    {
+      "week": 9,
+      "play": 5,
+      "phase": 1,
+      "clock": 756,
+      "result": "Run · 4 yards",
+      "runner": "Spencer Rivera",
+      "first": "Christian Maxwell",
+      "evidence": "Perimeter block: Fernando Morales vs Kelvin Gallagher · delayed pursuit"
+    },
+    {
+      "week": 9,
+      "play": 139,
+      "phase": 4,
+      "clock": 318,
+      "result": "Run · 7 yards",
+      "runner": "Spencer Rivera",
+      "first": "DeAndre Fox",
+      "evidence": "Perimeter block: Jonah Chandler vs Rafael Hardy · delayed pursuit"
+    },
+    {
+      "week": 14,
+      "play": 105,
+      "phase": 3,
+      "clock": 101,
+      "result": "Run · 16 yards",
+      "runner": "Kelvin Marín",
+      "first": "Brennan Kim",
+      "evidence": "Perimeter block: Jalen Baldwin vs Brandon Walden · delayed pursuit"
+    },
+    {
+      "week": 16,
+      "play": 103,
+      "phase": 3,
+      "clock": 478,
+      "result": "Run · 4 yards",
+      "runner": "Donovan Little",
+      "first": "Heath Briggs",
+      "evidence": "Perimeter block: Orlando Park vs Felix Grant · delayed pursuit"
+    },
+    {
+      "week": 17,
+      "play": 79,
+      "phase": 3,
+      "clock": 803,
+      "result": "Run · 6 yards",
+      "runner": "Spencer Rivera",
+      "first": "Bradley Diallo",
+      "evidence": "Perimeter block: Fernando Morales vs Lorenzo Walker · delayed pursuit"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "paired_fixture_count": 816,
+  "plays": 127313,
+  "calendar_seeds": [
+    168817,
+    507301,
+    640239
+  ],
+  "canonical_aggregate_sha256": "3eef850d4ec3d93a4975a1c5745a804fe9285e9758090e6538201e432d8b2f8f",
+  "chart_in_two_signed_seasons": {
+    "delayed": 23,
+    "shed": 6
+  },
+  "individual_game_lines_in_signed_seasons": 3008,
+  "reopened_player_season_lines": 3252,
+  "older_uncharted_rows_compared": 330,
+  "native_tests": 6
+}

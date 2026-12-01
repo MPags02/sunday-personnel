@@ -1,0 +1,306 @@
+{
+  "seed": 168817,
+  "games": [
+    {
+      "week": 1,
+      "fixture": 219,
+      "book": "9a59353f168d0451724d8b5c63eb073847ef37f766379565a4363cd762e7c389",
+      "player_lines": 90
+    },
+    {
+      "week": 2,
+      "fixture": 266,
+      "book": "309c7bfde3ffe07cdc6666ab8d04f57736e266a864c9f855116f7390df9e94dc",
+      "player_lines": 91
+    },
+    {
+      "week": 3,
+      "fixture": 142,
+      "book": "fcf7672344ac3000da9b446075e9984c12c2758e19db59e4bce59622042aeb86",
+      "player_lines": 89
+    },
+    {
+      "week": 4,
+      "fixture": 79,
+      "book": "3418085e51afc6c9d36f6360e99ed66da8314cebd0ea32dfbc53a126cd802a8e",
+      "player_lines": 88
+    },
+    {
+      "week": 5,
+      "fixture": 27,
+      "book": "9c1301f85640196109539df7f0f9b2d62bada009600931b7d11a585425039df1",
+      "player_lines": 92
+    },
+    {
+      "week": 6,
+      "fixture": 95,
+      "book": "c7dcc0a2fa5a72b0826f954403c876802e4c094ea89a50918910f2b3e352ba96",
+      "player_lines": 88
+    },
+    {
+      "week": 7,
+      "fixture": 11,
+      "book": "783e64e1e1665088f991d4337d2523dc870c350b7de3d5f0909f9fc2add31c12",
+      "player_lines": 88
+    },
+    {
+      "week": 8,
+      "fixture": 203,
+      "book": "7ba04b48249c57a576a6d354e1d42215c31cea2c0b0fd0bef1b16328f65da781",
+      "player_lines": 89
+    },
+    {
+      "week": 10,
+      "fixture": 111,
+      "book": "bfb6e270cc8bfaa9e809819fb471bff3202dd3ef10e8964184d72ffc81511899",
+      "player_lines": 89
+    },
+    {
+      "week": 11,
+      "fixture": 157,
+      "book": "dc302ff62869ec3c67ebf96eda769d60e52cc143dd6f3ebd694de73ec42aedde",
+      "player_lines": 89
+    },
+    {
+      "week": 12,
+      "fixture": 63,
+      "book": "d8db2658b8562cdd6e9e057f063d3595a47cf10472cd7b3d467f7572ef5ccd19",
+      "player_lines": 89
+    },
+    {
+      "week": 13,
+      "fixture": 187,
+      "book": "b6b876f7e1813c95ccd304bf91711b3d9090e605d7d60c77d791bfa56f2aff1d",
+      "player_lines": 93
+    },
+    {
+      "week": 14,
+      "fixture": 127,
+      "book": "38a2c70f399eb3fddc1444f84d02b84c1683060e6ccef12efdb749d93c95f8ed",
+      "player_lines": 89
+    },
+    {
+      "week": 15,
+      "fixture": 235,
+      "book": "77b03450c3f09629863f071c09e26e941f814d27a1c6af192d26eaee85c09650",
+      "player_lines": 86
+    },
+    {
+      "week": 16,
+      "fixture": 172,
+      "book": "b49961fe8fe48269a3c58bc68955e61010364193de5873606f50aad2b1a3223c",
+      "player_lines": 89
+    },
+    {
+      "week": 17,
+      "fixture": 251,
+      "book": "63fc2a675cedcef71d7c5b87752929809afb132de683215b613410abbc1d0eb6",
+      "player_lines": 92
+    },
+    {
+      "week": 18,
+      "fixture": 42,
+      "book": "31e2af3ad3cf27d9e346063f2501342eee7367e23ebb0327e8e9e323f10b940c",
+      "player_lines": 91
+    }
+  ],
+  "reopened": {
+    "schedule": "9cd603e2404776ad1e4c2cae723c5dc757885ebb814f6640f2d7c035e5adff05",
+    "statistics": "765bd73724388c06d3d7df0abd2339795ba776ba606593c8c79e1283c828f767",
+    "teamStatistics": "a5349d93835bef4cc0b1e79c0fd902e7e29ab2ac60e5fed3a72ce4804a750116",
+    "random": "666ca9ac8dab77656e69377d79d137443e89b61fea730d6d358239cfe383b6b7",
+    "injuriesByPlayer": "65a34753693c5c994754afd6e78776f64073535b63948993b3d943585bbfc1dd"
+  },
+  "blocks": [
+    {
+      "week": 2,
+      "play": 144,
+      "phase": 4,
+      "clock": 341,
+      "result": "Run · 4 yards",
+      "runner": "Rafael Dixon",
+      "first": "Simon Harris",
+      "evidence": "Perimeter block: Jay Caldwell vs Leo Robinson · delayed pursuit"
+    },
+    {
+      "week": 3,
+      "play": 19,
+      "phase": 1,
+      "clock": 487,
+      "result": "Run · 8 yards",
+      "runner": "Tariq Griffin",
+      "first": "Reuben Daniels",
+      "evidence": "Perimeter block: Adrian Howard vs Amari Davenport · delayed pursuit"
+    },
+    {
+      "week": 3,
+      "play": 97,
+      "phase": 3,
+      "clock": 452,
+      "result": "Run · 8 yards",
+      "runner": "Gabriel Kim",
+      "first": "Simon Harris",
+      "evidence": "Perimeter block: Keith Clarke vs Leo Robinson · delayed pursuit"
+    },
+    {
+      "week": 3,
+      "play": 140,
+      "phase": 4,
+      "clock": 285,
+      "result": "Run · 7 yards",
+      "runner": "Hunter Durán",
+      "first": "Simon Harris",
+      "evidence": "Perimeter block: DeAndre Chang vs Daniel Fernández · delayed pursuit"
+    },
+    {
+      "week": 4,
+      "play": 20,
+      "phase": 1,
+      "clock": 275,
+      "result": "Run · 7 yards",
+      "runner": "Ronan Ellington",
+      "first": "Emmanuel Carroll",
+      "evidence": "Perimeter block: Carson Brown vs Dallas Clarke · delayed pursuit"
+    },
+    {
+      "week": 6,
+      "play": 36,
+      "phase": 1,
+      "clock": 40,
+      "result": "Run · 3 yards",
+      "runner": "Gabriel Boyd",
+      "first": "Dallas Clarke",
+      "evidence": "Perimeter block: Samir Buckley vs Dallas Clarke · corner shed to reach runner"
+    },
+    {
+      "week": 6,
+      "play": 44,
+      "phase": 2,
+      "clock": 764,
+      "result": "Run · 6 yards",
+      "runner": "Amari Shah",
+      "first": "Emmanuel Carroll",
+      "evidence": "Perimeter block: Samir Buckley vs Dallas Clarke · delayed pursuit"
+    },
+    {
+      "week": 8,
+      "play": 30,
+      "phase": 1,
+      "clock": 74,
+      "result": "Run · 4 yards",
+      "runner": "Jonah Dixon",
+      "first": "Joshua Garza",
+      "evidence": "Perimeter block: Mason Lee vs Joshua Garza · corner shed to reach runner"
+    },
+    {
+      "week": 10,
+      "play": 70,
+      "phase": 3,
+      "clock": 859,
+      "result": "Run · 9 yards",
+      "runner": "Ellis Lawson",
+      "first": "Emmanuel Carroll",
+      "evidence": "Perimeter block: Joel Esparza vs Dallas Clarke · delayed pursuit"
+    },
+    {
+      "week": 10,
+      "play": 123,
+      "phase": 4,
+      "clock": 366,
+      "result": "Run · 6 yards",
+      "runner": "Tariq Griffin",
+      "first": "Benjamin Sanders",
+      "evidence": "Perimeter block: Jeremiah Andrade vs Marcel Malone · delayed pursuit"
+    },
+    {
+      "week": 10,
+      "play": 138,
+      "phase": 4,
+      "clock": 48,
+      "result": "Run · 4 yards",
+      "runner": "Alec Hale",
+      "first": "Dallas Clarke",
+      "evidence": "Perimeter block: Joel Esparza vs Dallas Clarke · corner shed to reach runner"
+    },
+    {
+      "week": 12,
+      "play": 66,
+      "phase": 2,
+      "clock": 222,
+      "result": "Run · 7 yards",
+      "runner": "Gregory Holland",
+      "first": "Emmanuel Carroll",
+      "evidence": "Perimeter block: Gavin Ford vs Dallas Clarke · delayed pursuit"
+    },
+    {
+      "week": 13,
+      "play": 4,
+      "phase": 1,
+      "clock": 849,
+      "result": "Run · 7 yards",
+      "runner": "Jonah Dixon",
+      "first": "Kenneth Allen",
+      "evidence": "Perimeter block: Mason McCall vs Easton Cameron · delayed pursuit"
+    },
+    {
+      "week": 14,
+      "play": 82,
+      "phase": 3,
+      "clock": 788,
+      "result": "Run · 6 yards",
+      "runner": "Jeremiah Hampton",
+      "first": "Walter Campbell",
+      "evidence": "Perimeter block: Esteban Bennett vs Daniel Fernández · delayed pursuit"
+    },
+    {
+      "week": 15,
+      "play": 26,
+      "phase": 1,
+      "clock": 232,
+      "result": "Run · 15 yards",
+      "runner": "Daniel Harlan",
+      "first": "Dallas Clarke",
+      "evidence": "Perimeter block: Franklin Carroll vs Dallas Clarke · corner shed to reach runner"
+    },
+    {
+      "week": 16,
+      "play": 42,
+      "phase": 2,
+      "clock": 796,
+      "result": "Run · 8 yards",
+      "runner": "Griffin Clemons",
+      "first": "Emmanuel Carroll",
+      "evidence": "Perimeter block: Alec Serrano vs Dallas Clarke · delayed pursuit"
+    },
+    {
+      "week": 16,
+      "play": 147,
+      "phase": 4,
+      "clock": 227,
+      "result": "Run · 3 yards",
+      "runner": "Jonah Dixon",
+      "first": "Chase Fields",
+      "evidence": "Perimeter block: Adrian Howard vs Chase Fields · corner shed to reach runner"
+    },
+    {
+      "week": 18,
+      "play": 66,
+      "phase": 2,
+      "clock": 112,
+      "result": "Run · 10 yards",
+      "runner": "Theo Vega",
+      "first": "Simon Harris",
+      "evidence": "Perimeter block: Jay Caldwell vs Leo Robinson · delayed pursuit"
+    },
+    {
+      "week": 18,
+      "play": 138,
+      "phase": 4,
+      "clock": 207,
+      "result": "Run · 8 yards",
+      "runner": "Jonah Dixon",
+      "first": "Aaron Choi",
+      "evidence": "Perimeter block: Adrian Howard vs Anton Carr · delayed pursuit"
+    }
+  ]
+}
