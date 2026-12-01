@@ -1,0 +1,140 @@
+{
+  "base": "f6279d8bcd43824dbeef4eddd1c76dc600fc44d4",
+  "clubsPerCamp": 32,
+  "definition": "Healthy player under contract entering the cutdown with at least two prior short punt-return stops or downed punts. Each released player is added to the actual proposed 53 in his preserved order and the rival coach sets the chart. The existing punt unit picks both outside players. A one-for-one contract comparison includes the cap consequences of release.",
+  "leagues": [
+    {
+      "camp": "coverage-73511-0-y2",
+      "contractedWithPriorCoverage": 68,
+      "released": 1,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Eastgate Foxes 646 Felix Barrett CB work 335 stops 19 downed 6 camp 2 takes job false current gunners Ellis Clay [0], Terrence Morgan [0]"
+      ]
+    },
+    {
+      "camp": "coverage-73511-0-y3",
+      "contractedWithPriorCoverage": 67,
+      "released": 2,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Lake City Herons 10 Jamal Farley WR work 107 stops 3 downed 3 camp 45 takes job false current gunners Isaiah Young [6], Ellis Caldwell [20]",
+        "Case Cascade Ridge Stags 3026084 Nolan Mack WR work 79 stops 5 downed 1 camp 117 takes job false current gunners Daniel Ward [0], Arjun Fuller [1]"
+      ]
+    },
+    {
+      "camp": "coverage-73515-1-y2",
+      "contractedWithPriorCoverage": 74,
+      "released": 2,
+      "couldTakeAStartingGunnerJob": 1,
+      "cases": [
+        "Case Fox River Pilots 310 Devin Irving WR work 205 stops 5 downed 0 camp 86 takes job false current gunners Edwin Lawson [0], Jack Morris [0]",
+        "Roster swap Kwame Evans for Charles Hamilton cost over existing plan ($000) 790 actual cap space ($000) 40",
+        "Case Granite Coast Breakers 3026257 Kwame Evans WR work 89 stops 5 downed 3 camp 55 takes job true current gunners Jonathan Farley [0], Charles Hamilton [0]"
+      ]
+    },
+    {
+      "camp": "coverage-73515-1-y3",
+      "contractedWithPriorCoverage": 61,
+      "released": 1,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Redwood City Lynx 413 Mason Walden WR work 79 stops 2 downed 2 camp 57 takes job false current gunners Elijah Carter [0], Mitchell Alvarez [0]"
+      ]
+    },
+    {
+      "camp": "coverage-73518-2-y3",
+      "contractedWithPriorCoverage": 70,
+      "released": 2,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case North Sound Orcas 1645 Jabari Lowe CB work 252 stops 4 downed 1 camp 65 takes job false current gunners Owen McKenzie [0], Gabriel Smith [0]",
+        "Case Channel Bay Otters 3026261 Ahmad Benton CB work 235 stops 6 downed 3 camp 144 takes job false current gunners Sterling Maxwell [0], Axel Burton [0]"
+      ]
+    },
+    {
+      "camp": "coverage-73521-1-y3",
+      "contractedWithPriorCoverage": 66,
+      "released": 1,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Tidewater Ospreys 3028154 Adam Cameron CB work 274 stops 4 downed 0 camp 0 takes job false current gunners Warren Brown [0], Sean Jefferson [11]"
+      ]
+    },
+    {
+      "camp": "coverage-73527-2-y2",
+      "contractedWithPriorCoverage": 89,
+      "released": 4,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Fox River Pilots 2042 Austin Ward CB work 282 stops 6 downed 2 camp 0 takes job false current gunners Sean Ferguson [0], Colby Atkinson [0]",
+        "Case Prairie City Bison 2013 Ethan Lee WR work 49 stops 3 downed 2 camp 19 takes job false current gunners Silas Gates [10], Malcolm Greene [0]",
+        "Case Flint Hills Copperheads 3026233 Jacob Walker CB work 239 stops 5 downed 5 camp 3 takes job false current gunners Carlos Boyd [0], Gabriel Hayward [0]",
+        "Case Tidewater Ospreys 2645 Jesse Harlan CB work 166 stops 4 downed 1 camp 111 takes job false current gunners Adrian Bernard [0], André Akins [1]"
+      ]
+    },
+    {
+      "camp": "coverage-73527-2-y3",
+      "contractedWithPriorCoverage": 71,
+      "released": 0,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": []
+    },
+    {
+      "camp": "coverage-73534-2-y3",
+      "contractedWithPriorCoverage": 66,
+      "released": 1,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Eastgate Foxes 2313 Anton Lawson WR work 32 stops 0 downed 2 camp 85 takes job false current gunners Cody O'Neill [7], Brian Logan [0]"
+      ]
+    },
+    {
+      "camp": "coverage-73539-0-y2",
+      "contractedWithPriorCoverage": 83,
+      "released": 1,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Channel Bay Otters 3027094 Tomas Kim CB work 248 stops 10 downed 7 camp 3 takes job false current gunners Nico Aldridge [0], Easton Joseph [3]"
+      ]
+    },
+    {
+      "camp": "coverage-73539-0-y3",
+      "contractedWithPriorCoverage": 66,
+      "released": 2,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Granite Coast Breakers 3027160 Colby Corbett WR work 132 stops 1 downed 3 camp 41 takes job false current gunners Tristan Greene [0], Landon Fuller [0]",
+        "Case Silver Basin Comets 1911 Solomon Aldridge WR work 306 stops 4 downed 2 camp 95 takes job false current gunners Ryan Fitzgerald [12], James Harris [3]"
+      ]
+    },
+    {
+      "camp": "inheriting-73518",
+      "contractedWithPriorCoverage": 68,
+      "released": 3,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Cedar Falls Elk 3027162 Darius Hansen WR work 83 stops 3 downed 1 camp 48 takes job false current gunners Remy Coleman [0], Brandon Mitchell [0]",
+        "Case Port Union Beacons 547 Silas Anderson CB work 198 stops 5 downed 5 camp 56 takes job false current gunners Reuben Porter [0], Arthur Baptiste [0]",
+        "Case Red Mesa Bighorns 3027252 Isaac Hill CB work 334 stops 11 downed 5 camp 19 takes job false current gunners Asa Walker [0], Jacob Cortez [3]"
+      ]
+    },
+    {
+      "camp": "inheriting-73521",
+      "contractedWithPriorCoverage": 76,
+      "released": 2,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": [
+        "Case Cypress City Kings 410 Isaiah Russell WR work 111 stops 4 downed 0 camp 43 takes job false current gunners Sean Gilbert [12], Remy Hale [0]",
+        "Case Tidewater Ospreys 2611 Devin Barker WR work 103 stops 6 downed 2 camp 73 takes job false current gunners Asher Hill [15], Sean Jefferson [0]"
+      ]
+    },
+    {
+      "camp": "retained-73534",
+      "contractedWithPriorCoverage": 71,
+      "released": 0,
+      "couldTakeAStartingGunnerJob": 0,
+      "cases": []
+    }
+  ]
+}
