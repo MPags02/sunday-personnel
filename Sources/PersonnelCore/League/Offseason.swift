@@ -262,12 +262,17 @@ public extension Career {
                     let urgency = Double(max(0, min(5, offices[id].targetWins - 6))) * 0.03
                     let limit = Int(Double(value.estimate) * (1 + 0.15 * value.expectedRole + urgency))
                     if tag <= room && tag <= limit && value.expectedRole >= 0.6 {
-                        m.contracts[p.id] = try Deal(annual: tag, years: 1, guaranteed: tag, shape: .even)
-                        m.tagged.insert(id)
-                        if m.taggedPlayers == nil { m.taggedPlayers = [:] }
-                        m.taggedPlayers?[id] = p.id
-                        let pay = String(format: "$%.2fM", Double(tag) / 1_000)
-                        m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name) for \(pay) fully guaranteed.", clubs: [id], players: [p.id])
+                        if let ordinary = agreedYearBeforeTag(for: p, club: id, value: value, tag: tag, market: m) {
+                            m.contracts[p.id] = ordinary
+                            m.appendNews("\(clubs[id].name) retained \(p.name) · \(ordinary.marketSummary).", clubs: [id], players: [p.id])
+                        } else {
+                            m.contracts[p.id] = try Deal(annual: tag, years: 1, guaranteed: tag, shape: .even)
+                            m.tagged.insert(id)
+                            if m.taggedPlayers == nil { m.taggedPlayers = [:] }
+                            m.taggedPlayers?[id] = p.id
+                            let pay = String(format: "$%.2fM", Double(tag) / 1_000)
+                            m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name) for \(pay) fully guaranteed.", clubs: [id], players: [p.id])
+                        }
                         retained = true
                     } else if tag > limit && value.expectedRole >= 0.6 {
                         let pay = String(format: "$%.2fM", Double(tag) / 1_000)
@@ -287,6 +292,17 @@ public extension Career {
         m.phase = .freeAgency
         market = m
         draft?.remainingVisits = 6
+    }
+
+    /// The club can already fund the tender and wants this season. Give the player the same
+    /// choice he has in an ordinary extension before committing its one franchise designation.
+    private func agreedYearBeforeTag(for player: Athlete, club: Int, value: Valuation, tag: Int,
+                                     market: LeagueMarket) -> Deal? {
+        let annual = max(750, value.estimate)
+        guard annual < tag, let offer = try? Deal(annual: annual, years: 1, guaranteed: annual, shape: .even) else { return nil }
+        let personal = agentEvaluation(of: player, for: club, extensionMarket: market)
+        let threshold = Double(personal.estimate) * 1.02
+        return Evaluation.appeal(of: offer, to: player, club: clubs[club], value: personal) >= threshold ? offer : nil
     }
 
     /// The GM explicitly requests this for their own club. Rivals use the same roster and cap checks.
