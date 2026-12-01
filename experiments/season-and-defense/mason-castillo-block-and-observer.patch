@@ -1,0 +1,297 @@
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 4d350eb..07110ec 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -628,6 +628,10 @@ public struct GameRecord: Codable, Equatable {
+             chart(runner) { $0.carries += 1; $0.wideZone += zone }
+             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
+             for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }
++            if let motion = event.receiverMotion, motion.handoff, motion.sealed != nil,
++               let blocker = motion.blockerID, event.offensiveUnit[7...10].contains(blocker) {
++                chart(blocker) { $0.blocks += 1 }
++            }
+             for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
+         }
+         if let pass = event.pass {
+diff --git a/Tests/PersonnelCoreTests/CompletedTackleTests.swift b/Tests/PersonnelCoreTests/CompletedTackleTests.swift
+index 5422d30..b42a0e8 100644
+--- a/Tests/PersonnelCoreTests/CompletedTackleTests.swift
++++ b/Tests/PersonnelCoreTests/CompletedTackleTests.swift
+@@ -66,7 +66,12 @@ final class CompletedTackleTests: XCTestCase {
+                         seen.insert("outlet")
+                     } else { seen.insert("receiving") }
+                 case .run:
+-                    if let stop = play.runRead?.openStop {
++                    if let motion = play.receiverMotion, motion.handoff {
++                        XCTAssertEqual(credit.playerID, motion.finisherID)
++                        let first = try XCTUnwrap(motion.firstContact)
++                        XCTAssertEqual(first.defenderID == credit.playerID, !first.escaped)
++                        XCTAssertNil(credit.assistID)
++                    } else if let stop = play.runRead?.openStop {
+                         XCTAssertEqual(credit.playerID, stop.defenderID)
+                         XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
+                         XCTAssertNil(credit.assistID)
+diff --git a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+index c77f130..15f2293 100644
+--- a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
++++ b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+@@ -6,17 +6,22 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
+         let career = Career(seed: 523965)
+         var season: [Int: PlayerLine] = [:]
+         var observedContact = false, observedPAT = false, observedPuntReturn = false
+-        for seed in [11, 31, 379] {
++        var sweepContacts = Set<Bool>()
++        let original = [11, 31, 379]
++        for (index, seed) in (original + Array(380...420)).enumerated() {
+             var engine = try FootballGame(home: career.clubs[0], away: career.clubs[1], seed: UInt64(seed))
+             let game = engine.finish()
+             for (id, line) in game.players {
+                 let contacts = game.events.compactMap { play -> (PlayEvent, RunRead.Contact)? in
+                     guard play.kind == .run || play.kind == .fumble,
+-                          let contact = play.runRead?.firstContact ?? play.readOption?.firstContact ?? play.sneak?.firstContact,
++                          let contact = play.runRead?.firstContact ?? play.readOption?.firstContact ?? play.sneak?.firstContact ?? play.receiverMotion?.firstContact,
+                           contact.defenderID == id else { return nil }
+                     return (play, contact)
+                 }
+                 XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
++                for (play, contact) in contacts where play.receiverMotion?.handoff == true {
++                    sweepContacts.insert(contact.escaped)
++                }
+                 let stops = contacts.filter { play, contact in
+                     let forcedByFirst = play.runRead?.openStop?.forcedOut == true && play.runRead?.openStop?.defenderID == contact.defenderID
+                     return play.kind == .run && play.points == 0 && (play.ranOutOfBounds != true || forcedByFirst)
+@@ -46,8 +51,10 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
+                 }
+                 season[id, default: PlayerLine()].add(line)
+             }
++            if index + 1 >= original.count && sweepContacts.count == 2 { break }
+         }
+         XCTAssertTrue(observedContact && observedPAT && observedPuntReturn)
++        XCTAssertEqual(sweepContacts, [false, true])
+         let kicker = try XCTUnwrap(season.values.first { $0.fieldGoalAttempts > 0 && ($0.kickScoring?.extraPointAttempts ?? 0) > 0 })
+         XCTAssertTrue(kicker.defenseOrSpecialTeamsHeadline(at: .k)?.contains("XP") == true)
+         let linebacker = try XCTUnwrap(season.values.first { ($0.runContacts?.contacts ?? 0) > 0 })
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 57f5e0c..184c0a0 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -232,9 +232,13 @@ final class FootballGameTests: XCTestCase {
+             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+             let game = match.finish()
+             let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
+-            let backfieldHandoffs = runs.filter { $0.rushingType == .handoff || $0.rushingType == .optionGive }
++            let receiverHandoffs = runs.filter { $0.receiverMotion?.handoff == true }
++            XCTAssertTrue(receiverHandoffs.allSatisfy { $0.rushingType == .handoff && $0.runRead == nil })
++            let backfieldHandoffs = runs.filter {
++                $0.receiverMotion?.handoff != true && ($0.rushingType == .handoff || $0.rushingType == .optionGive)
++            }
+             let quarterbackCarries = runs.filter { $0.rushingType == .optionKeep || $0.rushingType == .sneak }
+-            XCTAssertEqual(backfieldHandoffs.count + quarterbackCarries.count, runs.count)
++            XCTAssertEqual(backfieldHandoffs.count + quarterbackCarries.count + receiverHandoffs.count, runs.count)
+             XCTAssertEqual(backfieldHandoffs.count, game.events.filter { $0.runRead != nil }.count)
+             for run in backfieldHandoffs {
+                 let read = try XCTUnwrap(run.runRead)
+@@ -325,7 +329,7 @@ final class FootballGameTests: XCTestCase {
+             fouls += game.events.filter { $0.kind == .offensivePenalty || $0.kind == .defensivePenalty }.count
+             let work = game.players.values.compactMap { $0.film?.assignments }
+             XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)
+-            XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
++            XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5 + receiverHandoffs.count)
+             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
+             let wideZoneHandoffs = backfieldHandoffs.filter { $0.handoffConcept == .wideZone }
+             XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, wideZoneHandoffs.count * 17)
+diff --git a/Tests/PersonnelCoreTests/ReceiverMotionTests.swift b/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
+index 4c8eabc..3e38111 100644
+--- a/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
++++ b/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
+@@ -126,4 +126,33 @@ final class ReceiverMotionTests: XCTestCase {
+         XCTAssertTrue(play.film(name: String.init).result.contains("fumble"))
+         XCTAssertFalse(box.events.filter { $0.kind == .offensivePenalty }.contains { $0.receiverMotion != nil })
+     }
++
++    func testSnapCreditsTheActualPerimeterBlockerEvenWhenForceStaysOutside() throws {
++        var league = Career(seed: 962003)
++        try league.acceptJob(league.openings[0])
++        var won = 0, lost = 0, fakes = 0
++        for fixture in league.schedule.prefix(24) {
++            let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++            let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++            var game = try FootballGame(home: home, away: away, seed: 962003 * 5141 + UInt64(fixture.id))
++            let book = game.finish()
++            var counts = [Int: Int]()
++            for play in book.events where play.kind == .run || play.kind == .fumble {
++                guard play.attack != nil, play.pass == nil, play.carrierID != nil, play.offensiveUnit.count == 11 else { continue }
++                for blocker in play.offensiveUnit[2...6] { counts[blocker, default: 0] += 1 }
++                guard let motion = play.receiverMotion else { continue }
++                if !motion.handoff { fakes += 1; continue }
++                let lead = try XCTUnwrap(motion.blockerID)
++                XCTAssertTrue(play.offensiveUnit[7...10].contains(lead))
++                counts[lead, default: 0] += 1
++                if try XCTUnwrap(motion.sealed) { won += 1 } else { lost += 1 }
++            }
++            for (id, line) in book.players {
++                XCTAssertEqual(line.film?.assignments?.blocks ?? 0, counts[id, default: 0])
++            }
++        }
++        XCTAssertGreaterThan(won, 0)
++        XCTAssertGreaterThan(lost, 0)
++        XCTAssertGreaterThan(fakes, 0)
++    }
+ }
+diff --git a/Tests/PersonnelCoreTests/ShortYardageCallTests.swift b/Tests/PersonnelCoreTests/ShortYardageCallTests.swift
+index a4dbd03..4fd5ef4 100644
+--- a/Tests/PersonnelCoreTests/ShortYardageCallTests.swift
++++ b/Tests/PersonnelCoreTests/ShortYardageCallTests.swift
+@@ -55,7 +55,12 @@ final class ShortYardageCallTests: XCTestCase {
+             var game = try FootballGame(home: career.clubs[7], away: career.clubs[19], seed: UInt64(seed))
+             for p in game.finish().events {
+                 guard let under = p.personnel?.underCenter else { continue }
+-                XCTAssertTrue((3...4).contains(p.down) && (1...2).contains(p.toGo) && p.spot < 99)
++                if p.receiverMotion?.handoff == true {
++                    XCTAssertEqual(p.carrierID, p.receiverMotion?.receiverID)
++                    XCTAssertNil(p.runRead)
++                } else {
++                    XCTAssertTrue((3...4).contains(p.down) && (1...2).contains(p.toGo) && p.spot < 99)
++                }
+                 XCTAssertNil(p.spike)
+                 if p.sneak != nil { XCTAssertTrue(under); XCTAssertEqual(p.toGo, 1); seen.insert("sneak") }
+                 if p.pass != nil { seen.insert(under ? "under-center pass" : "shotgun pass") }
+diff --git a/Tools/Experiments/ReceiverRushingRoles/blocker.py b/Tools/Experiments/ReceiverRushingRoles/blocker.py
+new file mode 100644
+index 0000000..1f4a051
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/blocker.py
+@@ -0,0 +1,67 @@
++"""Check the actual perimeter blocker in a normal saved touchdown game, including the player's box."""
++
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++
++from gm_replay import engine, read_career
++
++
++def inspect(binary, folder, checked):
++    folder.mkdir(parents=True)
++    with engine(binary.resolve(), folder.resolve()) as send:
++        jobs = send("new", seed=28501)
++        save = folder / (jobs["careerID"] + ".career")
++        send("job", key="4")
++        for _ in range(5):
++            send("week")
++        send("load", key=save.stem)
++        state = read_career(save, include_history=False)
++        book = state["latestGame"]
++        handoffs = [
++            p for p in book["events"] if (p.get("receiverMotion") or {}).get("handoff")
++        ]
++        play = next(
++            p
++            for p in handoffs
++            if p["points"] >= 6 and p["scoringTeam"] == p["offenseID"]
++        )
++        motion = play["receiverMotion"]
++        lead = motion["blockerID"]
++        line = book["players"][str(lead)]
++        blocks = (line["film"].get("assignments") or {}).get("blocks", 0)
++        athlete = next(
++            p for team in state["clubs"] for p in team["players"] if p["id"] == lead
++        )
++        assert athlete["position"] == "WR" and athlete["name"] == "Mason Castillo"
++        named_blocks = Counter(p["receiverMotion"]["blockerID"] for p in handoffs)
++        page = send("view", screen=f"Box/{play['offenseID']}/player/{lead}")
++        film = next(r for r in page["rows"] if r["key"] == str(play["id"]))
++        assert any("Mason Castillo vs Colby Guzmán" in row for row in film["snapChart"])
++        if checked:
++            assert blocks == named_blocks[lead]
++        return {
++            "week": book["playedFixture"]["scheduled"]["week"],
++            "play": play["id"],
++            "player": athlete["name"],
++            "outcome": film["cells"],
++            "chart": film["snapChart"],
++            "named_blocking_assignments": named_blocks[lead],
++            "recorded_blocking_assignments": blocks,
++        }
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("new_directory", type=Path)
++    cli.add_argument("--check", action="store_true")
++    args = cli.parse_args()
++    print(
++        json.dumps(
++            inspect(args.engine, args.new_directory, args.check),
++            ensure_ascii=True,
++            indent=2,
++        )
++    )
+diff --git a/Tools/Experiments/ReceiverRushingRoles/perimeter-after.json b/Tools/Experiments/ReceiverRushingRoles/perimeter-after.json
+new file mode 100644
+index 0000000..0551b7f
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/perimeter-after.json
+@@ -0,0 +1,19 @@
++{
++  "week": 5,
++  "play": 147,
++  "player": "Mason Castillo",
++  "outcome": [
++    "Q4 1:25",
++    "Silver Basin Comets",
++    "Jet handoff \u00b7 21 yards \u00b7 touchdown",
++    "21"
++  ],
++  "chart": [
++    "Perimeter block: Mason Castillo vs Colby Guzm\u00e1n \u00b7 sealed",
++    "Edge block: Devin Thompson vs Carter Jackson \u00b7 sealed inside",
++    "Extra point: Good",
++    "Offense: Wide zone \u00b7 under center"
++  ],
++  "named_blocking_assignments": 1,
++  "recorded_blocking_assignments": 1
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/perimeter-before.json b/Tools/Experiments/ReceiverRushingRoles/perimeter-before.json
+new file mode 100644
+index 0000000..07abb9d
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/perimeter-before.json
+@@ -0,0 +1,19 @@
++{
++  "week": 5,
++  "play": 147,
++  "player": "Mason Castillo",
++  "outcome": [
++    "Q4 1:25",
++    "Silver Basin Comets",
++    "Jet handoff \u00b7 21 yards \u00b7 touchdown",
++    "21"
++  ],
++  "chart": [
++    "Perimeter block: Mason Castillo vs Colby Guzm\u00e1n \u00b7 sealed",
++    "Edge block: Devin Thompson vs Carter Jackson \u00b7 sealed inside",
++    "Extra point: Good",
++    "Offense: Wide zone \u00b7 under center"
++  ],
++  "named_blocking_assignments": 1,
++  "recorded_blocking_assignments": 0
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/perimeter-credit.md b/Tools/Experiments/ReceiverRushingRoles/perimeter-credit.md
+new file mode 100644
+index 0000000..1fa472e
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/perimeter-credit.md
+@@ -0,0 +1,10 @@
++# The player who blocked the force defender
++
++In the 2026 Week 5 game between Silver Basin and Atlantic Reach, Zachary Reed took a jet handoff 21 yards for a touchdown with 1:25 remaining. His receiver, Mason Castillo, sealed Colby Guzmán. The initial review build credited Castillo with zero run-blocking assignments even though his snap chart named the assignment. The corrected gamebook credits him once. The original and corrected saves contain the same 156 events, a 59–17 final and 50 receiving yards for Castillo. [Before](perimeter-before.json) · [After](perimeter-after.json)
++
++The assignment counts attempts for the eligible blocker even if the force defender stays outside. The five offensive linemen still get one run-blocking snap each. A named motion decoy or a canceled play adds no perimeter block. The reviewed regression exercises results with the runner held and with the initial defender beaten, the rusher's actual second tackler, and ordinary sweep alignments as well as short-yardage snaps.
++
++```sh
++python blocker.py /path/to/original/PersonnelEngine.exe /tmp/perimeter-original
++python blocker.py /path/to/corrected/PersonnelEngine.exe /tmp/perimeter-corrected --check
++```

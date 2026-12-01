@@ -17,6 +17,7 @@ draft-and-special-teams/0001-Distinguish-on-clock-pick-trades-from-already-trade
 draft-and-special-teams/0001-File-the-former-coaching-staff-s-season-review-after.patch	87c9f8bbb757ef0d68f1991c75131bf5b13ee1a2a84f736883c3bd3ce4501cec	3
 draft-and-special-teams/0001-File-workout-and-interview-findings-from-the-coach-s.patch	71ad08559485bafe981616809b3f2e9e87ac80747a74dacabf197fa5a7f5d37d	3
 draft-and-special-teams/0001-Follow-contrasting-first-round-tight-ends-on-the-sam.patch	1ac3f06698334fd4259722d328ad0a9dd23da1556d5823a44dcd80d723194bb3	2
+draft-and-special-teams/0001-Follow-eight-specialist-draft-and-market-cohorts-thr.patch	3cdc3cd271f9677136bf3ae829e82d373abf35a28d8c4a4ab2a6baf4624cd51e	18
 draft-and-special-teams/0001-Follow-new-injuries-cleared-reserves-and-a-deadline-.patch	f1365787fc182bbcd179f7a09fe046b729d24fe6161a9f3d6eff3e7b67fee37d	4
 draft-and-special-teams/0001-Follow-projected-return-pay-through-funded-calls-and.patch	028bfa205f3585816c7523c9f857ab74e0b7a2aeb303d15cd42904acb03a3e9b	9
 draft-and-special-teams/0001-Follow-the-four-drafted-tackles-through-their-second.patch	193548862bc921470087e07f5fbf31f10a53d409a4225984857539be360045dd	3
@@ -72,6 +73,7 @@ draft-and-special-teams/0001-Reproduce-four-competing-interior-run-defenders-on-
 draft-and-special-teams/0001-Restore-injured-teammates-in-the-GM-s-chosen-depth-o.patch	be4625fe8ba56c2b2923639c98392fb32158074c56a44b39d9178e4318857b72	11
 draft-and-special-teams/0001-Schedule-division-series-across-the-season-and-rotat.patch	66eeb667d086291120fc19d3d3185579abc7313464e8fe2c95e85f218ddc8d31	3
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
+draft-and-special-teams/0001-Show-earned-leg-and-placement-outlooks-from-comparab.patch	1d5f4f93c92578bde63d8ffde60676a11fb7ffa3ba5b549e4d24d6ad1d1e79a5	6
 draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
 draft-and-special-teams/0001-Show-new-starter-injuries-on-the-weekly-Office-and-l.patch	4093ea12ff3a31132a58b68d9685d01c3936fb1412107e6a57bede19f74034cf	5
 draft-and-special-teams/0001-Show-receiving-windows-against-the-filed-tight-end-p.patch	30c2d067bec7b32f27a17822d4c7aa2390d102f7b21bcee9503fdb08244e6595	2
@@ -218,6 +220,7 @@ roster-and-market/0001-Let-former-head-coaches-return-to-coordinator-jobs-t.patc
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
 roster-and-market/0001-Open-the-available-former-coordinators-from-the-firs.patch	108748327ec23c81a6c718adaf901652c999f5c4bfa402ec4baea67d8635ee02	4
 roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
+roster-and-market/0001-Put-available-returning-coordinators-at-the-top-of-i.patch	ff9c5fc09e745bf5933ad22adda5325ae90f60d4c50c00ebdcb5b77038e39b1a	1
 roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patch	a2a6bc018bc4a570a70f3a51cdcb884cc3e795e6622f1b6cede985e4e17a456e	8
 roster-and-market/0001-Replay-the-original-named-coach-interviews-on-their-.patch	ca42d7b41de2cdb2c5933cced80f303a78abd9848f5c8115e5fe652b22a785e1	2
 roster-and-market/0001-Replay-three-funded-player-development-hires-and-sub.patch	094bf6a883ac40b8a26f4e3cf0af0de9505b4d78cc2846bd9d08dc7838f76c08	1
@@ -434,6 +437,8 @@ season-and-defense/linebacker-and-safety-profiles.patch	a3bc48a6af97b15facabf297
 season-and-defense/live-development-and-filed-offer-replay.patch	0cfced24174adc4cf8c148d41a73b0d268ab0073b320f4ca8edcb61e8b26f6b7	4
 season-and-defense/marked-receiver-pursuit-angle.patch	33b1c308ce7b1834bfc0dec729f390878f9d165e586ff7744b4712701b3c03f2	4
 season-and-defense/marked-receiver-pursuit-current.patch	560ee7b703e64dc413e63513d28674ab6c9307e1db1e202fb2910a0bf6303533	4
+season-and-defense/mason-castillo-block-and-four-run-regressions.patch	2a98303dd2d398d3329c9b8e479b08780dd8d1ba67a82c8eaa33c28c171f3b52	6
+season-and-defense/mason-castillo-block-and-observer.patch	ae6a462fa5f9cdca896235e95a90d50f88c9dc5fb7f95b66996774277fff03cd	10
 season-and-defense/match-filed-price.patch	f338cfacbbc0a1480d666377fa07db6ed74d6ba3d4f4f79176722486226fec72	1
 season-and-defense/measured-climb-before-scramble.patch	6d9370fb6223e48b853d8195c93f9d35755d5196c18f706b06404334d1f6e51d	3
 season-and-defense/migrate-prior-practice-receipts.patch	1f736a30e2b5d883c9e6d0d6a3f6888f699e62d3fc49c9102599bea811322645	3
@@ -472,6 +477,8 @@ season-and-defense/pursuit-film-only.patch	f8a914122f76108abc8b9cbbea27dcf257789
 season-and-defense/qb-sneak.patch	59cdb31d108b524a2ad6901523a0b87363b1c30376f663db9ca96cad31c61887	16
 season-and-defense/read-chart.patch	2f9f7a5521d2c99df107d08092cdc8dba60ba42a056ea7a9d49a7c1527fb97d4	8
 season-and-defense/read-option.patch	24a844854b3e4c9a6dadf5b7ab9eea36fa5549307a7f24194f41d8f234330719	18
+season-and-defense/real-end-period-safety-and-observer.patch	738d79a49510adc22f6bf15956add896254b11821f3e003e10d2314c81661370	5
+season-and-defense/real-end-period-safety-test.patch	61785191a60dc9c36d8b662f6719b1395fa6bf582fda85ee9213a4c9efb544f9	2
 season-and-defense/real-line-crossing-geometry.patch	a80075c877ed4c607f0d47d48937f6aeee0e565c4458d8423b46ffd4f9a4e318	3
 season-and-defense/receiver-spacing-as-the-qb-runs.patch	40986097aa8ea24f5d070b257b60c21b279a311b751695aeb3ceb36d8c0e940a	3
 season-and-defense/record-actual-tackle-finishes-b1f67ed.patch	0ac2f59022edbcf118e6e9f1f5b87a6098260183de7d4dcd8fcaf4f746ed2d3f	18
@@ -711,6 +718,7 @@ simulation/shared-sacks-and-pressure-windows.patch	63bf7fcdbfec1b542ac2e1373b3fb
 simulation/short-yardage-snap-alignment-for-called-handoffs.patch	c68d393eae562adbe025cbf087ec1895e8bb81f03d5afd2408e734055989c05b	1
 simulation/show-all-real-line-snaps-in-the-weekly-log.patch	6a9ff9fc68c8b2ab2e3570203460ae39e2dad85e4dad7c6acc5b76cb0570aa6c	3
 simulation/sideline-current.patch	ce7a028e9d6eca8ffb7cfef44172627780e82a5f00dddbc953d96e09dfccde2a	12
+simulation/six-full-seasons-with-every-real-block.patch	539367f7170d616d3d9e3d6152d341e81ce16c0f2d3bb5f5f3bfc82fd6d582e2	3
 simulation/snap-time-audit.patch	8dedd69c708ac09b0e421111dce34a5b1753146f2f1f805b899916743806fd83	1
 simulation/snap-units-audit.patch	40dbe3ca93eac5ff8c2d7b3b9be6d94b2e1141b514859d778315726254c26107	1
 simulation/sound-underneath-reads-and-actual-cover-position.patch	2cfa4a809399affeaff8a600ef2b2050ce50e3394ac63ce8c69ab99a7680f1ad	10

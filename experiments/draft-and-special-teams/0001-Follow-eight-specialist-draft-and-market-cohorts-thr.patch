@@ -1,0 +1,3809 @@
+From cc6e472d6586c1062fb86652daf79cc3c8e6f2aa Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:56:39 -0600
+Subject: [PATCH] Follow eight specialist draft and market cohorts through five
+ seasons
+
+---
+ .../SpecialistOutlook/PrivateQaDesktop.cs     |   65 +
+ Tools/Experiments/SpecialistOutlook/README.md |   50 +
+ .../Experiments/SpecialistOutlook/compare.py  |  126 +
+ .../SpecialistOutlook/market_controls.py      |   70 +
+ .../SpecialistOutlook/private-card.ps1        |   73 +
+ .../SpecialistOutlook/rank_controls.py        |   58 +
+ Tools/Experiments/SpecialistOutlook/record.py |  178 ++
+ .../results/compact-windows.txt               |  Bin 0 -> 804 bytes
+ .../results/ell-default-kicks.json            |    1 +
+ .../SpecialistOutlook/results/ell-file.json   |  151 ++
+ .../results/ell-start-kicks.json              |    1 +
+ .../results/hart-default-kicks.json           |    1 +
+ .../SpecialistOutlook/results/hart-file.json  |  179 ++
+ .../results/initial-results.json              | 2059 +++++++++++++++++
+ .../results/market-controls.json              |  301 +++
+ .../results/ranked-results.json               |  130 ++
+ .../SpecialistOutlook/verify_cards.py         |  117 +
+ .../SpecialistOutlook/weekly_kicks.py         |   84 +
+ 18 files changed, 3644 insertions(+)
+ create mode 100644 Tools/Experiments/SpecialistOutlook/PrivateQaDesktop.cs
+ create mode 100644 Tools/Experiments/SpecialistOutlook/README.md
+ create mode 100644 Tools/Experiments/SpecialistOutlook/compare.py
+ create mode 100644 Tools/Experiments/SpecialistOutlook/market_controls.py
+ create mode 100644 Tools/Experiments/SpecialistOutlook/private-card.ps1
+ create mode 100644 Tools/Experiments/SpecialistOutlook/rank_controls.py
+ create mode 100644 Tools/Experiments/SpecialistOutlook/record.py
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/compact-windows.txt
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/ell-default-kicks.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/ell-file.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/ell-start-kicks.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/hart-default-kicks.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/hart-file.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/initial-results.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/market-controls.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/results/ranked-results.json
+ create mode 100644 Tools/Experiments/SpecialistOutlook/verify_cards.py
+ create mode 100644 Tools/Experiments/SpecialistOutlook/weekly_kicks.py
+
+diff --git a/Tools/Experiments/SpecialistOutlook/PrivateQaDesktop.cs b/Tools/Experiments/SpecialistOutlook/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+diff --git a/Tools/Experiments/SpecialistOutlook/README.md b/Tools/Experiments/SpecialistOutlook/README.md
+new file mode 100644
+index 0000000..06e49da
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/README.md
+@@ -0,0 +1,50 @@
++# What can a GM learn about a kicker or punter's next two seasons?
++
++Eight independently generated careers on release `7fd4d137` finished the 2026–30 seasons. Each of the 32 teams played 17 regular-season games in every season, totaling 10,880 games. The GM scouted two specialists' individual skills, offered a veteran of the other position a real contract, selected a rookie and made the camp decision. The comparison includes every kicker and punter in the three subsequent draft classes with two complete seasons, including unselected prospects and players with no kicking work. The veteran sample starts on each player's first spring on the free-agent market at age 25 or older.
++
++### Football evidence
++
++The NFL's field-goal probability model takes the distance and conditions of individual attempts into account. A change in raw season accuracy can arise from changes in opportunity. Jake Elliott's official 50-plus record went from 7/8 in 2023 to 1/7 in 2024 and 4/8 in 2025. Tampa Bay's two 2023 camp competitors both reached 58 yards in practice and had only one field-goal attempt between them after their preseason opener. Green Bay's special-teams coordinator distinguished a punter's open-field distance, hang and placement near the end zone. The game measures leg strength and placement. A punt return and a short-field pin also depend on the other players and the line of scrimmage. [NFL field-goal model](https://www.nfl.com/news/next-gen-stats-new-advanced-metrics-you-need-to-know-for-the-2024-nfl-season) · [Elliott's official splits](https://www.nfl.com/players/jake-elliott/stats/career) · [Tampa Bay camp](https://www.buccaneers.com/news/fantasy-reality-mailbag-2023-training-camp) · [Green Bay punting](https://www.packers.com/news/packers-slocum-looking-for-consistent-punter-2403207)
++
++### Rookie reports
++
++The training leagues contributed 103 specialists across nine classes. For each skill, the observer measured the 20th percentile, median and 80th percentile of two-year changes in three groups defined by public board rank. It interpolated between the groups' median ranks of 164, 226 and 258. Each group had at least 25 players. The draft result, current hidden skill, future snaps and future team were unavailable to the forecast. The first three held-out leagues provided 117 players and the final two provided 70. In those five leagues 77 specialists were drafted and 110 went undrafted.
++
++| Two-year change | Error assuming steady skill | Position-only median error | Public rank median error | Actual change inside rounded interval |
++| --- | ---: | ---: | ---: | ---: |
++| Leg strength | 1.60 | 1.33 | 0.95 | 65.8% |
++| Placement | 3.42 | 2.66 | 1.86 | 69.5% |
++
++Errors are mean absolute rating points. Both skills improved over both comparators in each of the five held-out leagues. The last column compares whole-point changes at the league level. The exact, unrounded intervals enclosed 44.4% of leg changes and 51.3% of placement changes. The app can further limit upward change using the upper rating limit of 99 and the GM's earned current range. A prospect can fall outside these typical bands. The owner sees the two skills only after a scout has earned a current grade. A workout can grade stamina, while the growth view correctly shows “No projection” for stamina. Unstudied skills keep their separate “Unscouted” state.
++
++* **Henry Ellington, K.** Public rank 154, selected 165. Six long-range college attempts and a workout yielded 72–86 leg and 65–97 placement. His optional two-year bands were +2 to +3 and +2 to +9. His actual gains of +6.84 and +11.99 exceeded both. The original club's default camp release let Pacific Point sign him. He made 36/40 and 21/26 there in his first two years. Keeping him and using the actual depth chart to make him K1 yielded 37/41 as a rookie, including 7/8 at 50-plus. Keeping the original camp decision left Damian Durán at 24/27 for the old club, with another eight field goals attempted by reserve specialist Adrian Banks.
++* **Rashad Hart, P.** Public rank 164, selected 165. A scout saw 33 distance punts and a workout. His current leg was 63–77 and placement 56–80. Gavin Rhodes, a different prospect in the same draft, had 71–85 leg and 46–68 placement over 51 punts and a workout. Hart stayed through cutdown, punted 87 times with 32 inside the 20 as a rookie, then 88 times with 34 inside. The logged first season had 9/12 pins on punts snapped in opponent territory and 23/75 from his own territory. His +3.72 leg and +12.11 placement both exceeded the typical +2 to +3 and +4 to +9.
++
++### Veteran market
++
++The eight markets supplied 399 unique first-appearance observations, including retirements and players with no recent attempts. At age 34–38, 24 of 25 surviving specialists in the first three holdouts lost leg strength and 13 retired. In the final two holdouts all 20 survivors lost leg strength and four retired. The candidate describes this as conditional on continuing to play. Earlier ages and sparse assignments did not support individual precision. For instance, assuming an age-band median for younger free agents with no previous kicks increased initial placement error from 1.00 to 1.25. Among active age-30–33 specialists with at least 20 field-goal attempts or 35 punts, it raised placement error from 1.03 to 1.14. The veteran card therefore gives a specific insufficient-evidence reading or the observed older-age tendency, with no individual numerical ceiling.
++
++Ezra Emery, 27, entered with 35/41 field goals and a 54-yard long. He signed the GM's $1.20M bid and made 17/20 the next year, then had zero attempts the following season. His measured two-year changes were +0.93 leg and +0.95 placement. Punter Lincoln Hardy, 26, arrived with 89 punts, a 38.5 net and 20 pins. He accepted the GM's $1.20M offer at Cedar Falls, had no punts in the next two seasons and retired in 2029.
++
++### Reproduce
++
++Use a separate empty folder for each run. The scripts use the normal Windows engine protocol and the ordinary save format. The observer only reads objective attributes for outcome auditing, after the career has advanced. Run from this directory with Python and PowerShell.
++
++```powershell
++foreach ($pair in @('38701 K','38719 P','39137 K','48907 K','48941 P','49223 K','59353 P','59417 K')) {
++    $seed,$position = $pair.Split(' ')
++    python record.py $releasedEngine "$study/league-$seed" $seed $position --years 4
++}
++python compare.py $study "$study/initial-results.json" --rows "$study/initial-cohorts.json"
++python rank_controls.py $study "$study/ranked-results.json"
++python market_controls.py $study "$study/market-controls.json"
++python weekly_kicks.py $releasedEngine "$study/league-48907/first-cutdown.career" "$study/ell-start" 3027241 --start
++python weekly_kicks.py $releasedEngine "$study/league-48907/first-cutdown.career" "$study/ell-default" 3027241
++python weekly_kicks.py $releasedEngine "$study/league-38719/first-cutdown.career" "$study/hart-default" 3027148
++python verify_cards.py $releasedEngine $candidateEngine "$study/league-48907" "$study/verify-ell" 3027241
++python verify_cards.py $releasedEngine $candidateEngine "$study/league-38719" "$study/verify-hart" 3027148
++$careerID = (Get-ChildItem "$study/league-38719/career" -Filter '*.career').BaseName
++.\private-card.ps1 -Executable $candidateDesktop -CareerFile "$study/league-38719/first-free-agency.career" -CareerID $careerID -Log "$study/private-card.log"
++```
++
++Each paired file check compared 272 prospects, reopened the new draft report after camp, and reopened an already-filed report from the released game. The 760×545 desktop check uses a separate named Windows desktop. The current grade and two supported outlooks fit without scrolling after opening Individual ratings and 2-year growth. The veteran outlook is in Development on Windows and in the existing offer's Scouting report disclosure on iPhone. Results include the exact prospective ranges, archived notes, cohort denominators, forecast errors and ordinary per-kick samples. [Pre-registered design](https://github.com/MPags02/sunday-personnel/issues/118#issuecomment-7303932393) · [First position-only trial](https://github.com/MPags02/sunday-personnel/commit/c439610845302033c0cf0d97b90075113342c915)
+diff --git a/Tools/Experiments/SpecialistOutlook/compare.py b/Tools/Experiments/SpecialistOutlook/compare.py
+new file mode 100644
+index 0000000..356bcbb
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/compare.py
+@@ -0,0 +1,126 @@
++"""Hold out whole careers, compare two-year kicking development to assuming no change."""
++import argparse
++from collections import Counter, defaultdict
++import json
++import math
++from pathlib import Path
++from statistics import mean, median
++
++from record import read_career
++
++TRAIN = (38701, 38719, 39137)
++HOLDOUT = (48907, 48941, 49223)
++SKILLS = ("power", "technique")
++
++
++def quantile(items, probability):
++    s = sorted(items)
++    pos = probability * (len(s) - 1)
++    i = math.floor(pos)
++    return s[i] + (pos-i) * (s[min(i+1,len(s)-1)] - s[i])
++
++
++def work(p, line):
++    return line.get("fieldGoalAttempts",0) if p == "K" else (line.get("punting") or {}).get("punts",0)
++
++
++def rows_for(directory):
++    data = json.loads((directory/"seasons.json").read_text(encoding="utf8"))
++    save, = (directory/"career").glob("*.career")
++    state = read_career(save,include_history=False)
++    # The immutable college files supply the same dates, including undrafted players.
++    # Reading them at the end also allows a previously captured class to be rechecked.
++    files = list(state["draftArchive"].values())
++    seen = set()
++    rows = []
++    for year, spring in sorted(data["spring"].items()):
++        y = int(year)
++        if str(y+1) not in data["snapshots"]:
++            continue
++        draft = [{**f["athlete"], "rank":f["publicRank"], "slot":f.get("draftSlot"),"year":y,"origin":"College"}
++                 for f in files if f.get("collegeClassYear") == y and f["athlete"]["position"] in ("K","P")]
++        market = [{**p,"year":y,"origin":"Free agent","prior":work(p["position"],p["work"])}
++                  for p in spring["market"].values() if p["id"] not in seen]
++        seen.update(p["id"] for p in market)
++        for p in draft+market:
++            key = str(p["id"])
++            first = data["snapshots"][str(y)].get(key)
++            last = data["snapshots"][str(y+1)].get(key)
++            status = last["status"] if last else "absent"
++            changes = ({skill:round(last["skills"][skill]-p["skills"][skill],4) for skill in SKILLS}
++                       if last and status != "retired" else {})
++            rows.append({k:p[k] for k in ("id","name","age","position","year","origin","prior","rank","slot") if k in p}
++                        | {"seed":data["seed"], "status":status,"change":changes,
++                           "outcomes":[{"year":season,"status":q["status"],"work":q["work"]} if q else None
++                                       for season,q in ((y,first),(y+1,last))]})
++    return rows
++
++
++def age_band(row):
++    if row["origin"] == "College":
++        return "draft"
++    age = row["age"]
++    return "25–29" if age < 30 else "30–33" if age < 34 else "34+"
++
++
++def keys(row):
++    age = age_band(row)
++    pos = row["position"]
++    if row["origin"] == "College":
++        return ["draft", "draft/" + pos, "draft/"+pos+("/top224" if row["rank"] <= 224 else "/later")]
++    return ["market","market/"+age, "market/"+age+"/"+pos]
++
++
++def compare(directories):
++    all_rows = [r for d in directories for r in rows_for(d)]
++    calibration = defaultdict(list)
++    held = defaultdict(list)
++    for r in all_rows:
++        groups = calibration if r["seed"] in TRAIN else held
++        for key in keys(r):
++            groups[key].append(r)
++    results = {}
++    for group, training in sorted(calibration.items()):
++        testing = held.get(group,[])
++        sample = [r for r in training if r["change"]]
++        observed = [r for r in testing if r["change"]]
++        if not sample or not observed:
++            continue
++        scores = {}
++        for skill in SKILLS:
++            train = [r["change"][skill] for r in sample]
++            lo, point, hi = [quantile(train,q) for q in (0.2,0.5,0.8)]
++            # Use the same integer labels a fan would see. Keep exact outcomes for scoring.
++            rounded_lo, rounded_hi = round(lo), round(hi)
++            def check(group):
++                ds = [r["change"][skill] for r in group]
++                if not ds: return {}
++                return {"n":len(ds),"errorWhenSteady":round(mean(abs(v) for v in ds),3),
++                        "errorForecast":round(mean(abs(v-point) for v in ds),3),
++                        "insideRaw":round(mean(lo<=v<=hi for v in ds),3),
++                        "insideWholePointInterval":round(mean(rounded_lo-0.5<=v<=rounded_hi+0.5 for v in ds),3)}
++            scores[skill] = {"20/50/80":[round(v,2) for v in (lo,point,hi)],"display":[rounded_lo,rounded_hi],
++                             "all":check(observed),"bySeed":{s:check([r for r in observed if r["seed"]==s]) for s in HOLDOUT},
++                             "byTwoYearWork":{k:check([r for r in observed if (
++                                 sum(work(r["position"],s["work"]) for s in r["outcomes"] if s)>0)==active])
++                                 for k,active in (("had assignment",True),("no recorded assignment",False))}}
++        results[group] = {"training":len(sample),"holdout":len(observed),
++                          "holdoutRetiredOrMissing":len(testing)-len(observed),"skills":scores}
++    return all_rows, results
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("root",type=Path)
++    cli.add_argument("results",type=Path)
++    cli.add_argument("--rows",type=Path)
++    args = cli.parse_args()
++    rows,results = compare([args.root/f"league-{s}" for s in TRAIN+HOLDOUT])
++    args.results.write_text(json.dumps(results,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
++    if args.rows:
++        args.rows.write_text(json.dumps(rows,ensure_ascii=False)+"\n",encoding="utf8")
++    print("Two-year eligible records", len(rows), Counter(r["origin"] for r in rows))
++    for group,res in results.items():
++        print(group,res["training"],res["holdout"],res["holdoutRetiredOrMissing"],
++              [(k,t["display"],t["all"]["errorWhenSteady"],t["all"]["errorForecast"],t["all"]["insideRaw"])
++               for k,t in res["skills"].items()])
+diff --git a/Tools/Experiments/SpecialistOutlook/market_controls.py b/Tools/Experiments/SpecialistOutlook/market_controls.py
+new file mode 100644
+index 0000000..d15e504
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/market_controls.py
+@@ -0,0 +1,70 @@
++"""Check role exposure, age, retirement and forecast errors in ordinary spring markets."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++from statistics import mean, median
++
++from compare import HOLDOUT, SKILLS, TRAIN, age_band, rows_for
++from rank_controls import LATER
++from record import read_career
++
++
++def exposure(row):
++    if row["prior"] == 0:
++        return "no attempts"
++    if row["prior"] >= (20 if row["position"] == "K" else 35):
++        return "regular workload"
++    return "limited attempts"
++
++
++def check(root):
++    rows = []
++    games = 0
++    for seed in (*TRAIN,*HOLDOUT,*LATER):
++        directory = root/f"league-{seed}"
++        rows += rows_for(directory)
++        name, = (directory/"career").glob("*.career")
++        state = read_career(name,include_history=False)
++        finished = sorted((s for s in state["history"] if 2026<=s["year"]<=2030),key=lambda s:s["year"])
++        assert [s["year"] for s in finished] == list(range(2026,2031))
++        for season in finished:
++            clubs = season["standings"]
++            assert len(clubs)==32 and all(c["wins"]+c["losses"]+c["ties"]==17 for c in clubs)
++            games += sum(c["wins"]+c["losses"]+c["ties"] for c in clubs)//2
++    vets=[r for r in rows if r["origin"]=="Free agent"]
++    training=[r for r in vets if r["seed"] in TRAIN and r["change"]]
++    report={}
++    for sample, seeds in (("initial holdout",HOLDOUT),("confirmation",LATER)):
++        held=[r for r in vets if r["seed"] in seeds]
++        checks={}
++        for band in ("25–29","30–33","34+"):
++            study=[r for r in training if age_band(r)==band]
++            cohort=[r for r in held if age_band(r)==band]
++            projections={k:median(r["change"][k] for r in study) for k in SKILLS}
++            checks[band]={"entries":len(cohort),"retired":sum(r["status"]=="retired" for r in cohort),
++                          "missing":sum(r["status"]=="absent" for r in cohort),
++                          "finishedWithWeakerLeg":sum(r["change"]["power"]<0 for r in cohort if r["change"]),
++                          "completedComparisons":sum(bool(r["change"]) for r in cohort),"byPriorOpportunities":{}}
++            for workload in ("no attempts","limited attempts","regular workload"):
++                supported=[r for r in cohort if r["change"] and exposure(r)==workload]
++                if not supported:
++                    continue
++                measures={}
++                for k in SKILLS:
++                    changes=[r["change"][k] for r in supported]
++                    measures[k]={"steadyMAE":round(mean(abs(v) for v in changes),3),
++                                 "ageMedianMAE":round(mean(abs(v-projections[k]) for v in changes),3)}
++                checks[band]["byPriorOpportunities"][workload]={"n":len(supported),"errors":measures}
++        report[sample]=checks
++    return {"verifiedCompletedRegularSeasonGames":games,"allEntries":dict(Counter(r["origin"] for r in rows)),"market":report}
++
++
++if __name__ == "__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("root",type=Path)
++    cli.add_argument("output",type=Path)
++    args=cli.parse_args()
++    report=check(args.root)
++    args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
++    print(report["verifiedCompletedRegularSeasonGames"],"games",report["allEntries"])
+diff --git a/Tools/Experiments/SpecialistOutlook/private-card.ps1 b/Tools/Experiments/SpecialistOutlook/private-card.ps1
+new file mode 100644
+index 0000000..a27653a
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/private-card.ps1
+@@ -0,0 +1,73 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++Add-Type -Path "$PSScriptRoot/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_SPECIALIST_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe +
++             '" -CareerFile "' + $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_SPECIALIST_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_SPECIALIST_QA)
++Add-Type -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(System.IntPtr window, uint msg, System.IntPtr wParam, System.IntPtr lParam);' -Name QaWindow -Namespace SpecialistCheck
++$harness = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../../../Windows/test-desktop.ps1"))
++$split = [regex]::Match($harness,'(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'The Windows harness has changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)','while ($timer.Elapsed.TotalSeconds -lt 20)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ($CareerID + '.career'))
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_SPECIALIST_QA,$exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Scouting
++    SearchBoard 'Rashad Hart'
++    $area = (WindowRoot).Current.BoundingRectangle
++    $button = WaitControl 'individual-ratings'
++    if (!$area.Contains($button.Current.BoundingRectangle)) { throw 'Individual ratings needs scrolling.' }
++    Click individual-ratings
++    Click scout-growth
++    foreach ($value in @('Leg strength','+2 to +3','Placement','+4 to +9','No projection')) {
++        $label = WaitControl $value -ByName
++        if (!$area.Contains($label.Current.BoundingRectangle)) { throw "$value needs scrolling." }
++        Write-Output ($value + ' at ' + $label.Current.BoundingRectangle + ' inside ' + $area)
++    }
++    Click 'room-Free agents'
++    SearchBoard 'Ezra Emery'
++    $summary = (WaitControl Detail).Current.Name
++    if ($summary.Contains('2-year outlook')) { throw 'Optional development leaked onto the default profile.' }
++    ChooseBoardOption player-files Development
++    $text = '2-year outlook ' + [char]0x00B7 + ' No reliable projection for range or accuracy.'
++    $label = WaitControl $text -ByName
++    if (!$area.Contains($label.Current.BoundingRectangle)) { throw 'The optional outlook needs scrolling.' }
++    Write-Output ($text + ' at ' + $label.Current.BoundingRectangle + ' inside ' + $area)
++    Click Careers
++    $null = WaitControl load
++    $window = WindowRoot
++    $handle = [IntPtr]$window.Current.NativeWindowHandle
++    if (![SpecialistCheck.QaWindow]::PostMessage($handle,0x0010,[IntPtr]::Zero,[IntPtr]::Zero)) {
++        throw 'Windows would not deliver the close message to the private game window.'
++    }
++    $limit = [datetime]::UtcNow.AddSeconds(10)
++    do {
++        $visible = WindowRoot
++        if (!$visible) { break }
++        Start-Sleep -Milliseconds 150
++    } until ([datetime]::UtcNow -gt $limit)
++    if ($visible) {
++        $pidFilter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
++        $remaining = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$pidFilter) | ForEach-Object { $_.Current.Name }
++        throw ('Game window remained after closing the read-only shelf: ' + ($remaining -join ', '))
++    }
++    Write-Output 'The copied-career window closed.'
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try { & ([scriptblock]::Create($header+$body)) -Executable $exe *> $Log; exit 0 }
++catch { ($_|Out-String) | Add-Content $Log; exit 1 }
+diff --git a/Tools/Experiments/SpecialistOutlook/rank_controls.py b/Tools/Experiments/SpecialistOutlook/rank_controls.py
+new file mode 100644
+index 0000000..2830933
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/rank_controls.py
+@@ -0,0 +1,58 @@
++"""Compare the rank/opportunity candidate with position-only estimates in independent leagues."""
++import argparse
++import json
++import math
++from pathlib import Path
++from statistics import mean, median
++from compare import TRAIN, HOLDOUT, SKILLS, quantile, rows_for
++
++LATER = (59353,59417)
++
++
++def estimate(landmarks, rank):
++    left, right = landmarks[:2] if rank <= landmarks[1][0] else landmarks[1:]
++    amount = min(1, max(0, (rank-left[0])/(right[0]-left[0])))
++    return [a + (b-a)*amount for a,b in zip(left[1:],right[1:])]
++
++
++def measure(records):
++    train = [r for r in records if r["seed"] in TRAIN and r["origin"]=="College"]
++    report = {}
++    for skill in SKILLS:
++        baselines = {p:median(r["change"][skill] for r in train if r["position"]==p) for p in ("K","P")}
++        points = []
++        for lower, upper in ((1,192),(193,240),(241,999)):
++            sub = [r for r in train if lower<=r["rank"]<=upper]
++            assert len(sub) >= 20
++            changes = [r["change"][skill] for r in sub]
++            points.append([median(r["rank"] for r in sub)] + [quantile(changes,q) for q in (0.2,0.5,0.8)])
++        totals = {}
++        for group in ((s,) for s in (*HOLDOUT,*LATER)):
++            subset = [r for r in records if r["seed"] in group and r["origin"]=="College"]
++            if not subset: continue
++            checks=[]
++            for r in subset:
++                lo, point, hi = estimate(points,r["rank"])
++                actual=r["change"][skill]
++                checks.append((abs(actual),abs(baselines[r["position"]]-actual),abs(point-actual),
++                               lo<=actual<=hi,math.floor(lo+0.5)-0.5<=actual<=math.floor(hi+0.5)+0.5))
++            totals[group[0]] = {"records": len(subset), **dict(zip(
++                ("steadyMAE","positionMAE","rankMAE","rawCoverage","wholePointCoverage"),
++                (round(mean(values),4) for values in zip(*checks))))}
++        report[skill] = {"rank/20th/median/80th":points,"leagues":totals}
++    return report
++
++
++if __name__ == "__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("root",type=Path)
++    cli.add_argument("output",type=Path)
++    args=cli.parse_args()
++    data=[]
++    for s in (*TRAIN,*HOLDOUT,*LATER):
++        data.extend(rows_for(args.root/f"league-{s}"))
++    out=measure(data)
++    args.output.write_text(json.dumps(out,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
++    for k,v in out.items():
++        print(k,v["rank/20th/median/80th"])
++        for s,line in v["leagues"].items(): print(s,line)
+diff --git a/Tools/Experiments/SpecialistOutlook/record.py b/Tools/Experiments/SpecialistOutlook/record.py
+new file mode 100644
+index 0000000..e8d476d
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/record.py
+@@ -0,0 +1,178 @@
++"""Follow K/P studies, free-agent bids, draft, camp and real annual work in the Windows game."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import pickable, read_career, session
++
++
++def athletes(state):
++    available = {p["id"]: ("free agent", p) for p in state["market"]["freeAgents"]}
++    reserves = state["market"].get("reserves") or {}
++    for group in ("injured", "practice"):
++        for club, players in reserves.get(group, {}).items():
++            for p in players:
++                available[p["id"]] = (f"{group} {club}", p)
++    for row in reserves.get("waivers", []):
++        p = row["athlete"]
++        available[p["id"]] = ("waivers", p)
++    for club in state["clubs"]:
++        for p in club["players"]:
++            available[p["id"]] = (club["name"], p)
++    return available
++
++
++def kicking(line):
++    return {key:line[key] for key in ("snaps", "specialSnaps", "fieldGoals", "fieldGoalAttempts", "kickScoring", "punting") if key in line}
++
++
++def athlete(p):
++    return {key:p[key] for key in ("id", "name", "age", "position", "skills")}
++
++
++def capture_row(row):
++    if not row:
++        return None
++    return {key:row[key] for key in ("key", "cells", "detail", "reports", "scouting") if key in row}
++
++
++def scout(send, target):
++    page = send("view", screen="Scouting")
++    candidates = [r for r in page["rows"] if r.get("scouting", {}).get("position") == target]
++    candidates = sorted(candidates, key=lambda r:r["scouting"]["rank"])
++    observed = {}
++    if not candidates:
++        return observed
++    for index, prospect in enumerate((candidates[0], candidates[-1])):
++        key = prospect["key"]
++        for method in ("film", "workout"):
++            row = next(r for r in page["rows"] if r["key"] == key)
++            action = next((a for a in row.get("actions", []) if a["code"] == method), None)
++            if not action:
++                send("week")
++                page = send("view", screen="Scouting")
++                row = next(r for r in page["rows"] if r["key"] == key)
++                action = next((a for a in row.get("actions", []) if a["code"] == method), None)
++            if action:
++                page = send(method,key=key,screen="Scouting",**({"option":action["option"]} if action.get("option") else {}))
++        observed[key] = capture_row(next(r for r in page["rows"] if r["key"] == key))
++    return observed
++
++
++def record(engine, dest, seed, years, initial_pos):
++    dest.mkdir(parents=True,exist_ok=False)
++    folder = dest / "career"
++    folder.mkdir()
++    result = {"seed":seed, "spring":{}, "snapshots":{}}
++    with session(engine, folder) as send:
++        jobs = send("new",seed=seed)
++        identity = jobs["careerID"]
++        save = folder / (identity + ".career")
++        send("job",key=jobs["rows"][0]["key"])
++    for lap in range(years + 1):
++        with session(engine,folder,identity) as send:
++            opening = read_career(save,include_history=False)
++            year = opening["year"]
++            target = initial_pos if lap % 2 == 0 else ("P" if initial_pos == "K" else "K")
++            studies = scout(send,target) if lap < years else {}
++            send("seasonEnd")
++            played = read_career(save,include_history=False)
++            season_work = played["statistics"]
++            job = send("retention")
++            if not job.get("phase"):
++                send("job",key=job["rows"][0]["key"])
++            state = read_career(save,include_history=False)
++            current = athletes(state)
++            snapshots = {}
++            for pid,(team,p) in current.items():
++                if p["position"] in ("K", "P"):
++                    snapshots[pid] = {**athlete(p), "status":team, "work":kicking(season_work.get(str(pid),{}))}
++            for record in state.get("retirees",[]):
++                p = record["athlete"]
++                if p["position"] in ("K","P") and pid_in_result(p["id"],result):
++                    snapshots.setdefault(p["id"],{**athlete(p), "status":"retired", "work":kicking(season_work.get(str(p["id"]),{}))})
++            result["snapshots"][year] = snapshots
++            if lap == years:
++                break
++            market = send("freeAgency", screen="Free agents")
++            quotes = {int(r["key"]):r for r in market["rows"] if r["key"].isdigit()}
++            state = read_career(save,include_history=False)
++            spring = {"market":{}, "picks":[], "studies":studies}
++            for p in state["market"]["freeAgents"]:
++                if p["position"] in ("K","P") and p["age"] >= 25:
++                    row = quotes.get(p["id"])
++                    spring["market"][p["id"]] = {**athlete(p), "work":kicking(season_work.get(str(p["id"]),{})),
++                                                  "card":capture_row(row)}
++            if lap == 0:
++                shutil.copyfile(save,dest/"first-free-agency.career")
++                options = [p for p in spring["market"].values() if p["position"] != target and p["id"] in quotes
++                           and any(a["code"] == "offer" for a in quotes[p["id"]].get("actions",[]))]
++                options.sort(key=lambda p:(p["work"].get("fieldGoalAttempts",0) + (p["work"].get("punting") or {}).get("punts",0)),
++                             reverse=True)
++                for p in options:
++                    action = next(a for a in quotes[p["id"]]["actions"] if a["code"] == "offer")
++                    annual = max(1200, int(1.25 * (action.get("annual") or 1000)))
++                    try:
++                        send("offer",key=str(p["id"]),screen="Free agents",annual=annual,years=1,guaranteed=annual,option="Even")
++                    except ValueError:
++                        continue
++                    spring["offer"] = {"id":p["id"], "name":p["name"],"annual":annual}
++                    break
++            for _ in range(6):
++                send("resolve")
++            if "offer" in spring:
++                p = spring["offer"]
++                p["destination"] = athletes(read_career(save,include_history=False)).get(p["id"],("unavailable",))[0]
++            board = send("draft")
++            mine = []
++            while board.get("phase") == "Draft":
++                pool = pickable(board)
++                specialists = [r for r in pool if r["scouting"]["position"] == target]
++                due = specialists and not any(p["pos"] == target for p in mine) and (
++                    len(mine) >= 5 or (len(mine) >= 3 and len(specialists) <= 2))
++                if due:
++                    pick = next((r for r in specialists if r["key"] in studies),specialists[0])
++                else:
++                    pick = next((r for r in pool if r["scouting"]["position"] in ("OT","CB","WR","LB")),pool[0])
++                mine.append({"id":int(pick["key"]),"pos":pick["scouting"]["position"],"name":pick["scouting"]["name"],
++                             "clock":board["subtitle"]})
++                board = send("pick",key=pick["key"],screen="Scouting")
++            camp = send("finishPreseason")
++            mine_ids = {str(p["id"]) for p in mine if p["pos"] == target}
++            spring["my_picks"] = mine
++            spring["camp"] = [capture_row(r) for r in camp["rows"] if r["key"] in mine_ids]
++            if lap == 0:
++                shutil.copyfile(save,dest/"first-cutdown.career")
++            send("camp")
++            send("next")
++            state = read_career(save,include_history=False)
++            for file in state["draftArchive"].values():
++                p = file["athlete"]
++                if p["position"] not in ("K","P") or file.get("collegeClassYear") != year + 1:
++                    continue
++                spring["picks"].append({**athlete(p),"team":file.get("teamID"),"slot":file.get("draftSlot"),
++                                        "rank":file.get("publicRank"),"reps":file.get("collegeSnaps"),
++                                        "file":file.get("filedSkillRatings")})
++            result["spring"][year + 1] = spring
++            print(seed,year+1,"market",len(spring["market"]),"specialists",[(r["name"],r["slot"]) for r in spring["picks"]],
++                  "bid",spring.get("offer"),"own",[(r["name"],r["clock"]) for r in mine if r["pos"] == target],flush=True)
++        (dest/"seasons.json").write_text(json.dumps(result,ensure_ascii=False),encoding="utf8")
++    (dest/"seasons.json").write_text(json.dumps(result,ensure_ascii=False),encoding="utf8")
++
++
++def pid_in_result(pid, result):
++    return any(pid in spring["market"] or any(p["id"] == pid for p in spring["picks"]) for spring in result["spring"].values())
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("empty_output", type=Path)
++    cli.add_argument("seed", type=int)
++    cli.add_argument("position", choices=("K","P"))
++    cli.add_argument("--years",type=int,default=4)
++    args = cli.parse_args()
++    record(args.engine.resolve(),args.empty_output.resolve(),args.seed,args.years,args.position)
+diff --git a/Tools/Experiments/SpecialistOutlook/results/compact-windows.txt b/Tools/Experiments/SpecialistOutlook/results/compact-windows.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ec08201bba47d75e1a0b050b65a04ae74227d43
+GIT binary patch
+literal 804
+zcmbu7OHRW;5JYQ@#2vhk6A{Nw@Es6h!3E4<Ai>yC9E3O-w*y{{LE*O{(a7%U=}&ca
+z_uK24YTYVPudO!RTePk2c&U(y7AiGYsyv=lQ)L{>66+HGp8qwGiDr17MB5a5O6;H)
+z#1=Z%kw(NO<n8#6@c%?9b@~lu@sVdAj0-i?9;oOc@-d5_T;|{%&L#iC#gz^yJ1zst
+zAzaR5r`AlS(+W0$-YvPezt9T0na7@c0yBF5|LJ5J>lu^^yabd-&>Cc?d-NB+p&su^
+zLmic_ke>YC72Xi(OdCACSN0rUJfA>*TLPF9EV~(bzs#pVW=zVvv>&5OHrc2F+%*-~
+bZ0Z=z3~P?7d*Z$2z2jz2Gw!43B<}1xV4ZIJ
+
+literal 0
+HcmV?d00001
+
+diff --git a/Tools/Experiments/SpecialistOutlook/results/ell-default-kicks.json b/Tools/Experiments/SpecialistOutlook/results/ell-default-kicks.json
+new file mode 100644
+index 0000000..88c15ce
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/ell-default-kicks.json
+@@ -0,0 +1 @@
++[{"week": 1, "play": 32, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 70, "yards": 0, "opponent": 3, "distance": 47}, {"week": 1, "play": 44, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 15, "yards": 41, "opponent": 3, "receivingStart": 44, "net": 41, "targetFromGoal": null, "aim": "Distance"}, {"week": 1, "play": 58, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 49, "yards": 51, "opponent": 3, "receivingStart": 20, "net": 31, "targetFromGoal": 9, "aim": "Distance"}, {"week": 1, "play": 70, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 26, "yards": 40, "opponent": 3, "receivingStart": 45, "net": 29, "targetFromGoal": null, "aim": "Distance"}, {"week": 1, "play": 84, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 66, "yards": 0, "opponent": 3, "distance": 51}, {"week": 1, "play": 106, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 79, "yards": 0, "opponent": 3, "distance": 38}, {"week": 1, "play": 119, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 10, "yards": 48, "opponent": 3, "receivingStart": 42, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 2, "play": 13, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 98, "yards": 0, "opponent": 0, "distance": 19}, {"week": 2, "play": 35, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 37, "opponent": 0, "receivingStart": 16, "net": 37, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 2, "play": 52, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 30, "yards": 59, "opponent": 0, "receivingStart": 23, "net": 47, "targetFromGoal": null, "aim": "Distance"}, {"week": 2, "play": 62, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 9, "yards": 59, "opponent": 0, "receivingStart": 41, "net": 50, "targetFromGoal": null, "aim": "Sideline"}, {"week": 2, "play": 93, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 76, "yards": 0, "opponent": 0, "distance": 41}, {"week": 3, "play": 27, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 32, "yards": 38, "opponent": 1, "receivingStart": 29, "net": 39, "targetFromGoal": 21, "aim": "Sideline"}, {"week": 3, "play": 43, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 44, "opponent": 1, "receivingStart": 14, "net": 44, "targetFromGoal": 11, "aim": "Sideline"}, {"week": 3, "play": 54, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 40, "opponent": 1, "receivingStart": 5, "net": 40, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 3, "play": 69, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 36, "opponent": 1, "receivingStart": 22, "net": 36, "targetFromGoal": 11, "aim": "Sideline"}, {"week": 3, "play": 77, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 56, "opponent": 1, "receivingStart": 2, "net": 56, "targetFromGoal": 11, "aim": "Distance"}, {"week": 3, "play": 88, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 57, "yards": 34, "opponent": 1, "receivingStart": 9, "net": 34, "targetFromGoal": 9, "aim": "Distance"}, {"week": 3, "play": 97, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 73, "yards": 0, "opponent": 1, "distance": 44}, {"week": 3, "play": 106, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 14, "yards": 62, "opponent": 1, "receivingStart": 33, "net": 53, "targetFromGoal": null, "aim": "Distance"}, {"week": 3, "play": 137, "kind": "missedKick", "id": 252, "name": "Damian Durán", "spot": 73, "yards": 0, "opponent": 1, "distance": 44}, {"week": 3, "play": 147, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 25, "yards": 48, "opponent": 1, "receivingStart": 27, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 4, "play": 33, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 74, "yards": 0, "opponent": 14, "distance": 43}, {"week": 4, "play": 51, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 74, "yards": 0, "opponent": 14, "distance": 43}, {"week": 4, "play": 58, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 78, "yards": 0, "opponent": 14, "distance": 39}, {"week": 4, "play": 100, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 44, "yards": 48, "opponent": 14, "receivingStart": 8, "net": 48, "targetFromGoal": 9, "aim": "Distance"}, {"week": 5, "play": 19, "kind": "fieldGoal", "id": 4027, "name": "Adrian Banks", "spot": 93, "yards": 0, "opponent": 15, "distance": 24}, {"week": 5, "play": 33, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 57, "yards": 27, "opponent": 15, "receivingStart": 16, "net": 27, "targetFromGoal": 9, "aim": "Away from the returner"}, {"week": 5, "play": 46, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 28, "yards": 62, "opponent": 15, "receivingStart": 24, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 5, "play": 61, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 38, "yards": 44, "opponent": 15, "receivingStart": 24, "net": 38, "targetFromGoal": null, "aim": "Distance"}, {"week": 6, "play": 20, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 38, "yards": 42, "opponent": 12, "receivingStart": 20, "net": 42, "targetFromGoal": null, "aim": "Distance"}, {"week": 6, "play": 32, "kind": "missedKick", "id": 4027, "name": "Adrian Banks", "spot": 70, "yards": 0, "opponent": 12, "distance": 47}, {"week": 6, "play": 48, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 32, "yards": 44, "opponent": 12, "receivingStart": 24, "net": 44, "targetFromGoal": null, "aim": "Distance"}, {"week": 6, "play": 59, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 20, "yards": 41, "opponent": 12, "receivingStart": 39, "net": 41, "targetFromGoal": null, "aim": "Distance"}, {"week": 6, "play": 72, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 38, "yards": 41, "opponent": 12, "receivingStart": 21, "net": 41, "targetFromGoal": 15, "aim": "Distance"}, {"week": 6, "play": 100, "kind": "fieldGoal", "id": 4027, "name": "Adrian Banks", "spot": 90, "yards": 0, "opponent": 12, "distance": 27}, {"week": 7, "play": 57, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 58, "opponent": 13, "receivingStart": 20, "net": 38, "targetFromGoal": null, "aim": "Distance"}, {"week": 7, "play": 108, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 44, "opponent": 13, "receivingStart": 1, "net": 44, "targetFromGoal": 9, "aim": "Distance"}, {"week": 7, "play": 120, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 38, "yards": 48, "opponent": 13, "receivingStart": 14, "net": 48, "targetFromGoal": null, "aim": "Sideline"}, {"week": 7, "play": 137, "kind": "fieldGoal", "id": 4027, "name": "Adrian Banks", "spot": 80, "yards": 0, "opponent": 13, "distance": 37}, {"week": 9, "play": 13, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 43, "yards": 52, "opponent": 30, "receivingStart": 1, "net": 56, "targetFromGoal": 10, "aim": "Distance"}, {"week": 9, "play": 45, "kind": "fieldGoal", "id": 4027, "name": "Adrian Banks", "spot": 70, "yards": 0, "opponent": 30, "distance": 47}, {"week": 9, "play": 67, "kind": "missedKick", "id": 4027, "name": "Adrian Banks", "spot": 78, "yards": 0, "opponent": 30, "distance": 39}, {"week": 9, "play": 91, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 27, "yards": 49, "opponent": 30, "receivingStart": 24, "net": 49, "targetFromGoal": null, "aim": "Sideline"}, {"week": 10, "play": 13, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 45, "opponent": 31, "receivingStart": 20, "net": 43, "targetFromGoal": null, "aim": "Distance"}, {"week": 10, "play": 25, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 32, "yards": 51, "opponent": 31, "receivingStart": 17, "net": 51, "targetFromGoal": null, "aim": "Distance"}, {"week": 10, "play": 38, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 11, "yards": 61, "opponent": 31, "receivingStart": 36, "net": 53, "targetFromGoal": null, "aim": "Distance"}, {"week": 10, "play": 55, "kind": "fieldGoal", "id": 4027, "name": "Adrian Banks", "spot": 92, "yards": 0, "opponent": 31, "distance": 25}, {"week": 10, "play": 66, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 5, "yards": 60, "opponent": 31, "receivingStart": 45, "net": 50, "targetFromGoal": null, "aim": "Sideline"}, {"week": 10, "play": 89, "kind": "fieldGoal", "id": 4027, "name": "Adrian Banks", "spot": 85, "yards": 0, "opponent": 31, "distance": 32}, {"week": 10, "play": 100, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 55, "opponent": 31, "receivingStart": 20, "net": 35, "targetFromGoal": 9, "aim": "Distance"}, {"week": 10, "play": 128, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 47, "opponent": 31, "receivingStart": 6, "net": 47, "targetFromGoal": 9, "aim": "Distance"}, {"week": 11, "play": 9, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 55, "opponent": 28, "receivingStart": 20, "net": 35, "targetFromGoal": null, "aim": "Distance"}, {"week": 11, "play": 31, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 99, "yards": 0, "opponent": 28, "distance": 18}, {"week": 11, "play": 66, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 35, "yards": 65, "opponent": 28, "receivingStart": 20, "net": 45, "targetFromGoal": null, "aim": "Sideline"}, {"week": 11, "play": 90, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 56, "opponent": 28, "receivingStart": 7, "net": 56, "targetFromGoal": null, "aim": "Distance"}, {"week": 11, "play": 105, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 97, "yards": 0, "opponent": 28, "distance": 20}, {"week": 11, "play": 126, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 77, "yards": 0, "opponent": 28, "distance": 40}, {"week": 11, "play": 146, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 95, "yards": 0, "opponent": 28, "distance": 22}, {"week": 12, "play": 15, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 52, "opponent": 29, "receivingStart": 11, "net": 52, "targetFromGoal": null, "aim": "Sideline"}, {"week": 12, "play": 28, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 95, "yards": 0, "opponent": 29, "distance": 22}, {"week": 12, "play": 82, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 40, "yards": 60, "opponent": 29, "receivingStart": 20, "net": 40, "targetFromGoal": null, "aim": "Distance"}, {"week": 12, "play": 107, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 38, "yards": 40, "opponent": 29, "receivingStart": 22, "net": 40, "targetFromGoal": null, "aim": "Distance"}, {"week": 12, "play": 117, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 58, "yards": 32, "opponent": 29, "receivingStart": 10, "net": 32, "targetFromGoal": 9, "aim": "Distance"}, {"week": 12, "play": 132, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 89, "yards": 0, "opponent": 29, "distance": 28}, {"week": 12, "play": 143, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 27, "yards": 43, "opponent": 29, "receivingStart": 30, "net": 43, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 42, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 69, "yards": 0, "opponent": 4, "distance": 48}, {"week": 13, "play": 68, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 62, "yards": 0, "opponent": 4, "distance": 55}, {"week": 13, "play": 98, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 28, "yards": 59, "opponent": 4, "receivingStart": 15, "net": 57, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 128, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 92, "yards": 0, "opponent": 4, "distance": 25}, {"week": 14, "play": 10, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 58, "yards": 40, "opponent": 8, "receivingStart": 2, "net": 40, "targetFromGoal": 9, "aim": "Distance"}, {"week": 14, "play": 20, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 48, "opponent": 8, "receivingStart": 7, "net": 48, "targetFromGoal": 9, "aim": "Distance"}, {"week": 14, "play": 48, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 30, "yards": 48, "opponent": 8, "receivingStart": 85, "net": -15, "targetFromGoal": null, "aim": "Sideline"}, {"week": 14, "play": 55, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 40, "yards": 54, "opponent": 8, "receivingStart": 6, "net": 54, "targetFromGoal": 13, "aim": "Sideline"}, {"week": 14, "play": 111, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 71, "yards": 0, "opponent": 8, "distance": 46}, {"week": 15, "play": 18, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 37, "opponent": 16, "receivingStart": 18, "net": 37, "targetFromGoal": 9, "aim": "Distance"}, {"week": 15, "play": 57, "kind": "missedKick", "id": 252, "name": "Damian Durán", "spot": 68, "yards": 0, "opponent": 16, "distance": 49}, {"week": 15, "play": 74, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 58, "yards": 0, "opponent": 16, "distance": 59}, {"week": 15, "play": 80, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 41, "yards": 56, "opponent": 16, "receivingStart": 2, "net": 57, "targetFromGoal": 12, "aim": "Distance"}, {"week": 16, "play": 4, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 43, "opponent": 3, "receivingStart": 12, "net": 43, "targetFromGoal": 9, "aim": "Distance"}, {"week": 16, "play": 21, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 87, "yards": 0, "opponent": 3, "distance": 30}, {"week": 16, "play": 49, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 10, "yards": 54, "opponent": 3, "receivingStart": 100, "net": -10, "targetFromGoal": null, "aim": "Sideline"}, {"week": 16, "play": 55, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 40, "yards": 60, "opponent": 3, "receivingStart": 20, "net": 40, "targetFromGoal": null, "aim": "Distance"}, {"week": 16, "play": 64, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 53, "opponent": 3, "receivingStart": 20, "net": 33, "targetFromGoal": null, "aim": "Sideline"}, {"week": 16, "play": 113, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 54, "yards": 38, "opponent": 3, "receivingStart": 8, "net": 38, "targetFromGoal": 9, "aim": "Distance"}, {"week": 17, "play": 7, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 41, "opponent": 0, "receivingStart": 4, "net": 41, "targetFromGoal": 9, "aim": "Distance"}, {"week": 17, "play": 18, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 31, "yards": 42, "opponent": 0, "receivingStart": 27, "net": 42, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 36, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 30, "yards": 58, "opponent": 0, "receivingStart": 15, "net": 55, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 67, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 12, "yards": 42, "opponent": 0, "receivingStart": 46, "net": 42, "targetFromGoal": null, "aim": "Sideline"}, {"week": 17, "play": 88, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 54, "opponent": 0, "receivingStart": 4, "net": 54, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 124, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 50, "yards": 35, "opponent": 0, "receivingStart": 15, "net": 35, "targetFromGoal": 9, "aim": "Distance"}, {"week": 17, "play": 140, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 34, "opponent": 0, "receivingStart": 29, "net": 34, "targetFromGoal": 16, "aim": "Protect the lead"}, {"week": 17, "play": 153, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 77, "yards": 0, "opponent": 0, "distance": 40}, {"week": 18, "play": 13, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 91, "yards": 0, "opponent": 1, "distance": 26}, {"week": 18, "play": 34, "kind": "missedKick", "id": 252, "name": "Damian Durán", "spot": 58, "yards": 0, "opponent": 1, "distance": 59}, {"week": 18, "play": 52, "kind": "fieldGoal", "id": 252, "name": "Damian Durán", "spot": 67, "yards": 0, "opponent": 1, "distance": 50}, {"week": 18, "play": 65, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 53, "yards": 42, "opponent": 1, "receivingStart": 2, "net": 45, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 18, "play": 131, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 29, "yards": 46, "opponent": 1, "receivingStart": 25, "net": 46, "targetFromGoal": null, "aim": "Protect the lead"}]
+diff --git a/Tools/Experiments/SpecialistOutlook/results/ell-file.json b/Tools/Experiments/SpecialistOutlook/results/ell-file.json
+new file mode 100644
+index 0000000..7f312d8
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/ell-file.json
+@@ -0,0 +1,151 @@
++{
++  "name": "Henry Ellington",
++  "rank": 154,
++  "live": [
++    {
++      "low": 72,
++      "label": "Leg strength",
++      "high": 86,
++      "id": 0,
++      "evidence": "Long-range kicker film (6 reps) + Position workout",
++      "twoYearChange": "+2 to +3"
++    },
++    {
++      "high": 97,
++      "id": 2,
++      "evidence": "Long-range kicker film (6 reps)",
++      "low": 65,
++      "twoYearChange": "+2 to +9",
++      "label": "Placement"
++    },
++    {
++      "id": 3,
++      "label": "Awareness",
++      "evidence": "Try an interview"
++    },
++    {
++      "evidence": "Position workout",
++      "id": 5,
++      "high": 80,
++      "label": "Stamina",
++      "low": 60
++    }
++  ],
++  "prospectsCompared": 272,
++  "earnedSpecialistSkillOutlooks": 4,
++  "veterans": [
++    [
++      "Xavier Blackwell",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Omar Guzmán",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Bennett Finch",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Rafael Fowler",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Dallas Hale",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Warren Bell",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Seth Lawson",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Charles Emery",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Emerson Nelson",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Connor Quinn",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Nelson Douglas",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Daniel Rivera",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Lincoln Hardy",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Jacob Armstrong",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Keith Howard",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ]
++  ],
++  "newOriginal": {
++    "notes": [
++      "Pick #101 · Cedar Falls Elk · Granite Harbor",
++      "2027 draft-night projection · Long-range kicker 70–88",
++      "Draft-night source · Game film · Kwame Bradford · 2026 · Week 1\nPosition workout · Eli Sanders · 2026 · Week 1",
++      "Tried 6 field goals from 48 yards or farther.",
++      "Long-range kicker · 6 attempts from 48+ yards on film",
++      "Placement kicker · 5 attempts inside 48 yards on film",
++      "Long-range kicker · Kwame Bradford · 2026 · Week 1\nAttempts from 48+ yards · 5/6 made\nSmall film sample",
++      "Position workout · Eli Sanders · 2026 · Week 1\nRange on long field goals is still unclear.",
++      "Leg strength · 72–86 · 2-year change +2 to +3 · Long-range kicker film (6 reps) + Position workout",
++      "Placement · 65–97 · 2-year change +2 to +9 · Long-range kicker film (6 reps)",
++      "Stamina · 60–80 · Position workout"
++    ],
++    "filed": [
++      {
++        "id": 0,
++        "label": "Leg strength",
++        "low": 72,
++        "high": 86,
++        "evidence": "Long-range kicker film (6 reps) + Position workout",
++        "twoYearChange": "+2 to +3"
++      },
++      {
++        "id": 2,
++        "label": "Placement",
++        "low": 65,
++        "high": 97,
++        "evidence": "Long-range kicker film (6 reps)",
++        "twoYearChange": "+2 to +9"
++      },
++      {
++        "id": 5,
++        "label": "Stamina",
++        "low": 60,
++        "high": 80,
++        "evidence": "Position workout"
++      }
++    ]
++  },
++  "oldOriginal": [
++    "Pick #165 · Cedar Falls Elk · Granite Harbor",
++    "2027 draft-night projection · Long-range kicker 70–88",
++    "Draft-night source · Game film · Kwame Bradford · 2026 · Week 1\nPosition workout · Eli Sanders · 2026 · Week 1",
++    "Tried 6 field goals from 48 yards or farther.",
++    "Long-range kicker · 6 attempts from 48+ yards on film",
++    "Placement kicker · 5 attempts inside 48 yards on film",
++    "Long-range kicker · Kwame Bradford · 2026 · Week 1\nAttempts from 48+ yards · 5/6 made\nSmall film sample",
++    "Position workout · Eli Sanders · 2026 · Week 1\nRange on long field goals is still unclear.",
++    "Leg strength · 72–86 · Long-range kicker film (6 reps) + Position workout",
++    "Placement · 65–97 · Long-range kicker film (6 reps)",
++    "Stamina · 60–80 · Position workout"
++  ]
++}
+diff --git a/Tools/Experiments/SpecialistOutlook/results/ell-start-kicks.json b/Tools/Experiments/SpecialistOutlook/results/ell-start-kicks.json
+new file mode 100644
+index 0000000..39f77d4
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/ell-start-kicks.json
+@@ -0,0 +1 @@
++[{"week": 1, "play": 32, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 70, "yards": 0, "opponent": 3, "distance": 47}, {"week": 1, "play": 44, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 15, "yards": 41, "opponent": 3, "receivingStart": 44, "net": 41, "targetFromGoal": null, "aim": "Distance"}, {"week": 1, "play": 58, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 49, "yards": 51, "opponent": 3, "receivingStart": 20, "net": 31, "targetFromGoal": 9, "aim": "Distance"}, {"week": 1, "play": 70, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 26, "yards": 40, "opponent": 3, "receivingStart": 45, "net": 29, "targetFromGoal": null, "aim": "Distance"}, {"week": 1, "play": 84, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 66, "yards": 0, "opponent": 3, "distance": 51}, {"week": 1, "play": 106, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 79, "yards": 0, "opponent": 3, "distance": 38}, {"week": 1, "play": 119, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 10, "yards": 48, "opponent": 3, "receivingStart": 42, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 2, "play": 13, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 98, "yards": 0, "opponent": 0, "distance": 19}, {"week": 2, "play": 35, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 37, "opponent": 0, "receivingStart": 16, "net": 37, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 2, "play": 52, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 30, "yards": 59, "opponent": 0, "receivingStart": 23, "net": 47, "targetFromGoal": null, "aim": "Distance"}, {"week": 2, "play": 62, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 9, "yards": 59, "opponent": 0, "receivingStart": 41, "net": 50, "targetFromGoal": null, "aim": "Sideline"}, {"week": 2, "play": 93, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 76, "yards": 0, "opponent": 0, "distance": 41}, {"week": 3, "play": 27, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 32, "yards": 38, "opponent": 1, "receivingStart": 29, "net": 39, "targetFromGoal": 21, "aim": "Sideline"}, {"week": 3, "play": 43, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 44, "opponent": 1, "receivingStart": 14, "net": 44, "targetFromGoal": 11, "aim": "Sideline"}, {"week": 3, "play": 54, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 40, "opponent": 1, "receivingStart": 5, "net": 40, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 3, "play": 69, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 36, "opponent": 1, "receivingStart": 22, "net": 36, "targetFromGoal": 11, "aim": "Sideline"}, {"week": 3, "play": 77, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 56, "opponent": 1, "receivingStart": 2, "net": 56, "targetFromGoal": 11, "aim": "Distance"}, {"week": 3, "play": 88, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 57, "yards": 34, "opponent": 1, "receivingStart": 9, "net": 34, "targetFromGoal": 9, "aim": "Distance"}, {"week": 3, "play": 97, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 73, "yards": 0, "opponent": 1, "distance": 44}, {"week": 3, "play": 106, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 14, "yards": 62, "opponent": 1, "receivingStart": 33, "net": 53, "targetFromGoal": null, "aim": "Distance"}, {"week": 3, "play": 137, "kind": "missedKick", "id": 3027241, "name": "Henry Ellington", "spot": 73, "yards": 0, "opponent": 1, "distance": 44}, {"week": 3, "play": 147, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 25, "yards": 48, "opponent": 1, "receivingStart": 27, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 4, "play": 59, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 53, "yards": 41, "opponent": 14, "receivingStart": 6, "net": 41, "targetFromGoal": 9, "aim": "Distance"}, {"week": 4, "play": 85, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 74, "yards": 0, "opponent": 14, "distance": 43}, {"week": 4, "play": 114, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 92, "yards": 0, "opponent": 14, "distance": 25}, {"week": 4, "play": 123, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 22, "yards": 62, "opponent": 14, "receivingStart": 16, "net": 62, "targetFromGoal": null, "aim": "Distance"}, {"week": 5, "play": 5, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 48, "yards": 52, "opponent": 15, "receivingStart": 20, "net": 32, "targetFromGoal": 9, "aim": "Distance"}, {"week": 5, "play": 25, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 35, "opponent": 15, "receivingStart": 10, "net": 35, "targetFromGoal": 9, "aim": "Distance"}, {"week": 5, "play": 35, "kind": "missedKick", "id": 3027241, "name": "Henry Ellington", "spot": 68, "yards": 0, "opponent": 15, "distance": 49}, {"week": 5, "play": 52, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 72, "yards": 0, "opponent": 15, "distance": 45}, {"week": 5, "play": 80, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 44, "yards": 38, "opponent": 15, "receivingStart": 18, "net": 38, "targetFromGoal": 9, "aim": "Distance"}, {"week": 5, "play": 106, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 96, "yards": 0, "opponent": 15, "distance": 21}, {"week": 6, "play": 31, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 95, "yards": 0, "opponent": 12, "distance": 22}, {"week": 6, "play": 51, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 77, "yards": 0, "opponent": 12, "distance": 40}, {"week": 6, "play": 63, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 87, "yards": 0, "opponent": 12, "distance": 30}, {"week": 6, "play": 76, "kind": "missedKick", "id": 3027241, "name": "Henry Ellington", "spot": 60, "yards": 0, "opponent": 12, "distance": 57}, {"week": 6, "play": 86, "kind": "missedKick", "id": 3027241, "name": "Henry Ellington", "spot": 72, "yards": 0, "opponent": 12, "distance": 45}, {"week": 6, "play": 98, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 48, "yards": 42, "opponent": 12, "receivingStart": 10, "net": 42, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 6, "play": 109, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 36, "yards": 48, "opponent": 12, "receivingStart": 16, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 6, "play": 131, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 67, "yards": 0, "opponent": 12, "distance": 50}, {"week": 7, "play": 37, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 35, "yards": 54, "opponent": 13, "receivingStart": 13, "net": 52, "targetFromGoal": 18, "aim": "Distance"}, {"week": 7, "play": 55, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 42, "yards": 37, "opponent": 13, "receivingStart": 21, "net": 37, "targetFromGoal": null, "aim": "Distance"}, {"week": 7, "play": 64, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 48, "yards": 38, "opponent": 13, "receivingStart": 14, "net": 38, "targetFromGoal": null, "aim": "Distance"}, {"week": 7, "play": 80, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 43, "yards": 51, "opponent": 13, "receivingStart": 6, "net": 51, "targetFromGoal": null, "aim": "Sideline"}, {"week": 7, "play": 112, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 21, "yards": 63, "opponent": 13, "receivingStart": 21, "net": 58, "targetFromGoal": null, "aim": "Distance"}, {"week": 7, "play": 135, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 45, "opponent": 13, "receivingStart": 20, "net": 25, "targetFromGoal": null, "aim": "Sideline"}, {"week": 9, "play": 10, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 42, "opponent": 30, "receivingStart": 22, "net": 33, "targetFromGoal": 9, "aim": "Distance"}, {"week": 9, "play": 24, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 19, "yards": 43, "opponent": 30, "receivingStart": 38, "net": 43, "targetFromGoal": null, "aim": "Distance"}, {"week": 9, "play": 108, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 38, "opponent": 30, "receivingStart": 15, "net": 38, "targetFromGoal": 9, "aim": "Distance"}, {"week": 9, "play": 137, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 80, "yards": 0, "opponent": 30, "distance": 37}, {"week": 10, "play": 22, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 70, "yards": 0, "opponent": 31, "distance": 47}, {"week": 10, "play": 37, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 56, "yards": 24, "opponent": 31, "receivingStart": 20, "net": 24, "targetFromGoal": 9, "aim": "Distance"}, {"week": 10, "play": 74, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 75, "yards": 0, "opponent": 31, "distance": 42}, {"week": 10, "play": 111, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 45, "opponent": 31, "receivingStart": 20, "net": 25, "targetFromGoal": null, "aim": "Sideline"}, {"week": 11, "play": 25, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 67, "yards": 0, "opponent": 28, "distance": 50}, {"week": 11, "play": 40, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 36, "yards": 44, "opponent": 28, "receivingStart": 20, "net": 44, "targetFromGoal": 17, "aim": "Distance"}, {"week": 11, "play": 45, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 96, "yards": 0, "opponent": 28, "distance": 21}, {"week": 11, "play": 60, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 97, "yards": 0, "opponent": 28, "distance": 20}, {"week": 11, "play": 70, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 31, "yards": 43, "opponent": 28, "receivingStart": 26, "net": 43, "targetFromGoal": null, "aim": "Distance"}, {"week": 11, "play": 120, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 66, "yards": 0, "opponent": 28, "distance": 51}, {"week": 12, "play": 12, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 48, "yards": 46, "opponent": 29, "receivingStart": 6, "net": 46, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 12, "play": 92, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 61, "yards": 0, "opponent": 29, "distance": 56}, {"week": 12, "play": 105, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 48, "opponent": 29, "receivingStart": 15, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 31, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 71, "yards": 0, "opponent": 4, "distance": 46}, {"week": 13, "play": 42, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 49, "yards": 51, "opponent": 4, "receivingStart": 20, "net": 31, "targetFromGoal": 9, "aim": "Distance"}, {"week": 13, "play": 60, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 43, "yards": 54, "opponent": 4, "receivingStart": 3, "net": 54, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 73, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 53, "opponent": 4, "receivingStart": 20, "net": 33, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 87, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 25, "yards": 56, "opponent": 4, "receivingStart": 17, "net": 58, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 104, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 44, "yards": 39, "opponent": 4, "receivingStart": 17, "net": 39, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 13, "play": 140, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 27, "opponent": 4, "receivingStart": 18, "net": 27, "targetFromGoal": 9, "aim": "Distance"}, {"week": 14, "play": 7, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 48, "yards": 39, "opponent": 8, "receivingStart": 13, "net": 39, "targetFromGoal": 9, "aim": "Distance"}, {"week": 14, "play": 26, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 45, "yards": 40, "opponent": 8, "receivingStart": 15, "net": 40, "targetFromGoal": 9, "aim": "Distance"}, {"week": 14, "play": 50, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 98, "yards": 0, "opponent": 8, "distance": 19}, {"week": 14, "play": 71, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 38, "yards": 62, "opponent": 8, "receivingStart": 20, "net": 42, "targetFromGoal": null, "aim": "Distance"}, {"week": 14, "play": 97, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 62, "opponent": 8, "receivingStart": 1, "net": 62, "targetFromGoal": null, "aim": "Sideline"}, {"week": 15, "play": 12, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 73, "yards": 0, "opponent": 16, "distance": 44}, {"week": 15, "play": 24, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 14, "yards": 60, "opponent": 16, "receivingStart": 32, "net": 54, "targetFromGoal": null, "aim": "Distance"}, {"week": 15, "play": 61, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 80, "yards": 0, "opponent": 16, "distance": 37}, {"week": 15, "play": 98, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 84, "yards": 0, "opponent": 16, "distance": 33}, {"week": 15, "play": 115, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 68, "yards": 0, "opponent": 16, "distance": 49}, {"week": 15, "play": 133, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 85, "yards": 0, "opponent": 16, "distance": 32}, {"week": 16, "play": 4, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 20, "yards": 41, "opponent": 3, "receivingStart": 39, "net": 41, "targetFromGoal": null, "aim": "Away from the returner"}, {"week": 16, "play": 16, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 41, "yards": 44, "opponent": 3, "receivingStart": 15, "net": 44, "targetFromGoal": 12, "aim": "Distance"}, {"week": 16, "play": 33, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 47, "yards": 35, "opponent": 3, "receivingStart": 18, "net": 35, "targetFromGoal": 9, "aim": "Distance"}, {"week": 16, "play": 52, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 37, "yards": 63, "opponent": 3, "receivingStart": 20, "net": 43, "targetFromGoal": null, "aim": "Distance"}, {"week": 16, "play": 61, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 25, "yards": 57, "opponent": 3, "receivingStart": 24, "net": 51, "targetFromGoal": null, "aim": "Distance"}, {"week": 16, "play": 74, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 54, "yards": 28, "opponent": 3, "receivingStart": 18, "net": 28, "targetFromGoal": 9, "aim": "Distance"}, {"week": 16, "play": 83, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 21, "yards": 39, "opponent": 3, "receivingStart": 40, "net": 39, "targetFromGoal": null, "aim": "Distance"}, {"week": 16, "play": 121, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 41, "yards": 58, "opponent": 3, "receivingStart": 1, "net": 58, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 19, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 67, "yards": 0, "opponent": 0, "distance": 50}, {"week": 17, "play": 29, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 31, "yards": 55, "opponent": 0, "receivingStart": 17, "net": 52, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 43, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 53, "yards": 27, "opponent": 0, "receivingStart": 20, "net": 27, "targetFromGoal": 9, "aim": "Distance"}, {"week": 17, "play": 54, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 33, "yards": 39, "opponent": 0, "receivingStart": 44, "net": 23, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 74, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 43, "yards": 39, "opponent": 0, "receivingStart": 18, "net": 39, "targetFromGoal": 10, "aim": "Distance"}, {"week": 17, "play": 75, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 82, "yards": 0, "opponent": 0, "distance": 35}, {"week": 17, "play": 80, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 35, "yards": 47, "opponent": 0, "receivingStart": 18, "net": 47, "targetFromGoal": null, "aim": "Sideline"}, {"week": 17, "play": 109, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 39, "yards": 61, "opponent": 0, "receivingStart": 20, "net": 41, "targetFromGoal": null, "aim": "Sideline"}, {"week": 17, "play": 124, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 36, "yards": 61, "opponent": 0, "receivingStart": 3, "net": 61, "targetFromGoal": null, "aim": "Sideline"}, {"week": 17, "play": 138, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 97, "yards": 0, "opponent": 0, "distance": 20}, {"week": 18, "play": 11, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 53, "yards": 47, "opponent": 1, "receivingStart": 20, "net": 27, "targetFromGoal": null, "aim": "Distance"}, {"week": 18, "play": 22, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 55, "yards": 39, "opponent": 1, "receivingStart": 6, "net": 39, "targetFromGoal": 9, "aim": "Distance"}, {"week": 18, "play": 34, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 93, "yards": 0, "opponent": 1, "distance": 24}, {"week": 18, "play": 48, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 39, "yards": 50, "opponent": 1, "receivingStart": 11, "net": 50, "targetFromGoal": null, "aim": "Distance"}, {"week": 18, "play": 57, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 56, "yards": 41, "opponent": 1, "receivingStart": 3, "net": 41, "targetFromGoal": 9, "aim": "Distance"}, {"week": 18, "play": 65, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 59, "yards": 0, "opponent": 1, "distance": 58}, {"week": 18, "play": 101, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 90, "yards": 0, "opponent": 1, "distance": 27}, {"week": 18, "play": 110, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 35, "yards": 64, "opponent": 1, "receivingStart": 1, "net": 64, "targetFromGoal": null, "aim": "Distance"}, {"week": 18, "play": 125, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 77, "yards": 0, "opponent": 1, "distance": 40}, {"week": 18, "play": 134, "kind": "punt", "id": 4027, "name": "Adrian Banks", "spot": 51, "yards": 37, "opponent": 1, "receivingStart": 12, "net": 37, "targetFromGoal": 9, "aim": "Distance"}, {"week": 18, "play": 140, "kind": "fieldGoal", "id": 3027241, "name": "Henry Ellington", "spot": 94, "yards": 0, "opponent": 1, "distance": 23}]
+diff --git a/Tools/Experiments/SpecialistOutlook/results/hart-default-kicks.json b/Tools/Experiments/SpecialistOutlook/results/hart-default-kicks.json
+new file mode 100644
+index 0000000..5cdaa37
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/hart-default-kicks.json
+@@ -0,0 +1 @@
++[{"week": 1, "play": 4, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 33, "yards": 44, "opponent": 10, "receivingStart": 23, "net": 44, "targetFromGoal": null, "aim": "Sideline"}, {"week": 1, "play": 12, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 23, "yards": 52, "opponent": 10, "receivingStart": 25, "net": 52, "targetFromGoal": null, "aim": "Sideline"}, {"week": 1, "play": 25, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 31, "yards": 43, "opponent": 10, "receivingStart": 26, "net": 43, "targetFromGoal": null, "aim": "Sideline"}, {"week": 1, "play": 35, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 49, "yards": 43, "opponent": 10, "receivingStart": 8, "net": 43, "targetFromGoal": 9, "aim": "Distance"}, {"week": 1, "play": 63, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 87, "yards": 0, "opponent": 10, "distance": 30}, {"week": 1, "play": 93, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 94, "yards": 0, "opponent": 10, "distance": 23}, {"week": 1, "play": 113, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 23, "yards": 49, "opponent": 10, "receivingStart": 28, "net": 49, "targetFromGoal": null, "aim": "Sideline"}, {"week": 1, "play": 124, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 28, "yards": 40, "opponent": 10, "receivingStart": 32, "net": 40, "targetFromGoal": null, "aim": "Distance"}, {"week": 1, "play": 133, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 30, "yards": 55, "opponent": 10, "receivingStart": 22, "net": 48, "targetFromGoal": null, "aim": "Sideline"}, {"week": 2, "play": 7, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 41, "yards": 41, "opponent": 9, "receivingStart": 18, "net": 41, "targetFromGoal": null, "aim": "Sideline"}, {"week": 2, "play": 40, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 72, "yards": 0, "opponent": 9, "distance": 45}, {"week": 2, "play": 50, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 34, "yards": 35, "opponent": 9, "receivingStart": 31, "net": 35, "targetFromGoal": null, "aim": "Sideline"}, {"week": 2, "play": 96, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 82, "yards": 0, "opponent": 9, "distance": 35}, {"week": 2, "play": 112, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 27, "yards": 36, "opponent": 9, "receivingStart": 37, "net": 36, "targetFromGoal": null, "aim": "Distance"}, {"week": 3, "play": 8, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 33, "yards": 51, "opponent": 8, "receivingStart": 22, "net": 45, "targetFromGoal": null, "aim": "Sideline"}, {"week": 3, "play": 22, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 28, "yards": 45, "opponent": 8, "receivingStart": 32, "net": 40, "targetFromGoal": null, "aim": "Sideline"}, {"week": 3, "play": 34, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 37, "yards": 42, "opponent": 8, "receivingStart": 28, "net": 35, "targetFromGoal": 21, "aim": "Distance"}, {"week": 3, "play": 52, "kind": "missedKick", "id": 3026045, "name": "Malik Tanner", "spot": 58, "yards": 0, "opponent": 8, "distance": 59}, {"week": 3, "play": 69, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 70, "yards": 0, "opponent": 8, "distance": 47}, {"week": 3, "play": 111, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 85, "yards": 0, "opponent": 8, "distance": 32}, {"week": 3, "play": 129, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 42, "yards": 39, "opponent": 8, "receivingStart": 19, "net": 39, "targetFromGoal": 16, "aim": "Sideline"}, {"week": 4, "play": 18, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 26, "yards": 58, "opponent": 7, "receivingStart": 23, "net": 51, "targetFromGoal": null, "aim": "Distance"}, {"week": 4, "play": 30, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 41, "yards": 52, "opponent": 7, "receivingStart": 11, "net": 48, "targetFromGoal": 17, "aim": "Sideline"}, {"week": 4, "play": 58, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 55, "yards": 39, "opponent": 7, "receivingStart": 6, "net": 39, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 4, "play": 77, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 90, "yards": 0, "opponent": 7, "distance": 27}, {"week": 4, "play": 103, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 75, "yards": 0, "opponent": 7, "distance": 42}, {"week": 4, "play": 115, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 32, "yards": 40, "opponent": 7, "receivingStart": 25, "net": 43, "targetFromGoal": null, "aim": "Sideline"}, {"week": 4, "play": 128, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 43, "yards": 44, "opponent": 7, "receivingStart": 13, "net": 44, "targetFromGoal": 15, "aim": "Sideline"}, {"week": 4, "play": 144, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 27, "yards": 59, "opponent": 7, "receivingStart": 21, "net": 52, "targetFromGoal": null, "aim": "Distance"}, {"week": 5, "play": 11, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 78, "yards": 0, "opponent": 6, "distance": 39}, {"week": 5, "play": 24, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 8, "yards": 40, "opponent": 6, "receivingStart": 61, "net": 31, "targetFromGoal": null, "aim": "Sideline"}, {"week": 5, "play": 35, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 36, "yards": 33, "opponent": 6, "receivingStart": 31, "net": 33, "targetFromGoal": null, "aim": "Distance"}, {"week": 5, "play": 51, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 27, "yards": 41, "opponent": 6, "receivingStart": 32, "net": 41, "targetFromGoal": null, "aim": "Sideline"}, {"week": 5, "play": 63, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 37, "yards": 33, "opponent": 6, "receivingStart": 30, "net": 33, "targetFromGoal": null, "aim": "Sideline"}, {"week": 5, "play": 71, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 91, "yards": 0, "opponent": 6, "distance": 26}, {"week": 5, "play": 96, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 49, "yards": 38, "opponent": 6, "receivingStart": 13, "net": 38, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 5, "play": 104, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 52, "yards": 32, "opponent": 6, "receivingStart": 16, "net": 32, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 5, "play": 119, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 57, "yards": 27, "opponent": 6, "receivingStart": 16, "net": 27, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 6, "play": 6, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 53, "yards": 41, "opponent": 5, "receivingStart": 6, "net": 41, "targetFromGoal": null, "aim": "Sideline"}, {"week": 6, "play": 26, "kind": "missedKick", "id": 3026045, "name": "Malik Tanner", "spot": 66, "yards": 0, "opponent": 5, "distance": 51}, {"week": 6, "play": 47, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 82, "yards": 0, "opponent": 5, "distance": 35}, {"week": 6, "play": 62, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 39, "yards": 49, "opponent": 5, "receivingStart": 12, "net": 49, "targetFromGoal": null, "aim": "Sideline"}, {"week": 6, "play": 75, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 56, "yards": 0, "opponent": 5, "distance": 61}, {"week": 6, "play": 93, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 59, "yards": 24, "opponent": 5, "receivingStart": 17, "net": 24, "targetFromGoal": 9, "aim": "Distance"}, {"week": 6, "play": 117, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 78, "yards": 0, "opponent": 5, "distance": 39}, {"week": 7, "play": 4, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 36, "yards": 45, "opponent": 4, "receivingStart": 23, "net": 41, "targetFromGoal": null, "aim": "Distance"}, {"week": 7, "play": 12, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 22, "yards": 52, "opponent": 4, "receivingStart": 28, "net": 50, "targetFromGoal": null, "aim": "Sideline"}, {"week": 7, "play": 52, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 78, "yards": 0, "opponent": 4, "distance": 39}, {"week": 7, "play": 68, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 28, "yards": 39, "opponent": 4, "receivingStart": 33, "net": 39, "targetFromGoal": null, "aim": "Distance"}, {"week": 7, "play": 113, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 68, "yards": 0, "opponent": 4, "distance": 49}, {"week": 8, "play": 27, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 42, "yards": 57, "opponent": 23, "receivingStart": 1, "net": 57, "targetFromGoal": null, "aim": "Distance"}, {"week": 8, "play": 40, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 21, "yards": 58, "opponent": 23, "receivingStart": 30, "net": 49, "targetFromGoal": null, "aim": "Sideline"}, {"week": 8, "play": 56, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 62, "yards": 0, "opponent": 23, "distance": 55}, {"week": 8, "play": 73, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 50, "yards": 50, "opponent": 23, "receivingStart": 20, "net": 30, "targetFromGoal": null, "aim": "Sideline"}, {"week": 8, "play": 101, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 33, "yards": 39, "opponent": 23, "receivingStart": 28, "net": 39, "targetFromGoal": 25, "aim": "Sideline"}, {"week": 8, "play": 117, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 62, "yards": 0, "opponent": 23, "distance": 55}, {"week": 10, "play": 21, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 64, "yards": 0, "opponent": 20, "distance": 53}, {"week": 10, "play": 28, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 80, "yards": 0, "opponent": 20, "distance": 37}, {"week": 10, "play": 48, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 39, "yards": 37, "opponent": 20, "receivingStart": 24, "net": 37, "targetFromGoal": null, "aim": "Sideline"}, {"week": 10, "play": 69, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 49, "yards": 35, "opponent": 20, "receivingStart": 16, "net": 35, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 10, "play": 88, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 63, "yards": 0, "opponent": 20, "distance": 54}, {"week": 10, "play": 94, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 25, "yards": 38, "opponent": 20, "receivingStart": 37, "net": 38, "targetFromGoal": null, "aim": "Sideline"}, {"week": 10, "play": 104, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 22, "yards": 45, "opponent": 20, "receivingStart": 37, "net": 41, "targetFromGoal": null, "aim": "Sideline"}, {"week": 10, "play": 139, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 39, "yards": 35, "opponent": 20, "receivingStart": 29, "net": 32, "targetFromGoal": null, "aim": "Sideline"}, {"week": 11, "play": 19, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 56, "yards": 31, "opponent": 21, "receivingStart": 13, "net": 31, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 11, "play": 24, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 79, "yards": 0, "opponent": 21, "distance": 38}, {"week": 11, "play": 42, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 59, "yards": 21, "opponent": 21, "receivingStart": 20, "net": 21, "targetFromGoal": 9, "aim": "Distance"}, {"week": 11, "play": 56, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 58, "yards": 33, "opponent": 21, "receivingStart": 9, "net": 33, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 11, "play": 75, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 88, "yards": 0, "opponent": 21, "distance": 29}, {"week": 11, "play": 91, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 87, "yards": 0, "opponent": 21, "distance": 30}, {"week": 11, "play": 98, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 54, "yards": 34, "opponent": 21, "receivingStart": 12, "net": 34, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 11, "play": 121, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 94, "yards": 0, "opponent": 21, "distance": 23}, {"week": 11, "play": 145, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 72, "yards": 0, "opponent": 21, "distance": 45}, {"week": 12, "play": 11, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 23, "yards": 54, "opponent": 22, "receivingStart": 23, "net": 54, "targetFromGoal": null, "aim": "Away from the returner"}, {"week": 12, "play": 19, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 32, "yards": 40, "opponent": 22, "receivingStart": 35, "net": 33, "targetFromGoal": null, "aim": "Sideline"}, {"week": 12, "play": 35, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 91, "yards": 0, "opponent": 22, "distance": 26}, {"week": 12, "play": 66, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 20, "yards": 51, "opponent": 22, "receivingStart": 36, "net": 44, "targetFromGoal": null, "aim": "Distance"}, {"week": 12, "play": 77, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 33, "yards": 64, "opponent": 22, "receivingStart": 3, "net": 64, "targetFromGoal": null, "aim": "Sideline"}, {"week": 12, "play": 96, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 45, "yards": 39, "opponent": 22, "receivingStart": 16, "net": 39, "targetFromGoal": 13, "aim": "Sideline"}, {"week": 12, "play": 126, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 21, "yards": 35, "opponent": 22, "receivingStart": 44, "net": 35, "targetFromGoal": null, "aim": "Away from the returner"}, {"week": 13, "play": 21, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 75, "yards": 0, "opponent": 15, "distance": 42}, {"week": 13, "play": 45, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 41, "yards": 36, "opponent": 15, "receivingStart": 22, "net": 37, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 62, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 47, "yards": 45, "opponent": 15, "receivingStart": 8, "net": 45, "targetFromGoal": 11, "aim": "Sideline"}, {"week": 13, "play": 78, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 33, "yards": 48, "opponent": 15, "receivingStart": 26, "net": 41, "targetFromGoal": null, "aim": "Distance"}, {"week": 13, "play": 101, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 91, "yards": 0, "opponent": 15, "distance": 26}, {"week": 13, "play": 118, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 32, "yards": 54, "opponent": 15, "receivingStart": 23, "net": 45, "targetFromGoal": null, "aim": "Sideline"}, {"week": 13, "play": 127, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 28, "yards": 38, "opponent": 15, "receivingStart": 31, "net": 41, "targetFromGoal": 30, "aim": "Distance"}, {"week": 14, "play": 22, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 75, "yards": 0, "opponent": 0, "distance": 42}, {"week": 14, "play": 60, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 45, "yards": 49, "opponent": 0, "receivingStart": 6, "net": 49, "targetFromGoal": null, "aim": "Distance"}, {"week": 14, "play": 73, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 22, "yards": 47, "opponent": 0, "receivingStart": 31, "net": 47, "targetFromGoal": 36, "aim": "Sideline"}, {"week": 14, "play": 91, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 55, "yards": 45, "opponent": 0, "receivingStart": 20, "net": 25, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 14, "play": 110, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 39, "yards": 43, "opponent": 0, "receivingStart": 18, "net": 43, "targetFromGoal": null, "aim": "Sideline"}, {"week": 14, "play": 126, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 35, "yards": 54, "opponent": 0, "receivingStart": 11, "net": 54, "targetFromGoal": null, "aim": "Distance"}, {"week": 15, "play": 10, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 37, "yards": 42, "opponent": 24, "receivingStart": 21, "net": 42, "targetFromGoal": null, "aim": "Sideline"}, {"week": 15, "play": 19, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 42, "yards": 38, "opponent": 24, "receivingStart": 20, "net": 38, "targetFromGoal": null, "aim": "Sideline"}, {"week": 15, "play": 28, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 30, "yards": 41, "opponent": 24, "receivingStart": 29, "net": 41, "targetFromGoal": null, "aim": "Sideline"}, {"week": 15, "play": 37, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 32, "yards": 48, "opponent": 24, "receivingStart": 20, "net": 48, "targetFromGoal": null, "aim": "Distance"}, {"week": 15, "play": 45, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 46, "yards": 35, "opponent": 24, "receivingStart": 19, "net": 35, "targetFromGoal": null, "aim": "Sideline"}, {"week": 15, "play": 56, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 28, "yards": 32, "opponent": 24, "receivingStart": 40, "net": 32, "targetFromGoal": null, "aim": "Sideline"}, {"week": 15, "play": 99, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 43, "yards": 40, "opponent": 24, "receivingStart": 17, "net": 40, "targetFromGoal": 15, "aim": "Sideline"}, {"week": 15, "play": 151, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 18, "yards": 39, "opponent": 24, "receivingStart": 43, "net": 39, "targetFromGoal": null, "aim": "Distance"}, {"week": 16, "play": 23, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 65, "yards": 0, "opponent": 10, "distance": 52}, {"week": 16, "play": 44, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 96, "yards": 0, "opponent": 10, "distance": 21}, {"week": 16, "play": 59, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 55, "yards": 26, "opponent": 10, "receivingStart": 19, "net": 26, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 16, "play": 82, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 29, "yards": 43, "opponent": 10, "receivingStart": 28, "net": 43, "targetFromGoal": null, "aim": "Sideline"}, {"week": 16, "play": 93, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 27, "yards": 49, "opponent": 10, "receivingStart": 29, "net": 44, "targetFromGoal": null, "aim": "Distance"}, {"week": 16, "play": 108, "kind": "punt", "id": 3026045, "name": "Malik Tanner", "spot": 9, "yards": 62, "opponent": 10, "receivingStart": 38, "net": 53, "targetFromGoal": null, "aim": "Sideline"}, {"week": 16, "play": 121, "kind": "punt", "id": 3026045, "name": "Malik Tanner", "spot": 39, "yards": 60, "opponent": 10, "receivingStart": 5, "net": 56, "targetFromGoal": null, "aim": "Sideline"}, {"week": 16, "play": 132, "kind": "punt", "id": 3026045, "name": "Malik Tanner", "spot": 35, "yards": 55, "opponent": 10, "receivingStart": 10, "net": 55, "targetFromGoal": 20, "aim": "Distance"}, {"week": 17, "play": 11, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 2, "yards": 39, "opponent": 9, "receivingStart": 59, "net": 39, "targetFromGoal": null, "aim": "Sideline"}, {"week": 17, "play": 29, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 78, "yards": 0, "opponent": 9, "distance": 39}, {"week": 17, "play": 57, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 49, "yards": 34, "opponent": 9, "receivingStart": 17, "net": 34, "targetFromGoal": 9, "aim": "Sideline"}, {"week": 17, "play": 64, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 44, "yards": 35, "opponent": 9, "receivingStart": 21, "net": 35, "targetFromGoal": 14, "aim": "Sideline"}, {"week": 17, "play": 76, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 43, "yards": 40, "opponent": 9, "receivingStart": 17, "net": 40, "targetFromGoal": 15, "aim": "Sideline"}, {"week": 17, "play": 95, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 45, "yards": 47, "opponent": 9, "receivingStart": 74, "net": -19, "targetFromGoal": null, "aim": "Distance"}, {"week": 17, "play": 109, "kind": "missedKick", "id": 3026045, "name": "Malik Tanner", "spot": 62, "yards": 0, "opponent": 9, "distance": 55}, {"week": 17, "play": 135, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 33, "yards": 27, "opponent": 9, "receivingStart": 40, "net": 27, "targetFromGoal": null, "aim": "Away from the returner"}, {"week": 18, "play": 9, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 35, "yards": 33, "opponent": 8, "receivingStart": 32, "net": 33, "targetFromGoal": null, "aim": "Distance"}, {"week": 18, "play": 26, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 34, "yards": 47, "opponent": 8, "receivingStart": 19, "net": 47, "targetFromGoal": 24, "aim": "Sideline"}, {"week": 18, "play": 39, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 36, "yards": 50, "opponent": 8, "receivingStart": 26, "net": 38, "targetFromGoal": null, "aim": "Distance"}, {"week": 18, "play": 47, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 43, "yards": 57, "opponent": 8, "receivingStart": 20, "net": 37, "targetFromGoal": null, "aim": "Sideline"}, {"week": 18, "play": 61, "kind": "fieldGoal", "id": 3026045, "name": "Malik Tanner", "spot": 86, "yards": 0, "opponent": 8, "distance": 31}, {"week": 18, "play": 91, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 42, "yards": 53, "opponent": 8, "receivingStart": 5, "net": 53, "targetFromGoal": null, "aim": "Away from the returner"}, {"week": 18, "play": 112, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 43, "yards": 51, "opponent": 8, "receivingStart": 6, "net": 51, "targetFromGoal": 15, "aim": "Sideline"}, {"week": 18, "play": 128, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 26, "yards": 43, "opponent": 8, "receivingStart": 31, "net": 43, "targetFromGoal": null, "aim": "Sideline"}, {"week": 18, "play": 138, "kind": "punt", "id": 3027148, "name": "Rashad Hart", "spot": 45, "yards": 40, "opponent": 8, "receivingStart": 15, "net": 40, "targetFromGoal": 13, "aim": "Sideline"}]
+diff --git a/Tools/Experiments/SpecialistOutlook/results/hart-file.json b/Tools/Experiments/SpecialistOutlook/results/hart-file.json
+new file mode 100644
+index 0000000..f1cb9d4
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/hart-file.json
+@@ -0,0 +1,179 @@
++{
++  "name": "Rashad Hart",
++  "rank": 164,
++  "live": [
++    {
++      "label": "Leg strength",
++      "id": 0,
++      "high": 77,
++      "twoYearChange": "+2 to +3",
++      "evidence": "Distance punter film (33 reps) + Position workout",
++      "low": 63
++    },
++    {
++      "label": "Placement",
++      "low": 56,
++      "evidence": "Distance punter film (33 reps)",
++      "high": 80,
++      "id": 2,
++      "twoYearChange": "+4 to +9"
++    },
++    {
++      "evidence": "Try an interview",
++      "label": "Awareness",
++      "id": 3
++    },
++    {
++      "evidence": "Position workout",
++      "label": "Stamina",
++      "id": 5,
++      "low": 49,
++      "high": 71
++    }
++  ],
++  "prospectsCompared": 272,
++  "earnedSpecialistSkillOutlooks": 4,
++  "veterans": [
++    [
++      "Oliver López",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Jordan Ward",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Harold O'Brien",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Simon Allen",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Ezra Emery",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Rowan Maxwell",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Nathan Mason",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Noah Diallo",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Tyler Baptiste",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Mitchell Hernández",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Tariq Francis",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Kareem Nelson",
++      "2-year outlook · No reliable projection for range or accuracy."
++    ],
++    [
++      "Jabari Spencer",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Tristan Briggs",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Nolan Liu",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ],
++    [
++      "Trevor Rhodes-Smith",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Theo Butler",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Ezra Cross",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "Christian Rhodes",
++      "2-year outlook · No recent punts to project from."
++    ],
++    [
++      "Miles Acosta",
++      "2-year outlook · No recent field-goal attempts to project from."
++    ],
++    [
++      "Gabriel Blake",
++      "2-year outlook · No reliable projection for distance or placement."
++    ],
++    [
++      "André Rivera",
++      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
++    ]
++  ],
++  "newOriginal": {
++    "notes": [
++      "Pick #101 · Magnolia Forge · North Plains",
++      "2027 draft-night projection · Directional punter 57–81",
++      "Draft-night source · Position workout · Jason Reid · 2026 · Week 1",
++      "Aimed 23 of 56 punts toward the boundary.",
++      "Distance punter · 33 open-field punts on film",
++      "Directional punter · 23 directional punts on film",
++      "Distance punter · Cyrus Richardson · 2026 · Week 1\nOpen-field punts · 20/33 wins\nLeg strength · 20/33\nPlacement · 19/33",
++      "Position workout · Jason Reid · 2026 · Week 1\nDistance on his punts is still unclear.",
++      "Leg strength · 63–77 · 2-year change +2 to +3 · Distance punter film (33 reps) + Position workout",
++      "Placement · 56–80 · 2-year change +4 to +9 · Distance punter film (33 reps)",
++      "Stamina · 49–71 · Position workout"
++    ],
++    "filed": [
++      {
++        "id": 0,
++        "label": "Leg strength",
++        "low": 63,
++        "high": 77,
++        "evidence": "Distance punter film (33 reps) + Position workout",
++        "twoYearChange": "+2 to +3"
++      },
++      {
++        "id": 2,
++        "label": "Placement",
++        "low": 56,
++        "high": 80,
++        "evidence": "Distance punter film (33 reps)",
++        "twoYearChange": "+4 to +9"
++      },
++      {
++        "id": 5,
++        "label": "Stamina",
++        "low": 49,
++        "high": 71,
++        "evidence": "Position workout"
++      }
++    ]
++  },
++  "oldOriginal": [
++    "Pick #165 · Magnolia Forge · North Plains",
++    "2027 draft-night projection · Directional punter 57–81",
++    "Draft-night source · Position workout · Jason Reid · 2026 · Week 1",
++    "Aimed 23 of 56 punts toward the boundary.",
++    "Distance punter · 33 open-field punts on film",
++    "Directional punter · 23 directional punts on film",
++    "Distance punter · Cyrus Richardson · 2026 · Week 1\nOpen-field punts · 20/33 wins\nLeg strength · 20/33\nPlacement · 19/33",
++    "Position workout · Jason Reid · 2026 · Week 1\nDistance on his punts is still unclear.",
++    "Leg strength · 63–77 · Distance punter film (33 reps) + Position workout",
++    "Placement · 56–80 · Distance punter film (33 reps)",
++    "Stamina · 49–71 · Position workout"
++  ]
++}
+diff --git a/Tools/Experiments/SpecialistOutlook/results/initial-results.json b/Tools/Experiments/SpecialistOutlook/results/initial-results.json
+new file mode 100644
+index 0000000..ca886d2
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/initial-results.json
+@@ -0,0 +1,2059 @@
++{
++  "draft": {
++    "training": 103,
++    "holdout": 117,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          0.22,
++          0.69,
++          2.68
++        ],
++        "display": [
++          0,
++          3
++        ],
++        "all": {
++          "n": 117,
++          "errorWhenSteady": 1.544,
++          "errorForecast": 1.278,
++          "insideRaw": 0.556,
++          "insideWholePointInterval": 0.838
++        },
++        "bySeed": {
++          "48907": {
++            "n": 38,
++            "errorWhenSteady": 1.411,
++            "errorForecast": 1.2,
++            "insideRaw": 0.579,
++            "insideWholePointInterval": 0.895
++          },
++          "48941": {
++            "n": 41,
++            "errorWhenSteady": 1.651,
++            "errorForecast": 1.361,
++            "insideRaw": 0.512,
++            "insideWholePointInterval": 0.78
++          },
++          "49223": {
++            "n": 38,
++            "errorWhenSteady": 1.563,
++            "errorForecast": 1.266,
++            "insideRaw": 0.579,
++            "insideWholePointInterval": 0.842
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 68,
++            "errorWhenSteady": 2.441,
++            "errorForecast": 1.885,
++            "insideRaw": 0.544,
++            "insideWholePointInterval": 0.721
++          },
++          "no recorded assignment": {
++            "n": 49,
++            "errorWhenSteady": 0.3,
++            "errorForecast": 0.436,
++            "insideRaw": 0.571,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          0.55,
++          1.77,
++          5.75
++        ],
++        "display": [
++          1,
++          6
++        ],
++        "all": {
++          "n": 117,
++          "errorWhenSteady": 3.406,
++          "errorForecast": 2.624,
++          "insideRaw": 0.547,
++          "insideWholePointInterval": 0.641
++        },
++        "bySeed": {
++          "48907": {
++            "n": 38,
++            "errorWhenSteady": 3.426,
++            "errorForecast": 2.711,
++            "insideRaw": 0.526,
++            "insideWholePointInterval": 0.605
++          },
++          "48941": {
++            "n": 41,
++            "errorWhenSteady": 3.455,
++            "errorForecast": 2.683,
++            "insideRaw": 0.561,
++            "insideWholePointInterval": 0.659
++          },
++          "49223": {
++            "n": 38,
++            "errorWhenSteady": 3.332,
++            "errorForecast": 2.472,
++            "insideRaw": 0.553,
++            "insideWholePointInterval": 0.658
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 68,
++            "errorWhenSteady": 5.319,
++            "errorForecast": 3.7,
++            "insideRaw": 0.529,
++            "insideWholePointInterval": 0.662
++          },
++          "no recorded assignment": {
++            "n": 49,
++            "errorWhenSteady": 0.75,
++            "errorForecast": 1.13,
++            "insideRaw": 0.571,
++            "insideWholePointInterval": 0.612
++          }
++        }
++      }
++    }
++  },
++  "draft/K": {
++    "training": 48,
++    "holdout": 60,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          0.3,
++          0.61,
++          2.68
++        ],
++        "display": [
++          0,
++          3
++        ],
++        "all": {
++          "n": 60,
++          "errorWhenSteady": 1.559,
++          "errorForecast": 1.302,
++          "insideRaw": 0.45,
++          "insideWholePointInterval": 0.85
++        },
++        "bySeed": {
++          "48907": {
++            "n": 20,
++            "errorWhenSteady": 1.574,
++            "errorForecast": 1.351,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.85
++          },
++          "48941": {
++            "n": 19,
++            "errorWhenSteady": 1.382,
++            "errorForecast": 1.155,
++            "insideRaw": 0.421,
++            "insideWholePointInterval": 0.842
++          },
++          "49223": {
++            "n": 21,
++            "errorWhenSteady": 1.705,
++            "errorForecast": 1.39,
++            "insideRaw": 0.429,
++            "insideWholePointInterval": 0.857
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 34,
++            "errorWhenSteady": 2.528,
++            "errorForecast": 1.987,
++            "insideRaw": 0.529,
++            "insideWholePointInterval": 0.735
++          },
++          "no recorded assignment": {
++            "n": 26,
++            "errorWhenSteady": 0.291,
++            "errorForecast": 0.407,
++            "insideRaw": 0.346,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          0.74,
++          1.75,
++          6.11
++        ],
++        "display": [
++          1,
++          6
++        ],
++        "all": {
++          "n": 60,
++          "errorWhenSteady": 3.341,
++          "errorForecast": 2.657,
++          "insideRaw": 0.5,
++          "insideWholePointInterval": 0.633
++        },
++        "bySeed": {
++          "48907": {
++            "n": 20,
++            "errorWhenSteady": 3.486,
++            "errorForecast": 2.927,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.65
++          },
++          "48941": {
++            "n": 19,
++            "errorWhenSteady": 2.929,
++            "errorForecast": 2.26,
++            "insideRaw": 0.632,
++            "insideWholePointInterval": 0.632
++          },
++          "49223": {
++            "n": 21,
++            "errorWhenSteady": 3.575,
++            "errorForecast": 2.758,
++            "insideRaw": 0.476,
++            "insideWholePointInterval": 0.619
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 34,
++            "errorWhenSteady": 5.339,
++            "errorForecast": 3.772,
++            "insideRaw": 0.618,
++            "insideWholePointInterval": 0.647
++          },
++          "no recorded assignment": {
++            "n": 26,
++            "errorWhenSteady": 0.728,
++            "errorForecast": 1.199,
++            "insideRaw": 0.346,
++            "insideWholePointInterval": 0.615
++          }
++        }
++      }
++    }
++  },
++  "draft/K/later": {
++    "training": 28,
++    "holdout": 33,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          0.24,
++          0.4,
++          0.76
++        ],
++        "display": [
++          0,
++          1
++        ],
++        "all": {
++          "n": 33,
++          "errorWhenSteady": 0.977,
++          "errorForecast": 0.829,
++          "insideRaw": 0.333,
++          "insideWholePointInterval": 0.758
++        },
++        "bySeed": {
++          "48907": {
++            "n": 14,
++            "errorWhenSteady": 0.976,
++            "errorForecast": 0.833,
++            "insideRaw": 0.357,
++            "insideWholePointInterval": 0.714
++          },
++          "48941": {
++            "n": 10,
++            "errorWhenSteady": 0.709,
++            "errorForecast": 0.573,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.9
++          },
++          "49223": {
++            "n": 9,
++            "errorWhenSteady": 1.276,
++            "errorForecast": 1.105,
++            "insideRaw": 0.222,
++            "insideWholePointInterval": 0.667
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 11,
++            "errorWhenSteady": 2.357,
++            "errorForecast": 1.974,
++            "insideRaw": 0.182,
++            "insideWholePointInterval": 0.273
++          },
++          "no recorded assignment": {
++            "n": 22,
++            "errorWhenSteady": 0.287,
++            "errorForecast": 0.256,
++            "insideRaw": 0.409,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          0.6,
++          1.03,
++          2.01
++        ],
++        "display": [
++          1,
++          2
++        ],
++        "all": {
++          "n": 33,
++          "errorWhenSteady": 2.156,
++          "errorForecast": 1.774,
++          "insideRaw": 0.333,
++          "insideWholePointInterval": 0.485
++        },
++        "bySeed": {
++          "48907": {
++            "n": 14,
++            "errorWhenSteady": 2.165,
++            "errorForecast": 1.779,
++            "insideRaw": 0.357,
++            "insideWholePointInterval": 0.571
++          },
++          "48941": {
++            "n": 10,
++            "errorWhenSteady": 1.776,
++            "errorForecast": 1.438,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.4
++          },
++          "49223": {
++            "n": 9,
++            "errorWhenSteady": 2.564,
++            "errorForecast": 2.139,
++            "insideRaw": 0.222,
++            "insideWholePointInterval": 0.444
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 11,
++            "errorWhenSteady": 5.032,
++            "errorForecast": 4.0,
++            "insideRaw": 0.182,
++            "insideWholePointInterval": 0.273
++          },
++          "no recorded assignment": {
++            "n": 22,
++            "errorWhenSteady": 0.718,
++            "errorForecast": 0.661,
++            "insideRaw": 0.409,
++            "insideWholePointInterval": 0.591
++          }
++        }
++      }
++    }
++  },
++  "draft/K/top224": {
++    "training": 20,
++    "holdout": 27,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          0.94,
++          2.67,
++          3.31
++        ],
++        "display": [
++          1,
++          3
++        ],
++        "all": {
++          "n": 27,
++          "errorWhenSteady": 2.27,
++          "errorForecast": 1.489,
++          "insideRaw": 0.444,
++          "insideWholePointInterval": 0.519
++        },
++        "bySeed": {
++          "48907": {
++            "n": 6,
++            "errorWhenSteady": 2.968,
++            "errorForecast": 1.55,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.667
++          },
++          "48941": {
++            "n": 9,
++            "errorWhenSteady": 2.13,
++            "errorForecast": 1.73,
++            "insideRaw": 0.222,
++            "insideWholePointInterval": 0.333
++          },
++          "49223": {
++            "n": 12,
++            "errorWhenSteady": 2.026,
++            "errorForecast": 1.277,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.583
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 23,
++            "errorWhenSteady": 2.61,
++            "errorForecast": 1.337,
++            "insideRaw": 0.522,
++            "insideWholePointInterval": 0.609
++          },
++          "no recorded assignment": {
++            "n": 4,
++            "errorWhenSteady": 0.314,
++            "errorForecast": 2.359,
++            "insideRaw": 0,
++            "insideWholePointInterval": 0
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          2.85,
++          6.09,
++          8.67
++        ],
++        "display": [
++          3,
++          9
++        ],
++        "all": {
++          "n": 27,
++          "errorWhenSteady": 4.789,
++          "errorForecast": 2.591,
++          "insideRaw": 0.63,
++          "insideWholePointInterval": 0.704
++        },
++        "bySeed": {
++          "48907": {
++            "n": 6,
++            "errorWhenSteady": 6.568,
++            "errorForecast": 2.132,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.667
++          },
++          "48941": {
++            "n": 9,
++            "errorWhenSteady": 4.21,
++            "errorForecast": 2.519,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.778
++          },
++          "49223": {
++            "n": 12,
++            "errorWhenSteady": 4.333,
++            "errorForecast": 2.875,
++            "insideRaw": 0.583,
++            "insideWholePointInterval": 0.667
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 23,
++            "errorWhenSteady": 5.485,
++            "errorForecast": 2.12,
++            "insideRaw": 0.739,
++            "insideWholePointInterval": 0.826
++          },
++          "no recorded assignment": {
++            "n": 4,
++            "errorWhenSteady": 0.784,
++            "errorForecast": 5.302,
++            "insideRaw": 0,
++            "insideWholePointInterval": 0
++          }
++        }
++      }
++    }
++  },
++  "draft/P": {
++    "training": 55,
++    "holdout": 57,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          0.18,
++          0.83,
++          2.67
++        ],
++        "display": [
++          0,
++          3
++        ],
++        "all": {
++          "n": 57,
++          "errorWhenSteady": 1.529,
++          "errorForecast": 1.272,
++          "insideRaw": 0.614,
++          "insideWholePointInterval": 0.825
++        },
++        "bySeed": {
++          "48907": {
++            "n": 18,
++            "errorWhenSteady": 1.23,
++            "errorForecast": 1.043,
++            "insideRaw": 0.556,
++            "insideWholePointInterval": 0.944
++          },
++          "48941": {
++            "n": 22,
++            "errorWhenSteady": 1.883,
++            "errorForecast": 1.534,
++            "insideRaw": 0.545,
++            "insideWholePointInterval": 0.727
++          },
++          "49223": {
++            "n": 17,
++            "errorWhenSteady": 1.387,
++            "errorForecast": 1.177,
++            "insideRaw": 0.765,
++            "insideWholePointInterval": 0.824
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 34,
++            "errorWhenSteady": 2.353,
++            "errorForecast": 1.775,
++            "insideRaw": 0.529,
++            "insideWholePointInterval": 0.706
++          },
++          "no recorded assignment": {
++            "n": 23,
++            "errorWhenSteady": 0.31,
++            "errorForecast": 0.529,
++            "insideRaw": 0.739,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          0.44,
++          2.73,
++          5.41
++        ],
++        "display": [
++          0,
++          5
++        ],
++        "all": {
++          "n": 57,
++          "errorWhenSteady": 3.474,
++          "errorForecast": 2.563,
++          "insideRaw": 0.649,
++          "insideWholePointInterval": 0.772
++        },
++        "bySeed": {
++          "48907": {
++            "n": 18,
++            "errorWhenSteady": 3.359,
++            "errorForecast": 2.338,
++            "insideRaw": 0.611,
++            "insideWholePointInterval": 0.833
++          },
++          "48941": {
++            "n": 22,
++            "errorWhenSteady": 3.909,
++            "errorForecast": 3.045,
++            "insideRaw": 0.591,
++            "insideWholePointInterval": 0.682
++          },
++          "49223": {
++            "n": 17,
++            "errorWhenSteady": 3.033,
++            "errorForecast": 2.179,
++            "insideRaw": 0.765,
++            "insideWholePointInterval": 0.824
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 34,
++            "errorWhenSteady": 5.299,
++            "errorForecast": 2.959,
++            "insideRaw": 0.588,
++            "insideWholePointInterval": 0.618
++          },
++          "no recorded assignment": {
++            "n": 23,
++            "errorWhenSteady": 0.776,
++            "errorForecast": 1.979,
++            "insideRaw": 0.739,
++            "insideWholePointInterval": 1
++          }
++        }
++      }
++    }
++  },
++  "draft/P/later": {
++    "training": 36,
++    "holdout": 27,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          0.04,
++          0.31,
++          0.93
++        ],
++        "display": [
++          0,
++          1
++        ],
++        "all": {
++          "n": 27,
++          "errorWhenSteady": 0.631,
++          "errorForecast": 0.47,
++          "insideRaw": 0.778,
++          "insideWholePointInterval": 0.926
++        },
++        "bySeed": {
++          "48907": {
++            "n": 9,
++            "errorWhenSteady": 0.545,
++            "errorForecast": 0.462,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.889
++          },
++          "48941": {
++            "n": 8,
++            "errorWhenSteady": 0.365,
++            "errorForecast": 0.162,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          },
++          "49223": {
++            "n": 10,
++            "errorWhenSteady": 0.922,
++            "errorForecast": 0.723,
++            "insideRaw": 0.7,
++            "insideWholePointInterval": 0.9
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 5,
++            "errorWhenSteady": 2.04,
++            "errorForecast": 1.728,
++            "insideRaw": 0,
++            "insideWholePointInterval": 0.6
++          },
++          "no recorded assignment": {
++            "n": 22,
++            "errorWhenSteady": 0.311,
++            "errorForecast": 0.184,
++            "insideRaw": 0.955,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          0.1,
++          0.78,
++          3.13
++        ],
++        "display": [
++          0,
++          3
++        ],
++        "all": {
++          "n": 27,
++          "errorWhenSteady": 1.452,
++          "errorForecast": 1.048,
++          "insideRaw": 0.852,
++          "insideWholePointInterval": 0.889
++        },
++        "bySeed": {
++          "48907": {
++            "n": 9,
++            "errorWhenSteady": 1.715,
++            "errorForecast": 1.506,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.778
++          },
++          "48941": {
++            "n": 8,
++            "errorWhenSteady": 0.913,
++            "errorForecast": 0.405,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          },
++          "49223": {
++            "n": 10,
++            "errorWhenSteady": 1.647,
++            "errorForecast": 1.151,
++            "insideRaw": 0.9,
++            "insideWholePointInterval": 0.9
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 5,
++            "errorWhenSteady": 4.418,
++            "errorForecast": 3.64,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.4
++          },
++          "no recorded assignment": {
++            "n": 22,
++            "errorWhenSteady": 0.778,
++            "errorForecast": 0.459,
++            "insideRaw": 0.955,
++            "insideWholePointInterval": 1
++          }
++        }
++      }
++    }
++  },
++  "draft/P/top224": {
++    "training": 19,
++    "holdout": 30,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          1.25,
++          2.25,
++          2.96
++        ],
++        "display": [
++          1,
++          3
++        ],
++        "all": {
++          "n": 30,
++          "errorWhenSteady": 2.337,
++          "errorForecast": 1.5,
++          "insideRaw": 0.233,
++          "insideWholePointInterval": 0.5
++        },
++        "bySeed": {
++          "48907": {
++            "n": 9,
++            "errorWhenSteady": 1.914,
++            "errorForecast": 1.105,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.667
++          },
++          "48941": {
++            "n": 14,
++            "errorWhenSteady": 2.751,
++            "errorForecast": 1.436,
++            "insideRaw": 0.286,
++            "insideWholePointInterval": 0.429
++          },
++          "49223": {
++            "n": 7,
++            "errorWhenSteady": 2.052,
++            "errorForecast": 2.138,
++            "insideRaw": 0,
++            "insideWholePointInterval": 0.429
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 29,
++            "errorWhenSteady": 2.408,
++            "errorForecast": 1.484,
++            "insideRaw": 0.241,
++            "insideWholePointInterval": 0.517
++          },
++          "no recorded assignment": {
++            "n": 1,
++            "errorWhenSteady": 0.287,
++            "errorForecast": 1.962,
++            "insideRaw": 0,
++            "insideWholePointInterval": 0
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          3.56,
++          4.96,
++          8.2
++        ],
++        "display": [
++          4,
++          8
++        ],
++        "all": {
++          "n": 30,
++          "errorWhenSteady": 5.294,
++          "errorForecast": 2.53,
++          "insideRaw": 0.4,
++          "insideWholePointInterval": 0.433
++        },
++        "bySeed": {
++          "48907": {
++            "n": 9,
++            "errorWhenSteady": 5.003,
++            "errorForecast": 1.984,
++            "insideRaw": 0.444,
++            "insideWholePointInterval": 0.556
++          },
++          "48941": {
++            "n": 14,
++            "errorWhenSteady": 5.621,
++            "errorForecast": 2.872,
++            "insideRaw": 0.429,
++            "insideWholePointInterval": 0.429
++          },
++          "49223": {
++            "n": 7,
++            "errorWhenSteady": 5.012,
++            "errorForecast": 2.547,
++            "insideRaw": 0.286,
++            "insideWholePointInterval": 0.286
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 29,
++            "errorWhenSteady": 5.451,
++            "errorForecast": 2.471,
++            "insideRaw": 0.414,
++            "insideWholePointInterval": 0.448
++          },
++          "no recorded assignment": {
++            "n": 1,
++            "errorWhenSteady": 0.719,
++            "errorForecast": 4.246,
++            "insideRaw": 0,
++            "insideWholePointInterval": 0
++          }
++        }
++      }
++    }
++  },
++  "market": {
++    "training": 148,
++    "holdout": 117,
++    "holdoutRetiredOrMissing": 15,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -2.61,
++          -0.2,
++          0.9
++        ],
++        "display": [
++          -3,
++          1
++        ],
++        "all": {
++          "n": 117,
++          "errorWhenSteady": 1.435,
++          "errorForecast": 1.424,
++          "insideRaw": 0.692,
++          "insideWholePointInterval": 0.803
++        },
++        "bySeed": {
++          "48907": {
++            "n": 36,
++            "errorWhenSteady": 1.292,
++            "errorForecast": 1.247,
++            "insideRaw": 0.722,
++            "insideWholePointInterval": 0.833
++          },
++          "48941": {
++            "n": 43,
++            "errorWhenSteady": 1.227,
++            "errorForecast": 1.237,
++            "insideRaw": 0.744,
++            "insideWholePointInterval": 0.86
++          },
++          "49223": {
++            "n": 38,
++            "errorWhenSteady": 1.806,
++            "errorForecast": 1.803,
++            "insideRaw": 0.605,
++            "insideWholePointInterval": 0.711
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 75,
++            "errorWhenSteady": 1.566,
++            "errorForecast": 1.575,
++            "insideRaw": 0.64,
++            "insideWholePointInterval": 0.773
++          },
++          "no recorded assignment": {
++            "n": 42,
++            "errorWhenSteady": 1.202,
++            "errorForecast": 1.154,
++            "insideRaw": 0.786,
++            "insideWholePointInterval": 0.857
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -2.04,
++          0.01,
++          1.52
++        ],
++        "display": [
++          -2,
++          2
++        ],
++        "all": {
++          "n": 117,
++          "errorWhenSteady": 1.701,
++          "errorForecast": 1.702,
++          "insideRaw": 0.581,
++          "insideWholePointInterval": 0.744
++        },
++        "bySeed": {
++          "48907": {
++            "n": 36,
++            "errorWhenSteady": 1.477,
++            "errorForecast": 1.482,
++            "insideRaw": 0.639,
++            "insideWholePointInterval": 0.806
++          },
++          "48941": {
++            "n": 43,
++            "errorWhenSteady": 1.694,
++            "errorForecast": 1.692,
++            "insideRaw": 0.581,
++            "insideWholePointInterval": 0.698
++          },
++          "49223": {
++            "n": 38,
++            "errorWhenSteady": 1.923,
++            "errorForecast": 1.922,
++            "insideRaw": 0.526,
++            "insideWholePointInterval": 0.737
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 75,
++            "errorWhenSteady": 1.954,
++            "errorForecast": 1.952,
++            "insideRaw": 0.48,
++            "insideWholePointInterval": 0.72
++          },
++          "no recorded assignment": {
++            "n": 42,
++            "errorWhenSteady": 1.25,
++            "errorForecast": 1.255,
++            "insideRaw": 0.762,
++            "insideWholePointInterval": 0.786
++          }
++        }
++      }
++    }
++  },
++  "market/25–29": {
++    "training": 80,
++    "holdout": 62,
++    "holdoutRetiredOrMissing": 1,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -0.19,
++          0.3,
++          1.65
++        ],
++        "display": [
++          0,
++          2
++        ],
++        "all": {
++          "n": 62,
++          "errorWhenSteady": 0.689,
++          "errorForecast": 0.676,
++          "insideRaw": 0.71,
++          "insideWholePointInterval": 0.855
++        },
++        "bySeed": {
++          "48907": {
++            "n": 19,
++            "errorWhenSteady": 0.822,
++            "errorForecast": 0.774,
++            "insideRaw": 0.684,
++            "insideWholePointInterval": 0.842
++          },
++          "48941": {
++            "n": 23,
++            "errorWhenSteady": 0.35,
++            "errorForecast": 0.406,
++            "insideRaw": 0.826,
++            "insideWholePointInterval": 0.957
++          },
++          "49223": {
++            "n": 20,
++            "errorWhenSteady": 0.952,
++            "errorForecast": 0.893,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 0.75
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 37,
++            "errorWhenSteady": 0.991,
++            "errorForecast": 0.864,
++            "insideRaw": 0.676,
++            "insideWholePointInterval": 0.838
++          },
++          "no recorded assignment": {
++            "n": 25,
++            "errorWhenSteady": 0.242,
++            "errorForecast": 0.397,
++            "insideRaw": 0.76,
++            "insideWholePointInterval": 0.88
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -0.11,
++          0.95,
++          2.42
++        ],
++        "display": [
++          0,
++          2
++        ],
++        "all": {
++          "n": 62,
++          "errorWhenSteady": 1.652,
++          "errorForecast": 1.48,
++          "insideRaw": 0.532,
++          "insideWholePointInterval": 0.661
++        },
++        "bySeed": {
++          "48907": {
++            "n": 19,
++            "errorWhenSteady": 1.392,
++            "errorForecast": 1.359,
++            "insideRaw": 0.421,
++            "insideWholePointInterval": 0.632
++          },
++          "48941": {
++            "n": 23,
++            "errorWhenSteady": 1.5,
++            "errorForecast": 1.347,
++            "insideRaw": 0.609,
++            "insideWholePointInterval": 0.696
++          },
++          "49223": {
++            "n": 20,
++            "errorWhenSteady": 2.076,
++            "errorForecast": 1.748,
++            "insideRaw": 0.55,
++            "insideWholePointInterval": 0.65
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 37,
++            "errorWhenSteady": 2.465,
++            "errorForecast": 1.831,
++            "insideRaw": 0.514,
++            "insideWholePointInterval": 0.568
++          },
++          "no recorded assignment": {
++            "n": 25,
++            "errorWhenSteady": 0.45,
++            "errorForecast": 0.96,
++            "insideRaw": 0.56,
++            "insideWholePointInterval": 0.8
++          }
++        }
++      }
++    }
++  },
++  "market/25–29/K": {
++    "training": 40,
++    "holdout": 36,
++    "holdoutRetiredOrMissing": 1,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -0.28,
++          0.24,
++          1.16
++        ],
++        "display": [
++          0,
++          1
++        ],
++        "all": {
++          "n": 36,
++          "errorWhenSteady": 0.551,
++          "errorForecast": 0.566,
++          "insideRaw": 0.694,
++          "insideWholePointInterval": 0.778
++        },
++        "bySeed": {
++          "48907": {
++            "n": 10,
++            "errorWhenSteady": 0.976,
++            "errorForecast": 0.976,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.5
++          },
++          "48941": {
++            "n": 16,
++            "errorWhenSteady": 0.444,
++            "errorForecast": 0.468,
++            "insideRaw": 0.75,
++            "insideWholePointInterval": 0.938
++          },
++          "49223": {
++            "n": 10,
++            "errorWhenSteady": 0.297,
++            "errorForecast": 0.314,
++            "insideRaw": 0.8,
++            "insideWholePointInterval": 0.8
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 22,
++            "errorWhenSteady": 0.698,
++            "errorForecast": 0.635,
++            "insideRaw": 0.727,
++            "insideWholePointInterval": 0.773
++          },
++          "no recorded assignment": {
++            "n": 14,
++            "errorWhenSteady": 0.321,
++            "errorForecast": 0.458,
++            "insideRaw": 0.643,
++            "insideWholePointInterval": 0.786
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -0.12,
++          0.74,
++          1.78
++        ],
++        "display": [
++          0,
++          2
++        ],
++        "all": {
++          "n": 36,
++          "errorWhenSteady": 1.398,
++          "errorForecast": 1.338,
++          "insideRaw": 0.417,
++          "insideWholePointInterval": 0.639
++        },
++        "bySeed": {
++          "48907": {
++            "n": 10,
++            "errorWhenSteady": 1.245,
++            "errorForecast": 1.394,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.5
++          },
++          "48941": {
++            "n": 16,
++            "errorWhenSteady": 1.691,
++            "errorForecast": 1.472,
++            "insideRaw": 0.375,
++            "insideWholePointInterval": 0.625
++          },
++          "49223": {
++            "n": 10,
++            "errorWhenSteady": 1.082,
++            "errorForecast": 1.066,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.8
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 22,
++            "errorWhenSteady": 1.953,
++            "errorForecast": 1.611,
++            "insideRaw": 0.364,
++            "insideWholePointInterval": 0.636
++          },
++          "no recorded assignment": {
++            "n": 14,
++            "errorWhenSteady": 0.527,
++            "errorForecast": 0.909,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.643
++          }
++        }
++      }
++    }
++  },
++  "market/25–29/P": {
++    "training": 40,
++    "holdout": 26,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -0.16,
++          0.66,
++          2.19
++        ],
++        "display": [
++          0,
++          2
++        ],
++        "all": {
++          "n": 26,
++          "errorWhenSteady": 0.879,
++          "errorForecast": 0.86,
++          "insideRaw": 0.808,
++          "insideWholePointInterval": 0.885
++        },
++        "bySeed": {
++          "48907": {
++            "n": 9,
++            "errorWhenSteady": 0.65,
++            "errorForecast": 0.479,
++            "insideRaw": 0.889,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 7,
++            "errorWhenSteady": 0.133,
++            "errorForecast": 0.546,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          },
++          "49223": {
++            "n": 10,
++            "errorWhenSteady": 1.608,
++            "errorForecast": 1.424,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 0.7
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 15,
++            "errorWhenSteady": 1.421,
++            "errorForecast": 1.064,
++            "insideRaw": 0.733,
++            "insideWholePointInterval": 0.8
++          },
++          "no recorded assignment": {
++            "n": 11,
++            "errorWhenSteady": 0.141,
++            "errorForecast": 0.583,
++            "insideRaw": 0.909,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -0.05,
++          1.23,
++          3.15
++        ],
++        "display": [
++          0,
++          3
++        ],
++        "all": {
++          "n": 26,
++          "errorWhenSteady": 2.005,
++          "errorForecast": 1.601,
++          "insideRaw": 0.538,
++          "insideWholePointInterval": 0.769
++        },
++        "bySeed": {
++          "48907": {
++            "n": 9,
++            "errorWhenSteady": 1.554,
++            "errorForecast": 1.18,
++            "insideRaw": 0.444,
++            "insideWholePointInterval": 0.889
++          },
++          "48941": {
++            "n": 7,
++            "errorWhenSteady": 1.063,
++            "errorForecast": 1.182,
++            "insideRaw": 0.571,
++            "insideWholePointInterval": 0.857
++          },
++          "49223": {
++            "n": 10,
++            "errorWhenSteady": 3.07,
++            "errorForecast": 2.273,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 0.6
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 15,
++            "errorWhenSteady": 3.216,
++            "errorForecast": 2.005,
++            "insideRaw": 0.533,
++            "insideWholePointInterval": 0.6
++          },
++          "no recorded assignment": {
++            "n": 11,
++            "errorWhenSteady": 0.353,
++            "errorForecast": 1.05,
++            "insideRaw": 0.545,
++            "insideWholePointInterval": 1
++          }
++        }
++      }
++    }
++  },
++  "market/30–33": {
++    "training": 41,
++    "holdout": 30,
++    "holdoutRetiredOrMissing": 1,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -2.57,
++          -2.01,
++          -0.12
++        ],
++        "display": [
++          -3,
++          0
++        ],
++        "all": {
++          "n": 30,
++          "errorWhenSteady": 1.606,
++          "errorForecast": 1.28,
++          "insideRaw": 0.567,
++          "insideWholePointInterval": 0.833
++        },
++        "bySeed": {
++          "48907": {
++            "n": 10,
++            "errorWhenSteady": 1.2,
++            "errorForecast": 0.842,
++            "insideRaw": 0.9,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 11,
++            "errorWhenSteady": 1.817,
++            "errorForecast": 1.376,
++            "insideRaw": 0.455,
++            "insideWholePointInterval": 0.727
++          },
++          "49223": {
++            "n": 9,
++            "errorWhenSteady": 1.8,
++            "errorForecast": 1.65,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.778
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 20,
++            "errorWhenSteady": 1.45,
++            "errorForecast": 1.463,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.85
++          },
++          "no recorded assignment": {
++            "n": 10,
++            "errorWhenSteady": 1.919,
++            "errorForecast": 0.915,
++            "insideRaw": 0.7,
++            "insideWholePointInterval": 0.8
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -2.28,
++          -0.86,
++          0.22
++        ],
++        "display": [
++          -2,
++          0
++        ],
++        "all": {
++          "n": 30,
++          "errorWhenSteady": 1.378,
++          "errorForecast": 1.231,
++          "insideRaw": 0.633,
++          "insideWholePointInterval": 0.667
++        },
++        "bySeed": {
++          "48907": {
++            "n": 10,
++            "errorWhenSteady": 1.005,
++            "errorForecast": 0.811,
++            "insideRaw": 0.9,
++            "insideWholePointInterval": 0.9
++          },
++          "48941": {
++            "n": 11,
++            "errorWhenSteady": 1.63,
++            "errorForecast": 1.398,
++            "insideRaw": 0.545,
++            "insideWholePointInterval": 0.636
++          },
++          "49223": {
++            "n": 9,
++            "errorWhenSteady": 1.484,
++            "errorForecast": 1.492,
++            "insideRaw": 0.444,
++            "insideWholePointInterval": 0.444
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 20,
++            "errorWhenSteady": 1.202,
++            "errorForecast": 1.28,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 0.65
++          },
++          "no recorded assignment": {
++            "n": 10,
++            "errorWhenSteady": 1.73,
++            "errorForecast": 1.131,
++            "insideRaw": 0.7,
++            "insideWholePointInterval": 0.7
++          }
++        }
++      }
++    }
++  },
++  "market/30–33/K": {
++    "training": 19,
++    "holdout": 15,
++    "holdoutRetiredOrMissing": 1,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -2.67,
++          -2.37,
++          -1.52
++        ],
++        "display": [
++          -3,
++          -2
++        ],
++        "all": {
++          "n": 15,
++          "errorWhenSteady": 1.454,
++          "errorForecast": 1.316,
++          "insideRaw": 0.333,
++          "insideWholePointInterval": 0.4
++        },
++        "bySeed": {
++          "48907": {
++            "n": 5,
++            "errorWhenSteady": 1.28,
++            "errorForecast": 1.086,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.4
++          },
++          "48941": {
++            "n": 4,
++            "errorWhenSteady": 1.293,
++            "errorForecast": 1.31,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.5
++          },
++          "49223": {
++            "n": 6,
++            "errorWhenSteady": 1.706,
++            "errorForecast": 1.512,
++            "insideRaw": 0.167,
++            "insideWholePointInterval": 0.333
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 12,
++            "errorWhenSteady": 1.491,
++            "errorForecast": 1.38,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.417
++          },
++          "no recorded assignment": {
++            "n": 3,
++            "errorWhenSteady": 1.303,
++            "errorForecast": 1.062,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.333
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -2.44,
++          -1.31,
++          -0.13
++        ],
++        "display": [
++          -2,
++          0
++        ],
++        "all": {
++          "n": 15,
++          "errorWhenSteady": 1.286,
++          "errorForecast": 1.306,
++          "insideRaw": 0.4,
++          "insideWholePointInterval": 0.733
++        },
++        "bySeed": {
++          "48907": {
++            "n": 5,
++            "errorWhenSteady": 1.139,
++            "errorForecast": 0.877,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 4,
++            "errorWhenSteady": 0.877,
++            "errorForecast": 1.104,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 1
++          },
++          "49223": {
++            "n": 6,
++            "errorWhenSteady": 1.681,
++            "errorForecast": 1.799,
++            "insideRaw": 0.167,
++            "insideWholePointInterval": 0.333
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 12,
++            "errorWhenSteady": 1.356,
++            "errorForecast": 1.42,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.667
++          },
++          "no recorded assignment": {
++            "n": 3,
++            "errorWhenSteady": 1.007,
++            "errorForecast": 0.851,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 1
++          }
++        }
++      }
++    }
++  },
++  "market/30–33/P": {
++    "training": 22,
++    "holdout": 15,
++    "holdoutRetiredOrMissing": 0,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -2.48,
++          -1.71,
++          0.46
++        ],
++        "display": [
++          -2,
++          0
++        ],
++        "all": {
++          "n": 15,
++          "errorWhenSteady": 1.759,
++          "errorForecast": 1.397,
++          "insideRaw": 0.6,
++          "insideWholePointInterval": 0.6
++        },
++        "bySeed": {
++          "48907": {
++            "n": 5,
++            "errorWhenSteady": 1.119,
++            "errorForecast": 0.746,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 7,
++            "errorWhenSteady": 2.117,
++            "errorForecast": 1.575,
++            "insideRaw": 0.429,
++            "insideWholePointInterval": 0.429
++          },
++          "49223": {
++            "n": 3,
++            "errorWhenSteady": 1.987,
++            "errorForecast": 2.066,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.333
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 8,
++            "errorWhenSteady": 1.387,
++            "errorForecast": 1.796,
++            "insideRaw": 0.625,
++            "insideWholePointInterval": 0.625
++          },
++          "no recorded assignment": {
++            "n": 7,
++            "errorWhenSteady": 2.183,
++            "errorForecast": 0.94,
++            "insideRaw": 0.571,
++            "insideWholePointInterval": 0.571
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -2.01,
++          -0.72,
++          0.49
++        ],
++        "display": [
++          -2,
++          0
++        ],
++        "all": {
++          "n": 15,
++          "errorWhenSteady": 1.47,
++          "errorForecast": 1.238,
++          "insideRaw": 0.6,
++          "insideWholePointInterval": 0.6
++        },
++        "bySeed": {
++          "48907": {
++            "n": 5,
++            "errorWhenSteady": 0.87,
++            "errorForecast": 0.622,
++            "insideRaw": 0.8,
++            "insideWholePointInterval": 0.8
++          },
++          "48941": {
++            "n": 7,
++            "errorWhenSteady": 2.06,
++            "errorForecast": 1.753,
++            "insideRaw": 0.429,
++            "insideWholePointInterval": 0.429
++          },
++          "49223": {
++            "n": 3,
++            "errorWhenSteady": 1.09,
++            "errorForecast": 1.067,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.667
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 8,
++            "errorWhenSteady": 0.97,
++            "errorForecast": 1.084,
++            "insideRaw": 0.625,
++            "insideWholePointInterval": 0.625
++          },
++          "no recorded assignment": {
++            "n": 7,
++            "errorWhenSteady": 2.04,
++            "errorForecast": 1.415,
++            "insideRaw": 0.571,
++            "insideWholePointInterval": 0.571
++          }
++        }
++      }
++    }
++  },
++  "market/34+": {
++    "training": 27,
++    "holdout": 25,
++    "holdoutRetiredOrMissing": 13,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -5.59,
++          -3.41,
++          -2.71
++        ],
++        "display": [
++          -6,
++          -3
++        ],
++        "all": {
++          "n": 25,
++          "errorWhenSteady": 3.081,
++          "errorForecast": 1.1,
++          "insideRaw": 0.56,
++          "insideWholePointInterval": 0.6
++        },
++        "bySeed": {
++          "48907": {
++            "n": 7,
++            "errorWhenSteady": 2.699,
++            "errorForecast": 0.902,
++            "insideRaw": 0.571,
++            "insideWholePointInterval": 0.571
++          },
++          "48941": {
++            "n": 9,
++            "errorWhenSteady": 2.75,
++            "errorForecast": 1.294,
++            "insideRaw": 0.556,
++            "insideWholePointInterval": 0.556
++          },
++          "49223": {
++            "n": 9,
++            "errorWhenSteady": 3.709,
++            "errorForecast": 1.06,
++            "insideRaw": 0.556,
++            "insideWholePointInterval": 0.667
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 18,
++            "errorWhenSteady": 2.876,
++            "errorForecast": 1.283,
++            "insideRaw": 0.444,
++            "insideWholePointInterval": 0.5
++          },
++          "no recorded assignment": {
++            "n": 7,
++            "errorWhenSteady": 3.608,
++            "errorForecast": 0.631,
++            "insideRaw": 0.857,
++            "insideWholePointInterval": 0.857
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -5.46,
++          -2.64,
++          -1.03
++        ],
++        "display": [
++          -5,
++          -1
++        ],
++        "all": {
++          "n": 25,
++          "errorWhenSteady": 2.211,
++          "errorForecast": 1.545,
++          "insideRaw": 0.64,
++          "insideWholePointInterval": 0.8
++        },
++        "bySeed": {
++          "48907": {
++            "n": 7,
++            "errorWhenSteady": 2.382,
++            "errorForecast": 0.998,
++            "insideRaw": 0.857,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 9,
++            "errorWhenSteady": 2.268,
++            "errorForecast": 1.767,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.778
++          },
++          "49223": {
++            "n": 9,
++            "errorWhenSteady": 2.022,
++            "errorForecast": 1.749,
++            "insideRaw": 0.444,
++            "insideWholePointInterval": 0.667
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 18,
++            "errorWhenSteady": 1.742,
++            "errorForecast": 1.675,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.722
++          },
++          "no recorded assignment": {
++            "n": 7,
++            "errorWhenSteady": 3.419,
++            "errorForecast": 1.212,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          }
++        }
++      }
++    }
++  },
++  "market/34+/K": {
++    "training": 14,
++    "holdout": 11,
++    "holdoutRetiredOrMissing": 4,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -5.68,
++          -3.5,
++          -2.53
++        ],
++        "display": [
++          -6,
++          -3
++        ],
++        "all": {
++          "n": 11,
++          "errorWhenSteady": 2.884,
++          "errorForecast": 1.511,
++          "insideRaw": 0.455,
++          "insideWholePointInterval": 0.455
++        },
++        "bySeed": {
++          "48907": {
++            "n": 3,
++            "errorWhenSteady": 2.453,
++            "errorForecast": 1.36,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.333
++          },
++          "48941": {
++            "n": 3,
++            "errorWhenSteady": 1.465,
++            "errorForecast": 2.258,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.333
++          },
++          "49223": {
++            "n": 5,
++            "errorWhenSteady": 3.995,
++            "errorForecast": 1.153,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 0.6
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 9,
++            "errorWhenSteady": 2.754,
++            "errorForecast": 1.798,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.333
++          },
++          "no recorded assignment": {
++            "n": 2,
++            "errorWhenSteady": 3.471,
++            "errorForecast": 0.218,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -5.9,
++          -3.11,
++          -1.53
++        ],
++        "display": [
++          -6,
++          -2
++        ],
++        "all": {
++          "n": 11,
++          "errorWhenSteady": 2.376,
++          "errorForecast": 1.694,
++          "insideRaw": 0.545,
++          "insideWholePointInterval": 0.545
++        },
++        "bySeed": {
++          "48907": {
++            "n": 3,
++            "errorWhenSteady": 2.7,
++            "errorForecast": 1.012,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 3,
++            "errorWhenSteady": 1.446,
++            "errorForecast": 1.82,
++            "insideRaw": 0.333,
++            "insideWholePointInterval": 0.333
++          },
++          "49223": {
++            "n": 5,
++            "errorWhenSteady": 2.739,
++            "errorForecast": 2.029,
++            "insideRaw": 0.4,
++            "insideWholePointInterval": 0.4
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 9,
++            "errorWhenSteady": 2.133,
++            "errorForecast": 1.992,
++            "insideRaw": 0.444,
++            "insideWholePointInterval": 0.444
++          },
++          "no recorded assignment": {
++            "n": 2,
++            "errorWhenSteady": 3.47,
++            "errorForecast": 0.356,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          }
++        }
++      }
++    }
++  },
++  "market/34+/P": {
++    "training": 13,
++    "holdout": 14,
++    "holdoutRetiredOrMissing": 9,
++    "skills": {
++      "power": {
++        "20/50/80": [
++          -4.52,
++          -3.4,
++          -2.9
++        ],
++        "display": [
++          -5,
++          -3
++        ],
++        "all": {
++          "n": 14,
++          "errorWhenSteady": 3.236,
++          "errorForecast": 0.794,
++          "insideRaw": 0.357,
++          "insideWholePointInterval": 0.714
++        },
++        "bySeed": {
++          "48907": {
++            "n": 4,
++            "errorWhenSteady": 2.884,
++            "errorForecast": 0.573,
++            "insideRaw": 0.25,
++            "insideWholePointInterval": 0.75
++          },
++          "48941": {
++            "n": 6,
++            "errorWhenSteady": 3.392,
++            "errorForecast": 0.855,
++            "insideRaw": 0.5,
++            "insideWholePointInterval": 0.667
++          },
++          "49223": {
++            "n": 4,
++            "errorWhenSteady": 3.352,
++            "errorForecast": 0.923,
++            "insideRaw": 0.25,
++            "insideWholePointInterval": 0.75
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 9,
++            "errorWhenSteady": 2.998,
++            "errorForecast": 0.789,
++            "insideRaw": 0.222,
++            "insideWholePointInterval": 0.667
++          },
++          "no recorded assignment": {
++            "n": 5,
++            "errorWhenSteady": 3.663,
++            "errorForecast": 0.803,
++            "insideRaw": 0.6,
++            "insideWholePointInterval": 0.8
++          }
++        }
++      },
++      "technique": {
++        "20/50/80": [
++          -4.3,
++          -2.64,
++          -0.52
++        ],
++        "display": [
++          -4,
++          -1
++        ],
++        "all": {
++          "n": 14,
++          "errorWhenSteady": 2.082,
++          "errorForecast": 1.529,
++          "insideRaw": 0.786,
++          "insideWholePointInterval": 0.786
++        },
++        "bySeed": {
++          "48907": {
++            "n": 4,
++            "errorWhenSteady": 2.143,
++            "errorForecast": 1.106,
++            "insideRaw": 1,
++            "insideWholePointInterval": 1
++          },
++          "48941": {
++            "n": 6,
++            "errorWhenSteady": 2.679,
++            "errorForecast": 1.819,
++            "insideRaw": 0.667,
++            "insideWholePointInterval": 0.667
++          },
++          "49223": {
++            "n": 4,
++            "errorWhenSteady": 1.125,
++            "errorForecast": 1.518,
++            "insideRaw": 0.75,
++            "insideWholePointInterval": 0.75
++          }
++        },
++        "byTwoYearWork": {
++          "had assignment": {
++            "n": 9,
++            "errorWhenSteady": 1.35,
++            "errorForecast": 1.62,
++            "insideRaw": 0.778,
++            "insideWholePointInterval": 0.778
++          },
++          "no recorded assignment": {
++            "n": 5,
++            "errorWhenSteady": 3.398,
++            "errorForecast": 1.366,
++            "insideRaw": 0.8,
++            "insideWholePointInterval": 0.8
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/SpecialistOutlook/results/market-controls.json b/Tools/Experiments/SpecialistOutlook/results/market-controls.json
+new file mode 100644
+index 0000000..5e174c4
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/market-controls.json
+@@ -0,0 +1,301 @@
++{
++  "verifiedCompletedRegularSeasonGames": 10880,
++  "allEntries": {
++    "College": 290,
++    "Free agent": 399
++  },
++  "market": {
++    "initial holdout": {
++      "25–29": {
++        "entries": 63,
++        "retired": 1,
++        "missing": 0,
++        "finishedWithWeakerLeg": 21,
++        "completedComparisons": 62,
++        "byPriorOpportunities": {
++          "no attempts": {
++            "n": 29,
++            "errors": {
++              "power": {
++                "steadyMAE": 0.447,
++                "ageMedianMAE": 0.551
++              },
++              "technique": {
++                "steadyMAE": 1.005,
++                "ageMedianMAE": 1.249
++              }
++            }
++          },
++          "limited attempts": {
++            "n": 8,
++            "errors": {
++              "power": {
++                "steadyMAE": 0.296,
++                "ageMedianMAE": 0.407
++              },
++              "technique": {
++                "steadyMAE": 0.972,
++                "ageMedianMAE": 1.01
++              }
++            }
++          },
++          "regular workload": {
++            "n": 25,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.095,
++                "ageMedianMAE": 0.907
++              },
++              "technique": {
++                "steadyMAE": 2.621,
++                "ageMedianMAE": 1.898
++              }
++            }
++          }
++        }
++      },
++      "30–33": {
++        "entries": 31,
++        "retired": 1,
++        "missing": 0,
++        "finishedWithWeakerLeg": 24,
++        "completedComparisons": 30,
++        "byPriorOpportunities": {
++          "no attempts": {
++            "n": 7,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.772,
++                "ageMedianMAE": 0.98
++              },
++              "technique": {
++                "steadyMAE": 1.696,
++                "ageMedianMAE": 1.05
++              }
++            }
++          },
++          "limited attempts": {
++            "n": 6,
++            "errors": {
++              "power": {
++                "steadyMAE": 2.199,
++                "ageMedianMAE": 0.904
++              },
++              "technique": {
++                "steadyMAE": 1.99,
++                "ageMedianMAE": 1.692
++              }
++            }
++          },
++          "regular workload": {
++            "n": 17,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.329,
++                "ageMedianMAE": 1.537
++              },
++              "technique": {
++                "steadyMAE": 1.031,
++                "ageMedianMAE": 1.142
++              }
++            }
++          }
++        }
++      },
++      "34+": {
++        "entries": 38,
++        "retired": 13,
++        "missing": 0,
++        "finishedWithWeakerLeg": 24,
++        "completedComparisons": 25,
++        "byPriorOpportunities": {
++          "no attempts": {
++            "n": 6,
++            "errors": {
++              "power": {
++                "steadyMAE": 3.144,
++                "ageMedianMAE": 0.685
++              },
++              "technique": {
++                "steadyMAE": 2.837,
++                "ageMedianMAE": 1.068
++              }
++            }
++          },
++          "limited attempts": {
++            "n": 2,
++            "errors": {
++              "power": {
++                "steadyMAE": 2.615,
++                "ageMedianMAE": 0.794
++              },
++              "technique": {
++                "steadyMAE": 1.038,
++                "ageMedianMAE": 1.605
++              }
++            }
++          },
++          "regular workload": {
++            "n": 17,
++            "errors": {
++              "power": {
++                "steadyMAE": 3.114,
++                "ageMedianMAE": 1.283
++              },
++              "technique": {
++                "steadyMAE": 2.128,
++                "ageMedianMAE": 1.707
++              }
++            }
++          }
++        }
++      }
++    },
++    "confirmation": {
++      "25–29": {
++        "entries": 50,
++        "retired": 1,
++        "missing": 0,
++        "finishedWithWeakerLeg": 16,
++        "completedComparisons": 49,
++        "byPriorOpportunities": {
++          "no attempts": {
++            "n": 20,
++            "errors": {
++              "power": {
++                "steadyMAE": 0.301,
++                "ageMedianMAE": 0.431
++              },
++              "technique": {
++                "steadyMAE": 0.64,
++                "ageMedianMAE": 0.988
++              }
++            }
++          },
++          "limited attempts": {
++            "n": 6,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.042,
++                "ageMedianMAE": 1.144
++              },
++              "technique": {
++                "steadyMAE": 1.72,
++                "ageMedianMAE": 2.147
++              }
++            }
++          },
++          "regular workload": {
++            "n": 23,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.277,
++                "ageMedianMAE": 1.051
++              },
++              "technique": {
++                "steadyMAE": 2.401,
++                "ageMedianMAE": 1.542
++              }
++            }
++          }
++        }
++      },
++      "30–33": {
++        "entries": 27,
++        "retired": 1,
++        "missing": 0,
++        "finishedWithWeakerLeg": 22,
++        "completedComparisons": 26,
++        "byPriorOpportunities": {
++          "no attempts": {
++            "n": 7,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.941,
++                "ageMedianMAE": 0.714
++              },
++              "technique": {
++                "steadyMAE": 1.648,
++                "ageMedianMAE": 1.278
++              }
++            }
++          },
++          "limited attempts": {
++            "n": 4,
++            "errors": {
++              "power": {
++                "steadyMAE": 2.214,
++                "ageMedianMAE": 0.903
++              },
++              "technique": {
++                "steadyMAE": 1.737,
++                "ageMedianMAE": 0.917
++              }
++            }
++          },
++          "regular workload": {
++            "n": 15,
++            "errors": {
++              "power": {
++                "steadyMAE": 1.514,
++                "ageMedianMAE": 1.415
++              },
++              "technique": {
++                "steadyMAE": 1.312,
++                "ageMedianMAE": 1.59
++              }
++            }
++          }
++        }
++      },
++      "34+": {
++        "entries": 24,
++        "retired": 4,
++        "missing": 0,
++        "finishedWithWeakerLeg": 20,
++        "completedComparisons": 20,
++        "byPriorOpportunities": {
++          "no attempts": {
++            "n": 8,
++            "errors": {
++              "power": {
++                "steadyMAE": 4.667,
++                "ageMedianMAE": 1.689
++              },
++              "technique": {
++                "steadyMAE": 3.839,
++                "ageMedianMAE": 1.841
++              }
++            }
++          },
++          "limited attempts": {
++            "n": 3,
++            "errors": {
++              "power": {
++                "steadyMAE": 4.532,
++                "ageMedianMAE": 1.123
++              },
++              "technique": {
++                "steadyMAE": 4.442,
++                "ageMedianMAE": 1.8
++              }
++            }
++          },
++          "regular workload": {
++            "n": 9,
++            "errors": {
++              "power": {
++                "steadyMAE": 3.965,
++                "ageMedianMAE": 1.185
++              },
++              "technique": {
++                "steadyMAE": 3.034,
++                "ageMedianMAE": 1.349
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/SpecialistOutlook/results/ranked-results.json b/Tools/Experiments/SpecialistOutlook/results/ranked-results.json
+new file mode 100644
+index 0000000..dc539ba
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/results/ranked-results.json
+@@ -0,0 +1,130 @@
++{
++  "power": {
++    "rank/20th/median/80th": [
++      [
++        164,
++        1.9573,
++        2.8968,
++        3.3153000000000006
++      ],
++      [
++        226,
++        0.3159,
++        1.0238,
++        2.1391
++      ],
++      [
++        258,
++        0.10800000000000001,
++        0.3016,
++        0.4987600000000001
++      ]
++    ],
++    "leagues": {
++      "48907": {
++        "records": 38,
++        "steadyMAE": 1.4109,
++        "positionMAE": 1.2049,
++        "rankMAE": 0.8936,
++        "rawCoverage": 0.5263,
++        "wholePointCoverage": 0.7368
++      },
++      "48941": {
++        "records": 41,
++        "steadyMAE": 1.651,
++        "positionMAE": 1.3585,
++        "rankMAE": 0.8791,
++        "rawCoverage": 0.4878,
++        "wholePointCoverage": 0.6585
++      },
++      "49223": {
++        "records": 38,
++        "steadyMAE": 1.5627,
++        "positionMAE": 1.2945,
++        "rankMAE": 1.0907,
++        "rawCoverage": 0.3684,
++        "wholePointCoverage": 0.5789
++      },
++      "59353": {
++        "records": 31,
++        "steadyMAE": 1.7424,
++        "positionMAE": 1.4329,
++        "rankMAE": 0.9795,
++        "rawCoverage": 0.4194,
++        "wholePointCoverage": 0.6774
++      },
++      "59417": {
++        "records": 39,
++        "steadyMAE": 1.6433,
++        "positionMAE": 1.3641,
++        "rankMAE": 0.9349,
++        "rawCoverage": 0.4103,
++        "wholePointCoverage": 0.641
++      }
++    }
++  },
++  "technique": {
++    "rank/20th/median/80th": [
++      [
++        164,
++        3.9940599999999997,
++        6.5464,
++        9.221280000000004
++      ],
++      [
++        226,
++        1.0738,
++        3.1263,
++        5.3548
++      ],
++      [
++        258,
++        0.26994,
++        0.7541,
++        1.2587800000000005
++      ]
++    ],
++    "leagues": {
++      "48907": {
++        "records": 38,
++        "steadyMAE": 3.4258,
++        "positionMAE": 2.648,
++        "rankMAE": 1.8279,
++        "rawCoverage": 0.4474,
++        "wholePointCoverage": 0.6842
++      },
++      "48941": {
++        "records": 41,
++        "steadyMAE": 3.4549,
++        "positionMAE": 2.6816,
++        "rankMAE": 1.7578,
++        "rawCoverage": 0.6585,
++        "wholePointCoverage": 0.8049
++      },
++      "49223": {
++        "records": 38,
++        "steadyMAE": 3.3325,
++        "positionMAE": 2.4989,
++        "rankMAE": 1.8584,
++        "rawCoverage": 0.4737,
++        "wholePointCoverage": 0.7105
++      },
++      "59353": {
++        "records": 31,
++        "steadyMAE": 3.9109,
++        "positionMAE": 3.0749,
++        "rankMAE": 1.7151,
++        "rawCoverage": 0.5806,
++        "wholePointCoverage": 0.6452
++      },
++      "59417": {
++        "records": 39,
++        "steadyMAE": 3.0886,
++        "positionMAE": 2.4511,
++        "rankMAE": 2.1051,
++        "rawCoverage": 0.4103,
++        "wholePointCoverage": 0.6154
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/SpecialistOutlook/verify_cards.py b/Tools/Experiments/SpecialistOutlook/verify_cards.py
+new file mode 100644
+index 0000000..028f2ce
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/verify_cards.py
+@@ -0,0 +1,117 @@
++"""Open identical released saves in both engines, then draft and reopen the filed report."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++
++from record import pickable, read_career, session
++
++
++def copy_save(source, directory):
++    directory.mkdir(parents=True, exist_ok=False)
++    identity = read_career(source, include_history=False)["id"]
++    save = directory / (identity + ".career")
++    shutil.copyfile(source, save)
++    return identity, save
++
++
++def inspect(engine, source, directory, prospect, draft):
++    identity, save = copy_save(source, directory)
++    with session(engine, directory, identity) as send:
++        scouting = send("view", screen="Scouting")
++        rows = {r["key"]:r["scouting"] for r in scouting["rows"] if "scouting" in r}
++        profile = rows[prospect]
++        market = send("view", screen="Free agents")
++        veterans = {r["key"]:{"name":r["cells"][0], "detail":r["detail"], "reports":r.get("reports",{})}
++                    for r in market["rows"] if r["cells"][1] in ("K","P")}
++        if draft:
++            for _ in range(6):
++                send("resolve")
++            board = send("draft")
++            picked = False
++            while board.get("phase") == "Draft":
++                pool = pickable(board)
++                if not picked and int(board["subtitle"].split("Round ")[1][0]) >= 4:
++                    pick = next(r for r in pool if r["key"] == prospect)
++                    picked = True
++                else:
++                    pick = next((r for r in pool if r["scouting"]["position"] in ("OT","CB","WR","LB")),pool[0])
++                board = send("pick", key=pick["key"], screen="Scouting")
++            assert picked
++            camp = send("finishPreseason")
++            proposal = next(r for r in camp["rows"] if r["key"] == prospect)
++            if proposal["cells"][2] != "Keep":
++                send("protect", key=prospect, screen="Cutdown")
++            send("camp")
++            send("next")
++    outcome = None
++    if draft:
++        with session(engine, directory, identity) as send:
++            row = next(r for r in send("view",screen="Roster")["rows"] if r["key"] == prospect)
++            notes = row["reports"]["draft"]
++        archive = read_career(save, include_history=False)
++        filed = archive["draftArchive"][prospect]["filedSkillRatings"][str(archive["userClub"])]
++        assert filed == [r for r in profile["ratings"] if "low" in r], (filed, profile["ratings"])
++        for r in filed:
++            if r.get("twoYearChange"):
++                assert any(r["label"] in line and r["twoYearChange"] in line for line in notes)
++        outcome = {"notes":notes,"filed":filed}
++    return rows, veterans, outcome
++
++
++def verify(control, candidate, league, output, prospect):
++    source = league / "first-free-agency.career"
++    a, af, _ = inspect(control, source, output/"baseline", prospect, False)
++    b, bf, file = inspect(candidate, source, output/"candidate", prospect, True)
++    assert set(a) == set(b) and set(af) == set(bf)
++    earned = 0
++    for key in a:
++        if a[key]["position"] not in ("K","P"):
++            assert a[key]["ratings"] == b[key]["ratings"]
++            continue
++        for old,new in zip(a[key]["ratings"],b[key]["ratings"],strict=True):
++            assert {k:v for k,v in new.items() if k != "twoYearChange"} == old
++            if new["id"] in (0,2) and "low" in new:
++                assert new.get("twoYearChange")
++                earned += 1
++            else:
++                assert "twoYearChange" not in new
++    assert earned >= 2
++    market_notes=[]
++    for k in af:
++        assert af[k]["detail"]==bf[k]["detail"]
++        x,y = af[k]["reports"],bf[k]["reports"]
++        assert {k:v for k,v in x.items() if k!="development"} == {k:v for k,v in y.items() if k!="development"}
++        orig, new = x.get("development",[]), y.get("development",[])
++        if orig != new:
++            assert new[:-1] == orig and new[-1].startswith("2-year outlook")
++            market_notes.append([bf[k]["name"],new[-1]])
++    assert market_notes
++    # The baseline camp has already filed the original. The new engine must keep its
++    # prior view even when the same draft class has an active outlook in the other save.
++    identity, save = copy_save(league/"first-cutdown.career",output/"old-camp")
++    with session(candidate, save.parent, identity) as send:
++        camp = send("view", screen="Cutdown")
++        proposal = next(r for r in camp["rows"] if r["key"]==prospect)
++        if proposal["cells"][2] != "Keep":
++            send("protect", key=prospect, screen="Cutdown")
++        send("camp")
++        send("next")
++    with session(candidate, save.parent, identity) as send:
++        old = next(r for r in send("view",screen="Roster")["rows"] if r["key"]==prospect)["reports"]["draft"]
++    assert not any("2-year change" in line for line in old)
++    assert any("Leg strength" in line for line in old)
++    receipt={"name":b[prospect]["name"],"rank":b[prospect]["rank"],"live":b[prospect]["ratings"],
++             "prospectsCompared":len(a),"earnedSpecialistSkillOutlooks":earned,"veterans":market_notes,
++             "newOriginal":file,"oldOriginal":old}
++    (output/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
++    print(receipt["name"],receipt["rank"],earned,"earned skills",len(market_notes),"market comparisons")
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for k in ("control","candidate","league","empty_output"):
++        cli.add_argument(k,type=Path)
++    cli.add_argument("prospect")
++    args=cli.parse_args()
++    verify(args.control.resolve(),args.candidate.resolve(),args.league,args.empty_output,args.prospect)
+diff --git a/Tools/Experiments/SpecialistOutlook/weekly_kicks.py b/Tools/Experiments/SpecialistOutlook/weekly_kicks.py
+new file mode 100644
+index 0000000..e33a13e
+--- /dev/null
++++ b/Tools/Experiments/SpecialistOutlook/weekly_kicks.py
+@@ -0,0 +1,84 @@
++"""Replay a real camp decision and chart every kick in the club's 17 regular-season games."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import shutil
++
++from record import read_career, session
++
++
++def run(engine, source, dest, pid, start):
++    state = read_career(source,include_history=False)
++    dest.mkdir(parents=True,exist_ok=False)
++    save = dest / (state["id"]+".career")
++    shutil.copyfile(source,save)
++    events = []
++    team = state["userClub"]
++    with session(engine,dest,state["id"]) as send:
++        camp = send("view",screen="Cutdown")
++        player = next(r for r in camp["rows"] if r["key"] == str(pid))
++        print("Camp",player["cells"],flush=True)
++        if start and player["cells"][2] != "Keep":
++            send("protect",key=str(pid),screen="Cutdown")
++        send("camp")
++        send("next")
++        if start:
++            row = next(r for r in send("view",screen="Roster")["rows"] if r["key"] == str(pid))
++            while any(a["code"] == "raise" for a in row.get("actions",[])):
++                page = send("raise",key=str(pid),screen="Roster")
++                row = next(r for r in page["rows"] if r["key"] == str(pid))
++            print("Actual selected depth",row["cells"],flush=True)
++        for week in range(1,19):
++            send("week")
++            active = read_career(save,include_history=False)
++            fixture = next((g for g in active["schedule"] if g["week"]==week and team in (g["home"],g["away"])),None)
++            if not fixture: continue
++            game = active["latestGame"]
++            assert (fixture["home"],fixture["away"]) == (game["homeID"],game["awayID"])
++            names = {p["id"]:p["name"] for club in active["clubs"] for p in club["players"]}
++            for p in game["events"]:
++                if p["offenseID"]!=team or p["kind"] not in ("fieldGoal","missedKick","punt"): continue
++                id_ = p["carrierID"]
++                kick = {"week":week,"play":p["id"],"kind":p["kind"],"id":id_,"name":names.get(id_),
++                        "spot":p["spot"],"yards":p["yards"],"opponent":fixture["home"] if fixture["away"]==team else fixture["away"]}
++                if p["kind"]=="punt":
++                    chart = p.get("puntChart") or {}
++                    muff = chart.get("muff")
++                    if muff:
++                        receiving = 20 if muff["looseSpot"]==0 and not muff["lost"] else muff["looseSpot"]+muff["advance"]
++                    else:
++                        landing = 100-p["spot"]-p["yards"]
++                        receiving = 20 if landing<=0 else landing+p.get("returnYards",0)
++                    kick.update(receivingStart=receiving,net=100-p["spot"]-receiving,
++                                targetFromGoal=chart.get("targetFromGoal"),aim=(chart.get("placement") or {}).get("aim"))
++                else:
++                    kick["distance"]=117-p["spot"]
++                events.append(kick)
++        final = read_career(save,include_history=False)
++        lines = final.get("teamStatistics",{}).get(str(team),{})
++        for id_ in {p["id"] for p in events}:
++            ps=[p for p in events if p["id"]==id_]
++            line=lines[str(id_)]
++            assert line.get("fieldGoalAttempts",0)==sum(p["kind"]!="punt" for p in ps)
++            assert line.get("fieldGoals",0)==sum(p["kind"]=="fieldGoal" for p in ps)
++            assert (line.get("punting") or {}).get("punts",0)==sum(p["kind"]=="punt" for p in ps)
++    (dest/"kicks.json").write_text(json.dumps(events,ensure_ascii=False)+"\n",encoding="utf8")
++    for id_ in sorted({p["id"] for p in events}|{pid}):
++        ps = [p for p in events if p["id"]==id_]
++        print(id_,ps[0]["name"] if ps else "no attempts",Counter(p["kind"] for p in ps))
++        for long in (False,True):
++            kicks = [p for p in ps if p["kind"]!="punt" and (p["distance"]>=50)==long]
++            punts = [p for p in ps if p["kind"]=="punt" and (p["spot"]>=50)==long]
++            print("50+ FG" if long else "under 50 FG",sum(p["kind"]=="fieldGoal" for p in kicks),"/",len(kicks),
++                  "opponent territory punts" if long else "own territory punts",len(punts),
++                  "inside 20",sum(p["receivingStart"]<20 for p in punts))
++
++
++if __name__ == "__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    for flag in ("engine","camp_file","empty_output"): cli.add_argument(flag,type=Path)
++    cli.add_argument("player_id",type=int)
++    cli.add_argument("--start",action="store_true")
++    a=cli.parse_args()
++    run(a.engine.resolve(),a.camp_file.resolve(),a.empty_output.resolve(),a.player_id,a.start)
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,221 @@
+From eec210a4f8860c1d2f84a713e10f8e8fcd927741 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:53:46 -0600
+Subject: [PATCH] Show earned leg and placement outlooks from comparable
+ specialist careers
+
+---
+ App/PersonnelRoom.swift                       |  6 ++-
+ .../League/DraftGrowthOutlook.swift           | 32 ++++++++++--
+ .../League/ProScoutingReport.swift            | 18 +++++++
+ .../DraftGrowthOutlookTests.swift             | 51 ++++++++++++++++++-
+ Windows/Engine/Pages.swift                    |  3 ++
+ Windows/Scouting.cs                           |  5 +-
+ 6 files changed, 107 insertions(+), 8 deletions(-)
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 7744296..5517044 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -304,6 +304,9 @@ struct DealEditor: View {
+                                 if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
+                                 Text(career.proScoutingReport(for: player, observer: club).film)
+                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
++                                if let outlook = career.specialistMarketOutlook(for: player) {
++                                    LabeledContent("2-year outlook", value: outlook)
++                                }
+                             } label: {
+                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
+                             }.accessibilityIdentifier("free-agent-scout-report")
+@@ -822,7 +825,8 @@ struct ProspectRatings: View {
+                 }
+                 ForEach(ratings) { rating in
+                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+-                    let reading = if showGrowth, let change = rating.twoYearChange {
++                    let change = rating.twoYearChange ?? "No projection"
++                    let reading = if showGrowth && hasGrowth, rating.low != nil {
+                         drafted ? "\(estimate) at draft · \(change)" : "\(estimate) today · \(change)"
+                     } else { estimate }
+                     LabeledContent(rating.label, value: reading)
+diff --git a/Sources/PersonnelCore/League/DraftGrowthOutlook.swift b/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
+index 1749c51..6ba661e 100644
+--- a/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
++++ b/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
+@@ -1,7 +1,7 @@
+-/// Whole rating-point changes from two seasons of comparable drafted players.
++/// Whole rating-point changes over the first two pro seasons of comparable prospects.
+ /// Scouting can limit headroom but never supplies the underlying player value.
+ struct DraftGrowthOutlook {
+-    let changes: [ClosedRange<Int>]
++    let changes: [ClosedRange<Int>?]
+ 
+     init?(position: Position, age: Int, publicRank: Int?) {
+         guard let publicRank, publicRank > 0, (20...24).contains(age) else { return nil }
+@@ -10,7 +10,15 @@ struct DraftGrowthOutlook {
+         case .c, .og, .ot: family = "OL"
+         case .dt, .edge: family = "DL"
+         case .cb, .s: family = "DB"
+-        case .k, .p: return nil
++        case .k, .p:
++            // 103 prospects across nine classes, including undrafted players. Public
++            // rank forecasts opportunity; actual draft slot and career work are unknown.
++            let leg = Self.specialistRange(at: publicRank, early: 1.957...3.315,
++                                           middle: 0.316...2.139, late: 0.108...0.499)
++            let placement = Self.specialistRange(at: publicRank, early: 3.994...9.221,
++                                                 middle: 1.074...5.355, late: 0.270...1.259)
++            changes = [leg, nil, placement, nil, nil, nil]
++            return
+         default: family = position.rawValue
+         }
+         let rank = publicRank <= 64 ? "top64" : "later"
+@@ -20,9 +28,23 @@ struct DraftGrowthOutlook {
+         changes = sample
+     }
+ 
++    /// Interpolate the observed 20th–80th percentiles at the three groups' median
++    /// public ranks, keeping the nearest estimate beyond the observed landmarks.
++    private static func specialistRange(at rank: Int, early: ClosedRange<Double>,
++                                        middle: ClosedRange<Double>, late: ClosedRange<Double>) -> ClosedRange<Int> {
++        let (first, second) = rank <= 226 ? (early, middle) : (middle, late)
++        let ranks = rank <= 226 ? 164...226 : 226...258
++        let fraction = Double(min(ranks.upperBound, max(ranks.lowerBound, rank)) - ranks.lowerBound)
++            / Double(ranks.upperBound - ranks.lowerBound)
++        func blend(_ a: Double, _ b: Double) -> Int {
++            Int((a + (b - a) * fraction).rounded())
++        }
++        return blend(first.lowerBound, second.lowerBound)...blend(first.upperBound, second.upperBound)
++    }
++
+     func estimate(for rating: ScoutedRating) -> String? {
+-        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id) else { return nil }
+-        let usual = changes[rating.id]
++        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id),
++              let usual = changes[rating.id] else { return nil }
+         let lower = min(usual.lowerBound, 99 - high)
+         let upper = min(usual.upperBound, 99 - low)
+         func signed(_ number: Int) -> String { number > 0 ? "+\(number)" : String(number) }
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index f4141af..ad98fab 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -46,6 +46,24 @@ public struct ProScoutingReport {
+ }
+ 
+ public extension Career {
++    /// Spring market comparisons describe players who actually remained active
++    /// for two more seasons. No current individual skill grade is inferred here.
++    func specialistMarketOutlook(for player: Athlete) -> String? {
++        guard market?.phase == .freeAgency, player.age >= 25,
++              player.position == .k || player.position == .p else { return nil }
++        let previous = latestStatSeason(for: player.id)
++        let recent = previous?.year == personnelYear - 1 ? previous?.line : nil
++        let attempts = player.position == .k ? recent?.fieldGoalAttempts : recent?.punting?.punts
++        guard (attempts ?? 0) > 0 else {
++            return player.position == .k ? "No recent field-goal attempts to project from." : "No recent punts to project from."
++        }
++        if (34...38).contains(player.age) {
++            return "Specialists this age usually lose leg strength if they keep playing."
++        }
++        return player.position == .k ? "No reliable projection for range or accuracy."
++                                     : "No reliable projection for distance or placement."
++    }
++
+     /// Public exhibition results for a player who has not yet taken a known regular-season snap.
+     func exhibitionWorkIfOnlyGameFilm(for player: Athlete) -> String? {
+         exhibitionFile(for: player)?.headline
+diff --git a/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift b/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
+index 49596f2..35bff25 100644
+--- a/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
++++ b/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
+@@ -24,8 +24,57 @@ final class DraftGrowthOutlookTests: XCTestCase {
+     }
+ 
+     func testAnUnsupportedComparisonLeavesTheCurrentReportAlone() {
+-        XCTAssertNil(DraftGrowthOutlook(position: .k, age: 22, publicRank: 185))
+         XCTAssertNil(DraftGrowthOutlook(position: .lb, age: 26, publicRank: 76))
+         XCTAssertNil(DraftGrowthOutlook(position: .qb, age: 22, publicRank: nil))
+     }
++
++    func testSpecialistOutlookUsesOnlyTheObservedKickSkills() throws {
++        for position in [Position.k, .p] {
++            let outlook = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 164))
++            func rating(_ skill: PersonnelSkill, low: Int? = 55, high: Int? = 85) -> ScoutedRating {
++                ScoutedRating(id: skill.rawValue, label: "Observed skill", low: low, high: high, evidence: "Film")
++            }
++            XCTAssertEqual(outlook.estimate(for: rating(.power)), "+2 to +3")
++            XCTAssertEqual(outlook.estimate(for: rating(.technique)), "+4 to +9")
++            let middle = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 226))
++            XCTAssertEqual(middle.estimate(for: rating(.power)), "0 to +2")
++            XCTAssertEqual(middle.estimate(for: rating(.technique)), "+1 to +5")
++            let late = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 275))
++            XCTAssertEqual(late.estimate(for: rating(.power)), "Usually steady")
++            XCTAssertEqual(late.estimate(for: rating(.technique)), "0 to +1")
++            // Adjacent players on either side of the final selection share a comparison.
++            let lastSelection = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 224))
++            let next = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 225))
++            XCTAssertEqual(lastSelection.estimate(for: rating(.technique)), next.estimate(for: rating(.technique)))
++            XCTAssertNil(outlook.estimate(for: rating(.awareness)))
++            XCTAssertNil(outlook.estimate(for: rating(.power, low: nil, high: nil)))
++            XCTAssertEqual(outlook.estimate(for: rating(.technique, low: 99, high: 99)), "Usually steady")
++        }
++    }
++
++    func testVeteranSpecialistFilmAndAgeNeverRevealHisHiddenRatings() throws {
++        var game = Career(seed: 38_719)
++        let club = game.clubs[0]
++        var kicker = try XCTUnwrap(club.depth(at: .k).first)
++        var punter = try XCTUnwrap(club.depth(at: .p).first)
++        kicker.age = 35
++        punter.age = 29
++        XCTAssertNil(game.specialistMarketOutlook(for: kicker))
++        game.market?.phase = .freeAgency
++        game.statistics = [:]
++        game.market?.lastSeason[kicker.id] = PlayerLine()
++        game.market?.lastSeason[punter.id] = PlayerLine()
++        game.playerHistory = nil
++        XCTAssertEqual(game.specialistMarketOutlook(for: kicker), "No recent field-goal attempts to project from.")
++        XCTAssertEqual(game.specialistMarketOutlook(for: punter), "No recent punts to project from.")
++        game.market?.lastSeason[kicker.id]?.fieldGoalAttempts = 27
++        game.market?.lastSeason[punter.id]?.punting = PuntingLine()
++        game.market?.lastSeason[punter.id]?.punting?.punts = 48
++        let outlook = try XCTUnwrap(game.specialistMarketOutlook(for: kicker))
++        XCTAssertTrue(outlook.contains("if they keep playing"))
++        kicker.skills.power = 95
++        XCTAssertEqual(game.specialistMarketOutlook(for: kicker), outlook)
++        XCTAssertEqual(game.specialistMarketOutlook(for: punter), "No reliable projection for distance or placement.")
++        XCTAssertNil(game.specialistMarketOutlook(for: try XCTUnwrap(club.depth(at: .qb).first)))
++    }
+ }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index e314032..35a952b 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -730,6 +730,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         if market {
+             let scout = g.proScoutingReport(for: a, observer: t.id)
++            if let outlook = g.specialistMarketOutlook(for: a) {
++                reports.development = (reports.development ?? []) + ["2-year outlook · " + outlook]
++            }
+             let scouting = "\(v.roleIncludingReturns) · \(scout.film)"
+             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
+             let assignments = g.proAssignmentFacts(for: a)
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+index c7a37dd..99f5468 100644
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -273,7 +273,10 @@ namespace SundayPersonnel {
+                 var widths = growth ? new[] {1.65, .75, 1.0} : new[] {1.0, .82, 1.45};
+                 foreach (double weight in widths) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
+                 AddRatingLine(grid,new[] {"Skill",growth ? "Today" : "Estimate",growth ? "2-year change" : "Evidence / next look"},true,true);
+-                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? rating.twoYearChange ?? "Unscouted" : rating.evidence},false,true);
++                foreach (var rating in s.ratings) {
++                    var outlook = rating.twoYearChange ?? (rating.low.HasValue ? "No projection" : "Unscouted");
++                    AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? outlook : rating.evidence},false,true);
++                }
+                 body.Children.Add(grid);
+                 if (growth) body.Children.Add(Copy("Typical change in rating points. Reps, coaching and health affect growth.",12,"Muted",false));
+                 body.Children.Add(reportActions);
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,220 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 877fe8e..47b503a 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -48,9 +48,18 @@ public struct FootballGame {
+     /// Start a fourth-quarter series with the home offense in possession.
+     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
+          homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
++        try self.init(home: home, away: away, seed: seed, regulationQuarter: 4, seconds: fourthQuarterSeconds,
++                      homeDriveAt: yard, homeTimeouts: homeTimeouts, homeDeficit: homeDeficit,
++                      homeDown: homeDown, yardsToGo: yardsToGo, awayTimeouts: awayTimeouts)
++    }
++
++    /// Resume a home series at a known regulation situation before resolving the next real snap.
++    init(home: GameClub, away: GameClub, seed: UInt64, regulationQuarter period: Int, seconds remaining: Int,
++         homeDriveAt yard: Int, homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1,
++         yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
+         try self.init(home: home, away: away, seed: seed)
+-        quarter = 4
+-        seconds = fourthQuarterSeconds
++        quarter = period
++        seconds = remaining
+         side = 0
+         timeouts = [homeTimeouts, awayTimeouts]
+         record.awayPoints = homeDeficit
+diff --git a/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift b/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
+index 023db99..e9e9017 100644
+--- a/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
++++ b/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
+@@ -25,31 +25,40 @@ final class SafetyKickAtQuarterTests: XCTestCase {
+     }
+ 
+     func testLiveGamebookPreservesQuarterRestartAndNormalHalftimeKick() throws {
+-        // A different kickoff spot changes which offense is backed up at the end of a quarter.
+-        let fixtures: [(UInt64, Int, Int)] = [(31628, 47, 3), (31628, 178, 2),
+-                                              (73154, 103, 3), (33809, 49, 2)]
+-        var witnessed = Set<Int>()
+-        for (universe, id, period) in fixtures where !witnessed.contains(period) {
+-            let league = Career(seed: universe)
+-            let fixture = try XCTUnwrap(league.schedule.first { $0.id == id })
+-            let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(id)
+-            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: seed)
+-            let book = game.finish()
+-            guard let index = book.events.firstIndex(where: { $0.quarter == period && $0.points == 2 && $0.scoringSeconds == 0 }) else { continue }
+-            witnessed.insert(period)
+-            let score = book.events[index], restart = book.events[index + 1]
+-            XCTAssertEqual(score.kind, .sack)
+-            XCTAssertEqual(restart.kind, .kickoff)
+-            XCTAssertEqual(restart.quarter, period + 1)
+-            XCTAssertEqual(restart.seconds, 900)
+-            if period == 3 {
+-                XCTAssertEqual(restart.safetyKick?.kickingClub, score.offenseID)
+-                XCTAssertEqual(restart.offenseID, score.scoringTeam)
+-            } else {
+-                XCTAssertNil(restart.safetyKick)
+-                XCTAssertNil(restart.onside)
++        let clubs = Career(seed: 774992).clubs
++        let home = clubs[7], away = clubs[8]
++        for period in [2, 3] {
++            var receivers = Set<Int>()
++            for seed in UInt64(0)..<256 {
++                var game = try FootballGame(home: home, away: away, seed: seed,
++                    regulationQuarter: period, seconds: 1, homeDriveAt: 1, homeTimeouts: 0,
++                    homeDown: 3, yardsToGo: 12, awayTimeouts: 0)
++                let score = try XCTUnwrap(game.advance())
++                guard score.kind == .sack && score.points == 2 else { continue }
++                XCTAssertEqual(score.quarter, period)
++                XCTAssertEqual(score.scoringSeconds, 0)
++                XCTAssertEqual(score.spot + score.yards, 0)
++                XCTAssertEqual(score.scoringTeam, away.id)
++                XCTAssertEqual(game.record.homePoints, 0)
++                XCTAssertEqual(game.record.awayPoints, 2)
++                let restart = try XCTUnwrap(game.advance())
++                XCTAssertEqual(restart.kind, .kickoff)
++                XCTAssertEqual(restart.quarter, period + 1)
++                XCTAssertEqual(restart.seconds, 900)
++                if period == 3 {
++                    XCTAssertEqual(restart.safetyKick?.kickingClub, score.offenseID)
++                    XCTAssertEqual(restart.offenseID, score.scoringTeam)
++                } else {
++                    var opening = try FootballGame(home: home, away: away, seed: seed)
++                    let firstReceiver = try XCTUnwrap(opening.advance()).offenseID
++                    XCTAssertEqual(restart.offenseID, firstReceiver == home.id ? away.id : home.id)
++                    XCTAssertNil(restart.safetyKick)
++                    XCTAssertNil(restart.onside)
++                }
++                receivers.insert(restart.offenseID)
++                if period == 3 || receivers.count == 2 { break }
+             }
++            XCTAssertEqual(receivers, period == 2 ? [home.id, away.id] : [away.id])
+         }
+-        XCTAssertEqual(witnessed, [2, 3])
+     }
+ }
+diff --git a/Tools/Experiments/SafetyBeforeInterval/README.md b/Tools/Experiments/SafetyBeforeInterval/README.md
+new file mode 100644
+index 0000000..cd508b5
+--- /dev/null
++++ b/Tools/Experiments/SafetyBeforeInterval/README.md
+@@ -0,0 +1,22 @@
++# A safety on the final down of a period
++
++The prior regression looked up four schedule IDs whose older games ended a quarter on a safety. On public 18f146a none of those games had the event. A replay of actual new gamebooks found both required restarts. [Two ordinary gamebooks](ordinary-games.json)
++
++| Game | Final down | First play of next period |
++| --- | --- | --- |
++| 774992, fixture 195, Bayou Port at Granite Coast | Laurence Owusu sacked Fernando Andrade from the 4 for a safety at Q2 0:00. Bayou Port won 20–17. | Tariq Holland's regular second-half kickoff put Bayou Port at its 35. |
++| 60763, fixture 107, Columbia at Tidewater | Jeremy Archer sacked Julian Bellamy from the 4 for a safety at Q3 0:00. Tidewater won 19–3. | Columbia's free kick opened Q4 at 15:00. Drew Little returned it 29 yards for Tidewater. |
++
++NFL rules distinguish the second-half kickoff and the free kick after a safety. These two ordinary sacks have no penalty extending the half. [NFL rulebook, Rules 4, 6 and 11](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook)
++
++The native regression starts a third-and-12 with the home offense at its own 1 and one second remaining. The quarterback, blockers and defense resolve the down. On an actual sack safety the test checks the two points, scoring time, goal line and both restarts. Q2 must produce the correct recipient under both possible opening coin tosses. The fourth-quarter checkpoint used by the other clock tests delegates to the same state initialization.
++
++The public observer plays entire games. Build it against the release PersonnelCore library and pass the two original universe seeds.
++
++```sh
++swift build -c release
++PRODUCTS=$(swift build -c release --show-bin-path)
++swiftc -O -I "$PRODUCTS/Modules" Tools/Experiments/SafetyBeforeInterval/main.swift "$PRODUCTS"/PersonnelCore.build/*.o -o safety-interval
++./safety-interval 774992 60763
++swift test -c release --filter SafetyKickAtQuarterTests
++```
+diff --git a/Tools/Experiments/SafetyBeforeInterval/main.swift b/Tools/Experiments/SafetyBeforeInterval/main.swift
+new file mode 100644
+index 0000000..d2f8870
+--- /dev/null
++++ b/Tools/Experiments/SafetyBeforeInterval/main.swift
+@@ -0,0 +1,43 @@
++import Foundation
++import PersonnelCore
++
++struct Witness: Codable {
++    let universe: UInt64
++    let fixture, home, away, period, play, spot, yards, scoredAt, restartPeriod, restartSeconds: Int
++    let safetyTeam, concedingTeam, nextReceiver: Int
++    let bookScore, safety, restart: String
++    let freeKick: Bool
++}
++
++var found = [Int:Witness]()
++var games = 0
++for text in CommandLine.arguments.dropFirst() {
++    let universe = UInt64(text)!
++    let career = Career(seed: universe)
++    for date in career.schedule {
++        let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(date.id)
++        var game = try FootballGame(home: career.clubs[date.home], away: career.clubs[date.away], seed: seed)
++        let book = game.finish()
++        games += 1
++        for i in book.events.indices.dropLast() {
++            let play = book.events[i], next = book.events[i+1]
++            guard [2, 3].contains(play.quarter), found[play.quarter] == nil, play.kind == .sack,
++                  play.points == 2, play.scoringSeconds == 0, let scorer = play.scoringTeam else { continue }
++            precondition(next.kind == .kickoff && next.quarter == play.quarter + 1 && next.seconds == 900)
++            precondition(play.quarter == 2 ? next.safetyKick == nil : next.safetyKick?.kickingClub == play.offenseID)
++            let witness = Witness(universe: universe, fixture: date.id, home: date.home, away: date.away,
++                period: play.quarter, play: play.id, spot: play.spot, yards: play.yards, scoredAt: 0,
++                restartPeriod: next.quarter, restartSeconds: next.seconds, safetyTeam: scorer,
++                concedingTeam: play.offenseID, nextReceiver: next.offenseID, bookScore: "\(book.awayPoints)–\(book.homePoints)",
++                safety: play.detail, restart: next.detail, freeKick: next.safetyKick != nil)
++            found[play.quarter] = witness
++        }
++        if found.count == 2 { break }
++    }
++    if found.count == 2 { break }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++let data = try encoder.encode(found)
++FileHandle.standardOutput.write(data)
++FileHandle.standardError.write(Data("\(games) complete fixtures, \(found.count) intervals witnessed\n".utf8))
+diff --git a/Tools/Experiments/SafetyBeforeInterval/ordinary-games.json b/Tools/Experiments/SafetyBeforeInterval/ordinary-games.json
+new file mode 100644
+index 0000000..4b9f13f
+--- /dev/null
++++ b/Tools/Experiments/SafetyBeforeInterval/ordinary-games.json
+@@ -0,0 +1,42 @@
++{
++  "2" : {
++    "away" : 8,
++    "bookScore" : "20–17",
++    "concedingTeam" : 7,
++    "fixture" : 195,
++    "freeKick" : false,
++    "home" : 7,
++    "nextReceiver" : 8,
++    "period" : 2,
++    "play" : 72,
++    "restart" : "Tariq Holland kicked a touchback to the 35.",
++    "restartPeriod" : 3,
++    "restartSeconds" : 900,
++    "safety" : "Laurence Owusu sacked Fernando Andrade. The rush interrupted the move to the second receiver. Emerson Douglas stayed in and got a hand on Laurence Owusu. Safety.",
++    "safetyTeam" : 8,
++    "scoredAt" : 0,
++    "spot" : 4,
++    "universe" : 774992,
++    "yards" : -4
++  },
++  "3" : {
++    "away" : 19,
++    "bookScore" : "3–19",
++    "concedingTeam" : 19,
++    "fixture" : 107,
++    "freeKick" : true,
++    "home" : 26,
++    "nextReceiver" : 26,
++    "period" : 3,
++    "play" : 112,
++    "restart" : "Drew Little returned the safety kick 29 yards.",
++    "restartPeriod" : 4,
++    "restartSeconds" : 900,
++    "safety" : "Jeremy Archer sacked Julian Bellamy. The rush got home while the quarterback waited on the deep route. Safety.",
++    "safetyTeam" : 26,
++    "scoredAt" : 0,
++    "spot" : 4,
++    "universe" : 60763,
++    "yards" : -4
++  }
++}
+\ No newline at end of file
