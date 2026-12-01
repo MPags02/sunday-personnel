@@ -143,9 +143,13 @@ public extension Career {
     }
 
     func knownDraftSlot(_ pick: PickRight) -> DraftPickQuote? {
-        guard let draft, draft.year == pick.year,
-              let index = draft.order.firstIndex(where: { $0.id == pick.id }) else { return nil }
-        return draft.quote(at: index)
+        guard let draft, draft.year == pick.year else { return nil }
+        if !draft.order.isEmpty {
+            guard let index = draft.order.firstIndex(where: { $0.id == pick.id }) else { return nil }
+            return draft.quote(at: index)
+        }
+        guard let slot = draft.settledSlot(for: pick) else { return nil }
+        return DraftPickQuote(slot: slot, round: pick.round, annual: RookieScale.annual(slot: slot))
     }
 
     func pickLabel(_ pick: PickRight) -> String {
@@ -273,17 +277,23 @@ public extension Career {
         let arriving = clubs[other].players.filter { received.players.contains($0.id) }
         func money(_ amount: Int) -> String { String(format: "$%.2fM", Double(amount) / 1000) }
         var reserve: [String] = []
-        if let draft, !draft.order.isEmpty, !sent.picks.isEmpty || !received.picks.isEmpty {
+        if let draft, !sent.picks.isEmpty || !received.picks.isEmpty {
             var before = 0, delta = 0, changed = false
-            for index in draft.order.indices.dropFirst(draft.cursor) {
-                let pick = draft.order[index]
+            func include(_ pick: PickRight, salary: Int) {
                 if pick.owner == club {
-                    let salary = draft.quote(at: index).annual
                     before += salary
                     if sent.picks.contains(pick.id) { delta -= salary; changed = true }
                 } else if pick.owner == other, received.picks.contains(pick.id) {
-                    delta += draft.quote(at: index).annual
-                    changed = true
+                    delta += salary; changed = true
+                }
+            }
+            if draft.order.isEmpty {
+                for pick in pickRights ?? [] where pick.owner == club || received.picks.contains(pick.id) {
+                    if let slot = draft.settledSlot(for: pick) { include(pick, salary: RookieScale.annual(slot: slot)) }
+                }
+            } else {
+                for index in draft.order.indices.dropFirst(draft.cursor) {
+                    include(draft.order[index], salary: draft.quote(at: index).annual)
                 }
             }
             if changed { reserve = ["\(draft.year) unsigned rookie salaries · \(money(before)) → \(money(before + delta))"] }
@@ -346,9 +356,13 @@ public extension Career {
             let settled = board.order.dropFirst(board.cursor).filter { outgoingRights.contains($0.id) }
             let knownValue = settled.reduce(0) { $0 + livePickPrice($1) }
             cost = outgoing + abs(outgoing - knownValue) * 0.05
-        } else if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
-            let picks = Set(draft.order.dropFirst(draft.cursor).map(\.id))
-            if (trade.offered.picks + trade.wanted.picks).allSatisfy(picks.contains) { cost = outgoing }
+        } else if sentPlayers.isEmpty, trade.offered.players.isEmpty, let rights = pickRights {
+            // tradeValue already verified ownership and excluded spent rights.
+            let allSettled = (trade.offered.picks + trade.wanted.picks).allSatisfy { id in
+                guard let pick = rights.first(where: { $0.id == id }) else { return false }
+                return knownDraftSlot(pick) != nil
+            }
+            if allSettled { cost = outgoing }
         }
         var vacancy: String?
         for id in sentPlayers {
