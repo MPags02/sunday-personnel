@@ -43,7 +43,11 @@ final class HandoffGapReadTests: XCTestCase {
                         XCTAssertLessThan(gap.depth, -0.5)
                         let hit = try XCTUnwrap(gap.chart.contactTenths)
                         XCTAssertGreaterThanOrEqual(hit, gap.chart.exchangeTenths)
-                        if let front { XCTAssertLessThan(Double(hit) / 10, front.contactTime) }
+                        if let front {
+                            let lead = (front.contactTime - Double(hit) / 10) * approach.upfield(pressed: read.pressed)
+                            // The chart stores tenths. Rounding can move the recorded crossing by half a frame.
+                            XCTAssertGreaterThanOrEqual(lead, 1 - 0.051 * approach.upfield(pressed: read.pressed))
+                        }
                         let finish = gap.finish(runner: group.back, approach: approach, pressed: read.pressed, zone: zone,
                             tired: 0, wrap: draw.unit(), random: &draw)
                         if finish.escaped { escaped += 1 }
