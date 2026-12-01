@@ -40,6 +40,7 @@ def prepare(engine, out):
             send("job", key=retention["rows"][0]["key"])
         send("freeAgency")
         market = send("view", screen="Free agents")
+        shutil.copyfile(save, out / "market.career")
         save_json(out / "alternatives.json", [r for r in market["rows"] if r["key"] in {"1510", "1643"}
                                              or "Pedro Carter" in r["cells"]])
         send("offer", screen="Free agents", key=str(WALDEN), years=2, annual=1650, guaranteed=2400, option="Even")

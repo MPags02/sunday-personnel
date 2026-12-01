@@ -28,3 +28,23 @@ With Walden fixed on kicks, the 136-game punt comparisons gave rookie CB5 Darius
 The independent exertion candidate gave returning WR1 Mateo Hayes his next offensive snap on 268 of 279 eligible kickoff returns, versus 269 of 269 before. In Week 1 against Rain City, game seed 111428800, both versions gave Hayes 69 kickoff yards on play 106. In the candidate, Damian Beck, Dante Bowen and Rory Harlan took the next offensive snap while Hayes rested. The observer excludes a changed half and a new intervening kick when identifying the next possession. Halftime and the beginning of overtime clear accumulated work, including that of a player who returned the last kick of the half. Punt muffs that did not become a running advance remain ledger entries without a runback workload. [Returner exertion source and regression](https://github.com/MPags02/sunday-personnel/commit/d4c0baf6f57475fe81cec864127ba5c32565b87c)
 
 For comparison, high-offensive-use NFL players (at least 65% of that club’s measured offensive game snaps) took the next offensive snap after 32 of 53 eligible kick returns in 2024 and 57 of 89 in 2025. The punt counts were 45 of 61 and 56 of 93. These different players and personnel groupings give a check on substitution variety, without establishing a universal bench rate or isolating the effect of fatigue.
+
+## Return production and real offers
+
+The opening 2027 market in seed 111428 includes 27 free agents with at least five typed kick or punt returns. The comparison changes each player's recorded return production on its own. It holds his number of opportunities, historical scrimmage film, special teams snaps, tackling, punt handling, age, health, skills, roster rivals, cap and bidder constant. Each runback becomes 18 kickoff yards or four punt yards and no touchdown. Those are contrasting outcomes for the experiment, not prices or standards for a good return.
+
+Build `ObserveReturnMarket.swift` with the 8cb1b3d game module and library as shown at the top of the file. Use the normal packaged Windows engine, with no additional return depth feature required. In a new working directory, the following PowerShell steps produce both saved arms from scratch. Substitute absolute paths for the engine, observer executable and Python scripts.
+
+```powershell
+python play_return_season.py prepare $engine .\career
+$id = (Get-ChildItem .\career -Filter *.summary).BaseName
+New-Item -Type Directory .\open-market | Out-Null
+Copy-Item .\career\market.career ".\open-market\$id.career"
+& $observer .\open-market $id 1510 .\pair
+python play_return_offers.py $engine .\pair .\waiting --annual 0
+python play_return_offers.py $engine .\pair .\bidding --annual 1650
+```
+
+Across 864 player/club pairs, no club valuation, agent valuation or camp recruiting grade changed. Abraham Walden's real film showed 42 kick returns for 900 yards, 13 punt returns for 222 yards and two return TDs. His paired film showed 42 for 756 and 13 for 52 without a score. His seven catches for 50 yards stayed fixed. North Sound estimated $750,000 per year for both and the agent valued that North Sound job at $1.05M in both. With no human bid Cascade Ridge signed him for two years at $750,000 per year with $360,000 guaranteed either way. Replaying with a human offer, North Sound signed him for two years at $1.65M per year including $2.4M guaranteed in both cases. Each signing came from one funded bidder in its round.
+
+This controls the treatment of recorded output; field position, coverage, directional kicks and limited samples would matter to a better comparison. A real precedent is Dallas re-signing its All-Pro returner after he scored on both types of kick. [Cowboys announcement](https://www.dallascowboys.com/news/kavontae-turpin-agrees-to-terms-with-cowboys-on-3-year-deal)
