@@ -1,0 +1,365 @@
+{
+  "fixedHandoffs": {
+    "player": "Jared Ross",
+    "lowRating": 45,
+    "highRating": 95,
+    "alignments": "Run to his side or away, downhill or wide, under center, shotgun or option give.",
+    "readings": {
+      "original": {
+        "recognition/playside": {
+          "chances": 24576,
+          "different": 0,
+          "lowBeforeLine": 16289,
+          "highBeforeLine": 16289,
+          "lowFirst": 17217,
+          "highFirst": 17217
+        },
+        "recognition/opposite": {
+          "chances": 24576,
+          "different": 0,
+          "lowBeforeLine": 0,
+          "highBeforeLine": 0,
+          "lowFirst": 0,
+          "highFirst": 0
+        },
+        "strength/playside": {
+          "chances": 24576,
+          "different": 17730,
+          "lowBeforeLine": 14942,
+          "highBeforeLine": 16903,
+          "lowFirst": 16070,
+          "highFirst": 17730
+        },
+        "strength/opposite": {
+          "chances": 24576,
+          "different": 0,
+          "lowBeforeLine": 0,
+          "highBeforeLine": 0,
+          "lowFirst": 0,
+          "highFirst": 0
+        }
+      },
+      "candidate": {
+        "recognition/playside": {
+          "chances": 24576,
+          "different": 3424,
+          "lowBeforeLine": 15941,
+          "highBeforeLine": 16129,
+          "lowFirst": 16890,
+          "highFirst": 17063
+        },
+        "recognition/opposite": {
+          "chances": 24576,
+          "different": 0,
+          "lowBeforeLine": 0,
+          "highBeforeLine": 0,
+          "lowFirst": 0,
+          "highFirst": 0
+        },
+        "strength/playside": {
+          "chances": 24576,
+          "different": 17532,
+          "lowBeforeLine": 14702,
+          "highBeforeLine": 16689,
+          "lowFirst": 15834,
+          "highFirst": 17532
+        },
+        "strength/opposite": {
+          "chances": 24576,
+          "different": 0,
+          "lowBeforeLine": 0,
+          "highBeforeLine": 0,
+          "lowFirst": 0,
+          "highFirst": 0
+        }
+      }
+    }
+  },
+  "matchedFullGames": {
+    "original": {
+      "Colby Salazar / Cascade Ridge Stags": {
+        "allowed": 2385,
+        "contacts": 148,
+        "games": 120,
+        "pressures": 169,
+        "sacks": 58.5,
+        "snaps": 5852,
+        "stops": 120
+      },
+      "Colby Salazar / North Sound Orcas": {
+        "allowed": 2570,
+        "contacts": 197,
+        "games": 120,
+        "pressures": 149,
+        "sacks": 43,
+        "snaps": 5839,
+        "stops": 151
+      },
+      "Isaac Bradford / Cascade Ridge Stags": {
+        "allowed": 2382,
+        "contacts": 124,
+        "games": 120,
+        "pressures": 116,
+        "sacks": 32.5,
+        "snaps": 5577,
+        "stops": 88
+      },
+      "Isaac Bradford / North Sound Orcas": {
+        "allowed": 2543,
+        "contacts": 156,
+        "games": 120,
+        "pressures": 100,
+        "sacks": 28,
+        "snaps": 5558,
+        "stops": 126
+      },
+      "Jared Ross / Cascade Ridge Stags": {
+        "allowed": 2414,
+        "contacts": 135,
+        "games": 120,
+        "pressures": 169,
+        "sacks": 49,
+        "snaps": 5914,
+        "stops": 103
+      },
+      "Jared Ross / North Sound Orcas": {
+        "allowed": 2477,
+        "contacts": 190,
+        "games": 120,
+        "pressures": 135,
+        "sacks": 40,
+        "snaps": 5892,
+        "stops": 147
+      },
+      "Sebastian Lewis / Cascade Ridge Stags": {
+        "allowed": 2426,
+        "contacts": 135,
+        "games": 120,
+        "pressures": 151,
+        "sacks": 42.5,
+        "snaps": 5876,
+        "stops": 95
+      },
+      "Sebastian Lewis / North Sound Orcas": {
+        "allowed": 2541,
+        "contacts": 164,
+        "games": 120,
+        "pressures": 123,
+        "sacks": 34.5,
+        "snaps": 5901,
+        "stops": 124
+      }
+    },
+    "candidate": {
+      "Colby Salazar / Cascade Ridge Stags": {
+        "allowed": 2403,
+        "contacts": 143,
+        "games": 120,
+        "pressures": 169,
+        "sacks": 57.5,
+        "snaps": 5845,
+        "stops": 116
+      },
+      "Colby Salazar / North Sound Orcas": {
+        "allowed": 2580,
+        "contacts": 196,
+        "games": 120,
+        "pressures": 148,
+        "sacks": 44,
+        "snaps": 5838,
+        "stops": 151
+      },
+      "Isaac Bradford / Cascade Ridge Stags": {
+        "allowed": 2368,
+        "contacts": 121,
+        "games": 120,
+        "pressures": 116,
+        "sacks": 32.5,
+        "snaps": 5565,
+        "stops": 89
+      },
+      "Isaac Bradford / North Sound Orcas": {
+        "allowed": 2532,
+        "contacts": 156,
+        "games": 120,
+        "pressures": 104,
+        "sacks": 31,
+        "snaps": 5584,
+        "stops": 126
+      },
+      "Jared Ross / Cascade Ridge Stags": {
+        "allowed": 2393,
+        "contacts": 132,
+        "games": 120,
+        "pressures": 170,
+        "sacks": 50,
+        "snaps": 5905,
+        "stops": 101
+      },
+      "Jared Ross / North Sound Orcas": {
+        "allowed": 2487,
+        "contacts": 190,
+        "games": 120,
+        "pressures": 134,
+        "sacks": 40,
+        "snaps": 5885,
+        "stops": 148
+      },
+      "Sebastian Lewis / Cascade Ridge Stags": {
+        "allowed": 2430,
+        "contacts": 127,
+        "games": 120,
+        "pressures": 151,
+        "sacks": 41.5,
+        "snaps": 5859,
+        "stops": 88
+      },
+      "Sebastian Lewis / North Sound Orcas": {
+        "allowed": 2547,
+        "contacts": 159,
+        "games": 120,
+        "pressures": 124,
+        "sacks": 33.5,
+        "snaps": 5907,
+        "stops": 122
+      }
+    }
+  },
+  "choicesThroughRegularSeason": [
+    {
+      "decision": "retain",
+      "player": "Isaac Bradford",
+      "seasonCard": [
+        "2027 regular season · 8 sacks · 27 pressures",
+        "767 defense · 64 special teams snaps",
+        "Recorded tackles · 26 · 24 solo · 1 with help · 1 assist",
+        "17/19 first-contact stops"
+      ],
+      "gamesPlayed": 17,
+      "gamesWithNamedRunContact": 10,
+      "example": {
+        "week": 1,
+        "play": {
+          "id": 62,
+          "quarter": 2,
+          "yards": 1,
+          "carrier": 1806,
+          "contact": {
+            "defenderID": 1935,
+            "escaped": false,
+            "yardsFromLine": -1,
+            "block": {
+              "blockerID": 1822,
+              "exchangeTenths": 11,
+              "contactTenths": 24,
+              "beatenAtExchange": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "decision": "sign",
+      "player": "Colby Salazar",
+      "seasonCard": [
+        "2027 regular season · 6 sacks · 24 pressures",
+        "853 defense · 66 special teams snaps",
+        "Recorded tackles · 27 · 27 solo",
+        "21/29 first-contact stops"
+      ],
+      "gamesPlayed": 17,
+      "gamesWithNamedRunContact": 12,
+      "example": {
+        "week": 2,
+        "play": {
+          "id": 116,
+          "quarter": 4,
+          "yards": 2,
+          "carrier": 3027226,
+          "contact": {
+            "defenderID": 332,
+            "escaped": false,
+            "yardsFromLine": 0,
+            "block": {
+              "blockerID": 1721,
+              "exchangeTenths": 12,
+              "contactTenths": 24,
+              "beatenAtExchange": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "decision": "draft-Ross",
+      "player": "Jared Ross",
+      "seasonCard": [
+        "2027 regular season · 7.5 sacks · 24 pressures",
+        "843 defense · 64 special teams snaps",
+        "Recorded tackles · 30 · 27 solo · 1 with help · 2 assists",
+        "21/30 first-contact stops"
+      ],
+      "gamesPlayed": 17,
+      "gamesWithNamedRunContact": 12,
+      "example": {
+        "week": 1,
+        "play": {
+          "id": 24,
+          "quarter": 1,
+          "yards": 1,
+          "carrier": 3027003,
+          "contact": {
+            "defenderID": 3027155,
+            "escaped": false,
+            "yardsFromLine": 0,
+            "block": {
+              "blockerID": 1821,
+              "exchangeTenths": 14,
+              "contactTenths": 27,
+              "beatenAtExchange": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "decision": "draft-Lewis",
+      "player": "Sebastian Lewis",
+      "seasonCard": [
+        "2027 regular season · 3 sacks · 21 pressures",
+        "821 defense · 65 special teams snaps",
+        "Recorded tackles · 30 · 28 solo · 1 with help · 1 assist",
+        "26/30 first-contact stops"
+      ],
+      "gamesPlayed": 17,
+      "gamesWithNamedRunContact": 13,
+      "example": {
+        "week": 2,
+        "play": {
+          "id": 92,
+          "quarter": 3,
+          "yards": 0,
+          "carrier": 3027226,
+          "contact": {
+            "defenderID": 3027087,
+            "escaped": false,
+            "yardsFromLine": -1,
+            "block": {
+              "blockerID": 1721,
+              "exchangeTenths": 14,
+              "contactTenths": 23,
+              "beatenAtExchange": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "focusedNativeTestsPassed": 22,
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Piedmont Copperwings   /   2027   /   Week 1   /   $52.48M cap room",
+  "observers": "https://github.com/MPags02/sunday-personnel/tree/7f271d79aa4fd17ed0d01e0f32fff17078ff110f",
+  "regressionTests": "https://github.com/MPags02/sunday-personnel/commit/b1ef6c6318d17d9c18430b5d43f3117990fbaf5f",
+  "source": "e87ce9ed0302aee426ac1a0e3f2bb0a2faafcc8b",
+  "windowsZipSha256": "1035b360f8fbdc98a4a572a75d486a38458bf94cd64abb4a09f98c64079e3d70",
+  "previousWindowsZipSha256": "bbf19b1354be2c27e3753e2cb737e9fca95ed5bdcb89cad9934c4187b58bdc7e"
+}
