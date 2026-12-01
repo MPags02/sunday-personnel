@@ -19,9 +19,15 @@ extension Career {
         let clubLines = teamStatistics?[club]?.values.map(\.snaps) ??
             clubs[club].players.compactMap { statistics[$0.id]?.snaps }
         let fullUnit = Double(11 * max(60, clubLines.max() ?? 0))
+        func scheme(_ coach: StaffMember) -> String {
+            job == .offense ? coach.attack.playedFilmKey : coach.defense.playedFilmKey
+        }
+        let installed = scheme(outgoing)
+        // A successful club can buy continuity for an actual returning unit. Coaching
+        // grades alone do not show which new philosophy suits a different roster.
+        guard scheme(low) != installed, Double(film[installed] ?? 0) >= 0.5 * fullUnit else { return low }
         func preparation(_ coach: StaffMember) -> Double {
-            let system = job == .offense ? coach.attack.playedFilmKey : coach.defense.playedFilmKey
-            let known = min(1, Double(film[system] ?? 0) / fullUnit)
+            let known = min(1, Double(film[scheme(coach)] ?? 0) / fullUnit)
             // The game discounts protection and coverage by nine points at zero familiarity.
             // A new installation starts partly familiar, so only the remaining gap matters.
             return Double(coach.teaching + coach.adaptation) + 9 * (1 - StaffPlan.newSchemeFamiliarity) * known
@@ -31,6 +37,7 @@ extension Career {
         }
         let floor = preparation(low)
         let comparable = available.filter { coach in
+            guard coach.id == low.id || scheme(coach) == installed else { return false }
             let premium = coach.salary(as: job) - low.salary(as: job)
             // Use the league's listed price per point of coaching ability. Scouting
             // evaluation contributes to a coach's quote but does not call these plays.
