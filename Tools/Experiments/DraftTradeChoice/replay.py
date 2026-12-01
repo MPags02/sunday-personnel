@@ -139,6 +139,18 @@ def revisit(engine, saved_clock, output, distance, bonus_round):
         link = next((a for a in page["actions"] if a.get("title", "").startswith("Pinned prospects")), None)
         if link:
             shortlist = send("view", screen=link["option"])
+            actual_board = send("view", screen="Scouting")
+            expected = [r for r in pickable(actual_board) if r["scouting"]["pinned"]]
+            assert [r["key"] for r in shortlist["rows"]] == [r["key"] for r in expected]
+            for actual, source in zip(shortlist["rows"], expected):
+                card = source["scouting"]
+                role = next(r for r in card["roles"] if r["name"] == card["brief"]["role"])
+                assert actual["cells"][1] == role["name"] and role["confidence"] in actual["detail"]
+                assert card["brief"]["takeaway"] in actual["detail"] and not actual.get("actions")
+                assert len(actual["additionalStats"]) == len(card["ratings"])
+                for filed, rating in zip(actual["additionalStats"], card["ratings"]):
+                    estimate = f"{rating['low']}–{rating['high']}" if rating.get("low") is not None else "Unscouted"
+                    assert filed.startswith(rating["label"] + " · " + estimate)
             back = next(a for a in shortlist["actions"] if a["title"] == "Back to offer")
             restored = send("view", screen=back["option"])
             assert active(restored, "completeProposal")["confirm"] == terms
@@ -190,6 +202,7 @@ def follow(engine, saved_clock, output, choice, distance, bonus_round):
         shutil.copyfile(path, output / "after-trade.career")
     with session(engine, output, career) as send:
         page = send("view", screen="Scouting")
+        used_positions = {state["target"]["position"]} if choice == "hold" else set()
         if page["phase"] == "Draft":
             assert page["subtitle"] == evidence["after"]["turn"]
         while page.get("phase") == "Draft":
@@ -198,11 +211,26 @@ def follow(engine, saved_clock, output, choice, distance, bonus_round):
                 offer = send("view", screen=incoming["option"])
                 decline = active(offer, "declineDraftClockBid")
                 page = send(decline["code"], screen=incoming["option"], option=decline["option"])
-            pick = priority(pickable(page), state["positions"])
+            pool = pickable(page)
+            if not used_positions:
+                pick = priority(pool, state["positions"])
+            else:
+                other_positions = [r for r in pool if r["scouting"]["position"] not in used_positions]
+                priorities = [r for r in other_positions if r["scouting"]["pinned"] or
+                              (r["scouting"].get("depthTitle") or "").endswith("No active player")]
+                pick = (priorities or other_positions or pool)[0]
+            used_positions.add(pick["scouting"]["position"])
             page = send("pick", screen="Scouting", key=pick["key"])
         tracker = send("view", screen="All draft picks")
         final = read_career(path, include_history=False)["draft"]
         assert len(final["selected"]) == len(final["order"]) == 224
+        rows = {r["key"]: r["cells"] for r in tracker["rows"]}
+        assert len(rows) == 224
+        for slot, (selection, right) in enumerate(zip(final["selected"], final["order"]), 1):
+            athlete = selection["athlete"]
+            assert selection["draftSlot"] == slot and right["owner"] == selection["teamID"]
+            expected = [athlete["position"] + " · " + athlete["name"], f"#{slot}", before["clubs"][right["owner"]]["name"]]
+            assert rows[str(athlete["id"])][:3] == expected
         evidence["target_at_camp"] = next(r["cells"] for r in tracker["rows"] if r["key"] == key)
         evidence["our_class"] = [r["cells"] for r in tracker["rows"] if r["cells"][3] == "Our pick"][::-1]
         first_taken = final["selected"][initial - 1]
@@ -210,6 +238,33 @@ def follow(engine, saved_clock, output, choice, distance, bonus_round):
         evidence["at_original_slot"] = next(r["cells"] for r in tracker["rows"] if r["key"] == str(first_taken["athlete"]["id"]))
         write(output / "outcome.json", evidence)
         print(choice, initial, evidence.get("quote", {}).get("terms", ""), evidence["target_at_camp"], evidence.get("lost", []), evidence["our_class"][:3], flush=True)
+
+
+def rookie_year(engine, played, output):
+    outcome = json.loads((played / "outcome.json").read_text(encoding="utf8"))
+    saved = next(p for p in played.glob("*.career") if p.stem != "after-trade")
+    career, path = fork(saved, output)
+    camp = read_career(path, include_history=False)
+    people = [p for p in camp["draft"]["selected"] if p["teamID"] == camp["userClub"] or
+              p["athlete"]["id"] == int(outcome["decision"]["target"]["id"])]
+    with session(engine, output, career) as send:
+        send("finishPreseason")
+        send("camp")
+        send("next")
+        opening = send("view", screen="Roster")
+        send("seasonEnd")
+    with session(engine, output, career) as send:
+        final = read_career(path, include_history=False)
+        names = {}
+        for p in people:
+            who = str(p["athlete"]["id"])
+            row = next((r for r in opening["rows"] if r["key"] == who), None)
+            stats = final["statistics"].get(who, {})
+            names[p["athlete"]["name"]] = {"position": p["athlete"]["position"], "slot": p["draftSlot"],
+                "picked_by": camp["clubs"][p["teamID"]]["name"], "opening_depth_at_our_club": row["cells"][1] if row else None,
+                "rookie_season": stats}
+        write(output / "rookies.json", names)
+        print("rookie year", [(n, p["slot"], p["opening_depth_at_our_club"], p["rookie_season"].get("snaps", 0)) for n, p in names.items()], flush=True)
 
 
 if __name__ == "__main__":
@@ -236,6 +291,9 @@ if __name__ == "__main__":
     review.add_argument("output", type=Path)
     review.add_argument("--distance", type=int, required=True)
     review.add_argument("--bonus-round", type=int, required=True)
+    year = actions.add_parser("season")
+    year.add_argument("played", type=Path)
+    year.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
         prepare(args.engine, args.output.resolve(), args.seed, args.job, args.positions)
@@ -243,5 +301,7 @@ if __name__ == "__main__":
         clock(args.engine, args.prepared.resolve(), args.output.resolve(), args.incoming)
     elif args.action == "follow":
         follow(args.engine, args.saved_clock.resolve(), args.output.resolve(), args.choice, args.distance, args.bonus_round)
-    else:
+    elif args.action == "revisit":
         revisit(args.engine, args.saved_clock.resolve(), args.output.resolve(), args.distance, args.bonus_round)
+    else:
+        rookie_year(args.engine, args.played.resolve(), args.output.resolve())
