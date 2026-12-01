@@ -19,7 +19,7 @@ struct OfferCheck: Encodable {
     let summary: String
     let canSubmit: Bool
 
-    init(_ outlook: ContractOutlook) {
+    init(_ outlook: ContractOutlook, development: String? = nil) {
         var lines: [String] = []
         if let first = outlook.seasons.first {
             let remaining = first.room >= 0 ? "\(contractDollars(first.room)) signing room left" : "\(contractDollars(-first.room)) short"
@@ -30,6 +30,7 @@ struct OfferCheck: Encodable {
             }
         }
         if outlook.needsRosterSpot { lines.append("Choose a player to release if signed.") }
+        if let development { lines.append(development) }
         summary = lines.joined(separator: "\n")
         canSubmit = outlook.fitsCap && !outlook.needsRosterSpot
     }
@@ -42,7 +43,8 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
     let outlook = try game.contractOutlook(for: player, club: id, deal: deal, extending: extending, releasing: releasing)
     var page = Page(screen: "Contract preview", title: player.name, subtitle: "",
                     columns: ["Season", "Cap charge", "Room after deal", "Owed if cut afterward"])
-    page.offerCheck = OfferCheck(outlook)
+    let development = extending ? nil : game.springQuarterbackComparison(for: player)
+    page.offerCheck = OfferCheck(outlook, development: development)
     let over = outlook.seasons.filter { $0.room < 0 }.map { String($0.year) }
     page.rows = outlook.seasons.map { season in
         let year = String(season.year)

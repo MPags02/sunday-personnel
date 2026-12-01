@@ -464,12 +464,16 @@ struct AthleteCard: View {
             if let career = store.career {
                 let prospect = career.collegeFile(for: athlete.id)
                 let seasons = career.priorSeasons(athlete.id)
+                let signingNotes = career.quarterbackSigningNotes(for: athlete.id)
                 Section {
                     if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
                         NavigationLink("Development · \(String(recent.year))") {
                             List {
                                 Section("Season review · \(String(recent.year))") {
                                     ForEach(review.findings(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                }
+                                if !signingNotes.isEmpty {
+                                    Section("At signing") { ForEach(signingNotes, id: \.self) { Text($0) } }
                                 }
                                 if let call = prospect?.selectionProjection {
                                     Section("Draft night · \(String(call.year))") {
@@ -485,6 +489,8 @@ struct AthleteCard: View {
                                 }
                             }.navigationTitle("Development")
                         }
+                    } else if !signingNotes.isEmpty {
+                        DisclosureGroup("At signing") { ForEach(signingNotes, id: \.self) { Text($0) } }
                     }
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }

@@ -319,6 +319,9 @@ struct DealEditor: View {
                         }
                     }
                     Section("Offer") {
+                        if !extending, let comparison = career.springQuarterbackComparison(for: player) {
+                            Text(comparison).font(.footnote)
+                        }
                         if let term = career.initialRookieTerm(for: player, club: club), !extending {
                             LabeledContent("First rookie contract", value: "\(term) years")
                         } else { Stepper("Years · \(years)", value: $years, in: 1...7) }

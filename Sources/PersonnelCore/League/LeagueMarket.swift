@@ -116,6 +116,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var frozenTagPrices: [String: Int]?
     public var reserves: ReserveLists?
     public var signings: [Int: SigningReport]?
+    var quarterbackSigningComparisons: [Int: [QuarterbackSigningComparison]]?
     public var lastBiddingRound: SpringBiddingRound?
     public var counters: [Int: AgentCounter]?
     var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
@@ -813,6 +814,9 @@ public extension Career {
                 bidders: finalBidders.count, terms: winner.deal, reason: reason,
                 roundBidders: freeAgency ? earlierBidders.union(finalBidders).count : nil, previousTarget: followups[winner.clubID]?.id,
                 releasedPlayerID: winner.releasing)
+            if freeAgency, let comparison = QuarterbackSigningComparison(player: p, firstSeason: year + 1, club: winner.clubID) {
+                m.fileQuarterbackComparison(comparison, playerID: p.id)
+            }
             clubs[winner.clubID].players.append(p)
             m.contracts[p.id] = winner.deal
             if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
