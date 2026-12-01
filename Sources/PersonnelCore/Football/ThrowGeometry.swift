@@ -23,9 +23,13 @@ struct ThrowGeometry {
 
     /// A small error in direction displaces the ball farther on a longer throw.
     /// The angle and catchable window are simulation parameters fitted against targeted passes.
+    func angularScatter(technique: Double) -> Double {
+        max(0.030, 0.050 - (technique - 70) * 0.00023)
+    }
+
     func placementFactor(technique: Double) -> Double {
         let distance = length
-        let scatter = max(0.030, 0.050 - (technique - 70) * 0.00023)
+        let scatter = angularScatter(technique: technique)
         let reach = 1.10 / (sqrt(2) * scatter)
         let inReach = min(1, erf(reach / max(1, distance)) / erf(reach / 10))
         let exposure = 0.52 + 0.24 * max(0, min(1, (distance - 17) / 17))

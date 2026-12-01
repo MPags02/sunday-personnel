@@ -652,7 +652,7 @@ public enum Passing {
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
-        let air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
+        var air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
         if outlet, let bracket = matchup.bracket, !matchup.finalPassingChance,
            bracket.inThrowingLane(for: matchup.outlet, airYards: air, readTime: actionTime, seed: seed),
            bracket.quarterbackSeesOutletTrap(qb, release: actionTime, pressured: pressured, seed: seed) {
@@ -694,6 +694,7 @@ public enum Passing {
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
+        var adjustedToShortThrow = false
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
@@ -733,7 +734,22 @@ public enum Passing {
                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
                 }
             }
-            return miss
+            guard miss.result == .incomplete, miss.breakupByID == nil, catchWindow, longThrow,
+                  air >= 20, air < matchup.yardsToGoal, targetBracket == nil, matchup.screen == nil,
+                  [.wr, .te].contains(catcher.position), let marker = targetMarker,
+                  arrival == nil || arrival?.defender.id == marker.id else { return miss }
+            let flight = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+            guard let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: flight, quarterback: qb,
+                receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed) else { return miss }
+            air -= reach.short
+            targetAirYards = air
+            if reach.touched {
+                miss.targetAirYards = air
+                miss.breakupByID = marker.id
+                miss.breakupContact = .ball
+                return miss
+            }
+            adjustedToShortThrow = true
         }
         let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!catchWindow && !outlet ? 0.025 : 0))
         if catchDraw < dropRate {
@@ -742,7 +758,7 @@ public enum Passing {
             dropped.drop = true
             return dropped
         }
-        if catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
+        if !adjustedToShortThrow, catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
            FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / completion, seed: seed) {
             var defended = outcome(.incomplete, 0)
             defended.catchable = false
