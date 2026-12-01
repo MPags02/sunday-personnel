@@ -183,7 +183,7 @@ final class CareerPlayerFileTests: XCTestCase {
         XCTAssertEqual(guardPlayer.professionalRoleSample(in: line), "Pass protector · 1 sack allowed · 2 pressures on 3 charted matchups")
     }
 
-    func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
+    func testReceivingTightEndComparisonSeparatesOpenWindowsFromOutletTargets() throws {
         var game = Career(seed: 69218)
         try game.acceptJob(game.openings[1])
         var end = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .te })
@@ -211,6 +211,29 @@ final class CareerPlayerFileTests: XCTestCase {
         line.add(second)
         game.statistics[end.id] = line
         XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · 1/2 outlet passes caught in 4 charted targets · 18 other targets uncharted")
+        var route = PlayerLine()
+        route.snaps = 885
+        route.specialSnaps = 128
+        route.targets = 88
+        route.catches = 63
+        route.film = FilmCounts()
+        route.film?.firstReads = 104
+        route.film?.wonWindow = 76
+        route.film?.assignments = ProAssignments()
+        route.film?.assignments?.secondRoutes = SecondRouteWork(reads: 2, openings: 0, targets: 2, catches: 1)
+        route.film?.outletTargets = ReceiverOutletSample(chartedTargets: 88, outlets: 0, catches: 0)
+        XCTAssertEqual(end.professionalRoleSample(in: route), "Open in time on 76/106 charted reads · No outlet targets")
+        route.film?.outletTargets = nil
+        XCTAssertEqual(end.professionalRoleSample(in: route), "Open in time on 76/106 charted reads · Outlet targets uncharted")
+        route.film?.firstReads = 0
+        route.film?.wonWindow = 0
+        route.film?.assignments?.secondRoutes = SecondRouteWork(reads: 1, openings: 1)
+        route.targets = 0
+        route.catches = 0
+        XCTAssertEqual(end.professionalRoleSample(in: route), "Open in time on 1/1 charted read · No targets")
+        route.film = nil
+        route.specialSnaps = route.snaps
+        XCTAssertEqual(end.professionalRoleSample(in: route), "No offensive snaps")
         end.selectionProjection?.takeaway = nil
         XCTAssertEqual(game.draftReportHeadline(for: end).first, end.selectionProjection?.summary)
     }
