@@ -69,7 +69,8 @@ extension RivalMarketSearch {
         let futureShare = zip(charges.dropFirst(), funding.dropFirst()).reduce(0.0) { sum, year in
             sum + Double(year.0) / Double(year.1 + 750)
         }
-        let priority = max(0.15, (grade - 50) / 30) * value.expectedRole / (1 + currentShare + futureShare)
+        let work = max(0.15, (grade - 50) / 30) * value.expectedRole + (value.returnJob?.bidPriority ?? 0)
+        let priority = work / (1 + currentShare + futureShare)
         return (deal, priority, note)
     }
 
@@ -198,7 +199,8 @@ extension Career {
                 let incumbent = incumbents[p.position].map { $0.count < seats ? 58 : $0[seats - 1] }
                 if let depth = incumbents[p.position] {
                     // A club can add depth or displace an incumbent. Losing a bid alone creates no new roster spot.
-                    if depth.count >= p.position.rosterSize && value.projectedGrade <= depth[p.position.rosterSize - 1] { continue }
+                    let rosterGrade = value.projectedGrade + (value.returnJob?.depthMerit ?? 0)
+                    if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] { continue }
                     let starter = depth.count < seats || value.projectedGrade > depth[seats - 1]
                     if starter {
                         spending = max(budget, room / max(2, vacantStarters))
@@ -229,7 +231,8 @@ extension Career {
                     }
                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
                     let contribution = max(0.15, (value.projectedGrade - 50) / 30)
-                    score = (contribution * value.expectedRole * fraction + priorityGain) * (0.85 + preference * 0.20)
+                    let returnWork = value.returnJob?.bidPriority ?? 0
+                    score = ((contribution * value.expectedRole + returnWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
                 } else {
                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
                 }

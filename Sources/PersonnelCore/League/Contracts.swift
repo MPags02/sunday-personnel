@@ -143,6 +143,8 @@ public struct Valuation: Equatable {
     public internal(set) var undraftedOffer: Deal?
     var unsignedSpringRound: Int?
     public internal(set) var coachPrefers: String?
+    var returnJob: ReturnJobValue?
+    public var roleIncludingReturns: String { returnJob.map { job + " + " + $0.label } ?? job }
     public var unsignedMarketNote: String? {
         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
     }

@@ -248,7 +248,7 @@ struct FreeAgentsRoom: View {
                             VStack(alignment: .leading) {
                                 Text(p.name).font(.headline)
                                 let report = career.proScoutingReport(for: p, observer: club)
-                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).job)")
+                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).roleIncludingReturns)")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -305,7 +305,7 @@ struct DealEditor: View {
                                 Text(career.proScoutingReport(for: player, observer: club).film)
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
                             } label: {
-                                LabeledContent("Scouting report", value: value.job)
+                                LabeledContent("Scouting report", value: value.roleIncludingReturns)
                             }.accessibilityIdentifier("free-agent-scout-report")
                         }
                         if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
@@ -376,7 +376,7 @@ struct DealEditor: View {
                         }
                     }
                     Section("Agent’s view") {
-                        if extending { LabeledContent("Projected job", value: value.job) }
+                        if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
                         else { LabeledContent("Agent priority", value: value.agentFocus(for: player)) }
                         if let outlook = value.receiving, let job = career.receivingJob(for: player.position, at: club) {
                             LabeledContent("Projected QB", value: outlook.quarterbacks)

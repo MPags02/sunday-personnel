@@ -726,7 +726,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         if market {
             let scout = g.proScoutingReport(for: a, observer: t.id)
-            let scouting = "\(v.job) · \(scout.film)"
+            let scouting = "\(v.roleIncludingReturns) · \(scout.film)"
             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
             let assignments = g.proAssignmentFacts(for: a)
             let summary = ([scouting] + assignments).joined(separator: "\n")
@@ -739,7 +739,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             } else { detail.insert(summary, at: 0) }
             reports.valuation?.insert(summary, at: 0)
         }
-        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.job : String(a.age), market ? money(v.estimate) : contract],
+        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.roleIncludingReturns : String(a.age), market ? money(v.estimate) : contract],
                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
                             reports: reports, franchiseTag: franchiseTag))
     }

@@ -439,9 +439,12 @@ public extension Career {
             && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
         if let reference { notes += " Based on \(reference.deals) comparable deals." }
-        return Valuation(estimate: reference?.pay ?? asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+        let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm)
+        let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
+        if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
+        return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
-                         unsignedSpringRound: springRound)
+                         unsignedSpringRound: springRound, returnJob: extra > 0 ? job : nil)
     }
 
     mutating func release(_ playerID: Int) throws {
