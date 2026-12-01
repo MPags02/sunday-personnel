@@ -21,7 +21,7 @@ public struct FootballGame {
     private var clockRunning = false
     private var overtimeDefensiveScore = false
     private var pendingTry: Double?
-    private var wear: [Int: Double] = [:]
+    private(set) var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var seriesBackID: Int?
     private var recentRushes: [[Int?]] = [[], []]
@@ -939,6 +939,7 @@ public struct FootballGame {
             event.puntChart?.muff = muff
             event.returnerID = runner.id
             event.returnYards = muff.advance
+            if muff.advance > 0 { chargeReturnWork(to: runner, yards: muff.advance) }
             event.yards = 100 - muff.looseSpot - spot
             let who = muff.recovererID.flatMap { id in (returning + coverage).first { $0.id == id }?.name }
             event.detail = "\(runner.name) muffed \(punter.name)’s punt. " +
@@ -966,6 +967,7 @@ public struct FootballGame {
         let gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded()) + daylight))
         event.returnerID = runner.id
         event.returnYards = gain
+        chargeReturnWork(to: runner, yards: gain)
         event.detail = "\(punter.name) punted \(distance) yards. \(runner.name) returned it \(gain) yards."
         if gain == landing {
             touchdown(for: receiver, event: &event)
@@ -1099,12 +1101,19 @@ public struct FootballGame {
         event.spot = start
         event.returnerID = returner.id
         event.returnYards = yards
+        chargeReturnWork(to: returner, yards: yards)
         event.yards = yards
         let name = safety ? "safety kick" : "kickoff"
         event.detail = "\(returner.name) returned the \(name) \(yards) yards."
         if start + yards == 100 { touchdown(for: side, event: &event) }
         else { resetSeries(at: start + yards) }
         seconds = max(0, seconds - random.integer(5...12))
+    }
+
+    private mutating func chargeReturnWork(to runner: Athlete, yards: Int) {
+        // Gaining ground gives a lower bound for the distance actually carried. A short return still requires acceleration.
+        let run = 0.24 + min(0.72, 0.008 * Double(max(0, yards)))
+        wear[runner.id, default: 0] += run * (1.25 - runner.skills.stamina / 240)
     }
 
     private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
