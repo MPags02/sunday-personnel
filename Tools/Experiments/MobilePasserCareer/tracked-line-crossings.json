@@ -1,0 +1,312 @@
+{
+  "crossing": {
+    "count": 415,
+    "sawASnap": 0,
+    "fieldDirection": {
+      "left": 199,
+      "right": 216
+    },
+    "medianNearestDefenderYards": 3.06,
+    "nearestUnderTwoYards": 116,
+    "nearestAtLeastFourYards": 139,
+    "medianDepthRelativeToLine": 0.25,
+    "nearestPosition": {
+      "NT": 10,
+      "DE": 85,
+      "ILB": 68,
+      "OLB": 109,
+      "SS": 11,
+      "DT": 93,
+      "CB": 26,
+      "FS": 10,
+      "MLB": 2,
+      "DB": 1
+    }
+  },
+  "run": {
+    "count": 415,
+    "sawASnap": 0,
+    "fieldDirection": {
+      "left": 199,
+      "right": 216
+    },
+    "medianNearestDefenderYards": 3.05,
+    "nearestUnderTwoYards": 86,
+    "nearestAtLeastFourYards": 132,
+    "medianDepthRelativeToLine": -5.56,
+    "nearestPosition": {
+      "NT": 21,
+      "DE": 124,
+      "ILB": 24,
+      "DT": 123,
+      "OLB": 105,
+      "SS": 4,
+      "FS": 6,
+      "CB": 7,
+      "MLB": 1
+    }
+  },
+  "observedBoth": {
+    "count": 415,
+    "runEventBeforeCrossing": 404,
+    "runEventAtCrossing": 6,
+    "runEventAfterCrossing": 5,
+    "sameNearestDefender": 190,
+    "nearestWentFromUnderTwoToAtLeastFour": 19,
+    "nearestWentFromAtLeastFourToUnderTwo": 22,
+    "examples": [
+      {
+        "game": 2022090800,
+        "play": 80,
+        "passer": "Josh Allen",
+        "direction": "left",
+        "quarter": 1,
+        "clock": "14:29",
+        "gain": 7,
+        "crossing": {
+          "frame": 13,
+          "depth": 0.1,
+          "nearest": "Greg Gaines",
+          "distance": 1.61
+        },
+        "run": {
+          "frame": 6,
+          "depth": -2.85,
+          "nearest": "Greg Gaines",
+          "distance": 2.47
+        }
+      },
+      {
+        "game": 2022090800,
+        "play": 1757,
+        "passer": "Matthew Stafford",
+        "direction": "left",
+        "quarter": 2,
+        "clock": "00:39",
+        "gain": 2,
+        "crossing": {
+          "frame": 22,
+          "depth": 0.44,
+          "nearest": "Gregory Rousseau",
+          "distance": 2.16
+        },
+        "run": {
+          "frame": 6,
+          "depth": -5.16,
+          "nearest": "Gregory Rousseau",
+          "distance": 5.34
+        }
+      },
+      {
+        "game": 2022090800,
+        "play": 2137,
+        "passer": "Josh Allen",
+        "direction": "left",
+        "quarter": 3,
+        "clock": "10:34",
+        "gain": 8,
+        "crossing": {
+          "frame": 17,
+          "depth": 0.15,
+          "nearest": "Bobby Wagner",
+          "distance": 4.0
+        },
+        "run": {
+          "frame": 6,
+          "depth": -5.6,
+          "nearest": "Bobby Wagner",
+          "distance": 1.26
+        }
+      },
+      {
+        "game": 2022090800,
+        "play": 2464,
+        "passer": "Josh Allen",
+        "direction": "left",
+        "quarter": 3,
+        "clock": "05:11",
+        "gain": 8,
+        "crossing": {
+          "frame": 11,
+          "depth": 0.09,
+          "nearest": "Ernest Jones",
+          "distance": 2.79
+        },
+        "run": {
+          "frame": 6,
+          "depth": -2.39,
+          "nearest": "Jonah Williams",
+          "distance": 4.18
+        }
+      },
+      {
+        "game": 2022090800,
+        "play": 2755,
+        "passer": "Josh Allen",
+        "direction": "right",
+        "quarter": 4,
+        "clock": "13:34",
+        "gain": 4,
+        "crossing": {
+          "frame": 10,
+          "depth": 0.03,
+          "nearest": "Bobby Wagner",
+          "distance": 3.25
+        },
+        "run": {
+          "frame": 6,
+          "depth": -1.3,
+          "nearest": "Leonard Floyd",
+          "distance": 3.95
+        }
+      },
+      {
+        "game": 2022090800,
+        "play": 3262,
+        "passer": "Josh Allen",
+        "direction": "right",
+        "quarter": 4,
+        "clock": "06:58",
+        "gain": 13,
+        "crossing": {
+          "frame": 20,
+          "depth": 0.14,
+          "nearest": "Justin Hollins",
+          "distance": 1.92
+        },
+        "run": {
+          "frame": 6,
+          "depth": -7.53,
+          "nearest": "Justin Hollins",
+          "distance": 3.66
+        }
+      },
+      {
+        "game": 2022091100,
+        "play": 57,
+        "passer": "Marcus Mariota",
+        "direction": "right",
+        "quarter": 1,
+        "clock": "15:00",
+        "gain": 11,
+        "crossing": {
+          "frame": 27,
+          "depth": 0.35,
+          "nearest": "Justin Evans",
+          "distance": 2.68
+        },
+        "run": {
+          "frame": 6,
+          "depth": -5.97,
+          "nearest": "Justin Evans",
+          "distance": 3.3
+        }
+      },
+      {
+        "game": 2022091100,
+        "play": 322,
+        "passer": "Jameis Winston",
+        "direction": "left",
+        "quarter": 1,
+        "clock": "10:10",
+        "gain": 6,
+        "crossing": {
+          "frame": 15,
+          "depth": 0.08,
+          "nearest": "Adetokunbo Ogundeji",
+          "distance": 1.68
+        },
+        "run": {
+          "frame": 6,
+          "depth": -2.8,
+          "nearest": "Grady Jarrett",
+          "distance": 1.6
+        }
+      },
+      {
+        "game": 2022091100,
+        "play": 1191,
+        "passer": "Jameis Winston",
+        "direction": "right",
+        "quarter": 2,
+        "clock": "11:02",
+        "gain": 3,
+        "crossing": {
+          "frame": 32,
+          "depth": 0.28,
+          "nearest": "Grady Jarrett",
+          "distance": 2.99
+        },
+        "run": {
+          "frame": 6,
+          "depth": -9.21,
+          "nearest": "Grady Jarrett",
+          "distance": 3.21
+        }
+      },
+      {
+        "game": 2022091100,
+        "play": 1587,
+        "passer": "Marcus Mariota",
+        "direction": "left",
+        "quarter": 2,
+        "clock": "03:18",
+        "gain": 6,
+        "crossing": {
+          "frame": 14,
+          "depth": 0.25,
+          "nearest": "Kentavius Street",
+          "distance": 2.03
+        },
+        "run": {
+          "frame": 6,
+          "depth": -3.93,
+          "nearest": "Kentavius Street",
+          "distance": 2.84
+        }
+      },
+      {
+        "game": 2022091100,
+        "play": 2683,
+        "passer": "Marcus Mariota",
+        "direction": "right",
+        "quarter": 3,
+        "clock": "03:23",
+        "gain": 9,
+        "crossing": {
+          "frame": 22,
+          "depth": 0.47,
+          "nearest": "David Onyemata",
+          "distance": 5.68
+        },
+        "run": {
+          "frame": 6,
+          "depth": -6.64,
+          "nearest": "Marcus Davenport",
+          "distance": 4.06
+        }
+      },
+      {
+        "game": 2022091100,
+        "play": 3736,
+        "passer": "Marcus Mariota",
+        "direction": "left",
+        "quarter": 4,
+        "clock": "03:38",
+        "gain": 7,
+        "crossing": {
+          "frame": 15,
+          "depth": 0.19,
+          "nearest": "Cameron Jordan",
+          "distance": 3.21
+        },
+        "run": {
+          "frame": 6,
+          "depth": -5.28,
+          "nearest": "Cameron Jordan",
+          "distance": 5.81
+        }
+      }
+    ]
+  }
+}

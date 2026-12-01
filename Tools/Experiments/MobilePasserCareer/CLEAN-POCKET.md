@@ -13,3 +13,13 @@ python clean.py NFL_PBP_CSV_GZ_FOLDER NFL_PARTICIPATION_PARQUET_FOLDER pressure-
 ```
 
 Compile `covered.swift` against testable PersonnelCore symbols at `3771efd`. Run the executable with an output filename. It replays both full calendars and records the staff’s called routes, actual named defenders, outlet status and pressure timing on each legal snap.
+
+## Where the defender was when the quarterback started running
+
+The NFL’s 2022 Weeks 1–9 tracking captured the tagged run and the quarterback’s first crossing of the line of scrimmage on 415 penalty-free official scrambles. At the tagged run the passer was a median 5.56 yards behind the line. The nearest defender was under two yards away on 86 plays and at least four yards away on 132. At the line, the split was 116 and 139. A different defender became closest on 225 of 415 runs. The sample includes 199 plays going left and 216 going right. [NFL tracking data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data) · [Frame counts and named witnesses](tracked-line-crossings.json)
+
+In Buffalo’s opener, Gregory Rousseau was 5.34 yards from Matthew Stafford at the tagged run and 2.16 away when Stafford crossed on a two-yard scramble with 39 seconds left in the half. On Josh Allen’s eight-yard scramble at 10:34 in the third, Bobby Wagner’s separation grew from 1.26 to 4.00 yards. Nick Scott eventually pushed Allen out. The tracking clips omit the snap on all 415 scrambles, and the 2022 participation file omits the pressure flag. These distances support testing a changing lane and closing defender. Earlier pass pressure remains unknown in this sample. [Named plays and frames](tracked-line-crossings.json)
+
+```text
+python crossing.py NFL_2022_TRACKING_PARQUET_FOLDER play_by_play_2022.csv.gz tracked-line-crossings.json
+```
