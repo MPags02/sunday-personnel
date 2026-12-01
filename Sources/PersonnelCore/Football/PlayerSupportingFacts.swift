@@ -21,6 +21,11 @@ public extension PlayerLine {
 }
 
 extension PlayerLine {
+    var downedPuntFact: String? {
+        guard let count = puntsDowned, count > 0 else { return nil }
+        return "\(count) \(count == 1 ? "punt" : "punts") downed in coverage"
+    }
+
     func recordedStatFacts(ledBy lead: Position?, hideReturns: Bool) -> [String] {
         var facts: [String] = []
         let passer = attempts > 0 || sacksTaken > 0
@@ -79,7 +84,7 @@ extension PlayerLine {
         }
         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
-        if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
+        if let downedPuntFact { facts.append(downedPuntFact) }
         if let stops = puntStops, stops > 0, stops != recordedTackles?.puntReturnStops { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
         if let count = onsideRecoveries, count > 0 { facts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
         if let film {

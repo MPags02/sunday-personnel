@@ -446,6 +446,34 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(plan.protectionSummary, "4 changes to the proposed 53")
     }
 
+    func testCutdownDistinguishesDowningALivePuntFromTacklingAReturner() throws {
+        var game = Career(seed: 73_122)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        let depth = game.clubs[club].depth(at: .cb)
+        let early = depth[0], multiple = depth[1], other = depth[2]
+        var line = PlayerLine()
+        line.snaps = 7
+        line.specialSnaps = 7
+        game.preseasonStatistics = [other.id: line]
+        line.puntsDowned = 1
+        game.preseasonStatistics?[early.id] = line
+        line.puntsDowned = 2
+        line.puntStops = 2
+        game.preseasonStatistics?[multiple.id] = line
+        let plan = try game.campProjection(for: club)
+        func evidence(_ id: Int) throws -> String {
+            try XCTUnwrap(plan.players.first { $0.id == id }?.evidence)
+        }
+        XCTAssertTrue(try evidence(early.id).contains("1 punt downed in coverage"))
+        XCTAssertFalse(try evidence(early.id).contains("coverage stops"))
+        XCTAssertTrue(try evidence(multiple.id).contains("2 punts downed in coverage · 2 punt coverage stops"))
+        XCTAssertFalse(try evidence(other.id).contains("downed"))
+        line.puntsDowned = 0
+        XCTAssertNil(line.downedPuntFact)
+    }
+
     func testComparableReservesCanWinASpotOnPuntCoverage() throws {
         let game = Career(seed: 33)
         var club = game.clubs[0]
