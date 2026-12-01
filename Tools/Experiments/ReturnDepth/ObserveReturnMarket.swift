@@ -88,3 +88,22 @@ for freeAgent in market.freeAgents {
 }
 print("pool with 5+ typed returns:", athletes, "club-player pairs:", observations,
       "changed club/agent/camp:", clubDifferences, agentDifferences, campDifferences)
+
+// Forecast each club's on-field choice if it appended the free agent to the
+// spring roster now. Camp, fresh injuries and weekly play counts can change it.
+for duty in [ReturnDuty.kickoff, .punt] {
+    var switches = 0
+    for club in original.clubs {
+        var signed = club
+        signed.players.append(player)
+        let existing = try AvailableRoster(club).returner(for: duty)
+        let selected = try AvailableRoster(signed).returner(for: duty)
+        let portfolio = original.recentContractFilm(existing.id)
+        let changes = selected.id == player.id
+        if changes { switches += 1 }
+        print("spring choice:", duty, club.name, changes ? "switch" : "keep", existing.name,
+              portfolio.specialTeamsReturnSummary ?? "no typed returns",
+              "->", selected.name, "estimate", original.evaluation(of: player, for: club.id).estimate)
+    }
+    print("spring new principal returner:", duty, switches, "of", original.clubs.count)
+}
