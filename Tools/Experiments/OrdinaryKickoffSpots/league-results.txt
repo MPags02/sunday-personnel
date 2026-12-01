@@ -1,0 +1,45 @@
+matched calendar seasons 12
+verified public Windows score and match 118307 272
+per team game 25 3264 {'points': 19.8154, 'rushingTD': 0.7272, 'passingTD': 1.3401, 'fgAttempts': 1.9306, 'fg': 1.6339, 'punts': 4.758, 'interceptions': 0.7613, 'turnovers': 0.9462, 'madePAT': 1.9}
+ordinary drives 25 all {'n': 30021, 'start': 25.1086, 'td': 0.1763, 'fg': 0.1337, 'punt': 0.47, 'threeAndPunt': 0.2557, 'reached20': 0.234}
+ordinary drives 25 touchback {'n': 20173, 'start': 25, 'td': 0.1714, 'fg': 0.1329, 'punt': 0.4709, 'threeAndPunt': 0.2558, 'reached20': 0.2284}
+ordinary drives 25 returned {'n': 9848, 'start': 25.3309, 'td': 0.1863, 'fg': 0.1354, 'punt': 0.4683, 'threeAndPunt': 0.2554, 'reached20': 0.2453}
+matched opening touchbacks 25 {'n': 2177, 'start': 25, 'td': 0.1948, 'fg': 0.1497, 'punt': 0.4975, 'threeAndPunt': 0.2563, 'reached20': 0.2526}
+per team game 30 3264 {'points': 20.294, 'rushingTD': 0.7353, 'passingTD': 1.3676, 'fgAttempts': 2.0061, 'fg': 1.7066, 'punts': 4.6504, 'interceptions': 0.7512, 'turnovers': 0.937, 'madePAT': 1.9323}
+ordinary drives 30 all {'n': 30682, 'start': 28.4783, 'td': 0.1896, 'fg': 0.1495, 'punt': 0.4438, 'threeAndPunt': 0.2526, 'reached20': 0.2578}
+ordinary drives 30 touchback {'n': 20664, 'start': 30, 'td': 0.1929, 'fg': 0.1525, 'punt': 0.434, 'threeAndPunt': 0.25, 'reached20': 0.263}
+ordinary drives 30 returned {'n': 10018, 'start': 25.3394, 'td': 0.1827, 'fg': 0.1434, 'punt': 0.4641, 'threeAndPunt': 0.2579, 'reached20': 0.2472}
+matched opening touchbacks 30 {'n': 2177, 'start': 30, 'td': 0.2113, 'fg': 0.1704, 'punt': 0.4561, 'threeAndPunt': 0.2522, 'reached20': 0.2862}
+league delta 30 118307 0.393 first touchbacks 197 0.244
+league delta 30 118313 0.301 first touchbacks 168 0.071
+league delta 30 118321 0.324 first touchbacks 185 0.049
+league delta 30 118327 0.669 first touchbacks 191 0.047
+league delta 30 118337 0.857 first touchbacks 174 0.103
+league delta 30 118341 -0.2 first touchbacks 178 0.152
+league delta 30 274150 0.744 first touchbacks 162 0.259
+league delta 30 33809 0.34 first touchbacks 184 0.228
+league delta 30 4135761 0.494 first touchbacks 183 0.082
+league delta 30 5737 0.202 first touchbacks 186 0.274
+league delta 30 61522 1.061 first touchbacks 191 0.251
+league delta 30 963843 0.557 first touchbacks 178 0.169
+points per team game difference, league-cluster bootstrap 30 0.4786 [0.295, 0.655]
+opening touchback points (TD six FG three) difference, equally weighted leagues 30 0.1608 [0.113, 0.208]
+per team game 35 3264 {'points': 20.8938, 'rushingTD': 0.7649, 'passingTD': 1.4164, 'fgAttempts': 2.0743, 'fg': 1.7512, 'punts': 4.5787, 'interceptions': 0.7765, 'turnovers': 0.9619, 'madePAT': 1.9931}
+ordinary drives 35 all {'n': 31362, 'start': 31.8271, 'td': 0.2052, 'fg': 0.1612, 'punt': 0.4146, 'threeAndPunt': 0.2467, 'reached20': 0.2779}
+ordinary drives 35 touchback {'n': 21053, 'start': 35, 'td': 0.2156, 'fg': 0.1707, 'punt': 0.3932, 'threeAndPunt': 0.2451, 'reached20': 0.2932}
+ordinary drives 35 returned {'n': 10309, 'start': 25.3476, 'td': 0.1839, 'fg': 0.1418, 'punt': 0.4584, 'threeAndPunt': 0.25, 'reached20': 0.2469}
+matched opening touchbacks 35 {'n': 2177, 'start': 35, 'td': 0.2398, 'fg': 0.1893, 'punt': 0.4194, 'threeAndPunt': 0.248, 'reached20': 0.3128}
+league delta 35 118307 1.353 first touchbacks 197 0.365
+league delta 35 118313 0.849 first touchbacks 168 0.321
+league delta 35 118321 0.943 first touchbacks 185 0.308
+league delta 35 118327 0.496 first touchbacks 191 0.33
+league delta 35 118337 1.417 first touchbacks 174 0.224
+league delta 35 118341 0.767 first touchbacks 178 0.438
+league delta 35 274150 0.833 first touchbacks 162 0.537
+league delta 35 33809 1.493 first touchbacks 184 0.359
+league delta 35 4135761 0.994 first touchbacks 183 0.344
+league delta 35 5737 0.809 first touchbacks 186 0.468
+league delta 35 61522 1.794 first touchbacks 191 0.393
+league delta 35 963843 1.193 first touchbacks 178 0.59
+points per team game difference, league-cluster bootstrap 35 1.0784 [0.883, 1.286]
+opening touchback points (TD six FG three) difference, equally weighted leagues 35 0.3898 [0.336, 0.447]

@@ -29,6 +29,8 @@ public struct FootballGame {
     public private(set) var record: GameRecord
     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
     var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
+    // Matched field-position experiment. Only an ordinary end-zone touchback uses this spot.
+    var ordinaryKickTouchbackSpot = 25
 
     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
         rosters = try [AvailableRoster(home), AvailableRoster(away)]
@@ -1055,6 +1057,7 @@ public struct FootballGame {
         } else if safetyLanding.map({ $0 <= 0 }) ??
                     (random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25)) {
             event.detail = afterSafety ? "\(kicker.name)'s safety kick landed in the end zone for a touchback." : "\(kicker.name) kicked a touchback."
+            if !afterSafety { event.spot = ordinaryKickTouchbackSpot }
             resetSeries(at: event.spot)
         } else {
             let start = safetyLanding ?? random.integer(1...8)

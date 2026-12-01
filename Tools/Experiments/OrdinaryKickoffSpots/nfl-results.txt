@@ -1,0 +1,13 @@
+2023 games 272
+all 2567 first snap 25.13 TD 0.1983 FG 0.1356 punt 0.3985 3 and punt 0.2322 snapped RZ 0.2653 spots [(25, 2078), (23, 38), (21, 36), (27, 35), (24, 33), (20, 29)]
+touchback 1961 first snap 25 TD 0.1968 FG 0.1356 punt 0.3972 3 and punt 0.2325 snapped RZ 0.2647 spots [(25, 1961)]
+returned 596 first snap 25.29 TD 0.198 FG 0.1359 punt 0.406 3 and punt 0.2332 snapped RZ 0.2617 spots [(25, 117), (23, 38), (21, 36), (27, 35), (24, 33), (20, 29)]
+other 10 first snap 40 TD 0.5 FG 0.1 punt 0.2 3 and punt 0.1 snapped RZ 0.6 spots [(40, 10)]
+2024 games 272
+all 2563 first snap 29.73 TD 0.2259 FG 0.1533 punt 0.3523 3 and punt 0.2169 snapped RZ 0.3114 spots [(30, 1808), (26, 64), (20, 53), (25, 49), (27, 48), (29, 47)]
+touchback 1780 first snap 29.78 TD 0.2275 FG 0.1494 punt 0.364 3 and punt 0.2309 snapped RZ 0.3129 spots [(30, 1741), (20, 39)]
+returned 783 first snap 29.6 TD 0.2222 FG 0.1622 punt 0.3257 3 and punt 0.1852 snapped RZ 0.3078 spots [(30, 67), (26, 64), (25, 49), (27, 48), (29, 47), (28, 47)]
+2025 games 272
+all 2408 first snap 30.8 TD 0.2363 FG 0.1607 punt 0.3501 3 and punt 0.2097 snapped RZ 0.3102 spots [(35, 549), (30, 158), (28, 157), (31, 148), (26, 134), (29, 129)]
+touchback 568 first snap 32.89 TD 0.243 FG 0.1356 punt 0.3063 3 and punt 0.1954 snapped RZ 0.3063 spots [(35, 488), (20, 80)]
+returned 1840 first snap 30.15 TD 0.2342 FG 0.1685 punt 0.3636 3 and punt 0.2141 snapped RZ 0.3114 spots [(30, 158), (28, 157), (31, 148), (26, 134), (29, 129), (32, 120)]
