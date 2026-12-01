@@ -1,0 +1,262 @@
+From af8985d89795d4ba142cf7efff5a7746e55381a4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:38:06 -0600
+Subject: [PATCH] Show new starter injuries on the weekly Office and link their
+ depth
+
+---
+ App/ClubTabs.swift                            | 22 ++++++-
+ .../League/WeeklyStarterInjuries.swift        | 39 ++++++++++++
+ .../WeeklyStarterInjuryTests.swift            | 60 +++++++++++++++++++
+ UITests/CareerFlowTests.swift                 | 25 ++++++++
+ Windows/Engine/Pages.swift                    | 17 +++++-
+ 5 files changed, 160 insertions(+), 3 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/WeeklyStarterInjuries.swift
+ create mode 100644 Tests/PersonnelCoreTests/WeeklyStarterInjuryTests.swift
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index afa8da8..69886c0 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -54,6 +54,20 @@ struct ClubTabs: View {
+         }
+     }
+ 
++    @ViewBuilder private func injuredStarterDepth(_ injuries: WeeklyStarterInjuries) -> some View {
++        if injuries.players.count == 1, let player = injuries.players.first {
++            DepthChart(career: career, club: club, editable: true, startingAt: player.position)
++        } else {
++            List(injuries.players) { player in
++                NavigationLink {
++                    DepthChart(career: career, club: club, editable: true, startingAt: player.position)
++                } label: {
++                    LabeledContent("\(player.position.rawValue) \(player.name)", value: WeeklyStarterInjuries.absence(player))
++                }
++            }.navigationTitle("New starter injuries")
++        }
++    }
++
+     private var office: some View {
+         let team = career.clubs[club]
+         let owner = career.ownershipReport(for: club)
+@@ -71,7 +85,7 @@ struct ClubTabs: View {
+                     if let progress = owner.progress { Text(progress).font(.caption) }
+                 }.foregroundStyle(.white).padding(.vertical, 12)
+             }.listRowBackground(Ink.green)
+-            if let events = career.calendarEvents, let first = events.first {
++            if let events = career.officeCalendarEvents, let first = events.first {
+                 Section("Calendar stopped") {
+                     NavigationLink { calendarDestination(first) } label: {
+                         Text(first.subject == .deadline ? career.tradeDeadlineNotice ?? first.detail : first.detail)
+@@ -84,7 +98,7 @@ struct ClubTabs: View {
+                         }
+                     }
+                 }
+-            } else if let notice = career.calendarNotice {
++            } else if career.calendarEvents == nil, let notice = career.calendarNotice {
+                 Section("Calendar stopped") { Text(notice) }
+             }
+             if !career.seasonEnded {
+@@ -101,6 +115,10 @@ struct ClubTabs: View {
+                         NavigationLink(deadline) { TradeDesk(club: club) }
+                             .accessibilityIdentifier("week-trade-deadline")
+                     }
++                    if let injuries = career.weeklyStarterInjuries(for: club) {
++                        NavigationLink(injuries.title) { injuredStarterDepth(injuries) }
++                            .accessibilityIdentifier("week-starter-injuries")
++                    }
+                     if let fixture {
+                         let other = fixture.home == club ? fixture.away : fixture.home
+                         LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
+diff --git a/Sources/PersonnelCore/League/WeeklyStarterInjuries.swift b/Sources/PersonnelCore/League/WeeklyStarterInjuries.swift
+new file mode 100644
+index 0000000..dbb8235
+--- /dev/null
++++ b/Sources/PersonnelCore/League/WeeklyStarterInjuries.swift
+@@ -0,0 +1,39 @@
++import Foundation
++
++public struct WeeklyStarterInjuries {
++    public let players: [Athlete]
++
++    public static func absence(_ player: Athlete) -> String {
++        "Out \(player.weeksOut) \(player.weeksOut == 1 ? "week" : "weeks")"
++    }
++
++    public var title: String {
++        if players.count == 1, let player = players.first {
++            return "\(player.position.rawValue) \(player.name) · \(Self.absence(player))"
++        }
++        return "\(players.count) starters injured"
++    }
++}
++
++public extension Career {
++    func weeklyStarterInjuries(for club: Int) -> WeeklyStarterInjuries? {
++        guard market?.phase == .season, week > 1, clubs.indices.contains(club) else { return nil }
++        let recordedStops = Set((calendarEvents ?? []).filter { $0.subject == .injury }.compactMap(\.playerID))
++        let players = clubs[club].players.filter { player in
++            guard player.weeksOut > 0 else { return false }
++            let injury = injuriesByPlayer?[player.id]?.last { record in
++                record.club == club && record.year == year && !record.preseason && record.week == week - 1
++            }
++            // The original game report remembers who was starting before the injury.
++            // Older calendars can also explicitly identify a starter they stopped for.
++            return injury?.followUp?.otherStarters != nil || (userClub == club && recordedStops.contains(player.id))
++        }
++        return players.isEmpty ? nil : WeeklyStarterInjuries(players: players)
++    }
++
++    /// Named starter injuries get one live roster link, including after a calendar stop.
++    var officeCalendarEvents: [CalendarEvent]? {
++        guard market?.phase == .season else { return calendarEvents }
++        return calendarEvents?.filter { $0.subject != .injury || $0.playerID == nil }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/WeeklyStarterInjuryTests.swift b/Tests/PersonnelCoreTests/WeeklyStarterInjuryTests.swift
+new file mode 100644
+index 0000000..08f350a
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/WeeklyStarterInjuryTests.swift
+@@ -0,0 +1,60 @@
++import XCTest
++@testable import PersonnelCore
++
++final class WeeklyStarterInjuryTests: XCTestCase {
++    private func record(_ player: Athlete, weeks: Int, club: Int, game: inout Career) {
++        var play = PlayEvent(id: player.id, quarter: 2, seconds: 260, offenseID: club, down: 2,
++                             toGo: 6, spot: 40, kind: .run, yards: 2)
++        play.injuredID = player.id
++        play.recoveryWeeks = weeks
++        game.recordInjury(play, home: club, away: (club + 1) % 32, preseason: false)
++    }
++
++    func testUsesTheStartingJobsAtKickoffAndDropsHandledOrExpiredInjuries() throws {
++        var game = Career(seed: 26902)
++        let club = game.openings[2]
++        try game.acceptJob(club)
++        game.week = 8
++        let qbs = game.clubs[club].depth(at: .qb)
++        let backs = game.clubs[club].depth(at: .rb)
++        let original = qbs[0], fillIn = qbs[1], back = backs[0], reserve = backs.last!
++        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == original.id })
++        game.clubs[club].players[index].weeksOut = 5 // QB2 is the healthy starter in Week 8.
++        record(fillIn, weeks: 3, club: club, game: &game)
++        record(back, weeks: 1, club: club, game: &game)
++        record(reserve, weeks: 4, club: club, game: &game)
++        game.updateAvailability([fillIn.id: 3, back.id: 1, reserve.id: 4])
++        game.week = 9
++        game.moveOnDepthChart(reserve.id, to: 0, for: club)
++        XCTAssertEqual(Set(game.weeklyStarterInjuries(for: club)!.players.map(\.id)), [fillIn.id, back.id])
++        XCTAssertEqual(game.weeklyStarterInjuries(for: club)?.title, "2 starters injured")
++
++        try game.placeOnIR(fillIn.id)
++        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
++        XCTAssertEqual(reopened.weeklyStarterInjuries(for: club)?.title, "RB \(back.name) · Out 1 week")
++        game.updateAvailability([:])
++        XCTAssertNil(game.weeklyStarterInjuries(for: club))
++        game.week += 1
++        XCTAssertNil(game.weeklyStarterInjuries(for: club))
++    }
++
++    func testHistoricalStopsRemainUsefulAndDoNotDuplicateTheOfficeReport() throws {
++        var game = Career(seed: 26901)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        game.week = 6
++        let starter = game.clubs[club].depth(at: .rb)[0]
++        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == starter.id })
++        game.clubs[club].players[index].weeksOut = 7
++        XCTAssertNil(game.weeklyStarterInjuries(for: club))
++        let deadline = CalendarEvent(.deadline, "Test deadline")
++        let injury = CalendarEvent(.injury, "Saved injury", player: starter.id)
++        game.calendarEvents = [deadline, injury]
++        XCTAssertEqual(game.weeklyStarterInjuries(for: club)?.players.map(\.id), [starter.id])
++        XCTAssertEqual(game.officeCalendarEvents, [deadline])
++        XCTAssertEqual(game.calendarEvents, [deadline, injury])
++        game.market?.phase = .retention
++        XCTAssertNil(game.weeklyStarterInjuries(for: club))
++        XCTAssertEqual(game.officeCalendarEvents, [deadline, injury])
++    }
++}
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 32fc200..c5cb8a1 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -64,6 +64,31 @@ final class CareerFlowTests: XCTestCase {
+         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
+     }
+ 
++    func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
++        let app = XCUIApplication()
++        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "26901"
++        app.launch()
++        tap(app.buttons["Start a career"], app: app)
++        tap(firstJob(in: app), app: app)
++        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
++        let injury = app.buttons["week-starter-injuries"]
++        for week in 1...17 {
++            tap(app.buttons["Advance week \(week)"], app: app)
++            let next = app.buttons["Advance week \(week + 1)"]
++            XCTAssertTrue(next.waitForExistence(timeout: 40))
++            if injury.exists { break }
++        }
++        assertVisibleWithoutScrolling(injury, in: app)
++        let several = injury.label.contains("starters injured")
++        injury.tap()
++        if several {
++            XCTAssertTrue(app.navigationBars["New starter injuries"].waitForExistence(timeout: 10))
++            tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Out '")).firstMatch, app: app)
++        }
++        XCTAssertTrue(app.navigationBars["Depth chart"].waitForExistence(timeout: 10))
++        capture("Depth chart after a new starter injury", in: app)
++    }
++
+     func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
+         let app = XCUIApplication()
+         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "111428"
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 6ae9186..ad8e853 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -57,6 +57,13 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         else { p = officePage(g, t, m) }
+     case "GM career": p = gmCareerPage(g)
+     case "Roster": p = playerPage(g, t, m, market: false)
++    case "New starter injuries":
++        p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
++        p.actions = [Choice("navigate", "Back to Office", option: "Office")]
++        p.rows = (g.weeklyStarterInjuries(for: id)?.players ?? []).map { player in
++            Entry(key: String(player.id), cells: [player.name, player.position.rawValue, WeeklyStarterInjuries.absence(player)],
++                  detail: WeeklyStarterInjuries.absence(player), actions: [Choice("focus", "Open player file", option: "Roster")])
++        }
+     case let room where room.hasPrefix("Return depth/"):
+         let duty = ReturnDuty(rawValue: String(room.dropFirst("Return depth/".count))) ?? .kickoff
+         p = returnDepthPage(g, t, duty)
+@@ -323,6 +330,14 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+             let title = returns.count == 1 ? "\(first.name) cleared · Review return" : "\(returns.count) cleared from IR"
+             p.actions.insert(Choice("navigate", title, option: returns.count == 1 ? "IR return/\(first.id)" : "Reserves"), at: 0)
+         }
++        if let injuries = g.weeklyStarterInjuries(for: t.id) {
++            var action = Choice("navigate", injuries.title, option: "New starter injuries")
++            if injuries.players.count == 1, let player = injuries.players.first {
++                action = Choice("focus", injuries.title, option: "Roster")
++                action.focusKey = String(player.id)
++            }
++            p.actions.insert(action, at: 1)
++        }
+     case .review:
+         p.subtitle = g.history.last.map { "\(g.clubs[$0.champion].name) won the championship." } ?? "The playoffs are complete."
+         p.actions = [Choice("retention", "Open retention")]
+@@ -390,7 +405,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+             coordinatorOpeningRow(job, game: g, cells: ["\(job.abbreviation) opening", job.departure(in: g)])
+         }, at: 0)
+     }
+-    if let events = g.calendarEvents {
++    if let events = g.officeCalendarEvents {
+         p.rows = events.enumerated().map { index, event in
+             let target: (String, String)
+             switch event.subject {
+-- 
+2.51.0.windows.1
+

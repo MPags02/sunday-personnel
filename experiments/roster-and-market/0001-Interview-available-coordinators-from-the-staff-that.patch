@@ -1,0 +1,106 @@
+From 5235a8886609dacf2f8dc387cfef05bce0032915 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 00:39:52 -0600
+Subject: [PATCH] Interview available coordinators from the staff that finished
+ the season
+
+---
+ Sources/PersonnelCore/League/Staff.swift      | 19 +++++++-
+ .../CoordinatorMarketTimingTests.swift        | 45 +++++++++++++++++++
+ 2 files changed, 62 insertions(+), 2 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/CoordinatorMarketTimingTests.swift
+
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 28ac663..6fafe7a 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -338,11 +338,14 @@ public extension Career {
+         }
+         var changed = Set(vacancies)
+         let successful = Standings.ranked(finish.standings).prefix(12).map(\.id)
++        let staffBeforeSearches = front.staffs
+         for id in vacancies where id != user {
+             if random.unit() < 0.55 {
+-                let source = successful[random.integer(0...(successful.count - 1))]
++                let first = random.integer(0...(successful.count - 1))
+                 let role: StaffRole = random.unit() < 0.5 ? .offense : .defense
+-                if let assistant = front.staffs[source].first(where: { $0.role == role }),
++                // A spring replacement hasn't worked for the team whose finish prompted the interview.
++                let interview = front.seasonCoordinator(role, clubs: successful, startingAt: first, before: staffBeforeSearches)
++                if let (source, assistant) = interview,
+                    front.promote(assistant.id, from: source, to: id, year: year) {
+                     if source == userClub {
+                         front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
+@@ -367,6 +370,18 @@ public extension Career {
+     }
+ }
+ 
++extension StaffOffice {
++    func seasonCoordinator(_ role: StaffRole, clubs: [Int], startingAt first: Int, before: [[StaffMember]]) -> (Int, StaffMember)? {
++        for offset in clubs.indices {
++            let club = clubs[(first + offset) % clubs.count]
++            guard let coach = before[club].first(where: { $0.role == role }),
++                  staffs[club].contains(where: { $0.id == coach.id && $0.role == role }) else { continue }
++            return (club, coach)
++        }
++        return nil
++    }
++}
++
+ extension Career {
+     private func dismissalEvent(club: Int, record: String, season: Int) -> String {
+         "\(season) · Dismissed by \(clubs[club].name) after finishing \(record)."
+diff --git a/Tests/PersonnelCoreTests/CoordinatorMarketTimingTests.swift b/Tests/PersonnelCoreTests/CoordinatorMarketTimingTests.swift
+new file mode 100644
+index 0000000..d10b0cd
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CoordinatorMarketTimingTests.swift
+@@ -0,0 +1,45 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CoordinatorMarketTimingTests: XCTestCase {
++    func testASuccessfulJobsReplacementDoesNotInheritItsInterview() throws {
++        let career = Career(seed: 73153)
++        var office = try XCTUnwrap(career.staffOffice)
++        let before = office.staffs
++        let order = [6, 8, 23]
++        let original = try XCTUnwrap(office.seasonCoordinator(.offense, clubs: order, startingAt: 1, before: before))
++        XCTAssertEqual(original.0, 8)
++        XCTAssertTrue(office.promote(original.1.id, from: 8, to: 7, year: career.year))
++        let replacement = try XCTUnwrap(office.staffs[8].first { $0.role == .offense })
++        XCTAssertNotEqual(replacement.id, original.1.id)
++        let next = try XCTUnwrap(office.seasonCoordinator(.offense, clubs: order, startingAt: 1, before: before))
++        XCTAssertEqual(next.0, 23)
++        XCTAssertEqual(next.1.id, before[23].first { $0.role == .offense }?.id)
++        XCTAssertNil(office.seasonCoordinator(.offense, clubs: [8], startingAt: 0, before: before))
++        XCTAssertEqual(office.seasonCoordinator(.defense, clubs: [8], startingAt: 0, before: before)?.1.id,
++                       before[8].first { $0.role == .defense }?.id)
++        office.budgets[3] = 0
++        let snapshot = office
++        XCTAssertFalse(office.promote(next.1.id, from: next.0, to: 3, year: career.year))
++        XCTAssertEqual(office, snapshot)
++    }
++
++    func testRealSpringHiresOnlyIncumbentsFromTheFinishingStaffForThatInterview() throws {
++        var game = Career(seed: 73153)
++        try game.acceptJob(game.openings[0])
++        while !game.seasonEnded { try game.advanceWeek() }
++        let before = try XCTUnwrap(game.staffOffice)
++        try game.openRetention()
++        let after = try XCTUnwrap(game.staffOffice)
++        let jobs = Array((after.appointments ?? []).dropFirst(before.appointments?.count ?? 0))
++        let promotions = jobs.filter { $0.role == .head && $0.previousClub != nil }
++        XCTAssertFalse(promotions.isEmpty)
++        for move in promotions {
++            let source = try XCTUnwrap(move.previousClub)
++            let employee = try XCTUnwrap(before.staffs[source].first { $0.id == move.person })
++            XCTAssertTrue([StaffRole.offense, .defense].contains(employee.role))
++            XCTAssertLessThanOrEqual(after.payroll(at: move.club), after.budgets[move.club])
++            XCTAssertLessThanOrEqual(after.payroll(at: source), after.budgets[source])
++        }
++    }
++}
+-- 
+2.51.0.windows.1
+

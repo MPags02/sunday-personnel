@@ -1,0 +1,247 @@
+diff --git a/Tools/Experiments/ReceiverRushingRoles/README.md b/Tools/Experiments/ReceiverRushingRoles/README.md
+new file mode 100644
+index 0000000..040b672
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/README.md
+@@ -0,0 +1,25 @@
++# Receiver rushing assignments
++
++The official boxes from 816 fully played games contained 38,027 attempts by listed running backs and 5,752 by quarterbacks, including kneels and scrambles. No wide receiver carried the ball. The three public-source league schedules use seeds 962003, 405793 and 1127017. [Simulator results](public-game.json)
++
++| NFL season | Recorded WR rushes | Receivers with carries | Clubs with a WR carry | Rushing touchdowns |
++| --- | ---: | ---: | ---: | ---: |
++| 2021 | 433 | 104 | 32 | 22 |
++| 2022 | 470 | 98 | 32 | 25 |
++| 2023 | 464 | 97 | 31 | 23 |
++| 2024 | 420 | 88 | 32 | 14 |
++| 2025 | 367 | 81 | 31 | 12 |
++
++These are officially credited rushing attempts by a rusher listed at WR on the same team's season roster. The play data do not establish the carrier's formation or the name of the play. Among receivers who ran at least once, the typical participant had two or three carries per season. Deebo Samuel had 59 carries for 365 yards and eight rushing touchdowns in 2021. Jayden Reed had 20 for 163 yards and a touchdown in 2024. [NFL play records](https://github.com/nflverse/nflverse-data/releases/tag/pbp) · [Season roster inputs](https://github.com/nflverse/nflverse-data/releases/tag/rosters) · [Samuel](https://www.nfl.com/players/deebo-samuel/stats/career) · [Reed](https://www.nfl.com/players/jayden-reed/stats/career)
++
++The coach should be able to use a suitable, available receiver and the actual perimeter blockers. A sweep handoff, a forward tap pass and pure motion have different ball carriers, statistics and film. Any implementation needs to preserve the exchange timing, the threat of a handoff that the back keeps, and the edge defender's chance to follow or contain. The GM's depth-chart choice can make different players available.
++
++Compile the standalone observer against the PersonnelCore release module from `8c7fd27`. Run it against the included seeds. The Python observer takes the five corresponding roster CSVs and compressed play-by-play CSVs, using only the standard library.
++
++```sh
++swift build --package-path ../../.. -c release
++PRODUCTS=$(swift build --package-path ../../.. -c release --show-bin-path)
++swiftc -O -I "$PRODUCTS/Modules" main.swift "$PRODUCTS"/PersonnelCore.build/*.o -o receiver-rushing
++./receiver-rushing 962003 405793 1127017
++python nfl.py /path/to/rosters-and-play-by-play
++```
+diff --git a/Tools/Experiments/ReceiverRushingRoles/main.swift b/Tools/Experiments/ReceiverRushingRoles/main.swift
+new file mode 100644
+index 0000000..5cc552a
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/main.swift
+@@ -0,0 +1,29 @@
++import Foundation
++import PersonnelCore
++
++// Use the official box totals here, including quarterback kneels and scrambles.
++struct PositionTotals: Codable {
++    var rushes = 0, yards = 0, touchdowns = 0
++}
++
++var totals = [String: PositionTotals]()
++for argument in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(argument)!
++    var league = Career(seed: seed)
++    try league.acceptJob(league.openings[0])
++    for fixture in league.schedule where fixture.week <= 18 {
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let positions = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0.position.rawValue) })
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        for (id, line) in game.finish().players where line.rushes > 0 {
++            guard let position = positions[id] else { preconditionFailure("Carrier missing from this game") }
++            totals[position, default: PositionTotals()].rushes += line.rushes
++            totals[position, default: PositionTotals()].yards += line.rushYards
++            totals[position, default: PositionTotals()].touchdowns += line.rushTD
++        }
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
++print(String(decoding: try encoder.encode(totals), as: UTF8.self))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/nfl.json b/Tools/Experiments/ReceiverRushingRoles/nfl.json
+new file mode 100644
+index 0000000..b4c2ac0
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/nfl.json
+@@ -0,0 +1,107 @@
++{
++  "2021": {
++    "wr_rushes": 433,
++    "receivers": 104,
++    "teams": 32,
++    "td": 22,
++    "top": [
++      [
++        "Deebo Samuel",
++        59
++      ],
++      [
++        "Rondale Moore",
++        18
++      ],
++      [
++        "Ty Montgomery",
++        15
++      ]
++    ],
++    "median_active_wr_carries": 2.0
++  },
++  "2022": {
++    "wr_rushes": 470,
++    "receivers": 98,
++    "teams": 32,
++    "td": 25,
++    "top": [
++      [
++        "Deebo Samuel",
++        42
++      ],
++      [
++        "Curtis Samuel",
++        38
++      ],
++      [
++        "Brandon Powell",
++        17
++      ]
++    ],
++    "median_active_wr_carries": 3.0
++  },
++  "2023": {
++    "wr_rushes": 464,
++    "receivers": 97,
++    "teams": 31,
++    "td": 23,
++    "top": [
++      [
++        "Deebo Samuel",
++        37
++      ],
++      [
++        "Rondale Moore",
++        28
++      ],
++      [
++        "Derius Davis",
++        14
++      ]
++    ],
++    "median_active_wr_carries": 3
++  },
++  "2024": {
++    "wr_rushes": 420,
++    "receivers": 88,
++    "teams": 32,
++    "td": 14,
++    "top": [
++      [
++        "Deebo Samuel Sr.",
++        42
++      ],
++      [
++        "Xavier Worthy",
++        20
++      ],
++      [
++        "Jayden Reed",
++        20
++      ]
++    ],
++    "median_active_wr_carries": 3.0
++  },
++  "2025": {
++    "wr_rushes": 367,
++    "receivers": 81,
++    "teams": 31,
++    "td": 12,
++    "top": [
++      [
++        "KaVontae Turpin",
++        17
++      ],
++      [
++        "Malik Washington",
++        17
++      ],
++      [
++        "Deebo Samuel Sr.",
++        17
++      ]
++    ],
++    "median_active_wr_carries": 3
++  }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/nfl.py b/Tools/Experiments/ReceiverRushingRoles/nfl.py
+new file mode 100644
+index 0000000..b87a00d
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/nfl.py
+@@ -0,0 +1,44 @@
++"""Count regular-season rushing attempts by receivers listed on the same club's season roster."""
++
++import argparse
++import csv
++import gzip
++import json
++from collections import Counter
++from pathlib import Path
++from statistics import median
++
++
++def season(folder, year):
++    roster = {}
++    with (folder / f"roster_{year}.csv").open(encoding="utf-8-sig") as source:
++        for row in csv.DictReader(source):
++            roster[row["gsis_id"], row["team"]] = (row["position"], row["full_name"])
++    carries = Counter()
++    clubs = set()
++    touchdowns = 0
++    with gzip.open(folder / f"play_by_play_{year}.csv.gz", "rt", encoding="utf-8") as source:
++        for row in csv.DictReader(source):
++            if row["season_type"] != "REG" or row["rush_attempt"] != "1" or row["play_type"] == "no_play":
++                continue
++            team = row["posteam"]
++            position, name = roster.get((row["rusher_player_id"], team), ("", ""))
++            if position == "WR":
++                carries[name] += 1
++                clubs.add(team)
++                touchdowns += row["rush_touchdown"] == "1"
++    return {
++        "wr_rushes": sum(carries.values()),
++        "receivers": len(carries),
++        "teams": len(clubs),
++        "td": touchdowns,
++        "top": carries.most_common(3),
++        "median_active_wr_carries": median(carries.values()),
++    }
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("folder", type=Path)
++    data = parser.parse_args().folder
++    print(json.dumps({year: season(data, year) for year in range(2021, 2026)}, indent=2))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/public-game.json b/Tools/Experiments/ReceiverRushingRoles/public-game.json
+new file mode 100644
+index 0000000..7ca4d74
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/public-game.json
+@@ -0,0 +1,12 @@
++{
++  "QB" : {
++    "rushes" : 5752,
++    "touchdowns" : 233,
++    "yards" : 28282
++  },
++  "RB" : {
++    "rushes" : 38027,
++    "touchdowns" : 1105,
++    "yards" : 167217
++  }
++}

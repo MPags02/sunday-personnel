@@ -1,0 +1,5951 @@
+diff --git a/Sources/PersonnelCore/Football/ClosingRunFit.swift b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+index 2723b1d2624bf9dac2e97d3ff14a822cb3012977..1a27286781a66d059601d011da63ff411e697c3b 100644
+--- a/Sources/PersonnelCore/Football/ClosingRunFit.swift
++++ b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+@@ -31,6 +31,37 @@ extension RunFitArrival {
+     private var slope: Double { trackWidth * (track == .outside ? 0.045 : 0.019) }
+     private var fitterSide: Double { fitWidth - trackWidth - slope * fitDepth }
+ 
++    /// A linebacker coming downhill can take speed out of a secured backfield wrap.
++    /// A fitter moving alongside the back has much less opposing momentum.
++    func travelThroughBackfieldWrap(at contact: Double, ordinary: Double, approach: HandoffApproach,
++                                   runner: Athlete, pressed: Bool, tired: Double, seed: UInt64) -> Double {
++        guard contact < 0, contact > -approach.depth, ordinary > 0, defender.position == .lb else { return ordinary }
++        let runnerForward = approach.upfield(pressed: pressed)
++        let timeAfterExchange = (approach.depth + contact) / runnerForward
++        let side = trackWidth < 0 ? -1.0 : 1.0
++        let widthAtExchange = (track == .cutback ? -side : side) * approach.meshWidth
++        let fraction = (approach.depth + contact) / approach.depth
++        let widthAtWrap = widthAtExchange + fraction * (trackWidth - widthAtExchange)
++        let runnerAcross = (trackWidth - widthAtExchange) / approach.depth * runnerForward
++
++        let downhill = fitDepth - contact, across = widthAtWrap - fitWidth
++        let distance = hypot(downhill, across)
++        let runnerSpeed = hypot(runnerForward, runnerAcross)
++        let opposition = max(0, (downhill * runnerForward - across * runnerAcross) / (distance * runnerSpeed))
++        let runningTime = approach.time + timeAfterExchange - (0.36 + (75 - defender.skills.awareness) * 0.005)
++        let topSpeed = max(3.8, 5.4 + (defender.skills.speed - 65) * 0.038)
++        guard runningTime > 0, distance - 0.65 <= topSpeed * runningTime else { return ordinary }
++        let defenderForward = min(topSpeed, distance / runningTime) * downhill / distance
++        var balance = RandomSource(seed: seed ^ 0x72a04136dce74b21)
++        let resistance = (defender.skills.technique + defender.skills.power) * 0.5
++        let leverage = max(0.55, min(1.4, 1 + (resistance - runner.skills.power) * 0.009 + tired * 0.07))
++        let pairForward = max(0, (runnerForward - defenderForward * opposition * leverage) * 0.5)
++        let timeToGround = 0.55 + (balance.unit() + balance.unit()) * 0.38
++        let fall = 0.45 + 0.55 * balance.unit() + 0.15 * runnerForward
++        let squareTravel = min(ordinary, fall + pairForward * timeToGround)
++        return ordinary + (squareTravel - ordinary) * opposition * min(1, -contact / 0.5)
++    }
++
+     /// A linebacker who catches the back beyond his original depth is running
+     /// downfield with him. Their motion at the wrap determines how far they carry.
+     func travelInPursuit(at contact: Double, ordinary: Double, runner: Athlete, tired: Double,
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 005c92cafd196dd6d2a8db26d963e96cc5e576b5..877fe8e30fc65c344abee32c3b1cc3defe01cbda 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -657,9 +657,11 @@ public struct FootballGame {
+         let unblockedTrack = read.lane == .open
+         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
+         var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
+-        let frontContact = event.shortYardage == nil ? RunFrontContact(in: group, zone: zone,
++        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+-            read: read, earlyRead: earlyRead, tired: tired, random: &frontDraw) : nil
++            tired: tired, random: &frontDraw) : nil
++        let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
++            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead, random: &frontDraw) }
+         if frontContact?.acrossAtExchange == true { read = earlyRead }
+         let timingGain = read.timingYards(zone: zone)
+         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
+@@ -751,7 +753,10 @@ public struct FootballGame {
+                         jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
+                     }
+                 } else if event.readOption == nil, event.shortYardage == nil {
+-                    if Int(fittedDepth.rounded()) < 100 - spot {
++                    if fittedDepth < 0, let approach {
++                        wrap.gained = arrival.travelThroughBackfieldWrap(at: fittedDepth, ordinary: wrap.gained,
++                            approach: approach, runner: back, pressed: read.pressed, tired: tired, seed: random.state)
++                    } else if Int(fittedDepth.rounded()) < 100 - spot {
+                         wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
+                                                             tired: tired, pressed: read.pressed, seed: random.state)
+                     }
+diff --git a/Sources/PersonnelCore/Football/RunFrontContact.swift b/Sources/PersonnelCore/Football/RunFrontContact.swift
+index d408fdb9bc5c85ea3714eddacdf4f407cd97c40a..ede7cf72c5703e187dd67e551e2865cbd60aa070 100644
+--- a/Sources/PersonnelCore/Football/RunFrontContact.swift
++++ b/Sources/PersonnelCore/Football/RunFrontContact.swift
+@@ -1,5 +1,30 @@
+ import Foundation
+ 
++/// The same exchange and initial approach feed the line battle and the runner's first fit.
++struct HandoffApproach {
++    let time, depth, stride, width, meshWidth, crossfield: Double
++
++    init(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, tired: Double,
++         random: inout RandomSource) {
++        let gun = optionGive || underCenter == false
++        let knownAlignment = gun || underCenter == true
++        let meshTime = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
++        time = meshTime + (random.unit() - 0.5) * 0.43
++        depth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
++        stride = max(2, (gun ? 3.85 : 4.75) + (group.back.skills.speed - 65) * 0.021
++                     + (random.unit() - 0.5) * 1.65 - tired * 0.4)
++        width = optionGive ? 0.9 + random.unit() * 1.4
++            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
++        let path = random.unit()
++        crossfield = width + path * (zone ? 5.8 : 4.1)
++        meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - path * (gun ? 2.7 : 3.6)
++    }
++
++    func upfield(pressed: Bool) -> Double {
++        (stride - (pressed ? 0.46 : 0)) * depth / hypot(depth, crossfield)
++    }
++}
++
+ /// The front can disrupt a handoff only when a defender clears his blocker and
+ /// reaches the runner's track before the runner gets beyond the line.
+ struct RunFrontContact {
+@@ -15,23 +40,19 @@ struct RunFrontContact {
+ 
+     init?(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, read: RunRead, earlyRead: RunRead? = nil,
+           tired: Double, random: inout RandomSource) {
++        let approach = HandoffApproach(in: group, zone: zone, optionGive: optionGive, underCenter: underCenter,
++                                      tired: tired, random: &random)
++        self.init(in: group, zone: zone, optionGive: optionGive, approach: approach, read: read,
++                  earlyRead: earlyRead, random: &random)
++    }
++
++    init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
++          earlyRead: RunRead?, random: inout RandomSource) {
+         let left = group.tackle.id == group.offense[2].id
+         let guardPlayer = group.offense[left ? 3 : 5]
+         let tackle = group.defense[left ? 2 : 1]
+-        // An ordinary uncharted snap uses a range of exchange depths. An option
+-        // give comes from the gun, with its earlier exchange and slower approach.
+-        let gun = optionGive || underCenter == false
+-        let knownAlignment = gun || underCenter == true
+-        let meshCenter = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
+-        exchangeTime = meshCenter + (random.unit() - 0.5) * 0.43
+-        let exchangeDepth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
+-        let runner = group.back.skills
+-        let stride = max(2, (gun ? 3.85 : 4.75) + (runner.speed - 65) * 0.021
+-                         + (random.unit() - 0.5) * 1.65 - tired * 0.4)
+-        let width = optionGive ? 0.9 + random.unit() * 1.4
+-            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
+-        let pathDraw = random.unit()
+-        let crossfield = width + pathDraw * (zone ? 5.8 : 4.1)
++        exchangeTime = approach.time
++        let exchangeDepth = approach.depth, width = approach.width
+         let shade = 0.7 + random.unit() * 2.0
+         var blockRead = RandomSource(seed: random.state ^ 0xb630f2a18d9749cd)
+ 
+@@ -64,13 +85,12 @@ struct RunFrontContact {
+         acrossAtExchange = frontAtExchange < -0.5 && gap <= 3
+         // A defender in the backfield at the exchange has to follow the carrier
+         // across his face. He cannot keep his full downhill speed while turning.
+-        let meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - pathDraw * (gun ? 2.7 : 3.6)
+-        let lateral = abs(width - meshWidth)
++        let lateral = abs(width - approach.meshWidth)
+         let turn = Self.turnAtExchange(downhill: downhill, lateralDistance: lateral)
+         cutAngle = acrossAtExchange ? turn.angle : 0
+         let contactSpeed = acrossAtExchange ? turn.downhill : downhill
+         let runnerRead = acrossAtExchange ? (earlyRead ?? read) : read
+-        upfieldSpeed = (stride - (runnerRead.pressed ? 0.46 : 0)) * exchangeDepth / hypot(exchangeDepth, crossfield)
++        upfieldSpeed = approach.upfield(pressed: runnerRead.pressed)
+         let pursuitStart = max(exchangeTime, first.arrival)
+         let backDepth = -exchangeDepth + (pursuitStart - exchangeTime) * upfieldSpeed
+         let defenderDepth = 0.5 - (pursuitStart - first.arrival) * downhill
+diff --git a/Tests/PersonnelCoreTests/BackfieldWrapTests.swift b/Tests/PersonnelCoreTests/BackfieldWrapTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..a154bff41c32f82368523571477d3621d0b2e3d5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/BackfieldWrapTests.swift
+@@ -0,0 +1,41 @@
++import XCTest
++@testable import PersonnelCore
++
++final class BackfieldWrapTests: XCTestCase {
++    func testAnOpposingLinebackerSlowsAnExistingWrapOnlyAfterTheExchange() throws {
++        let clubs = Career(seed: 10862).clubs
++        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),
++                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
++                              offensiveWear: [:], defensiveWear: [:])
++        var alignment = RandomSource(seed: 12)
++        let fit = RunFitArrival(in: group, track: .inside, space: 0.5, safetyDown: false, scraping: nil,
++                                draw: &alignment)
++        XCTAssertEqual(fit.defender.position, .lb)
++        var stronger = group.back, lighter = group.back
++        stronger.skills.power = 95
++        lighter.skills.power = 50
++        var strongYards = 0.0, lightYards = 0.0, losses = 0, clearances = 0
++        for seed in UInt64(0)..<200 {
++            var exchange = RandomSource(seed: seed)
++            let approach = HandoffApproach(in: group, zone: false, optionGive: false, underCenter: true,
++                                          tired: 0, random: &exchange)
++            func yards(_ runner: Athlete, at depth: Double, original: Double = 4) -> Double {
++                fit.travelThroughBackfieldWrap(at: depth, ordinary: original, approach: approach,
++                                              runner: runner, pressed: false, tired: 0, seed: seed)
++            }
++            XCTAssertEqual(yards(stronger, at: -approach.depth - 0.1), 4)
++            XCTAssertEqual(yards(stronger, at: 0.1), 4)
++            XCTAssertEqual(yards(lighter, at: -2, original: 0), 0)
++            let first = yards(stronger, at: -2), second = yards(lighter, at: -2)
++            XCTAssertGreaterThanOrEqual(first, second)
++            XCTAssertLessThanOrEqual(first, 4)
++            strongYards += first
++            lightYards += second
++            if Int((-3 + yards(lighter, at: -3)).rounded()) < 0 { losses += 1 }
++            if Int((-1 + yards(stronger, at: -1)).rounded()) >= 0 { clearances += 1 }
++        }
++        XCTAssertGreaterThan(strongYards, lightYards)
++        XCTAssertGreaterThan(losses, 0)
++        XCTAssertGreaterThan(clearances, 0)
++    }
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/README.md b/Tools/Experiments/LinebackerAtHandoff/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1e87711699f2bcdf231bfeed96cae230692f9c0
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/README.md
+@@ -0,0 +1,52 @@
++# Inside linebacker run fits
++
++Across three complete 272-game regular-season schedules on `8c7fd27`, linebackers made 131 of 2,720 named primary stops on runs that lost yards. On ordinary RB handoffs, linebackers made 22 of 1,917 named stops for loss. The original gamebooks already include the ball carrier, play call, first contact and final stopping spot.
++
++| Ordinary RB handoff | Runs | Losses | Named primary stop on a loss | LB primary stops on losses |
++| --- | ---: | ---: | ---: | ---: |
++| Early penetration | 7,252 | 2,226 | 1,894 | 0 |
++| Block developing | 11,700 | 26 | 23 | 22 |
++| Open crease | 11,569 | 0 | 0 | 0 |
++
++The early front models a playside interior lineman and an edge rusher against actual blockers. The regular fit can give a linebacker contact behind the line. In 1,919 ordinary carries it did. How the runner travels after an early wrap is a separate question from whether a linebacker can read and enter an open gap.
++
++## The path before first contact
++
++In the NFL's 2022 Weeks 1–9 tracking, 55 losing RB handoffs had a named inside linebacker as the nearest defender within 1.5 yards at the first-contact frame, with recorded tackle or assist credit. Six started within two yards of the line. Twenty-five started at least four yards deep. The other 24 started between two and four yards deep. Among 375 gains of three or more with the same contact criteria, the medians showed a different approach. [NFL competition data and definitions](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data)
++
++| Final outcome | Named LB contacts | Snap depth | Handoff depth | Downhill movement by handoff | Speed at handoff | First-contact depth |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: |
++| Loss | 55 | 3.76 yd | 1.87 yd | 2.03 yd | 4.51 yd/s | −2.57 yd |
++| Gain of 0–2 | 182 | 4.11 yd | 2.50 yd | 1.44 yd | 3.50 yd/s | −0.60 yd |
++| Gain of 3+ | 375 | 4.27 yd | 3.25 yd | 0.92 yd | 2.73 yd/s | 1.99 yd |
++
++Myles Jack started 4.09 yards deep and had moved 2.31 yards downhill when Joe Mixon took the handoff. First contact occurred 2.94 yards behind the line on the recorded three-yard loss. Baron Browning started 0.34 yards deep on Phillip Lindsay's two-yard loss. On a six-yard gain by Alvin Kamara, Rashaan Evans started nearly five yards deep and had moved only 0.64 yards downhill at the exchange. The observer also reports the closest offensive lineman, tight end or fullback at the handoff. Proximity alone cannot establish a blocking assignment or who beat it.
++
++## What happens after an early hit
++
++These are running back handoffs with more than two yards to go. Each sample requires a named first-contact linebacker who was credited on the completed tackle. The tracking sample uses the nearest defender within 1.5 yards with NFL tackle or assist credit and an ILB/MLB designation. The simulation uses its recorded first contact and primary/assist IDs and a listed LB. The table uses whole-yard first-contact depth for both samples. Roster positions, final ball spots and the precision of the two contact records differ.
++
++| Contact depth | Simulated plays ending in a loss | NFL plays ending in a loss |
++| --- | ---: | ---: |
++| −3 yd | 11 / 67 | 22 / 24 |
++| −2 yd | 11 / 382 | 16 / 39 |
++| −1 yd | 9 / 1,150 | 3 / 71 |
++
++In the current game a glancing wrap can move the reported first contact backward while adding a similar distance to the runner's subsequent gain. These data call for testing the defender's actual arrival and the direction of both players at contact. The samples cannot tell which defender to credit on an anonymous play.
++
++## Replay
++
++With Python and DuckDB installed, point the observer at the NFL competition CSVs or equivalent Parquets. The checked output records the sample counts and all three named play IDs. The raw-CSV and Parquet readers reproduced the same 107 linebacker observations in the three witness games. [NFL data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data) · [tracking results](nfl-tracking-results.json)
++
++```sh
++python tracking.py /path/to/nfl-big-data-bowl-2024
++```
++
++Compile `main.swift` against the release PersonnelCore module from `8c7fd27`. Each seed uses its real 18-week schedule and both opponents' normal weekly plans. Each game starts with the opening roster snapshot. The sample describes 816 completed games across three leagues. An independent GM replay of one club's consecutive 2026–28 seasons is linked from the original report. [Calendar results](gamebooks.json) · [Three-year GM replay](https://github.com/MPags02/sunday-personnel/tree/3b867cfad90cd517b2c9c71989df42c424d76bb8/Tools/Experiments/TacklesForLoss) · [Issue 155](https://github.com/MPags02/sunday-personnel/issues/155)
++
++```sh
++swift build --package-path ../../.. -c release
++PRODUCTS=$(swift build --package-path ../../.. -c release --show-bin-path)
++swiftc -O -I "$PRODUCTS/Modules" main.swift "$PRODUCTS"/PersonnelCore.build/*.o -o linebacker-study
++./linebacker-study 28501 71318 843917
++```
+diff --git a/Tools/Experiments/LinebackerAtHandoff/calibration.json b/Tools/Experiments/LinebackerAtHandoff/calibration.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..826e1b39a98730c83e522d3d075a66ccbbf3e40d
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/calibration.json
+@@ -0,0 +1,478 @@
++{
++  "seeds": [
++    28501,
++    71318,
++    843917
++  ],
++  "original": {
++    "games": 816,
++    "points": 33587,
++    "rbCarries": 37482,
++    "rbYards": 165583,
++    "rbTwenty": 832,
++    "rbForty": 128,
++    "rbTouchdowns": 1016,
++    "rbFumbles": 261,
++    "ordinaryWraps": 24004,
++    "ordinaryEscapes": 5159,
++    "ordinaryContactless": 1561,
++    "yards_per_rb_carry": 4.418,
++    "ordinary_stops": {
++      "CB": 369,
++      "DT": 2965,
++      "EDGE": 1853,
++      "LB": 14843,
++      "S": 1065
++    },
++    "all_named_losses": {
++      "CB": 2,
++      "DT": 1514,
++      "EDGE": 873,
++      "LB": 131,
++      "S": 200
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        2,
++        3
++      ],
++      "-3": [
++        11,
++        67
++      ],
++      "-2": [
++        11,
++        382
++      ],
++      "-1": [
++        9,
++        1150
++      ],
++      "0": [
++        0,
++        2221
++      ]
++    },
++    "top_rb_each_season": {
++      "28501": [
++        "Damon Ross #1304",
++        1983
++      ],
++      "71318": [
++        "Pedro Roberts #2404",
++        2399
++      ],
++      "843917": [
++        "Alec Hall #2405",
++        1837
++      ]
++    }
++  },
++  "trial": {
++    "games": 816,
++    "points": 33595,
++    "rbCarries": 37649,
++    "rbYards": 164137,
++    "rbTwenty": 841,
++    "rbForty": 122,
++    "rbTouchdowns": 1020,
++    "rbFumbles": 265,
++    "ordinaryWraps": 24246,
++    "ordinaryEscapes": 5189,
++    "ordinaryContactless": 1573,
++    "yards_per_rb_carry": 4.36,
++    "ordinary_stops": {
++      "CB": 356,
++      "DT": 3002,
++      "EDGE": 1854,
++      "LB": 15032,
++      "S": 1091
++    },
++    "all_named_losses": {
++      "CB": 1,
++      "DT": 1495,
++      "EDGE": 866,
++      "LB": 331,
++      "S": 181
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        3,
++        3
++      ],
++      "-3": [
++        67,
++        84
++      ],
++      "-2": [
++        142,
++        368
++      ],
++      "-1": [
++        10,
++        1191
++      ],
++      "0": [
++        0,
++        2292
++      ]
++    },
++    "top_rb_each_season": {
++      "28501": [
++        "Tyler Gibbs #4",
++        1783
++      ],
++      "71318": [
++        "Pedro Roberts #2404",
++        2384
++      ],
++      "843917": [
++        "Alec Hall #2405",
++        1735
++      ]
++    }
++  },
++  "individual_calendars": [
++    {
++      "seed": 28501,
++      "original": {
++        "games": 272,
++        "points": 10884,
++        "rbCarries": 12735,
++        "rbYards": 55320,
++        "rbTwenty": 282,
++        "rbForty": 42,
++        "rbTouchdowns": 332,
++        "rbFumbles": 102,
++        "ordinaryWraps": 8127,
++        "ordinaryEscapes": 1827,
++        "ordinaryContactless": 512,
++        "yards_per_rb_carry": 4.344,
++        "ordinary_stops": {
++          "CB": 130,
++          "DT": 1074,
++          "EDGE": 695,
++          "LB": 4902,
++          "S": 301
++        },
++        "all_named_losses": {
++          "CB": 2,
++          "DT": 534,
++          "EDGE": 326,
++          "LB": 43,
++          "S": 62
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            1
++          ],
++          "-3": [
++            3,
++            34
++          ],
++          "-2": [
++            3,
++            149
++          ],
++          "-1": [
++            1,
++            406
++          ],
++          "0": [
++            0,
++            774
++          ]
++        },
++        "top_rb_each_season": {
++          "28501": [
++            "Damon Ross #1304",
++            1983
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 10698,
++        "rbCarries": 12784,
++        "rbYards": 54007,
++        "rbTwenty": 275,
++        "rbForty": 34,
++        "rbTouchdowns": 317,
++        "rbFumbles": 104,
++        "ordinaryWraps": 8267,
++        "ordinaryEscapes": 1806,
++        "ordinaryContactless": 507,
++        "yards_per_rb_carry": 4.225,
++        "ordinary_stops": {
++          "CB": 128,
++          "DT": 1091,
++          "EDGE": 692,
++          "LB": 5012,
++          "S": 310
++        },
++        "all_named_losses": {
++          "CB": 1,
++          "DT": 538,
++          "EDGE": 320,
++          "LB": 135,
++          "S": 54
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            36,
++            43
++          ],
++          "-2": [
++            48,
++            142
++          ],
++          "-1": [
++            3,
++            429
++          ],
++          "0": [
++            0,
++            795
++          ]
++        },
++        "top_rb_each_season": {
++          "28501": [
++            "Tyler Gibbs #4",
++            1783
++          ]
++        }
++      }
++    },
++    {
++      "seed": 71318,
++      "original": {
++        "games": 272,
++        "points": 10867,
++        "rbCarries": 13003,
++        "rbYards": 58582,
++        "rbTwenty": 304,
++        "rbForty": 47,
++        "rbTouchdowns": 376,
++        "rbFumbles": 92,
++        "ordinaryWraps": 8324,
++        "ordinaryEscapes": 1764,
++        "ordinaryContactless": 567,
++        "yards_per_rb_carry": 4.505,
++        "ordinary_stops": {
++          "CB": 155,
++          "DT": 960,
++          "EDGE": 601,
++          "LB": 5179,
++          "S": 416
++        },
++        "all_named_losses": {
++          "DT": 501,
++          "EDGE": 290,
++          "LB": 46,
++          "S": 90
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            4,
++            13
++          ],
++          "-2": [
++            6,
++            117
++          ],
++          "-1": [
++            2,
++            393
++          ],
++          "0": [
++            0,
++            763
++          ]
++        },
++        "top_rb_each_season": {
++          "71318": [
++            "Pedro Roberts #2404",
++            2399
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 10964,
++        "rbCarries": 13074,
++        "rbYards": 58380,
++        "rbTwenty": 301,
++        "rbForty": 49,
++        "rbTouchdowns": 368,
++        "rbFumbles": 94,
++        "ordinaryWraps": 8383,
++        "ordinaryEscapes": 1784,
++        "ordinaryContactless": 571,
++        "yards_per_rb_carry": 4.465,
++        "ordinary_stops": {
++          "CB": 147,
++          "DT": 956,
++          "EDGE": 608,
++          "LB": 5225,
++          "S": 431
++        },
++        "all_named_losses": {
++          "DT": 479,
++          "EDGE": 288,
++          "LB": 100,
++          "S": 83
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            0
++          ],
++          "-3": [
++            15,
++            20
++          ],
++          "-2": [
++            50,
++            117
++          ],
++          "-1": [
++            2,
++            407
++          ],
++          "0": [
++            0,
++            788
++          ]
++        },
++        "top_rb_each_season": {
++          "71318": [
++            "Pedro Roberts #2404",
++            2384
++          ]
++        }
++      }
++    },
++    {
++      "seed": 843917,
++      "original": {
++        "games": 272,
++        "points": 11836,
++        "rbCarries": 11744,
++        "rbYards": 51681,
++        "rbTwenty": 246,
++        "rbForty": 39,
++        "rbTouchdowns": 308,
++        "rbFumbles": 67,
++        "ordinaryWraps": 7553,
++        "ordinaryEscapes": 1568,
++        "ordinaryContactless": 482,
++        "yards_per_rb_carry": 4.401,
++        "ordinary_stops": {
++          "CB": 84,
++          "DT": 931,
++          "EDGE": 557,
++          "LB": 4762,
++          "S": 348
++        },
++        "all_named_losses": {
++          "DT": 479,
++          "EDGE": 257,
++          "LB": 42,
++          "S": 48
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            4,
++            20
++          ],
++          "-2": [
++            2,
++            116
++          ],
++          "-1": [
++            6,
++            351
++          ],
++          "0": [
++            0,
++            684
++          ]
++        },
++        "top_rb_each_season": {
++          "843917": [
++            "Alec Hall #2405",
++            1837
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 11933,
++        "rbCarries": 11791,
++        "rbYards": 51750,
++        "rbTwenty": 265,
++        "rbForty": 39,
++        "rbTouchdowns": 335,
++        "rbFumbles": 67,
++        "ordinaryWraps": 7596,
++        "ordinaryEscapes": 1599,
++        "ordinaryContactless": 495,
++        "yards_per_rb_carry": 4.389,
++        "ordinary_stops": {
++          "CB": 81,
++          "DT": 955,
++          "EDGE": 554,
++          "LB": 4795,
++          "S": 350
++        },
++        "all_named_losses": {
++          "DT": 478,
++          "EDGE": 258,
++          "LB": 96,
++          "S": 44
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            2,
++            2
++          ],
++          "-3": [
++            16,
++            21
++          ],
++          "-2": [
++            44,
++            109
++          ],
++          "-1": [
++            5,
++            355
++          ],
++          "0": [
++            0,
++            709
++          ]
++        },
++        "top_rb_each_season": {
++          "843917": [
++            "Alec Hall #2405",
++            1735
++          ]
++        }
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/career-results.json b/Tools/Experiments/LinebackerAtHandoff/career-results.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b41d58ba0ad18ce0576d6ae686d1773ca3df6ca5
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/career-results.json
+@@ -0,0 +1,1350 @@
++{
++  "held-base-career": [
++    {
++      "year": 2026,
++      "games": 17,
++      "chart_at_start": {
++        "Diego Carroll": "LB1",
++        "Brett Joseph": "LB2"
++      },
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          40,
++          7
++        ],
++        "2": [
++          26,
++          27
++        ],
++        "3": [
++          13,
++          16
++        ],
++        "4": [
++          25,
++          31
++        ],
++        "5": [
++          35,
++          3
++        ],
++        "6": [
++          28,
++          42
++        ],
++        "7": [
++          21,
++          33
++        ],
++        "9": [
++          3,
++          27
++        ],
++        "10": [
++          31,
++          6
++        ],
++        "11": [
++          10,
++          26
++        ],
++        "12": [
++          17,
++          17
++        ],
++        "13": [
++          26,
++          34
++        ],
++        "14": [
++          17,
++          7
++        ],
++        "15": [
++          21,
++          42
++        ],
++        "16": [
++          17,
++          9
++        ],
++        "17": [
++          12,
++          29
++        ],
++        "18": [
++          30,
++          6
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "held": 141,
++          "held_behind_line": 23,
++          "missed": 34,
++          "rush_loss": 2,
++          "held_behind_line_and_loss": 2,
++          "total_snaps": 1157,
++          "scrimmage_snaps": 1079
++        },
++        "Brett Joseph": {
++          "missed": 29,
++          "held": 94,
++          "held_behind_line": 15,
++          "total_snaps": 926,
++          "scrimmage_snaps": 854
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 11,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 505,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 130,
++          "defender": "Brett Joseph",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 505,
++          "tackler": 437
++        },
++        {
++          "week": 2,
++          "play": 43,
++          "defender": "Brett Joseph",
++          "opponent": 6,
++          "first_contact": -1,
++          "yards": 3,
++          "carrier": 606,
++          "tackler": 437
++        },
++        {
++          "week": 2,
++          "play": 57,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 606,
++          "tackler": 436
++        }
++      ]
++    },
++    {
++      "year": 2027,
++      "games": 17,
++      "chart_at_start": null,
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          3,
++          33
++        ],
++        "2": [
++          0,
++          34
++        ],
++        "3": [
++          7,
++          48
++        ],
++        "4": [
++          0,
++          33
++        ],
++        "5": [
++          24,
++          7
++        ],
++        "6": [
++          0,
++          43
++        ],
++        "7": [
++          31,
++          6
++        ],
++        "9": [
++          12,
++          52
++        ],
++        "10": [
++          41,
++          3
++        ],
++        "11": [
++          13,
++          37
++        ],
++        "12": [
++          45,
++          13
++        ],
++        "13": [
++          29,
++          0
++        ],
++        "14": [
++          16,
++          23
++        ],
++        "15": [
++          16,
++          7
++        ],
++        "16": [
++          22,
++          7
++        ],
++        "17": [
++          27,
++          7
++        ],
++        "18": [
++          24,
++          9
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "missed": 42,
++          "held": 157,
++          "held_behind_line": 14,
++          "rush_loss": 1,
++          "held_behind_line_and_loss": 1,
++          "total_snaps": 1238,
++          "scrimmage_snaps": 1133
++        },
++        "Brett Joseph": {
++          "total_snaps": 0,
++          "scrimmage_snaps": 0
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 13,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -2,
++          "yards": 1,
++          "carrier": 3027152,
++          "tackler": null
++        },
++        {
++          "week": 2,
++          "play": 140,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -1,
++          "yards": 3,
++          "carrier": 3027112,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 151,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -1,
++          "yards": 3,
++          "carrier": 3027232,
++          "tackler": 436
++        },
++        {
++          "week": 4,
++          "play": 3,
++          "defender": "Diego Carroll",
++          "opponent": 8,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 3027210,
++          "tackler": 436
++        }
++      ]
++    },
++    {
++      "year": 2028,
++      "games": 17,
++      "chart_at_start": null,
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          3,
++          25
++        ],
++        "2": [
++          0,
++          23
++        ],
++        "3": [
++          3,
++          29
++        ],
++        "4": [
++          23,
++          7
++        ],
++        "5": [
++          16,
++          28
++        ],
++        "6": [
++          22,
++          3
++        ],
++        "7": [
++          13,
++          26
++        ],
++        "9": [
++          7,
++          48
++        ],
++        "10": [
++          23,
++          21
++        ],
++        "11": [
++          3,
++          41
++        ],
++        "12": [
++          26,
++          7
++        ],
++        "13": [
++          10,
++          23
++        ],
++        "14": [
++          21,
++          3
++        ],
++        "15": [
++          10,
++          31
++        ],
++        "16": [
++          31,
++          6
++        ],
++        "17": [
++          26,
++          3
++        ],
++        "18": [
++          27,
++          13
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "held": 168,
++          "missed": 49,
++          "held_behind_line": 19,
++          "rush_loss": 1,
++          "total_snaps": 1294,
++          "scrimmage_snaps": 1198
++        },
++        "Brett Joseph": {
++          "total_snaps": 0,
++          "scrimmage_snaps": 0
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 56,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 3027152,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 136,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 1,
++          "carrier": 3027152,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 113,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -3,
++          "yards": 0,
++          "carrier": 505,
++          "tackler": null
++        },
++        {
++          "week": 3,
++          "play": 6,
++          "defender": "Diego Carroll",
++          "opponent": 7,
++          "first_contact": -1,
++          "yards": 3,
++          "carrier": 3027059,
++          "tackler": 436
++        }
++      ]
++    }
++  ],
++  "held-trial-career": [
++    {
++      "year": 2026,
++      "games": 17,
++      "chart_at_start": {
++        "Diego Carroll": "LB1",
++        "Brett Joseph": "LB2"
++      },
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          46,
++          7
++        ],
++        "2": [
++          22,
++          12
++        ],
++        "3": [
++          7,
++          31
++        ],
++        "4": [
++          3,
++          42
++        ],
++        "5": [
++          25,
++          10
++        ],
++        "6": [
++          31,
++          13
++        ],
++        "7": [
++          42,
++          38
++        ],
++        "9": [
++          22,
++          30
++        ],
++        "10": [
++          44,
++          13
++        ],
++        "11": [
++          24,
++          21
++        ],
++        "12": [
++          34,
++          10
++        ],
++        "13": [
++          23,
++          27
++        ],
++        "14": [
++          14,
++          21
++        ],
++        "15": [
++          15,
++          23
++        ],
++        "16": [
++          31,
++          9
++        ],
++        "17": [
++          31,
++          38
++        ],
++        "18": [
++          34,
++          24
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "held": 93,
++          "held_behind_line": 12,
++          "missed": 29,
++          "rush_loss": 1,
++          "held_behind_line_and_loss": 1,
++          "total_snaps": 876,
++          "scrimmage_snaps": 813
++        },
++        "Brett Joseph": {
++          "missed": 26,
++          "held": 112,
++          "held_behind_line": 11,
++          "total_snaps": 1140,
++          "scrimmage_snaps": 1059
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 11,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 0,
++          "carrier": 505,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 130,
++          "defender": "Brett Joseph",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 505,
++          "tackler": 437
++        },
++        {
++          "week": 2,
++          "play": 28,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 605,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 95,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -3,
++          "yards": -2,
++          "carrier": 606,
++          "tackler": 436
++        }
++      ]
++    },
++    {
++      "year": 2027,
++      "games": 17,
++      "chart_at_start": null,
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          17,
++          12
++        ],
++        "2": [
++          10,
++          29
++        ],
++        "3": [
++          13,
++          34
++        ],
++        "4": [
++          3,
++          24
++        ],
++        "5": [
++          14,
++          10
++        ],
++        "6": [
++          15,
++          27
++        ],
++        "7": [
++          38,
++          24
++        ],
++        "9": [
++          0,
++          44
++        ],
++        "10": [
++          32,
++          0
++        ],
++        "11": [
++          9,
++          25
++        ],
++        "12": [
++          13,
++          33
++        ],
++        "13": [
++          12,
++          0
++        ],
++        "14": [
++          27,
++          42
++        ],
++        "15": [
++          23,
++          9
++        ],
++        "16": [
++          28,
++          12
++        ],
++        "17": [
++          47,
++          19
++        ],
++        "18": [
++          33,
++          3
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "held": 151,
++          "held_behind_line": 23,
++          "missed": 46,
++          "rush_loss": 2,
++          "held_behind_line_and_loss": 2,
++          "total_snaps": 1251,
++          "scrimmage_snaps": 1163
++        },
++        "Brett Joseph": {
++          "total_snaps": 0,
++          "scrimmage_snaps": 0
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 63,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 1206,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 157,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 1,
++          "carrier": 506,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 92,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 3027232,
++          "tackler": null
++        },
++        {
++          "week": 2,
++          "play": 142,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -1,
++          "yards": 1,
++          "carrier": 3027112,
++          "tackler": 436
++        }
++      ]
++    },
++    {
++      "year": 2028,
++      "games": 17,
++      "chart_at_start": null,
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          0,
++          23
++        ],
++        "2": [
++          21,
++          17
++        ],
++        "3": [
++          17,
++          18
++        ],
++        "4": [
++          22,
++          16
++        ],
++        "5": [
++          27,
++          30
++        ],
++        "6": [
++          35,
++          20
++        ],
++        "7": [
++          14,
++          19
++        ],
++        "9": [
++          7,
++          31
++        ],
++        "10": [
++          48,
++          9
++        ],
++        "11": [
++          16,
++          22
++        ],
++        "12": [
++          33,
++          9
++        ],
++        "13": [
++          12,
++          27
++        ],
++        "14": [
++          43,
++          13
++        ],
++        "15": [
++          7,
++          33
++        ],
++        "16": [
++          19,
++          12
++        ],
++        "17": [
++          31,
++          7
++        ],
++        "18": [
++          27,
++          17
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "held": 146,
++          "missed": 45,
++          "held_behind_line": 17,
++          "rush_loss": 5,
++          "held_behind_line_and_loss": 4,
++          "total_snaps": 1304,
++          "scrimmage_snaps": 1203
++        },
++        "Brett Joseph": {
++          "total_snaps": 0,
++          "scrimmage_snaps": 0
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 92,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -3,
++          "yards": 0,
++          "carrier": 1807,
++          "tackler": null
++        },
++        {
++          "week": 1,
++          "play": 95,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -3,
++          "yards": -1,
++          "carrier": 1206,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 111,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 1206,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 60,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -1,
++          "yards": 0,
++          "carrier": 3027112,
++          "tackler": 436
++        }
++      ]
++    }
++  ],
++  "held-trial-depth-career": [
++    {
++      "year": 2026,
++      "games": 17,
++      "chart_at_start": {
++        "Brett Joseph": "LB1",
++        "Diego Carroll": "LB2"
++      },
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          38,
++          10
++        ],
++        "2": [
++          33,
++          29
++        ],
++        "3": [
++          9,
++          21
++        ],
++        "4": [
++          28,
++          31
++        ],
++        "5": [
++          21,
++          13
++        ],
++        "6": [
++          17,
++          44
++        ],
++        "7": [
++          24,
++          21
++        ],
++        "9": [
++          21,
++          19
++        ],
++        "10": [
++          34,
++          21
++        ],
++        "11": [
++          3,
++          40
++        ],
++        "12": [
++          17,
++          20
++        ],
++        "13": [
++          38,
++          26
++        ],
++        "14": [
++          27,
++          24
++        ],
++        "15": [
++          13,
++          35
++        ],
++        "16": [
++          16,
++          20
++        ],
++        "17": [
++          24,
++          16
++        ],
++        "18": [
++          27,
++          6
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "missed": 50,
++          "held": 121,
++          "held_behind_line": 12,
++          "rush_loss": 1,
++          "held_behind_line_and_loss": 1,
++          "total_snaps": 1161,
++          "scrimmage_snaps": 1079
++        },
++        "Brett Joseph": {
++          "held": 137,
++          "held_behind_line": 22,
++          "missed": 28,
++          "rush_loss": 4,
++          "held_behind_line_and_loss": 6,
++          "total_snaps": 1164,
++          "scrimmage_snaps": 1082
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 11,
++          "defender": "Brett Joseph",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 0,
++          "carrier": 505,
++          "tackler": 437
++        },
++        {
++          "week": 1,
++          "play": 58,
++          "defender": "Brett Joseph",
++          "opponent": 5,
++          "first_contact": -2,
++          "yards": -1,
++          "carrier": 505,
++          "tackler": 437
++        },
++        {
++          "week": 1,
++          "play": 121,
++          "defender": "Brett Joseph",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 1,
++          "carrier": 504,
++          "tackler": 437
++        },
++        {
++          "week": 2,
++          "play": 28,
++          "defender": "Brett Joseph",
++          "opponent": 6,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 605,
++          "tackler": 437
++        }
++      ]
++    },
++    {
++      "year": 2027,
++      "games": 17,
++      "chart_at_start": null,
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          3,
++          45
++        ],
++        "2": [
++          17,
++          41
++        ],
++        "3": [
++          14,
++          41
++        ],
++        "4": [
++          3,
++          52
++        ],
++        "5": [
++          10,
++          6
++        ],
++        "6": [
++          0,
++          27
++        ],
++        "7": [
++          16,
++          6
++        ],
++        "9": [
++          28,
++          31
++        ],
++        "10": [
++          41,
++          3
++        ],
++        "11": [
++          6,
++          26
++        ],
++        "12": [
++          20,
++          9
++        ],
++        "13": [
++          30,
++          6
++        ],
++        "14": [
++          7,
++          31
++        ],
++        "15": [
++          30,
++          3
++        ],
++        "16": [
++          34,
++          7
++        ],
++        "17": [
++          27,
++          3
++        ],
++        "18": [
++          33,
++          10
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "held": 98,
++          "held_behind_line": 12,
++          "missed": 35,
++          "rush_loss": 1,
++          "total_snaps": 779,
++          "scrimmage_snaps": 719
++        },
++        "Brett Joseph": {
++          "total_snaps": 0,
++          "scrimmage_snaps": 0
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 36,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 506,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 67,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 1,
++          "carrier": 505,
++          "tackler": 436
++        },
++        {
++          "week": 1,
++          "play": 131,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -1,
++          "yards": 2,
++          "carrier": 506,
++          "tackler": 436
++        },
++        {
++          "week": 3,
++          "play": 46,
++          "defender": "Diego Carroll",
++          "opponent": 7,
++          "first_contact": -1,
++          "yards": 1,
++          "carrier": 3027059,
++          "tackler": null
++        }
++      ]
++    },
++    {
++      "year": 2028,
++      "games": 17,
++      "chart_at_start": null,
++      "team": 4,
++      "score_by_week": {
++        "1": [
++          27,
++          32
++        ],
++        "2": [
++          24,
++          16
++        ],
++        "3": [
++          7,
++          27
++        ],
++        "4": [
++          27,
++          10
++        ],
++        "5": [
++          23,
++          13
++        ],
++        "6": [
++          35,
++          16
++        ],
++        "7": [
++          10,
++          14
++        ],
++        "9": [
++          9,
++          42
++        ],
++        "10": [
++          14,
++          21
++        ],
++        "11": [
++          14,
++          33
++        ],
++        "12": [
++          9,
++          0
++        ],
++        "13": [
++          19,
++          36
++        ],
++        "14": [
++          37,
++          16
++        ],
++        "15": [
++          10,
++          24
++        ],
++        "16": [
++          33,
++          27
++        ],
++        "17": [
++          33,
++          10
++        ],
++        "18": [
++          38,
++          17
++        ]
++      },
++      "players": {
++        "Diego Carroll": {
++          "missed": 43,
++          "held": 153,
++          "held_behind_line": 20,
++          "rush_loss": 2,
++          "held_behind_line_and_loss": 3,
++          "total_snaps": 1186,
++          "scrimmage_snaps": 1101
++        },
++        "Brett Joseph": {
++          "total_snaps": 0,
++          "scrimmage_snaps": 0
++        }
++      },
++      "weekly_reopen_verified": true,
++      "examples": [
++        {
++          "week": 1,
++          "play": 47,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 505,
++          "tackler": null
++        },
++        {
++          "week": 1,
++          "play": 102,
++          "defender": "Diego Carroll",
++          "opponent": 5,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 505,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 30,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -2,
++          "yards": 0,
++          "carrier": 3028002,
++          "tackler": 436
++        },
++        {
++          "week": 2,
++          "play": 88,
++          "defender": "Diego Carroll",
++          "opponent": 6,
++          "first_contact": -2,
++          "yards": 1,
++          "carrier": 3028002,
++          "tackler": 436
++        }
++      ]
++    }
++  ],
++  "older_reopened_files": [
++    {
++      "year": 2028,
++      "events": 142,
++      "seasonLines": 1639,
++      "sha256": "2e665d7b99b33cb4e34208efdcc3d121f8c268b660623464022a1550874b5413"
++    },
++    {
++      "year": 2028,
++      "events": 142,
++      "seasonLines": 1639,
++      "sha256": "3a94c043dfc57bdae92dd65e23e82035dea439e61d8108d9ff37a44c01a0a205"
++    },
++    {
++      "year": 2028,
++      "events": 142,
++      "seasonLines": 1639,
++      "sha256": "a30f3960c2dd4bcbbbb362f6f8b1b1a9dbae9d4d06226d7066759f05a9f2947d"
++    }
++  ],
++  "with_tackles_for_loss": [
++    {
++      "year": 2026,
++      "club": 4,
++      "film": {
++        "sacks": 55,
++        "rushes": 51,
++        "catches": 7,
++        "withoutIndividualCredit": 8
++      },
++      "league": {
++        "rushes": 1097,
++        "catches": 186,
++        "sacks": 1040
++      },
++      "leaders": [
++        [
++          "Oliver Finch",
++          "1",
++          "34"
++        ],
++        [
++          "Jay Douglas",
++          "2",
++          "30"
++        ],
++        [
++          "Nelson Choi",
++          "3",
++          "29"
++        ]
++      ]
++    },
++    {
++      "year": 2027,
++      "club": 4,
++      "film": {
++        "withoutIndividualCredit": 8,
++        "rushes": 57,
++        "sacks": 105,
++        "catches": 2
++      },
++      "league": {
++        "rushes": 1135,
++        "catches": 195,
++        "sacks": 867
++      },
++      "leaders": [
++        [
++          "Quentin Craig",
++          "1",
++          "27"
++        ],
++        [
++          "Ronan Monroe",
++          "2",
++          "25"
++        ],
++        [
++          "Oliver Finch",
++          "3",
++          "22"
++        ]
++      ]
++    },
++    {
++      "year": 2028,
++      "club": 4,
++      "film": {
++        "sacks": 99,
++        "withoutIndividualCredit": 15,
++        "rushes": 62,
++        "catches": 5
++      },
++      "league": {
++        "rushes": 1001,
++        "catches": 192,
++        "sacks": 908
++      },
++      "leaders": [
++        [
++          "Nelson Choi",
++          "1",
++          "35"
++        ],
++        [
++          "Jay Reid",
++          "2",
++          "24"
++        ],
++        [
++          "Chris Harris",
++          "3",
++          "22"
++        ]
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/career.py b/Tools/Experiments/LinebackerAtHandoff/career.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..93015d2824e93aeddf5501a242cb2d562c0327a9
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/career.py
+@@ -0,0 +1,130 @@
++"""Follow Atlantic Reach's first two linebackers through three normal seasons and reopen saves."""
++
++import argparse
++import json
++import runpy
++import sys
++from collections import Counter
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(REPO / "Windows/test-spring-bid-order.py"))["engine"]
++NAMES = {436: "Diego Carroll", 437: "Brett Joseph"}
++
++
++def campaign(executable, folder, raise_joseph):
++    folder.mkdir(parents=True)
++    receipts = []
++    with engine(executable, folder) as send:
++        start = send("new", seed=28501)
++        save = folder / (start["careerID"] + ".career")
++        send("job", key="4")
++        if raise_joseph:
++            send("raise", screen="Roster", key="437")
++        rank = send("view", screen="Roster")
++        chart = {
++            r["cells"][0]: r["cells"][1]
++            for r in rank["rows"]
++            if r["cells"][0] in NAMES.values()
++        }
++        assert chart["Brett Joseph"] == ("LB1" if raise_joseph else "LB2")
++        for year in range(2026, 2029):
++            weekly = {}
++            work = {name: Counter() for name in NAMES.values()}
++            evidence = []
++            first_reopen = False
++            for _ in range(18):
++                send("week")
++                state = read_career(save, include_history=False)
++                book = state.get("latestGame")
++                if not book:
++                    continue
++                scheduled = book["playedFixture"]["scheduled"]
++                week = scheduled["week"]
++                if scheduled["year"] != year or week in weekly:
++                    continue
++                weekly[week] = [book["homePoints"], book["awayPoints"]]
++                for play in book["events"]:
++                    if play["offenseID"] == state["userClub"] or play["kind"] != "run":
++                        continue
++                    tackle = play.get("tackle") or {}
++                    read = play.get("runRead") or {}
++                    hit = read.get("firstContact") or {}
++                    for id, name in NAMES.items():
++                        counts = work[name]
++                        if id == tackle.get("playerID") and play["yards"] < 0:
++                            counts["rush_loss"] += 1
++                        if id != hit.get("defenderID"):
++                            continue
++                        counts["missed" if hit["escaped"] else "held"] += 1
++                        if hit.get("yardsFromLine", 0) >= 0 or hit["escaped"]:
++                            continue
++                        counts["held_behind_line"] += 1
++                        if play["yards"] < 0:
++                            counts["held_behind_line_and_loss"] += 1
++                        if len(evidence) < 4:
++                            evidence.append(
++                                {
++                                    "week": week,
++                                    "play": play["id"],
++                                    "defender": name,
++                                    "opponent": play["offenseID"],
++                                    "first_contact": hit["yardsFromLine"],
++                                    "yards": play["yards"],
++                                    "carrier": play["carrierID"],
++                                    "tackler": tackle.get("playerID"),
++                                }
++                            )
++                if not first_reopen and evidence:
++                    send("load", key=save.stem)
++                    restored = read_career(save, include_history=False)["latestGame"]
++                    assert (
++                        restored["events"] == book["events"]
++                        and restored["players"] == book["players"]
++                    )
++                    first_reopen = True
++            assert len(weekly) == 17
++            send("seasonEnd")
++            send("load", key=save.stem)
++            state = read_career(save, include_history=False)
++            own = state["teamStatistics"][str(state["userClub"])]
++            for id, name in NAMES.items():
++                line = own.get(str(id), {})
++                work[name]["total_snaps"] = line.get("snaps", 0)
++                work[name]["scrimmage_snaps"] = line.get("snaps", 0) - (
++                    line.get("specialSnaps") or 0
++                )
++                if "lossTackles" in line:
++                    # Season chart also includes QB scrambles; this observer isolates designed runs.
++                    assert (
++                        line["lossTackles"].get("rushes", 0) >= work[name]["rush_loss"]
++                    )
++            receipts.append(
++                {
++                    "year": year,
++                    "games": len(weekly),
++                    "chart_at_start": chart if year == 2026 else None,
++                    "team": state["userClub"],
++                    "score_by_week": weekly,
++                    "players": work,
++                    "weekly_reopen_verified": first_reopen,
++                    "examples": evidence,
++                }
++            )
++            if year < 2028:
++                advance_offseason(send, save.stem, year)
++    (folder / "receipts.json").write_text(
++        json.dumps(receipts, indent=2) + "\n", encoding="utf-8"
++    )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("executable", type=Path)
++    cli.add_argument("new_save_folder", type=Path)
++    cli.add_argument("--raise-joseph", action="store_true")
++    a = cli.parse_args()
++    campaign(a.executable.resolve(), a.new_save_folder.resolve(), a.raise_joseph)
+diff --git a/Tools/Experiments/LinebackerAtHandoff/compare.py b/Tools/Experiments/LinebackerAtHandoff/compare.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f9cd226428349799b69c4656c14c398bfe720747
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/compare.py
+@@ -0,0 +1,158 @@
++"""Compare complete fixed schedules or the first divergent play in each paired game."""
++
++import argparse
++import csv
++import json
++from collections import Counter
++from pathlib import Path
++
++
++def games(path):
++    with path.open(encoding="utf-8-sig", newline="") as file:
++        current = []
++        for row in csv.DictReader(file, delimiter="\t"):
++            if current and row["fixture"] != current[0]["fixture"]:
++                yield current
++                current = []
++            current.append(row)
++        if current:
++            yield current
++
++
++def compare_games(before, after):
++    same = Counter()
++    examples = {}
++    differences = Counter()
++    for original, trial in zip(games(before), games(after), strict=True):
++        assert original[0]["fixture"] == trial[0]["fixture"]
++        for old, new in zip(original, trial):
++            # Club and read are explanatory fields. A difference in any field, even
++            # a first-contact label, should be inspected before claiming matched games.
++            if old != new:
++                assert all(
++                    old[k] == new[k]
++                    for k in (
++                        "fixture",
++                        "q",
++                        "seconds",
++                        "offense",
++                        "down",
++                        "toGo",
++                        "spot",
++                    )
++                )
++                assert all(
++                    old[k] == new[k]
++                    for k in (
++                        "runner",
++                        "first",
++                        "position",
++                        "contact",
++                        "escaped",
++                        "ordinary",
++                        "read",
++                    )
++                )
++                assert (
++                    new["ordinary"] == "true"
++                    and new["position"] == "LB"
++                    and new["escaped"] == "false"
++                )
++                assert int(new["contact"]) <= 0 and int(new["yards"]) < int(
++                    old["yards"]
++                )
++                tag = (
++                    "new loss"
++                    if int(new["yards"]) < 0 <= int(old["yards"])
++                    else "shorter gain or loss"
++                )
++                differences[tag] += 1
++                examples.setdefault(tag, {"prior": old, "trial": new})
++                break
++            if old["kind"] == "run" and old["ordinary"] == "true":
++                tag = (
++                    "missed first tackle"
++                    if old["escaped"] == "true"
++                    else "held by line"
++                    if old["position"] in ("DT", "EDGE")
++                    else "unidentified first contact"
++                    if not old["position"]
++                    else "other"
++                )
++                same[tag] += 1
++        else:
++            assert len(original) == len(trial)
++            differences["identical gamebooks"] += 1
++    return {
++        "first_changes": differences,
++        "identical_preceding_control_plays": same,
++        "named_examples": examples,
++    }
++
++
++def summarize(seasons):
++    fields = (
++        "games",
++        "points",
++        "rbCarries",
++        "rbYards",
++        "rbTwenty",
++        "rbForty",
++        "rbTouchdowns",
++        "rbFumbles",
++        "ordinaryWraps",
++        "ordinaryEscapes",
++        "ordinaryContactless",
++    )
++    total = {key: sum(r[key] for r in seasons) for key in fields}
++    total["yards_per_rb_carry"] = round(total["rbYards"] / total["rbCarries"], 3)
++    primary = Counter()
++    all_loss = Counter()
++    fits = Counter()
++    finished = Counter()
++    for report in seasons:
++        all_loss.update(report["groups"]["all runs"]["lossFinishers"])
++        primary.update(report["ordinaryStopsByPosition"])
++        snaps = report["groups"]["RB / more than two to go"]
++        fits.update(snaps["creditedLinebackerDepth"])
++        finished.update(snaps["creditedLinebackerLossByDepth"])
++    return {
++        **total,
++        "ordinary_stops": dict(primary),
++        "all_named_losses": dict(all_loss),
++        "credited_linebacker_losses_by_contact": {
++            k: [finished[k], fits[k]] for k in ("-4", "-3", "-2", "-1", "0")
++        },
++        "top_rb_each_season": {
++            r["seed"]: max(r["rushingLeaders"].items(), key=lambda p: p[1])
++            for r in seasons
++        },
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("mode", choices=["seasons", "first-play"])
++    parser.add_argument("original", type=Path)
++    parser.add_argument("trial", type=Path)
++    args = parser.parse_args()
++    if args.mode == "first-play":
++        output = compare_games(args.original, args.trial)
++    else:
++        load = lambda p: json.loads(p.read_text(encoding="utf-8-sig"))
++        left, right = load(args.original), load(args.trial)
++        assert [s["seed"] for s in left] == [s["seed"] for s in right]
++        output = {
++            "seeds": [s["seed"] for s in left],
++            "original": summarize(left),
++            "trial": summarize(right),
++            "individual_calendars": [
++                {"seed": a["seed"], "original": summarize([a]), "trial": summarize([b])}
++                for a, b in zip(left, right, strict=True)
++            ],
++        }
++    print(json.dumps(output, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Experiments/LinebackerAtHandoff/contact-motion.json b/Tools/Experiments/LinebackerAtHandoff/contact-motion.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..cec93fad614c226a956da6795c14b2b378c60411
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/contact-motion.json
+@@ -0,0 +1,78 @@
++{
++  "-3 / loss": {
++    "plays": 22,
++    "median_back_forward_yd_s": 2.1,
++    "median_defender_forward_yd_s": -2.43,
++    "median_back_lateral_yd_s": 3.47,
++    "median_defender_lateral_yd_s": 4.03,
++    "median_gain_after_first_contact_yd": 0.9
++  },
++  "-3 / recovered": {
++    "plays": 2,
++    "median_back_forward_yd_s": 3.12,
++    "median_defender_forward_yd_s": 0.0,
++    "median_back_lateral_yd_s": 7.98,
++    "median_defender_lateral_yd_s": 7.7,
++    "median_gain_after_first_contact_yd": 3.15
++  },
++  "-2 / loss": {
++    "plays": 16,
++    "median_back_forward_yd_s": 2.48,
++    "median_defender_forward_yd_s": -2.3,
++    "median_back_lateral_yd_s": 2.1,
++    "median_defender_lateral_yd_s": 2.8,
++    "median_gain_after_first_contact_yd": 0.91
++  },
++  "-2 / recovered": {
++    "plays": 23,
++    "median_back_forward_yd_s": 3.05,
++    "median_defender_forward_yd_s": -1.9,
++    "median_back_lateral_yd_s": 3.05,
++    "median_defender_lateral_yd_s": 3.3,
++    "median_gain_after_first_contact_yd": 2.3
++  },
++  "-1 / loss": {
++    "plays": 3,
++    "median_back_forward_yd_s": 0.95,
++    "median_defender_forward_yd_s": -3.4,
++    "median_back_lateral_yd_s": 3.3,
++    "median_defender_lateral_yd_s": 0.6,
++    "median_gain_after_first_contact_yd": -0.35
++  },
++  "-1 / recovered": {
++    "plays": 66,
++    "median_back_forward_yd_s": 3.47,
++    "median_defender_forward_yd_s": -1.1,
++    "median_back_lateral_yd_s": 2.1,
++    "median_defender_lateral_yd_s": 2.13,
++    "median_gain_after_first_contact_yd": 1.96
++  },
++  "gamebook_examples": [
++    {
++      "gameId": 2022091103,
++      "playId": 1947,
++      "ballCarrierDisplayName": "Joe Mixon",
++      "name": "Myles Jack",
++      "playResult": -3,
++      "playDescription": "(14:23) J.Mixon left tackle to CIN 27 for -3 yards (M.Jack).",
++      "depth": -2.94,
++      "backForward": 0.4,
++      "defenderForward": -2.55,
++      "backAcross": -0.3,
++      "defenderAcross": -1.9
++    },
++    {
++      "gameId": 2022100910,
++      "playId": 3711,
++      "ballCarrierDisplayName": "Tevin Coleman",
++      "name": "Shaq Thompson",
++      "playResult": 2,
++      "playDescription": "(4:40) T.Coleman left tackle to CAR 42 for 2 yards (S.Thompson).",
++      "depth": -1.59,
++      "backForward": 4.75,
++      "defenderForward": -3.15,
++      "backAcross": 3.05,
++      "defenderAcross": 3.35
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/contact_motion.py b/Tools/Experiments/LinebackerAtHandoff/contact_motion.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c10d5f82a364becfd6959196885fe909cc5e9d52
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/contact_motion.py
+@@ -0,0 +1,82 @@
++"""Longitudinal and lateral motion in the 0.2 seconds approaching the first hit."""
++
++import argparse
++import json
++from pathlib import Path
++from statistics import median
++
++from tracking import FRAMES, open_tracking
++
++MOTION = """
++select c.gameId,c.playId,c.ballCarrierDisplayName,c.name,c.playResult,c.playDescription,
++    c.sign*(c.carrierX-c.scrimmage) as depth,
++    c.sign*(r.x-r0.x)*5 as backForward,c.sign*(t.x-t0.x)*5 as defenderForward,
++    (r.y-r0.y)*5 as backAcross,(t.y-t0.y)*5 as defenderAcross
++from collisions c
++join tracking t on c.gameId=t.gameId and c.playId=t.playId and c.hit=t.frameId and c.tackler=t.nflId
++join tracking t0 on c.gameId=t0.gameId and c.playId=t0.playId and c.hit-2=t0.frameId and c.tackler=t0.nflId
++join tracking r on c.gameId=r.gameId and c.playId=r.playId and c.hit=r.frameId and c.ballCarrierId=r.nflId
++join tracking r0 on c.gameId=r0.gameId and c.playId=r0.playId and c.hit-2=r0.frameId and c.ballCarrierId=r0.nflId
++where c.position in ('MLB','ILB') and c.yardsToGo>2 and c.sign*(c.carrierX-c.scrimmage)<-0.5
++order by c.gameId,c.playId
++"""
++
++
++def summarize(rows):
++    return {
++        "plays": len(rows),
++        "median_back_forward_yd_s": round(median(r["backForward"] for r in rows), 2),
++        "median_defender_forward_yd_s": round(
++            median(r["defenderForward"] for r in rows), 2
++        ),
++        "median_back_lateral_yd_s": round(
++            median(abs(r["backAcross"]) for r in rows), 2
++        ),
++        "median_defender_lateral_yd_s": round(
++            median(abs(r["defenderAcross"]) for r in rows), 2
++        ),
++        "median_gain_after_first_contact_yd": round(
++            median(r["playResult"] - r["depth"] for r in rows), 2
++        ),
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("data", type=Path)
++    db = open_tracking(parser.parse_args().data)
++    db.execute(FRAMES)
++    result = db.execute(MOTION)
++    columns = [field[0] for field in result.description]
++    rows = [dict(zip(columns, row)) for row in result.fetchall()]
++    output = {}
++    for mark in (-3, -2, -1):
++        on_mark = [r for r in rows if mark - 0.5 < r["depth"] <= mark + 0.5]
++        for key, group in (
++            ("loss", [r for r in on_mark if r["playResult"] < 0]),
++            ("recovered", [r for r in on_mark if r["playResult"] >= 0]),
++        ):
++            if group:
++                output[f"{mark} / {key}"] = summarize(group)
++    cases = [
++        next(r for r in rows if r["gameId"] == 2022091103 and r["playId"] == 1947),
++        next(
++            r
++            for r in rows
++            if -2.5 < r["depth"] <= -1.5
++            and r["playResult"] >= 2
++            and r["backForward"] > 3
++        ),
++    ]
++    output["gamebook_examples"] = [
++        {
++            key: round(value, 2) if isinstance(value, float) else value
++            for key, value in r.items()
++        }
++        for r in cases
++    ]
++    print(json.dumps(output, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Experiments/LinebackerAtHandoff/first-changes.json b/Tools/Experiments/LinebackerAtHandoff/first-changes.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d7f6c18ff3f10eb464e45d34779475b61302284
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/first-changes.json
+@@ -0,0 +1,123 @@
++{
++  "first_changes": {
++    "shorter gain or loss": 194,
++    "identical gamebooks": 39,
++    "new loss": 39
++  },
++  "identical_preceding_control_plays": {
++    "other": 2248,
++    "held by line": 829,
++    "unidentified first contact": 211,
++    "missed first tackle": 747
++  },
++  "named_examples": {
++    "shorter gain or loss": {
++      "prior": {
++        "fixture": "0",
++        "week": "1",
++        "id": "2",
++        "q": "1",
++        "seconds": "889",
++        "offense": "1",
++        "down": "2",
++        "toGo": "10",
++        "spot": "21",
++        "kind": "run",
++        "yards": "2",
++        "points": "0",
++        "scorer": "",
++        "runner": "Alec Mar\u00edn #105",
++        "first": "Devon Nash #36",
++        "position": "LB",
++        "contact": "-1",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Devon Nash #36",
++        "assist": "",
++        "fumble": "false",
++        "side": "Iron Harbor Riveters",
++        "read": "Pressed the block \u00b7 Cutback"
++      },
++      "trial": {
++        "fixture": "0",
++        "week": "1",
++        "id": "2",
++        "q": "1",
++        "seconds": "889",
++        "offense": "1",
++        "down": "2",
++        "toGo": "10",
++        "spot": "21",
++        "kind": "run",
++        "yards": "1",
++        "points": "0",
++        "scorer": "",
++        "runner": "Alec Mar\u00edn #105",
++        "first": "Devon Nash #36",
++        "position": "LB",
++        "contact": "-1",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Devon Nash #36",
++        "assist": "",
++        "fumble": "false",
++        "side": "Iron Harbor Riveters",
++        "read": "Pressed the block \u00b7 Cutback"
++      }
++    },
++    "new loss": {
++      "prior": {
++        "fixture": "12",
++        "week": "1",
++        "id": "14",
++        "q": "1",
++        "seconds": "483",
++        "offense": "25",
++        "down": "2",
++        "toGo": "10",
++        "spot": "84",
++        "kind": "run",
++        "yards": "0",
++        "points": "0",
++        "scorer": "",
++        "runner": "Remy Greene #2505",
++        "first": "Noah Douglas #2437",
++        "position": "LB",
++        "contact": "-3",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Noah Douglas #2437",
++        "assist": "",
++        "fumble": "false",
++        "side": "Piedmont Copperwings",
++        "read": "Got downhill immediately \u00b7 Inside"
++      },
++      "trial": {
++        "fixture": "12",
++        "week": "1",
++        "id": "14",
++        "q": "1",
++        "seconds": "483",
++        "offense": "25",
++        "down": "2",
++        "toGo": "10",
++        "spot": "84",
++        "kind": "run",
++        "yards": "-1",
++        "points": "0",
++        "scorer": "",
++        "runner": "Remy Greene #2505",
++        "first": "Noah Douglas #2437",
++        "position": "LB",
++        "contact": "-3",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Noah Douglas #2437",
++        "assist": "",
++        "fumble": "false",
++        "side": "Piedmont Copperwings",
++        "read": "Got downhill immediately \u00b7 Inside"
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/gamebooks.json b/Tools/Experiments/LinebackerAtHandoff/gamebooks.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf54c740a397aa587e4818987e7f67ac10e3df4a
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/gamebooks.json
+@@ -0,0 +1,1968 @@
++[
++  {
++    "games" : 272,
++    "groups" : {
++      "RB \/ more than two to go" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 406,
++          "-2" : 149,
++          "-3" : 34,
++          "-4" : 1,
++          "0" : 774,
++          "1" : 1051,
++          "2" : 1089,
++          "3" : 924,
++          "4" : 554,
++          "5" : 239,
++          "6" : 46
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 1,
++          "-2" : 3,
++          "-3" : 3
++        },
++        "firstContactBehindLine" : {
++          "CB" : 6,
++          "DT" : 1364,
++          "EDGE" : 839,
++          "LB" : 794,
++          "S" : 6
++        },
++        "firstContactPosition" : {
++          "CB" : 191,
++          "DT" : 1652,
++          "EDGE" : 981,
++          "LB" : 7405,
++          "S" : 397
++        },
++        "linebackerContactDepth" : {
++          "-1" : 548,
++          "-2" : 201,
++          "-3" : 44,
++          "-4" : 1,
++          "0" : 1047,
++          "1" : 1464,
++          "2" : 1561,
++          "3" : 1314,
++          "4" : 809,
++          "5" : 346,
++          "6" : 67,
++          "7" : 2
++        },
++        "lossFinishers" : {
++          "CB" : 1,
++          "DT" : 468,
++          "EDGE" : 245,
++          "LB" : 7,
++          "S" : 57
++        },
++        "losses" : 922,
++        "lostYards" : 1398,
++        "namedLosses" : 778,
++        "plays" : 11195
++      },
++      "all runs" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 472,
++          "-2" : 182,
++          "-3" : 48,
++          "-4" : 7,
++          "-5" : 1,
++          "0" : 895,
++          "1" : 1186,
++          "2" : 1198,
++          "3" : 1023,
++          "4" : 598,
++          "5" : 254,
++          "6" : 49
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 6,
++          "-2" : 9,
++          "-3" : 5,
++          "-4" : 5,
++          "-5" : 1
++        },
++        "firstContactBehindLine" : {
++          "CB" : 6,
++          "DT" : 1412,
++          "EDGE" : 872,
++          "LB" : 982,
++          "S" : 8
++        },
++        "firstContactPosition" : {
++          "CB" : 193,
++          "DT" : 1859,
++          "EDGE" : 1118,
++          "LB" : 8350,
++          "S" : 434
++        },
++        "linebackerContactDepth" : {
++          "-1" : 654,
++          "-2" : 252,
++          "-3" : 68,
++          "-4" : 7,
++          "-5" : 1,
++          "0" : 1221,
++          "1" : 1666,
++          "2" : 1717,
++          "3" : 1447,
++          "4" : 873,
++          "5" : 369,
++          "6" : 72,
++          "7" : 2
++        },
++        "lossFinishers" : {
++          "CB" : 2,
++          "DT" : 534,
++          "EDGE" : 326,
++          "LB" : 43,
++          "S" : 62
++        },
++        "losses" : 1144,
++        "lostYards" : 1783,
++        "namedLosses" : 967,
++        "plays" : 13643
++      },
++      "option give" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 28,
++          "-2" : 10,
++          "-3" : 2,
++          "0" : 54,
++          "1" : 69,
++          "2" : 75,
++          "3" : 83,
++          "4" : 54,
++          "5" : 16,
++          "6" : 4
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 119,
++          "EDGE" : 1,
++          "LB" : 54,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "CB" : 3,
++          "DT" : 157,
++          "EDGE" : 1,
++          "LB" : 563,
++          "S" : 16
++        },
++        "linebackerContactDepth" : {
++          "-1" : 39,
++          "-2" : 13,
++          "-3" : 2,
++          "0" : 70,
++          "1" : 94,
++          "2" : 106,
++          "3" : 129,
++          "4" : 74,
++          "5" : 27,
++          "6" : 8
++        },
++        "lossFinishers" : {
++          "DT" : 42,
++          "S" : 4
++        },
++        "losses" : 56,
++        "lostYards" : 84,
++        "namedLosses" : 46,
++        "plays" : 784
++      },
++      "option give \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 19,
++          "-2" : 8,
++          "-3" : 2,
++          "0" : 34,
++          "1" : 40,
++          "2" : 25,
++          "3" : 36,
++          "4" : 27,
++          "5" : 7
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 40,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "CB" : 2,
++          "LB" : 288,
++          "S" : 4
++        },
++        "linebackerContactDepth" : {
++          "-1" : 27,
++          "-2" : 11,
++          "-3" : 2,
++          "0" : 44,
++          "1" : 56,
++          "2" : 44,
++          "3" : 57,
++          "4" : 36,
++          "5" : 10
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 1,
++        "lostYards" : 1,
++        "namedLosses" : 0,
++        "plays" : 294
++      },
++      "option give \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 9,
++          "-2" : 2,
++          "0" : 20,
++          "1" : 29,
++          "2" : 50,
++          "3" : 47,
++          "4" : 27,
++          "5" : 9,
++          "6" : 4
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 14
++        },
++        "firstContactPosition" : {
++          "CB" : 1,
++          "LB" : 275,
++          "S" : 4
++        },
++        "linebackerContactDepth" : {
++          "-1" : 12,
++          "-2" : 2,
++          "0" : 26,
++          "1" : 38,
++          "2" : 62,
++          "3" : 72,
++          "4" : 38,
++          "5" : 17,
++          "6" : 8
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 318
++      },
++      "option give \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 119,
++          "EDGE" : 1
++        },
++        "firstContactPosition" : {
++          "DT" : 157,
++          "EDGE" : 1,
++          "S" : 8
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 42,
++          "S" : 4
++        },
++        "losses" : 55,
++        "lostYards" : 83,
++        "namedLosses" : 46,
++        "plays" : 172
++      },
++      "ordinary" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 364,
++          "-2" : 129,
++          "-3" : 28,
++          "0" : 710,
++          "1" : 990,
++          "2" : 1025,
++          "3" : 875,
++          "4" : 510,
++          "5" : 228,
++          "6" : 43
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 1,
++          "-2" : 3
++        },
++        "firstContactBehindLine" : {
++          "CB" : 5,
++          "DT" : 1293,
++          "EDGE" : 871,
++          "LB" : 703,
++          "S" : 5
++        },
++        "firstContactPosition" : {
++          "CB" : 188,
++          "DT" : 1473,
++          "EDGE" : 979,
++          "LB" : 6851,
++          "S" : 379
++        },
++        "linebackerContactDepth" : {
++          "-1" : 490,
++          "-2" : 177,
++          "-3" : 36,
++          "0" : 959,
++          "1" : 1374,
++          "2" : 1457,
++          "3" : 1221,
++          "4" : 745,
++          "5" : 329,
++          "6" : 61,
++          "7" : 2
++        },
++        "lossFinishers" : {
++          "DT" : 414,
++          "EDGE" : 238,
++          "LB" : 4,
++          "S" : 51
++        },
++        "losses" : 838,
++        "lostYards" : 1262,
++        "namedLosses" : 707,
++        "plays" : 10378
++      },
++      "ordinary \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 285,
++          "-2" : 112,
++          "-3" : 28,
++          "0" : 506,
++          "1" : 575,
++          "2" : 561,
++          "3" : 440,
++          "4" : 224,
++          "5" : 81,
++          "6" : 8
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 1,
++          "-2" : 3
++        },
++        "firstContactBehindLine" : {
++          "CB" : 4,
++          "LB" : 564,
++          "S" : 4
++        },
++        "firstContactPosition" : {
++          "CB" : 60,
++          "LB" : 3836,
++          "S" : 94
++        },
++        "linebackerContactDepth" : {
++          "-1" : 377,
++          "-2" : 151,
++          "-3" : 36,
++          "0" : 647,
++          "1" : 780,
++          "2" : 790,
++          "3" : 606,
++          "4" : 321,
++          "5" : 116,
++          "6" : 12
++        },
++        "lossFinishers" : {
++          "LB" : 4
++        },
++        "losses" : 6,
++        "lostYards" : 7,
++        "namedLosses" : 4,
++        "plays" : 3990
++      },
++      "ordinary \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 79,
++          "-2" : 17,
++          "0" : 204,
++          "1" : 415,
++          "2" : 464,
++          "3" : 435,
++          "4" : 286,
++          "5" : 147,
++          "6" : 35
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 139,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "CB" : 128,
++          "LB" : 3015,
++          "S" : 145
++        },
++        "linebackerContactDepth" : {
++          "-1" : 113,
++          "-2" : 26,
++          "0" : 312,
++          "1" : 594,
++          "2" : 667,
++          "3" : 615,
++          "4" : 424,
++          "5" : 213,
++          "6" : 49,
++          "7" : 2
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 3719
++      },
++      "ordinary \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 1293,
++          "EDGE" : 871
++        },
++        "firstContactPosition" : {
++          "DT" : 1473,
++          "EDGE" : 979,
++          "S" : 140
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 414,
++          "EDGE" : 238,
++          "S" : 51
++        },
++        "losses" : 832,
++        "lostYards" : 1255,
++        "namedLosses" : 703,
++        "plays" : 2669
++      },
++      "short front" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 80,
++          "-2" : 43,
++          "-3" : 18,
++          "-4" : 7,
++          "-5" : 1,
++          "0" : 131,
++          "1" : 127,
++          "2" : 98,
++          "3" : 65,
++          "4" : 34,
++          "5" : 10,
++          "6" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 5,
++          "-2" : 6,
++          "-3" : 5,
++          "-4" : 5,
++          "-5" : 1
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 225,
++          "S" : 2
++        },
++        "firstContactPosition" : {
++          "CB" : 2,
++          "DT" : 229,
++          "EDGE" : 138,
++          "LB" : 936,
++          "S" : 39
++        },
++        "linebackerContactDepth" : {
++          "-1" : 125,
++          "-2" : 62,
++          "-3" : 30,
++          "-4" : 7,
++          "-5" : 1,
++          "0" : 192,
++          "1" : 198,
++          "2" : 154,
++          "3" : 97,
++          "4" : 54,
++          "5" : 13,
++          "6" : 3
++        },
++        "lossFinishers" : {
++          "CB" : 1,
++          "DT" : 78,
++          "EDGE" : 50,
++          "LB" : 22,
++          "S" : 7
++        },
++        "losses" : 185,
++        "lostYards" : 305,
++        "namedLosses" : 158,
++        "plays" : 1471
++      },
++      "short front \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 63,
++          "-2" : 36,
++          "-3" : 17,
++          "-4" : 7,
++          "-5" : 1,
++          "0" : 76,
++          "1" : 79,
++          "2" : 57,
++          "3" : 30,
++          "4" : 16,
++          "5" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 5,
++          "-2" : 6,
++          "-3" : 5,
++          "-4" : 5,
++          "-5" : 1
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 174,
++          "S" : 2
++        },
++        "firstContactPosition" : {
++          "CB" : 1,
++          "LB" : 553,
++          "S" : 13
++        },
++        "linebackerContactDepth" : {
++          "-1" : 87,
++          "-2" : 52,
++          "-3" : 27,
++          "-4" : 7,
++          "-5" : 1,
++          "0" : 102,
++          "1" : 117,
++          "2" : 89,
++          "3" : 44,
++          "4" : 25,
++          "5" : 2
++        },
++        "lossFinishers" : {
++          "CB" : 1,
++          "LB" : 22
++        },
++        "losses" : 27,
++        "lostYards" : 33,
++        "namedLosses" : 23,
++        "plays" : 597
++      },
++      "short front \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 17,
++          "-2" : 7,
++          "-3" : 1,
++          "0" : 55,
++          "1" : 48,
++          "2" : 41,
++          "3" : 35,
++          "4" : 18,
++          "5" : 8,
++          "6" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 51
++        },
++        "firstContactPosition" : {
++          "CB" : 1,
++          "LB" : 383,
++          "S" : 5
++        },
++        "linebackerContactDepth" : {
++          "-1" : 38,
++          "-2" : 10,
++          "-3" : 3,
++          "0" : 90,
++          "1" : 81,
++          "2" : 65,
++          "3" : 53,
++          "4" : 29,
++          "5" : 11,
++          "6" : 3
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 476
++      },
++      "short front \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++
++        },
++        "firstContactPosition" : {
++          "DT" : 229,
++          "EDGE" : 138,
++          "S" : 21
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 78,
++          "EDGE" : 50,
++          "S" : 7
++        },
++        "losses" : 158,
++        "lostYards" : 272,
++        "namedLosses" : 135,
++        "plays" : 398
++      }
++    },
++    "points" : 10884,
++    "rushingYards" : 60011,
++    "seed" : 28501
++  },
++  {
++    "games" : 272,
++    "groups" : {
++      "RB \/ more than two to go" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 393,
++          "-2" : 117,
++          "-3" : 13,
++          "-4" : 1,
++          "0" : 763,
++          "1" : 1090,
++          "2" : 1195,
++          "3" : 998,
++          "4" : 642,
++          "5" : 298,
++          "6" : 66,
++          "7" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 2,
++          "-2" : 6,
++          "-3" : 4,
++          "-4" : 1
++        },
++        "firstContactBehindLine" : {
++          "CB" : 8,
++          "DT" : 1243,
++          "EDGE" : 732,
++          "LB" : 711,
++          "S" : 16
++        },
++        "firstContactPosition" : {
++          "CB" : 210,
++          "DT" : 1517,
++          "EDGE" : 863,
++          "LB" : 7711,
++          "S" : 534
++        },
++        "linebackerContactDepth" : {
++          "-1" : 519,
++          "-2" : 168,
++          "-3" : 23,
++          "-4" : 1,
++          "0" : 1052,
++          "1" : 1462,
++          "2" : 1673,
++          "3" : 1402,
++          "4" : 904,
++          "5" : 410,
++          "6" : 93,
++          "7" : 3
++        },
++        "lossFinishers" : {
++          "DT" : 429,
++          "EDGE" : 194,
++          "LB" : 13,
++          "S" : 75
++        },
++        "losses" : 823,
++        "lostYards" : 1222,
++        "namedLosses" : 711,
++        "plays" : 11457
++      },
++      "all runs" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 461,
++          "-2" : 143,
++          "-3" : 17,
++          "-4" : 4,
++          "-5" : 2,
++          "0" : 851,
++          "1" : 1195,
++          "2" : 1285,
++          "3" : 1101,
++          "4" : 692,
++          "5" : 327,
++          "6" : 75,
++          "7" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 9,
++          "-2" : 10,
++          "-3" : 6,
++          "-4" : 4,
++          "-5" : 2
++        },
++        "firstContactBehindLine" : {
++          "CB" : 9,
++          "DT" : 1295,
++          "EDGE" : 758,
++          "LB" : 882,
++          "S" : 21
++        },
++        "firstContactPosition" : {
++          "CB" : 216,
++          "DT" : 1756,
++          "EDGE" : 990,
++          "LB" : 8611,
++          "S" : 605
++        },
++        "linebackerContactDepth" : {
++          "-1" : 628,
++          "-2" : 211,
++          "-3" : 33,
++          "-4" : 8,
++          "-5" : 2,
++          "0" : 1198,
++          "1" : 1626,
++          "2" : 1812,
++          "3" : 1547,
++          "4" : 987,
++          "5" : 451,
++          "6" : 104,
++          "7" : 3
++        },
++        "lossFinishers" : {
++          "DT" : 501,
++          "EDGE" : 290,
++          "LB" : 46,
++          "S" : 90
++        },
++        "losses" : 1056,
++        "lostYards" : 1658,
++        "namedLosses" : 927,
++        "plays" : 13798
++      },
++      "option give" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 25,
++          "-2" : 11,
++          "-3" : 1,
++          "0" : 51,
++          "1" : 70,
++          "2" : 74,
++          "3" : 83,
++          "4" : 42,
++          "5" : 24,
++          "6" : 7
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "DT" : 124,
++          "EDGE" : 2,
++          "LB" : 51,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "CB" : 3,
++          "DT" : 155,
++          "EDGE" : 2,
++          "LB" : 547,
++          "S" : 16
++        },
++        "linebackerContactDepth" : {
++          "-1" : 35,
++          "-2" : 15,
++          "-3" : 1,
++          "0" : 65,
++          "1" : 98,
++          "2" : 108,
++          "3" : 111,
++          "4" : 70,
++          "5" : 34,
++          "6" : 10
++        },
++        "lossFinishers" : {
++          "DT" : 42,
++          "EDGE" : 1,
++          "S" : 5
++        },
++        "losses" : 55,
++        "lostYards" : 82,
++        "namedLosses" : 48,
++        "plays" : 767
++      },
++      "option give \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 21,
++          "-2" : 10,
++          "-3" : 1,
++          "0" : 39,
++          "1" : 45,
++          "2" : 38,
++          "3" : 34,
++          "4" : 20,
++          "5" : 10
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 43,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "CB" : 2,
++          "LB" : 307,
++          "S" : 3
++        },
++        "linebackerContactDepth" : {
++          "-1" : 28,
++          "-2" : 14,
++          "-3" : 1,
++          "0" : 47,
++          "1" : 65,
++          "2" : 57,
++          "3" : 49,
++          "4" : 31,
++          "5" : 15
++        },
++        "lossFinishers" : {
++          "S" : 1
++        },
++        "losses" : 1,
++        "lostYards" : 1,
++        "namedLosses" : 1,
++        "plays" : 312
++      },
++      "option give \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 4,
++          "-2" : 1,
++          "0" : 12,
++          "1" : 25,
++          "2" : 36,
++          "3" : 49,
++          "4" : 22,
++          "5" : 14,
++          "6" : 7
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 8
++        },
++        "firstContactPosition" : {
++          "CB" : 1,
++          "LB" : 240,
++          "S" : 4
++        },
++        "linebackerContactDepth" : {
++          "-1" : 7,
++          "-2" : 1,
++          "0" : 18,
++          "1" : 33,
++          "2" : 51,
++          "3" : 62,
++          "4" : 39,
++          "5" : 19,
++          "6" : 10
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 283
++      },
++      "option give \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 124,
++          "EDGE" : 2
++        },
++        "firstContactPosition" : {
++          "DT" : 155,
++          "EDGE" : 2,
++          "S" : 9
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 42,
++          "EDGE" : 1,
++          "S" : 4
++        },
++        "losses" : 54,
++        "lostYards" : 81,
++        "namedLosses" : 47,
++        "plays" : 172
++      },
++      "ordinary" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 352,
++          "-2" : 100,
++          "-3" : 10,
++          "0" : 688,
++          "1" : 1013,
++          "2" : 1125,
++          "3" : 923,
++          "4" : 614,
++          "5" : 286,
++          "6" : 66,
++          "7" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 2,
++          "-2" : 6,
++          "-3" : 3
++        },
++        "firstContactBehindLine" : {
++          "CB" : 7,
++          "DT" : 1171,
++          "EDGE" : 756,
++          "LB" : 619,
++          "S" : 13
++        },
++        "firstContactPosition" : {
++          "CB" : 206,
++          "DT" : 1329,
++          "EDGE" : 841,
++          "LB" : 7130,
++          "S" : 515
++        },
++        "linebackerContactDepth" : {
++          "-1" : 457,
++          "-2" : 145,
++          "-3" : 17,
++          "0" : 954,
++          "1" : 1342,
++          "2" : 1572,
++          "3" : 1298,
++          "4" : 858,
++          "5" : 394,
++          "6" : 89,
++          "7" : 3
++        },
++        "lossFinishers" : {
++          "DT" : 368,
++          "EDGE" : 188,
++          "LB" : 11,
++          "S" : 70
++        },
++        "losses" : 729,
++        "lostYards" : 1065,
++        "namedLosses" : 637,
++        "plays" : 10585
++      },
++      "ordinary \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 259,
++          "-2" : 88,
++          "-3" : 10,
++          "0" : 467,
++          "1" : 585,
++          "2" : 595,
++          "3" : 457,
++          "4" : 270,
++          "5" : 93,
++          "6" : 15
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 2,
++          "-2" : 6,
++          "-3" : 3
++        },
++        "firstContactBehindLine" : {
++          "CB" : 6,
++          "LB" : 481,
++          "S" : 6
++        },
++        "firstContactPosition" : {
++          "CB" : 78,
++          "LB" : 3796,
++          "S" : 117
++        },
++        "linebackerContactDepth" : {
++          "-1" : 339,
++          "-2" : 125,
++          "-3" : 17,
++          "0" : 632,
++          "1" : 756,
++          "2" : 801,
++          "3" : 615,
++          "4" : 364,
++          "5" : 128,
++          "6" : 18
++        },
++        "lossFinishers" : {
++          "LB" : 11,
++          "S" : 1
++        },
++        "losses" : 13,
++        "lostYards" : 13,
++        "namedLosses" : 12,
++        "plays" : 3991
++      },
++      "ordinary \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 93,
++          "-2" : 12,
++          "0" : 221,
++          "1" : 428,
++          "2" : 530,
++          "3" : 466,
++          "4" : 344,
++          "5" : 193,
++          "6" : 51,
++          "7" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 138,
++          "S" : 7
++        },
++        "firstContactPosition" : {
++          "CB" : 128,
++          "LB" : 3334,
++          "S" : 185
++        },
++        "linebackerContactDepth" : {
++          "-1" : 118,
++          "-2" : 20,
++          "0" : 322,
++          "1" : 586,
++          "2" : 771,
++          "3" : 683,
++          "4" : 494,
++          "5" : 266,
++          "6" : 71,
++          "7" : 3
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 4153
++      },
++      "ordinary \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 1171,
++          "EDGE" : 756
++        },
++        "firstContactPosition" : {
++          "DT" : 1329,
++          "EDGE" : 841,
++          "S" : 213
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 368,
++          "EDGE" : 188,
++          "S" : 69
++        },
++        "losses" : 716,
++        "lostYards" : 1052,
++        "namedLosses" : 625,
++        "plays" : 2441
++      },
++      "short front" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 84,
++          "-2" : 32,
++          "-3" : 6,
++          "-4" : 4,
++          "-5" : 2,
++          "0" : 112,
++          "1" : 112,
++          "2" : 86,
++          "3" : 95,
++          "4" : 36,
++          "5" : 17,
++          "6" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 7,
++          "-2" : 4,
++          "-3" : 3,
++          "-4" : 4,
++          "-5" : 2
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 212,
++          "S" : 7
++        },
++        "firstContactPosition" : {
++          "CB" : 7,
++          "DT" : 272,
++          "EDGE" : 147,
++          "LB" : 934,
++          "S" : 74
++        },
++        "linebackerContactDepth" : {
++          "-1" : 136,
++          "-2" : 51,
++          "-3" : 15,
++          "-4" : 8,
++          "-5" : 2,
++          "0" : 179,
++          "1" : 186,
++          "2" : 132,
++          "3" : 138,
++          "4" : 59,
++          "5" : 23,
++          "6" : 5
++        },
++        "lossFinishers" : {
++          "DT" : 91,
++          "EDGE" : 50,
++          "LB" : 20,
++          "S" : 15
++        },
++        "losses" : 199,
++        "lostYards" : 347,
++        "namedLosses" : 176,
++        "plays" : 1559
++      },
++      "short front \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 57,
++          "-2" : 26,
++          "-3" : 5,
++          "-4" : 4,
++          "-5" : 2,
++          "0" : 76,
++          "1" : 68,
++          "2" : 43,
++          "3" : 46,
++          "4" : 15,
++          "5" : 5
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 7,
++          "-2" : 4,
++          "-3" : 2,
++          "-4" : 4,
++          "-5" : 2
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 151,
++          "S" : 7
++        },
++        "firstContactPosition" : {
++          "CB" : 4,
++          "LB" : 534,
++          "S" : 20
++        },
++        "linebackerContactDepth" : {
++          "-1" : 88,
++          "-2" : 39,
++          "-3" : 14,
++          "-4" : 8,
++          "-5" : 2,
++          "0" : 118,
++          "1" : 104,
++          "2" : 66,
++          "3" : 62,
++          "4" : 26,
++          "5" : 6,
++          "6" : 1
++        },
++        "lossFinishers" : {
++          "LB" : 19
++        },
++        "losses" : 21,
++        "lostYards" : 27,
++        "namedLosses" : 19,
++        "plays" : 589
++      },
++      "short front \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 27,
++          "-2" : 6,
++          "-3" : 1,
++          "0" : 36,
++          "1" : 44,
++          "2" : 43,
++          "3" : 49,
++          "4" : 21,
++          "5" : 12,
++          "6" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-3" : 1
++        },
++        "firstContactBehindLine" : {
++          "LB" : 61
++        },
++        "firstContactPosition" : {
++          "CB" : 3,
++          "LB" : 400,
++          "S" : 5
++        },
++        "linebackerContactDepth" : {
++          "-1" : 48,
++          "-2" : 12,
++          "-3" : 1,
++          "0" : 61,
++          "1" : 82,
++          "2" : 66,
++          "3" : 76,
++          "4" : 33,
++          "5" : 17,
++          "6" : 4
++        },
++        "lossFinishers" : {
++          "LB" : 1
++        },
++        "losses" : 1,
++        "lostYards" : 1,
++        "namedLosses" : 1,
++        "plays" : 484
++      },
++      "short front \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++
++        },
++        "firstContactPosition" : {
++          "DT" : 272,
++          "EDGE" : 147,
++          "S" : 49
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 91,
++          "EDGE" : 50,
++          "S" : 15
++        },
++        "losses" : 177,
++        "lostYards" : 319,
++        "namedLosses" : 156,
++        "plays" : 486
++      }
++    },
++    "points" : 10867,
++    "rushingYards" : 62318,
++    "seed" : 71318
++  },
++  {
++    "games" : 272,
++    "groups" : {
++      "RB \/ more than two to go" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 351,
++          "-2" : 116,
++          "-3" : 20,
++          "-4" : 1,
++          "0" : 684,
++          "1" : 1032,
++          "2" : 1066,
++          "3" : 942,
++          "4" : 507,
++          "5" : 245,
++          "6" : 62,
++          "7" : 3
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 6,
++          "-2" : 2,
++          "-3" : 4,
++          "-4" : 1
++        },
++        "firstContactBehindLine" : {
++          "CB" : 2,
++          "DT" : 1097,
++          "EDGE" : 647,
++          "LB" : 666,
++          "S" : 11
++        },
++        "firstContactPosition" : {
++          "CB" : 100,
++          "DT" : 1375,
++          "EDGE" : 775,
++          "LB" : 6982,
++          "S" : 453
++        },
++        "linebackerContactDepth" : {
++          "-1" : 472,
++          "-2" : 163,
++          "-3" : 29,
++          "-4" : 2,
++          "0" : 932,
++          "1" : 1412,
++          "2" : 1476,
++          "3" : 1287,
++          "4" : 767,
++          "5" : 355,
++          "6" : 80,
++          "7" : 6
++        },
++        "lossFinishers" : {
++          "DT" : 393,
++          "EDGE" : 189,
++          "LB" : 13,
++          "S" : 38
++        },
++        "losses" : 757,
++        "lostYards" : 1177,
++        "namedLosses" : 633,
++        "plays" : 10219
++      },
++      "all runs" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 413,
++          "-2" : 155,
++          "-3" : 29,
++          "-4" : 5,
++          "0" : 786,
++          "1" : 1155,
++          "2" : 1181,
++          "3" : 1038,
++          "4" : 567,
++          "5" : 264,
++          "6" : 69,
++          "7" : 5
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 7,
++          "-2" : 8,
++          "-3" : 7,
++          "-4" : 5
++        },
++        "firstContactBehindLine" : {
++          "CB" : 3,
++          "DT" : 1155,
++          "EDGE" : 683,
++          "LB" : 837,
++          "S" : 15
++        },
++        "firstContactPosition" : {
++          "CB" : 108,
++          "DT" : 1620,
++          "EDGE" : 894,
++          "LB" : 7914,
++          "S" : 493
++        },
++        "linebackerContactDepth" : {
++          "-1" : 573,
++          "-2" : 213,
++          "-3" : 44,
++          "-4" : 7,
++          "0" : 1087,
++          "1" : 1594,
++          "2" : 1638,
++          "3" : 1424,
++          "4" : 850,
++          "5" : 385,
++          "6" : 90,
++          "7" : 8
++        },
++        "lossFinishers" : {
++          "DT" : 479,
++          "EDGE" : 257,
++          "LB" : 42,
++          "S" : 48
++        },
++        "losses" : 980,
++        "lostYards" : 1554,
++        "namedLosses" : 826,
++        "plays" : 12559
++      },
++      "option give" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 24,
++          "-2" : 6,
++          "-3" : 3,
++          "0" : 38,
++          "1" : 62,
++          "2" : 63,
++          "3" : 54,
++          "4" : 36,
++          "5" : 20,
++          "6" : 7,
++          "7" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 93,
++          "LB" : 38,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "DT" : 112,
++          "LB" : 455,
++          "S" : 15
++        },
++        "linebackerContactDepth" : {
++          "-1" : 27,
++          "-2" : 8,
++          "-3" : 3,
++          "0" : 52,
++          "1" : 96,
++          "2" : 89,
++          "3" : 80,
++          "4" : 56,
++          "5" : 34,
++          "6" : 8,
++          "7" : 2
++        },
++        "lossFinishers" : {
++          "DT" : 28,
++          "S" : 1
++        },
++        "losses" : 36,
++        "lostYards" : 52,
++        "namedLosses" : 29,
++        "plays" : 630
++      },
++      "option give \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 21,
++          "-2" : 3,
++          "-3" : 3,
++          "0" : 24,
++          "1" : 34,
++          "2" : 35,
++          "3" : 27,
++          "4" : 16,
++          "5" : 7,
++          "6" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 32
++        },
++        "firstContactPosition" : {
++          "LB" : 226,
++          "S" : 2
++        },
++        "linebackerContactDepth" : {
++          "-1" : 24,
++          "-2" : 5,
++          "-3" : 3,
++          "0" : 30,
++          "1" : 47,
++          "2" : 48,
++          "3" : 36,
++          "4" : 21,
++          "5" : 10,
++          "6" : 2
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 228
++      },
++      "option give \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 3,
++          "-2" : 3,
++          "0" : 14,
++          "1" : 28,
++          "2" : 28,
++          "3" : 27,
++          "4" : 20,
++          "5" : 13,
++          "6" : 5,
++          "7" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 6,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "LB" : 229,
++          "S" : 4
++        },
++        "linebackerContactDepth" : {
++          "-1" : 3,
++          "-2" : 3,
++          "0" : 22,
++          "1" : 49,
++          "2" : 41,
++          "3" : 44,
++          "4" : 35,
++          "5" : 24,
++          "6" : 6,
++          "7" : 2
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 276
++      },
++      "option give \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 93
++        },
++        "firstContactPosition" : {
++          "DT" : 112,
++          "S" : 9
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 28,
++          "S" : 1
++        },
++        "losses" : 36,
++        "lostYards" : 52,
++        "namedLosses" : 29,
++        "plays" : 126
++      },
++      "ordinary" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 317,
++          "-2" : 103,
++          "-3" : 11,
++          "0" : 648,
++          "1" : 965,
++          "2" : 1026,
++          "3" : 907,
++          "4" : 491,
++          "5" : 231,
++          "6" : 59,
++          "7" : 3
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 4,
++          "-2" : 1,
++          "-3" : 2
++        },
++        "firstContactBehindLine" : {
++          "CB" : 2,
++          "DT" : 1062,
++          "EDGE" : 683,
++          "LB" : 597,
++          "S" : 9
++        },
++        "firstContactPosition" : {
++          "CB" : 107,
++          "DT" : 1235,
++          "EDGE" : 753,
++          "LB" : 6553,
++          "S" : 430
++        },
++        "linebackerContactDepth" : {
++          "-1" : 431,
++          "-2" : 145,
++          "-3" : 21,
++          "0" : 877,
++          "1" : 1296,
++          "2" : 1411,
++          "3" : 1230,
++          "4" : 729,
++          "5" : 331,
++          "6" : 75,
++          "7" : 6
++        },
++        "lossFinishers" : {
++          "DT" : 352,
++          "EDGE" : 179,
++          "LB" : 7,
++          "S" : 35
++        },
++        "losses" : 685,
++        "lostYards" : 1059,
++        "namedLosses" : 573,
++        "plays" : 9558
++      },
++      "ordinary \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 231,
++          "-2" : 85,
++          "-3" : 11,
++          "0" : 425,
++          "1" : 597,
++          "2" : 566,
++          "3" : 448,
++          "4" : 185,
++          "5" : 95,
++          "6" : 11
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 4,
++          "-2" : 1,
++          "-3" : 2
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 460,
++          "S" : 8
++        },
++        "firstContactPosition" : {
++          "CB" : 29,
++          "LB" : 3562,
++          "S" : 128
++        },
++        "linebackerContactDepth" : {
++          "-1" : 317,
++          "-2" : 122,
++          "-3" : 21,
++          "0" : 562,
++          "1" : 786,
++          "2" : 738,
++          "3" : 594,
++          "4" : 276,
++          "5" : 131,
++          "6" : 14
++        },
++        "lossFinishers" : {
++          "LB" : 7
++        },
++        "losses" : 7,
++        "lostYards" : 7,
++        "namedLosses" : 7,
++        "plays" : 3719
++      },
++      "ordinary \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 86,
++          "-2" : 18,
++          "0" : 223,
++          "1" : 368,
++          "2" : 460,
++          "3" : 459,
++          "4" : 306,
++          "5" : 136,
++          "6" : 48,
++          "7" : 3
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 137,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "CB" : 78,
++          "LB" : 2991,
++          "S" : 197
++        },
++        "linebackerContactDepth" : {
++          "-1" : 114,
++          "-2" : 23,
++          "0" : 315,
++          "1" : 510,
++          "2" : 673,
++          "3" : 636,
++          "4" : 453,
++          "5" : 200,
++          "6" : 61,
++          "7" : 6
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 3697
++      },
++      "ordinary \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "DT" : 1062,
++          "EDGE" : 683
++        },
++        "firstContactPosition" : {
++          "DT" : 1235,
++          "EDGE" : 753,
++          "S" : 105
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 352,
++          "EDGE" : 179,
++          "S" : 35
++        },
++        "losses" : 678,
++        "lostYards" : 1052,
++        "namedLosses" : 566,
++        "plays" : 2142
++      },
++      "short front" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 72,
++          "-2" : 46,
++          "-3" : 15,
++          "-4" : 5,
++          "0" : 100,
++          "1" : 128,
++          "2" : 92,
++          "3" : 77,
++          "4" : 40,
++          "5" : 13,
++          "6" : 3
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 3,
++          "-2" : 7,
++          "-3" : 5,
++          "-4" : 5
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 202,
++          "S" : 5
++        },
++        "firstContactPosition" : {
++          "CB" : 1,
++          "DT" : 273,
++          "EDGE" : 141,
++          "LB" : 906,
++          "S" : 48
++        },
++        "linebackerContactDepth" : {
++          "-1" : 115,
++          "-2" : 60,
++          "-3" : 20,
++          "-4" : 7,
++          "0" : 158,
++          "1" : 202,
++          "2" : 138,
++          "3" : 114,
++          "4" : 65,
++          "5" : 20,
++          "6" : 7
++        },
++        "lossFinishers" : {
++          "DT" : 99,
++          "EDGE" : 53,
++          "LB" : 20,
++          "S" : 10
++        },
++        "losses" : 205,
++        "lostYards" : 324,
++        "namedLosses" : 182,
++        "plays" : 1489
++      },
++      "short front \/ Block developing" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 59,
++          "-2" : 36,
++          "-3" : 13,
++          "-4" : 5,
++          "0" : 69,
++          "1" : 70,
++          "2" : 45,
++          "3" : 33,
++          "4" : 16,
++          "5" : 7,
++          "6" : 1
++        },
++        "creditedLinebackerLossByDepth" : {
++          "-1" : 3,
++          "-2" : 7,
++          "-3" : 5,
++          "-4" : 5
++        },
++        "firstContactBehindLine" : {
++          "CB" : 1,
++          "LB" : 154,
++          "S" : 4
++        },
++        "firstContactPosition" : {
++          "CB" : 1,
++          "LB" : 510,
++          "S" : 11
++        },
++        "linebackerContactDepth" : {
++          "-1" : 83,
++          "-2" : 47,
++          "-3" : 17,
++          "-4" : 7,
++          "0" : 100,
++          "1" : 114,
++          "2" : 64,
++          "3" : 47,
++          "4" : 21,
++          "5" : 9,
++          "6" : 1
++        },
++        "lossFinishers" : {
++          "LB" : 20
++        },
++        "losses" : 23,
++        "lostYards" : 28,
++        "namedLosses" : 20,
++        "plays" : 552
++      },
++      "short front \/ Crease open" : {
++        "creditedLinebackerDepth" : {
++          "-1" : 13,
++          "-2" : 10,
++          "-3" : 2,
++          "0" : 31,
++          "1" : 58,
++          "2" : 47,
++          "3" : 44,
++          "4" : 24,
++          "5" : 6,
++          "6" : 2
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++          "LB" : 48,
++          "S" : 1
++        },
++        "firstContactPosition" : {
++          "LB" : 396,
++          "S" : 12
++        },
++        "linebackerContactDepth" : {
++          "-1" : 32,
++          "-2" : 13,
++          "-3" : 3,
++          "0" : 58,
++          "1" : 88,
++          "2" : 74,
++          "3" : 67,
++          "4" : 44,
++          "5" : 11,
++          "6" : 6
++        },
++        "lossFinishers" : {
++
++        },
++        "losses" : 0,
++        "lostYards" : 0,
++        "namedLosses" : 0,
++        "plays" : 484
++      },
++      "short front \/ Early penetration" : {
++        "creditedLinebackerDepth" : {
++
++        },
++        "creditedLinebackerLossByDepth" : {
++
++        },
++        "firstContactBehindLine" : {
++
++        },
++        "firstContactPosition" : {
++          "DT" : 273,
++          "EDGE" : 141,
++          "S" : 25
++        },
++        "linebackerContactDepth" : {
++
++        },
++        "lossFinishers" : {
++          "DT" : 99,
++          "EDGE" : 53,
++          "S" : 10
++        },
++        "losses" : 182,
++        "lostYards" : 296,
++        "namedLosses" : 162,
++        "plays" : 453
++      }
++    },
++    "points" : 11836,
++    "rushingYards" : 55633,
++    "seed" : 843917
++  }
++]
+diff --git a/Tools/Experiments/LinebackerAtHandoff/held-contact.md b/Tools/Experiments/LinebackerAtHandoff/held-contact.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..cee151c8bfcbf9f79f3c6c340a204f479bb4017f
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/held-contact.md
+@@ -0,0 +1,72 @@
++# Forward progress after a linebacker wraps the back
++
++The first trial changes the distance traveled after an ordinary handoff when a named linebacker has already secured the runner behind the line. Both the front and the linebacker use the same handoff time, depth and approach speed. The runner's upfield motion, the linebacker's arrival from his own alignment and their directions determine how much speed remains after the wrap. A back crossing the defender's face can recover ground. A player who escapes the first tackle continues through the existing broken-tackle play.
++
++The NFL tracking examples capture both finishes. Joe Mixon was advancing 0.40 yards per second over the last two frames as Myles Jack moved 2.55 yards per second toward the offensive backfield. First contact was 2.94 yards behind the line and Mixon lost three. Tevin Coleman was moving forward at 4.75 yards per second against Shaq Thompson's opposing 3.15. Coleman gained two after contact 1.59 yards behind the line. Speeds are the longitudinal component, in the offense's direction, measured over 0.2 seconds. [Tracking results and named plays](contact-motion.json) · [NFL competition data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data)
++
++## Six complete schedules
++
++The runtime froze at `e866edf` after the first three league schedules. The next three seeds were selected before those first results were read. Each arm played 816 games in each group. The linebacker counts below use RB handoffs with more than two yards to go and require the same linebacker to have made first contact and received tackle credit. NFL tracking identifies the nearest defender within 1.5 yards at first contact with recorded tackle or assist credit. Samples of the deepest NFL contacts are small. [Calibration schedules](calibration.json) · [Holdout schedules and individual league results](holdout.json)
++
++| First-contact spot | Calibration, original → trial | Holdout, original → trial | NFL plays ending in loss |
++| --- | --- | --- | --- |
++| −3 yards | 11/67 → 67/84 | 15/92 → 71/87 | 22/24 |
++| −2 yards | 11/382 → 142/368 | 17/421 → 147/394 | 16/39 |
++| −1 yard | 9/1,150 → 10/1,191 | 14/1,168 → 17/1,162 | 3/71 |
++
++| Holdout measure | Original | Trial |
++| --- | ---: | ---: |
++| RB carries | 38,027 | 37,921 |
++| Yards per RB carry | 4.397 | 4.338 |
++| RB runs of 20+ / 40+ yards | 773 / 130 | 784 / 127 |
++| RB rushing touchdowns | 1,105 | 1,080 |
++| RB fumbles | 293 | 302 |
++| Total points scored | 35,083 | 35,141 |
++| Named rushing losses by LB / DT / EDGE | 138 / 1,665 / 867 | 339 / 1,649 / 856 |
++| Ordinary primary run stops by LB / DT / EDGE | 15,244 / 3,004 / 1,871 | 15,252 / 3,009 / 1,898 |
++
++The official holdout player boxes include 233 → 227 quarterback rushing touchdowns and 1,338 → 1,307 rushing touchdowns across all players. Quarterbacks recorded 5,752 → 5,758 attempts including kneels and scrambles. Every recorded carry belonged to a listed RB or QB in both arms. Compile `position_boxes.swift` against each runtime and pass the three holdout seeds to reproduce this positional check. [Official box totals](position-boxes.json)
++
++The high-volume RB season remains a separate concern. In the static opening-roster holdout, Leandro Lee led the same league with 2,513 yards on the original schedule and 2,394 on the trial. Those schedules retain each opening roster for every game. The ordinary career replay advances injuries, personnel and development between games.
++
++## Same snap, two outcomes
++
++Across 272 paired games, the first differing play in all 233 changed gamebooks was a secured ordinary linebacker hit at or behind the line. The football participants, first-contact mark and runner's read were identical. Thirty-nine first changes turned a recovery into a loss. Before those first differences or through the end of identical games, 747 missed initial tackles, 829 line-held carries and 211 carries without an identified first contact produced identical plays. The full play sequences in 39 games matched. [First differences and gamebook examples](first-changes.json)
++
++* Piedmont, second-and-ten. Noah Douglas secured Remy Greene three yards behind the line. Greene previously regained the line of scrimmage and now lost one.
++* Iron Harbor, second-and-ten. Devon Nash reached Alec Marín at minus one on the cutback. Marín still gained one after the change, compared with two before it.
++
++The early-penetration branch still gives an inside linebacker no independent opportunity to recognize an open gap ahead of the climbing blocker. That remains a separate test for issue 155. This change to held wraps does not settle that question.
++
++## Three seasons with a GM
++
++Atlantic Reach played 51 regular-season games in each of three normal Windows careers. The two candidate careers took the opening depth chart as issued or promoted LB2 Brett Joseph over Diego Carroll. With the promotion, Joseph went from zero to four primary rushing stops for loss, 112 to 137 secured first tackles, and 26 to 28 missed first tackles in his contract year. In week one, Joseph held Walter Andrade at minus two and finished at minus one. Ahmad Fox gained one after another Joseph wrap at minus one. In the default career Carroll stopped Eastgate's Ethan Armstrong at minus two after first contact at minus three. The changed seasons include normal injuries and subsequent differences in calls and opponents' possessions. Three older save copies also kept their prior film, season totals and file hashes after opening on the candidate. [Career and saved-game checks](career-results.json)
++
++A fourth, independently packaged career combined this runtime with the individual tackle-for-loss stat from issue 151. All 51 weekly scores matched the candidate default career. The player and team-season ledgers reconciled to the named plays. The three league rushing-loss totals were 1,097, 1,135 and 1,001. The package reopened each year with the league leaders intact. Ninety native football tests passed across linebacker fits, forward progress, escaped carries, offensive line contact, player health and individual tackle records.
++
++## Reproduce
++
++From this directory, run `python contact_motion.py <nfl-data>` with DuckDB installed. Compile `main.swift` against the original runtime and the trial as described in the [study instructions](README.md). Run each command once per binary and retain the results under the corresponding name.
++
++```sh
++./original-study 28501 71318 843917 > original-training.json
++./trial-study 28501 71318 843917 > trial-training.json
++./original-study 962003 405793 1127017 > original-holdout.json
++./trial-study 962003 405793 1127017 > trial-holdout.json
++python compare.py seasons original-holdout.json trial-holdout.json
++```
++
++Compile `paired.swift` the same way, once per runtime. Pipe each output to a TSV. The comparator checks every finalized event up to each game's first divergent play and asserts that it came from the affected football situation.
++
++```sh
++./original-paired 28501 > original.tsv
++./trial-paired 28501 > trial.tsv
++python compare.py first-play original.tsv trial.tsv
++```
++
++Play Atlantic Reach for three seasons with a headless packaged Windows engine. Use a different fresh directory for each career. Each year, the replay reloads the save after its first qualifying linebacker hit and checks the entire box and film.
++
++```powershell
++python -B career.py <engine> <fresh-default-career>
++python -B career.py <engine> <fresh-depth-career> --raise-joseph
++```
+diff --git a/Tools/Experiments/LinebackerAtHandoff/holdout.json b/Tools/Experiments/LinebackerAtHandoff/holdout.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..044a4ecddaa2b78ad96b30f845b69c3f8b8d720a
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/holdout.json
+@@ -0,0 +1,474 @@
++{
++  "seeds": [
++    962003,
++    405793,
++    1127017
++  ],
++  "original": {
++    "games": 816,
++    "points": 35083,
++    "rbCarries": 38027,
++    "rbYards": 167217,
++    "rbTwenty": 773,
++    "rbForty": 130,
++    "rbTouchdowns": 1105,
++    "rbFumbles": 293,
++    "ordinaryWraps": 24558,
++    "ordinaryEscapes": 5300,
++    "ordinaryContactless": 1600,
++    "yards_per_rb_carry": 4.397,
++    "ordinary_stops": {
++      "CB": 313,
++      "DT": 3004,
++      "EDGE": 1871,
++      "LB": 15244,
++      "S": 1103
++    },
++    "all_named_losses": {
++      "DT": 1665,
++      "EDGE": 867,
++      "LB": 138,
++      "S": 234
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        2,
++        3
++      ],
++      "-3": [
++        15,
++        92
++      ],
++      "-2": [
++        17,
++        421
++      ],
++      "-1": [
++        14,
++        1168
++      ],
++      "0": [
++        0,
++        2161
++      ]
++    },
++    "top_rb_each_season": {
++      "962003": [
++        "Tyler Cobb #3104",
++        1901
++      ],
++      "405793": [
++        "Leandro Lee #404",
++        2513
++      ],
++      "1127017": [
++        "Ahmad Serrano #204",
++        2141
++      ]
++    }
++  },
++  "trial": {
++    "games": 816,
++    "points": 35141,
++    "rbCarries": 37921,
++    "rbYards": 164495,
++    "rbTwenty": 784,
++    "rbForty": 127,
++    "rbTouchdowns": 1080,
++    "rbFumbles": 302,
++    "ordinaryWraps": 24605,
++    "ordinaryEscapes": 5286,
++    "ordinaryContactless": 1585,
++    "yards_per_rb_carry": 4.338,
++    "ordinary_stops": {
++      "CB": 316,
++      "DT": 3009,
++      "EDGE": 1898,
++      "LB": 15252,
++      "S": 1101
++    },
++    "all_named_losses": {
++      "DT": 1649,
++      "EDGE": 856,
++      "LB": 339,
++      "S": 240
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        3,
++        3
++      ],
++      "-3": [
++        71,
++        87
++      ],
++      "-2": [
++        147,
++        394
++      ],
++      "-1": [
++        17,
++        1162
++      ],
++      "0": [
++        0,
++        2196
++      ]
++    },
++    "top_rb_each_season": {
++      "962003": [
++        "Tyler Cobb #3104",
++        1813
++      ],
++      "405793": [
++        "Leandro Lee #404",
++        2394
++      ],
++      "1127017": [
++        "Ahmad Serrano #204",
++        2104
++      ]
++    }
++  },
++  "individual_calendars": [
++    {
++      "seed": 962003,
++      "original": {
++        "games": 272,
++        "points": 11632,
++        "rbCarries": 12810,
++        "rbYards": 55700,
++        "rbTwenty": 257,
++        "rbForty": 37,
++        "rbTouchdowns": 358,
++        "rbFumbles": 106,
++        "ordinaryWraps": 8244,
++        "ordinaryEscapes": 1763,
++        "ordinaryContactless": 501,
++        "yards_per_rb_carry": 4.348,
++        "ordinary_stops": {
++          "CB": 87,
++          "DT": 959,
++          "EDGE": 613,
++          "LB": 5178,
++          "S": 418
++        },
++        "all_named_losses": {
++          "DT": 537,
++          "EDGE": 296,
++          "LB": 49,
++          "S": 105
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            2,
++            2
++          ],
++          "-3": [
++            4,
++            29
++          ],
++          "-2": [
++            10,
++            143
++          ],
++          "-1": [
++            2,
++            432
++          ],
++          "0": [
++            0,
++            725
++          ]
++        },
++        "top_rb_each_season": {
++          "962003": [
++            "Tyler Cobb #3104",
++            1901
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 11677,
++        "rbCarries": 12779,
++        "rbYards": 54856,
++        "rbTwenty": 253,
++        "rbForty": 36,
++        "rbTouchdowns": 333,
++        "rbFumbles": 110,
++        "ordinaryWraps": 8251,
++        "ordinaryEscapes": 1781,
++        "ordinaryContactless": 490,
++        "yards_per_rb_carry": 4.293,
++        "ordinary_stops": {
++          "CB": 83,
++          "DT": 980,
++          "EDGE": 623,
++          "LB": 5171,
++          "S": 409
++        },
++        "all_named_losses": {
++          "DT": 533,
++          "EDGE": 285,
++          "LB": 114,
++          "S": 103
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            2,
++            2
++          ],
++          "-3": [
++            19,
++            28
++          ],
++          "-2": [
++            57,
++            143
++          ],
++          "-1": [
++            5,
++            407
++          ],
++          "0": [
++            0,
++            746
++          ]
++        },
++        "top_rb_each_season": {
++          "962003": [
++            "Tyler Cobb #3104",
++            1813
++          ]
++        }
++      }
++    },
++    {
++      "seed": 405793,
++      "original": {
++        "games": 272,
++        "points": 11134,
++        "rbCarries": 12647,
++        "rbYards": 54886,
++        "rbTwenty": 253,
++        "rbForty": 48,
++        "rbTouchdowns": 364,
++        "rbFumbles": 98,
++        "ordinaryWraps": 8320,
++        "ordinaryEscapes": 1769,
++        "ordinaryContactless": 528,
++        "yards_per_rb_carry": 4.34,
++        "ordinary_stops": {
++          "CB": 127,
++          "DT": 1060,
++          "EDGE": 635,
++          "LB": 5130,
++          "S": 327
++        },
++        "all_named_losses": {
++          "DT": 586,
++          "EDGE": 306,
++          "LB": 47,
++          "S": 58
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            1
++          ],
++          "-3": [
++            8,
++            32
++          ],
++          "-2": [
++            3,
++            149
++          ],
++          "-1": [
++            9,
++            373
++          ],
++          "0": [
++            0,
++            713
++          ]
++        },
++        "top_rb_each_season": {
++          "405793": [
++            "Leandro Lee #404",
++            2513
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 11050,
++        "rbCarries": 12603,
++        "rbYards": 53537,
++        "rbTwenty": 251,
++        "rbForty": 43,
++        "rbTouchdowns": 370,
++        "rbFumbles": 97,
++        "ordinaryWraps": 8345,
++        "ordinaryEscapes": 1738,
++        "ordinaryContactless": 538,
++        "yards_per_rb_carry": 4.248,
++        "ordinary_stops": {
++          "CB": 128,
++          "DT": 1053,
++          "EDGE": 638,
++          "LB": 5126,
++          "S": 360
++        },
++        "all_named_losses": {
++          "DT": 573,
++          "EDGE": 312,
++          "LB": 101,
++          "S": 59
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            0
++          ],
++          "-3": [
++            24,
++            28
++          ],
++          "-2": [
++            36,
++            128
++          ],
++          "-1": [
++            9,
++            382
++          ],
++          "0": [
++            0,
++            736
++          ]
++        },
++        "top_rb_each_season": {
++          "405793": [
++            "Leandro Lee #404",
++            2394
++          ]
++        }
++      }
++    },
++    {
++      "seed": 1127017,
++      "original": {
++        "games": 272,
++        "points": 12317,
++        "rbCarries": 12570,
++        "rbYards": 56631,
++        "rbTwenty": 263,
++        "rbForty": 45,
++        "rbTouchdowns": 383,
++        "rbFumbles": 89,
++        "ordinaryWraps": 7994,
++        "ordinaryEscapes": 1768,
++        "ordinaryContactless": 571,
++        "yards_per_rb_carry": 4.505,
++        "ordinary_stops": {
++          "CB": 99,
++          "DT": 985,
++          "EDGE": 623,
++          "LB": 4936,
++          "S": 358
++        },
++        "all_named_losses": {
++          "DT": 542,
++          "EDGE": 265,
++          "LB": 42,
++          "S": 71
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            0
++          ],
++          "-3": [
++            3,
++            31
++          ],
++          "-2": [
++            4,
++            129
++          ],
++          "-1": [
++            3,
++            363
++          ],
++          "0": [
++            0,
++            723
++          ]
++        },
++        "top_rb_each_season": {
++          "1127017": [
++            "Ahmad Serrano #204",
++            2141
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 12414,
++        "rbCarries": 12539,
++        "rbYards": 56102,
++        "rbTwenty": 280,
++        "rbForty": 48,
++        "rbTouchdowns": 377,
++        "rbFumbles": 95,
++        "ordinaryWraps": 8009,
++        "ordinaryEscapes": 1767,
++        "ordinaryContactless": 557,
++        "yards_per_rb_carry": 4.474,
++        "ordinary_stops": {
++          "CB": 105,
++          "DT": 976,
++          "EDGE": 637,
++          "LB": 4955,
++          "S": 332
++        },
++        "all_named_losses": {
++          "DT": 543,
++          "EDGE": 259,
++          "LB": 124,
++          "S": 78
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            28,
++            31
++          ],
++          "-2": [
++            54,
++            123
++          ],
++          "-1": [
++            3,
++            373
++          ],
++          "0": [
++            0,
++            714
++          ]
++        },
++        "top_rb_each_season": {
++          "1127017": [
++            "Ahmad Serrano #204",
++            2104
++          ]
++        }
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/main.swift b/Tools/Experiments/LinebackerAtHandoff/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..206511e18f0fa322b2dbaf8bfb11caf4696f0f30
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/main.swift
+@@ -0,0 +1,108 @@
++import Foundation
++import PersonnelCore
++
++struct Carries: Codable {
++    var plays = 0, losses = 0, namedLosses = 0, lostYards = 0
++    var firstContactPosition = [String: Int]()
++    var firstContactBehindLine = [String: Int]()
++    var lossFinishers = [String: Int]()
++    var linebackerContactDepth = [String: Int]()
++    var creditedLinebackerDepth = [String: Int]()
++    var creditedLinebackerLossByDepth = [String: Int]()
++
++    mutating func observe(_ play: PlayEvent, people: [Int: Athlete]) {
++        plays += 1
++        if let contact = play.runRead?.firstContact, let defender = people[contact.defenderID] {
++            let position = defender.position.rawValue
++            firstContactPosition[position, default: 0] += 1
++            if let depth = contact.yardsFromLine {
++                if depth < 0 { firstContactBehindLine[position, default: 0] += 1 }
++                if defender.position == .lb {
++                    let key = String(depth)
++                    linebackerContactDepth[key, default: 0] += 1
++                    if [play.tackle?.playerID, play.tackle?.assistID].contains(contact.defenderID) {
++                        creditedLinebackerDepth[key, default: 0] += 1
++                        if play.yards < 0 { creditedLinebackerLossByDepth[key, default: 0] += 1 }
++                    }
++                }
++            }
++        }
++        if play.yards < 0 {
++            losses += 1
++            lostYards -= play.yards
++            if let finish = play.tackle, let defender = people[finish.playerID] {
++                namedLosses += 1
++                lossFinishers[defender.position.rawValue, default: 0] += 1
++            }
++        }
++    }
++}
++
++struct Calendar: Codable {
++    let seed: UInt64
++    var groups = [String: Carries]()
++    var games = 0, points = 0, rushingYards = 0
++    var rbCarries = 0, rbYards = 0, rbTouchdowns = 0, rbTwenty = 0, rbForty = 0, rbFumbles = 0
++    var ordinaryWraps = 0, ordinaryEscapes = 0, ordinaryContactless = 0
++    var ordinaryStopsByPosition = [String: Int]()
++    var rushingLeaders = [String: Int]()
++}
++
++let seeds = CommandLine.arguments.dropFirst().compactMap(UInt64.init)
++precondition(!seeds.isEmpty, "Pass one or more unsigned calendar seeds.")
++var calendars = [Calendar]()
++for seed in seeds {
++    var league = Career(seed: seed)
++    try league.acceptJob(league.openings[0])
++    var report = Calendar(seed: seed)
++    var yardsByBack = [Int:Int]()
++    var playerNames = [Int:String]()
++    for fixture in league.schedule where fixture.week <= 18 {
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++        var sim = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        let book = sim.finish()
++        report.games += 1
++        report.points += book.homePoints + book.awayPoints
++        for play in book.events where play.kind == .run || play.kind == .fumble {
++            if let id = play.carrierID, let runner = people[id], runner.position == .rb, play.runRead != nil {
++                report.rbCarries += 1
++                report.rbYards += play.yards
++                report.rbFumbles += play.kind == .fumble ? 1 : 0
++                report.rbTouchdowns += play.scoringTeam == play.offenseID && play.points >= 6 ? 1 : 0
++                report.rbTwenty += play.yards >= 20 ? 1 : 0
++                report.rbForty += play.yards >= 40 ? 1 : 0
++                yardsByBack[id, default: 0] += play.yards
++                playerNames[id] = runner.name
++                if play.shortYardage == nil, play.readOption == nil {
++                    if let hit = play.runRead?.firstContact {
++                        if hit.escaped { report.ordinaryEscapes += 1 } else { report.ordinaryWraps += 1 }
++                    } else { report.ordinaryContactless += 1 }
++                    if let stop = play.tackle, let position = people[stop.playerID]?.position.rawValue {
++                        report.ordinaryStopsByPosition[position, default: 0] += 1
++                    }
++                }
++            }
++            guard play.kind == .run else { continue }
++            report.rushingYards += play.yards
++            report.groups["all runs", default: Carries()].observe(play, people: people)
++            guard let id = play.carrierID, people[id]?.position == .rb, let read = play.runRead else { continue }
++            let kind = play.shortYardage != nil ? "short front" : play.readOption != nil ? "option give" : "ordinary"
++            report.groups[kind, default: Carries()].observe(play, people: people)
++            if play.toGo > 2 {
++                report.groups["RB / more than two to go", default: Carries()].observe(play, people: people)
++            }
++            report.groups[kind + " / " + read.lane.label, default: Carries()].observe(play, people: people)
++        }
++    }
++    for (id,yards) in yardsByBack.sorted(by: {
++        $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value
++    }).prefix(5) {
++        report.rushingLeaders["\(playerNames[id]!) #\(id)"] = yards
++    }
++    calendars.append(report)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++print(String(decoding: try encoder.encode(calendars), as: UTF8.self))
+diff --git a/Tools/Experiments/LinebackerAtHandoff/nfl-tracking-results.json b/Tools/Experiments/LinebackerAtHandoff/nfl-tracking-results.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b734132514aff7d4ca302b18a7f075401cef2b0c
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/nfl-tracking-results.json
+@@ -0,0 +1,323 @@
++{
++  "losses_by_nearest_credited_position": {
++    "CB": 24,
++    "DE": 60,
++    "DT": 74,
++    "FS": 14,
++    "ILB": 51,
++    "MLB": 4,
++    "NT": 16,
++    "OLB": 81,
++    "SS": 19
++  },
++  "groups": {
++    "inside_linebacker_loss": {
++      "observations": 55,
++      "median": {
++        "snapDepth": 3.76,
++        "meshDepth": 1.87,
++        "hitDepth": -2.57,
++        "snapLateral": 4.84,
++        "meshLateral": 3.23,
++        "downhillByMesh": 2.03,
++        "gapToBackAtMesh": 6.99,
++        "meshSpeed": 4.51,
++        "timeToMesh": 1.3,
++        "timeAfterMesh": 1.2,
++        "blockerDistance": 2.12
++      },
++      "started_at_or_within_two": 6,
++      "started_four_or_more": 25,
++      "at_or_behind_line_at_handoff": 12,
++      "closed_one_yard_by_handoff": 47
++    },
++    "inside_linebacker_0_to_2": {
++      "observations": 182,
++      "median": {
++        "snapDepth": 4.11,
++        "meshDepth": 2.5,
++        "hitDepth": -0.6,
++        "snapLateral": 3.99,
++        "meshLateral": 2.81,
++        "downhillByMesh": 1.44,
++        "gapToBackAtMesh": 7.68,
++        "meshSpeed": 3.5,
++        "timeToMesh": 1.3,
++        "timeAfterMesh": 1.4,
++        "blockerDistance": 2.49
++      },
++      "started_at_or_within_two": 14,
++      "started_four_or_more": 99,
++      "at_or_behind_line_at_handoff": 12,
++      "closed_one_yard_by_handoff": 132
++    },
++    "inside_linebacker_3_plus": {
++      "observations": 375,
++      "median": {
++        "snapDepth": 4.27,
++        "meshDepth": 3.25,
++        "hitDepth": 1.99,
++        "snapLateral": 5.18,
++        "meshLateral": 4.09,
++        "downhillByMesh": 0.92,
++        "gapToBackAtMesh": 8.29,
++        "meshSpeed": 2.73,
++        "timeToMesh": 1.3,
++        "timeAfterMesh": 1.7,
++        "blockerDistance": 3.14
++      },
++      "started_at_or_within_two": 16,
++      "started_four_or_more": 239,
++      "at_or_behind_line_at_handoff": 10,
++      "closed_one_yard_by_handoff": 170
++    },
++    "other_inside_linebackers_on_same_losses": {
++      "observations": 39,
++      "median": {
++        "snapDepth": 3.74,
++        "meshDepth": 2.1,
++        "hitDepth": -2.55,
++        "snapLateral": 5.98,
++        "meshLateral": 4.8,
++        "downhillByMesh": 1.48,
++        "gapToBackAtMesh": 7.32,
++        "meshSpeed": 3.44,
++        "timeToMesh": 1.3,
++        "timeAfterMesh": 1.1,
++        "blockerDistance": 2.39
++      },
++      "started_at_or_within_two": 9,
++      "started_four_or_more": 13,
++      "at_or_behind_line_at_handoff": 7,
++      "closed_one_yard_by_handoff": 27
++    },
++    "inside_linebacker_loss_shotgun": {
++      "observations": 14,
++      "median": {
++        "snapDepth": 3.69,
++        "meshDepth": 2.35,
++        "hitDepth": -2.33,
++        "snapLateral": 4.1,
++        "meshLateral": 3.77,
++        "downhillByMesh": 1.36,
++        "gapToBackAtMesh": 7.04,
++        "meshSpeed": 4.2,
++        "timeToMesh": 1.15,
++        "timeAfterMesh": 1.35,
++        "blockerDistance": 2.89
++      },
++      "started_at_or_within_two": 1,
++      "started_four_or_more": 6,
++      "at_or_behind_line_at_handoff": 3,
++      "closed_one_yard_by_handoff": 10
++    },
++    "inside_linebacker_3_plus_shotgun": {
++      "observations": 159,
++      "median": {
++        "snapDepth": 4.28,
++        "meshDepth": 3.54,
++        "hitDepth": 2.0,
++        "snapLateral": 4.67,
++        "meshLateral": 3.95,
++        "downhillByMesh": 0.69,
++        "gapToBackAtMesh": 8.13,
++        "meshSpeed": 2.26,
++        "timeToMesh": 1.2,
++        "timeAfterMesh": 1.8,
++        "blockerDistance": 3.63
++      },
++      "started_at_or_within_two": 7,
++      "started_four_or_more": 103,
++      "at_or_behind_line_at_handoff": 4,
++      "closed_one_yard_by_handoff": 45
++    },
++    "inside_linebacker_loss_not_short_yardage": {
++      "observations": 46,
++      "median": {
++        "snapDepth": 4.04,
++        "meshDepth": 1.98,
++        "hitDepth": -2.55,
++        "snapLateral": 4.93,
++        "meshLateral": 3.42,
++        "downhillByMesh": 2.06,
++        "gapToBackAtMesh": 7.2,
++        "meshSpeed": 4.53,
++        "timeToMesh": 1.3,
++        "timeAfterMesh": 1.2,
++        "blockerDistance": 2.17
++      },
++      "started_at_or_within_two": 4,
++      "started_four_or_more": 24,
++      "at_or_behind_line_at_handoff": 8,
++      "closed_one_yard_by_handoff": 40
++    },
++    "inside_linebacker_3_plus_not_short_yardage": {
++      "observations": 347,
++      "median": {
++        "snapDepth": 4.28,
++        "meshDepth": 3.24,
++        "hitDepth": 1.99,
++        "snapLateral": 5.31,
++        "meshLateral": 4.34,
++        "downhillByMesh": 0.95,
++        "gapToBackAtMesh": 8.32,
++        "meshSpeed": 2.76,
++        "timeToMesh": 1.3,
++        "timeAfterMesh": 1.7,
++        "blockerDistance": 3.12
++      },
++      "started_at_or_within_two": 15,
++      "started_four_or_more": 221,
++      "at_or_behind_line_at_handoff": 9,
++      "closed_one_yard_by_handoff": 159
++    },
++    "inside_linebacker_loss_six_or_fewer_in_box": {
++      "observations": 24,
++      "median": {
++        "snapDepth": 3.67,
++        "meshDepth": 1.95,
++        "hitDepth": -2.58,
++        "snapLateral": 4.18,
++        "meshLateral": 2.45,
++        "downhillByMesh": 1.79,
++        "gapToBackAtMesh": 7.04,
++        "meshSpeed": 4.53,
++        "timeToMesh": 1.25,
++        "timeAfterMesh": 1.15,
++        "blockerDistance": 2.26
++      },
++      "started_at_or_within_two": 4,
++      "started_four_or_more": 10,
++      "at_or_behind_line_at_handoff": 8,
++      "closed_one_yard_by_handoff": 20
++    },
++    "inside_linebacker_3_plus_six_or_fewer_in_box": {
++      "observations": 180,
++      "median": {
++        "snapDepth": 4.32,
++        "meshDepth": 3.51,
++        "hitDepth": 1.99,
++        "snapLateral": 5.19,
++        "meshLateral": 4.2,
++        "downhillByMesh": 0.71,
++        "gapToBackAtMesh": 8.3,
++        "meshSpeed": 2.47,
++        "timeToMesh": 1.2,
++        "timeAfterMesh": 1.7,
++        "blockerDistance": 3.45
++      },
++      "started_at_or_within_two": 8,
++      "started_four_or_more": 121,
++      "at_or_behind_line_at_handoff": 5,
++      "closed_one_yard_by_handoff": 61
++    }
++  },
++  "credited_inside_linebacker_depth_with_more_than_two_to_go": {
++    "all": {
++      "-5": 3,
++      "-4": 2,
++      "-3": 24,
++      "-2": 39,
++      "-1": 71,
++      "0": 95,
++      "1": 94,
++      "2": 79,
++      "3": 54,
++      "4": 31,
++      "5": 25,
++      "6": 11,
++      "7": 7,
++      "8": 4,
++      "9": 4,
++      "10": 2,
++      "16": 2,
++      "17": 1,
++      "30": 1
++    },
++    "ended_in_loss": {
++      "-5": 3,
++      "-4": 1,
++      "-3": 22,
++      "-2": 16,
++      "-1": 3,
++      "0": 1
++    }
++  },
++  "witnesses": [
++    {
++      "case": "from_depth",
++      "gameId": 2022091103,
++      "playId": 1947,
++      "linebacker": "Myles Jack",
++      "runner": "Joe Mixon",
++      "playResult": -3,
++      "down": 2,
++      "yardsToGo": 5,
++      "offenseFormation": "SINGLEBACK",
++      "defendersInTheBox": 7.0,
++      "snapDepth": 4.09,
++      "meshDepth": 1.78,
++      "hitDepth": -2.94,
++      "snapLateral": 6.99,
++      "meshLateral": 4.26,
++      "downhillByMesh": 2.31,
++      "gapToBackAtMesh": 7.19,
++      "meshSpeed": 5.32,
++      "timeToMesh": 1.3,
++      "timeAfterMesh": 1.2,
++      "blocker": "La'el Collins",
++      "blockerDistance": 2.76,
++      "playDescription": "(14:23) J.Mixon left tackle to CIN 27 for -3 yards (M.Jack)."
++    },
++    {
++      "case": "at_line",
++      "gameId": 2022100600,
++      "playId": 3576,
++      "linebacker": "Baron Browning",
++      "runner": "Phillip Lindsay",
++      "playResult": -2,
++      "down": 1,
++      "yardsToGo": 5,
++      "offenseFormation": "SINGLEBACK",
++      "defendersInTheBox": 6.0,
++      "snapDepth": 0.34,
++      "meshDepth": -0.99,
++      "hitDepth": -2.59,
++      "snapLateral": 0.35,
++      "meshLateral": 2.15,
++      "downhillByMesh": 1.33,
++      "gapToBackAtMesh": 4.51,
++      "meshSpeed": 2.1,
++      "timeToMesh": 1.3,
++      "timeAfterMesh": 1.9,
++      "blocker": "Jelani Woods",
++      "blockerDistance": 0.83,
++      "playDescription": "(8:27) P.Lindsay left tackle to IND 32 for -2 yards (B.Browning)."
++    },
++    {
++      "case": "positive_from_depth",
++      "gameId": 2022091100,
++      "playId": 1413,
++      "linebacker": "Rashaan Evans",
++      "runner": "Alvin Kamara",
++      "playResult": 6,
++      "down": 1,
++      "yardsToGo": 10,
++      "offenseFormation": "SINGLEBACK",
++      "defendersInTheBox": 7.0,
++      "snapDepth": 4.98,
++      "meshDepth": 4.34,
++      "hitDepth": 2.35,
++      "snapLateral": 3.82,
++      "meshLateral": 0.1,
++      "downhillByMesh": 0.64,
++      "gapToBackAtMesh": 9.69,
++      "meshSpeed": 4.56,
++      "timeToMesh": 1.4,
++      "timeAfterMesh": 1.6,
++      "blocker": "Erik McCoy",
++      "blockerDistance": 4.64,
++      "playDescription": "(6:45) A.Kamara left guard to NO 28 for 6 yards (R.Evans)."
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/paired.swift b/Tools/Experiments/LinebackerAtHandoff/paired.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..74dd7b19a42c5c48c304e0823a0f4b2a0b3cd858
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/paired.swift
+@@ -0,0 +1,34 @@
++import Foundation
++import PersonnelCore
++
++// Write each finalized play in order so the first different result in a fixture
++// always has two identical game histories behind it.
++print("fixture\tweek\tid\tq\tseconds\toffense\tdown\ttoGo\tspot\tkind\tyards\tpoints\tscorer\trunner\tfirst\tposition\tcontact\tescaped\tordinary\tstop\tassist\tfumble\tside\tread")
++let seed = UInt64(CommandLine.arguments[1])!
++var league = Career(seed: seed)
++try league.acceptJob(league.openings[0])
++for fixture in league.schedule where fixture.week <= 18 {
++    let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++    let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++    var sim = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++    let book = sim.finish()
++    func name(_ id: Int?) -> String {
++        guard let id, let player = people[id] else { return "" }
++        return "\(player.name) #\(id)"
++    }
++    var lines = ""
++    for p in book.events {
++        let hit = p.runRead?.firstContact
++        let person = hit.flatMap { people[$0.defenderID] }
++        let ordinary = p.shortYardage == nil && p.readOption == nil && p.runRead != nil
++        let state = [fixture.id,fixture.week,p.id,p.quarter,p.seconds,p.offenseID,p.down,p.toGo,p.spot]
++        let outcome = [p.kind.rawValue,String(p.yards),String(p.points),p.scoringTeam.map(String.init) ?? "",
++                       name(p.carrierID),name(hit?.defenderID),person?.position.rawValue ?? "",
++                       hit?.yardsFromLine.map(String.init) ?? "",hit.map { String($0.escaped) } ?? "",
++                       String(ordinary),name(p.tackle?.playerID),name(p.tackle?.assistID),String(p.kind == .fumble),
++                       p.offenseID == home.id ? home.name : away.name,p.runRead?.decision ?? ""]
++        lines += (state.map(String.init) + outcome).joined(separator: "\t") + "\n"
++    }
++    print(lines,terminator: "")
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/position-boxes.json b/Tools/Experiments/LinebackerAtHandoff/position-boxes.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..60aabbc2ff7e51de0a0e1ad907f4809e5cffd86a
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/position-boxes.json
+@@ -0,0 +1,26 @@
++{
++  "original": {
++    "QB": {
++      "rushes": 5752,
++      "touchdowns": 233,
++      "yards": 28282
++    },
++    "RB": {
++      "rushes": 38027,
++      "touchdowns": 1105,
++      "yards": 167217
++    }
++  },
++  "trial": {
++    "QB": {
++      "rushes": 5758,
++      "touchdowns": 227,
++      "yards": 28802
++    },
++    "RB": {
++      "rushes": 37921,
++      "touchdowns": 1080,
++      "yards": 164495
++    }
++  }
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/position_boxes.swift b/Tools/Experiments/LinebackerAtHandoff/position_boxes.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5cc552a7a1792b67a161a01d088d18d997ea48fe
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/position_boxes.swift
+@@ -0,0 +1,29 @@
++import Foundation
++import PersonnelCore
++
++// Use the official box totals here, including quarterback kneels and scrambles.
++struct PositionTotals: Codable {
++    var rushes = 0, yards = 0, touchdowns = 0
++}
++
++var totals = [String: PositionTotals]()
++for argument in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(argument)!
++    var league = Career(seed: seed)
++    try league.acceptJob(league.openings[0])
++    for fixture in league.schedule where fixture.week <= 18 {
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let positions = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0.position.rawValue) })
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        for (id, line) in game.finish().players where line.rushes > 0 {
++            guard let position = positions[id] else { preconditionFailure("Carrier missing from this game") }
++            totals[position, default: PositionTotals()].rushes += line.rushes
++            totals[position, default: PositionTotals()].yards += line.rushYards
++            totals[position, default: PositionTotals()].touchdowns += line.rushTD
++        }
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
++print(String(decoding: try encoder.encode(totals), as: UTF8.self))
+diff --git a/Tools/Experiments/LinebackerAtHandoff/tracking.py b/Tools/Experiments/LinebackerAtHandoff/tracking.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd69ef52572989f4e7b6cb527b433d0c421f7a65
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/tracking.py
+@@ -0,0 +1,160 @@
++"""Measure a named inside linebacker's path from snap to first contact on RB handoffs."""
++
++import argparse
++from collections import Counter
++import json
++import math
++from pathlib import Path
++from statistics import median
++
++import duckdb
++
++
++def open_tracking(directory):
++    db = duckdb.connect()
++    db.execute("set threads=3")
++    for table in ("players", "plays", "tackles", "tracking"):
++        stem = "tracking_all_weeks" if table == "tracking" else table
++        parquet = directory / (stem + ".parq")
++        if parquet.exists():
++            db.read_parquet(str(parquet)).create_view(table)
++        else:
++            csv = "tracking_week_*.csv" if table == "tracking" else table + ".csv"
++            db.read_csv(str(directory / csv), na_values=["", "NA"]).create_view(table)
++    return db
++
++
++FRAMES = """
++create temp table collisions as
++with event_frames as (
++    select t.gameId, t.playId,
++        min(frameId) filter (where event in ('ball_snap','autoevent_ballsnap')) as snap,
++        min(frameId) filter (where event='handoff') as mesh,
++        min(frameId) filter (where event='first_contact') as hit
++    from tracking t join plays p using (gameId,playId)
++    join players rb on p.ballCarrierId=rb.nflId and rb.position='RB'
++    where p.passResult is null and p.foulName1 is null
++        and not contains(upper(p.playDescription),'FUMBLE')
++    group by t.gameId,t.playId
++    having snap < mesh and mesh <= hit and count(*) filter (where t.event like 'fumble%')=0
++), carriers as (
++    select f.*, p.ballCarrierId, p.ballCarrierDisplayName, p.defensiveTeam, p.possessionTeam,
++        p.down,p.yardsToGo,p.playResult,p.offenseFormation,p.defendersInTheBox,
++        p.absoluteYardlineNumber as scrimmage, p.playDescription,
++        r.x as carrierX,r.y as carrierY,if(r.playDirection='right',1,-1) as sign
++    from event_frames f join plays p using(gameId,playId)
++    join tracking r on r.gameId=f.gameId and r.playId=f.playId
++        and r.frameId=f.hit and r.nflId=p.ballCarrierId
++), nearest as (
++    select c.*, t.nflId as tackler,t.displayName as name,d.position,
++        sqrt(pow(t.x-c.carrierX,2)+pow(t.y-c.carrierY,2)) as distance
++    from carriers c join tracking t on c.gameId=t.gameId and c.playId=t.playId
++        and c.hit=t.frameId and c.defensiveTeam=t.club
++    join players d on d.nflId=t.nflId
++    qualify row_number() over(partition by c.gameId,c.playId order by distance,t.nflId)=1
++)
++select n.* from nearest n join tackles k on n.gameId=k.gameId and n.playId=k.playId
++    and n.tackler=k.nflId
++where distance<=1.5 and (k.tackle=1 or k.assist=1)
++"""
++
++
++GEOMETRY = """
++with linebackers as (
++    select c.*, l.nflId as lb, l.displayName as linebacker, l.s as snapSpeed,
++        l.x as snapX, l.y as snapY, lm.x as meshX,lm.y as meshY, lm.s as meshSpeed,
++        r.x as backX, r.y as backY
++    from collisions c join tracking l on c.gameId=l.gameId and c.playId=l.playId
++        and c.snap=l.frameId and c.defensiveTeam=l.club
++    join players roster on l.nflId=roster.nflId and roster.position in ('ILB','MLB')
++    join tracking lm on lm.gameId=c.gameId and lm.playId=c.playId and lm.nflId=l.nflId
++        and lm.frameId=c.mesh
++    join tracking r on r.gameId=c.gameId and r.playId=c.playId and r.nflId=c.ballCarrierId
++        and r.frameId=c.mesh
++), nearest_blocker as (
++    select l.*, b.displayName as blocker,
++        sqrt(pow(b.x-l.meshX,2)+pow(b.y-l.meshY,2)) as blockerDistance
++    from linebackers l join tracking b on b.gameId=l.gameId and b.playId=l.playId
++        and b.club=l.possessionTeam and b.frameId=l.mesh
++    join players p on p.nflId=b.nflId and p.position in ('C','G','T','OT','OG','TE','FB')
++    qualify row_number() over(partition by l.gameId,l.playId,l.lb order by blockerDistance,b.nflId)=1
++)
++select gameId,playId,linebacker,ballCarrierDisplayName as runner,position,lb=tackler as winner,
++    playResult,down,yardsToGo,offenseFormation,defendersInTheBox,
++    sign*(snapX-scrimmage) as snapDepth,sign*(meshX-scrimmage) as meshDepth,
++    sign*(carrierX-scrimmage) as hitDepth,abs(snapY-carrierY) as snapLateral,
++    abs(meshY-carrierY) as meshLateral,sign*(snapX-meshX) as downhillByMesh,
++    sign*(meshX-backX) as gapToBackAtMesh,meshSpeed,
++    (mesh-snap)/10.0 as timeToMesh,(hit-mesh)/10.0 as timeAfterMesh,
++    blocker,blockerDistance,playDescription
++from nearest_blocker order by gameId,playId,lb
++"""
++
++
++def describe(rows):
++    metrics = ("snapDepth","meshDepth","hitDepth","snapLateral","meshLateral",
++               "downhillByMesh","gapToBackAtMesh","meshSpeed","timeToMesh",
++               "timeAfterMesh","blockerDistance")
++    return {
++        "observations": len(rows),
++        "median": {name: round(median(r[name] for r in rows), 2) for name in metrics},
++        "started_at_or_within_two": sum(r["snapDepth"]<=2 for r in rows),
++        "started_four_or_more": sum(r["snapDepth"]>=4 for r in rows),
++        "at_or_behind_line_at_handoff": sum(r["meshDepth"]<=0 for r in rows),
++        "closed_one_yard_by_handoff": sum(r["downhillByMesh"]>=1 for r in rows),
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("data",type=Path,help="NFL 2024 Big Data Bowl CSVs, or the equivalent Parquets")
++    args = parser.parse_args()
++    db = open_tracking(args.data)
++    db.execute(FRAMES)
++    result = db.execute(GEOMETRY)
++    columns = [field[0] for field in result.description]
++    rows = [dict(zip(columns,row)) for row in result.fetchall()]
++    winners = [r for r in rows if r["winner"]]
++    losses = [r for r in winners if r["playResult"]<0]
++    loss_keys = {(r["gameId"],r["playId"]) for r in losses}
++    groups = {
++        "inside_linebacker_loss": losses,
++        "inside_linebacker_0_to_2": [r for r in winners if 0<=r["playResult"]<=2],
++        "inside_linebacker_3_plus": [r for r in winners if r["playResult"]>=3],
++        "other_inside_linebackers_on_same_losses": [
++            r for r in rows if (r["gameId"],r["playId"]) in loss_keys and not r["winner"]],
++    }
++    for label, subgroup in (("shotgun",lambda r:r["offenseFormation"]=="SHOTGUN"),
++                            ("not_short_yardage",lambda r:r["yardsToGo"]>2),
++                            ("six_or_fewer_in_box",lambda r:r["defendersInTheBox"] is not None and r["defendersInTheBox"]<=6)):
++        for name in ("inside_linebacker_loss","inside_linebacker_3_plus"):
++            groups[name+"_"+label] = [r for r in groups[name] if subgroup(r)]
++    counts = db.sql("""
++        select position,count(*) from collisions where playResult<0 group by position order by position
++    """).fetchall()
++    beyond_short_yardage = [r for r in winners if r["yardsToGo"]>2]
++    def depth(row):
++        y = row["hitDepth"]
++        return int(math.copysign(math.floor(abs(y)+0.5),y))
++    primary_first_contact = {
++        "all":dict(sorted(Counter(depth(r) for r in beyond_short_yardage).items())),
++        "ended_in_loss":dict(sorted(Counter(depth(r) for r in beyond_short_yardage if r["playResult"]<0).items())),
++    }
++    witnesses = []
++    for label,predicate in (("from_depth",lambda r:r["snapDepth"]>=4 and r["downhillByMesh"]>=2),
++                            ("at_line",lambda r:r["snapDepth"]<=1.5),
++                            ("positive_from_depth",lambda r:r["snapDepth"]>=4 and r["playResult"]>=5)):
++        eligible = winners if label=="positive_from_depth" else losses
++        row = next(r for r in eligible if predicate(r))
++        witnesses.append({"case":label,**{key:round(value,2) if isinstance(value,float) else value
++            for key,value in row.items() if key not in ("winner","position")}})
++    print(json.dumps({
++        "losses_by_nearest_credited_position":dict(counts),
++        "groups":{key:describe(group) for key,group in groups.items() if group},
++        "credited_inside_linebacker_depth_with_more_than_two_to_go":primary_first_contact,
++        "witnesses":witnesses,
++    },indent=2))
++
++
++if __name__=="__main__":
++    main()
