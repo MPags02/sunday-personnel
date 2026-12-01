@@ -1,0 +1,478 @@
+{
+  "weeklyPairings": 152,
+  "clubSeasons": 11,
+  "gamesPerAlternative": 2432,
+  "totalFullGameReplays": 9728,
+  "teams": [
+    {
+      "seed": 599321,
+      "id": 0,
+      "club": "Lake City Herons",
+      "fixtures": 17,
+      "passers": [
+        "Rafael Morris"
+      ],
+      "meanGradeDropPerSubstitution": 9
+    },
+    {
+      "seed": 599321,
+      "id": 4,
+      "club": "Atlantic Reach Sailors",
+      "fixtures": 13,
+      "passers": [
+        "Christian Rhodes"
+      ],
+      "meanGradeDropPerSubstitution": 3.5
+    },
+    {
+      "seed": 599321,
+      "id": 28,
+      "club": "Golden Gate Seals",
+      "fixtures": 17,
+      "passers": [
+        "Cameron Guzmán",
+        "Sebastian Hines"
+      ],
+      "meanGradeDropPerSubstitution": 4
+    },
+    {
+      "seed": 599321,
+      "id": 29,
+      "club": "Pacific Point Terns",
+      "fixtures": 17,
+      "passers": [
+        "Ryan Carr"
+      ],
+      "meanGradeDropPerSubstitution": 14.06
+    },
+    {
+      "seed": 724331,
+      "id": 9,
+      "club": "Cypress City Kings",
+      "fixtures": 12,
+      "passers": [
+        "Hayden Miller"
+      ],
+      "meanGradeDropPerSubstitution": 18.38
+    },
+    {
+      "seed": 724331,
+      "id": 10,
+      "club": "Gulf Landing Skippers",
+      "fixtures": 10,
+      "passers": [
+        "Colby Carr"
+      ],
+      "meanGradeDropPerSubstitution": 8.9
+    },
+    {
+      "seed": 724331,
+      "id": 20,
+      "club": "Prairie City Bison",
+      "fixtures": 2,
+      "passers": [
+        "Axel Gilbert"
+      ],
+      "meanGradeDropPerSubstitution": 11
+    },
+    {
+      "seed": 724331,
+      "id": 21,
+      "club": "Flint Hills Copperheads",
+      "fixtures": 14,
+      "passers": [
+        "Marcel O'Brien",
+        "Nolan Kelley"
+      ],
+      "meanGradeDropPerSubstitution": 23
+    },
+    {
+      "seed": 947111,
+      "id": 14,
+      "club": "Sun Valley Kestrels",
+      "fixtures": 16,
+      "passers": [
+        "Arjun Anderson"
+      ],
+      "meanGradeDropPerSubstitution": 4.78
+    },
+    {
+      "seed": 947111,
+      "id": 20,
+      "club": "Prairie City Bison",
+      "fixtures": 17,
+      "passers": [
+        "Thomas Chang"
+      ],
+      "meanGradeDropPerSubstitution": 11.82
+    },
+    {
+      "seed": 947111,
+      "id": 22,
+      "club": "Big Bend Rooks",
+      "fixtures": 17,
+      "passers": [
+        "Esteban Barker"
+      ],
+      "meanGradeDropPerSubstitution": 4.74
+    }
+  ],
+  "rawTotals": {
+    "reserves_short": {
+      "allowed": 52458,
+      "attempts": 90365,
+      "completions": 59948,
+      "dropbacks": 97303,
+      "firstLookDeep": 11431,
+      "games": 2432,
+      "interceptions": 1588,
+      "lostOnSacks": 27144,
+      "passYards": 613164,
+      "points": 51991,
+      "pressures": 19833,
+      "sacks": 4547,
+      "touchdowns": 3752,
+      "twentyYardAttempts": 4641,
+      "twentyYardCatches": 1703,
+      "twentyYardGains": 5534
+    },
+    "reserves_vertical": {
+      "allowed": 53665,
+      "attempts": 86085,
+      "completions": 55179,
+      "dropbacks": 95570,
+      "firstLookDeep": 25692,
+      "games": 2432,
+      "interceptions": 1619,
+      "lostOnSacks": 36238,
+      "passYards": 599341,
+      "points": 51330,
+      "pressures": 24983,
+      "sacks": 6050,
+      "touchdowns": 3859,
+      "twentyYardAttempts": 8812,
+      "twentyYardCatches": 3286,
+      "twentyYardGains": 6818
+    },
+    "starters_short": {
+      "allowed": 51605,
+      "attempts": 90453,
+      "completions": 59893,
+      "dropbacks": 97170,
+      "firstLookDeep": 11791,
+      "games": 2432,
+      "interceptions": 1606,
+      "lostOnSacks": 25384,
+      "passYards": 615391,
+      "points": 54956,
+      "pressures": 18902,
+      "sacks": 4254,
+      "touchdowns": 3937,
+      "twentyYardAttempts": 5009,
+      "twentyYardCatches": 1894,
+      "twentyYardGains": 5577
+    },
+    "starters_vertical": {
+      "allowed": 53873,
+      "attempts": 85953,
+      "completions": 55134,
+      "dropbacks": 95091,
+      "firstLookDeep": 26413,
+      "games": 2432,
+      "interceptions": 1656,
+      "lostOnSacks": 33607,
+      "passYards": 604680,
+      "points": 54652,
+      "pressures": 23744,
+      "sacks": 5618,
+      "touchdowns": 4020,
+      "twentyYardAttempts": 9563,
+      "twentyYardCatches": 3560,
+      "twentyYardGains": 7041
+    }
+  },
+  "pooledRates": {
+    "reserves_short": {
+      "deepFirstReadsPer100Dropbacks": 11.7478,
+      "twentyYardThrowsPer100Dropbacks": 4.7696,
+      "pressuresPer100Dropbacks": 20.3827,
+      "sacksPer100Dropbacks": 4.673,
+      "interceptionsPer100Dropbacks": 1.632,
+      "twentyYardGainsPer100Dropbacks": 5.6874,
+      "netPassingYardsPerAttemptIncludingSacks": 6.1744,
+      "teamPointsPerGame": 21.3779
+    },
+    "reserves_vertical": {
+      "deepFirstReadsPer100Dropbacks": 26.8829,
+      "twentyYardThrowsPer100Dropbacks": 9.2205,
+      "pressuresPer100Dropbacks": 26.141,
+      "sacksPer100Dropbacks": 6.3304,
+      "interceptionsPer100Dropbacks": 1.694,
+      "twentyYardGainsPer100Dropbacks": 7.134,
+      "netPassingYardsPerAttemptIncludingSacks": 6.1117,
+      "teamPointsPerGame": 21.1061
+    },
+    "starters_short": {
+      "deepFirstReadsPer100Dropbacks": 12.1344,
+      "twentyYardThrowsPer100Dropbacks": 5.1549,
+      "pressuresPer100Dropbacks": 19.4525,
+      "sacksPer100Dropbacks": 4.3779,
+      "interceptionsPer100Dropbacks": 1.6528,
+      "twentyYardGainsPer100Dropbacks": 5.7394,
+      "netPassingYardsPerAttemptIncludingSacks": 6.2298,
+      "teamPointsPerGame": 22.597
+    },
+    "starters_vertical": {
+      "deepFirstReadsPer100Dropbacks": 27.7766,
+      "twentyYardThrowsPer100Dropbacks": 10.0567,
+      "pressuresPer100Dropbacks": 24.9698,
+      "sacksPer100Dropbacks": 5.908,
+      "interceptionsPer100Dropbacks": 1.7415,
+      "twentyYardGainsPer100Dropbacks": 7.4045,
+      "netPassingYardsPerAttemptIncludingSacks": 6.2364,
+      "teamPointsPerGame": 22.472
+    }
+  },
+  "pairedEffectsGivingEachClubSeasonEqualWeight": {
+    "deepFirstReadsPer100Dropbacks": {
+      "verticalWithStarters": {
+        "mean": 15.6089,
+        "clubSeasonBootstrap95": [
+          14.7086,
+          16.5033
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": 14.8702,
+        "clubSeasonBootstrap95": [
+          13.7191,
+          15.9532
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": -0.7387,
+        "clubSeasonBootstrap95": [
+          -1.5617,
+          0.1546
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": -0.3402,
+        "clubSeasonBootstrap95": [
+          -0.958,
+          0.3378
+        ]
+      }
+    },
+    "twentyYardThrowsPer100Dropbacks": {
+      "verticalWithStarters": {
+        "mean": 4.6611,
+        "clubSeasonBootstrap95": [
+          3.9127,
+          5.3547
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": 4.2428,
+        "clubSeasonBootstrap95": [
+          3.6038,
+          4.854
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": -0.4183,
+        "clubSeasonBootstrap95": [
+          -0.7337,
+          -0.0758
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": -0.3672,
+        "clubSeasonBootstrap95": [
+          -0.6227,
+          -0.1242
+        ]
+      }
+    },
+    "pressuresPer100Dropbacks": {
+      "verticalWithStarters": {
+        "mean": 5.5983,
+        "clubSeasonBootstrap95": [
+          5.1354,
+          6.0663
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": 5.9,
+        "clubSeasonBootstrap95": [
+          5.1806,
+          6.6408
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": 0.3017,
+        "clubSeasonBootstrap95": [
+          -0.2479,
+          0.893
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": 0.7838,
+        "clubSeasonBootstrap95": [
+          0.0282,
+          1.5464
+        ]
+      }
+    },
+    "sacksPer100Dropbacks": {
+      "verticalWithStarters": {
+        "mean": 1.5479,
+        "clubSeasonBootstrap95": [
+          1.2611,
+          1.8274
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": 1.6017,
+        "clubSeasonBootstrap95": [
+          1.1933,
+          2.0697
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": 0.0538,
+        "clubSeasonBootstrap95": [
+          -0.2191,
+          0.3323
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": 0.2713,
+        "clubSeasonBootstrap95": [
+          0.0823,
+          0.4619
+        ]
+      }
+    },
+    "interceptionsPer100Dropbacks": {
+      "verticalWithStarters": {
+        "mean": 0.0395,
+        "clubSeasonBootstrap95": [
+          -0.1286,
+          0.1935
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": 0.0213,
+        "clubSeasonBootstrap95": [
+          -0.1634,
+          0.1862
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": -0.0183,
+        "clubSeasonBootstrap95": [
+          -0.1138,
+          0.1011
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": -0.0587,
+        "clubSeasonBootstrap95": [
+          -0.163,
+          0.0307
+        ]
+      }
+    },
+    "twentyYardGainsPer100Dropbacks": {
+      "verticalWithStarters": {
+        "mean": 1.6107,
+        "clubSeasonBootstrap95": [
+          1.2276,
+          2.024
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": 1.4021,
+        "clubSeasonBootstrap95": [
+          1.0276,
+          1.8109
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": -0.2086,
+        "clubSeasonBootstrap95": [
+          -0.6238,
+          0.1423
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": -0.0373,
+        "clubSeasonBootstrap95": [
+          -0.2567,
+          0.185
+        ]
+      }
+    },
+    "netPassingYardsPerAttemptIncludingSacks": {
+      "verticalWithStarters": {
+        "mean": 0.0008,
+        "clubSeasonBootstrap95": [
+          -0.106,
+          0.1207
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": -0.0527,
+        "clubSeasonBootstrap95": [
+          -0.1485,
+          0.0487
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": -0.0535,
+        "clubSeasonBootstrap95": [
+          -0.1368,
+          0.0172
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": -0.0436,
+        "clubSeasonBootstrap95": [
+          -0.1244,
+          0.0371
+        ]
+      }
+    },
+    "teamPointsPerGame": {
+      "verticalWithStarters": {
+        "mean": 0.0364,
+        "clubSeasonBootstrap95": [
+          -0.4365,
+          0.5322
+        ]
+      },
+      "verticalWithReserves": {
+        "mean": -0.1481,
+        "clubSeasonBootstrap95": [
+          -0.6071,
+          0.3372
+        ]
+      },
+      "additionalVerticalEffectWithReserves": {
+        "mean": -0.1845,
+        "clubSeasonBootstrap95": [
+          -0.6661,
+          0.2801
+        ]
+      },
+      "reservesWithShortTendency": {
+        "mean": -1.153,
+        "clubSeasonBootstrap95": [
+          -1.5886,
+          -0.7453
+        ]
+      }
+    }
+  }
+}

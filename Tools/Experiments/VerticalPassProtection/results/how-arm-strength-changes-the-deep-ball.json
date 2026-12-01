@@ -1,0 +1,439 @@
+{
+  "totalFullGameReplays": 11712,
+  "weeklyPairings": 122,
+  "clubSeasons": 8,
+  "startingQuarterbackArmPowerPercentiles": {
+    "382715": {
+      "higher": 84.10052727857418,
+      "lower": 62.20862409358767
+    },
+    "772813": {
+      "higher": 90.3614626405838,
+      "lower": 67.35830371398932
+    },
+    "992147": {
+      "higher": 84.17434151526588,
+      "lower": 70
+    }
+  },
+  "pairedEffects": {
+    "starters": {
+      "deepFirstReadsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.3104,
+          "clubSeasonBootstrap95": [
+            0.1365,
+            0.5118
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.2448,
+          "clubSeasonBootstrap95": [
+            0.046,
+            0.3983
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.0656,
+          "clubSeasonBootstrap95": [
+            -0.2679,
+            0.137
+          ]
+        }
+      },
+      "twentyYardThrowsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.1174,
+          "clubSeasonBootstrap95": [
+            0.0337,
+            0.2078
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.1324,
+          "clubSeasonBootstrap95": [
+            -0.072,
+            0.3135
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.015,
+          "clubSeasonBootstrap95": [
+            -0.1605,
+            0.1663
+          ]
+        }
+      },
+      "pressuresPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.0765,
+          "clubSeasonBootstrap95": [
+            -0.0715,
+            0.269
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.096,
+          "clubSeasonBootstrap95": [
+            -0.0328,
+            0.2077
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.0195,
+          "clubSeasonBootstrap95": [
+            -0.2332,
+            0.2498
+          ]
+        }
+      },
+      "sacksPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": -0.1363,
+          "clubSeasonBootstrap95": [
+            -0.2735,
+            0.0035
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": -0.2084,
+          "clubSeasonBootstrap95": [
+            -0.2823,
+            -0.1342
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.0721,
+          "clubSeasonBootstrap95": [
+            -0.2414,
+            0.1148
+          ]
+        }
+      },
+      "interceptionsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": -0.0522,
+          "clubSeasonBootstrap95": [
+            -0.1075,
+            -0.0004
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": -0.0174,
+          "clubSeasonBootstrap95": [
+            -0.0698,
+            0.0328
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.0349,
+          "clubSeasonBootstrap95": [
+            -0.0304,
+            0.0902
+          ]
+        }
+      },
+      "twentyYardGainsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.0738,
+          "clubSeasonBootstrap95": [
+            -0.0072,
+            0.1954
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.3167,
+          "clubSeasonBootstrap95": [
+            0.1385,
+            0.5117
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.2428,
+          "clubSeasonBootstrap95": [
+            0.102,
+            0.3594
+          ]
+        }
+      },
+      "netPassingYardsPerAttemptIncludingSacks": {
+        "higherArmWithShort": {
+          "difference": 0.0594,
+          "clubSeasonBootstrap95": [
+            0.0235,
+            0.1129
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.152,
+          "clubSeasonBootstrap95": [
+            0.1065,
+            0.198
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.0926,
+          "clubSeasonBootstrap95": [
+            0.049,
+            0.1329
+          ]
+        }
+      },
+      "teamPointsPerGame": {
+        "higherArmWithShort": {
+          "difference": 0.3264,
+          "clubSeasonBootstrap95": [
+            0.2123,
+            0.4907
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.4075,
+          "clubSeasonBootstrap95": [
+            0.256,
+            0.558
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.0811,
+          "clubSeasonBootstrap95": [
+            -0.0541,
+            0.2184
+          ]
+        }
+      },
+      "twentyAirYardCompletionsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.1378,
+          "clubSeasonBootstrap95": [
+            0.0448,
+            0.2776
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.3688,
+          "clubSeasonBootstrap95": [
+            0.1885,
+            0.6098
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.2309,
+          "clubSeasonBootstrap95": [
+            0.1187,
+            0.3405
+          ]
+        }
+      }
+    },
+    "reserves": {
+      "deepFirstReadsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.3948,
+          "clubSeasonBootstrap95": [
+            0.1738,
+            0.6564
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.3103,
+          "clubSeasonBootstrap95": [
+            0.1323,
+            0.5105
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.0845,
+          "clubSeasonBootstrap95": [
+            -0.218,
+            0.0665
+          ]
+        }
+      },
+      "twentyYardThrowsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.1371,
+          "clubSeasonBootstrap95": [
+            0.0216,
+            0.2725
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.0547,
+          "clubSeasonBootstrap95": [
+            -0.0248,
+            0.1479
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.0824,
+          "clubSeasonBootstrap95": [
+            -0.1715,
+            0.0106
+          ]
+        }
+      },
+      "pressuresPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.2228,
+          "clubSeasonBootstrap95": [
+            0.0495,
+            0.447
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.1225,
+          "clubSeasonBootstrap95": [
+            -0.0187,
+            0.2429
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.1003,
+          "clubSeasonBootstrap95": [
+            -0.3386,
+            0.1101
+          ]
+        }
+      },
+      "sacksPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": -0.1242,
+          "clubSeasonBootstrap95": [
+            -0.2339,
+            -0.0334
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": -0.1938,
+          "clubSeasonBootstrap95": [
+            -0.3667,
+            -0.0691
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.0696,
+          "clubSeasonBootstrap95": [
+            -0.1651,
+            0.0204
+          ]
+        }
+      },
+      "interceptionsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.0063,
+          "clubSeasonBootstrap95": [
+            -0.0638,
+            0.0735
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": -0.0238,
+          "clubSeasonBootstrap95": [
+            -0.093,
+            0.0506
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": -0.0301,
+          "clubSeasonBootstrap95": [
+            -0.1074,
+            0.0519
+          ]
+        }
+      },
+      "twentyYardGainsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.0818,
+          "clubSeasonBootstrap95": [
+            -0.0305,
+            0.2063
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.3003,
+          "clubSeasonBootstrap95": [
+            0.1543,
+            0.4674
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.2185,
+          "clubSeasonBootstrap95": [
+            0.0956,
+            0.3387
+          ]
+        }
+      },
+      "netPassingYardsPerAttemptIncludingSacks": {
+        "higherArmWithShort": {
+          "difference": 0.0309,
+          "clubSeasonBootstrap95": [
+            -0.0045,
+            0.0675
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.143,
+          "clubSeasonBootstrap95": [
+            0.0867,
+            0.1997
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.1121,
+          "clubSeasonBootstrap95": [
+            0.0777,
+            0.1407
+          ]
+        }
+      },
+      "teamPointsPerGame": {
+        "higherArmWithShort": {
+          "difference": 0.1782,
+          "clubSeasonBootstrap95": [
+            0.0258,
+            0.336
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.2827,
+          "clubSeasonBootstrap95": [
+            0.047,
+            0.535
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.1045,
+          "clubSeasonBootstrap95": [
+            -0.1383,
+            0.309
+          ]
+        }
+      },
+      "twentyAirYardCompletionsPer100Dropbacks": {
+        "higherArmWithShort": {
+          "difference": 0.141,
+          "clubSeasonBootstrap95": [
+            0.0328,
+            0.2861
+          ]
+        },
+        "higherArmWithVertical": {
+          "difference": 0.3001,
+          "clubSeasonBootstrap95": [
+            0.1632,
+            0.4572
+          ]
+        },
+        "additionalArmEffectWithVertical": {
+          "difference": 0.1591,
+          "clubSeasonBootstrap95": [
+            0.0713,
+            0.254
+          ]
+        }
+      }
+    }
+  }
+}
