@@ -32,6 +32,11 @@ struct LeagueGameStats: Codable, Equatable {
                     totals[key, default: [:]][id] = count
                 }
             }
+            if let losses = line.lossTackles {
+                totals["lossTackleChart", default: [:]][id] = 1
+                if losses.rushes > 0 { totals["rushLossTackles", default: [:]][id] = losses.rushes }
+                if losses.catches > 0 { totals["catchLossTackles", default: [:]][id] = losses.catches }
+            }
             if let sets = line.film?.sackProtection?.sets, sets > 0 {
                 totals["chartedPassBlocks", default: [:]][id] = sets
             }
@@ -91,6 +96,7 @@ struct LeagueGameStats: Codable, Equatable {
         guard let totals = read() else { return nil }
         let sets = totals["chartedPassBlocks"]?[player]
         guard stat != .sacksAllowed || sets != nil else { return nil }
+        guard stat != .tacklesForLoss || totals["lossTackleChart"]?[player] != nil else { return nil }
         func recorded(_ stat: LeaderStat) -> Double? {
             if stat == .sacks, let units = totals["halfSackUnits"]?[player] { return Double(units) / 2 }
             return totals[stat.rawValue]?[player].map(Double.init)
@@ -107,6 +113,12 @@ struct LeagueGameStats: Codable, Equatable {
         let tackles = TackleLine(solo: count("soloStops"), withAssist: count("primaryStopsWithHelp"),
                                  assists: count("tackleAssists"), puntReturnStops: count("recordedPuntStops"))
         game.facts += tackles.statFacts
+        let lossCount = count(LeaderStat.tacklesForLoss.rawValue)
+        if lossCount > 0 {
+            let runs = count("rushLossTackles"), catches = count("catchLossTackles")
+            let losses = LossTackles(rushes: runs, catches: catches, sacks: lossCount - runs - catches)
+            if let detail = losses.summary { game.facts.append(("Tackles for loss", detail)) }
+        }
         if stat == nil, let position {
             game.boxHeadline = tackles.gameLogHeadline(at: position, sacks: recorded(.sacks) ?? 0,
                 interceptions: count(LeaderStat.defensiveInterceptions.rawValue), passesDefended: count(LeaderStat.passesDefended.rawValue),
@@ -175,7 +187,7 @@ public struct LeaderGameLine: Identifiable {
     public func gameFacts(for stat: LeaderStat?) -> [(label: String, value: String)] {
         guard let stat else { return facts.isEmpty ? [("Appearance", boxHeadline ?? "Played")] : facts }
         let included: [LeaderStat: String] = [.passing: "Passing", .rushing: "Rushing", .receiving: "Receiving",
-                                             .fieldGoals: "Field goals", .puntsInside20: "Punting"]
+                                             .fieldGoals: "Field goals", .puntsInside20: "Punting", .tacklesForLoss: "Tackles for loss"]
         if let label = included[stat], facts.contains(where: { $0.label == label }) { return facts }
         return [(stat.label, valueLabel(for: stat))] + facts
     }
@@ -284,6 +296,7 @@ public extension Career {
             if let stat, value == 0 {
                 switch stat {
                 case .sacksAllowed where (sets ?? 0) == 0,
+                     .tacklesForLoss where line.lossTackles == nil,
                      .passesDefended where line.passesDefended == nil,
                      .defensiveInterceptions where line.coverageCharted != true && line.interceptionsMade == nil,
                      .puntsInside20 where line.punting == nil,

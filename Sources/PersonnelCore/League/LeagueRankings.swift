@@ -1,7 +1,7 @@
 import Foundation
 
 public enum LeaderStat: String, CaseIterable {
-    case passing, rushing, receiving, touchdowns, sacksAllowed, sacks, pressures, takeaways
+    case passing, rushing, receiving, touchdowns, sacksAllowed, sacks, tacklesForLoss, pressures, takeaways
     case defensiveInterceptions, passesDefended, fieldGoals, puntsInside20, kickReturnYards, puntReturnYards
 
     public var label: String {
@@ -12,6 +12,7 @@ public enum LeaderStat: String, CaseIterable {
         case .touchdowns: return "Scrimmage TD"
         case .sacksAllowed: return "Most sacks allowed (charted)"
         case .sacks: return "Defensive sacks"
+        case .tacklesForLoss: return "Tackles for loss (charted)"
         case .pressures: return "Pressures"
         case .takeaways: return "Takeaways"
         case .defensiveInterceptions: return "Defensive interceptions"
@@ -31,6 +32,7 @@ public enum LeaderStat: String, CaseIterable {
         case .touchdowns: return Double(line.rushTD + line.receivingTD)
         case .sacksAllowed: return Double(line.sacksAllowed ?? 0)
         case .sacks: return line.defensiveSacks
+        case .tacklesForLoss: return Double(line.lossTackles?.total ?? 0)
         case .pressures: return Double(line.pressures)
         case .takeaways: return Double(line.takeaways)
         case .defensiveInterceptions: return Double(line.interceptionsMade ?? 0)

@@ -417,6 +417,7 @@ public struct PlayerLine: Codable, Equatable {
     public var runContacts: RunContactLine?
     var interiorRunWork: InteriorRunWork?
     public var recordedTackles: TackleLine?
+    public var lossTackles: LossTackles?
     public var kickScoring: KickScoringLine?
     var campFieldGoals: CampFieldGoals?
     public var defensiveTryReturns: Int?
@@ -511,6 +512,20 @@ public struct GameRecord: Codable, Equatable {
 
     mutating func append(_ event: PlayEvent) {
         events.append(event)
+        if event.personnel != nil {
+            for id in event.defensiveUnit where players[id]?.lossTackles == nil {
+                players[id, default: PlayerLine()].lossTackles = LossTackles()
+            }
+        }
+        if let id = event.tacklerForLoss {
+            var losses = players[id]?.lossTackles ?? LossTackles()
+            switch event.kind {
+            case .sack: losses.sacks += 1
+            case .completion: losses.catches += 1
+            default: losses.rushes += 1
+            }
+            players[id, default: PlayerLine()].lossTackles = losses
+        }
         if let tackle = event.tackle, event.tackleEligible {
             if let assist = tackle.assistID {
                 // Equal sack partners each assist. A smaller contribution leaves the first

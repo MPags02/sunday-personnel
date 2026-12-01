@@ -116,6 +116,12 @@ extension PlayerLine {
         }
         let previousFieldSnaps = max(0, snaps - (specialSnaps ?? 0))
         let newFieldSnaps = max(0, game.snaps - (game.specialSnaps ?? 0))
+        if let sample = game.lossTackles {
+            if lossTackles == nil { lossTackles = LossTackles(complete: !mayHaveUnchartedLossTackles) }
+            lossTackles?.add(sample)
+        } else if game.mayHaveUnchartedLossTackles {
+            lossTackles?.complete = false
+        }
         if let tracked = game.coverageCharted {
             coverageCharted = tracked && (coverageCharted ?? (previousFieldSnaps == 0))
         } else if newFieldSnaps > 0, coverageCharted == true {

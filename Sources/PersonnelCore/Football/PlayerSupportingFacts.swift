@@ -43,6 +43,7 @@ extension PlayerLine {
         if lead != .ot && lead != .og && lead != .c, let protectionHeadline { facts.append(protectionHeadline) }
 
         if let tackles = recordedTackles { facts += tackles.facts }
+        if let losses = lossTackles?.summary { facts.append("Tackles for loss · " + losses) }
         let front = lead == .dt || lead == .edge
         let coverage = lead == .lb || lead == .cb || lead == .s
         if !front {
