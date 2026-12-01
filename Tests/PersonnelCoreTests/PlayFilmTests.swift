@@ -112,8 +112,16 @@ final class PlayFilmTests: XCTestCase {
                     XCTAssertEqual(pass.result, .incomplete)
                     XCTAssertNotEqual(pass.drop, true)
                     if pass.targetOpen == true {
-                        XCTAssertNotEqual(pass.breakupByID, defender)
                         XCTAssertEqual(pass.breakupContact, .ball)
+                        if pass.breakupByID == defender {
+                            XCTAssertEqual(pass.interceptionAttemptID, defender)
+                            XCTAssertEqual(pass.catchPointDefenderID, defender)
+                            XCTAssertEqual(pass.catchable, false)
+                            XCTAssertEqual(chart["Interception chance"], defender.map { "\(name($0)) · knocked away" })
+                            seen.insert("covering defender reached off-target pass")
+                        } else {
+                            XCTAssertNil(pass.interceptionAttemptID)
+                        }
                     } else {
                         XCTAssertEqual(pass.targetOpen, false)
                     }
@@ -126,7 +134,8 @@ final class PlayFilmTests: XCTestCase {
                 XCTAssertFalse(film.result.contains(pass.observation))
             }
         }
-        XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack"])
+        XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack",
+                              "covering defender reached off-target pass"])
     }
 
     func testProgressionsRecordOnlyReachedWindowsAndSurviveSaving() throws {
