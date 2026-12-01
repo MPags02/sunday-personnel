@@ -1,0 +1,19 @@
+{
+  "original": {
+    "Garza": "72\u201380",
+    "Malone": "94"
+  },
+  "candidate": {
+    "Garza": "75",
+    "Malone": "94"
+  },
+  "shortStint": {
+    "id": 4054,
+    "name": "Julian Garza",
+    "club": 31,
+    "atSigning": "69\u201381",
+    "priorPractice": "77",
+    "activeSnaps": 0,
+    "recordedPracticeWeeks": 0
+  }
+}
