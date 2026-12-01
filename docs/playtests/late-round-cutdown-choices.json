@@ -1,0 +1,196 @@
+{
+  "90581": {
+    "withoutCampBids": "0 releases · 12 signings · $47.70M projected cap room",
+    "withCampBids": "10 releases · 9 signings · $45.95M projected cap room",
+    "club": "Sun Valley Kestrels",
+    "paths": [
+      {
+        "athlete": "Silas Joseph",
+        "id": "3027145",
+        "draft": "Undrafted",
+        "protected": true,
+        "proposed": "Release",
+        "exhibitions": [
+          {
+            "snaps": 0,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          },
+          {
+            "snaps": 0,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          },
+          {
+            "snaps": 82,
+            "specialSnaps": 26,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          }
+        ],
+        "movedOff53": [
+          [
+            "Mateo Ortiz",
+            "S",
+            "Keep",
+            "$0.76M"
+          ]
+        ],
+        "movedOn53": [
+          [
+            "Silas Joseph",
+            "S",
+            "Protected",
+            "$0.75M"
+          ]
+        ],
+        "revisedProjection": "10 releases · 9 signings · $45.58M projected cap room",
+        "openingRoster": [
+          "Silas Joseph",
+          "S4",
+          "45–51",
+          "20",
+          "3 yr · $0.75M/yr"
+        ],
+        "waivers": [],
+        "practiceSquad": null,
+        "firstThreeWeeks": {
+          "snaps": 40,
+          "specialSnaps": 40,
+          "returns": 0,
+          "puntsDowned": 0,
+          "puntStops": 0
+        }
+      }
+    ]
+  },
+  "90588": {
+    "withoutCampBids": "0 releases · 11 signings · $27.29M projected cap room",
+    "withCampBids": "12 releases · 8 signings · $21.25M projected cap room",
+    "club": "Cypress City Kings",
+    "paths": [
+      {
+        "athlete": "Keane Coleman",
+        "id": "3027027",
+        "draft": "Round 6, pick 168 overall",
+        "protected": true,
+        "proposed": "Release",
+        "exhibitions": [
+          {
+            "snaps": 41,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          },
+          {
+            "snaps": 0,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          },
+          {
+            "snaps": 0,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          }
+        ],
+        "movedOff53": [
+          [
+            "Alec Jordan",
+            "OG4",
+            "Sign",
+            "$4.80M"
+          ]
+        ],
+        "movedOn53": [
+          [
+            "Keane Coleman",
+            "CB",
+            "Protected",
+            "$0.78M"
+          ]
+        ],
+        "revisedProjection": "11 releases · 7 signings · $24.28M projected cap room",
+        "openingRoster": [
+          "Keane Coleman",
+          "CB6",
+          "55–61",
+          "24",
+          "4 yr · $0.78M/yr"
+        ],
+        "waivers": [],
+        "practiceSquad": null,
+        "firstThreeWeeks": {
+          "snaps": 1,
+          "specialSnaps": 0,
+          "returns": 0,
+          "puntsDowned": 0,
+          "puntStops": 0
+        }
+      },
+      {
+        "athlete": "Keane Coleman",
+        "id": "3027027",
+        "draft": "Round 6, pick 168 overall",
+        "protected": false,
+        "proposed": "Release",
+        "exhibitions": [
+          {
+            "snaps": 41,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          },
+          {
+            "snaps": 0,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          },
+          {
+            "snaps": 0,
+            "specialSnaps": 0,
+            "returns": 0,
+            "puntsDowned": 0,
+            "puntStops": 0
+          }
+        ],
+        "movedOff53": [],
+        "movedOn53": [],
+        "revisedProjection": "12 releases · 8 signings · $21.25M projected cap room",
+        "openingRoster": null,
+        "waivers": [
+          [
+            "Keane Coleman",
+            "Cleared waivers",
+            "Cypress City Kings",
+            "Last week"
+          ]
+        ],
+        "practiceSquad": [
+          "Keane Coleman",
+          "Practice squad",
+          "CB"
+        ],
+        "firstThreeWeeks": {
+          "snaps": 0,
+          "specialSnaps": 0,
+          "returns": 0,
+          "puntsDowned": 0,
+          "puntStops": 0
+        }
+      }
+    ]
+  }
+}
