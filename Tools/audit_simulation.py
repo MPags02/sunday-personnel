@@ -1283,6 +1283,9 @@ def late_game_possessions(game):
             elif kind in ("fieldGoal", "missedKick", "punt", "interception", "fumble"):
                 finish({"fieldGoal": "Field goal", "missedKick": "Missed field goal", "punt": "Punt",
                         "interception": "Interception", "fumble": "Fumble"}[kind])
+            elif (play.get("contactFumble") or {}).get("lost"):
+                # A lost strip keeps its catch, sack or scramble as the play kind.
+                finish("Fumble")
             elif play.get("scoringTeam") is not None:
                 finish("Defensive score")
             elif play.get("down") == 4 and "Turnover on downs" in play.get("detail", ""):

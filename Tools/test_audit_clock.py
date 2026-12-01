@@ -60,3 +60,25 @@ class LatePossessionTests(unittest.TestCase):
         self.assertEqual((first["end"], first["ending_margin"]), ("Field goal", -4))
         self.assertFalse(second["already_in_possession"])
         self.assertEqual((second["end"], second["snaps"], second["deficit"]), ("Turnover on downs", 1, 4))
+
+    def test_a_lost_strip_ends_the_drive_and_a_retained_one_continues_it(self):
+        def snap(team, kind, seconds, down, **fields):
+            return {"quarter": 4, "offenseID": team, "kind": kind, "seconds": seconds, "down": down, "spot": 50,
+                    "yards": 0, **fields}
+        lead = {"quarter": 1, "offenseID": 2, "kind": "fieldGoal", "points": 3, "scoringTeam": 2}
+        takeover = snap(2, "kneel", 40, 1)
+        for kind in ("completion", "sack", "scramble"):
+            for down in (2, 4):
+                for following in ([takeover], []):
+                    with self.subTest(kind=kind, down=down, following=bool(following)):
+                        strip = snap(1, kind, 70, down, contactFumble={"lost": True})
+                        game = {"homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 3,
+                                "events": [lead, strip] + following}
+                        drive, = late_game_possessions(game)
+                        self.assertEqual((drive["club"], drive["end"], drive["snaps"]), (1, "Fumble", 1))
+            with self.subTest(kind=kind, retained=True):
+                strip = snap(1, kind, 70, 2, contactFumble={"lost": False})
+                game = {"homeID": 1, "awayID": 2, "homePoints": 3, "awayPoints": 3, "events": [
+                    lead, strip, snap(1, "fieldGoal", 20, 3, points=3, scoringTeam=1)]}
+                drive, = late_game_possessions(game)
+                self.assertEqual((drive["end"], drive["snaps"]), ("Field goal", 2))
