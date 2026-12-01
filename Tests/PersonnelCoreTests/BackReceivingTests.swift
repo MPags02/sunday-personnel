@@ -128,28 +128,47 @@ final class BackReceivingTests: XCTestCase {
         XCTAssertEqual(ReceivingPlay.interceptionSpot(from: 50, airYards: 47), 97)
         XCTAssertEqual(ReceivingPlay.interceptionSpot(from: 99, airYards: 1), 100)
         let career = Career(seed: 81329)
-        var returns = 0, touchbacks = 0
+        var returns = 0, touchbacks = 0, emerged = 0
         for seed in 1...128 {
             var game = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
             let events = game.finish().events
             for (pick, next) in zip(events, events.dropFirst()) where pick.kind == .interception {
                 let air = try XCTUnwrap(pick.pass?.targetAirYards)
-                let at = max(0, pick.spot + air)
+                let origin = min(100, max(-9, 100 - pick.spot - air))
+                let startingSpot = pick.interceptionRun?.returnFrom ?? origin
+                if let chart = pick.interceptionRun {
+                    XCTAssertEqual(chart.fieldedAt, origin)
+                    if startingSpot != origin {
+                        XCTAssertTrue((1...4).contains(origin))
+                        XCTAssertLessThanOrEqual(startingSpot, 0)
+                    }
+                }
                 if pick.points >= 6 {
-                    XCTAssertEqual(pick.returnYards ?? 0, at)
+                    XCTAssertEqual(pick.returnerID, pick.defenderID)
+                    XCTAssertEqual(try XCTUnwrap(pick.returnYards), 100 - startingSpot)
                 } else if next.quarter == pick.quarter && next.offenseID != pick.offenseID {
-                    if at >= 100 {
-                        touchbacks += 1
-                        XCTAssertEqual(next.spot, 20)
-                    } else {
+                    XCTAssertEqual(next.down, 1)
+                    if let runner = pick.returnerID {
+                        XCTAssertEqual(runner, pick.defenderID)
                         returns += 1
-                        XCTAssertEqual(next.spot, 100 - at + (pick.returnYards ?? 0))
+                        if startingSpot <= 0 { emerged += 1 }
+                        XCTAssertEqual(next.spot, startingSpot + (try XCTUnwrap(pick.returnYards)))
+                    } else {
+                        XCTAssertNil(pick.returnYards)
+                        if origin <= 0 {
+                            touchbacks += 1
+                            XCTAssertEqual(next.spot, 20)
+                        } else {
+                            XCTAssertLessThanOrEqual(startingSpot, 0)
+                            XCTAssertEqual(next.spot, origin)
+                        }
                     }
                 }
             }
         }
         XCTAssertGreaterThan(returns, 0)
         XCTAssertGreaterThan(touchbacks, 0)
+        XCTAssertGreaterThan(emerged, 0)
     }
 
     func testBackedUpPasserCanBeInterceptedForATouchdownAtTheMeasuredReturnDistance() throws {
