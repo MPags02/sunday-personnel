@@ -1,0 +1,1357 @@
+{
+  "fixedCapThroughFourSeasons": {
+    "baseline": {
+      "sevenMarkets": {
+        "unbid-32197-0": {
+          "age30Plus": 95,
+          "byTerm": {
+            "1": 41,
+            "2": 48,
+            "3": 6
+          }
+        },
+        "unbid-51739-2": {
+          "age30Plus": 128,
+          "byTerm": {
+            "3": 5,
+            "2": 60,
+            "1": 63
+          }
+        },
+        "unbid-57931-0": {
+          "age30Plus": 109,
+          "byTerm": {
+            "1": 64,
+            "2": 43,
+            "3": 2
+          }
+        },
+        "unbid-68297-1": {
+          "age30Plus": 89,
+          "byTerm": {
+            "1": 47,
+            "2": 39,
+            "3": 3
+          }
+        },
+        "unbid-77341-1": {
+          "age30Plus": 114,
+          "byTerm": {
+            "2": 47,
+            "1": 65,
+            "3": 2
+          }
+        },
+        "unbid-77513-0": {
+          "age30Plus": 87,
+          "byTerm": {
+            "1": 51,
+            "2": 35,
+            "3": 1
+          }
+        },
+        "unbid-89421-2": {
+          "age30Plus": 107,
+          "byTerm": {
+            "3": 1,
+            "1": 54,
+            "2": 52
+          }
+        }
+      },
+      "allSignings": 1886,
+      "age30Plus": 729,
+      "byTerm": {
+        "1": 385,
+        "2": 324,
+        "3": 20
+      },
+      "threeOrMoreYearsByPosition": {
+        "C": 3,
+        "OG": 1,
+        "DT": 2,
+        "OT": 4,
+        "P": 2,
+        "LB": 1,
+        "EDGE": 1,
+        "S": 1,
+        "QB": 1,
+        "K": 3,
+        "TE": 1
+      },
+      "newOverCapCommitmentsAcrossFourSeasons": 0
+    },
+    "candidate": {
+      "sevenMarkets": {
+        "unbid-32197-0": {
+          "age30Plus": 90,
+          "byTerm": {
+            "1": 40,
+            "3": 11,
+            "4": 5,
+            "2": 34
+          }
+        },
+        "unbid-51739-2": {
+          "age30Plus": 133,
+          "byTerm": {
+            "3": 15,
+            "2": 50,
+            "1": 62,
+            "4": 6
+          }
+        },
+        "unbid-57931-0": {
+          "age30Plus": 114,
+          "byTerm": {
+            "1": 62,
+            "4": 8,
+            "3": 5,
+            "2": 39
+          }
+        },
+        "unbid-68297-1": {
+          "age30Plus": 90,
+          "byTerm": {
+            "3": 11,
+            "1": 44,
+            "2": 33,
+            "4": 2
+          }
+        },
+        "unbid-77341-1": {
+          "age30Plus": 120,
+          "byTerm": {
+            "3": 9,
+            "1": 61,
+            "2": 46,
+            "4": 4
+          }
+        },
+        "unbid-77513-0": {
+          "age30Plus": 93,
+          "byTerm": {
+            "1": 41,
+            "2": 35,
+            "4": 7,
+            "3": 10
+          }
+        },
+        "unbid-89421-2": {
+          "age30Plus": 106,
+          "byTerm": {
+            "3": 9,
+            "1": 50,
+            "2": 41,
+            "4": 6
+          }
+        }
+      },
+      "allSignings": 1907,
+      "age30Plus": 746,
+      "byTerm": {
+        "1": 360,
+        "3": 70,
+        "4": 38,
+        "2": 278
+      },
+      "threeOrMoreYearsByPosition": {
+        "DT": 7,
+        "C": 7,
+        "WR": 14,
+        "S": 6,
+        "CB": 14,
+        "P": 6,
+        "OG": 9,
+        "OT": 8,
+        "TE": 7,
+        "LB": 7,
+        "EDGE": 10,
+        "K": 8,
+        "QB": 4,
+        "RB": 1
+      },
+      "newOverCapCommitmentsAcrossFourSeasons": 0
+    }
+  },
+  "eligibleMarkets": "Seven previous opening-week spring saves with an employed GM, six unassisted bidding rounds in each version. The eighth available file was between GM jobs.",
+  "before": {
+    "case": "rivals-only",
+    "completedFixtures": 285,
+    "enteringSeason": 2027,
+    "players": {
+      "1309": {
+        "ageAtSigning": 30,
+        "name": "Anton Fuller",
+        "nextSeason": [
+          {
+            "catchableTargets": 75,
+            "catches": 75,
+            "club": "Bayou Port Egrets",
+            "drops": 0,
+            "firstReads": 155,
+            "receivingYards": 904,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 918,
+            "targets": 122,
+            "wonWindow": 103
+          }
+        ],
+        "previousSeason": {
+          "catchableTargets": 61,
+          "catches": 60,
+          "drops": 1,
+          "firstReads": 86,
+          "receivingYards": 818,
+          "rushYards": 0,
+          "rushes": 0,
+          "snaps": 946,
+          "targets": 80,
+          "wonWindow": 71
+        },
+        "remainingTerms": {
+          "activeSalary": {
+            "bookedGuarantee": 12638,
+            "bookedSalary": 22979,
+            "firstWeek": 1,
+            "seasonRate": 22979
+          },
+          "guaranteed": 0,
+          "originalAnnual": 22979,
+          "salaries": [
+            0
+          ]
+        },
+        "signing": {
+          "bidders": 9,
+          "club": "Bayou Port Egrets",
+          "contract": {
+            "guaranteed": 12638,
+            "originalAnnual": 22979,
+            "salaries": [
+              22979
+            ]
+          },
+          "reason": "The timing and expected pay per season made this his preferred offer.",
+          "round": 1
+        }
+      },
+      "1404": {
+        "ageAtSigning": 25,
+        "name": "Troy Buckley",
+        "nextSeason": [
+          {
+            "catchableTargets": 20,
+            "catches": 20,
+            "club": "Prairie City Bison",
+            "drops": 0,
+            "firstReads": 32,
+            "receivingYards": 173,
+            "rushYards": 1226,
+            "rushes": 258,
+            "snaps": 765,
+            "targets": 32,
+            "wonWindow": 17
+          }
+        ],
+        "previousSeason": {
+          "catchableTargets": 53,
+          "catches": 53,
+          "drops": 0,
+          "firstReads": 69,
+          "receivingYards": 580,
+          "rushYards": 1514,
+          "rushes": 259,
+          "snaps": 732,
+          "targets": 74,
+          "wonWindow": 41
+        },
+        "remainingTerms": {
+          "activeSalary": {
+            "bookedGuarantee": 22372,
+            "bookedSalary": 7990,
+            "firstWeek": 1,
+            "seasonRate": 7990
+          },
+          "guaranteed": 14382,
+          "originalAnnual": 7990,
+          "salaries": [
+            0,
+            7990,
+            7990,
+            7990
+          ]
+        },
+        "signing": {
+          "bidders": 1,
+          "club": "Prairie City Bison",
+          "contract": {
+            "guaranteed": 22372,
+            "originalAnnual": 7990,
+            "salaries": [
+              7990,
+              7990,
+              7990,
+              7990
+            ]
+          },
+          "reason": "This was the only cap-backed offer that reached his agent.",
+          "round": 1
+        }
+      },
+      "2909": {
+        "ageAtSigning": 31,
+        "name": "José Park",
+        "nextSeason": [
+          {
+            "catchableTargets": 54,
+            "catches": 53,
+            "club": "Red Mesa Bighorns",
+            "drops": 1,
+            "firstReads": 105,
+            "receivingYards": 549,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 795,
+            "targets": 86,
+            "wonWindow": 61
+          }
+        ],
+        "previousSeason": {
+          "catchableTargets": 49,
+          "catches": 49,
+          "drops": 0,
+          "firstReads": 119,
+          "receivingYards": 542,
+          "rushYards": 0,
+          "rushes": 0,
+          "snaps": 1018,
+          "targets": 92,
+          "wonWindow": 68
+        },
+        "remainingTerms": {
+          "activeSalary": {
+            "bookedGuarantee": 9331,
+            "bookedSalary": 17607,
+            "firstWeek": 1,
+            "seasonRate": 17607
+          },
+          "guaranteed": 0,
+          "originalAnnual": 17607,
+          "salaries": [
+            0
+          ]
+        },
+        "signing": {
+          "bidders": 8,
+          "club": "Red Mesa Bighorns",
+          "contract": {
+            "guaranteed": 9331,
+            "originalAnnual": 17607,
+            "salaries": [
+              17607
+            ]
+          },
+          "reason": "The timing and expected pay per season made this his preferred offer. Red Mesa Bighorns turned to José Park after Anton Fuller signed with Bayou Port Egrets.",
+          "round": 1
+        }
+      }
+    }
+  },
+  "after": [
+    {
+      "case": "rivals-only",
+      "completedFixtures": 285,
+      "enteringSeason": 2027,
+      "players": {
+        "1309": {
+          "ageAtSigning": 30,
+          "name": "Anton Fuller",
+          "nextSeason": [
+            {
+              "catchableTargets": 81,
+              "catches": 80,
+              "club": "Bayou Port Egrets",
+              "drops": 1,
+              "firstReads": 160,
+              "receivingYards": 1168,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 791,
+              "targets": 121,
+              "wonWindow": 107
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 61,
+            "catches": 60,
+            "drops": 1,
+            "firstReads": 86,
+            "receivingYards": 818,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 946,
+            "targets": 80,
+            "wonWindow": 71
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 12638,
+              "bookedSalary": 22979,
+              "firstWeek": 1,
+              "seasonRate": 22979
+            },
+            "guaranteed": 0,
+            "originalAnnual": 22979,
+            "salaries": [
+              0
+            ]
+          },
+          "signing": {
+            "bidders": 10,
+            "club": "Bayou Port Egrets",
+            "contract": {
+              "guaranteed": 12638,
+              "originalAnnual": 22979,
+              "salaries": [
+                22979
+              ]
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "round": 1
+          }
+        },
+        "1404": {
+          "ageAtSigning": 25,
+          "name": "Troy Buckley",
+          "nextSeason": [
+            {
+              "catchableTargets": 32,
+              "catches": 29,
+              "club": "Prairie City Bison",
+              "drops": 3,
+              "firstReads": 40,
+              "receivingYards": 314,
+              "rushYards": 1577,
+              "rushes": 302,
+              "snaps": 811,
+              "targets": 42,
+              "wonWindow": 27
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 53,
+            "catches": 53,
+            "drops": 0,
+            "firstReads": 69,
+            "receivingYards": 580,
+            "rushYards": 1514,
+            "rushes": 259,
+            "snaps": 732,
+            "targets": 74,
+            "wonWindow": 41
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 22372,
+              "bookedSalary": 7990,
+              "firstWeek": 1,
+              "seasonRate": 7990
+            },
+            "guaranteed": 14382,
+            "originalAnnual": 7990,
+            "salaries": [
+              0,
+              7990,
+              7990,
+              7990
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Prairie City Bison",
+            "contract": {
+              "guaranteed": 22372,
+              "originalAnnual": 7990,
+              "salaries": [
+                7990,
+                7990,
+                7990,
+                7990
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        },
+        "2909": {
+          "ageAtSigning": 31,
+          "name": "José Park",
+          "nextSeason": [
+            {
+              "catchableTargets": 62,
+              "catches": 62,
+              "club": "Atlantic Reach Sailors",
+              "drops": 0,
+              "firstReads": 157,
+              "receivingYards": 1011,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 934,
+              "targets": 105,
+              "wonWindow": 71
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 49,
+            "catches": 49,
+            "drops": 0,
+            "firstReads": 119,
+            "receivingYards": 542,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 1018,
+            "targets": 92,
+            "wonWindow": 68
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 21168,
+              "bookedSalary": 19600,
+              "firstWeek": 1,
+              "seasonRate": 19600
+            },
+            "guaranteed": 1568,
+            "originalAnnual": 19600,
+            "salaries": [
+              0,
+              19600,
+              19600
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Atlantic Reach Sailors",
+            "contract": {
+              "guaranteed": 21168,
+              "originalAnnual": 19600,
+              "salaries": [
+                19600,
+                19600,
+                19600
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        }
+      }
+    },
+    {
+      "case": "fuller-lower-guarantee",
+      "completedFixtures": 285,
+      "enteringSeason": 2027,
+      "players": {
+        "1309": {
+          "ageAtSigning": 30,
+          "name": "Anton Fuller",
+          "nextSeason": [
+            {
+              "catchableTargets": 95,
+              "catches": 90,
+              "club": "Laurel City Swifts",
+              "drops": 5,
+              "firstReads": 148,
+              "receivingYards": 920,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 911,
+              "targets": 142,
+              "wonWindow": 118
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 61,
+            "catches": 60,
+            "drops": 1,
+            "firstReads": 86,
+            "receivingYards": 818,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 946,
+            "targets": 80,
+            "wonWindow": 71
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 15238,
+              "bookedSalary": 23088,
+              "firstWeek": 1,
+              "seasonRate": 23088
+            },
+            "guaranteed": 0,
+            "originalAnnual": 23088,
+            "salaries": [
+              0
+            ]
+          },
+          "signing": {
+            "bidders": 15,
+            "club": "Laurel City Swifts",
+            "contract": {
+              "guaranteed": 15238,
+              "originalAnnual": 23088,
+              "salaries": [
+                23088
+              ]
+            },
+            "reason": "The $15.24M guarantee gave this offer its strongest advantage.",
+            "round": 1
+          }
+        },
+        "1404": {
+          "ageAtSigning": 25,
+          "name": "Troy Buckley",
+          "nextSeason": [
+            {
+              "catchableTargets": 25,
+              "catches": 23,
+              "club": "Prairie City Bison",
+              "drops": 2,
+              "firstReads": 33,
+              "receivingYards": 161,
+              "rushYards": 1587,
+              "rushes": 311,
+              "snaps": 777,
+              "targets": 34,
+              "wonWindow": 19
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 53,
+            "catches": 53,
+            "drops": 0,
+            "firstReads": 69,
+            "receivingYards": 580,
+            "rushYards": 1514,
+            "rushes": 259,
+            "snaps": 732,
+            "targets": 74,
+            "wonWindow": 41
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 22372,
+              "bookedSalary": 7990,
+              "firstWeek": 1,
+              "seasonRate": 7990
+            },
+            "guaranteed": 14382,
+            "originalAnnual": 7990,
+            "salaries": [
+              0,
+              7990,
+              7990,
+              7990
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Prairie City Bison",
+            "contract": {
+              "guaranteed": 22372,
+              "originalAnnual": 7990,
+              "salaries": [
+                7990,
+                7990,
+                7990,
+                7990
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        },
+        "2909": {
+          "ageAtSigning": 31,
+          "name": "José Park",
+          "nextSeason": [
+            {
+              "catchableTargets": 65,
+              "catches": 65,
+              "club": "Atlantic Reach Sailors",
+              "drops": 0,
+              "firstReads": 158,
+              "receivingYards": 908,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 982,
+              "targets": 115,
+              "wonWindow": 77
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 49,
+            "catches": 49,
+            "drops": 0,
+            "firstReads": 119,
+            "receivingYards": 542,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 1018,
+            "targets": 92,
+            "wonWindow": 68
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 21168,
+              "bookedSalary": 19600,
+              "firstWeek": 1,
+              "seasonRate": 19600
+            },
+            "guaranteed": 1568,
+            "originalAnnual": 19600,
+            "salaries": [
+              0,
+              19600,
+              19600
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Atlantic Reach Sailors",
+            "contract": {
+              "guaranteed": 21168,
+              "originalAnnual": 19600,
+              "salaries": [
+                19600,
+                19600,
+                19600
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        }
+      },
+      "submitted": {
+        "annual": 20000,
+        "guaranteed": 42000,
+        "key": "1309",
+        "option": "Even",
+        "years": 3
+      }
+    },
+    {
+      "case": "fuller-long-security",
+      "completedFixtures": 285,
+      "enteringSeason": 2027,
+      "players": {
+        "1309": {
+          "GMDepthChoice": "Move to WR1 ahead of Harold Wynn",
+          "ageAtSigning": 30,
+          "name": "Anton Fuller",
+          "nextSeason": [
+            {
+              "catchableTargets": 129,
+              "catches": 128,
+              "club": "Lake City Herons",
+              "drops": 1,
+              "firstReads": 192,
+              "receivingYards": 1321,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 894,
+              "targets": 175,
+              "wonWindow": 151
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 61,
+            "catches": 60,
+            "drops": 1,
+            "firstReads": 86,
+            "receivingYards": 818,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 946,
+            "targets": 80,
+            "wonWindow": 71
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 58000,
+              "bookedSalary": 21500,
+              "firstWeek": 1,
+              "seasonRate": 21500
+            },
+            "guaranteed": 36500,
+            "originalAnnual": 21500,
+            "salaries": [
+              0,
+              21500,
+              21500
+            ]
+          },
+          "signing": {
+            "bidders": 15,
+            "club": "Lake City Herons",
+            "contract": {
+              "guaranteed": 58000,
+              "originalAnnual": 21500,
+              "salaries": [
+                21500,
+                21500,
+                21500
+              ]
+            },
+            "reason": "The $58.00M guarantee gave this offer its strongest advantage.",
+            "round": 1
+          }
+        },
+        "1404": {
+          "ageAtSigning": 25,
+          "name": "Troy Buckley",
+          "nextSeason": [
+            {
+              "catchableTargets": 17,
+              "catches": 16,
+              "club": "Prairie City Bison",
+              "drops": 1,
+              "firstReads": 20,
+              "receivingYards": 176,
+              "rushYards": 1283,
+              "rushes": 249,
+              "snaps": 584,
+              "targets": 20,
+              "wonWindow": 14
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 53,
+            "catches": 53,
+            "drops": 0,
+            "firstReads": 69,
+            "receivingYards": 580,
+            "rushYards": 1514,
+            "rushes": 259,
+            "snaps": 732,
+            "targets": 74,
+            "wonWindow": 41
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 22372,
+              "bookedSalary": 7990,
+              "firstWeek": 1,
+              "seasonRate": 7990
+            },
+            "guaranteed": 14382,
+            "originalAnnual": 7990,
+            "salaries": [
+              0,
+              7990,
+              7990,
+              7990
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Prairie City Bison",
+            "contract": {
+              "guaranteed": 22372,
+              "originalAnnual": 7990,
+              "salaries": [
+                7990,
+                7990,
+                7990,
+                7990
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        },
+        "2909": {
+          "ageAtSigning": 31,
+          "name": "José Park",
+          "nextSeason": [
+            {
+              "catchableTargets": 59,
+              "catches": 59,
+              "club": "Atlantic Reach Sailors",
+              "drops": 0,
+              "firstReads": 148,
+              "receivingYards": 987,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 1009,
+              "targets": 103,
+              "wonWindow": 74
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 49,
+            "catches": 49,
+            "drops": 0,
+            "firstReads": 119,
+            "receivingYards": 542,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 1018,
+            "targets": 92,
+            "wonWindow": 68
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 21168,
+              "bookedSalary": 19600,
+              "firstWeek": 1,
+              "seasonRate": 19600
+            },
+            "guaranteed": 1568,
+            "originalAnnual": 19600,
+            "salaries": [
+              0,
+              19600,
+              19600
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Atlantic Reach Sailors",
+            "contract": {
+              "guaranteed": 21168,
+              "originalAnnual": 19600,
+              "salaries": [
+                19600,
+                19600,
+                19600
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        }
+      },
+      "submitted": {
+        "annual": 21500,
+        "guaranteed": 58000,
+        "key": "1309",
+        "option": "Even",
+        "years": 3
+      }
+    },
+    {
+      "case": "fuller-short-security",
+      "completedFixtures": 285,
+      "enteringSeason": 2027,
+      "players": {
+        "1309": {
+          "GMDepthChoice": "Move to WR1 ahead of Harold Wynn",
+          "ageAtSigning": 30,
+          "name": "Anton Fuller",
+          "nextSeason": [
+            {
+              "catchableTargets": 129,
+              "catches": 128,
+              "club": "Lake City Herons",
+              "drops": 1,
+              "firstReads": 192,
+              "receivingYards": 1321,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 894,
+              "targets": 175,
+              "wonWindow": 151
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 61,
+            "catches": 60,
+            "drops": 1,
+            "firstReads": 86,
+            "receivingYards": 818,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 946,
+            "targets": 80,
+            "wonWindow": 71
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 22979,
+              "bookedSalary": 22979,
+              "firstWeek": 1,
+              "seasonRate": 22979
+            },
+            "guaranteed": 0,
+            "originalAnnual": 22979,
+            "salaries": [
+              0
+            ]
+          },
+          "signing": {
+            "bidders": 15,
+            "club": "Lake City Herons",
+            "contract": {
+              "guaranteed": 22979,
+              "originalAnnual": 22979,
+              "salaries": [
+                22979
+              ]
+            },
+            "reason": "The $22.98M guarantee gave this offer its strongest advantage.",
+            "round": 1
+          }
+        },
+        "1404": {
+          "ageAtSigning": 25,
+          "name": "Troy Buckley",
+          "nextSeason": [
+            {
+              "catchableTargets": 17,
+              "catches": 16,
+              "club": "Prairie City Bison",
+              "drops": 1,
+              "firstReads": 20,
+              "receivingYards": 176,
+              "rushYards": 1283,
+              "rushes": 249,
+              "snaps": 584,
+              "targets": 20,
+              "wonWindow": 14
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 53,
+            "catches": 53,
+            "drops": 0,
+            "firstReads": 69,
+            "receivingYards": 580,
+            "rushYards": 1514,
+            "rushes": 259,
+            "snaps": 732,
+            "targets": 74,
+            "wonWindow": 41
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 22372,
+              "bookedSalary": 7990,
+              "firstWeek": 1,
+              "seasonRate": 7990
+            },
+            "guaranteed": 14382,
+            "originalAnnual": 7990,
+            "salaries": [
+              0,
+              7990,
+              7990,
+              7990
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Prairie City Bison",
+            "contract": {
+              "guaranteed": 22372,
+              "originalAnnual": 7990,
+              "salaries": [
+                7990,
+                7990,
+                7990,
+                7990
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        },
+        "2909": {
+          "ageAtSigning": 31,
+          "name": "José Park",
+          "nextSeason": [
+            {
+              "catchableTargets": 59,
+              "catches": 59,
+              "club": "Atlantic Reach Sailors",
+              "drops": 0,
+              "firstReads": 148,
+              "receivingYards": 987,
+              "rushYards": 0,
+              "rushes": 0,
+              "snaps": 1009,
+              "targets": 103,
+              "wonWindow": 74
+            }
+          ],
+          "previousSeason": {
+            "catchableTargets": 49,
+            "catches": 49,
+            "drops": 0,
+            "firstReads": 119,
+            "receivingYards": 542,
+            "rushYards": 0,
+            "rushes": 0,
+            "snaps": 1018,
+            "targets": 92,
+            "wonWindow": 68
+          },
+          "remainingTerms": {
+            "activeSalary": {
+              "bookedGuarantee": 21168,
+              "bookedSalary": 19600,
+              "firstWeek": 1,
+              "seasonRate": 19600
+            },
+            "guaranteed": 1568,
+            "originalAnnual": 19600,
+            "salaries": [
+              0,
+              19600,
+              19600
+            ]
+          },
+          "signing": {
+            "bidders": 1,
+            "club": "Atlantic Reach Sailors",
+            "contract": {
+              "guaranteed": 21168,
+              "originalAnnual": 19600,
+              "salaries": [
+                19600,
+                19600,
+                19600
+              ]
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "round": 1
+          }
+        }
+      },
+      "submitted": {
+        "annual": 22979,
+        "guaranteed": 22979,
+        "key": "1309",
+        "option": "Even",
+        "years": 1
+      }
+    }
+  ],
+  "returnEvidence": [
+    "actual Abraham Walden Kick returns · 42 for 900 yd · Punt returns · 13 for 222 yd · 2 TD role: Reserve workload club: 750 agent: 1050 grade: 54.46169539776699 catch production: 7 50",
+    "paired Abraham Walden Kick returns · 42 for 756 yd · Punt returns · 13 for 52 yd role: Reserve workload club: 750 agent: 1050 grade: 54.46169539776699 catch production: 7 50",
+    "named comparison across 32 clubs; changed club valuations, agent valuations, camp grades: (clubs: 5, agents: 5, camp: 5)",
+    "funded buyer: 812 Reuben Flores Redwood City Lynx actual/paired estimate 11400 11200 real deal 10374 x 1 guarantee 5913",
+    "pool with 5+ typed returns: 27 club-player pairs: 864 changed club/agent/camp: 84 84 84",
+    "spring choice: kickoff Lake City Herons switch Sebastian Monroe Kick returns · 36 for 943 yd -> Abraham Walden actual/paired pay 1600 750 offered role Reserve workload + PR",
+    "spring choice: kickoff Iron Harbor Riveters keep Kai Malone Kick returns · 27 for 785 yd · 1 TD -> Kai Malone actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: kickoff Cedar Falls Elk keep Aaron Lee Kick returns · 2 for 61 yd -> Aaron Lee actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Fox River Pilots keep Arthur Hernández no typed returns -> Arthur Hernández actual/paired pay 1100 1100 offered role Starter workload",
+    "spring choice: kickoff Atlantic Reach Sailors keep Eli Dawson Punt returns · 18 for 175 yd -> Eli Dawson actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Port Union Beacons switch Malik Holt Kick returns · 10 for 218 yd -> Abraham Walden actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Eastgate Foxes switch Spencer Dixon Kick returns · 20 for 455 yd · Punt returns · 11 for 106 yd -> Abraham Walden actual/paired pay 750 750 offered role Competing to start",
+    "spring choice: kickoff Granite Coast Breakers keep Spencer Holland Kick returns · 16 for 379 yd -> Spencer Holland actual/paired pay 1850 750 offered role Reserve workload + PR",
+    "spring choice: kickoff Bayou Port Egrets keep Bradley Reese Kick returns · 1 for 26 yd -> Bradley Reese actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Cypress City Kings keep Noah Spencer Kick returns · 39 for 1128 yd · 1 TD -> Noah Spencer actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Gulf Landing Skippers keep Carter Gallagher no typed returns -> Carter Gallagher actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: kickoff Magnolia Forge keep Rowan Burke Kick returns · 38 for 966 yd · Punt returns · 7 for 61 yd -> Rowan Burke actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Red Mesa Bighorns keep Rowan Irving Kick returns · 27 for 659 yd · Punt returns · 18 for 133 yd · 1 TD -> Rowan Irving actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Silver Basin Comets keep George Bradford Kick returns · 29 for 645 yd · Punt returns · 16 for 329 yd · 1 TD -> George Bradford actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Sun Valley Kestrels switch Levi Chen Kick returns · 25 for 587 yd -> Abraham Walden actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff High Desert Owls switch Alexander Vega no typed returns -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: kickoff North Sound Orcas keep Damian Beck Kick returns · 27 for 631 yd · Punt returns · 43 for 341 yd -> Damian Beck actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Rain City Cedars keep Russell Reese Kick returns · 30 for 801 yd -> Russell Reese actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Cascade Ridge Stags keep Liam Lewis Kick returns · 24 for 837 yd · 2 TD -> Liam Lewis actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Columbia Narrows keep Mario Coleman Kick returns · 4 for 108 yd -> Mario Coleman actual/paired pay 1650 750 offered role Competing to start + PR",
+    "spring choice: kickoff Prairie City Bison keep Seth Aldridge Kick returns · 35 for 923 yd -> Seth Aldridge actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Flint Hills Copperheads keep Ethan Kaur Punt returns · 19 for 153 yd -> Ethan Kaur actual/paired pay 900 900 offered role Reserve workload",
+    "spring choice: kickoff Big Bend Rooks keep Desmond Chang Kick returns · 17 for 463 yd · Punt returns · 2 for 33 yd -> Desmond Chang actual/paired pay 1850 750 offered role Reserve workload + PR",
+    "spring choice: kickoff Mill Creek Foundry keep Dallas Lane Kick returns · 31 for 894 yd · Punt returns · 25 for 471 yd · 2 TD -> Dallas Lane actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Blue Ridge Lanterns switch Lance Anderson Kick returns · 23 for 471 yd -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: kickoff Piedmont Copperwings keep René Roberts Kick returns · 20 for 650 yd · 1 TD · Punt returns · 31 for 501 yd · 1 TD -> René Roberts actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Tidewater Ospreys keep Sean Singh Kick returns · 26 for 675 yd · Punt returns · 13 for 246 yd · 1 TD -> Sean Singh actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Laurel City Swifts switch Jonah Lowe Kick returns · 3 for 101 yd -> Abraham Walden actual/paired pay 1500 750 offered role Competing to start + PR",
+    "spring choice: kickoff Golden Gate Seals keep Benjamin Mitchell Kick returns · 24 for 566 yd · Punt returns · 18 for 209 yd -> Benjamin Mitchell actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Pacific Point Terns keep Santiago Dawson Kick returns · 39 for 1098 yd -> Santiago Dawson actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: kickoff Redwood City Lynx switch Keith Clarke Kick returns · 3 for 62 yd -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: kickoff Channel Bay Otters keep Ian McBride Kick returns · 22 for 627 yd · Punt returns · 29 for 603 yd · 3 TD -> Ian McBride actual/paired pay 1850 1850 offered role Starter workload",
+    "spring new principal returner: kickoff 8 of 32",
+    "spring choice: punt Lake City Herons switch Rory Romero Kick returns · 14 for 280 yd · Punt returns · 43 for 397 yd -> Abraham Walden actual/paired pay 1600 750 offered role Reserve workload + PR",
+    "spring choice: punt Iron Harbor Riveters keep Micah Ibrahim Punt returns · 2 for 38 yd -> Micah Ibrahim actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: punt Cedar Falls Elk keep Sebastian Lindsey no typed returns -> Sebastian Lindsey actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Fox River Pilots keep Spencer Torres no typed returns -> Spencer Torres actual/paired pay 1100 1100 offered role Starter workload",
+    "spring choice: punt Atlantic Reach Sailors keep Jared Thompson Punt returns · 14 for 164 yd · 1 TD -> Jared Thompson actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Port Union Beacons keep Damon Blake Punt returns · 7 for 54 yd -> Damon Blake actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Eastgate Foxes keep Spencer Dixon Kick returns · 20 for 455 yd · Punt returns · 11 for 106 yd -> Spencer Dixon actual/paired pay 750 750 offered role Competing to start",
+    "spring choice: punt Granite Coast Breakers switch Maxwell Bates Punt returns · 34 for 283 yd -> Abraham Walden actual/paired pay 1850 750 offered role Reserve workload + PR",
+    "spring choice: punt Bayou Port Egrets keep Bradley Reese Kick returns · 1 for 26 yd -> Bradley Reese actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Cypress City Kings keep Leon Walden Kick returns · 23 for 629 yd · Punt returns · 34 for 562 yd -> Leon Walden actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Gulf Landing Skippers switch Carter Gallagher no typed returns -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: punt Magnolia Forge keep Rowan Burke Kick returns · 38 for 966 yd · Punt returns · 7 for 61 yd -> Rowan Burke actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Red Mesa Bighorns keep Rowan Irving Kick returns · 27 for 659 yd · Punt returns · 18 for 133 yd · 1 TD -> Rowan Irving actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Silver Basin Comets keep George Bradford Kick returns · 29 for 645 yd · Punt returns · 16 for 329 yd · 1 TD -> George Bradford actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Sun Valley Kestrels keep Louis Dawson no typed returns -> Louis Dawson actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt High Desert Owls switch Alexander Vega no typed returns -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: punt North Sound Orcas keep Damian Beck Kick returns · 27 for 631 yd · Punt returns · 43 for 341 yd -> Damian Beck actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Rain City Cedars keep Morgan Finch Kick returns · 3 for 82 yd · Punt returns · 23 for 302 yd -> Morgan Finch actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Cascade Ridge Stags keep Kurt Kaur Punt returns · 2 for 22 yd -> Kurt Kaur actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Columbia Narrows switch Ahmad Morales Punt returns · 30 for 245 yd -> Abraham Walden actual/paired pay 1650 750 offered role Competing to start + PR",
+    "spring choice: punt Prairie City Bison keep Osman Bryant Punt returns · 12 for 91 yd -> Osman Bryant actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Flint Hills Copperheads keep Jonah Cameron no typed returns -> Jonah Cameron actual/paired pay 900 900 offered role Reserve workload",
+    "spring choice: punt Big Bend Rooks switch Alec Clemons Punt returns · 23 for 43 yd -> Abraham Walden actual/paired pay 1850 750 offered role Reserve workload + PR",
+    "spring choice: punt Mill Creek Foundry keep Dallas Lane Kick returns · 31 for 894 yd · Punt returns · 25 for 471 yd · 2 TD -> Dallas Lane actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Blue Ridge Lanterns switch Mitchell Conley no typed returns -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: punt Piedmont Copperwings keep Lincoln Bishop Kick returns · 13 for 267 yd · Punt returns · 20 for 182 yd · 1 TD -> Lincoln Bishop actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Tidewater Ospreys keep Daniel Ferguson Punt returns · 8 for 188 yd · 1 TD -> Daniel Ferguson actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Laurel City Swifts switch Keane Conley no typed returns -> Abraham Walden actual/paired pay 1500 750 offered role Competing to start + PR",
+    "spring choice: punt Golden Gate Seals keep Malik Vega Punt returns · 6 for 200 yd -> Malik Vega actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Pacific Point Terns keep Orlando Dixon no typed returns -> Orlando Dixon actual/paired pay 750 750 offered role Reserve workload",
+    "spring choice: punt Redwood City Lynx switch Ricardo Mack Kick returns · 10 for 121 yd -> Abraham Walden actual/paired pay 750 750 offered role Starter workload",
+    "spring choice: punt Channel Bay Otters keep Ian McBride Kick returns · 22 for 627 yd · Punt returns · 29 for 603 yd · 3 TD -> Ian McBride actual/paired pay 1850 1850 offered role Starter workload",
+    "spring new principal returner: punt 9 of 32"
+  ],
+  "afterSixRounds": {
+    "actual": {
+      "arm": "actual",
+      "card": {
+        "cells": [
+          "Abraham Walden",
+          "WR",
+          "55–59",
+          "Reserve workload",
+          "$0.75M"
+        ],
+        "reports": {
+          "playoffLog": "Player playoffs/1510/career",
+          "development": [
+            "2026 season review",
+            "31 first- and second-read routes on season film.",
+            "292 of 612 snaps came on special teams.",
+            "Second read · open on 0/5 · 0/1 caught"
+          ],
+          "receivingAlignment": [
+            {
+              "title": "2026 · High Desert Owls",
+              "rows": [
+                "Outside · 4/14 caught · 36 yd",
+                "Slot · 3/4 caught · 14 yd"
+              ]
+            }
+          ],
+          "gameLog": "Player games/1510/2026",
+          "seasonStats": [
+            "2026 regular season · 7/18 rec/tgt · 50 rec yd · 0 rec TD",
+            "320 offense · 292 special teams snaps",
+            "Catches/targets · Under 20 air yd 7/17 · 20+ air yd 0/1",
+            "Recorded special teams tackles · 8 · punt returns under 10 yd",
+            "Kick returns · 42 for 900 yd · Punt returns · 13 for 222 yd · 2 TD",
+            "3 punts downed in coverage",
+            "Open on first read · 13/26",
+            "8 catchable targets · 1 drop",
+            "Second read · open on 0/5 · 0/1 caught"
+          ],
+          "valuation": [
+            "Reserve workload · 320 recent position snaps\n2026 film · 0/1 on targets of 20+ air yards",
+            "2026 regular season · All clubs · 7 catches · 50 yd",
+            "Catchable · 8/18 targets · Limited sample",
+            "Open · 13/31 charted reads · 1 drop",
+            "North Sound Orcas · Reserve workload · QB Alec Knight",
+            "Agent priority · Pay for the projected role"
+          ]
+        }
+      },
+      "signing": {
+        "year": 2026,
+        "week": 23,
+        "club": 11,
+        "bidders": 1,
+        "terms": {
+          "salaries": [
+            750
+          ],
+          "guaranteed": 150,
+          "originalAnnual": 750
+        },
+        "reason": "This was the only cap-backed offer that reached his agent.",
+        "roundBidders": 1
+      },
+      "signedClub": "Magnolia Forge"
+    },
+    "paired": {
+      "arm": "paired",
+      "card": {
+        "cells": [
+          "Abraham Walden",
+          "WR",
+          "55–59",
+          "Reserve workload",
+          "$0.75M"
+        ],
+        "reports": {
+          "development": [
+            "2026 season review",
+            "31 first- and second-read routes on season film.",
+            "292 of 612 snaps came on special teams.",
+            "Second read · open on 0/5 · 0/1 caught"
+          ],
+          "receivingAlignment": [
+            {
+              "title": "2026 · High Desert Owls",
+              "rows": [
+                "Outside · 4/14 caught · 36 yd",
+                "Slot · 3/4 caught · 14 yd"
+              ]
+            }
+          ],
+          "seasonStats": [
+            "2026 regular season · 7/18 rec/tgt · 50 rec yd · 0 rec TD",
+            "320 offense · 292 special teams snaps",
+            "Catches/targets · Under 20 air yd 7/17 · 20+ air yd 0/1",
+            "Recorded special teams tackles · 8 · punt returns under 10 yd",
+            "Kick returns · 42 for 756 yd · Punt returns · 13 for 52 yd",
+            "3 punts downed in coverage",
+            "Open on first read · 13/26",
+            "8 catchable targets · 1 drop",
+            "Second read · open on 0/5 · 0/1 caught"
+          ],
+          "playoffLog": "Player playoffs/1510/career",
+          "gameLog": "Player games/1510/2026",
+          "valuation": [
+            "Reserve workload · 320 recent position snaps\n2026 film · 0/1 on targets of 20+ air yards",
+            "2026 regular season · All clubs · 7 catches · 50 yd",
+            "Catchable · 8/18 targets · Limited sample",
+            "Open · 13/31 charted reads · 1 drop",
+            "North Sound Orcas · Reserve workload · QB Alec Knight",
+            "Agent priority · Pay for the projected role"
+          ]
+        }
+      },
+      "signing": {
+        "year": 2026,
+        "week": 23,
+        "club": 11,
+        "bidders": 1,
+        "terms": {
+          "salaries": [
+            750
+          ],
+          "guaranteed": 150,
+          "originalAnnual": 750
+        },
+        "reason": "This was the only cap-backed offer that reached his agent.",
+        "roundBidders": 1
+      },
+      "signedClub": "Magnolia Forge"
+    }
+  },
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Granite Coast Breakers   /   2027   /   Week 1   /   $47.32M cap room",
+  "nativeTestsPassed": 20,
+  "matchedVeteranReplay": "https://github.com/MPags02/sunday-personnel/tree/8239263b39492e4cd22c8bd9e48761a10dd16321/Tools/Experiments/VeteranContractChoices",
+  "returnReplay": "https://github.com/MPags02/sunday-personnel/tree/4095a2a0d7f7a1cde58bc71a83c57239babc9a83/Tools/Experiments/ReturnDepth",
+  "source": "b79de246056edf79e311b4a1debd9315cc3773e7",
+  "windowsZipSha256": "b986006164c0f23c12f7dcb084df3f5bd05b2445d8f137d7b2b1466b35a0a00d",
+  "previousWindowsZipSha256": "9ef25369017ea70a94db2cf6fa0944c493bf2687ee0c924d3068663006781d31"
+}
