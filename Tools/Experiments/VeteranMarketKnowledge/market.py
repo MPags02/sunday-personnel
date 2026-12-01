@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -24,6 +25,9 @@ def play(executable, audit, directory, seed):
         send("freeAgency")
     saved = directory / (cid + ".career")
     spring = read_career(saved,include_history=False)
+    before_bid = directory.parent / f"untouched-market-{seed}"
+    before_bid.mkdir()
+    shutil.copyfile(saved,before_bid / saved.name)
     club = spring["userClub"]
     active = {p["id"] for p in review["clubs"][club]["players"]}
     raw = directory.parent / f"opinions-{seed}.json"
@@ -69,9 +73,12 @@ def play(executable, audit, directory, seed):
         for row in (pending,result):
             assert row["card"]["grade"] == str(p["actualGrade"]) and row["card"]["gradeLabel"] == "Known OVR"
     rivals = [o["grade"] for o in p["opinions"] if not o["known"]]
+    familiar = next(v for v in players if not v["opinions"][club]["known"] and v["opinions"][club]["matchingSnaps"] >= 150)
     return dict(seed=seed,club=review["clubs"][club]["name"],market=len(players),known=len(known),
                 offered=dict(player=p["name"],position=p["position"],grade=p["actualGrade"],rival=rivals[0],
-                             filedResult=result["cells"][2]),schemeComparisons=scheme)
+                             filedResult=result["cells"][2]),
+                familiarOutsider=dict(player=familiar["name"],scout=familiar["opinions"][club]["grade"],
+                                      schemeSnaps=familiar["opinions"][club]["matchingSnaps"]),schemeComparisons=scheme)
 
 
 if __name__ == "__main__":
