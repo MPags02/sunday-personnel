@@ -94,6 +94,9 @@ public struct LeagueMarket: Codable, Equatable {
     public var dead: [Int: [Int]] = [:]
     public internal(set) var developmentalPayEarned: [Int: Int]?
     var activePayroll: ActivePayroll?
+    var lastRosterSeason: FiledRosterSeason?
+    var activeDepartures: [Int: Set<Int>]?
+    var recordedFromOpening: Bool?
     public var freeAgents: [Athlete] = []
     public var rights: [Int: Int] = [:]
     public var tagged: Set<Int> = []
@@ -234,6 +237,7 @@ public struct LeagueMarket: Codable, Equatable {
     }
 
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
+        recordActiveDeparture(player.id, from: club.id)
         unsignedSpringMarket?.players.remove(player.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
