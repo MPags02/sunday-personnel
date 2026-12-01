@@ -1,0 +1,895 @@
+{
+  "19842" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 1,
+        "runs" : 48,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 6,
+        "creditedSafety" : 2,
+        "exits" : 3,
+        "hadScored" : 3,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 7,
+        "runs" : 686,
+        "scoresPrevented" : 2,
+        "slides" : 1,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 20045,
+    "field" : {
+      "clean 1-5" : [
+        5,
+        4,
+        11
+      ],
+      "clean 11-17" : [
+        4,
+        2,
+        38
+      ],
+      "clean 18+" : [
+        34,
+        0,
+        259
+      ],
+      "clean 6-10" : [
+        5,
+        4,
+        29
+      ],
+      "pressure 1-5" : [
+        6,
+        2,
+        10
+      ],
+      "pressure 11-17" : [
+        32,
+        3,
+        229
+      ],
+      "pressure 18+" : [
+        631,
+        1,
+        4665
+      ],
+      "pressure 6-10" : [
+        17,
+        1,
+        79
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 726,
+    "points" : 10940,
+    "pressure" : 4957,
+    "sackYards" : 7337,
+    "sacks" : 1218,
+    "sameDecisions" : 734,
+    "witnesses" : [
+      "31\/38, Adrian Salazar, 2 & Goal · Opponent 2, 1 yd; safety Remy Cross; tackle 0, slide false, exit true",
+      "210\/6, André Ahmed, 1 & Goal · Opponent 8, 6 yd; safety Leon Hale; tackle 0, slide false, exit true"
+    ]
+  },
+  "29426" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 28,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 3,
+        "creditedSafety" : 2,
+        "exits" : 0,
+        "hadScored" : 1,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 4,
+        "runs" : 661,
+        "scoresPrevented" : 1,
+        "slides" : 1,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19248,
+    "field" : {
+      "clean 1-5" : [
+        5,
+        3,
+        14
+      ],
+      "clean 11-17" : [
+        2,
+        0,
+        10
+      ],
+      "clean 18+" : [
+        21,
+        0,
+        180
+      ],
+      "pressure 1-5" : [
+        8,
+        3,
+        15
+      ],
+      "pressure 11-17" : [
+        24,
+        2,
+        156
+      ],
+      "pressure 18+" : [
+        621,
+        1,
+        4835
+      ],
+      "pressure 6-10" : [
+        8,
+        2,
+        47
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 685,
+    "points" : 10857,
+    "pressure" : 4856,
+    "sackYards" : 7528,
+    "sacks" : 1256,
+    "sameDecisions" : 689,
+    "witnesses" : [
+      "177\/34, Quincy Akins, 2 & Goal · Opponent 2, 1 yd; safety Hassan Jones; tackle 248, slide false, exit false"
+    ]
+  },
+  "35791" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 39,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 4,
+        "creditedSafety" : 2,
+        "exits" : 1,
+        "hadScored" : 0,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 5,
+        "runs" : 698,
+        "scoresPrevented" : 0,
+        "slides" : 1,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19630,
+    "field" : {
+      "clean 1-5" : [
+        5,
+        3,
+        7
+      ],
+      "clean 11-17" : [
+        3,
+        1,
+        22
+      ],
+      "clean 18+" : [
+        30,
+        0,
+        248
+      ],
+      "clean 6-10" : [
+        1,
+        1,
+        9
+      ],
+      "pressure 1-5" : [
+        4,
+        3,
+        9
+      ],
+      "pressure 11-17" : [
+        19,
+        0,
+        142
+      ],
+      "pressure 18+" : [
+        668,
+        1,
+        4968
+      ],
+      "pressure 6-10" : [
+        7,
+        0,
+        25
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 732,
+    "points" : 9859,
+    "pressure" : 4965,
+    "sackYards" : 7684,
+    "sacks" : 1279,
+    "sameDecisions" : 737,
+    "witnesses" : [
+
+    ]
+  },
+  "46351" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 27,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 3,
+        "creditedSafety" : 3,
+        "exits" : 0,
+        "hadScored" : 2,
+        "originalFinishKept" : 2,
+        "possibleEarlier" : 5,
+        "runs" : 812,
+        "scoresPrevented" : 2,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 20195,
+    "field" : {
+      "clean 1-5" : [
+        3,
+        2,
+        12
+      ],
+      "clean 18+" : [
+        23,
+        0,
+        167
+      ],
+      "clean 6-10" : [
+        1,
+        0,
+        3
+      ],
+      "pressure 1-5" : [
+        9,
+        4,
+        21
+      ],
+      "pressure 11-17" : [
+        36,
+        4,
+        248
+      ],
+      "pressure 18+" : [
+        755,
+        1,
+        5495
+      ],
+      "pressure 6-10" : [
+        12,
+        4,
+        63
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 834,
+    "points" : 11134,
+    "pressure" : 5275,
+    "sackYards" : 8581,
+    "sacks" : 1431,
+    "sameDecisions" : 839,
+    "witnesses" : [
+      "51\/87, Carter Archer, 1 & Goal · Opponent 2, 1 yd; safety Rashad Ferguson; tackle 348, slide false, exit false",
+      "237\/60, Carter Price, 1 & Goal · Opponent 3, 1 yd; safety Santiago Mercer; tackle 2650, slide false, exit false"
+    ]
+  },
+  "49581" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 35,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 2,
+        "creditedSafety" : 2,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 2,
+        "runs" : 824,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19805,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        2,
+        8
+      ],
+      "clean 11-17" : [
+        4,
+        3,
+        41
+      ],
+      "clean 18+" : [
+        26,
+        0,
+        206
+      ],
+      "clean 6-10" : [
+        3,
+        1,
+        16
+      ],
+      "pressure 1-5" : [
+        7,
+        5,
+        14
+      ],
+      "pressure 11-17" : [
+        40,
+        5,
+        280
+      ],
+      "pressure 18+" : [
+        771,
+        1,
+        5819
+      ],
+      "pressure 6-10" : [
+        6,
+        1,
+        27
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 857,
+    "points" : 10063,
+    "pressure" : 5554,
+    "sackYards" : 8363,
+    "sacks" : 1404,
+    "sameDecisions" : 859,
+    "witnesses" : [
+
+    ]
+  },
+  "616121" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 1,
+        "creditedSafety" : 1,
+        "exits" : 0,
+        "hadScored" : 1,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 1,
+        "runs" : 54,
+        "scoresPrevented" : 1,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 6,
+        "creditedSafety" : 5,
+        "exits" : 1,
+        "hadScored" : 4,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 7,
+        "runs" : 792,
+        "scoresPrevented" : 3,
+        "slides" : 0,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 19198,
+    "field" : {
+      "clean 1-5" : [
+        1,
+        0,
+        1
+      ],
+      "clean 11-17" : [
+        4,
+        0,
+        29
+      ],
+      "clean 18+" : [
+        42,
+        0,
+        317
+      ],
+      "clean 6-10" : [
+        7,
+        2,
+        45
+      ],
+      "pressure 1-5" : [
+        13,
+        8,
+        30
+      ],
+      "pressure 11-17" : [
+        39,
+        4,
+        250
+      ],
+      "pressure 18+" : [
+        730,
+        1,
+        5687
+      ],
+      "pressure 6-10" : [
+        10,
+        2,
+        44
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 838,
+    "points" : 10228,
+    "pressure" : 4907,
+    "sackYards" : 7592,
+    "sacks" : 1250,
+    "sameDecisions" : 846,
+    "witnesses" : [
+      "27\/81, Alonzo Hernández, 3 & Goal · Opponent 3, 1 yd; safety Emilio Sawyer; tackle 2150, slide false, exit false",
+      "216\/148, Taylor Ramírez, 2 & Goal · Opponent 6, 2 yd; safety Manuel Perry; tackle 2348, slide false, exit false",
+      "221\/130, Rowan Carroll, 1 & Goal · Opponent 2, 1 yd; safety Lance Ahmed; tackle 2648, slide false, exit false",
+      "230\/40, Amir Gaines, 1 & Goal · Opponent 2, 1 yd; safety Kai Hale; tackle 1350, slide false, exit false"
+    ]
+  },
+  "72251" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 2,
+        "creditedSafety" : 0,
+        "exits" : 2,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 2,
+        "runs" : 63,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 8,
+        "creditedSafety" : 6,
+        "exits" : 1,
+        "hadScored" : 2,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 8,
+        "runs" : 795,
+        "scoresPrevented" : 2,
+        "slides" : 1,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 20123,
+    "field" : {
+      "clean 1-5" : [
+        6,
+        3,
+        14
+      ],
+      "clean 11-17" : [
+        2,
+        0,
+        12
+      ],
+      "clean 18+" : [
+        51,
+        0,
+        420
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        16
+      ],
+      "pressure 1-5" : [
+        11,
+        7,
+        23
+      ],
+      "pressure 11-17" : [
+        36,
+        3,
+        231
+      ],
+      "pressure 18+" : [
+        731,
+        4,
+        5913
+      ],
+      "pressure 6-10" : [
+        17,
+        5,
+        82
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 848,
+    "points" : 10985,
+    "pressure" : 4878,
+    "sackYards" : 7553,
+    "sacks" : 1265,
+    "sameDecisions" : 858,
+    "witnesses" : [
+      "62\/50, Eric Hart, 3 & 1 · Opponent 6, 3 yd; safety Bradley Quinn; tackle 3049, slide false, exit false",
+      "239\/42, Adam Brooks, 2 & Goal · Opponent 2, 1 yd; safety Bradley Quinn; tackle 0, slide false, exit true"
+    ]
+  },
+  "8322" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 45,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 6,
+        "creditedSafety" : 5,
+        "exits" : 1,
+        "hadScored" : 1,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 6,
+        "runs" : 674,
+        "scoresPrevented" : 1,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 20272,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        1,
+        3
+      ],
+      "clean 11-17" : [
+        3,
+        0,
+        21
+      ],
+      "clean 18+" : [
+        36,
+        0,
+        285
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        18
+      ],
+      "pressure 1-5" : [
+        6,
+        3,
+        13
+      ],
+      "pressure 11-17" : [
+        29,
+        3,
+        204
+      ],
+      "pressure 18+" : [
+        626,
+        2,
+        4701
+      ],
+      "pressure 6-10" : [
+        13,
+        2,
+        60
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 713,
+    "points" : 10353,
+    "pressure" : 5065,
+    "sackYards" : 8052,
+    "sacks" : 1330,
+    "sameDecisions" : 719,
+    "witnesses" : [
+      "199\/155, Samir Baldwin, 3 & 3 · Opponent 5, 3 yd; safety Arjun Hughes; tackle 1249, slide false, exit false"
+    ]
+  },
+  "84217" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 39,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 3,
+        "creditedSafety" : 3,
+        "exits" : 0,
+        "hadScored" : 3,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 3,
+        "runs" : 742,
+        "scoresPrevented" : 3,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 20198,
+    "field" : {
+      "clean 11-17" : [
+        1,
+        0,
+        7
+      ],
+      "clean 18+" : [
+        34,
+        0,
+        302
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        22
+      ],
+      "pressure 1-5" : [
+        8,
+        1,
+        16
+      ],
+      "pressure 11-17" : [
+        25,
+        1,
+        164
+      ],
+      "pressure 18+" : [
+        701,
+        0,
+        5151
+      ],
+      "pressure 6-10" : [
+        8,
+        2,
+        38
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 778,
+    "points" : 10670,
+    "pressure" : 5521,
+    "sackYards" : 8810,
+    "sacks" : 1470,
+    "sameDecisions" : 781,
+    "witnesses" : [
+      "6\/168, Alec Boyd, 4 & Goal · Opponent 2, 1 yd; safety Dante Brooks; tackle 1349, slide false, exit false",
+      "7\/58, Marcel Avery, 2 & Goal · Opponent 6, 2 yd; safety Lincoln Hardy; tackle 1550, slide false, exit false",
+      "38\/148, Alec Boyd, 1 & Goal · Opponent 5, 1 yd; safety Bradley Morales; tackle 1549, slide false, exit false"
+    ]
+  },
+  "862" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 1,
+        "creditedSafety" : 1,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 1,
+        "runs" : 47,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 3,
+        "creditedSafety" : 2,
+        "exits" : 0,
+        "hadScored" : 2,
+        "originalFinishKept" : 3,
+        "possibleEarlier" : 6,
+        "runs" : 737,
+        "scoresPrevented" : 1,
+        "slides" : 1,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 20486,
+    "field" : {
+      "clean 11-17" : [
+        2,
+        0,
+        12
+      ],
+      "clean 18+" : [
+        41,
+        0,
+        303
+      ],
+      "clean 6-10" : [
+        4,
+        2,
+        30
+      ],
+      "pressure 1-5" : [
+        6,
+        4,
+        13
+      ],
+      "pressure 11-17" : [
+        33,
+        1,
+        192
+      ],
+      "pressure 18+" : [
+        686,
+        1,
+        5043
+      ],
+      "pressure 6-10" : [
+        12,
+        1,
+        58
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 777,
+    "points" : 11254,
+    "pressure" : 5246,
+    "sackYards" : 8506,
+    "sacks" : 1418,
+    "sameDecisions" : 784,
+    "witnesses" : [
+      "25\/125, William McCall, 3 & Goal · Opponent 4, 1 yd; safety Cody Maxwell; tackle 1949, slide false, exit false"
+    ]
+  },
+  "94132" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 42,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 9,
+        "creditedSafety" : 8,
+        "exits" : 0,
+        "hadScored" : 5,
+        "originalFinishKept" : 3,
+        "possibleEarlier" : 12,
+        "runs" : 758,
+        "scoresPrevented" : 4,
+        "slides" : 1,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 19443,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        2,
+        2
+      ],
+      "clean 11-17" : [
+        3,
+        1,
+        23
+      ],
+      "clean 18+" : [
+        35,
+        0,
+        329
+      ],
+      "clean 6-10" : [
+        2,
+        1,
+        18
+      ],
+      "pressure 1-5" : [
+        8,
+        3,
+        20
+      ],
+      "pressure 11-17" : [
+        26,
+        0,
+        162
+      ],
+      "pressure 18+" : [
+        708,
+        0,
+        5301
+      ],
+      "pressure 6-10" : [
+        16,
+        3,
+        86
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 788,
+    "points" : 10806,
+    "pressure" : 5028,
+    "sackYards" : 7888,
+    "sacks" : 1315,
+    "sameDecisions" : 800,
+    "witnesses" : [
+      "67\/109, Ronan Martin, 3 & 7 · Opponent 8, 6 yd; safety James Frost; tackle 350, slide false, exit false",
+      "173\/193, Damian Choi, 2 & Goal · Opponent 6, 3 yd; safety Cody Finch; tackle 0, slide true, exit false",
+      "209\/9, Calvin O'Neill, 1 & Goal · Opponent 3, 2 yd; safety Kendall Rhodes-Smith; tackle 349, slide false, exit false",
+      "232\/135, Asa Dixon, 1 & Goal · Opponent 3, 1 yd; safety Colby Clemons; tackle 1749, slide false, exit false"
+    ]
+  }
+}

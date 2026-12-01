@@ -1,0 +1,322 @@
+{
+  "554951" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 63,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 6,
+        "creditedSafety" : 5,
+        "exits" : 1,
+        "hadScored" : 2,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 7,
+        "runs" : 756,
+        "scoresPrevented" : 2,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19867,
+    "field" : {
+      "clean 1-5" : [
+        4,
+        3,
+        10
+      ],
+      "clean 11-17" : [
+        4,
+        0,
+        25
+      ],
+      "clean 18+" : [
+        53,
+        0,
+        398
+      ],
+      "clean 6-10" : [
+        2,
+        2,
+        12
+      ],
+      "pressure 1-5" : [
+        12,
+        6,
+        23
+      ],
+      "pressure 11-17" : [
+        32,
+        4,
+        228
+      ],
+      "pressure 18+" : [
+        696,
+        2,
+        5374
+      ],
+      "pressure 6-10" : [
+        16,
+        1,
+        70
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 812,
+    "points" : 11758,
+    "pressure" : 4819,
+    "sackYards" : 7450,
+    "sacks" : 1241,
+    "sameDecisions" : 819,
+    "witnesses" : [
+      "184\/36, Keith Rollins, 1 & Goal · Opponent 3, 1 yd; safety Roman Hall; tackle 0, slide false, exit true",
+      "188\/64, Ronan Lee, 1 & Goal · Opponent 6, 3 yd; safety Troy Garza; tackle 2451, slide false, exit false"
+    ]
+  },
+  "633187" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 1,
+        "creditedSafety" : 0,
+        "exits" : 1,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 1,
+        "runs" : 37,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 2,
+        "creditedSafety" : 2,
+        "exits" : 0,
+        "hadScored" : 1,
+        "originalFinishKept" : 2,
+        "possibleEarlier" : 4,
+        "runs" : 715,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 19286,
+    "field" : {
+      "clean 1-5" : [
+        1,
+        1,
+        2
+      ],
+      "clean 18+" : [
+        32,
+        0,
+        221
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        22
+      ],
+      "pressure 1-5" : [
+        10,
+        5,
+        18
+      ],
+      "pressure 11-17" : [
+        18,
+        3,
+        118
+      ],
+      "pressure 18+" : [
+        679,
+        0,
+        5178
+      ],
+      "pressure 6-10" : [
+        8,
+        4,
+        38
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 747,
+    "points" : 11690,
+    "pressure" : 4885,
+    "sackYards" : 7302,
+    "sacks" : 1234,
+    "sameDecisions" : 752,
+    "witnesses" : [
+
+    ]
+  },
+  "710521" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 36,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 3,
+        "creditedSafety" : 2,
+        "exits" : 1,
+        "hadScored" : 2,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 3,
+        "runs" : 694,
+        "scoresPrevented" : 2,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19300,
+    "field" : {
+      "clean 1-5" : [
+        1,
+        1,
+        4
+      ],
+      "clean 11-17" : [
+        3,
+        0,
+        21
+      ],
+      "clean 18+" : [
+        28,
+        0,
+        202
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        28
+      ],
+      "pressure 1-5" : [
+        13,
+        3,
+        26
+      ],
+      "pressure 11-17" : [
+        22,
+        3,
+        145
+      ],
+      "pressure 18+" : [
+        652,
+        0,
+        4706
+      ],
+      "pressure 6-10" : [
+        7,
+        1,
+        38
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 727,
+    "points" : 10148,
+    "pressure" : 5245,
+    "sackYards" : 8853,
+    "sacks" : 1475,
+    "sameDecisions" : 730,
+    "witnesses" : [
+      "184\/100, Patrick Watson, 1 & Goal · Opponent 2, 1 yd; safety Carson Pierce; tackle 0, slide false, exit true",
+      "204\/116, Patrick Watson, 3 & Goal · Opponent 3, 2 yd; safety Dominic Johnson; tackle 3051, slide false, exit false"
+    ]
+  },
+  "881233" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 19,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 4,
+        "creditedSafety" : 3,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 2,
+        "possibleEarlier" : 6,
+        "runs" : 639,
+        "scoresPrevented" : 0,
+        "slides" : 1,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19988,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        1,
+        4
+      ],
+      "clean 11-17" : [
+        3,
+        2,
+        37
+      ],
+      "clean 18+" : [
+        14,
+        0,
+        92
+      ],
+      "pressure 1-5" : [
+        13,
+        9,
+        36
+      ],
+      "pressure 11-17" : [
+        28,
+        3,
+        184
+      ],
+      "pressure 18+" : [
+        589,
+        2,
+        4380
+      ],
+      "pressure 6-10" : [
+        9,
+        0,
+        33
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 652,
+    "points" : 10553,
+    "pressure" : 5378,
+    "sackYards" : 9093,
+    "sacks" : 1520,
+    "sameDecisions" : 658,
+    "witnesses" : [
+
+    ]
+  }
+}

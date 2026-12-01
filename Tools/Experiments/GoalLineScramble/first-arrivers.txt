@@ -1,0 +1,6 @@
+Game 27 play 81 3 & Goal · Opponent 3, Q3 755, Alonzo Hernández (2301, QB), 1 yd / 0 points. Prior scrambled 3 yd.
+  disguise Interior lane, 3.8238421743963182s, 3.553717765843254 yd deep. Underneath James Carr (2148, S). High Emilio Sawyer (2150, S).
+  Beat underneath defender? false. Geometric range of estimated first-meeting spot 3–4, goal 3; tackle Optional(PersonnelCore.TackleCredit(playerID: 2150, assistID: nil)), slide false, exit false
+Game 194 play 41 1 & Goal · Opponent 4, Q2 598, Gregory Beasley (801, QB), 4 yd / 7 points. Prior scrambled 4 yd.
+  press Edge lane, 2.6992204081534013s, 6.0643223317311605 yd deep. Underneath Louis Burke (444, CB). High Abel Morris (450, S).
+  Beat underneath defender? false. Geometric range of estimated first-meeting spot 2–4, goal 4; tackle nil, slide false, exit false

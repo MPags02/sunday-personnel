@@ -1,0 +1,42 @@
+{
+  "pressure 1-5": {
+    "runs": 7,
+    "td": 4,
+    "yards": 19
+  },
+  "clean 18+": {
+    "runs": 155,
+    "td": 0,
+    "yards": 1333
+  },
+  "pressure 18+": {
+    "runs": 175,
+    "td": 1,
+    "yards": 1314
+  },
+  "pressure 11-17": {
+    "runs": 10,
+    "td": 1,
+    "yards": 65
+  },
+  "clean 11-17": {
+    "runs": 15,
+    "td": 1,
+    "yards": 104
+  },
+  "clean 6-10": {
+    "runs": 9,
+    "td": 3,
+    "yards": 43
+  },
+  "pressure 6-10": {
+    "runs": 11,
+    "td": 1,
+    "yards": 53
+  },
+  "clean 1-5": {
+    "runs": 6,
+    "td": 4,
+    "yards": 19
+  }
+}

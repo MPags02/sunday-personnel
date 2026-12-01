@@ -106,9 +106,19 @@ struct QuarterbackEscape {
             // The underneath defender has closed the lane. Once the QB gains the edge,
             // that beaten defender is no longer a reason to give himself up.
             let first = min(first, goalPursuit?.underneath ?? first)
-            if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
-                return (spot, nil, true)
+            let slide = cover.flatMap { situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: $0, seed: seed) }
+            // The safety can meet him in front of the underneath marker. A previous
+            // slide still ends the play, and a missed tackle leaves the marker's stop intact.
+            if let safety, let earlier = goalPursuit?.high, earlier < (slide ?? min(first, distanceToGoal)) {
+                if let spot = situation?.slideSpot(before: earlier, goal: distanceToGoal, quarterback: qb, defender: safety, seed: seed) {
+                    return (spot, nil, true)
+                }
+                var finish = RandomSource(seed: seed ^ UInt64(truncatingIfNeeded: safety.id) &* 0xb497a83d5c1e270f)
+                if finish.unit() < chance(0.82 + (safety.skills.technique - qb.skills.power) * 0.004) {
+                    return (earlier, safety.id, false)
+                }
             }
+            if let slide { return (slide, nil, true) }
             if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
             return (min(distanceToGoal, first), nil, false)
         }

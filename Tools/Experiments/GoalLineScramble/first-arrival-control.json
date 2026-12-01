@@ -1,0 +1,884 @@
+{
+  "19842" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 1,
+        "runs" : 45,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 3,
+        "originalFinishKept" : 7,
+        "possibleEarlier" : 7,
+        "runs" : 689,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 3
+      }
+    },
+    "drops" : 20051,
+    "field" : {
+      "clean 1-5" : [
+        5,
+        4,
+        11
+      ],
+      "clean 11-17" : [
+        3,
+        2,
+        32
+      ],
+      "clean 18+" : [
+        33,
+        0,
+        254
+      ],
+      "clean 6-10" : [
+        4,
+        3,
+        23
+      ],
+      "pressure 1-5" : [
+        6,
+        3,
+        11
+      ],
+      "pressure 11-17" : [
+        32,
+        3,
+        230
+      ],
+      "pressure 18+" : [
+        634,
+        1,
+        4692
+      ],
+      "pressure 6-10" : [
+        17,
+        2,
+        85
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 726,
+    "points" : 10925,
+    "pressure" : 4959,
+    "sackYards" : 7362,
+    "sacks" : 1222,
+    "sameDecisions" : 734,
+    "witnesses" : [
+
+    ]
+  },
+  "29426" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 28,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 1,
+        "originalFinishKept" : 4,
+        "possibleEarlier" : 4,
+        "runs" : 662,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 19250,
+    "field" : {
+      "clean 1-5" : [
+        5,
+        3,
+        14
+      ],
+      "clean 11-17" : [
+        2,
+        0,
+        10
+      ],
+      "clean 18+" : [
+        21,
+        0,
+        180
+      ],
+      "pressure 1-5" : [
+        8,
+        4,
+        16
+      ],
+      "pressure 11-17" : [
+        24,
+        2,
+        156
+      ],
+      "pressure 18+" : [
+        622,
+        1,
+        4840
+      ],
+      "pressure 6-10" : [
+        8,
+        2,
+        52
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 686,
+    "points" : 10847,
+    "pressure" : 4849,
+    "sackYards" : 7536,
+    "sacks" : 1259,
+    "sameDecisions" : 690,
+    "witnesses" : [
+
+    ]
+  },
+  "35791" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 39,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 5,
+        "possibleEarlier" : 5,
+        "runs" : 695,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19628,
+    "field" : {
+      "clean 1-5" : [
+        5,
+        3,
+        7
+      ],
+      "clean 11-17" : [
+        3,
+        1,
+        22
+      ],
+      "clean 18+" : [
+        30,
+        0,
+        248
+      ],
+      "clean 6-10" : [
+        1,
+        1,
+        9
+      ],
+      "pressure 1-5" : [
+        4,
+        3,
+        9
+      ],
+      "pressure 11-17" : [
+        19,
+        0,
+        142
+      ],
+      "pressure 18+" : [
+        665,
+        1,
+        4922
+      ],
+      "pressure 6-10" : [
+        7,
+        0,
+        36
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 729,
+    "points" : 9868,
+    "pressure" : 4959,
+    "sackYards" : 7669,
+    "sacks" : 1276,
+    "sameDecisions" : 734,
+    "witnesses" : [
+
+    ]
+  },
+  "46351" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 25,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 2,
+        "originalFinishKept" : 5,
+        "possibleEarlier" : 5,
+        "runs" : 810,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 2
+      }
+    },
+    "drops" : 20222,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        2,
+        9
+      ],
+      "clean 18+" : [
+        22,
+        0,
+        162
+      ],
+      "clean 6-10" : [
+        1,
+        0,
+        3
+      ],
+      "pressure 1-5" : [
+        9,
+        6,
+        26
+      ],
+      "pressure 11-17" : [
+        36,
+        4,
+        248
+      ],
+      "pressure 18+" : [
+        753,
+        1,
+        5475
+      ],
+      "pressure 6-10" : [
+        12,
+        4,
+        63
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 830,
+    "points" : 11174,
+    "pressure" : 5274,
+    "sackYards" : 8585,
+    "sacks" : 1432,
+    "sameDecisions" : 835,
+    "witnesses" : [
+
+    ]
+  },
+  "49581" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 35,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 2,
+        "possibleEarlier" : 2,
+        "runs" : 825,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      }
+    },
+    "drops" : 19799,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        2,
+        8
+      ],
+      "clean 11-17" : [
+        4,
+        3,
+        41
+      ],
+      "clean 18+" : [
+        26,
+        0,
+        206
+      ],
+      "clean 6-10" : [
+        3,
+        1,
+        16
+      ],
+      "pressure 1-5" : [
+        7,
+        5,
+        14
+      ],
+      "pressure 11-17" : [
+        40,
+        5,
+        282
+      ],
+      "pressure 18+" : [
+        772,
+        1,
+        5826
+      ],
+      "pressure 6-10" : [
+        6,
+        1,
+        31
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 858,
+    "points" : 10063,
+    "pressure" : 5554,
+    "sackYards" : 8363,
+    "sacks" : 1404,
+    "sameDecisions" : 860,
+    "witnesses" : [
+
+    ]
+  },
+  "616121" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 1,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 1,
+        "runs" : 54,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 1
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 4,
+        "originalFinishKept" : 7,
+        "possibleEarlier" : 7,
+        "runs" : 790,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 4
+      }
+    },
+    "drops" : 19172,
+    "field" : {
+      "clean 1-5" : [
+        1,
+        1,
+        3
+      ],
+      "clean 11-17" : [
+        4,
+        0,
+        29
+      ],
+      "clean 18+" : [
+        42,
+        0,
+        317
+      ],
+      "clean 6-10" : [
+        7,
+        2,
+        45
+      ],
+      "pressure 1-5" : [
+        14,
+        11,
+        34
+      ],
+      "pressure 11-17" : [
+        38,
+        3,
+        241
+      ],
+      "pressure 18+" : [
+        728,
+        1,
+        5656
+      ],
+      "pressure 6-10" : [
+        10,
+        3,
+        48
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 836,
+    "points" : 10271,
+    "pressure" : 4898,
+    "sackYards" : 7615,
+    "sacks" : 1252,
+    "sameDecisions" : 844,
+    "witnesses" : [
+
+    ]
+  },
+  "72251" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 2,
+        "possibleEarlier" : 2,
+        "runs" : 62,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 2,
+        "originalFinishKept" : 7,
+        "possibleEarlier" : 7,
+        "runs" : 795,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 2
+      }
+    },
+    "drops" : 20117,
+    "field" : {
+      "clean 1-5" : [
+        6,
+        3,
+        14
+      ],
+      "clean 11-17" : [
+        2,
+        0,
+        13
+      ],
+      "clean 18+" : [
+        50,
+        0,
+        411
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        18
+      ],
+      "pressure 1-5" : [
+        11,
+        8,
+        24
+      ],
+      "pressure 11-17" : [
+        36,
+        3,
+        235
+      ],
+      "pressure 18+" : [
+        732,
+        4,
+        5902
+      ],
+      "pressure 6-10" : [
+        16,
+        6,
+        85
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 848,
+    "points" : 11010,
+    "pressure" : 4872,
+    "sackYards" : 7571,
+    "sacks" : 1266,
+    "sameDecisions" : 857,
+    "witnesses" : [
+
+    ]
+  },
+  "8322" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 45,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 1,
+        "originalFinishKept" : 6,
+        "possibleEarlier" : 6,
+        "runs" : 674,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 1
+      }
+    },
+    "drops" : 20272,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        1,
+        3
+      ],
+      "clean 11-17" : [
+        3,
+        0,
+        21
+      ],
+      "clean 18+" : [
+        36,
+        0,
+        285
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        18
+      ],
+      "pressure 1-5" : [
+        6,
+        4,
+        15
+      ],
+      "pressure 11-17" : [
+        29,
+        3,
+        205
+      ],
+      "pressure 18+" : [
+        626,
+        2,
+        4698
+      ],
+      "pressure 6-10" : [
+        13,
+        2,
+        68
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 713,
+    "points" : 10327,
+    "pressure" : 5067,
+    "sackYards" : 8046,
+    "sacks" : 1329,
+    "sameDecisions" : 719,
+    "witnesses" : [
+
+    ]
+  },
+  "84217" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 39,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 3,
+        "originalFinishKept" : 3,
+        "possibleEarlier" : 3,
+        "runs" : 740,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 3
+      }
+    },
+    "drops" : 20195,
+    "field" : {
+      "clean 11-17" : [
+        1,
+        0,
+        7
+      ],
+      "clean 18+" : [
+        34,
+        0,
+        302
+      ],
+      "clean 6-10" : [
+        4,
+        1,
+        22
+      ],
+      "pressure 1-5" : [
+        8,
+        3,
+        21
+      ],
+      "pressure 11-17" : [
+        25,
+        1,
+        164
+      ],
+      "pressure 18+" : [
+        699,
+        0,
+        5152
+      ],
+      "pressure 6-10" : [
+        8,
+        3,
+        42
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 776,
+    "points" : 10672,
+    "pressure" : 5524,
+    "sackYards" : 8801,
+    "sacks" : 1470,
+    "sameDecisions" : 779,
+    "witnesses" : [
+
+    ]
+  },
+  "862" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 1,
+        "possibleEarlier" : 1,
+        "runs" : 47,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 2,
+        "originalFinishKept" : 6,
+        "possibleEarlier" : 6,
+        "runs" : 733,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 2
+      }
+    },
+    "drops" : 20494,
+    "field" : {
+      "clean 11-17" : [
+        2,
+        0,
+        13
+      ],
+      "clean 18+" : [
+        41,
+        0,
+        303
+      ],
+      "clean 6-10" : [
+        4,
+        2,
+        30
+      ],
+      "pressure 1-5" : [
+        6,
+        5,
+        16
+      ],
+      "pressure 11-17" : [
+        33,
+        1,
+        198
+      ],
+      "pressure 18+" : [
+        682,
+        1,
+        4991
+      ],
+      "pressure 6-10" : [
+        12,
+        1,
+        58
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 773,
+    "points" : 11275,
+    "pressure" : 5242,
+    "sackYards" : 8483,
+    "sacks" : 1417,
+    "sameDecisions" : 780,
+    "witnesses" : [
+
+    ]
+  },
+  "94132" : {
+    "changedOutsideRace" : 0,
+    "counts" : {
+      "clean" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 0,
+        "originalFinishKept" : 0,
+        "possibleEarlier" : 0,
+        "runs" : 41,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 0
+      },
+      "pressure" : {
+        "changed" : 0,
+        "creditedSafety" : 0,
+        "exits" : 0,
+        "hadScored" : 5,
+        "originalFinishKept" : 12,
+        "possibleEarlier" : 12,
+        "runs" : 763,
+        "scoresPrevented" : 0,
+        "slides" : 0,
+        "stillScored" : 5
+      }
+    },
+    "drops" : 19473,
+    "field" : {
+      "clean 1-5" : [
+        2,
+        2,
+        2
+      ],
+      "clean 11-17" : [
+        3,
+        1,
+        23
+      ],
+      "clean 18+" : [
+        34,
+        0,
+        314
+      ],
+      "clean 6-10" : [
+        2,
+        1,
+        18
+      ],
+      "pressure 1-5" : [
+        8,
+        5,
+        23
+      ],
+      "pressure 11-17" : [
+        27,
+        0,
+        173
+      ],
+      "pressure 18+" : [
+        712,
+        0,
+        5304
+      ],
+      "pressure 6-10" : [
+        16,
+        5,
+        98
+      ]
+    },
+    "games" : 272,
+    "ineligibleUnchanged" : 792,
+    "points" : 10823,
+    "pressure" : 5050,
+    "sackYards" : 7905,
+    "sacks" : 1318,
+    "sameDecisions" : 804,
+    "witnesses" : [
+
+    ]
+  }
+}
