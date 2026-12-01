@@ -36,6 +36,7 @@ def inspect(executable, source, destination):
             membership = state["market"]["lastRosterSeason"]
             assert membership["year"] == 2025 and membership["complete"]
             former = set(membership["playersByClub"][str(club)])
+            former.update(membership.get("practiceByClub", {}).get(str(club), []))
             expected = former.intersection(int(r["key"]) for r in free_agents)
             assert {int(r["key"]) for r in known} == expected
             send("week")

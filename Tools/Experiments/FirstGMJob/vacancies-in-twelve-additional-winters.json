@@ -1,0 +1,181 @@
+[
+  {
+    "seed": 826401,
+    "reviewedVacancies": 3,
+    "offeredClubs": [
+      20,
+      30,
+      10
+    ],
+    "elapsedSeconds": 7.73
+  },
+  {
+    "seed": 826437,
+    "reviewedVacancies": 4,
+    "offeredClubs": [
+      5,
+      20,
+      6
+    ],
+    "elapsedSeconds": 7.1
+  },
+  {
+    "seed": 826459,
+    "reviewedVacancies": 5,
+    "offeredClubs": [
+      17,
+      7,
+      4
+    ],
+    "elapsedSeconds": 7.67
+  },
+  {
+    "seed": 826493,
+    "reviewedVacancies": 3,
+    "offeredClubs": [
+      5,
+      19,
+      29
+    ],
+    "elapsedSeconds": 8.11
+  },
+  {
+    "seed": 826529,
+    "reviewedVacancies": 2,
+    "offeredClubs": [
+      10,
+      18
+    ],
+    "elapsedSeconds": 7.84,
+    "reopenedJobs": [
+      {
+        "club": "Gulf Landing Skippers",
+        "record": {
+          "wins": 8,
+          "losses": 9,
+          "ties": 0
+        },
+        "job": [
+          "Gulf Landing Skippers",
+          "8 wins",
+          "Win 7 games",
+          "1 yr",
+          "$10.28M"
+        ],
+        "roster": {
+          "count": 53,
+          "aged27Plus": 31,
+          "withSeasonStats": 44,
+          "aged27PlusWithSeasonStats": 30
+        },
+        "freeAgents": {
+          "count": 221,
+          "aged27Plus": 140,
+          "withSeasonStats": 153,
+          "aged27PlusWithSeasonStats": 120
+        },
+        "ownFormerPlayersWithExactGrade": 5,
+        "weekAfterReopen": 2
+      },
+      {
+        "club": "Cascade Ridge Stags",
+        "record": {
+          "wins": 7,
+          "losses": 10,
+          "ties": 0
+        },
+        "job": [
+          "Cascade Ridge Stags",
+          "7 wins",
+          "Finish with a winning record",
+          "1 yr",
+          "$2.47M"
+        ],
+        "roster": {
+          "count": 53,
+          "aged27Plus": 25,
+          "withSeasonStats": 44,
+          "aged27PlusWithSeasonStats": 23
+        },
+        "freeAgents": {
+          "count": 221,
+          "aged27Plus": 140,
+          "withSeasonStats": 153,
+          "aged27PlusWithSeasonStats": 120
+        },
+        "ownFormerPlayersWithExactGrade": 3,
+        "weekAfterReopen": 2
+      }
+    ]
+  },
+  {
+    "seed": 826561,
+    "reviewedVacancies": 5,
+    "offeredClubs": [
+      13,
+      15,
+      27
+    ],
+    "elapsedSeconds": 7.37
+  },
+  {
+    "seed": 826579,
+    "reviewedVacancies": 3,
+    "offeredClubs": [
+      24,
+      16,
+      10
+    ],
+    "elapsedSeconds": 7.57
+  },
+  {
+    "seed": 826613,
+    "reviewedVacancies": 4,
+    "offeredClubs": [
+      26,
+      24,
+      27
+    ],
+    "elapsedSeconds": 8.14
+  },
+  {
+    "seed": 826651,
+    "reviewedVacancies": 3,
+    "offeredClubs": [
+      27,
+      4,
+      20
+    ],
+    "elapsedSeconds": 7.69
+  },
+  {
+    "seed": 826679,
+    "reviewedVacancies": 7,
+    "offeredClubs": [
+      13,
+      1,
+      26
+    ],
+    "elapsedSeconds": 7.04
+  },
+  {
+    "seed": 826703,
+    "reviewedVacancies": 5,
+    "offeredClubs": [
+      11,
+      15,
+      7
+    ],
+    "elapsedSeconds": 7.44
+  },
+  {
+    "seed": 826741,
+    "reviewedVacancies": 6,
+    "offeredClubs": [
+      4,
+      2,
+      14
+    ],
+    "elapsedSeconds": 7.9
+  }
+]
