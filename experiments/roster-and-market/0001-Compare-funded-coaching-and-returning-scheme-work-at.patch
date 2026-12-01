@@ -1,0 +1,241 @@
+From 81e50886d2f446813b4c22a4a81cb90399d61d24 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 02:27:35 -0600
+Subject: [PATCH] Compare funded coaching and returning scheme work at rival
+ playcaller openings
+
+---
+ .../League/PlayedSchemeFilm.swift             |  7 +-
+ .../League/RivalPlaycallerSearch.swift        | 46 +++++++++
+ Sources/PersonnelCore/League/Staff.swift      |  8 +-
+ .../PersonnelCore/League/StaffHiring.swift    |  7 +-
+ .../RivalPlaycallerSearchTests.swift          | 94 +++++++++++++++++++
+ 5 files changed, 155 insertions(+), 7 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/RivalPlaycallerSearch.swift
+ create mode 100644 Tests/PersonnelCoreTests/RivalPlaycallerSearchTests.swift
+
+diff --git a/Sources/PersonnelCore/League/PlayedSchemeFilm.swift b/Sources/PersonnelCore/League/PlayedSchemeFilm.swift
+index fab599d..4689f3f 100644
+--- a/Sources/PersonnelCore/League/PlayedSchemeFilm.swift
++++ b/Sources/PersonnelCore/League/PlayedSchemeFilm.swift
+@@ -1,9 +1,12 @@
+ import Foundation
+ 
+ /// Keys include the unit because an emergency player can work on both sides of the ball.
++extension Attack { var playedFilmKey: String { "offense/" + rawValue } }
++extension Coverage { var playedFilmKey: String { "defense/" + rawValue } }
++
+ private extension StaffPlan {
+-    var offensiveFilmKey: String { "offense/" + offense.rawValue }
+-    var defensiveFilmKey: String { "defense/" + defense.rawValue }
++    var offensiveFilmKey: String { offense.playedFilmKey }
++    var defensiveFilmKey: String { defense.playedFilmKey }
+ 
+     func filmKey(at position: Position) -> String? {
+         switch position {
+diff --git a/Sources/PersonnelCore/League/RivalPlaycallerSearch.swift b/Sources/PersonnelCore/League/RivalPlaycallerSearch.swift
+new file mode 100644
+index 0000000..96824b0
+--- /dev/null
++++ b/Sources/PersonnelCore/League/RivalPlaycallerSearch.swift
+@@ -0,0 +1,46 @@
++extension Career {
++    /// At a rival's spring vacancy, compare the work a caller would actually do and
++    /// the system the players already under contract have played. The cheapest
++    /// willing coach is the owner's alternative when an upgrade cannot earn its price.
++    func rivalPlaycaller(for outgoing: StaffMember, at club: Int, office: StaffOffice) -> StaffMember? {
++        let job = outgoing.role
++        guard job == .defense || (job == .offense && office.offensiveCaller(at: club)?.id == outgoing.id) else { return nil }
++        let room = office.budgets[club] - office.payroll(at: club) + outgoing.salary
++        let available = office.coordinatorCandidates(for: job, at: club).filter { $0.salary(as: job) <= room }
++        guard let low = available.min(by: { $0.salary(as: job) < $1.salary(as: job) }) else { return nil }
++
++        var film = [String: Int]()
++        for player in clubs[club].players {
++            guard (market?.contracts[player.id]?.years ?? 0) > 1 || market?.extensions[player.id] != nil else { continue }
++            for (scheme, snaps) in statistics[player.id]?.schemeSnaps ?? [:] { film[scheme, default: 0] += snaps }
++        }
++        // A full unit-season is eleven starters taking the club's busiest player's
++        // workload. A fragment from an inherited save can only carry its actual weight.
++        let clubLines = teamStatistics?[club]?.values.map(\.snaps) ??
++            clubs[club].players.compactMap { statistics[$0.id]?.snaps }
++        let fullUnit = Double(11 * max(60, clubLines.max() ?? 0))
++        func preparation(_ coach: StaffMember) -> Double {
++            let system = job == .offense ? coach.attack.playedFilmKey : coach.defense.playedFilmKey
++            let known = min(1, Double(film[system] ?? 0) / fullUnit)
++            // The game discounts protection and coverage by nine points at zero familiarity.
++            // A new installation starts partly familiar, so only the remaining gap matters.
++            return Double(coach.teaching + coach.adaptation) + 9 * (1 - StaffPlan.newSchemeFamiliarity) * known
++        }
++        func workedHere(_ coach: StaffMember) -> Bool {
++            coach.coordinatorService?[club] == job || office.returningRole(for: coach, at: club) == job
++        }
++        let floor = preparation(low)
++        let comparable = available.filter { coach in
++            let premium = coach.salary(as: job) - low.salary(as: job)
++            // Use the league's listed price per point of coaching ability. Scouting
++            // evaluation contributes to a coach's quote but does not call these plays.
++            return Double(premium * 150) <= (preparation(coach) - floor) * Double(job.base)
++        }
++        return comparable.max { a, b in
++            if preparation(a) != preparation(b) { return preparation(a) < preparation(b) }
++            if workedHere(a) != workedHere(b) { return workedHere(b) }
++            if a.salary(as: job) != b.salary(as: job) { return a.salary(as: job) > b.salary(as: job) }
++            return a.id > b.id
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 087dea5..6710961 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -166,8 +166,8 @@ public struct StaffOffice: Codable, Equatable {
+ 
+     /// A coordinator can leave a successful staff for a head job. Both payrolls
+     /// must cover the appointments before either club gives up its incumbent.
+-    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int) -> Bool {
+-        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year),
++    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int, replacementID: Int? = nil) -> Bool {
++        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year, replacementID: replacementID),
+               change.blockedClub == nil else { return false }
+         self = change.office
+         return true
+@@ -352,7 +352,9 @@ public extension Career {
+                 // A spring replacement hasn't worked for the team whose finish prompted the interview.
+                 let interview = front.seasonCoordinator(role, clubs: successful, startingAt: first, before: staffBeforeSearches)
+                 if let (source, assistant) = interview,
+-                   front.promote(assistant.id, from: source, to: id, year: year) {
++                   front.promote(assistant.id, from: source, to: id, year: year,
++                                 replacementID: source == user || vacancies.contains(source) ? nil :
++                                    rivalPlaycaller(for: assistant, at: source, office: front)?.id) {
+                     if source == userClub {
+                         front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
+                     }
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index 1b0e03a..dc5f7f4 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -73,7 +73,7 @@ extension StaffOffice {
+         return head.callsOffense ? head : activeMember(.offense, at: club)
+     }
+ 
+-    func appointment(_ route: StaffHireRoute, at club: Int, year: Int) -> PlannedStaffAppointment? {
++    func appointment(_ route: StaffHireRoute, at club: Int, year: Int, replacementID: Int? = nil) -> PlannedStaffAppointment? {
+         var next = self
+         var hire: StaffMember
+         var replacement: StaffMember?
+@@ -94,7 +94,10 @@ extension StaffOffice {
+                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
+             hire = staffs[source][i]
+             let eligible = coordinatorCandidates(for: hire.role, at: source)
+-            guard var assistant = eligible.min(by: { $0.salary(as: hire.role) < $1.salary(as: hire.role) }) else { return nil }
++            let successor: StaffMember?
++            if let replacementID { successor = eligible.first { $0.id == replacementID } }
++            else { successor = eligible.min { $0.salary(as: hire.role) < $1.salary(as: hire.role) } }
++            guard var assistant = successor else { return nil }
+             assistant.role = hire.role
+             next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
+             next.staffs[source][i] = assistant
+diff --git a/Tests/PersonnelCoreTests/RivalPlaycallerSearchTests.swift b/Tests/PersonnelCoreTests/RivalPlaycallerSearchTests.swift
+new file mode 100644
+index 0000000..d4ed34d
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RivalPlaycallerSearchTests.swift
+@@ -0,0 +1,94 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RivalPlaycallerSearchTests: XCTestCase {
++    func testMatchingReturningPlayersAndBetterCoordinatorSkillsCanEarnARealPremium() throws {
++        var game = Career(seed: 84217)
++        let club = 25
++        var office = try XCTUnwrap(game.staffOffice)
++        let departing = try XCTUnwrap(office.staffs[club].first { $0.role == .defense })
++        var low = office.candidates.first { $0.role == .defense }!
++        var mentor = office.candidates.last { $0.role == .defense }!
++        low.teaching = 53; low.adaptation = 49; low.evaluation = 70; low.defense = .press
++        mentor.teaching = 86; mentor.adaptation = 73; mentor.evaluation = 61; mentor.defense = .quarters
++        office.candidates = [low, mentor]
++        let fixed = office.payroll(at: club) - departing.salary
++        office.budgets[club] = fixed + mentor.salary
++        let player = game.clubs[club].depth(at: .cb)[0]
++        try game.acceptJob(game.openings[0])
++        game.market!.contracts[player.id] = try Deal(annual: 1_000, years: 2, guaranteed: 0, shape: .even)
++        var film = PlayerLine()
++        film.schemeSnaps = ["defense/Split safeties": 535]
++        game.statistics[player.id] = film
++        func choice() -> Int? { game.rivalPlaycaller(for: departing, at: club, office: office)?.id }
++        XCTAssertEqual(choice(), mentor.id)
++        office.budgets[club] -= 1
++        XCTAssertEqual(choice(), low.id)
++        office.budgets[club] = fixed + low.salary - 1
++        XCTAssertNil(choice())
++        office.budgets[club] = fixed + 4_000
++        // A thin scrap of film cannot outweigh a large instructional advantage.
++        film.schemeSnaps = ["defense/Pressure man": 1]
++        game.statistics[player.id] = film
++        XCTAssertEqual(choice(), mentor.id)
++        // At equal evaluation, the experienced finalist is now at the limit of what
++        // the improvement is worth. The inexpensive alternative knows the signed unit.
++        mentor.evaluation = low.evaluation
++        office.candidates = [low, mentor]
++        film.schemeSnaps = ["defense/Pressure man": 535]
++        game.statistics[player.id] = film
++        XCTAssertEqual(choice(), low.id)
++        // An expiring player's film does not prove the returning roster knows this plan.
++        game.market!.contracts[player.id] = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even)
++        XCTAssertEqual(choice(), mentor.id)
++        game.market!.extensions[player.id] = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even)
++        XCTAssertEqual(choice(), low.id)
++        // Earlier saves without scheme charting supply no returning-player evidence.
++        game.statistics[player.id]?.schemeSnaps = nil
++        XCTAssertEqual(choice(), mentor.id)
++        mentor.evaluation = 92
++        office.candidates = [low, mentor]
++        XCTAssertEqual(choice(), low.id)
++    }
++
++    func testAConfirmedReturningCoordinatorCompetesAtRolePayAndIsRemovedFromBothMarkets() throws {
++        let game = Career(seed: 72843)
++        let club = 25
++        var office = try XCTUnwrap(game.staffOffice)
++        let departing = try XCTUnwrap(office.staffs[club].first { $0.role == .defense })
++        var outside = office.candidates.first { $0.role == .defense }!
++        outside.teaching = 58; outside.adaptation = 51; outside.evaluation = 76
++        var former = office.candidates.first { $0.role == .head }!
++        former.teaching = 86; former.adaptation = 79; former.evaluation = 60
++        former.coordinatorService = [club: .defense]
++        office.candidates = [outside, former]
++        let cost = former.salary(as: .defense)
++        office.budgets[club] = office.payroll(at: club) - departing.salary + cost
++        let other = (club + 1) % game.clubs.count
++        office.budgets[other] = 50_000
++        let recommendation = game.rivalPlaycaller(for: departing, at: club, office: office)
++        XCTAssertEqual(recommendation?.id, former.id)
++        let manual = try XCTUnwrap(office.appointment(.promotion(departing.id, from: club), at: other, year: game.year))
++        XCTAssertEqual(manual.replacement?.id, outside.id)
++        XCTAssertTrue(office.promote(departing.id, from: club, to: other, year: game.year, replacementID: recommendation?.id))
++        XCTAssertEqual(office.staffs[club].first { $0.role == .defense }?.salary, cost)
++        XCTAssertFalse(office.candidates.contains { $0.id == former.id })
++        XCTAssertEqual(office.staffs.flatMap { $0 }.filter { $0.id == former.id }.count, 1)
++        XCTAssertEqual(office.staffs[other].first { $0.role == .head }?.id, departing.id)
++    }
++
++    func testSubordinateAndUnwillingCandidatesRemainOutsideTheSearch() throws {
++        let game = Career(seed: 51671)
++        let club = 3
++        var office = try XCTUnwrap(game.staffOffice)
++        let index = try XCTUnwrap(office.staffs[club].firstIndex { $0.role == .head })
++        office.staffs[club][index].callsOffense = true
++        let OC = try XCTUnwrap(office.staffs[club].first { $0.role == .offense })
++        XCTAssertNil(game.rivalPlaycaller(for: OC, at: club, office: office))
++        office.staffs[club][index].callsOffense = false
++        var wrong = try XCTUnwrap(office.candidates.first { $0.role == .head })
++        wrong.coordinatorService = [club: .defense, club + 1: .offense]
++        office.candidates = [wrong]
++        XCTAssertNil(game.rivalPlaycaller(for: OC, at: club, office: office))
++    }
++}
+-- 
+2.51.0.windows.1
+

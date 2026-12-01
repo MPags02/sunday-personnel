@@ -1,0 +1,5930 @@
+diff --git a/Tools/Experiments/PrimaryCoverageRecovery/README.md b/Tools/Experiments/PrimaryCoverageRecovery/README.md
+new file mode 100644
+index 0000000..7c28678
+--- /dev/null
++++ b/Tools/Experiments/PrimaryCoverageRecovery/README.md
+@@ -0,0 +1,15 @@
++# When an open receiver and his original defender both reach the ball
++
++Ten separately generated rosters played a complete 272-game regular season on each of three versions of the football engine. The four additional leagues used different seeds from the initial six. Targets in the table traveled at least 20 air yards and fell short of the goal line. Completion and breakup percentages use all such targets. The final column counts clean ball contacts by the assigned defender on initially open, unbracketed WR/TE targets after he closed to the catch point. Failed interceptions are counted separately. [Totals](deep-targets-and-direct-contact.json) · [Each league and examples from the field](ten-independent-calendars.json)
++
++| Version | First six leagues, completions / breakups | Four new leagues, completions / breakups | Direct recoveries, first six / four new |
++| --- | --- | --- | --- |
++| Released football | 34.11% / 3.43% | 33.33% / 4.19% | 0 / 0 |
++| Marker can reach a catchable near-side ball | 32.87% / 4.53% | 32.08% / 5.25% | 96 / 58 |
++| Receiver and marker can reach the same short throw | 36.36% / 4.77% | 35.61% / 5.35% | 118 / 68 |
++
++The released game credited the assigned defender with 39 breakups across 1,858 otherwise open deep targets where he recovered in the first six leagues. Every one came on an interception he failed to secure. A defender recognizing the ball while closing can now get a hand to it from his side of the receiver. In the second trial the receiver could also shorten his stride and field a slightly short throw during its actual flight time. Quinyon Mitchell’s recovery against Rashid Shaheed illustrates the distinction between being open on the read and being open when the ball arrives. The NFL comparison documented in this issue was 38.4% completions and 15.6% breakups. The remaining breakup gap is substantial. [NFL film](https://www.nfl.com/videos/quinyon-mitchell-breaks-up-carr-s-would-be-40-yard-td-pass-to-shaheed) · [Comparison and definitions](https://github.com/MPags02/sunday-personnel/issues/128)
++
++Five runs used the same signed Week 1 Prairie City save, including two where the GM promoted CB2 Ezra Reynolds. The observer reopened 17 gamebooks and reconciled their credits with season and career statistics. Jesse Duarte broke up an 11-yard attempt to Asher Lowe. With Reynolds promoted in the second trial, Mohamed Beasley broke up an 11-yard pass to Blake Vega. The depth-chart move changes who plays and subsequent snaps. [Five full seasons from the same opening](the-same-week-one-secondary.json)
++
++Compile `main.swift` against each testing-enabled release build of PersonnelCore. Pass one roster seed per invocation. The seed is stored with each league result. Run `gm.py ENGINE EMPTY_DIRECTORY 1127017` for the first signed club. Use `--opening` with its saved Week 1 file to reproduce the job and roster on another engine. Use `--promote` to move the same second corner up before kickoff. Both implementations remain experimental. The next comparison should reuse the marker’s actual position ahead of, beside, or behind the receiver when the ball arrives. [Defender reaching the near side](https://github.com/MPags02/sunday-personnel/commit/dec0d7fe722cbc7fc74b5dd2c38969f1fca03e9b) · [Both players adjusting](https://github.com/MPags02/sunday-personnel/commit/5d27da1fcc785137811b7408a013b9ff37acc389)
+diff --git a/Tools/Experiments/PrimaryCoverageRecovery/deep-targets-and-direct-contact.json b/Tools/Experiments/PrimaryCoverageRecovery/deep-targets-and-direct-contact.json
+new file mode 100644
+index 0000000..1f10ebd
+--- /dev/null
++++ b/Tools/Experiments/PrimaryCoverageRecovery/deep-targets-and-direct-contact.json
+@@ -0,0 +1,134 @@
++{
++  "release": {
++    "firstSix": {
++      "fixtures": 1632,
++      "deepTargets": {
++        "broken": 298,
++        "caught": 2959,
++        "directTouch": 202,
++        "drops": 88,
++        "failedInterception": 96,
++        "intercepted": 482,
++        "total": 8676
++      },
++      "openReadWithMarkerAtBall": {
++        "broken": 39,
++        "caught": 706,
++        "directTouch": 0,
++        "drops": 25,
++        "failedInterception": 39,
++        "intercepted": 78,
++        "total": 1858
++      }
++    },
++    "fourNewLeagues": {
++      "fixtures": 1088,
++      "deepTargets": {
++        "broken": 221,
++        "caught": 1758,
++        "directTouch": 148,
++        "drops": 59,
++        "failedInterception": 73,
++        "intercepted": 294,
++        "total": 5275
++      },
++      "openReadWithMarkerAtBall": {
++        "broken": 30,
++        "caught": 412,
++        "directTouch": 0,
++        "drops": 14,
++        "failedInterception": 30,
++        "intercepted": 46,
++        "total": 1127
++      }
++    }
++  },
++  "swatOnly": {
++    "firstSix": {
++      "fixtures": 1632,
++      "deepTargets": {
++        "broken": 392,
++        "caught": 2841,
++        "directTouch": 296,
++        "drops": 84,
++        "failedInterception": 96,
++        "intercepted": 483,
++        "total": 8644
++      },
++      "openReadWithMarkerAtBall": {
++        "broken": 136,
++        "caught": 606,
++        "directTouch": 96,
++        "drops": 25,
++        "failedInterception": 40,
++        "intercepted": 77,
++        "total": 1867
++      }
++    },
++    "fourNewLeagues": {
++      "fixtures": 1088,
++      "deepTargets": {
++        "broken": 279,
++        "caught": 1704,
++        "directTouch": 208,
++        "drops": 59,
++        "failedInterception": 71,
++        "intercepted": 300,
++        "total": 5311
++      },
++      "openReadWithMarkerAtBall": {
++        "broken": 89,
++        "caught": 359,
++        "directTouch": 58,
++        "drops": 14,
++        "failedInterception": 31,
++        "intercepted": 45,
++        "total": 1144
++      }
++    }
++  },
++  "receiverAndMarker": {
++    "firstSix": {
++      "fixtures": 1632,
++      "deepTargets": {
++        "broken": 412,
++        "caught": 3139,
++        "directTouch": 318,
++        "drops": 93,
++        "failedInterception": 94,
++        "intercepted": 476,
++        "total": 8633
++      },
++      "openReadWithMarkerAtBall": {
++        "broken": 159,
++        "caught": 678,
++        "directTouch": 118,
++        "drops": 25,
++        "failedInterception": 41,
++        "intercepted": 78,
++        "total": 1872
++      }
++    },
++    "fourNewLeagues": {
++      "fixtures": 1088,
++      "deepTargets": {
++        "broken": 282,
++        "caught": 1876,
++        "directTouch": 214,
++        "drops": 64,
++        "failedInterception": 68,
++        "intercepted": 294,
++        "total": 5268
++      },
++      "openReadWithMarkerAtBall": {
++        "broken": 100,
++        "caught": 413,
++        "directTouch": 68,
++        "drops": 17,
++        "failedInterception": 32,
++        "intercepted": 45,
++        "total": 1151
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/PrimaryCoverageRecovery/gm.py b/Tools/Experiments/PrimaryCoverageRecovery/gm.py
+new file mode 100644
+index 0000000..17dd969
+--- /dev/null
++++ b/Tools/Experiments/PrimaryCoverageRecovery/gm.py
+@@ -0,0 +1,93 @@
++"""Reopen 17 games and reconcile every breakup from the GM's gamebook to career stats."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import runpy
++import shutil
++
++root = Path(__file__).resolve().parents[3]
++tools = runpy.run_path(str(root / 'Windows/test-offer-comparison.py'))
++engine, read = tools['engine'], tools['read_career']
++
++def play(binary, folder, seed, promote, opening=None):
++    folder.mkdir()
++    weeks, examples, changes = set(), {}, Counter()
++    season = Counter()
++    with engine(binary, folder) as send:
++        if opening:
++            identity = opening.stem
++            save = folder / opening.name
++            shutil.copy2(opening,save)
++            send('load',key=identity)
++        else:
++            offers = send('new', seed=seed)
++            identity = offers['careerID']
++            save = folder / (identity + '.career')
++            send('job',key=offers['rows'][0]['key'])
++        checkpoint = folder / 'week-one'
++        checkpoint.mkdir()
++        shutil.copy2(save,checkpoint/save.name)
++        opened = read(save, include_history=False)
++        club = opened['userClub']
++        people = {str(p['id']):p for team in opened['clubs'] for p in team['players']}
++        corners = [row for row in send('view',screen='Roster')['rows'] if people[row['key']]['position'] == 'CB']
++        selected = corners[1]
++        if promote: send('raise',screen='Roster',key=selected['key'])
++        for _ in range(18):
++            send('week')
++            book = read(save,include_history=False).get('latestGame')
++            if not book: continue
++            date = book['playedFixture']['scheduled']['week']
++            if date in weeks: continue
++            weeks.add(date)
++            credited = Counter()
++            for event in book['events']:
++                p = event.get('pass') or {}
++                credited_id = p.get('breakupByID')
++                if event['kind'] != 'incompletion' or credited_id is None: continue
++                credited[str(credited_id)] += 1
++                if club != event['offenseID']: season[str(credited_id)] += 1
++                air = p.get('targetAirYards')
++                if p.get('bracket') or p.get('screen') or air is None or not 10 <= air < 100-event['spot']: continue
++                second = p.get('secondRead') or {}
++                marker, open_read = event.get('coverID'), p.get('separated')
++                if second.get('targeted'):
++                    marker, open_read = second['defenderID'], second.get('open')
++                elif event.get('firstReadID') != event.get('targetID'): continue
++                if not open_read or credited_id != marker or p.get('catchPointDefenderID') != marker: continue
++                kind = 'interception attempt' if p.get('interceptionAttemptID') == marker else 'direct breakup'
++                changes[kind] += 1
++                if kind not in examples:
++                    key = str(marker)
++                    defense = book['awayID'] if event['offenseID'] == book['homeID'] else book['homeID']
++                    film = send('view', screen=f"Box/{defense}/player/{key}")
++                    snap = next(row for row in film['rows'] if row['key'] == str(event['id']))
++                    examples[kind] = dict(week=date, name=people[key]['name'], target=people[str(event['targetID'])]['name'], airYards=air, snap=snap['cells'], detail=snap.get('detail'), chart=snap.get('snapChart'))
++            assert all((line.get('passBreakups') or 0) == credited[key] for key,line in book['players'].items())
++        assert len(weeks) == 17
++        send('seasonEnd')
++        send('load',key=identity)
++        end = read(save)
++        filed = end['teamStatistics'][str(club)]
++        assert all((filed[k].get('passBreakups') or 0) == v for k,v in season.items())
++        for k,line in filed.items():
++            assert (line.get('passBreakups') or 0) == season[k]
++            if season[k]:
++                archive = next(s for s in end['playerHistory'][k] if s['year'] == end['year'])
++                assert (archive['line'].get('passBreakups') or 0) == (end['statistics'][k].get('passBreakups') or 0)
++    result = dict(seed=seed,club=opened['clubs'][club]['name'],corner=selected['cells'],promoted=promote,
++                  games=len(weeks),totalClubBreakups=sum(season.values()),selectedCornerBreakups=season[selected['key']],
++                  types=dict(changes),examples=examples)
++    (folder/'results.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
++    print(seed,result['club'],dict(changes),flush=True)
++
++if __name__ == '__main__':
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument('binary',type=Path)
++    cli.add_argument('folder',type=Path)
++    cli.add_argument('seed',type=int)
++    cli.add_argument('--promote',action='store_true')
++    cli.add_argument('--opening',type=Path,help='Replay a copy of the already accepted Week 1 job')
++    a=cli.parse_args()
++    play(a.binary.resolve(),a.folder.resolve(),a.seed,a.promote,a.opening)
+diff --git a/Tools/Experiments/PrimaryCoverageRecovery/main.swift b/Tools/Experiments/PrimaryCoverageRecovery/main.swift
+new file mode 100644
+index 0000000..62822fc
+--- /dev/null
++++ b/Tools/Experiments/PrimaryCoverageRecovery/main.swift
+@@ -0,0 +1,74 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Targets: Codable {
++    var total = 0, caught = 0, intercepted = 0, drops = 0, broken = 0
++    var failedInterception = 0, directTouch = 0
++
++    mutating func count(_ pass: PassEvidence) {
++        total += 1
++        switch pass.result {
++        case .caught: caught += 1
++        case .intercepted: intercepted += 1
++        case .incomplete:
++            if pass.drop == true { drops += 1 }
++            if let id = pass.breakupByID {
++                broken += 1
++                if pass.interceptionAttemptID == id { failedInterception += 1 }
++                else { directTouch += 1 }
++            }
++        default: preconditionFailure("Only aimed passes belong here")
++        }
++    }
++}
++
++struct Example: Codable {
++    let fixture, week, snap, air: Int
++    let qb, receiver, marker, result: String
++}
++struct Season: Codable {
++    let seed: UInt64
++    var games = 0
++    var inField: [String: Targets] = [:]
++    var openAtRead: [String: [String: Targets]] = [:]
++    var examples: [String: Example] = [:]
++}
++let seed = UInt64(CommandLine.arguments[1])!
++let career = Career(seed: seed)
++let roster = Dictionary(uniqueKeysWithValues: career.clubs.flatMap { $0.players.map { ($0.id, $0) } })
++var season = Season(seed: seed)
++for fixture in career.schedule where fixture.week <= 18 {
++    var game = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away],
++                                seed: 714073 + UInt64(fixture.id) * 53)
++    while !game.record.final { _ = game.advance() }
++    season.games += 1
++    for play in game.record.events {
++        guard let pass = play.pass, let air = pass.targetAirYards, air < 100 - play.spot,
++              let target = play.targetID, let qb = play.passerID,
++              [.caught, .intercepted, .incomplete].contains(pass.result) else { continue }
++        let band = air < 0 ? "behind line" : air < 6 ? "0–5" : air < 13 ? "6–12" : air < 20 ? "13–19" : "20+"
++        season.inField[band, default: Targets()].count(pass)
++        guard air >= 6, pass.screen == nil, pass.bracket == nil, pass.targetOpen == true,
++              let assigned = play.targetDefender, let position = roster[target]?.position,
++              position == .wr || position == .te else { continue }
++        let closest = pass.catchPointDefenderID
++        let party = closest == assigned ? "marker" : closest == nil ? "no arrival" : "support"
++        season.openAtRead[band, default: [:]][party, default: Targets()].count(pass)
++        guard air >= 20, closest == assigned else { continue }
++        let description: String
++        if pass.breakupByID == assigned {
++            precondition(pass.result == .incomplete && pass.drop != true)
++            description = pass.interceptionAttemptID == assigned ? "interception not secured" : "marker played the ball"
++        } else if pass.result == .caught { description = "receiver caught it" }
++        else if pass.result == .incomplete && pass.drop != true { description = "no ball contact" }
++        else { continue }
++        if season.examples[description] == nil {
++            season.examples[description] = Example(fixture: fixture.id, week: fixture.week, snap: play.id, air: air,
++                qb: roster[qb]!.name, receiver: roster[target]!.name, marker: roster[assigned]!.name, result: description)
++        }
++    }
++}
++precondition(season.games == 272)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++print(String(decoding: try encoder.encode(season), as: UTF8.self))
+diff --git a/Tools/Experiments/PrimaryCoverageRecovery/ten-independent-calendars.json b/Tools/Experiments/PrimaryCoverageRecovery/ten-independent-calendars.json
+new file mode 100644
+index 0000000..b648ad5
+--- /dev/null
++++ b/Tools/Experiments/PrimaryCoverageRecovery/ten-independent-calendars.json
+@@ -0,0 +1,5368 @@
++{
++  "release": {
++    "39067": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 123,
++          "marker": "Emilio Shah",
++          "qb": "Marcus Hall",
++          "receiver": "Cyrus Little",
++          "result": "interception not secured",
++          "snap": 146,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 23,
++          "fixture": 29,
++          "marker": "Marcus Clay",
++          "qb": "Seth Hardy",
++          "receiver": "Christian Chapman",
++          "result": "no ball contact",
++          "snap": 25,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 43,
++          "fixture": 42,
++          "marker": "Darius Gallagher",
++          "qb": "Alec Davis",
++          "receiver": "Sean Logan",
++          "result": "receiver caught it",
++          "snap": 26,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 225,
++          "caught": 4099,
++          "directTouch": 225,
++          "drops": 139,
++          "failedInterception": 0,
++          "intercepted": 110,
++          "total": 5671
++        },
++        "13–19": {
++          "broken": 36,
++          "caught": 465,
++          "directTouch": 31,
++          "drops": 12,
++          "failedInterception": 5,
++          "intercepted": 28,
++          "total": 936
++        },
++        "20+": {
++          "broken": 59,
++          "caught": 560,
++          "directTouch": 35,
++          "drops": 15,
++          "failedInterception": 24,
++          "intercepted": 92,
++          "total": 1668
++        },
++        "6–12": {
++          "broken": 183,
++          "caught": 3182,
++          "directTouch": 172,
++          "drops": 85,
++          "failedInterception": 11,
++          "intercepted": 99,
++          "total": 5021
++        },
++        "behind line": {
++          "broken": 103,
++          "caught": 2062,
++          "directTouch": 103,
++          "drops": 72,
++          "failedInterception": 0,
++          "intercepted": 41,
++          "total": 2528
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 2,
++            "caught": 73,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 2,
++            "intercepted": 2,
++            "total": 131
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 280,
++            "directTouch": 0,
++            "drops": 8,
++            "failedInterception": 0,
++            "intercepted": 15,
++            "total": 521
++          },
++          "support": {
++            "broken": 5,
++            "caught": 10,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 30
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 10,
++            "caught": 130,
++            "directTouch": 0,
++            "drops": 3,
++            "failedInterception": 10,
++            "intercepted": 20,
++            "total": 359
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 295,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 30,
++            "total": 804
++          },
++          "support": {
++            "broken": 14,
++            "caught": 20,
++            "directTouch": 14,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 10,
++            "total": 92
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 2,
++            "caught": 142,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 2,
++            "intercepted": 4,
++            "total": 227
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2118,
++            "directTouch": 0,
++            "drops": 44,
++            "failedInterception": 0,
++            "intercepted": 32,
++            "total": 3021
++          },
++          "support": {
++            "broken": 8,
++            "caught": 19,
++            "directTouch": 8,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 44
++          }
++        }
++      },
++      "seed": 39067
++    },
++    "51272": {
++      "examples": {
++        "interception not secured": {
++          "air": 54,
++          "fixture": 225,
++          "marker": "Victor Collins",
++          "qb": "Thomas Thompson",
++          "receiver": "Hayden Kelley",
++          "result": "interception not secured",
++          "snap": 113,
++          "week": 8
++        },
++        "no ball contact": {
++          "air": 37,
++          "fixture": 15,
++          "marker": "Darnell Serrano",
++          "qb": "Barrett Marín",
++          "receiver": "Malik Owens",
++          "result": "no ball contact",
++          "snap": 7,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 15,
++          "marker": "Darnell Serrano",
++          "qb": "Barrett Marín",
++          "receiver": "Owen Morris",
++          "result": "receiver caught it",
++          "snap": 128,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 307,
++          "caught": 4651,
++          "directTouch": 307,
++          "drops": 175,
++          "failedInterception": 0,
++          "intercepted": 121,
++          "total": 6447
++        },
++        "13–19": {
++          "broken": 22,
++          "caught": 313,
++          "directTouch": 19,
++          "drops": 8,
++          "failedInterception": 3,
++          "intercepted": 42,
++          "total": 669
++        },
++        "20+": {
++          "broken": 50,
++          "caught": 425,
++          "directTouch": 35,
++          "drops": 10,
++          "failedInterception": 15,
++          "intercepted": 66,
++          "total": 1222
++        },
++        "6–12": {
++          "broken": 266,
++          "caught": 3646,
++          "directTouch": 253,
++          "drops": 132,
++          "failedInterception": 13,
++          "intercepted": 152,
++          "total": 5870
++        },
++        "behind line": {
++          "broken": 129,
++          "caught": 2253,
++          "directTouch": 129,
++          "drops": 64,
++          "failedInterception": 0,
++          "intercepted": 40,
++          "total": 2783
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 3,
++            "caught": 51,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 3,
++            "intercepted": 4,
++            "total": 107
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 170,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 12,
++            "total": 323
++          },
++          "support": {
++            "broken": 2,
++            "caught": 3,
++            "directTouch": 2,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 15
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 7,
++            "caught": 118,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 7,
++            "intercepted": 10,
++            "total": 311
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 185,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 17,
++            "total": 444
++          },
++          "support": {
++            "broken": 9,
++            "caught": 13,
++            "directTouch": 9,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 58
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 3,
++            "caught": 171,
++            "directTouch": 0,
++            "drops": 8,
++            "failedInterception": 3,
++            "intercepted": 9,
++            "total": 262
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2324,
++            "directTouch": 0,
++            "drops": 79,
++            "failedInterception": 0,
++            "intercepted": 43,
++            "total": 3363
++          },
++          "support": {
++            "broken": 8,
++            "caught": 5,
++            "directTouch": 8,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 29
++          }
++        }
++      },
++      "seed": 51272
++    },
++    "61821": {
++      "examples": {
++        "interception not secured": {
++          "air": 21,
++          "fixture": 145,
++          "marker": "Remy Gordon",
++          "qb": "Ethan Palmer",
++          "receiver": "Diego Owusu",
++          "result": "interception not secured",
++          "snap": 29,
++          "week": 11
++        },
++        "no ball contact": {
++          "air": 44,
++          "fixture": 100,
++          "marker": "Easton López",
++          "qb": "Rafael Fox",
++          "receiver": "Mateo Burgess",
++          "result": "no ball contact",
++          "snap": 142,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 20,
++          "fixture": 27,
++          "marker": "Carson Taylor",
++          "qb": "Bradley Serrano",
++          "receiver": "Tomas Okoro",
++          "result": "receiver caught it",
++          "snap": 74,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 283,
++          "caught": 4370,
++          "directTouch": 283,
++          "drops": 141,
++          "failedInterception": 0,
++          "intercepted": 99,
++          "total": 5964
++        },
++        "13–19": {
++          "broken": 28,
++          "caught": 355,
++          "directTouch": 26,
++          "drops": 9,
++          "failedInterception": 2,
++          "intercepted": 26,
++          "total": 705
++        },
++        "20+": {
++          "broken": 42,
++          "caught": 444,
++          "directTouch": 31,
++          "drops": 14,
++          "failedInterception": 11,
++          "intercepted": 76,
++          "total": 1331
++        },
++        "6–12": {
++          "broken": 255,
++          "caught": 3457,
++          "directTouch": 243,
++          "drops": 118,
++          "failedInterception": 12,
++          "intercepted": 131,
++          "total": 5556
++        },
++        "behind line": {
++          "broken": 113,
++          "caught": 1960,
++          "directTouch": 112,
++          "drops": 79,
++          "failedInterception": 1,
++          "intercepted": 31,
++          "total": 2427
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 0,
++            "caught": 65,
++            "directTouch": 0,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 92
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 204,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 9,
++            "total": 378
++          },
++          "support": {
++            "broken": 3,
++            "caught": 4,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 12
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 2,
++            "caught": 115,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 2,
++            "intercepted": 13,
++            "total": 296
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 229,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 27,
++            "total": 605
++          },
++          "support": {
++            "broken": 9,
++            "caught": 6,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 55
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 1,
++            "caught": 158,
++            "directTouch": 0,
++            "drops": 11,
++            "failedInterception": 1,
++            "intercepted": 5,
++            "total": 245
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2227,
++            "directTouch": 0,
++            "drops": 62,
++            "failedInterception": 0,
++            "intercepted": 31,
++            "total": 3209
++          },
++          "support": {
++            "broken": 6,
++            "caught": 14,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 27
++          }
++        }
++      },
++      "seed": 61821
++    },
++    "72673": {
++      "examples": {
++        "interception not secured": {
++          "air": 28,
++          "fixture": 240,
++          "marker": "Harold Coleman",
++          "qb": "Mohamed Akins",
++          "receiver": "Everett Morris",
++          "result": "interception not secured",
++          "snap": 53,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 29,
++          "fixture": 3,
++          "marker": "Axel Gibbs",
++          "qb": "Tariq Ellis",
++          "receiver": "Franklin Fox",
++          "result": "no ball contact",
++          "snap": 37,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 39,
++          "fixture": 81,
++          "marker": "Logan Burns",
++          "qb": "Mateo Harris",
++          "receiver": "Damian Kim",
++          "result": "receiver caught it",
++          "snap": 98,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 209,
++          "caught": 4253,
++          "directTouch": 209,
++          "drops": 133,
++          "failedInterception": 0,
++          "intercepted": 107,
++          "total": 5867
++        },
++        "13–19": {
++          "broken": 42,
++          "caught": 422,
++          "directTouch": 35,
++          "drops": 12,
++          "failedInterception": 7,
++          "intercepted": 30,
++          "total": 893
++        },
++        "20+": {
++          "broken": 40,
++          "caught": 523,
++          "directTouch": 26,
++          "drops": 16,
++          "failedInterception": 14,
++          "intercepted": 67,
++          "total": 1456
++        },
++        "6–12": {
++          "broken": 260,
++          "caught": 3567,
++          "directTouch": 243,
++          "drops": 109,
++          "failedInterception": 17,
++          "intercepted": 149,
++          "total": 5807
++        },
++        "behind line": {
++          "broken": 100,
++          "caught": 1943,
++          "directTouch": 100,
++          "drops": 52,
++          "failedInterception": 0,
++          "intercepted": 37,
++          "total": 2378
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 0,
++            "caught": 54,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 95
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 273,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 16,
++            "total": 521
++          },
++          "support": {
++            "broken": 5,
++            "caught": 4,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 18
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 5,
++            "caught": 116,
++            "directTouch": 0,
++            "drops": 3,
++            "failedInterception": 5,
++            "intercepted": 13,
++            "total": 286
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 272,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 25,
++            "total": 724
++          },
++          "support": {
++            "broken": 5,
++            "caught": 8,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 60
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 2,
++            "caught": 132,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 2,
++            "intercepted": 3,
++            "total": 199
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2462,
++            "directTouch": 0,
++            "drops": 76,
++            "failedInterception": 0,
++            "intercepted": 52,
++            "total": 3636
++          },
++          "support": {
++            "broken": 7,
++            "caught": 7,
++            "directTouch": 7,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 25
++          }
++        }
++      },
++      "seed": 72673
++    },
++    "83629": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 206,
++          "marker": "Kenneth Fox",
++          "qb": "Charles James",
++          "receiver": "Nolan Richardson",
++          "result": "interception not secured",
++          "snap": 85,
++          "week": 2
++        },
++        "no ball contact": {
++          "air": 30,
++          "fixture": 14,
++          "marker": "Darius Dennis",
++          "qb": "Osman Graham",
++          "receiver": "Parker Guzmán",
++          "result": "no ball contact",
++          "snap": 5,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 28,
++          "fixture": 14,
++          "marker": "Heath Soto",
++          "qb": "Osman Graham",
++          "receiver": "Abel Russell",
++          "result": "receiver caught it",
++          "snap": 105,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 252,
++          "caught": 4441,
++          "directTouch": 252,
++          "drops": 147,
++          "failedInterception": 0,
++          "intercepted": 123,
++          "total": 6082
++        },
++        "13–19": {
++          "broken": 48,
++          "caught": 389,
++          "directTouch": 34,
++          "drops": 9,
++          "failedInterception": 14,
++          "intercepted": 26,
++          "total": 813
++        },
++        "20+": {
++          "broken": 55,
++          "caught": 460,
++          "directTouch": 37,
++          "drops": 10,
++          "failedInterception": 18,
++          "intercepted": 87,
++          "total": 1351
++        },
++        "6–12": {
++          "broken": 251,
++          "caught": 3587,
++          "directTouch": 236,
++          "drops": 87,
++          "failedInterception": 15,
++          "intercepted": 131,
++          "total": 5679
++        },
++        "behind line": {
++          "broken": 138,
++          "caught": 2292,
++          "directTouch": 138,
++          "drops": 66,
++          "failedInterception": 0,
++          "intercepted": 47,
++          "total": 2808
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 4,
++            "caught": 50,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 4,
++            "intercepted": 5,
++            "total": 94
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 233,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 9,
++            "total": 428
++          },
++          "support": {
++            "broken": 3,
++            "caught": 4,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 22
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 8,
++            "caught": 107,
++            "directTouch": 0,
++            "drops": 3,
++            "failedInterception": 8,
++            "intercepted": 10,
++            "total": 282
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 227,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 23,
++            "total": 592
++          },
++          "support": {
++            "broken": 9,
++            "caught": 16,
++            "directTouch": 9,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 68
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 0,
++            "caught": 141,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 229
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2378,
++            "directTouch": 0,
++            "drops": 57,
++            "failedInterception": 0,
++            "intercepted": 51,
++            "total": 3417
++          },
++          "support": {
++            "broken": 12,
++            "caught": 13,
++            "directTouch": 12,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 40
++          }
++        }
++      },
++      "seed": 83629
++    },
++    "94761": {
++      "examples": {
++        "interception not secured": {
++          "air": 22,
++          "fixture": 100,
++          "marker": "Tristan Holt",
++          "qb": "Nelson Bishop",
++          "receiver": "George Price",
++          "result": "interception not secured",
++          "snap": 18,
++          "week": 5
++        },
++        "no ball contact": {
++          "air": 27,
++          "fixture": 41,
++          "marker": "Devon Blackwell",
++          "qb": "Nolan Owens",
++          "receiver": "Kofi Griffin",
++          "result": "no ball contact",
++          "snap": 137,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 11,
++          "marker": "Emerson Bishop",
++          "qb": "Liam Ellis",
++          "receiver": "Jacob Acosta",
++          "result": "receiver caught it",
++          "snap": 21,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 221,
++          "caught": 4131,
++          "directTouch": 221,
++          "drops": 110,
++          "failedInterception": 0,
++          "intercepted": 116,
++          "total": 5672
++        },
++        "13–19": {
++          "broken": 32,
++          "caught": 415,
++          "directTouch": 27,
++          "drops": 14,
++          "failedInterception": 5,
++          "intercepted": 36,
++          "total": 849
++        },
++        "20+": {
++          "broken": 52,
++          "caught": 547,
++          "directTouch": 38,
++          "drops": 23,
++          "failedInterception": 14,
++          "intercepted": 94,
++          "total": 1648
++        },
++        "6–12": {
++          "broken": 180,
++          "caught": 3467,
++          "directTouch": 171,
++          "drops": 104,
++          "failedInterception": 9,
++          "intercepted": 118,
++          "total": 5430
++        },
++        "behind line": {
++          "broken": 81,
++          "caught": 1981,
++          "directTouch": 81,
++          "drops": 54,
++          "failedInterception": 0,
++          "intercepted": 47,
++          "total": 2445
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 0,
++            "caught": 60,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 108
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 261,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 14,
++            "total": 485
++          },
++          "support": {
++            "broken": 5,
++            "caught": 4,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 19
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 7,
++            "caught": 120,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 7,
++            "intercepted": 12,
++            "total": 324
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 295,
++            "directTouch": 0,
++            "drops": 11,
++            "failedInterception": 0,
++            "intercepted": 41,
++            "total": 781
++          },
++          "support": {
++            "broken": 8,
++            "caught": 15,
++            "directTouch": 8,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 7,
++            "total": 87
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 2,
++            "caught": 113,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 2,
++            "intercepted": 1,
++            "total": 167
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2400,
++            "directTouch": 0,
++            "drops": 59,
++            "failedInterception": 0,
++            "intercepted": 55,
++            "total": 3450
++          },
++          "support": {
++            "broken": 13,
++            "caught": 11,
++            "directTouch": 13,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 39
++          }
++        }
++      },
++      "seed": 94761
++    },
++    "134211": {
++      "examples": {
++        "interception not secured": {
++          "air": 41,
++          "fixture": 45,
++          "marker": "Silas Jackson",
++          "qb": "Kurt Sawyer",
++          "receiver": "Tomas Grant",
++          "result": "interception not secured",
++          "snap": 78,
++          "week": 4
++        },
++        "no ball contact": {
++          "air": 28,
++          "fixture": 17,
++          "marker": "Cecil Harris",
++          "qb": "Raymond Nash",
++          "receiver": "Fernando Reed",
++          "result": "no ball contact",
++          "snap": 109,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 29,
++          "fixture": 6,
++          "marker": "Jabari Reynolds",
++          "qb": "Lorenzo Jennings",
++          "receiver": "Fernando Flores",
++          "result": "receiver caught it",
++          "snap": 53,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 269,
++          "caught": 4221,
++          "directTouch": 269,
++          "drops": 168,
++          "failedInterception": 0,
++          "intercepted": 113,
++          "total": 5873
++        },
++        "13–19": {
++          "broken": 29,
++          "caught": 363,
++          "directTouch": 21,
++          "drops": 12,
++          "failedInterception": 8,
++          "intercepted": 19,
++          "total": 718
++        },
++        "20+": {
++          "broken": 57,
++          "caught": 447,
++          "directTouch": 38,
++          "drops": 20,
++          "failedInterception": 19,
++          "intercepted": 64,
++          "total": 1283
++        },
++        "6–12": {
++          "broken": 243,
++          "caught": 3517,
++          "directTouch": 228,
++          "drops": 141,
++          "failedInterception": 15,
++          "intercepted": 119,
++          "total": 5545
++        },
++        "behind line": {
++          "broken": 123,
++          "caught": 1957,
++          "directTouch": 123,
++          "drops": 70,
++          "failedInterception": 0,
++          "intercepted": 39,
++          "total": 2424
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 4,
++            "caught": 53,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 4,
++            "intercepted": 1,
++            "total": 110
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 221,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 374
++          },
++          "support": {
++            "broken": 1,
++            "caught": 4,
++            "directTouch": 1,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 12
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 8,
++            "caught": 115,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 8,
++            "intercepted": 3,
++            "total": 288
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 208,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 27,
++            "total": 528
++          },
++          "support": {
++            "broken": 8,
++            "caught": 10,
++            "directTouch": 8,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 59
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 2,
++            "caught": 135,
++            "directTouch": 0,
++            "drops": 12,
++            "failedInterception": 2,
++            "intercepted": 3,
++            "total": 234
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2363,
++            "directTouch": 0,
++            "drops": 85,
++            "failedInterception": 0,
++            "intercepted": 42,
++            "total": 3364
++          },
++          "support": {
++            "broken": 7,
++            "caught": 12,
++            "directTouch": 7,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 36
++          }
++        }
++      },
++      "seed": 134211
++    },
++    "204731": {
++      "examples": {
++        "interception not secured": {
++          "air": 35,
++          "fixture": 82,
++          "marker": "Tomas Bellamy",
++          "qb": "Kai Bishop",
++          "receiver": "Micah Lowe",
++          "result": "interception not secured",
++          "snap": 50,
++          "week": 2
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 13,
++          "marker": "Chase Clarke",
++          "qb": "Kwame Bernard",
++          "receiver": "Colby Delgado",
++          "result": "no ball contact",
++          "snap": 32,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 24,
++          "fixture": 13,
++          "marker": "Damian Owusu",
++          "qb": "Kwame Bernard",
++          "receiver": "Walter Austin",
++          "result": "receiver caught it",
++          "snap": 34,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 291,
++          "caught": 4228,
++          "directTouch": 291,
++          "drops": 115,
++          "failedInterception": 0,
++          "intercepted": 143,
++          "total": 5925
++        },
++        "13–19": {
++          "broken": 44,
++          "caught": 342,
++          "directTouch": 35,
++          "drops": 16,
++          "failedInterception": 9,
++          "intercepted": 39,
++          "total": 764
++        },
++        "20+": {
++          "broken": 67,
++          "caught": 383,
++          "directTouch": 44,
++          "drops": 12,
++          "failedInterception": 23,
++          "intercepted": 81,
++          "total": 1283
++        },
++        "6–12": {
++          "broken": 252,
++          "caught": 3315,
++          "directTouch": 241,
++          "drops": 115,
++          "failedInterception": 11,
++          "intercepted": 148,
++          "total": 5461
++        },
++        "behind line": {
++          "broken": 150,
++          "caught": 1905,
++          "directTouch": 150,
++          "drops": 74,
++          "failedInterception": 0,
++          "intercepted": 43,
++          "total": 2426
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 2,
++            "caught": 51,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 2,
++            "intercepted": 0,
++            "total": 99
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 202,
++            "directTouch": 0,
++            "drops": 11,
++            "failedInterception": 0,
++            "intercepted": 15,
++            "total": 384
++          },
++          "support": {
++            "broken": 4,
++            "caught": 5,
++            "directTouch": 4,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 19
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 9,
++            "caught": 95,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 9,
++            "intercepted": 16,
++            "total": 295
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 181,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 24,
++            "total": 524
++          },
++          "support": {
++            "broken": 9,
++            "caught": 14,
++            "directTouch": 9,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 6,
++            "total": 65
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 0,
++            "caught": 165,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 266
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2207,
++            "directTouch": 0,
++            "drops": 59,
++            "failedInterception": 0,
++            "intercepted": 38,
++            "total": 3211
++          },
++          "support": {
++            "broken": 5,
++            "caught": 16,
++            "directTouch": 5,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 36
++          }
++        }
++      },
++      "seed": 204731
++    },
++    "315871": {
++      "examples": {
++        "interception not secured": {
++          "air": 44,
++          "fixture": 178,
++          "marker": "Kendall Perry",
++          "qb": "Warren Caldwell",
++          "receiver": "Harold Esparza",
++          "result": "interception not secured",
++          "snap": 38,
++          "week": 3
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 19,
++          "marker": "Ahmad Griffin",
++          "qb": "Hunter Lowe",
++          "receiver": "Silas Fitzgerald",
++          "result": "no ball contact",
++          "snap": 47,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 28,
++          "fixture": 17,
++          "marker": "Donovan Vega",
++          "qb": "Bradley Wilder",
++          "receiver": "Avery Bradford",
++          "result": "receiver caught it",
++          "snap": 82,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 217,
++          "caught": 4268,
++          "directTouch": 217,
++          "drops": 147,
++          "failedInterception": 0,
++          "intercepted": 121,
++          "total": 6015
++        },
++        "13–19": {
++          "broken": 25,
++          "caught": 387,
++          "directTouch": 20,
++          "drops": 11,
++          "failedInterception": 5,
++          "intercepted": 46,
++          "total": 831
++        },
++        "20+": {
++          "broken": 57,
++          "caught": 542,
++          "directTouch": 40,
++          "drops": 14,
++          "failedInterception": 17,
++          "intercepted": 93,
++          "total": 1554
++        },
++        "6–12": {
++          "broken": 178,
++          "caught": 3718,
++          "directTouch": 162,
++          "drops": 119,
++          "failedInterception": 16,
++          "intercepted": 114,
++          "total": 5902
++        },
++        "behind line": {
++          "broken": 103,
++          "caught": 1822,
++          "directTouch": 102,
++          "drops": 68,
++          "failedInterception": 1,
++          "intercepted": 45,
++          "total": 2265
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 1,
++            "caught": 47,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 1,
++            "intercepted": 3,
++            "total": 90
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 260,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 24,
++            "total": 515
++          },
++          "support": {
++            "broken": 3,
++            "caught": 8,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 21
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 8,
++            "caught": 132,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 8,
++            "intercepted": 16,
++            "total": 329
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 281,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 39,
++            "total": 742
++          },
++          "support": {
++            "broken": 11,
++            "caught": 12,
++            "directTouch": 11,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 6,
++            "total": 66
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 1,
++            "caught": 116,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 1,
++            "intercepted": 3,
++            "total": 186
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2643,
++            "directTouch": 0,
++            "drops": 76,
++            "failedInterception": 0,
++            "intercepted": 50,
++            "total": 3923
++          },
++          "support": {
++            "broken": 13,
++            "caught": 17,
++            "directTouch": 13,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 40
++          }
++        }
++      },
++      "seed": 315871
++    },
++    "425947": {
++      "examples": {
++        "interception not secured": {
++          "air": 32,
++          "fixture": 48,
++          "marker": "Desmond Alston",
++          "qb": "Corey Felton",
++          "receiver": "Louis Monroe",
++          "result": "interception not secured",
++          "snap": 11,
++          "week": 6
++        },
++        "no ball contact": {
++          "air": 24,
++          "fixture": 38,
++          "marker": "Andrés Reese",
++          "qb": "Kenneth Clemons",
++          "receiver": "Axel Acosta",
++          "result": "no ball contact",
++          "snap": 7,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 41,
++          "fixture": 1,
++          "marker": "Elijah Holt",
++          "qb": "Sean Johnson",
++          "receiver": "Jackson Chapman",
++          "result": "receiver caught it",
++          "snap": 9,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 227,
++          "caught": 4566,
++          "directTouch": 227,
++          "drops": 140,
++          "failedInterception": 0,
++          "intercepted": 115,
++          "total": 6174
++        },
++        "13–19": {
++          "broken": 20,
++          "caught": 342,
++          "directTouch": 15,
++          "drops": 10,
++          "failedInterception": 5,
++          "intercepted": 25,
++          "total": 688
++        },
++        "20+": {
++          "broken": 40,
++          "caught": 386,
++          "directTouch": 26,
++          "drops": 13,
++          "failedInterception": 14,
++          "intercepted": 56,
++          "total": 1155
++        },
++        "6–12": {
++          "broken": 223,
++          "caught": 3721,
++          "directTouch": 213,
++          "drops": 123,
++          "failedInterception": 10,
++          "intercepted": 145,
++          "total": 5889
++        },
++        "behind line": {
++          "broken": 101,
++          "caught": 2173,
++          "directTouch": 100,
++          "drops": 61,
++          "failedInterception": 1,
++          "intercepted": 51,
++          "total": 2683
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 1,
++            "caught": 35,
++            "directTouch": 0,
++            "drops": 2,
++            "failedInterception": 1,
++            "intercepted": 1,
++            "total": 68
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 210,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 18,
++            "total": 416
++          },
++          "support": {
++            "broken": 2,
++            "caught": 6,
++            "directTouch": 2,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 17
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 5,
++            "caught": 70,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 5,
++            "intercepted": 11,
++            "total": 215
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 226,
++            "directTouch": 0,
++            "drops": 3,
++            "failedInterception": 0,
++            "intercepted": 24,
++            "total": 573
++          },
++          "support": {
++            "broken": 6,
++            "caught": 8,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 50
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 1,
++            "caught": 120,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 1,
++            "intercepted": 1,
++            "total": 165
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2511,
++            "directTouch": 0,
++            "drops": 73,
++            "failedInterception": 0,
++            "intercepted": 52,
++            "total": 3663
++          },
++          "support": {
++            "broken": 4,
++            "caught": 13,
++            "directTouch": 4,
++            "drops": 3,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 32
++          }
++        }
++      },
++      "seed": 425947
++    }
++  },
++  "swatOnly": {
++    "39067": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 123,
++          "marker": "Emilio Shah",
++          "qb": "Marcus Hall",
++          "receiver": "Cyrus Little",
++          "result": "interception not secured",
++          "snap": 146,
++          "week": 1
++        },
++        "marker played the ball": {
++          "air": 35,
++          "fixture": 42,
++          "marker": "Brian Dennis",
++          "qb": "Alec Davis",
++          "receiver": "Leandro Acosta",
++          "result": "marker played the ball",
++          "snap": 72,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 23,
++          "fixture": 29,
++          "marker": "Marcus Clay",
++          "qb": "Seth Hardy",
++          "receiver": "Christian Chapman",
++          "result": "no ball contact",
++          "snap": 25,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 43,
++          "fixture": 42,
++          "marker": "Darius Gallagher",
++          "qb": "Alec Davis",
++          "receiver": "Sean Logan",
++          "result": "receiver caught it",
++          "snap": 26,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 234,
++          "caught": 4098,
++          "directTouch": 234,
++          "drops": 138,
++          "failedInterception": 0,
++          "intercepted": 106,
++          "total": 5684
++        },
++        "13–19": {
++          "broken": 46,
++          "caught": 466,
++          "directTouch": 40,
++          "drops": 14,
++          "failedInterception": 6,
++          "intercepted": 31,
++          "total": 967
++        },
++        "20+": {
++          "broken": 72,
++          "caught": 543,
++          "directTouch": 50,
++          "drops": 15,
++          "failedInterception": 22,
++          "intercepted": 91,
++          "total": 1669
++        },
++        "6–12": {
++          "broken": 194,
++          "caught": 3142,
++          "directTouch": 184,
++          "drops": 87,
++          "failedInterception": 10,
++          "intercepted": 99,
++          "total": 4989
++        },
++        "behind line": {
++          "broken": 105,
++          "caught": 2078,
++          "directTouch": 105,
++          "drops": 73,
++          "failedInterception": 0,
++          "intercepted": 41,
++          "total": 2558
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 10,
++            "caught": 66,
++            "directTouch": 8,
++            "drops": 1,
++            "failedInterception": 2,
++            "intercepted": 2,
++            "total": 141
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 288,
++            "directTouch": 0,
++            "drops": 11,
++            "failedInterception": 0,
++            "intercepted": 15,
++            "total": 533
++          },
++          "support": {
++            "broken": 5,
++            "caught": 10,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 31
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 26,
++            "caught": 109,
++            "directTouch": 17,
++            "drops": 3,
++            "failedInterception": 9,
++            "intercepted": 19,
++            "total": 361
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 303,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 28,
++            "total": 802
++          },
++          "support": {
++            "broken": 13,
++            "caught": 21,
++            "directTouch": 13,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 10,
++            "total": 96
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 15,
++            "caught": 124,
++            "directTouch": 13,
++            "drops": 4,
++            "failedInterception": 2,
++            "intercepted": 4,
++            "total": 219
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2101,
++            "directTouch": 0,
++            "drops": 45,
++            "failedInterception": 0,
++            "intercepted": 30,
++            "total": 3002
++          },
++          "support": {
++            "broken": 8,
++            "caught": 18,
++            "directTouch": 8,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 42
++          }
++        }
++      },
++      "seed": 39067
++    },
++    "51272": {
++      "examples": {
++        "interception not secured": {
++          "air": 54,
++          "fixture": 225,
++          "marker": "Victor Collins",
++          "qb": "Thomas Thompson",
++          "receiver": "Hayden Kelley",
++          "result": "interception not secured",
++          "snap": 113,
++          "week": 8
++        },
++        "marker played the ball": {
++          "air": 37,
++          "fixture": 179,
++          "marker": "Emilio Sanders",
++          "qb": "Thomas Thompson",
++          "receiver": "Cameron Marshall",
++          "result": "marker played the ball",
++          "snap": 112,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 37,
++          "fixture": 15,
++          "marker": "Darnell Serrano",
++          "qb": "Barrett Marín",
++          "receiver": "Malik Owens",
++          "result": "no ball contact",
++          "snap": 7,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 15,
++          "marker": "Darnell Serrano",
++          "qb": "Barrett Marín",
++          "receiver": "Owen Morris",
++          "result": "receiver caught it",
++          "snap": 128,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 309,
++          "caught": 4668,
++          "directTouch": 309,
++          "drops": 175,
++          "failedInterception": 0,
++          "intercepted": 121,
++          "total": 6459
++        },
++        "13–19": {
++          "broken": 31,
++          "caught": 305,
++          "directTouch": 26,
++          "drops": 7,
++          "failedInterception": 5,
++          "intercepted": 38,
++          "total": 659
++        },
++        "20+": {
++          "broken": 79,
++          "caught": 390,
++          "directTouch": 65,
++          "drops": 9,
++          "failedInterception": 14,
++          "intercepted": 65,
++          "total": 1210
++        },
++        "6–12": {
++          "broken": 278,
++          "caught": 3631,
++          "directTouch": 267,
++          "drops": 124,
++          "failedInterception": 11,
++          "intercepted": 149,
++          "total": 5853
++        },
++        "behind line": {
++          "broken": 132,
++          "caught": 2259,
++          "directTouch": 132,
++          "drops": 65,
++          "failedInterception": 0,
++          "intercepted": 44,
++          "total": 2785
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 9,
++            "caught": 41,
++            "directTouch": 6,
++            "drops": 1,
++            "failedInterception": 3,
++            "intercepted": 4,
++            "total": 106
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 173,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 9,
++            "total": 321
++          },
++          "support": {
++            "broken": 2,
++            "caught": 3,
++            "directTouch": 2,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 13
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 31,
++            "caught": 91,
++            "directTouch": 24,
++            "drops": 5,
++            "failedInterception": 7,
++            "intercepted": 8,
++            "total": 306
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 186,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 19,
++            "total": 441
++          },
++          "support": {
++            "broken": 9,
++            "caught": 12,
++            "directTouch": 9,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 54
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 14,
++            "caught": 163,
++            "directTouch": 12,
++            "drops": 8,
++            "failedInterception": 2,
++            "intercepted": 8,
++            "total": 267
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2314,
++            "directTouch": 0,
++            "drops": 75,
++            "failedInterception": 0,
++            "intercepted": 47,
++            "total": 3349
++          },
++          "support": {
++            "broken": 7,
++            "caught": 6,
++            "directTouch": 7,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 31
++          }
++        }
++      },
++      "seed": 51272
++    },
++    "61821": {
++      "examples": {
++        "interception not secured": {
++          "air": 21,
++          "fixture": 145,
++          "marker": "Remy Gordon",
++          "qb": "Ethan Palmer",
++          "receiver": "Diego Owusu",
++          "result": "interception not secured",
++          "snap": 29,
++          "week": 11
++        },
++        "marker played the ball": {
++          "air": 20,
++          "fixture": 86,
++          "marker": "Dallas Brooks",
++          "qb": "Amari Mercer",
++          "receiver": "Tristan Quinn",
++          "result": "marker played the ball",
++          "snap": 65,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 27,
++          "marker": "Luis Fitzgerald",
++          "qb": "Bradley Serrano",
++          "receiver": "Esteban Little",
++          "result": "no ball contact",
++          "snap": 45,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 26,
++          "fixture": 27,
++          "marker": "Samuel Tran",
++          "qb": "Avery Marín",
++          "receiver": "Jackson Gibbs",
++          "result": "receiver caught it",
++          "snap": 38,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 279,
++          "caught": 4340,
++          "directTouch": 279,
++          "drops": 145,
++          "failedInterception": 0,
++          "intercepted": 102,
++          "total": 5935
++        },
++        "13–19": {
++          "broken": 37,
++          "caught": 346,
++          "directTouch": 35,
++          "drops": 8,
++          "failedInterception": 2,
++          "intercepted": 30,
++          "total": 709
++        },
++        "20+": {
++          "broken": 58,
++          "caught": 431,
++          "directTouch": 46,
++          "drops": 14,
++          "failedInterception": 12,
++          "intercepted": 78,
++          "total": 1344
++        },
++        "6–12": {
++          "broken": 275,
++          "caught": 3448,
++          "directTouch": 262,
++          "drops": 121,
++          "failedInterception": 13,
++          "intercepted": 141,
++          "total": 5580
++        },
++        "behind line": {
++          "broken": 107,
++          "caught": 1952,
++          "directTouch": 106,
++          "drops": 82,
++          "failedInterception": 1,
++          "intercepted": 31,
++          "total": 2419
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 8,
++            "caught": 51,
++            "directTouch": 8,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 87
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 202,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 9,
++            "total": 373
++          },
++          "support": {
++            "broken": 3,
++            "caught": 4,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 15
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 19,
++            "caught": 103,
++            "directTouch": 17,
++            "drops": 5,
++            "failedInterception": 2,
++            "intercepted": 14,
++            "total": 305
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 225,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 24,
++            "total": 599
++          },
++          "support": {
++            "broken": 9,
++            "caught": 7,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 59
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 15,
++            "caught": 146,
++            "directTouch": 14,
++            "drops": 11,
++            "failedInterception": 1,
++            "intercepted": 5,
++            "total": 245
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2230,
++            "directTouch": 0,
++            "drops": 65,
++            "failedInterception": 0,
++            "intercepted": 33,
++            "total": 3214
++          },
++          "support": {
++            "broken": 6,
++            "caught": 13,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 27
++          }
++        }
++      },
++      "seed": 61821
++    },
++    "72673": {
++      "examples": {
++        "interception not secured": {
++          "air": 33,
++          "fixture": 244,
++          "marker": "Kwame Perry",
++          "qb": "Ellis Rhodes",
++          "receiver": "Arjun White",
++          "result": "interception not secured",
++          "snap": 59,
++          "week": 1
++        },
++        "marker played the ball": {
++          "air": 22,
++          "fixture": 240,
++          "marker": "Harold Coleman",
++          "qb": "Mohamed Akins",
++          "receiver": "Orlando Monroe",
++          "result": "marker played the ball",
++          "snap": 3,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 35,
++          "fixture": 3,
++          "marker": "Kwame Burgess",
++          "qb": "Tariq Ellis",
++          "receiver": "Jason Farley",
++          "result": "no ball contact",
++          "snap": 34,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 39,
++          "fixture": 81,
++          "marker": "Logan Burns",
++          "qb": "Mateo Harris",
++          "receiver": "Damian Kim",
++          "result": "receiver caught it",
++          "snap": 98,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 216,
++          "caught": 4293,
++          "directTouch": 216,
++          "drops": 141,
++          "failedInterception": 0,
++          "intercepted": 102,
++          "total": 5915
++        },
++        "13–19": {
++          "broken": 43,
++          "caught": 423,
++          "directTouch": 37,
++          "drops": 11,
++          "failedInterception": 6,
++          "intercepted": 31,
++          "total": 885
++        },
++        "20+": {
++          "broken": 55,
++          "caught": 494,
++          "directTouch": 41,
++          "drops": 14,
++          "failedInterception": 14,
++          "intercepted": 69,
++          "total": 1428
++        },
++        "6–12": {
++          "broken": 275,
++          "caught": 3533,
++          "directTouch": 259,
++          "drops": 104,
++          "failedInterception": 16,
++          "intercepted": 147,
++          "total": 5780
++        },
++        "behind line": {
++          "broken": 102,
++          "caught": 1947,
++          "directTouch": 102,
++          "drops": 52,
++          "failedInterception": 0,
++          "intercepted": 34,
++          "total": 2380
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 2,
++            "caught": 50,
++            "directTouch": 2,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 89
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 278,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 14,
++            "total": 530
++          },
++          "support": {
++            "broken": 5,
++            "caught": 4,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 18
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 21,
++            "caught": 101,
++            "directTouch": 16,
++            "drops": 3,
++            "failedInterception": 5,
++            "intercepted": 13,
++            "total": 285
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 264,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 28,
++            "total": 719
++          },
++          "support": {
++            "broken": 5,
++            "caught": 8,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 59
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 14,
++            "caught": 124,
++            "directTouch": 12,
++            "drops": 2,
++            "failedInterception": 2,
++            "intercepted": 3,
++            "total": 201
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2429,
++            "directTouch": 0,
++            "drops": 69,
++            "failedInterception": 0,
++            "intercepted": 52,
++            "total": 3597
++          },
++          "support": {
++            "broken": 9,
++            "caught": 8,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 29
++          }
++        }
++      },
++      "seed": 72673
++    },
++    "83629": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 206,
++          "marker": "Kenneth Fox",
++          "qb": "Charles James",
++          "receiver": "Nolan Richardson",
++          "result": "interception not secured",
++          "snap": 85,
++          "week": 2
++        },
++        "marker played the ball": {
++          "air": 28,
++          "fixture": 14,
++          "marker": "Heath Soto",
++          "qb": "Osman Graham",
++          "receiver": "Abel Russell",
++          "result": "marker played the ball",
++          "snap": 105,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 30,
++          "fixture": 14,
++          "marker": "Darius Dennis",
++          "qb": "Osman Graham",
++          "receiver": "Parker Guzmán",
++          "result": "no ball contact",
++          "snap": 5,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 205,
++          "marker": "Owen Romero",
++          "qb": "Darius McCall",
++          "receiver": "Amari Ellington",
++          "result": "receiver caught it",
++          "snap": 61,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 259,
++          "caught": 4435,
++          "directTouch": 259,
++          "drops": 144,
++          "failedInterception": 0,
++          "intercepted": 123,
++          "total": 6081
++        },
++        "13–19": {
++          "broken": 51,
++          "caught": 375,
++          "directTouch": 36,
++          "drops": 12,
++          "failedInterception": 15,
++          "intercepted": 25,
++          "total": 800
++        },
++        "20+": {
++          "broken": 64,
++          "caught": 448,
++          "directTouch": 44,
++          "drops": 9,
++          "failedInterception": 20,
++          "intercepted": 86,
++          "total": 1343
++        },
++        "6–12": {
++          "broken": 267,
++          "caught": 3612,
++          "directTouch": 251,
++          "drops": 88,
++          "failedInterception": 16,
++          "intercepted": 130,
++          "total": 5707
++        },
++        "behind line": {
++          "broken": 137,
++          "caught": 2275,
++          "directTouch": 137,
++          "drops": 68,
++          "failedInterception": 0,
++          "intercepted": 45,
++          "total": 2792
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 9,
++            "caught": 46,
++            "directTouch": 4,
++            "drops": 3,
++            "failedInterception": 5,
++            "intercepted": 4,
++            "total": 95
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 229,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 8,
++            "total": 421
++          },
++          "support": {
++            "broken": 4,
++            "caught": 4,
++            "directTouch": 4,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 24
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 17,
++            "caught": 101,
++            "directTouch": 7,
++            "drops": 3,
++            "failedInterception": 10,
++            "intercepted": 10,
++            "total": 290
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 224,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 23,
++            "total": 578
++          },
++          "support": {
++            "broken": 10,
++            "caught": 15,
++            "directTouch": 10,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 68
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 9,
++            "caught": 134,
++            "directTouch": 9,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 231
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2409,
++            "directTouch": 0,
++            "drops": 56,
++            "failedInterception": 0,
++            "intercepted": 51,
++            "total": 3441
++          },
++          "support": {
++            "broken": 13,
++            "caught": 13,
++            "directTouch": 13,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 43
++          }
++        }
++      },
++      "seed": 83629
++    },
++    "94761": {
++      "examples": {
++        "interception not secured": {
++          "air": 22,
++          "fixture": 100,
++          "marker": "Tristan Holt",
++          "qb": "Nelson Bishop",
++          "receiver": "George Price",
++          "result": "interception not secured",
++          "snap": 18,
++          "week": 5
++        },
++        "marker played the ball": {
++          "air": 30,
++          "fixture": 88,
++          "marker": "Edwin Wynn",
++          "qb": "André Alvarez",
++          "receiver": "Quentin McKenzie",
++          "result": "marker played the ball",
++          "snap": 56,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 27,
++          "fixture": 41,
++          "marker": "Devon Blackwell",
++          "qb": "Nolan Owens",
++          "receiver": "Kofi Griffin",
++          "result": "no ball contact",
++          "snap": 137,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 11,
++          "marker": "Emerson Bishop",
++          "qb": "Liam Ellis",
++          "receiver": "Jacob Acosta",
++          "result": "receiver caught it",
++          "snap": 21,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 223,
++          "caught": 4135,
++          "directTouch": 223,
++          "drops": 106,
++          "failedInterception": 0,
++          "intercepted": 112,
++          "total": 5659
++        },
++        "13–19": {
++          "broken": 31,
++          "caught": 410,
++          "directTouch": 26,
++          "drops": 13,
++          "failedInterception": 5,
++          "intercepted": 36,
++          "total": 852
++        },
++        "20+": {
++          "broken": 64,
++          "caught": 535,
++          "directTouch": 50,
++          "drops": 23,
++          "failedInterception": 14,
++          "intercepted": 94,
++          "total": 1650
++        },
++        "6–12": {
++          "broken": 183,
++          "caught": 3449,
++          "directTouch": 173,
++          "drops": 107,
++          "failedInterception": 10,
++          "intercepted": 124,
++          "total": 5418
++        },
++        "behind line": {
++          "broken": 89,
++          "caught": 1999,
++          "directTouch": 89,
++          "drops": 54,
++          "failedInterception": 0,
++          "intercepted": 49,
++          "total": 2473
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 4,
++            "caught": 58,
++            "directTouch": 4,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 108
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 260,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 15,
++            "total": 489
++          },
++          "support": {
++            "broken": 4,
++            "caught": 4,
++            "directTouch": 4,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 18
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 22,
++            "caught": 101,
++            "directTouch": 15,
++            "drops": 6,
++            "failedInterception": 7,
++            "intercepted": 13,
++            "total": 320
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 299,
++            "directTouch": 0,
++            "drops": 11,
++            "failedInterception": 0,
++            "intercepted": 41,
++            "total": 790
++          },
++          "support": {
++            "broken": 8,
++            "caught": 16,
++            "directTouch": 8,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 7,
++            "total": 91
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 8,
++            "caught": 109,
++            "directTouch": 6,
++            "drops": 4,
++            "failedInterception": 2,
++            "intercepted": 4,
++            "total": 174
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2383,
++            "directTouch": 0,
++            "drops": 62,
++            "failedInterception": 0,
++            "intercepted": 57,
++            "total": 3424
++          },
++          "support": {
++            "broken": 13,
++            "caught": 11,
++            "directTouch": 13,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 40
++          }
++        }
++      },
++      "seed": 94761
++    },
++    "134211": {
++      "examples": {
++        "interception not secured": {
++          "air": 41,
++          "fixture": 45,
++          "marker": "Silas Jackson",
++          "qb": "Kurt Sawyer",
++          "receiver": "Tomas Grant",
++          "result": "interception not secured",
++          "snap": 78,
++          "week": 4
++        },
++        "marker played the ball": {
++          "air": 29,
++          "fixture": 6,
++          "marker": "Jabari Reynolds",
++          "qb": "Lorenzo Jennings",
++          "receiver": "Fernando Flores",
++          "result": "marker played the ball",
++          "snap": 53,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 28,
++          "fixture": 17,
++          "marker": "Cecil Harris",
++          "qb": "Raymond Nash",
++          "receiver": "Fernando Reed",
++          "result": "no ball contact",
++          "snap": 109,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 45,
++          "fixture": 30,
++          "marker": "Ezra Ferguson",
++          "qb": "Tariq Miller",
++          "receiver": "George López",
++          "result": "receiver caught it",
++          "snap": 69,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 273,
++          "caught": 4190,
++          "directTouch": 273,
++          "drops": 164,
++          "failedInterception": 0,
++          "intercepted": 113,
++          "total": 5828
++        },
++        "13–19": {
++          "broken": 34,
++          "caught": 358,
++          "directTouch": 25,
++          "drops": 12,
++          "failedInterception": 9,
++          "intercepted": 21,
++          "total": 719
++        },
++        "20+": {
++          "broken": 71,
++          "caught": 434,
++          "directTouch": 54,
++          "drops": 19,
++          "failedInterception": 17,
++          "intercepted": 67,
++          "total": 1285
++        },
++        "6–12": {
++          "broken": 249,
++          "caught": 3523,
++          "directTouch": 234,
++          "drops": 139,
++          "failedInterception": 15,
++          "intercepted": 119,
++          "total": 5557
++        },
++        "behind line": {
++          "broken": 119,
++          "caught": 1977,
++          "directTouch": 119,
++          "drops": 67,
++          "failedInterception": 0,
++          "intercepted": 39,
++          "total": 2430
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 7,
++            "caught": 52,
++            "directTouch": 3,
++            "drops": 4,
++            "failedInterception": 4,
++            "intercepted": 1,
++            "total": 110
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 215,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 7,
++            "total": 369
++          },
++          "support": {
++            "broken": 1,
++            "caught": 4,
++            "directTouch": 1,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 13
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 24,
++            "caught": 102,
++            "directTouch": 16,
++            "drops": 4,
++            "failedInterception": 8,
++            "intercepted": 3,
++            "total": 293
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 211,
++            "directTouch": 0,
++            "drops": 8,
++            "failedInterception": 0,
++            "intercepted": 27,
++            "total": 527
++          },
++          "support": {
++            "broken": 6,
++            "caught": 9,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 56
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 10,
++            "caught": 132,
++            "directTouch": 8,
++            "drops": 11,
++            "failedInterception": 2,
++            "intercepted": 3,
++            "total": 235
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2379,
++            "directTouch": 0,
++            "drops": 86,
++            "failedInterception": 0,
++            "intercepted": 40,
++            "total": 3374
++          },
++          "support": {
++            "broken": 5,
++            "caught": 11,
++            "directTouch": 5,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 31
++          }
++        }
++      },
++      "seed": 134211
++    },
++    "204731": {
++      "examples": {
++        "interception not secured": {
++          "air": 35,
++          "fixture": 82,
++          "marker": "Tomas Bellamy",
++          "qb": "Kai Bishop",
++          "receiver": "Micah Lowe",
++          "result": "interception not secured",
++          "snap": 50,
++          "week": 2
++        },
++        "marker played the ball": {
++          "air": 25,
++          "fixture": 78,
++          "marker": "Xavier Sawyer",
++          "qb": "Nolan Berry",
++          "receiver": "Joel Evans",
++          "result": "marker played the ball",
++          "snap": 64,
++          "week": 3
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 13,
++          "marker": "Chase Clarke",
++          "qb": "Kwame Bernard",
++          "receiver": "Colby Delgado",
++          "result": "no ball contact",
++          "snap": 32,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 24,
++          "fixture": 13,
++          "marker": "Damian Owusu",
++          "qb": "Kwame Bernard",
++          "receiver": "Walter Austin",
++          "result": "receiver caught it",
++          "snap": 34,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 294,
++          "caught": 4220,
++          "directTouch": 294,
++          "drops": 114,
++          "failedInterception": 0,
++          "intercepted": 136,
++          "total": 5909
++        },
++        "13–19": {
++          "broken": 46,
++          "caught": 338,
++          "directTouch": 38,
++          "drops": 15,
++          "failedInterception": 8,
++          "intercepted": 39,
++          "total": 769
++        },
++        "20+": {
++          "broken": 82,
++          "caught": 372,
++          "directTouch": 59,
++          "drops": 12,
++          "failedInterception": 23,
++          "intercepted": 87,
++          "total": 1301
++        },
++        "6–12": {
++          "broken": 272,
++          "caught": 3301,
++          "directTouch": 262,
++          "drops": 117,
++          "failedInterception": 10,
++          "intercepted": 149,
++          "total": 5473
++        },
++        "behind line": {
++          "broken": 145,
++          "caught": 1906,
++          "directTouch": 145,
++          "drops": 72,
++          "failedInterception": 0,
++          "intercepted": 41,
++          "total": 2415
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 4,
++            "caught": 49,
++            "directTouch": 2,
++            "drops": 2,
++            "failedInterception": 2,
++            "intercepted": 1,
++            "total": 103
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 202,
++            "directTouch": 0,
++            "drops": 10,
++            "failedInterception": 0,
++            "intercepted": 15,
++            "total": 387
++          },
++          "support": {
++            "broken": 4,
++            "caught": 5,
++            "directTouch": 4,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 18
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 25,
++            "caught": 83,
++            "directTouch": 16,
++            "drops": 1,
++            "failedInterception": 9,
++            "intercepted": 17,
++            "total": 305
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 183,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 25,
++            "total": 533
++          },
++          "support": {
++            "broken": 10,
++            "caught": 13,
++            "directTouch": 10,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 8,
++            "total": 67
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 11,
++            "caught": 160,
++            "directTouch": 11,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 273
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2207,
++            "directTouch": 0,
++            "drops": 60,
++            "failedInterception": 0,
++            "intercepted": 38,
++            "total": 3225
++          },
++          "support": {
++            "broken": 6,
++            "caught": 14,
++            "directTouch": 6,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 35
++          }
++        }
++      },
++      "seed": 204731
++    },
++    "315871": {
++      "examples": {
++        "interception not secured": {
++          "air": 44,
++          "fixture": 178,
++          "marker": "Kendall Perry",
++          "qb": "Warren Caldwell",
++          "receiver": "Harold Esparza",
++          "result": "interception not secured",
++          "snap": 38,
++          "week": 3
++        },
++        "marker played the ball": {
++          "air": 39,
++          "fixture": 148,
++          "marker": "Pablo Chapman",
++          "qb": "Miles Malone",
++          "receiver": "Alec Hill",
++          "result": "marker played the ball",
++          "snap": 77,
++          "week": 3
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 19,
++          "marker": "Ahmad Griffin",
++          "qb": "Hunter Lowe",
++          "receiver": "Silas Fitzgerald",
++          "result": "no ball contact",
++          "snap": 47,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 28,
++          "fixture": 17,
++          "marker": "Donovan Vega",
++          "qb": "Bradley Wilder",
++          "receiver": "Avery Bradford",
++          "result": "receiver caught it",
++          "snap": 82,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 215,
++          "caught": 4272,
++          "directTouch": 215,
++          "drops": 146,
++          "failedInterception": 0,
++          "intercepted": 120,
++          "total": 6015
++        },
++        "13–19": {
++          "broken": 27,
++          "caught": 377,
++          "directTouch": 22,
++          "drops": 10,
++          "failedInterception": 5,
++          "intercepted": 47,
++          "total": 828
++        },
++        "20+": {
++          "broken": 74,
++          "caught": 524,
++          "directTouch": 58,
++          "drops": 14,
++          "failedInterception": 16,
++          "intercepted": 91,
++          "total": 1561
++        },
++        "6–12": {
++          "broken": 194,
++          "caught": 3716,
++          "directTouch": 178,
++          "drops": 116,
++          "failedInterception": 16,
++          "intercepted": 106,
++          "total": 5932
++        },
++        "behind line": {
++          "broken": 102,
++          "caught": 1815,
++          "directTouch": 101,
++          "drops": 61,
++          "failedInterception": 1,
++          "intercepted": 45,
++          "total": 2249
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 3,
++            "caught": 40,
++            "directTouch": 2,
++            "drops": 2,
++            "failedInterception": 1,
++            "intercepted": 3,
++            "total": 82
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 258,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 23,
++            "total": 515
++          },
++          "support": {
++            "broken": 2,
++            "caught": 7,
++            "directTouch": 2,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 19
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 24,
++            "caught": 116,
++            "directTouch": 16,
++            "drops": 2,
++            "failedInterception": 8,
++            "intercepted": 16,
++            "total": 336
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 280,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 39,
++            "total": 744
++          },
++          "support": {
++            "broken": 11,
++            "caught": 11,
++            "directTouch": 11,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 64
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 9,
++            "caught": 106,
++            "directTouch": 8,
++            "drops": 5,
++            "failedInterception": 1,
++            "intercepted": 2,
++            "total": 190
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2656,
++            "directTouch": 0,
++            "drops": 75,
++            "failedInterception": 0,
++            "intercepted": 46,
++            "total": 3941
++          },
++          "support": {
++            "broken": 14,
++            "caught": 17,
++            "directTouch": 14,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 42
++          }
++        }
++      },
++      "seed": 315871
++    },
++    "425947": {
++      "examples": {
++        "interception not secured": {
++          "air": 32,
++          "fixture": 48,
++          "marker": "Desmond Alston",
++          "qb": "Corey Felton",
++          "receiver": "Louis Monroe",
++          "result": "interception not secured",
++          "snap": 11,
++          "week": 6
++        },
++        "marker played the ball": {
++          "air": 31,
++          "fixture": 52,
++          "marker": "Asa Hamilton",
++          "qb": "José Dawson",
++          "receiver": "Cyrus Mensah",
++          "result": "marker played the ball",
++          "snap": 127,
++          "week": 4
++        },
++        "no ball contact": {
++          "air": 24,
++          "fixture": 38,
++          "marker": "Andrés Reese",
++          "qb": "Kenneth Clemons",
++          "receiver": "Axel Acosta",
++          "result": "no ball contact",
++          "snap": 7,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 41,
++          "fixture": 1,
++          "marker": "Elijah Holt",
++          "qb": "Sean Johnson",
++          "receiver": "Jackson Chapman",
++          "result": "receiver caught it",
++          "snap": 9,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 239,
++          "caught": 4594,
++          "directTouch": 239,
++          "drops": 143,
++          "failedInterception": 0,
++          "intercepted": 114,
++          "total": 6216
++        },
++        "13–19": {
++          "broken": 24,
++          "caught": 342,
++          "directTouch": 19,
++          "drops": 9,
++          "failedInterception": 5,
++          "intercepted": 23,
++          "total": 691
++        },
++        "20+": {
++          "broken": 52,
++          "caught": 374,
++          "directTouch": 37,
++          "drops": 14,
++          "failedInterception": 15,
++          "intercepted": 55,
++          "total": 1164
++        },
++        "6–12": {
++          "broken": 234,
++          "caught": 3723,
++          "directTouch": 222,
++          "drops": 126,
++          "failedInterception": 12,
++          "intercepted": 141,
++          "total": 5905
++        },
++        "behind line": {
++          "broken": 98,
++          "caught": 2187,
++          "directTouch": 97,
++          "drops": 61,
++          "failedInterception": 1,
++          "intercepted": 52,
++          "total": 2698
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 6,
++            "caught": 29,
++            "directTouch": 5,
++            "drops": 2,
++            "failedInterception": 1,
++            "intercepted": 0,
++            "total": 67
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 216,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 18,
++            "total": 413
++          },
++          "support": {
++            "broken": 1,
++            "caught": 8,
++            "directTouch": 1,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 17
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 16,
++            "caught": 58,
++            "directTouch": 10,
++            "drops": 7,
++            "failedInterception": 6,
++            "intercepted": 9,
++            "total": 210
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 220,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 23,
++            "total": 574
++          },
++          "support": {
++            "broken": 6,
++            "caught": 9,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 54
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 8,
++            "caught": 112,
++            "directTouch": 7,
++            "drops": 4,
++            "failedInterception": 1,
++            "intercepted": 1,
++            "total": 166
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2506,
++            "directTouch": 0,
++            "drops": 74,
++            "failedInterception": 0,
++            "intercepted": 50,
++            "total": 3656
++          },
++          "support": {
++            "broken": 5,
++            "caught": 12,
++            "directTouch": 5,
++            "drops": 3,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 32
++          }
++        }
++      },
++      "seed": 425947
++    }
++  },
++  "receiverAndMarker": {
++    "39067": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 123,
++          "marker": "Emilio Shah",
++          "qb": "Marcus Hall",
++          "receiver": "Cyrus Little",
++          "result": "interception not secured",
++          "snap": 146,
++          "week": 1
++        },
++        "marker played the ball": {
++          "air": 35,
++          "fixture": 42,
++          "marker": "Brian Dennis",
++          "qb": "Alec Davis",
++          "receiver": "Leandro Acosta",
++          "result": "marker played the ball",
++          "snap": 72,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 23,
++          "fixture": 29,
++          "marker": "Marcus Clay",
++          "qb": "Seth Hardy",
++          "receiver": "Christian Chapman",
++          "result": "no ball contact",
++          "snap": 25,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 43,
++          "fixture": 42,
++          "marker": "Darius Gallagher",
++          "qb": "Alec Davis",
++          "receiver": "Sean Logan",
++          "result": "receiver caught it",
++          "snap": 26,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 236,
++          "caught": 4106,
++          "directTouch": 236,
++          "drops": 140,
++          "failedInterception": 0,
++          "intercepted": 104,
++          "total": 5700
++        },
++        "13–19": {
++          "broken": 45,
++          "caught": 470,
++          "directTouch": 40,
++          "drops": 14,
++          "failedInterception": 5,
++          "intercepted": 30,
++          "total": 975
++        },
++        "20+": {
++          "broken": 77,
++          "caught": 612,
++          "directTouch": 57,
++          "drops": 16,
++          "failedInterception": 20,
++          "intercepted": 91,
++          "total": 1691
++        },
++        "6–12": {
++          "broken": 208,
++          "caught": 3163,
++          "directTouch": 199,
++          "drops": 96,
++          "failedInterception": 9,
++          "intercepted": 97,
++          "total": 5020
++        },
++        "behind line": {
++          "broken": 103,
++          "caught": 2074,
++          "directTouch": 103,
++          "drops": 77,
++          "failedInterception": 0,
++          "intercepted": 37,
++          "total": 2542
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 9,
++            "caught": 69,
++            "directTouch": 8,
++            "drops": 1,
++            "failedInterception": 1,
++            "intercepted": 1,
++            "total": 142
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 286,
++            "directTouch": 0,
++            "drops": 11,
++            "failedInterception": 0,
++            "intercepted": 16,
++            "total": 531
++          },
++          "support": {
++            "broken": 4,
++            "caught": 13,
++            "directTouch": 4,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 39
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 30,
++            "caught": 123,
++            "directTouch": 23,
++            "drops": 4,
++            "failedInterception": 7,
++            "intercepted": 17,
++            "total": 357
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 346,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 34,
++            "total": 821
++          },
++          "support": {
++            "broken": 12,
++            "caught": 20,
++            "directTouch": 12,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 10,
++            "total": 93
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 13,
++            "caught": 131,
++            "directTouch": 12,
++            "drops": 6,
++            "failedInterception": 1,
++            "intercepted": 3,
++            "total": 222
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2112,
++            "directTouch": 0,
++            "drops": 51,
++            "failedInterception": 0,
++            "intercepted": 30,
++            "total": 3011
++          },
++          "support": {
++            "broken": 10,
++            "caught": 15,
++            "directTouch": 10,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 42
++          }
++        }
++      },
++      "seed": 39067
++    },
++    "51272": {
++      "examples": {
++        "interception not secured": {
++          "air": 54,
++          "fixture": 225,
++          "marker": "Victor Collins",
++          "qb": "Thomas Thompson",
++          "receiver": "Hayden Kelley",
++          "result": "interception not secured",
++          "snap": 113,
++          "week": 8
++        },
++        "marker played the ball": {
++          "air": 37,
++          "fixture": 179,
++          "marker": "Emilio Sanders",
++          "qb": "Thomas Thompson",
++          "receiver": "Cameron Marshall",
++          "result": "marker played the ball",
++          "snap": 112,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 37,
++          "fixture": 15,
++          "marker": "Darnell Serrano",
++          "qb": "Barrett Marín",
++          "receiver": "Malik Owens",
++          "result": "no ball contact",
++          "snap": 7,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 15,
++          "marker": "Darnell Serrano",
++          "qb": "Barrett Marín",
++          "receiver": "Owen Morris",
++          "result": "receiver caught it",
++          "snap": 128,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 318,
++          "caught": 4664,
++          "directTouch": 318,
++          "drops": 177,
++          "failedInterception": 0,
++          "intercepted": 119,
++          "total": 6463
++        },
++        "13–19": {
++          "broken": 30,
++          "caught": 316,
++          "directTouch": 26,
++          "drops": 7,
++          "failedInterception": 4,
++          "intercepted": 39,
++          "total": 675
++        },
++        "20+": {
++          "broken": 82,
++          "caught": 411,
++          "directTouch": 69,
++          "drops": 9,
++          "failedInterception": 13,
++          "intercepted": 65,
++          "total": 1203
++        },
++        "6–12": {
++          "broken": 283,
++          "caught": 3610,
++          "directTouch": 274,
++          "drops": 120,
++          "failedInterception": 9,
++          "intercepted": 154,
++          "total": 5858
++        },
++        "behind line": {
++          "broken": 132,
++          "caught": 2237,
++          "directTouch": 132,
++          "drops": 65,
++          "failedInterception": 0,
++          "intercepted": 42,
++          "total": 2766
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 9,
++            "caught": 41,
++            "directTouch": 6,
++            "drops": 1,
++            "failedInterception": 3,
++            "intercepted": 4,
++            "total": 106
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 182,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 10,
++            "total": 334
++          },
++          "support": {
++            "broken": 2,
++            "caught": 5,
++            "directTouch": 2,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 19
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 33,
++            "caught": 106,
++            "directTouch": 27,
++            "drops": 4,
++            "failedInterception": 6,
++            "intercepted": 10,
++            "total": 303
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 198,
++            "directTouch": 0,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 20,
++            "total": 437
++          },
++          "support": {
++            "broken": 10,
++            "caught": 12,
++            "directTouch": 10,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 54
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 16,
++            "caught": 161,
++            "directTouch": 14,
++            "drops": 7,
++            "failedInterception": 2,
++            "intercepted": 8,
++            "total": 262
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2309,
++            "directTouch": 0,
++            "drops": 71,
++            "failedInterception": 0,
++            "intercepted": 48,
++            "total": 3353
++          },
++          "support": {
++            "broken": 7,
++            "caught": 6,
++            "directTouch": 7,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 33
++          }
++        }
++      },
++      "seed": 51272
++    },
++    "61821": {
++      "examples": {
++        "interception not secured": {
++          "air": 21,
++          "fixture": 145,
++          "marker": "Remy Gordon",
++          "qb": "Ethan Palmer",
++          "receiver": "Diego Owusu",
++          "result": "interception not secured",
++          "snap": 29,
++          "week": 11
++        },
++        "marker played the ball": {
++          "air": 23,
++          "fixture": 27,
++          "marker": "Luis Fitzgerald",
++          "qb": "Bradley Serrano",
++          "receiver": "Rashad Jones",
++          "result": "marker played the ball",
++          "snap": 84,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 27,
++          "marker": "Luis Fitzgerald",
++          "qb": "Bradley Serrano",
++          "receiver": "Esteban Little",
++          "result": "no ball contact",
++          "snap": 45,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 26,
++          "fixture": 27,
++          "marker": "Samuel Tran",
++          "qb": "Avery Marín",
++          "receiver": "Jackson Gibbs",
++          "result": "receiver caught it",
++          "snap": 38,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 277,
++          "caught": 4350,
++          "directTouch": 277,
++          "drops": 136,
++          "failedInterception": 0,
++          "intercepted": 107,
++          "total": 5947
++        },
++        "13–19": {
++          "broken": 38,
++          "caught": 343,
++          "directTouch": 35,
++          "drops": 10,
++          "failedInterception": 3,
++          "intercepted": 28,
++          "total": 709
++        },
++        "20+": {
++          "broken": 61,
++          "caught": 486,
++          "directTouch": 48,
++          "drops": 14,
++          "failedInterception": 13,
++          "intercepted": 77,
++          "total": 1347
++        },
++        "6–12": {
++          "broken": 281,
++          "caught": 3424,
++          "directTouch": 268,
++          "drops": 118,
++          "failedInterception": 13,
++          "intercepted": 137,
++          "total": 5561
++        },
++        "behind line": {
++          "broken": 117,
++          "caught": 1951,
++          "directTouch": 116,
++          "drops": 85,
++          "failedInterception": 1,
++          "intercepted": 33,
++          "total": 2435
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 6,
++            "caught": 49,
++            "directTouch": 6,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 88
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 201,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 8,
++            "total": 375
++          },
++          "support": {
++            "broken": 3,
++            "caught": 4,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 13
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 23,
++            "caught": 114,
++            "directTouch": 20,
++            "drops": 5,
++            "failedInterception": 3,
++            "intercepted": 12,
++            "total": 311
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 261,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 26,
++            "total": 592
++          },
++          "support": {
++            "broken": 9,
++            "caught": 8,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 57
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 15,
++            "caught": 146,
++            "directTouch": 14,
++            "drops": 11,
++            "failedInterception": 1,
++            "intercepted": 6,
++            "total": 245
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2223,
++            "directTouch": 0,
++            "drops": 64,
++            "failedInterception": 0,
++            "intercepted": 34,
++            "total": 3223
++          },
++          "support": {
++            "broken": 5,
++            "caught": 15,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 28
++          }
++        }
++      },
++      "seed": 61821
++    },
++    "72673": {
++      "examples": {
++        "interception not secured": {
++          "air": 33,
++          "fixture": 244,
++          "marker": "Kwame Perry",
++          "qb": "Ellis Rhodes",
++          "receiver": "Arjun White",
++          "result": "interception not secured",
++          "snap": 59,
++          "week": 1
++        },
++        "marker played the ball": {
++          "air": 22,
++          "fixture": 240,
++          "marker": "Harold Coleman",
++          "qb": "Mohamed Akins",
++          "receiver": "Orlando Monroe",
++          "result": "marker played the ball",
++          "snap": 3,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 35,
++          "fixture": 3,
++          "marker": "Kwame Burgess",
++          "qb": "Tariq Ellis",
++          "receiver": "Jason Farley",
++          "result": "no ball contact",
++          "snap": 34,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 39,
++          "fixture": 81,
++          "marker": "Logan Burns",
++          "qb": "Mateo Harris",
++          "receiver": "Damian Kim",
++          "result": "receiver caught it",
++          "snap": 98,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 231,
++          "caught": 4297,
++          "directTouch": 231,
++          "drops": 136,
++          "failedInterception": 0,
++          "intercepted": 102,
++          "total": 5920
++        },
++        "13–19": {
++          "broken": 39,
++          "caught": 418,
++          "directTouch": 34,
++          "drops": 11,
++          "failedInterception": 5,
++          "intercepted": 33,
++          "total": 869
++        },
++        "20+": {
++          "broken": 53,
++          "caught": 540,
++          "directTouch": 39,
++          "drops": 14,
++          "failedInterception": 14,
++          "intercepted": 69,
++          "total": 1399
++        },
++        "6–12": {
++          "broken": 267,
++          "caught": 3505,
++          "directTouch": 251,
++          "drops": 108,
++          "failedInterception": 16,
++          "intercepted": 138,
++          "total": 5743
++        },
++        "behind line": {
++          "broken": 98,
++          "caught": 1932,
++          "directTouch": 98,
++          "drops": 52,
++          "failedInterception": 0,
++          "intercepted": 34,
++          "total": 2357
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 1,
++            "caught": 46,
++            "directTouch": 1,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 84
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 277,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 15,
++            "total": 524
++          },
++          "support": {
++            "broken": 5,
++            "caught": 4,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 18
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 22,
++            "caught": 106,
++            "directTouch": 17,
++            "drops": 3,
++            "failedInterception": 5,
++            "intercepted": 16,
++            "total": 277
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 307,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 24,
++            "total": 707
++          },
++          "support": {
++            "broken": 3,
++            "caught": 10,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 55
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 13,
++            "caught": 122,
++            "directTouch": 11,
++            "drops": 3,
++            "failedInterception": 2,
++            "intercepted": 3,
++            "total": 199
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2389,
++            "directTouch": 0,
++            "drops": 72,
++            "failedInterception": 0,
++            "intercepted": 45,
++            "total": 3559
++          },
++          "support": {
++            "broken": 9,
++            "caught": 7,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 29
++          }
++        }
++      },
++      "seed": 72673
++    },
++    "83629": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 206,
++          "marker": "Kenneth Fox",
++          "qb": "Charles James",
++          "receiver": "Nolan Richardson",
++          "result": "interception not secured",
++          "snap": 85,
++          "week": 2
++        },
++        "marker played the ball": {
++          "air": 28,
++          "fixture": 14,
++          "marker": "Heath Soto",
++          "qb": "Osman Graham",
++          "receiver": "Abel Russell",
++          "result": "marker played the ball",
++          "snap": 105,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 30,
++          "fixture": 14,
++          "marker": "Darius Dennis",
++          "qb": "Osman Graham",
++          "receiver": "Parker Guzmán",
++          "result": "no ball contact",
++          "snap": 5,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 22,
++          "fixture": 53,
++          "marker": "Tyler Dunham",
++          "qb": "Rashad Bryant",
++          "receiver": "Oliver Salazar",
++          "result": "receiver caught it",
++          "snap": 15,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 257,
++          "caught": 4427,
++          "directTouch": 257,
++          "drops": 148,
++          "failedInterception": 0,
++          "intercepted": 129,
++          "total": 6074
++        },
++        "13–19": {
++          "broken": 52,
++          "caught": 369,
++          "directTouch": 38,
++          "drops": 12,
++          "failedInterception": 14,
++          "intercepted": 24,
++          "total": 786
++        },
++        "20+": {
++          "broken": 74,
++          "caught": 509,
++          "directTouch": 53,
++          "drops": 13,
++          "failedInterception": 21,
++          "intercepted": 79,
++          "total": 1348
++        },
++        "6–12": {
++          "broken": 268,
++          "caught": 3605,
++          "directTouch": 254,
++          "drops": 93,
++          "failedInterception": 14,
++          "intercepted": 129,
++          "total": 5702
++        },
++        "behind line": {
++          "broken": 135,
++          "caught": 2267,
++          "directTouch": 135,
++          "drops": 70,
++          "failedInterception": 0,
++          "intercepted": 51,
++          "total": 2793
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 9,
++            "caught": 45,
++            "directTouch": 4,
++            "drops": 3,
++            "failedInterception": 5,
++            "intercepted": 4,
++            "total": 93
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 229,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 9,
++            "total": 428
++          },
++          "support": {
++            "broken": 5,
++            "caught": 4,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 25
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 25,
++            "caught": 116,
++            "directTouch": 13,
++            "drops": 2,
++            "failedInterception": 12,
++            "intercepted": 11,
++            "total": 299
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 263,
++            "directTouch": 0,
++            "drops": 6,
++            "failedInterception": 0,
++            "intercepted": 22,
++            "total": 581
++          },
++          "support": {
++            "broken": 10,
++            "caught": 14,
++            "directTouch": 10,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 68
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 9,
++            "caught": 130,
++            "directTouch": 9,
++            "drops": 3,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 225
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2412,
++            "directTouch": 0,
++            "drops": 61,
++            "failedInterception": 0,
++            "intercepted": 48,
++            "total": 3433
++          },
++          "support": {
++            "broken": 13,
++            "caught": 12,
++            "directTouch": 13,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 41
++          }
++        }
++      },
++      "seed": 83629
++    },
++    "94761": {
++      "examples": {
++        "interception not secured": {
++          "air": 25,
++          "fixture": 63,
++          "marker": "Xavier Fernández",
++          "qb": "Lorenzo Cortez",
++          "receiver": "Jesse Scott",
++          "result": "interception not secured",
++          "snap": 141,
++          "week": 4
++        },
++        "marker played the ball": {
++          "air": 29,
++          "fixture": 75,
++          "marker": "Heath Rivera",
++          "qb": "Carson Murphy",
++          "receiver": "Emmanuel Robinson",
++          "result": "marker played the ball",
++          "snap": 83,
++          "week": 5
++        },
++        "no ball contact": {
++          "air": 27,
++          "fixture": 41,
++          "marker": "Devon Blackwell",
++          "qb": "Nolan Owens",
++          "receiver": "Kofi Griffin",
++          "result": "no ball contact",
++          "snap": 137,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 25,
++          "fixture": 11,
++          "marker": "Emerson Bishop",
++          "qb": "Liam Ellis",
++          "receiver": "Jacob Acosta",
++          "result": "receiver caught it",
++          "snap": 21,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 221,
++          "caught": 4200,
++          "directTouch": 221,
++          "drops": 103,
++          "failedInterception": 0,
++          "intercepted": 117,
++          "total": 5703
++        },
++        "13–19": {
++          "broken": 33,
++          "caught": 407,
++          "directTouch": 28,
++          "drops": 14,
++          "failedInterception": 5,
++          "intercepted": 35,
++          "total": 853
++        },
++        "20+": {
++          "broken": 65,
++          "caught": 581,
++          "directTouch": 52,
++          "drops": 27,
++          "failedInterception": 13,
++          "intercepted": 95,
++          "total": 1645
++        },
++        "6–12": {
++          "broken": 180,
++          "caught": 3437,
++          "directTouch": 172,
++          "drops": 113,
++          "failedInterception": 8,
++          "intercepted": 119,
++          "total": 5413
++        },
++        "behind line": {
++          "broken": 89,
++          "caught": 1994,
++          "directTouch": 89,
++          "drops": 52,
++          "failedInterception": 0,
++          "intercepted": 45,
++          "total": 2463
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 4,
++            "caught": 60,
++            "directTouch": 4,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 108
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 264,
++            "directTouch": 0,
++            "drops": 8,
++            "failedInterception": 0,
++            "intercepted": 14,
++            "total": 495
++          },
++          "support": {
++            "broken": 5,
++            "caught": 4,
++            "directTouch": 5,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 19
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 26,
++            "caught": 113,
++            "directTouch": 18,
++            "drops": 7,
++            "failedInterception": 8,
++            "intercepted": 12,
++            "total": 325
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 324,
++            "directTouch": 0,
++            "drops": 13,
++            "failedInterception": 0,
++            "intercepted": 45,
++            "total": 781
++          },
++          "support": {
++            "broken": 9,
++            "caught": 17,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 6,
++            "total": 91
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 7,
++            "caught": 114,
++            "directTouch": 5,
++            "drops": 3,
++            "failedInterception": 2,
++            "intercepted": 3,
++            "total": 177
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2366,
++            "directTouch": 0,
++            "drops": 65,
++            "failedInterception": 0,
++            "intercepted": 54,
++            "total": 3416
++          },
++          "support": {
++            "broken": 12,
++            "caught": 11,
++            "directTouch": 12,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 38
++          }
++        }
++      },
++      "seed": 94761
++    },
++    "134211": {
++      "examples": {
++        "interception not secured": {
++          "air": 41,
++          "fixture": 45,
++          "marker": "Silas Jackson",
++          "qb": "Kurt Sawyer",
++          "receiver": "Tomas Grant",
++          "result": "interception not secured",
++          "snap": 78,
++          "week": 4
++        },
++        "marker played the ball": {
++          "air": 29,
++          "fixture": 6,
++          "marker": "Jabari Reynolds",
++          "qb": "Lorenzo Jennings",
++          "receiver": "Fernando Flores",
++          "result": "marker played the ball",
++          "snap": 53,
++          "week": 1
++        },
++        "no ball contact": {
++          "air": 28,
++          "fixture": 17,
++          "marker": "Cecil Harris",
++          "qb": "Raymond Nash",
++          "receiver": "Fernando Reed",
++          "result": "no ball contact",
++          "snap": 109,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 45,
++          "fixture": 30,
++          "marker": "Ezra Ferguson",
++          "qb": "Tariq Miller",
++          "receiver": "George López",
++          "result": "receiver caught it",
++          "snap": 69,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 281,
++          "caught": 4207,
++          "directTouch": 281,
++          "drops": 165,
++          "failedInterception": 0,
++          "intercepted": 116,
++          "total": 5865
++        },
++        "13–19": {
++          "broken": 31,
++          "caught": 342,
++          "directTouch": 22,
++          "drops": 14,
++          "failedInterception": 9,
++          "intercepted": 21,
++          "total": 713
++        },
++        "20+": {
++          "broken": 71,
++          "caught": 472,
++          "directTouch": 54,
++          "drops": 18,
++          "failedInterception": 17,
++          "intercepted": 69,
++          "total": 1290
++        },
++        "6–12": {
++          "broken": 254,
++          "caught": 3488,
++          "directTouch": 235,
++          "drops": 141,
++          "failedInterception": 19,
++          "intercepted": 119,
++          "total": 5502
++        },
++        "behind line": {
++          "broken": 119,
++          "caught": 1994,
++          "directTouch": 119,
++          "drops": 64,
++          "failedInterception": 0,
++          "intercepted": 39,
++          "total": 2452
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 8,
++            "caught": 50,
++            "directTouch": 3,
++            "drops": 4,
++            "failedInterception": 5,
++            "intercepted": 1,
++            "total": 110
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 209,
++            "directTouch": 0,
++            "drops": 4,
++            "failedInterception": 0,
++            "intercepted": 6,
++            "total": 366
++          },
++          "support": {
++            "broken": 1,
++            "caught": 4,
++            "directTouch": 1,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 13
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 26,
++            "caught": 120,
++            "directTouch": 17,
++            "drops": 4,
++            "failedInterception": 9,
++            "intercepted": 6,
++            "total": 302
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 235,
++            "directTouch": 0,
++            "drops": 8,
++            "failedInterception": 0,
++            "intercepted": 27,
++            "total": 536
++          },
++          "support": {
++            "broken": 6,
++            "caught": 9,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 4,
++            "total": 51
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 9,
++            "caught": 123,
++            "directTouch": 5,
++            "drops": 13,
++            "failedInterception": 4,
++            "intercepted": 2,
++            "total": 229
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2365,
++            "directTouch": 0,
++            "drops": 84,
++            "failedInterception": 0,
++            "intercepted": 39,
++            "total": 3340
++          },
++          "support": {
++            "broken": 6,
++            "caught": 11,
++            "directTouch": 6,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 32
++          }
++        }
++      },
++      "seed": 134211
++    },
++    "204731": {
++      "examples": {
++        "interception not secured": {
++          "air": 35,
++          "fixture": 82,
++          "marker": "Tomas Bellamy",
++          "qb": "Kai Bishop",
++          "receiver": "Micah Lowe",
++          "result": "interception not secured",
++          "snap": 50,
++          "week": 2
++        },
++        "marker played the ball": {
++          "air": 20,
++          "fixture": 129,
++          "marker": "Marcel Davenport",
++          "qb": "Everett Russell",
++          "receiver": "Marcus Lee",
++          "result": "marker played the ball",
++          "snap": 126,
++          "week": 3
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 13,
++          "marker": "Chase Clarke",
++          "qb": "Kwame Bernard",
++          "receiver": "Colby Delgado",
++          "result": "no ball contact",
++          "snap": 32,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 24,
++          "fixture": 13,
++          "marker": "Damian Owusu",
++          "qb": "Kwame Bernard",
++          "receiver": "Walter Austin",
++          "result": "receiver caught it",
++          "snap": 34,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 286,
++          "caught": 4231,
++          "directTouch": 286,
++          "drops": 116,
++          "failedInterception": 0,
++          "intercepted": 140,
++          "total": 5884
++        },
++        "13–19": {
++          "broken": 49,
++          "caught": 339,
++          "directTouch": 39,
++          "drops": 14,
++          "failedInterception": 10,
++          "intercepted": 42,
++          "total": 770
++        },
++        "20+": {
++          "broken": 88,
++          "caught": 413,
++          "directTouch": 63,
++          "drops": 14,
++          "failedInterception": 25,
++          "intercepted": 84,
++          "total": 1269
++        },
++        "6–12": {
++          "broken": 270,
++          "caught": 3310,
++          "directTouch": 261,
++          "drops": 110,
++          "failedInterception": 9,
++          "intercepted": 149,
++          "total": 5488
++        },
++        "behind line": {
++          "broken": 140,
++          "caught": 1920,
++          "directTouch": 140,
++          "drops": 74,
++          "failedInterception": 0,
++          "intercepted": 44,
++          "total": 2425
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 5,
++            "caught": 48,
++            "directTouch": 2,
++            "drops": 2,
++            "failedInterception": 3,
++            "intercepted": 2,
++            "total": 103
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 199,
++            "directTouch": 0,
++            "drops": 9,
++            "failedInterception": 0,
++            "intercepted": 16,
++            "total": 388
++          },
++          "support": {
++            "broken": 3,
++            "caught": 6,
++            "directTouch": 3,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 19
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 32,
++            "caught": 94,
++            "directTouch": 21,
++            "drops": 3,
++            "failedInterception": 11,
++            "intercepted": 15,
++            "total": 295
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 215,
++            "directTouch": 0,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 22,
++            "total": 524
++          },
++          "support": {
++            "broken": 11,
++            "caught": 14,
++            "directTouch": 11,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 8,
++            "total": 67
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 11,
++            "caught": 152,
++            "directTouch": 11,
++            "drops": 7,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 271
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2228,
++            "directTouch": 0,
++            "drops": 55,
++            "failedInterception": 0,
++            "intercepted": 34,
++            "total": 3239
++          },
++          "support": {
++            "broken": 5,
++            "caught": 14,
++            "directTouch": 5,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 32
++          }
++        }
++      },
++      "seed": 204731
++    },
++    "315871": {
++      "examples": {
++        "interception not secured": {
++          "air": 44,
++          "fixture": 178,
++          "marker": "Kendall Perry",
++          "qb": "Warren Caldwell",
++          "receiver": "Harold Esparza",
++          "result": "interception not secured",
++          "snap": 38,
++          "week": 3
++        },
++        "marker played the ball": {
++          "air": 39,
++          "fixture": 148,
++          "marker": "Pablo Chapman",
++          "qb": "Miles Malone",
++          "receiver": "Alec Hill",
++          "result": "marker played the ball",
++          "snap": 77,
++          "week": 3
++        },
++        "no ball contact": {
++          "air": 26,
++          "fixture": 19,
++          "marker": "Ahmad Griffin",
++          "qb": "Hunter Lowe",
++          "receiver": "Silas Fitzgerald",
++          "result": "no ball contact",
++          "snap": 47,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 28,
++          "fixture": 17,
++          "marker": "Donovan Vega",
++          "qb": "Bradley Wilder",
++          "receiver": "Avery Bradford",
++          "result": "receiver caught it",
++          "snap": 82,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 215,
++          "caught": 4270,
++          "directTouch": 215,
++          "drops": 149,
++          "failedInterception": 0,
++          "intercepted": 115,
++          "total": 6019
++        },
++        "13–19": {
++          "broken": 27,
++          "caught": 369,
++          "directTouch": 23,
++          "drops": 9,
++          "failedInterception": 4,
++          "intercepted": 48,
++          "total": 819
++        },
++        "20+": {
++          "broken": 71,
++          "caught": 578,
++          "directTouch": 59,
++          "drops": 17,
++          "failedInterception": 12,
++          "intercepted": 86,
++          "total": 1543
++        },
++        "6–12": {
++          "broken": 199,
++          "caught": 3735,
++          "directTouch": 184,
++          "drops": 112,
++          "failedInterception": 15,
++          "intercepted": 112,
++          "total": 5933
++        },
++        "behind line": {
++          "broken": 99,
++          "caught": 1819,
++          "directTouch": 98,
++          "drops": 61,
++          "failedInterception": 1,
++          "intercepted": 49,
++          "total": 2255
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 3,
++            "caught": 42,
++            "directTouch": 3,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 3,
++            "total": 82
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 248,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 24,
++            "total": 508
++          },
++          "support": {
++            "broken": 2,
++            "caught": 6,
++            "directTouch": 2,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 17
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 25,
++            "caught": 130,
++            "directTouch": 19,
++            "drops": 2,
++            "failedInterception": 6,
++            "intercepted": 16,
++            "total": 339
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 318,
++            "directTouch": 0,
++            "drops": 8,
++            "failedInterception": 0,
++            "intercepted": 36,
++            "total": 736
++          },
++          "support": {
++            "broken": 9,
++            "caught": 9,
++            "directTouch": 9,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 5,
++            "total": 62
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 9,
++            "caught": 99,
++            "directTouch": 8,
++            "drops": 4,
++            "failedInterception": 1,
++            "intercepted": 3,
++            "total": 180
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2686,
++            "directTouch": 0,
++            "drops": 75,
++            "failedInterception": 0,
++            "intercepted": 47,
++            "total": 3958
++          },
++          "support": {
++            "broken": 13,
++            "caught": 16,
++            "directTouch": 13,
++            "drops": 1,
++            "failedInterception": 0,
++            "intercepted": 1,
++            "total": 42
++          }
++        }
++      },
++      "seed": 315871
++    },
++    "425947": {
++      "examples": {
++        "interception not secured": {
++          "air": 32,
++          "fixture": 48,
++          "marker": "Desmond Alston",
++          "qb": "Corey Felton",
++          "receiver": "Louis Monroe",
++          "result": "interception not secured",
++          "snap": 11,
++          "week": 6
++        },
++        "marker played the ball": {
++          "air": 31,
++          "fixture": 52,
++          "marker": "Asa Hamilton",
++          "qb": "José Dawson",
++          "receiver": "Cyrus Mensah",
++          "result": "marker played the ball",
++          "snap": 127,
++          "week": 4
++        },
++        "no ball contact": {
++          "air": 24,
++          "fixture": 38,
++          "marker": "Andrés Reese",
++          "qb": "Kenneth Clemons",
++          "receiver": "Axel Acosta",
++          "result": "no ball contact",
++          "snap": 7,
++          "week": 1
++        },
++        "receiver caught it": {
++          "air": 41,
++          "fixture": 1,
++          "marker": "Elijah Holt",
++          "qb": "Sean Johnson",
++          "receiver": "Jackson Chapman",
++          "result": "receiver caught it",
++          "snap": 9,
++          "week": 1
++        }
++      },
++      "games": 272,
++      "inField": {
++        "0–5": {
++          "broken": 237,
++          "caught": 4586,
++          "directTouch": 237,
++          "drops": 146,
++          "failedInterception": 0,
++          "intercepted": 119,
++          "total": 6213
++        },
++        "13–19": {
++          "broken": 24,
++          "caught": 340,
++          "directTouch": 19,
++          "drops": 9,
++          "failedInterception": 5,
++          "intercepted": 27,
++          "total": 689
++        },
++        "20+": {
++          "broken": 52,
++          "caught": 413,
++          "directTouch": 38,
++          "drops": 15,
++          "failedInterception": 14,
++          "intercepted": 55,
++          "total": 1166
++        },
++        "6–12": {
++          "broken": 233,
++          "caught": 3706,
++          "directTouch": 223,
++          "drops": 117,
++          "failedInterception": 10,
++          "intercepted": 136,
++          "total": 5866
++        },
++        "behind line": {
++          "broken": 99,
++          "caught": 2176,
++          "directTouch": 99,
++          "drops": 65,
++          "failedInterception": 0,
++          "intercepted": 47,
++          "total": 2690
++        }
++      },
++      "openAtRead": {
++        "13–19": {
++          "marker": {
++            "broken": 6,
++            "caught": 26,
++            "directTouch": 5,
++            "drops": 3,
++            "failedInterception": 1,
++            "intercepted": 1,
++            "total": 70
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 218,
++            "directTouch": 0,
++            "drops": 3,
++            "failedInterception": 0,
++            "intercepted": 20,
++            "total": 413
++          },
++          "support": {
++            "broken": 1,
++            "caught": 6,
++            "directTouch": 1,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 0,
++            "total": 16
++          }
++        },
++        "20+": {
++          "marker": {
++            "broken": 17,
++            "caught": 69,
++            "directTouch": 11,
++            "drops": 8,
++            "failedInterception": 6,
++            "intercepted": 8,
++            "total": 215
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 240,
++            "directTouch": 0,
++            "drops": 5,
++            "failedInterception": 0,
++            "intercepted": 25,
++            "total": 566
++          },
++          "support": {
++            "broken": 6,
++            "caught": 9,
++            "directTouch": 6,
++            "drops": 0,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 52
++          }
++        },
++        "6–12": {
++          "marker": {
++            "broken": 9,
++            "caught": 109,
++            "directTouch": 7,
++            "drops": 3,
++            "failedInterception": 2,
++            "intercepted": 1,
++            "total": 161
++          },
++          "no arrival": {
++            "broken": 0,
++            "caught": 2512,
++            "directTouch": 0,
++            "drops": 68,
++            "failedInterception": 0,
++            "intercepted": 47,
++            "total": 3662
++          },
++          "support": {
++            "broken": 5,
++            "caught": 13,
++            "directTouch": 5,
++            "drops": 2,
++            "failedInterception": 0,
++            "intercepted": 2,
++            "total": 33
++          }
++        }
++      },
++      "seed": 425947
++    }
++  }
++}
+diff --git a/Tools/Experiments/PrimaryCoverageRecovery/the-same-week-one-secondary.json b/Tools/Experiments/PrimaryCoverageRecovery/the-same-week-one-secondary.json
+new file mode 100644
+index 0000000..dcec1ae
+--- /dev/null
++++ b/Tools/Experiments/PrimaryCoverageRecovery/the-same-week-one-secondary.json
+@@ -0,0 +1,210 @@
++{
++  "openingFileSha256": "eed9a55538873e8ca78db7a9ac1bda46504706ba288528cb0f2a31ab7830ea5c",
++  "seasons": {
++    "baseline-corner-job-for-matched-recovery": {
++      "seed": 1127017,
++      "club": "Prairie City Bison",
++      "corner": [
++        "Ezra Reynolds",
++        "CB2",
++        "72",
++        "28",
++        "2 yr · $5.75M/yr"
++      ],
++      "promoted": false,
++      "games": 17,
++      "totalClubBreakups": 14,
++      "selectedCornerBreakups": 2,
++      "types": {},
++      "examples": {}
++    },
++    "matched-defender-first": {
++      "seed": 1127017,
++      "club": "Prairie City Bison",
++      "corner": [
++        "Ezra Reynolds",
++        "CB2",
++        "72",
++        "28",
++        "2 yr · $5.75M/yr"
++      ],
++      "promoted": false,
++      "games": 17,
++      "totalClubBreakups": 16,
++      "selectedCornerBreakups": 2,
++      "types": {
++        "direct breakup": 2
++      },
++      "examples": {
++        "direct breakup": {
++          "week": 1,
++          "name": "Jesse Duarte",
++          "target": "Asher Lowe",
++          "airYards": 11,
++          "snap": [
++            "Q1 14:51",
++            "Big Bend Rooks",
++            "Pass broken up · downfield route",
++            "0"
++          ],
++          "detail": "Q1 14:51 · 1 & 10 · Own 24 · Big Bend Rooks\nTarget: Asher Lowe\nPressure: Owen Cooper\nBreakup: Jesse Duarte",
++          "chart": [
++            "In coverage: Jesse Duarte",
++            "Contact: At the ball",
++            "Target depth: 11 air yd",
++            "Deep safety: Jesse Duarte",
++            "Pickup: Devon Armstrong vs. Amir Reese · contact",
++            "Quarterback: Jalen Tanner",
++            "First read: Asher Lowe · Post",
++            "Blocker: Marcel Clarke",
++            "QB decision: 2.22 s",
++            "Route ready: 2.10 s",
++            "Rush lane: Interior",
++            "Pressure arrival: 2.15 s",
++            "Offense: Wide zone",
++            "Coverage: Disguised zone"
++          ]
++        }
++      }
++    },
++    "matched-defender-first-promoted": {
++      "seed": 1127017,
++      "club": "Prairie City Bison",
++      "corner": [
++        "Ezra Reynolds",
++        "CB2",
++        "72",
++        "28",
++        "2 yr · $5.75M/yr"
++      ],
++      "promoted": true,
++      "games": 17,
++      "totalClubBreakups": 20,
++      "selectedCornerBreakups": 1,
++      "types": {},
++      "examples": {}
++    },
++    "matched-both": {
++      "seed": 1127017,
++      "club": "Prairie City Bison",
++      "corner": [
++        "Ezra Reynolds",
++        "CB2",
++        "72",
++        "28",
++        "2 yr · $5.75M/yr"
++      ],
++      "promoted": false,
++      "games": 17,
++      "totalClubBreakups": 19,
++      "selectedCornerBreakups": 0,
++      "types": {
++        "direct breakup": 2,
++        "interception attempt": 2
++      },
++      "examples": {
++        "direct breakup": {
++          "week": 1,
++          "name": "Jesse Duarte",
++          "target": "Asher Lowe",
++          "airYards": 11,
++          "snap": [
++            "Q1 14:51",
++            "Big Bend Rooks",
++            "Pass broken up · downfield route",
++            "0"
++          ],
++          "detail": "Q1 14:51 · 1 & 10 · Own 24 · Big Bend Rooks\nTarget: Asher Lowe\nPressure: Owen Cooper\nBreakup: Jesse Duarte",
++          "chart": [
++            "In coverage: Jesse Duarte",
++            "Contact: At the ball",
++            "Target depth: 11 air yd",
++            "Deep safety: Jesse Duarte",
++            "Pickup: Devon Armstrong vs. Amir Reese · contact",
++            "Quarterback: Jalen Tanner",
++            "First read: Asher Lowe · Post",
++            "Blocker: Marcel Clarke",
++            "QB decision: 2.22 s",
++            "Route ready: 2.10 s",
++            "Rush lane: Interior",
++            "Pressure arrival: 2.15 s",
++            "Offense: Wide zone",
++            "Coverage: Disguised zone"
++          ]
++        },
++        "interception attempt": {
++          "week": 3,
++          "name": "Corey Ahmed",
++          "target": "Silas Chang",
++          "airYards": 35,
++          "snap": [
++            "Q2 7:05",
++            "Prairie City Bison",
++            "Pass broken up · deep target",
++            "0"
++          ],
++          "detail": "Q2 7:05 · 1 & 10 · Own 10 · Prairie City Bison\nTarget: Silas Chang\nBreakup: Corey Ahmed",
++          "chart": [
++            "Interception chance: Corey Ahmed · knocked away",
++            "In coverage: Corey Ahmed",
++            "Contact: At the ball",
++            "Target depth: 35 air yd",
++            "Line help: Landon Shah with Ellis Brooks vs. Curtis Shah",
++            "Quarterback: Drew Lee",
++            "First read: Silas Chang · Post",
++            "Blocker: Abel Aldridge",
++            "QB decision: 3.60 s",
++            "Route ready: 3.50 s",
++            "Offense: Spread vertical",
++            "Coverage: Disguised zone"
++          ]
++        }
++      }
++    },
++    "matched-both-promoted": {
++      "seed": 1127017,
++      "club": "Prairie City Bison",
++      "corner": [
++        "Ezra Reynolds",
++        "CB2",
++        "72",
++        "28",
++        "2 yr · $5.75M/yr"
++      ],
++      "promoted": true,
++      "games": 17,
++      "totalClubBreakups": 18,
++      "selectedCornerBreakups": 3,
++      "types": {
++        "direct breakup": 1
++      },
++      "examples": {
++        "direct breakup": {
++          "week": 15,
++          "name": "Mohamed Beasley",
++          "target": "Blake Vega",
++          "airYards": 11,
++          "snap": [
++            "Q3 5:09",
++            "Prairie City Bison",
++            "Pass broken up",
++            "0"
++          ],
++          "detail": "Q3 5:09 · 1 & 10 · Own 31 · Prairie City Bison\nTarget: Blake Vega\nBreakup: Mohamed Beasley",
++          "chart": [
++            "In coverage: Mohamed Beasley",
++            "Contact: At the ball",
++            "Target depth: 11 air yd",
++            "Quarterback: Drew Lee",
++            "First read: Blake Vega",
++            "Blocker: Emilio Rhodes-Smith",
++            "QB decision: 1.71 s",
++            "Route ready: 1.61 s",
++            "Offense: Spread vertical",
++            "Coverage: Split safeties"
++          ]
++        }
++      }
++    }
++  }
++}

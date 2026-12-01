@@ -1,0 +1,459 @@
+From a7963a00018ecef451d4deacc7723b6041a84fb4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 02:46:17 -0600
+Subject: [PATCH] Scout actual backfield protection pickups and follow them
+ into the pros
+
+---
+ Sources/PersonnelCore/Football/PassPlay.swift |  6 +-
+ .../PersonnelCore/Football/PlayerRole.swift   | 13 ++-
+ .../League/BackfieldProtectionTape.swift      | 59 ++++++++++++
+ .../League/CareerPlayerFile.swift             |  8 ++
+ .../League/CollegeAssignment.swift            |  6 ++
+ .../PersonnelCore/League/CollegeClass.swift   |  6 +-
+ Sources/PersonnelCore/League/Draft.swift      |  6 +-
+ .../League/ProspectScoutingBrief.swift        | 18 ++++
+ .../PersonnelCore/League/SkillScouting.swift  | 12 ++-
+ .../BackfieldProtectionScoutingTests.swift    | 93 +++++++++++++++++++
+ Windows/test-offseason.py                     | 10 +-
+ 11 files changed, 224 insertions(+), 13 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/BackfieldProtectionTape.swift
+ create mode 100644 Tests/PersonnelCoreTests/BackfieldProtectionScoutingTests.swift
+
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 4dceeb7..2c4526c 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -82,6 +82,8 @@ public struct ProtectionPickup: Codable, Equatable {
+     let expectedContact: Int
+     var opponentID: Int?
+     var lane: RushLane?
++
++    static func contactChance(advantage: Double) -> Double { chance(0.76 + advantage * 0.009) }
+ }
+ 
+ public struct OutletCoverage: Codable, Equatable {
+@@ -407,7 +409,7 @@ public enum Passing {
+         let frontOpponent = helpsInside ? (matchup.interiorRush?.rush ?? matchup.rush) : matchup.rush
+         let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? frontOpponent
+         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
+-        let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
++        let contacted = maxProtect && pickup.unit() < ProtectionPickup.contactChance(advantage: matchupEdge)
+         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
+         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
+         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
+@@ -539,7 +541,7 @@ public enum Passing {
+                 play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(neutralSeparation + safetyStep) * 100).rounded()) : 0
+             }
+             if maxProtect {
+-                let neutral = chance(0.76 + (70 - opponentRush - (blitz ? 4 : 0)) * 0.009)
++                let neutral = ProtectionPickup.contactChance(advantage: 70 - opponentRush - (blitz ? 4 : 0))
+                 play.pickup = ProtectionPickup(playerID: matchup.outlet.id, madeContact: contacted,
+                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
+                                                expectedContact: Int((neutral * 100).rounded()),
+diff --git a/Sources/PersonnelCore/Football/PlayerRole.swift b/Sources/PersonnelCore/Football/PlayerRole.swift
+index 6d14389..ea98934 100644
+--- a/Sources/PersonnelCore/Football/PlayerRole.swift
++++ b/Sources/PersonnelCore/Football/PlayerRole.swift
+@@ -28,6 +28,10 @@ public struct PlayerRole {
+                                     "Reached the lane late and allowed yards after contact."))
+     var chartsRunFits: Bool { name == Self.runFit.name }
+ 
++    static let backfieldProtection = Self("Backfield protection", "Pick up the rusher before he reaches the quarterback.",
++                                          \.awareness, \.technique, film: ("Got into the rusher's path.", "Missed the assigned rusher."))
++    var chartsBackfieldProtection: Bool { name == Self.backfieldProtection.name }
++
+     /// A workout can inform a solo set even though the college hand/recognition cues
+     /// did not measure an athletic trait. Use neutral opponent alignment for a draft grade.
+     func protectionWorkout(at position: Position) -> [(skill: PersonnelSkill, offset: Double, share: Double)] {
+@@ -42,11 +46,14 @@ public struct PlayerRole {
+     }
+ 
+     func execution(on player: Athlete) -> Double {
++        if chartsBackfieldProtection { return player.passProtectionHelp }
+         if chartsRunFits { return player.skills.awareness * 0.5 + (player.skills.power + player.skills.technique) * 0.25 }
+         return player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
+     }
+ 
+     func filmWeight(for skill: KeyPath<Skills, Double>) -> Double {
++        // A contacted rusher tests recognition, technique and strength together.
++        if chartsBackfieldProtection { return 0 }
+         // First contact depends jointly on strength and technique. The chart can isolate the read.
+         if chartsRunFits { return skill == \.awareness ? 1 : 0 }
+         if skill == primary { return 1 }
+@@ -60,6 +67,10 @@ public struct PlayerRole {
+     }
+ 
+     func contribution(of skill: PersonnelSkill) -> Double {
++        if chartsBackfieldProtection {
++            if skill == .awareness { return 0.36 }
++            return skill == .power || skill == .technique ? 0.32 : 0
++        }
+         if chartsRunFits {
+             if skill == .awareness { return 0.5 }
+             return skill == .power || skill == .technique ? 0.25 : 0
+@@ -125,7 +136,7 @@ public struct PlayerRole {
+                                 "Committed outside before the cutback developed.")),
+                     Self("Power runner", "Hit the first crease and sustain contact behind the guards.", \.power, \.technique, \.patience, -1,
+                          film: ("Stayed square behind the puller and carried the first tackler forward.",
+-                                "Lost momentum at first contact in a narrow crease."))]
++                                "Lost momentum at first contact in a narrow crease.")), .backfieldProtection]
+         case .ot,.og,.c:
+             let passSet = position == .ot ? "Protect the corner against the edge rush." : "Hold the inside of the pocket against pressure."
+             return [Self("Pass protector", passSet, \.technique, \.awareness,
+diff --git a/Sources/PersonnelCore/League/BackfieldProtectionTape.swift b/Sources/PersonnelCore/League/BackfieldProtectionTape.swift
+new file mode 100644
+index 0000000..bec797e
+--- /dev/null
++++ b/Sources/PersonnelCore/League/BackfieldProtectionTape.swift
+@@ -0,0 +1,59 @@
++import Foundation
++
++/// A protection call can release the back when nobody comes. Only an assigned rush
++/// tests the pickup. The reference sees the same opponents, independent of the result.
++struct BackfieldProtectionTape: Codable, Equatable {
++    let protectionSnaps: Int
++    var assignments = 0, contacts = 0
++    private var expectedContacts = 0.0, variance = 0.0, sensitivity = 0.0
++
++    static func chart(_ player: Athlete, school: CollegeProgram, passingSnaps: Int) -> CollegeAssignment {
++        let schoolIndex = CollegeProgram.all.firstIndex { $0.name == school.name } ?? 0
++        var tape = RandomSource(seed: UInt64(player.id) &* 229_393 &+ UInt64(schoolIndex + 1) &* 193_939)
++        let share: Double
++        switch school.offense {
++        case .protected: share = 0.34
++        case .quick: share = 0.11
++        case .zone: share = 0.19
++        case .spread: share = 0.13
++        }
++        let protectionSnaps = Int(Double(passingSnaps) * share * (0.08 + 1.37 * tape.unit()))
++        var chart = Self(protectionSnaps: protectionSnaps)
++        let help = player.passProtectionHelp
++        for _ in 0..<protectionSnaps {
++            guard tape.unit() < 0.60 else { continue }
++            let rush = 45 + 43 * tape.unit() + (tape.unit() < 0.32 ? 4 : 0)
++            let neutral = ProtectionPickup.contactChance(advantage: 70 - rush)
++            chart.assignments += 1
++            if tape.unit() < ProtectionPickup.contactChance(advantage: help - rush) { chart.contacts += 1 }
++            chart.expectedContacts += neutral
++            chart.variance += neutral * (1 - neutral)
++            chart.sensitivity += (ProtectionPickup.contactChance(advantage: 71 - rush)
++                                  - ProtectionPickup.contactChance(advantage: 69 - rush)) / 2
++        }
++        return CollegeAssignment(roleName: PlayerRole.backfieldProtection.name, unit: "assigned rushers",
++                                reps: chart.assignments, wins: chart.contacts, primaryWins: 0, supportingWins: 0,
++                                backfieldProtection: chart)
++    }
++
++    var reading: CollegeAssignment.Reading {
++        guard sensitivity > 0 else { return .init(center: 70, variance: 1_000_000) }
++        return .init(center: 70 + (Double(contacts) - expectedContacts) / sensitivity,
++                     variance: variance / (sensitivity * sensitivity))
++    }
++
++    var finding: String { "Got into the rusher’s path on \(contacts)/\(assignments) assigned pickups." }
++    enum Assessment: String {
++        case sparse = "Few pass-protection pickups on film."
++        case mixed = "Can he pick up the rush consistently?"
++        case strong = "Gets into the rusher’s path."
++        case concern = "Can miss the rusher in protection."
++    }
++    var assessment: Assessment {
++        guard assignments >= 10 else { return .sparse }
++        let advantage = Double(contacts) - expectedContacts
++        if advantage > 1.5 * sqrt(variance) { return .strong }
++        if advantage < -1.5 * sqrt(variance) { return .concern }
++        return .mixed
++    }
++}
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index 522b581..cc6570f 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -94,6 +94,14 @@ public extension Prospect {
+         case (.te, "In-line blocker"):
+             guard let work = duties?.pickups else { return nil }
+             return "\(work.contacts)/\(work.sets) pass-protection pickups made"
++        case (.rb, PlayerRole.backfieldProtection.name):
++            if let work = duties?.pickups, work.sets > 0 {
++                sample = "Contact on \(work.contacts)/\(work.sets) assigned pickups"
++            } else if line.snaps > 0, line.specialSnaps == line.snaps {
++                sample = "No offensive snaps"
++            } else {
++                sample = "No pass-protection pickups recorded"
++            }
+         case (.rb, "Zone runner"), (.rb, "Power runner"):
+             guard let duties, duties.blocks == 0, duties.runsFaced == 0,
+                   duties.carries > 0, duties.wideZone <= duties.carries else {
+diff --git a/Sources/PersonnelCore/League/CollegeAssignment.swift b/Sources/PersonnelCore/League/CollegeAssignment.swift
+index f28ad9e..7c1c41f 100644
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -56,6 +56,7 @@ public struct CollegeAssignment: Codable, Equatable {
+     let wins, primaryWins, supportingWins: Int
+     var linebackerRuns: LinebackerRunTape?
+     var receiving: CollegeReceivingTape?
++    var backfieldProtection: BackfieldProtectionTape?
+ 
+     var chartsReceivingHands: Bool { roleName == "Possession receiver" || roleName == "Receiving tight end" }
+ 
+@@ -110,6 +111,10 @@ public struct CollegeAssignment: Codable, Equatable {
+         var reader = RandomSource(seed: UInt64(playerID) &* 31_337 &+ UInt64(observer + 1) &* 7919
+                                   &+ UInt64((skill?.rawValue ?? 7) + 1) &* 401)
+         let impression = (reader.unit() - reader.unit()) * interpretation * 2
++        if let backfieldProtection {
++            let observation = backfieldProtection.reading
++            return Reading(center: observation.center + impression, variance: observation.variance + interpretation * interpretation)
++        }
+         if let linebackerRuns {
+             let measured = linebackerRuns.reading(recognitionOnly: skill == .awareness)
+             return Reading(center: measured.center + impression, variance: measured.variance + interpretation * interpretation)
+@@ -132,6 +137,7 @@ public struct CollegeAssignment: Codable, Equatable {
+     }
+ 
+     func finding(role: PlayerRole, position: Position) -> String {
++        if let backfieldProtection { return backfieldProtection.finding }
+         if let linebackerRuns { return linebackerRuns.finding(reps: reps) }
+         if position == .rb {
+             var lines = ["\(role.name) · \(wins)/\(reps) carries graded as wins"]
+diff --git a/Sources/PersonnelCore/League/CollegeClass.swift b/Sources/PersonnelCore/League/CollegeClass.swift
+index deb6151..9867a60 100644
+--- a/Sources/PersonnelCore/League/CollegeClass.swift
++++ b/Sources/PersonnelCore/League/CollegeClass.swift
+@@ -66,8 +66,10 @@ struct CollegeProgram {
+             let yards = Double(carries) * (4.1 + (p.skills.speed + p.skills.power - 130) / 50 + noise * 1.4)
+             let job = offense == .zone ? "Pressed the edge before choosing a cutback" : "Read the first crease between the tackles"
+             let zone = Int(Double(carries) * ((offense == .zone ? 0.81 : 0.21) + noise * 0.23))
+-            return ("\(job). Shared the backfield on \(runSnaps - carries) other running downs.", "\(carries) carries · \(Int(yards)) yards",
+-                    assignments(zone, "zone carries", carries - zone, "gap-scheme carries"))
++            var jobs = assignments(zone, "zone carries", carries - zone, "gap-scheme carries")
++            jobs.append(BackfieldProtectionTape.chart(p, school: self, passingSnaps: passSnaps))
++            return ("\(job). Shared the backfield on \(runSnaps - carries) other running downs.",
++                    "\(carries) carries · \(Int(yards)) yards", jobs)
+         case .ot, .og, .c:
+             let help = Int(Double(passSnaps) * ((offense == .protected ? 0.77 : 0.16) + noise * 0.26))
+             let reach = Int(Double(runSnaps) * ((offense == .zone ? 0.70 : 0.17) + noise * 0.20))
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 23e419d..974fddb 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -114,7 +114,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
+     }
+ 
+     public func scoutingEstimate(observer: Int, role: PlayerRole? = nil, professionalReps: Int = 0) -> ScoutingEstimate {
+-        if let role, assignment(for: role) != nil {
++        if let role, assignment(for: role) != nil || role.chartsBackfieldProtection {
+             return collegeProjection(role, observer: observer, professionalReps: professionalReps)
+         }
+         let relevant = visits.filter { role == nil || $0.roleName == nil || $0.roleName == role?.name }
+@@ -420,12 +420,12 @@ public extension Career {
+             signal = read.center
+             visit.finding = file.finding(role: focus, position: p.position)
+             visit.contactEvidence = file.linebackerRuns?.evidence
+-            if p.position == .rb {
++            if p.position == .rb && !focus.chartsBackfieldProtection {
+                 visit.runTiming = RunningBackTape(prospect: prospect, assignment: file,
+                                                   zone: focus.name == PlayerRole.options(at: .rb)[0].name)
+             }
+         } else if let focus {
+-            guard !focus.chartsRunFits else { throw DraftError.noFilm }
++            guard !focus.chartsRunFits, !focus.chartsBackfieldProtection else { throw DraftError.noFilm }
+             let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
+             signal = focus.execution(on: p) + Double(observed - p.grade)
+             visit.finding = focus.filmFinding(observed: signal)
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index c58dd90..159841f 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -133,6 +133,24 @@ private extension PlayerRole {
+ public extension Prospect {
+     func scoutingBrief(for role: PlayerRole, observer: Int) -> ProspectScoutingBrief {
+         let file = assignment(for: role)
++        if role.chartsBackfieldProtection {
++            let visit = visits.last { $0.method == .film && $0.roleName == role.name }
++            guard let tape = file?.backfieldProtection, tape.assignments > 0, let visit else {
++                let available = file?.backfieldProtection?.assignments
++                let source = available.map { "\(school) · \($0) assigned pickups on film" }
++                    ?? "\(school) · No college protection chart on file"
++                return .init(role: role.name,
++                             takeaway: (available ?? 0) > 0 ? "No film study yet." : "No college pickups to evaluate.",
++                             question: "Can he get in front of the rusher?", source: source)
++            }
++            let detail = "\(tape.finding) \(tape.protectionSnaps) pass-protection snaps."
++            let read = tape.assessment
++            return .init(role: role.name, takeaway: read.rawValue,
++                         strength: read == .strong ? "Met more assigned rushers than expected against this competition." : nil,
++                         concern: read == .concern ? "Missed more assigned rushers than expected against this competition." : nil,
++                         question: read == .mixed || read == .sparse ? "Can he handle a larger protection role?" : nil,
++                         source: "\(detail) · \(visit.source) · \(visit.dateLabel)")
++        }
+         let measurements = PersonnelSkill.report(at: athlete.position).filter { role.contribution(of: $0.0) > 0 }
+         let relevant = visits.filter { visit in
+             if visit.method == .film { return visit.roleName == role.name }
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index 1177bfd..bd8e018 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -69,6 +69,7 @@ public struct ScoutAssignment: Identifiable {
+     public let firstLook, crossCheck: [String]
+     var chartsRushTiming = false
+     var chartsRunFits = false
++    var chartsPickups = false
+     public var id: String { roleName ?? method.rawValue }
+     public var coverage: [String] {
+         var lines: [String] = []
+@@ -76,6 +77,7 @@ public struct ScoutAssignment: Identifiable {
+         if !crossCheck.isEmpty { lines.append("Cross-check · " + crossCheck.joined(separator: ", ")) }
+         if chartsRushTiming { lines.append("Chart when he presses a block or gets downhill.") }
+         if chartsRunFits { lines.append("Chart contact depth and first-contact stops.") }
++        if chartsPickups { lines.append("Chart which assigned rushers he gets in front of.") }
+         return lines
+     }
+ }
+@@ -89,7 +91,9 @@ public extension Prospect {
+     /// Plan from the public tape inventory and previously filed sources alone.
+     var scoutingAssignments: [ScoutAssignment] {
+         guard teamID == nil else { return [] }
+-        let roles = PlayerRole.options(at: athlete.position).filter { !$0.chartsRunFits || assignment(for: $0) != nil }
++        let roles = PlayerRole.options(at: athlete.position).filter {
++            (!$0.chartsRunFits && !$0.chartsBackfieldProtection) || assignment(for: $0) != nil
++        }
+         let skills = PersonnelSkill.report(at: athlete.position)
+         var choices: [(ScoutMethod, PlayerRole?)] = roles.filter { assignment(for: $0)?.reps != 0 }.map { (.film, $0) }
+         choices += [(.workout, nil), (.interview, nil)]
+@@ -109,8 +113,10 @@ public extension Prospect {
+             return ScoutAssignment(method: method, roleName: role?.name,
+                                    firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
+                                    crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 },
+-                                   chartsRushTiming: athlete.position == .rb && role.flatMap { assignment(for: $0) } != nil,
+-                                   chartsRunFits: role?.chartsRunFits == true)
++                                   chartsRushTiming: athlete.position == .rb && role?.chartsBackfieldProtection == false
++                                       && role.flatMap { assignment(for: $0) } != nil,
++                                   chartsRunFits: role?.chartsRunFits == true,
++                                   chartsPickups: role?.chartsBackfieldProtection == true)
+         }
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/BackfieldProtectionScoutingTests.swift b/Tests/PersonnelCoreTests/BackfieldProtectionScoutingTests.swift
+new file mode 100644
+index 0000000..3eb295e
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/BackfieldProtectionScoutingTests.swift
+@@ -0,0 +1,93 @@
++import XCTest
++@testable import PersonnelCore
++
++final class BackfieldProtectionScoutingTests: XCTestCase {
++    func testFiledBackfieldRoleUsesOnlyProfessionalPickupWork() throws {
++        let game = Career(seed: 98_437)
++        var prospect = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .rb })
++        prospect.boardRole = PlayerRole.backfieldProtection.name
++        var line = PlayerLine()
++        line.snaps = 8
++        line.specialSnaps = 8
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Backfield protection · No offensive snaps")
++        line.specialSnaps = nil
++        line.rushes = 6
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Backfield protection · No pass-protection pickups recorded")
++        var duties = ProAssignments()
++        var work = PickupWork()
++        work.sets = 15
++        work.contacts = 12
++        work.releases = 1
++        duties.pickups = work
++        var film = FilmCounts()
++        film.assignments = duties
++        line.film = film
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Backfield protection · Contact on 12/15 assigned pickups")
++    }
++
++    func testObservedRushContactsInformOnlyThisRoleAndDoNotSpendCareerRandomness() throws {
++        var game = Career(seed: 98_409)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let role = PlayerRole.backfieldProtection
++        let backs = try XCTUnwrap(game.draft).board.filter { $0.athlete.position == .rb && ($0.assignment(for: role)?.reps ?? 0) > 0 }
++            .sorted { $0.assignment(for: role)!.reps < $1.assignment(for: role)!.reps }
++        let sparse = try XCTUnwrap(backs.first), strongSample = try XCTUnwrap(backs.last)
++        let rng = game.random
++        for prospect in [sparse, strongSample] {
++            let file = try XCTUnwrap(prospect.assignment(for: role))
++            let tape = try XCTUnwrap(file.backfieldProtection)
++            XCTAssertLessThanOrEqual(tape.contacts, tape.assignments)
++            XCTAssertLessThanOrEqual(tape.assignments, tape.protectionSnaps)
++            XCTAssertEqual(prospect.scoutingBrief(for: role, observer: club).takeaway, "No film study yet.")
++            let grade = prospect.scoutingEstimate(observer: club, role: PlayerRole.options(at: .rb)[0])
++            let offered = try XCTUnwrap(prospect.scoutingAssignments.first { $0.roleName == role.name })
++            XCTAssertEqual(offered.coverage, ["Chart which assigned rushers he gets in front of."])
++            try game.scout(prospect.id, method: .film, roleName: role.name)
++            let studied = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
++            XCTAssertEqual(studied.visits.last?.finding, tape.finding)
++            XCTAssertNil(studied.visits.last?.runTiming)
++            XCTAssertTrue(studied.individualRatings(observer: club).allSatisfy { $0.low == nil })
++            XCTAssertEqual(grade, studied.scoutingEstimate(observer: club, role: PlayerRole.options(at: .rb)[0]))
++            XCTAssertTrue(studied.scoutingBrief(for: role, observer: club).source.contains(tape.finding))
++            if tape.assignments < 10 { XCTAssertEqual(tape.assessment, .sparse) }
++        }
++        XCTAssertEqual(game.random, rng)
++        let thin = try XCTUnwrap(sparse.assignment(for: role)?.backfieldProtection)
++        let large = try XCTUnwrap(strongSample.assignment(for: role)?.backfieldProtection)
++        XCTAssertGreaterThan(thin.reading.variance, large.reading.variance)
++    }
++
++    func testSameOpportunitiesUseTheProPickupSkillAndKeepMissingOldTapeUnknown() throws {
++        var game = Career(seed: 98_437)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let role = PlayerRole.backfieldProtection
++        let i = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.position == .rb })
++        var player = try XCTUnwrap(game.draft?.board[i].athlete)
++        let school = try XCTUnwrap(CollegeProgram.all.first { $0.offense == .protected })
++        player.skills.power = 50
++        player.skills.awareness = 40
++        player.skills.technique = 45
++        let low = BackfieldProtectionTape.chart(player, school: school, passingSnaps: 900)
++        player.style.patience = 1 - player.style.patience
++        player.skills.hands = 99
++        XCTAssertEqual(BackfieldProtectionTape.chart(player, school: school, passingSnaps: 900), low)
++        player.skills.power = 92
++        player.skills.awareness = 96
++        player.skills.technique = 90
++        let high = BackfieldProtectionTape.chart(player, school: school, passingSnaps: 900)
++        XCTAssertEqual(high.reps, low.reps)
++        XCTAssertGreaterThan(high.wins, low.wins)
++        XCTAssertGreaterThan(try XCTUnwrap(high.backfieldProtection).reading.center,
++                             try XCTUnwrap(low.backfieldProtection).reading.center)
++        game.draft?.board[i].collegeAssignments?.removeAll { $0.roleName == role.name }
++        let old = try XCTUnwrap(game.draft?.board[i])
++        XCTAssertFalse(old.scoutingAssignments.contains { $0.roleName == role.name })
++        XCTAssertEqual(old.scoutingBrief(for: role, observer: club).takeaway, "No college pickups to evaluate.")
++        XCTAssertTrue(old.scoutingBrief(for: role, observer: club).source.contains("No college protection chart on file"))
++        let remaining = game.draft?.remainingVisits
++        XCTAssertThrowsError(try game.scout(old.id, method: .film, roleName: role.name))
++        XCTAssertEqual(remaining, game.draft?.remainingVisits)
++    }
++}
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 12a4f61..85a2005 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -505,8 +505,14 @@ def test(engine, saves):
+         def ratings(card):
+             return {r["label"]: r for r in card["ratings"] if "low" in r}
+         assert all(not ratings(r["scouting"]) for r in board)
+-        assert all("reps" in role and role["inventory"].startswith(str(role["reps"]) + " ")
+-                   for row in board for role in row["scouting"]["roles"])
++        for row in board:
++            for role in row["scouting"]["roles"]:
++                if role["name"] == "Backfield protection":
++                    # The immutable 2026 scenario predates charting college pickups.
++                    assert row["scouting"]["position"] == "RB" and "reps" not in role and "inventory" not in role
++                    assert not any(a["code"] == "film" and a.get("option") == role["name"] for a in row["actions"])
++                else:
++                    assert role["inventory"].startswith(str(role["reps"]) + " ")
+         scheme = next(r for r in card["roles"] if r["teamRole"])
+         assert prospect["cells"][3] == f"{scheme['low']}–{scheme['high']}"
+         page = send("film", screen="Scouting", key=prospect["key"], option="Vertical passer")
+-- 
+2.51.0.windows.1
+

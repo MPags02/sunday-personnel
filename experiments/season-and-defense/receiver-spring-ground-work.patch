@@ -1,0 +1,191 @@
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 19b5373..4ef0146 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -65,6 +65,7 @@ public struct DevelopmentReview: Equatable, Codable {
+     private func assignmentEvidence(for season: PlayerSeason, at position: Position) -> String? {
+         if position == .lb, role == PlayerRole.runFit.name { return season.line.linebackerContactEvidence }
+         if [.ot, .og, .c].contains(position), role == "Movement blocker" { return season.line.movementBlockingEvidence }
++        if position == .wr, let receiver = ReceiverGroundWork(season.line).seasonFilm { return receiver }
+         let reps = DevelopmentWork.assignment(position, season.line)
+         return reps.count > 0 ? "\(reps.count) \(reps.description) on season film." : nil
+     }
+@@ -98,7 +99,17 @@ public struct DevelopmentReview: Equatable, Codable {
+             notes.append("Practice squad · No regular-season snaps")
+         }
+         let roleSample = role == "Movement blocker" ? line.movementBlockingEvidence : nil
+-        notes += (line.film?.assignments?.summary ?? []).filter { $0 != roleSample }
++        var duties = line.film?.assignments
++        if position == .wr, var known = duties {
++            let work = ReceiverGroundWork(line)
++            if work.hasGroundReps, known.carries == work.handoffs, known.runsFaced == 0, known.wideZone == 0 {
++                // The receiver's film line already names these carries and blocks. Keep the route/coverage detail.
++                known.carries = 0
++                known.blocks = 0
++                duties = known
++            }
++        }
++        notes += (duties?.summary ?? []).filter { $0 != roleSample }
+         return notes
+     }
+ 
+@@ -113,6 +124,37 @@ public extension PlayerSeason {
+     }
+ }
+ 
++/// A receiver may handle or block a handoff without being assigned a route or target.
++private struct ReceiverGroundWork {
++    let first, second, jet, other, blocks: Int
++    var routes: Int { first + second }
++    var handoffs: Int { jet + other }
++    var hasGroundReps: Bool { handoffs + blocks > 0 }
++
++    init(_ line: PlayerLine) {
++        let duties = line.film?.assignments, rush = line.rushUsage
++        first = line.film?.firstReads ?? 0
++        second = duties?.secondRoutes?.reads ?? 0
++        jet = rush?.receiverSweeps?.carries ?? 0
++        other = max(0, (rush?.runs[.handoff]?.carries ?? 0) - jet) + (rush?.runs[.optionGive]?.carries ?? 0)
++        blocks = duties?.blocks ?? 0
++    }
++
++    var seasonFilm: String? {
++        guard hasGroundReps else { return nil }
++        var facts = [String]()
++        if first > 0 { facts.append("\(first) first-read \(first == 1 ? "route" : "routes")") }
++        if second > 0 { facts.append("\(second) second-read \(second == 1 ? "route" : "routes")") }
++        if jet > 0 { facts.append("\(jet) jet \(jet == 1 ? "handoff" : "handoffs")") }
++        if other > 0 {
++            let label = jet > 0 ? "additional " : ""
++            facts.append("\(other) \(label)\(other == 1 ? "handoff" : "handoffs")")
++        }
++        if blocks > 0 { facts.append("\(blocks) run \(blocks == 1 ? "block" : "blocks")") }
++        return "Season film · " + facts.joined(separator: " · ")
++    }
++}
++
+ enum DevelopmentWork {
+     static func retirementChance(_ player: Athlete, shareAway: Double) -> Double {
+         let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
+@@ -128,6 +170,8 @@ enum DevelopmentWork {
+         switch position {
+         case .qb: return (line.attempts + line.sacksTaken, "pass attempts and sacks")
+         case .wr:
++            let work = ReceiverGroundWork(line)
++            if work.hasGroundReps { return (work.routes + work.handoffs + work.blocks, "recorded receiver assignments") }
+             if let second = film.assignments?.secondRoutes { return (film.firstReads + second.reads, "first- and second-read routes") }
+             return (film.firstReads, "first-read routes")
+         case .te:
+@@ -161,7 +205,9 @@ enum DevelopmentWork {
+         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
+         func assignmentWork(_ line: PlayerLine) -> Double {
+             let snaps = Double(line.positionSnaps(at: pos))
+-            return specialist ? snaps / 100 : snaps / 900 + Double(assignment(pos, line).count) / 180
++            // A handoff is handling practice. A run block works strength. Neither is a route-running drill.
++            let reps = pos == .wr ? ReceiverGroundWork(line).routes : assignment(pos, line).count
++            return specialist ? snaps / 100 : snaps / 900 + Double(reps) / 180
+         }
+         let roleWork = min(1, assignmentWork(local))
+         // Use each employer's film for the role that club actually taught.
+@@ -194,13 +240,16 @@ enum DevelopmentWork {
+         let laterPeak = specialist || pos == .qb ? 4 : 0
+         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
+         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
+-        let catchWork = min(1, Double(season.targets + (pos == .rb ? season.rushes : 0)) / 60)
++        let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
++        let carries = pos == .rb ? season.rushes : receiverWork?.handoffs ?? 0
++        let catchWork = min(1, Double(season.targets + carries) / 60)
++        let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
+         let conditioning = min(1, Double(fieldReps + teams) / 500)
+         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
+         let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+         let changes: [(PersonnelSkill, Double)] = [
+             (.technique, practice - decline), (.awareness, reads),
+-            (.power, practice * 0.4 - decline - 0.30 * physicalLoss),
++            (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
+             (.speed, practice * 0.3 - decline * 1.4 - 0.45 * physicalLoss),
+             (.hands, practice * 0.25 + catchWork * teaching * practiceAccess - decline * 0.24),
+             (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
+diff --git a/Tests/PersonnelCoreTests/ReceiverDevelopmentWorkTests.swift b/Tests/PersonnelCoreTests/ReceiverDevelopmentWorkTests.swift
+new file mode 100644
+index 0000000..57c0737
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceiverDevelopmentWorkTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceiverDevelopmentWorkTests: XCTestCase {
++    private func line(sweeps: Int, other: Int = 0, blocks: Int) -> PlayerLine {
++        var line = PlayerLine()
++        line.snaps = 117
++        line.specialSnaps = 101
++        var film = FilmCounts(), duties = ProAssignments()
++        duties.blocks = blocks
++        duties.carries = sweeps + other
++        film.assignments = duties
++        line.film = film
++        var usage = RushUsage()
++        var play = PlayEvent(id: 1, quarter: 3, seconds: 30, offenseID: 1, down: 2, toGo: 6,
++                             spot: 36, kind: .run, yards: 8)
++        for _ in 0..<other { usage.recordCarry(.handoff, play: play) }
++        play.receiverMotion = ReceiverMotion(receiverID: 413, edgeID: 5, handoff: true, edgeFollowed: false)
++        for _ in 0..<sweeps { usage.recordCarry(.handoff, play: play) }
++        line.rushUsage = usage
++        line.rushes = sweeps + other
++        return line
++    }
++
++    func testRecordedReceiverJobsStayDistinctFromTargetsReturnsAndUnchartedCarries() throws {
++        let review = DevelopmentReview(club: 1, coach: "I. Bridges", role: "Possession receiver",
++            practiceSquad: false, recovering: false, gain: nil, loss: nil, clubReps: 16)
++        var used = line(sweeps: 1, other: 1, blocks: 1)
++        used.film?.firstReads = 2
++        used.targets = 1
++        used.returns = 4
++        XCTAssertEqual(DevelopmentWork.assignment(.wr, used).count, 5)
++        let season = PlayerSeason(year: 2026, club: 1, line: used, position: .wr, development: review)
++        let notes = season.developmentNotes(at: .wr, observer: 1)
++        XCTAssertTrue(notes.contains("Season film · 2 first-read routes · 1 jet handoff · 1 additional handoff · 1 run block"))
++        XCTAssertFalse(notes.contains { $0.contains("designed carries") || $0.contains("run-blocking snaps") })
++        let onlyBlock = PlayerSeason(year: 2026, club: 1, line: line(sweeps: 0, blocks: 1),
++                                     position: .wr, development: review)
++        XCTAssertEqual(review.findings(for: onlyBlock, at: .wr, observer: 12), ["Season film · 1 run block"])
++        var old = PlayerLine()
++        old.rushes = 1
++        old.returns = 11
++        XCTAssertEqual(DevelopmentWork.assignment(.wr, old).count, 0)
++        let archived = PlayerSeason(year: 2026, club: 1, line: old, position: .wr, development: review)
++        XCTAssertFalse(archived.developmentNotes(at: .wr, observer: 1).contains { $0.contains("handoff") })
++    }
++
++    func testHandlingAndBlockingAreIndependentOfRouteDrillsAndVeteransCanDecline() throws {
++        let club = Career(seed: 91837).clubs[4]
++        var original = try XCTUnwrap(club.depth(at: .wr).first)
++        original.age = 35
++        original.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
++        func spring(_ work: PlayerLine, plan: StaffPlan) -> Skills {
++            var player = original, random = RandomSource(seed: 74)
++            DevelopmentWork.train(&player, season: work, local: work, plan: plan, coach: nil,
++                                  shareAway: 0, recovering: false, random: &random)
++            return player.skills
++        }
++        for scheme in [Attack.quick, .spread] {
++            let plan = StaffPlan(offense: scheme, defense: .quarters)
++            let base = spring(line(sweeps: 0, blocks: 0), plan: plan)
++            let runner = spring(line(sweeps: 12, blocks: 0), plan: plan)
++            let blocker = spring(line(sweeps: 0, blocks: 12), plan: plan)
++            XCTAssertGreaterThan(runner.hands, base.hands)
++            XCTAssertEqual(blocker.hands, base.hands)
++            XCTAssertGreaterThan(blocker.power, base.power)
++            XCTAssertEqual(runner.power, base.power)
++            XCTAssertEqual(blocker.technique, base.technique)
++            XCTAssertEqual(runner.speed, base.speed)
++            XCTAssertLessThan(blocker.power, original.skills.power)
++            var handling = line(sweeps: 0, blocks: 0), handledAnother = line(sweeps: 1, blocks: 0)
++            handling.targets = 70
++            handledAnother.targets = 70
++            XCTAssertEqual(spring(handling, plan: plan).hands, spring(handledAnother, plan: plan).hands)
++        }
++    }
++}

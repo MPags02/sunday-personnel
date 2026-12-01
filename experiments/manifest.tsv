@@ -73,6 +73,7 @@ draft-and-special-teams/0001-Replay-veteran-for-pick-decisions-in-two-rebuilding
 draft-and-special-teams/0001-Reproduce-four-competing-interior-run-defenders-on-o.patch	66d74aace1872f4ab7c8e5dc18fd79892a89dd9bc4edacf6245d56c401d691e4	5
 draft-and-special-teams/0001-Restore-injured-teammates-in-the-GM-s-chosen-depth-o.patch	be4625fe8ba56c2b2923639c98392fb32158074c56a44b39d9178e4318857b72	11
 draft-and-special-teams/0001-Schedule-division-series-across-the-season-and-rotat.patch	66eeb667d086291120fc19d3d3185579abc7313464e8fe2c95e85f218ddc8d31	3
+draft-and-special-teams/0001-Scout-actual-backfield-protection-pickups-and-follow.patch	20e2002151da8aa7eb937b26d59e026d6965799170b90cd0e5a47979fa4635ec	11
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
 draft-and-special-teams/0001-Show-earned-leg-and-placement-outlooks-from-comparab.patch	1d5f4f93c92578bde63d8ffde60676a11fb7ffa3ba5b549e4d24d6ad1d1e79a5	6
 draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
@@ -213,15 +214,18 @@ draft-and-special-teams/two-tight-end-light-box-research.patch	4e1bb0188fff7183f
 draft-and-special-teams/vertical-call-on-placement-pursuit.patch	843bd0a276feb2c4950308b0f6f2fd77893ac329d86ad04767c51ed58b490d66	5
 draft-and-special-teams/weekly.patch	85e079277a1756f3c4c4dab55d9fab523f2401417b7afb5ce1dd3a931789a5fc	11
 draft-and-special-teams/wr-deployment.patch	9737623b3b12ae55cb339d369001e5cdb31b9cbf98c074aa9c14df4732a9472d	3
+roster-and-market/0001-Compare-funded-coaching-and-returning-scheme-work-at.patch	48ac72abf6c1234cffcce7ba60bc98415dc2d821f47d4b926cc96f62f21f5d82	5
 roster-and-market/0001-Compare-six-funded-coordinator-decisions-across-the-.patch	195dec37dc0a31248d6a695b055806d27f5c3aa923339dae6e6cf01f30a39a1c	11
 roster-and-market/0001-Credit-completed-game-assignments-to-the-staff-who-c.patch	2e7a1099d68cece845c3679f09bb50c49d63ce36539f8783ef111f752e758647	6
 roster-and-market/0001-Follow-two-funded-coordinator-reunions-and-two-choic.patch	b09cf88da947f0e91080704c81cd7a2c4daf61c1e66b0d7caabe4ea48d308ed4	6
 roster-and-market/0001-Interview-available-coordinators-from-the-staff-that.patch	1cd05a98ef65fe92593d406f0e8c2bb3006241747642b27ff04acaffd51ecc3c	2
 roster-and-market/0001-Let-former-head-coaches-return-to-coordinator-jobs-t.patch	dd2b2e33c89c9a2cd5bc514c6bdec2e4e9bd3db1e44b67fb382465df47691dfc	9
+roster-and-market/0001-Limit-a-rival-s-continuity-premium-to-a-funded-retur.patch	2f3d02fa7f7f734a8df23a69667778c4cd50d5d22626369923d94f257f29bfaa	2
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
 roster-and-market/0001-Open-the-available-former-coordinators-from-the-firs.patch	108748327ec23c81a6c718adaf901652c999f5c4bfa402ec4baea67d8635ee02	4
 roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
 roster-and-market/0001-Put-available-returning-coordinators-at-the-top-of-i.patch	ff9c5fc09e745bf5933ad22adda5325ae90f60d4c50c00ebdcb5b77038e39b1a	1
+roster-and-market/0001-Replay-66-funded-rival-hires-through-competing-jobs-.patch	2b24430c70be4ecb02e154286e0ab5e9f3e9ae92e787a867feecd3734bf37817	40
 roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patch	a2a6bc018bc4a570a70f3a51cdcb884cc3e795e6622f1b6cede985e4e17a456e	8
 roster-and-market/0001-Replay-the-original-named-coach-interviews-on-their-.patch	ca42d7b41de2cdb2c5933cced80f303a78abd9848f5c8115e5fe652b22a785e1	2
 roster-and-market/0001-Replay-three-funded-player-development-hires-and-sub.patch	094bf6a883ac40b8a26f4e3cf0af0de9505b4d78cc2846bd9d08dc7838f76c08	1
@@ -434,6 +438,7 @@ season-and-defense/kicking-corners-study.patch	f3a23fa18ed02d7c8d289d982c04fca1e
 season-and-defense/lawson-and-three-springs-original-study.patch	5200bb8ffe4d5a5c8d63abf64696e82b0f3ffe189dcb748ab2b4f8b59c1229ff	5
 season-and-defense/lawson-reopened-final-comparison.patch	48b78002e5ecbc3500f5f8d66b0a799883d31ab586dfb8820cafccaf9f916795	2
 season-and-defense/legacy-practice-receipts-replay.patch	6d34d6bcf9f88bc987c017d188645b83cf622341db8d644fc421ac1e130fef03	3
+season-and-defense/linebacker-and-climber-race-pilot.patch	bceb5ee11f643c6b5fa5eeb4b6636c2a38453ffa3bde17161d11a59f0aca65c6	7
 season-and-defense/linebacker-and-safety-profiles.patch	a3bc48a6af97b15facabf2978a757f0956dd801dddd889cdf02565a452f994a6	4
 season-and-defense/live-development-and-filed-offer-replay.patch	0cfced24174adc4cf8c148d41a73b0d268ab0073b320f4ca8edcb61e8b26f6b7	4
 season-and-defense/marked-receiver-pursuit-angle.patch	33b1c308ce7b1834bfc0dec729f390878f9d165e586ff7744b4712701b3c03f2	4
@@ -482,6 +487,8 @@ season-and-defense/real-end-period-safety-and-observer.patch	738d79a49510adc22f6
 season-and-defense/real-end-period-safety-test.patch	61785191a60dc9c36d8b662f6719b1395fa6bf582fda85ee9213a4c9efb544f9	2
 season-and-defense/real-line-crossing-geometry.patch	a80075c877ed4c607f0d47d48937f6aeee0e565c4458d8423b46ffd4f9a4e318	3
 season-and-defense/receiver-spacing-as-the-qb-runs.patch	40986097aa8ea24f5d070b257b60c21b279a311b751695aeb3ceb36d8c0e940a	3
+season-and-defense/receiver-spring-ground-work.patch	e48692f33da66c9a75955fe5c0e8bcabf889dd9a20870f9a76cd376b49a7f2e4	2
+season-and-defense/receiver-spring-work-and-replays.patch	ae81d97d1760033225d5b035bb60e49287afc2ac6bb2b42ee7e52f7e97187793	10
 season-and-defense/record-actual-tackle-finishes-b1f67ed.patch	0ac2f59022edbcf118e6e9f1f5b87a6098260183de7d4dcd8fcaf4f746ed2d3f	18
 season-and-defense/record-actual-tackle-finishes.patch	c6acf48a79300ebda84cfded2abfb64d606929eec8ca23f39aea17544ca8e43f	18
 season-and-defense/record-completed-tackles-current.patch	d6c466b92f11887dddc1f436e7739955139511edf9533e35609f6eec50fb61a9	18
@@ -509,6 +516,7 @@ season-and-defense/secondary-depth-and-ball-skills-study.patch	23be74070fffb2216
 season-and-defense/secure-assigned-defender-interceptions.patch	77885533da1b7acb8d1508acf3d878d540e74a738959e3d0a60795b370974424	3
 season-and-defense/secured-interceptions-final-replay.patch	a2261ad9d208729b2fcc585db58aaa502fd2095ea539eb937350c8ef3b8a68c5	7
 season-and-defense/selected-year-defensive-game-log-b59823b.patch	82a4c6ab9bed055a94d8d165691b76fb44ae845909313c43feb05dd1b522bd7b	5
+season-and-defense/separate-climb-and-front-contact.patch	6fa7e3b1d2f7a28e39ad8807c1a2888374db3c942ccc6a06272415923b65e0d8	7
 season-and-defense/shipping-context.patch	60e5f567dca261389a5d2d24bb289c22eed39a0d635d387944207b5613767ad2	16
 season-and-defense/short-yardage-front.patch	d87f209a949629368df824f987d477bafdfeeb73f3419a5aeba8dd322343864f	7
 season-and-defense/show-all-interception-return-yards.patch	e876858e4e701055ecd99327f5d1af78f6cc82e33b31072137b2ddfd6711c93c	4
@@ -666,6 +674,7 @@ simulation/preserve-a-career-when-the-receipts-show-no-practice-contract.patch	f
 simulation/pressure-career-coverage.patch	bd8c3dc7f2db6a5003ca6bd28cf06e2040b2df548aac9d4d199d962035ee8faa	3
 simulation/pressure-design.patch	d0932f354251ff581484a14d8d1ce5f87be8f0b596c06df91cea8a62d7ed6515	1
 simulation/pressure-trends.patch	841e5802b6059dafadcde7a521ba63c18bff5cd3f97628e2255ce59f7cf762f3	2
+simulation/primary-marker-playing-the-near-side-of-the-ball.patch	3db4a5b725a1c5010c05a98f25bae18c9f32f5a71031cef4ab0033aed61fbef7	2
 simulation/qb-fit-scrambling.patch	2b2cc1da3d15977986d02d4b71165a75f54185180c30541f03a471a70632b140	5
 simulation/qb-prep-last-public.patch	0b4bf8b78d78a4239adfc2fe948158f51191e43397b10a6a77cd99a65fe4d910	4
 simulation/quarterback-and-protection.patch	0311e89845f5bb9800fefe0f5dbb10db2fa056790c441699d8eb163de393d454	1
@@ -682,6 +691,7 @@ simulation/rebuild-recorded-tackles-by-quarter.patch	bd76ce358373a0f92a21168d3d3
 simulation/receiver-assignments-qb-value-and-camp-evidence-on-coached-ground-game.patch	1dc5b7157e2ef5ee48b9c45d2cad392862caafd3ae653a64d50fd5c532b85db2	12
 simulation/receiver-careers-from-live-job-offers.patch	c938edefa7f1b9ef0c9d8148f32bd6c8b99156265add1e8f81279054e92e168b	3
 simulation/receiver-window-audit.patch	e529b478e1c79831db36eddb27075a0677a6dc5af848acef29e970485128eeba	3
+simulation/receiver-works-back-to-the-same-throw-as-the-marker.patch	4c49246adf7fb9b56163957384b52483ce18b79165f6edb91a1ce3e954e592c4	4
 simulation/receiving-history-merged.patch	9aa0ff132293220675dd37f441fd38ddc7f2a527253e3934d62d44109675631d	5
 simulation/receiving-leaders-audit.patch	54e7fdbb7b09c342b69886f6042ac6481cbaa1141eb181b9cc04bec5ff417522	3
 simulation/receiving-leaders-week-by-week.patch	00a4c755d5ee38d10da21aec3faa79df61bc30260055c51fbf2f778bb56713d1	2
@@ -752,6 +762,7 @@ simulation/verified-return-observer-next-offense-and-camp-film.patch	59bbf088b78
 simulation/verified-unsigned-calendar-trial.patch	6c3fc0c5e4a10767050bee992f093528a093c9db8daa1fae07a2a2eba6049c00	3
 simulation/weekly-earned-pay-and-evidence-on-scout-cards.patch	2840f12412f987d4110a4561a5d38058a820c0d975f596d4c198f96897195002	22
 simulation/what-first-year-playing-time-actually-predicts.patch	ae2d742a51021d6ba2c65805c646e9e1b9f47cab0c7adb37190d22e8d4a52473	4
+simulation/who-got-to-an-open-deep-receiver-after-release.patch	2617e7eecfc29589d9c10a2a242fdf22bc967bf4b961d153eeac09afe69d9afb	6
 simulation/whole-league-scoring-after-a-second-tight-end-blocks.patch	379b0ece8387bf368d2fa19d05de085b9b8d729ed75903765ad1018b9b208ce8	4
 simulation/win-pickup-audit.patch	00a6b2f4bdc0d5886434b17724f958fb1a0f72f521fd150d35627135bf38bc0b	1
 simulation/witnessed-stepup-with-redirect.patch	d68be4f66c002da8df491af1268c86c0aee224bd5283705028dd71a89e2d20af	9

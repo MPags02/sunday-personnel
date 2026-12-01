@@ -1,0 +1,176 @@
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+index bf0a7c2..07fc1de 100644
+--- a/Sources/PersonnelCore/Football/FieldCatchPoint.swift
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -126,17 +126,38 @@ enum FieldCatchPoint {
+ 
+     /// A defender coming back from trail must get a hand to the near side of the receiver's catch radius.
+     static func recoversToBall(_ arrival: Arrival, receiver: Athlete, placement: Double, seed: UInt64) -> Bool {
+-        guard arrival.markerTrackedBall else { return false }
+         let offset = 1.10 * sqrt(placement)
+         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+         let bearing = 2 * Double.pi * draw.unit()
+-        let towardMarker = offset * cos(bearing)
++        return reachesFromTrail(arrival, receiver: receiver, towardMarker: offset * cos(bearing), across: offset * sin(bearing))
++    }
++
++    private static func reachesFromTrail(_ arrival: Arrival, receiver: Athlete, towardMarker: Double, across: Double) -> Bool {
++        guard arrival.markerTrackedBall else { return false }
+         guard towardMarker > arrival.distance / 2 else { return false }
+-        let remaining = hypot(arrival.distance - towardMarker, offset * sin(bearing))
++        let remaining = hypot(arrival.distance - towardMarker, across)
+         let reach = max(0.45, min(0.90, 0.68 + (arrival.defender.skills.technique - receiver.skills.hands) * 0.003))
+         return remaining <= reach
+     }
+ 
++    /// On a short vertical throw, the receiver can slow his stride while the ball is still in flight.
++    /// Sample the miss outside the original catch radius and keep both players on that same trajectory.
++    static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete,
++                                   receiver: Athlete, marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool)? {
++        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
++        let bearing = 2 * Double.pi * draw.unit()
++        let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique)
++        let offset = sqrt(1.10 * 1.10 - 2 * scatter * scatter * log(max(0.0001, 1 - miss)))
++        let back = offset * cos(bearing), across = offset * sin(bearing)
++        guard back > 0 else { return nil }
++        let reaction = 0.65 + 0.32 * draw.unit() - 0.004 * (receiver.skills.awareness - 68)
++        let responding = max(0, flight - reaction)
++        let braking = min(1.5, 0.5 * (4.0 + (receiver.skills.technique - 68) * 0.025) * responding * responding)
++        guard hypot(back - min(braking, back), across) <= 1.10 else { return nil }
++        let touched = marker.map { reachesFromTrail($0, receiver: receiver, towardMarker: back, across: across) } ?? false
++        return (max(1, Int(back.rounded())), touched)
++    }
++
+     /// The quarterback and receiver have completed their part of an otherwise catchable throw.
+     /// A second defender still needs to reach around the receiver and play the ball legally.
+     static func challenge(_ arrival: Arrival, receiver: Athlete, quarterback: Athlete,
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index a9cc0f1..28a1faf 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -652,7 +652,7 @@ public enum Passing {
+         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
+         else if secondTarget == nil, let marker { routeYards = marker.depth }
+         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
+-        let air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
++        var air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
+         if outlet, let bracket = matchup.bracket, !matchup.finalPassingChance,
+            bracket.inThrowingLane(for: matchup.outlet, airYards: air, readTime: actionTime, seed: seed),
+            bracket.quarterbackSeesOutletTrap(qb, release: actionTime, pressured: pressured, seed: seed) {
+@@ -694,6 +694,7 @@ public enum Passing {
+         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+         let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
+         let completion = chance((base + windowEffect - penalty) * placementFactor)
++        var adjustedToShortThrow = false
+         if ball >= completion {
+             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
+                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+@@ -733,7 +734,22 @@ public enum Passing {
+                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
+                 }
+             }
+-            return miss
++            guard miss.result == .incomplete, miss.breakupByID == nil, catchWindow, longThrow,
++                  air >= 20, air < matchup.yardsToGoal, targetBracket == nil, matchup.screen == nil,
++                  [.wr, .te].contains(catcher.position), let marker = targetMarker,
++                  arrival == nil || arrival?.defender.id == marker.id else { return miss }
++            let flight = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
++            guard let reach = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: flight, quarterback: qb,
++                receiver: catcher, marker: arrival, miss: (ball - completion) / (1 - completion), seed: seed) else { return miss }
++            air -= reach.short
++            targetAirYards = air
++            if reach.touched {
++                miss.targetAirYards = air
++                miss.breakupByID = marker.id
++                miss.breakupContact = .ball
++                return miss
++            }
++            adjustedToShortThrow = true
+         }
+         let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!catchWindow && !outlet ? 0.025 : 0))
+         if catchDraw < dropRate {
+@@ -742,7 +758,7 @@ public enum Passing {
+             dropped.drop = true
+             return dropped
+         }
+-        if catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
++        if !adjustedToShortThrow, catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
+            FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / completion, seed: seed) {
+             var defended = outcome(.incomplete, 0)
+             defended.catchable = false
+diff --git a/Sources/PersonnelCore/Football/ThrowGeometry.swift b/Sources/PersonnelCore/Football/ThrowGeometry.swift
+index c58dcfc..a0d0fae 100644
+--- a/Sources/PersonnelCore/Football/ThrowGeometry.swift
++++ b/Sources/PersonnelCore/Football/ThrowGeometry.swift
+@@ -23,9 +23,13 @@ struct ThrowGeometry {
+ 
+     /// A small error in direction displaces the ball farther on a longer throw.
+     /// The angle and catchable window are simulation parameters fitted against targeted passes.
++    func angularScatter(technique: Double) -> Double {
++        max(0.030, 0.050 - (technique - 70) * 0.00023)
++    }
++
+     func placementFactor(technique: Double) -> Double {
+         let distance = length
+-        let scatter = max(0.030, 0.050 - (technique - 70) * 0.00023)
++        let scatter = angularScatter(technique: technique)
+         let reach = 1.10 / (sqrt(2) * scatter)
+         let inReach = min(1, erf(reach / max(1, distance)) / erf(reach / 10))
+         let exposure = 0.52 + 0.24 * max(0, min(1, (distance - 17) / 17))
+diff --git a/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift b/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift
+new file mode 100644
+index 0000000..6c8abc5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RecoveryToShortThrowTests.swift
+@@ -0,0 +1,51 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RecoveryToShortThrowTests: XCTestCase {
++    func testTrackingAndPlacementDetermineWhetherTheTrailingDefenderCanTouchTheBall() throws {
++        let clubs = Career(seed: 39067).clubs
++        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
++        let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
++        let watching = FieldCatchPoint.Arrival(defender: corner, distance: 0.85, markerTrackedBall: true)
++        let turned = FieldCatchPoint.Arrival(defender: corner, distance: 0.85, markerTrackedBall: false)
++        let outsideReach = FieldCatchPoint.Arrival(defender: corner, distance: 1.99, markerTrackedBall: true)
++        var touched = 0
++        for seed: UInt64 in 0..<500 {
++            if FieldCatchPoint.recoversToBall(watching, receiver: receiver, placement: 0.8, seed: seed) { touched += 1 }
++            XCTAssertFalse(FieldCatchPoint.recoversToBall(turned, receiver: receiver, placement: 0.8, seed: seed))
++            XCTAssertFalse(FieldCatchPoint.recoversToBall(outsideReach, receiver: receiver, placement: 0.8, seed: seed))
++        }
++        XCTAssertGreaterThan(touched, 0)
++        XCTAssertLessThan(touched, 500)
++    }
++
++    func testTheReceiverAndTheMarkerHaveToReachTheSameShortBall() throws {
++        let clubs = Career(seed: 39067).clubs
++        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
++        let qb = try XCTUnwrap(clubs[0].depth(at: .qb).first)
++        let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
++        let geometry = ThrowGeometry(depthBehindLine: 7, lateralDistance: 12, airYards: 28)
++        let marker = FieldCatchPoint.Arrival(defender: corner, distance: 1.50, markerTrackedBall: true)
++        var fielded = 0, disputed = 0
++        for seed: UInt64 in 0..<500 {
++            let location = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: 1.6, quarterback: qb,
++                receiver: receiver, marker: nil, miss: 0.25, seed: seed)
++            let withMarker = FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: 1.6, quarterback: qb,
++                receiver: receiver, marker: marker, miss: 0.25, seed: seed)
++            XCTAssertEqual(location?.short, withMarker?.short)
++            if let location {
++                XCTAssertGreaterThan(location.short, 0)
++                XCTAssertFalse(location.touched)
++                fielded += 1
++            }
++            if withMarker?.touched == true { disputed += 1 }
++            XCTAssertNil(FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: 0.2, quarterback: qb,
++                receiver: receiver, marker: marker, miss: 0.25, seed: seed))
++            XCTAssertNil(FieldCatchPoint.adjustToShortThrow(geometry: geometry, flight: 1.6, quarterback: qb,
++                receiver: receiver, marker: marker, miss: 0.999, seed: seed))
++        }
++        XCTAssertGreaterThan(disputed, 0)
++        XCTAssertGreaterThan(fielded, disputed)
++        XCTAssertLessThan(fielded, 500)
++    }
++}

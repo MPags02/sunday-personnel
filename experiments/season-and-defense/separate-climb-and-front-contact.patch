@@ -1,0 +1,322 @@
+diff --git a/Sources/PersonnelCore/Football/ClimbingRunBlock.swift b/Sources/PersonnelCore/Football/ClimbingRunBlock.swift
+new file mode 100644
+index 0000000..9067aee
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ClimbingRunBlock.swift
+@@ -0,0 +1,89 @@
++import Foundation
++
++/// A second-level block on an ordinary handoff. Older gamebooks did not chart this assignment.
++public struct ClimbingRunBlock: Codable, Equatable {
++    public let blockerID, linebackerID: Int
++    public let blockerSealed: Bool
++    /// Times from the snap to the mesh and to the carrier's first contact. A seal has no linebacker contact.
++    public let exchangeTenths: Int
++    public let contactTenths: Int?
++}
++
++struct HandoffGapRead {
++    let arrival: RunFitArrival
++    let chart: ClimbingRunBlock
++    let depth: Double
++
++    init?(in group: Formation, combination: RunFrontContact.Combination, approach: HandoffApproach,
++          read: RunRead, zone: Bool, safetyDown: Bool, front: RunFrontContact?, random: inout RandomSource) {
++        guard front?.acrossAtExchange != true else { return nil }
++        let track: RunFitArrival.Track = zone && approach.width > 3.5 ? .outside : .inside
++        arrival = RunFitArrival(in: group, track: track, space: 0, safetyDown: safetyDown, scraping: nil,
++                                landmarkWidth: approach.width, draw: &random)
++        let defender = arrival.defender
++        guard arrival.linebackerAssignment, defender.position == .lb else { return nil }
++        let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
++        let fitWidth = arrival.fitWidth * side, fitDepth = arrival.fitDepth
++        let trigger = max(0.30, 0.48 + (70 - defender.skills.awareness) * 0.012 + random.unit() * 0.88)
++        let speed = 3.5 + defender.skills.speed * 0.035
++        let runnerSpeed = approach.upfield(pressed: read.pressed)
++        func distance(_ time: Double) -> Double {
++            // Accelerate from the initial read to downhill speed over the first 0.65 seconds.
++            let t = max(0, time - trigger), accelerating = min(0.65, t)
++            return speed * (0.5 * accelerating * accelerating / 0.65 + max(0, t - 0.65))
++        }
++        func back(_ time: Double) -> (depth: Double, width: Double) {
++            let travel = max(0, time - approach.time) * runnerSpeed
++            let width = approach.meshWidth + travel / approach.depth * (approach.width - approach.meshWidth)
++            return (travel - approach.depth, width)
++        }
++        // Leave the established front contact in place if both defenders reach the same yard of the back's track.
++        // A late arrival can still join a tackle, but it cannot establish a separate first collision.
++        var low = approach.time
++        let stepTime = 1 / runnerSpeed
++        var high = min(approach.time + approach.depth / runnerSpeed, (front?.contactTime ?? .infinity) - stepTime)
++        func canReach(_ time: Double) -> Bool {
++            let runner = back(time)
++            return distance(time) >= hypot(fitDepth - runner.depth, fitWidth - runner.width)
++        }
++        guard high > low, canReach(high) else { return nil }
++        for _ in 0..<8 {
++            let mid = (low + high) * 0.5
++            if canReach(mid) { high = mid } else { low = mid }
++        }
++        let meeting = back(high)
++        guard meeting.depth < -0.5 else { return nil }
++        depth = meeting.depth
++
++        // The opposite member of the actual interior combination climbs to the linebacker.
++        // They have to get to the same shoulder. Clearing the nose first costs the blocker time.
++        let gateDepth = 1.6
++        let fraction = (fitDepth - gateDepth) / (fitDepth - meeting.depth)
++        let gateWidth = fitWidth + fraction * (meeting.width - fitWidth)
++        let toGate = hypot(fitDepth - gateDepth, fitWidth - gateWidth)
++        let accelerationDistance = 0.5 * speed * 0.65
++        let linebackerTime = trigger + (toGate < accelerationDistance
++            ? sqrt(2 * toGate * 0.65 / speed) : 0.325 + toGate / speed)
++        let blocker = combination.climber
++        let hold = (combination.tackle.skills.power - combination.anchor.skills.power) * 0.008
++        let release = max(0.18, 0.34 + random.unit() * 0.91 + hold + (70 - blocker.skills.awareness) * 0.007)
++        let climbSpeed = 2.6 + blocker.skills.speed * 0.023
++        let reach = 0.47 + blocker.skills.technique * 0.0035
++        let blockerTime = release + max(0, hypot(gateDepth, gateWidth - combination.climbWidth) - reach) / climbSpeed
++        let sealed = blockerTime <= linebackerTime
++        chart = ClimbingRunBlock(blockerID: blocker.id, linebackerID: defender.id, blockerSealed: sealed,
++            exchangeTenths: Int((approach.time * 10).rounded()), contactTenths: sealed ? nil : Int((high * 10).rounded()))
++    }
++
++    func finish(runner: Athlete, approach: HandoffApproach, pressed: Bool, zone: Bool,
++                tired: Double, wrap: Double, random: inout RandomSource) -> (yards: Double, escaped: Bool) {
++        let fit = LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: runner.skills.power,
++                                   defender: arrival.defender.skills)
++        let contact = fit.carryThroughContact(space: 0, stride: wrap, angle: random.unit(), tired: tired)
++        let escaped = random.unit() < fit.escapeChance(space: 0, zone: zone, tired: tired)
++        if escaped { return (depth + contact.gained + 4 + 7 * wrap * wrap, true) }
++        let travel = arrival.travelThroughBackfieldWrap(at: depth, ordinary: contact.gained, approach: approach,
++            runner: runner, pressed: pressed, tired: tired, seed: random.state)
++        return (depth + travel, false)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9bc542b..8fbcac6 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -692,15 +692,33 @@ public struct FootballGame {
+         let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
+             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+             tired: tired, random: &frontDraw) : nil
++        let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
+         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
+-            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead, random: &frontDraw) }
++            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
++            combination: combination, random: &frontDraw) }
+         if frontContact?.acrossAtExchange == true { read = earlyRead }
+         let timingGain = read.timingYards(zone: zone)
+         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
+         let yards: Double
+         if read.lane == .penetration {
+             let wrap = random.unit()
+-            if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
++            var gapDraw = RandomSource(seed: frontDraw.state ^ 0x727f8f31586adf13)
++            let gap: HandoffGapRead?
++            if event.readOption == nil, initialLane < 0.20, let combination, let approach {
++                gap = HandoffGapRead(in: group, combination: combination, approach: approach, read: read,
++                                    zone: zone, safetyDown: safetyDown, front: frontContact, random: &gapDraw)
++            } else { gap = nil }
++            read.climbingBlock = gap?.chart
++            if let gap, !gap.chart.blockerSealed, let approach {
++                let finish = gap.finish(runner: back, approach: approach, pressed: read.pressed, zone: zone,
++                                        tired: tired, wrap: wrap, random: &gapDraw)
++                yards = finish.yards
++                let mark = Int(gap.depth.rounded()), defender = gap.arrival.defender
++                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: finish.escaped,
++                                                    yardsFromLine: mark >= -spot ? mark : nil)
++                read.fitTrack = gap.arrival.track
++                event.detail = "\(defender.name) met \(back.name) in the backfield."
++            } else if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
+                 let finish = contact.finish(back: back, tired: tired, wrap: wrap, random: &frontDraw)
+                 if finish.escaped, unblockedTrack {
+                     let lostTime = min(1.0, (finish.yards - contact.depth) / (4.4 + back.skills.speed * 0.030))
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 58877b3..cc680ac 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -237,6 +237,12 @@ public extension PlayEvent {
+                     let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
+                     film.chart.append(FilmFact(label: "Blocking", value: block))
+                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
++                    if let climb = read.climbingBlock {
++                        let result = climb.blockerSealed ? "sealed the gap" : "beat the climb"
++                        let winner = climb.blockerSealed ? climb.blockerID : climb.linebackerID
++                        let opponent = climb.blockerSealed ? climb.linebackerID : climb.blockerID
++                        film.chart.append(FilmFact(label: "Climbing block", value: "\(name(winner)) \(result) vs \(name(opponent))"))
++                    }
+                     if let control = read.backsideBlock {
+                         let move = control.approach == .shoot ? "shot the gap" : "stayed square"
+                         let winner = control.guardSealed ? "guard won leverage" : "tackle held leverage"
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index 74184f7..c5a63b2 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -35,7 +35,7 @@ struct RunFitArrival {
+     }
+ 
+     init(in group: Formation, track: Track, space: Double, safetyDown: Bool, scraping: Int?,
+-         draw: inout RandomSource) {
++         landmarkWidth: Double? = nil, draw: inout RandomSource) {
+         self.track = track
+         let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
+         let width: Double
+@@ -44,7 +44,7 @@ struct RunFitArrival {
+         case .outside: width = 4.6 + draw.unit() * 2.4
+         case .cutback: width = -(1.0 + draw.unit() * 2.2)
+         }
+-        let landmark = width * side
++        let landmark = (landmarkWidth ?? width) * side
+         trackWidth = landmark
+         let depth = 1.0 + min(1, max(0, space)) * 3.0
+         var earliest = Double.infinity, winner = group.defense[4]
+diff --git a/Sources/PersonnelCore/Football/RunFrontContact.swift b/Sources/PersonnelCore/Football/RunFrontContact.swift
+index ede7cf7..4da7526 100644
+--- a/Sources/PersonnelCore/Football/RunFrontContact.swift
++++ b/Sources/PersonnelCore/Football/RunFrontContact.swift
+@@ -28,6 +28,23 @@ struct HandoffApproach {
+ /// The front can disrupt a handoff only when a defender clears his blocker and
+ /// reaches the runner's track before the runner gets beyond the line.
+ struct RunFrontContact {
++    /// The center and playside guard work the interior shade. One stays on the tackle and the other releases.
++    struct Combination {
++        let shade: Double
++        let anchor, climber, tackle: Athlete
++        let climbWidth: Double
++
++        init(in group: Formation, random: inout RandomSource) {
++            let left = group.tackle.id == group.offense[2].id
++            shade = 0.7 + random.unit() * 2.0
++            let guardPlayer = group.offense[left ? 3 : 5]
++            anchor = shade < 1.25 ? group.offense[4] : guardPlayer
++            climber = shade < 1.25 ? guardPlayer : group.offense[4]
++            tackle = group.defense[left ? 2 : 1]
++            climbWidth = shade < 1.25 ? 2.1 : 0
++        }
++    }
++
+     private struct Block {
+         let blocker, defender: Athlete
+         let arrival, gap: Double
+@@ -47,13 +64,10 @@ struct RunFrontContact {
+     }
+ 
+     init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
+-          earlyRead: RunRead?, random: inout RandomSource) {
+-        let left = group.tackle.id == group.offense[2].id
+-        let guardPlayer = group.offense[left ? 3 : 5]
+-        let tackle = group.defense[left ? 2 : 1]
++          earlyRead: RunRead?, combination: Combination? = nil, random: inout RandomSource) {
+         exchangeTime = approach.time
+         let exchangeDepth = approach.depth, width = approach.width
+-        let shade = 0.7 + random.unit() * 2.0
++        let interior = combination ?? Combination(in: group, random: &random)
+         var blockRead = RandomSource(seed: random.state ^ 0xb630f2a18d9749cd)
+ 
+         func duel(_ blocker: Athlete, _ defender: Athlete, landmark: Double, edge: Bool, reaction: Double) -> Block {
+@@ -71,8 +85,8 @@ struct RunFrontContact {
+             return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
+         }
+ 
+-        let inside = duel(shade < 1.25 ? group.offense[4] : guardPlayer, tackle,
+-                          landmark: shade, edge: false, reaction: random.unit())
++        let inside = duel(interior.anchor, interior.tackle,
++                          landmark: interior.shade, edge: false, reaction: random.unit())
+         let outside = duel(group.tackle, group.edge, landmark: 4.6, edge: true, reaction: random.unit())
+         let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
+         blocker = first.blocker
+diff --git a/Sources/PersonnelCore/Football/RunRead.swift b/Sources/PersonnelCore/Football/RunRead.swift
+index 717c5e1..1bc9a77 100644
+--- a/Sources/PersonnelCore/Football/RunRead.swift
++++ b/Sources/PersonnelCore/Football/RunRead.swift
+@@ -76,6 +76,7 @@ public struct RunRead: Codable, Equatable {
+     }
+     public internal(set) var firstContact: Contact?
+     var fitTrack: RunFitArrival.Track?
++    public internal(set) var climbingBlock: ClimbingRunBlock?
+     var backsideBlock: BacksideRunBlock?
+     var openStop: OpenRunStop?
+     public var decision: String {
+diff --git a/Tests/PersonnelCoreTests/HandoffGapReadTests.swift b/Tests/PersonnelCoreTests/HandoffGapReadTests.swift
+new file mode 100644
+index 0000000..7b1ef28
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/HandoffGapReadTests.swift
+@@ -0,0 +1,75 @@
++import XCTest
++@testable import PersonnelCore
++
++final class HandoffGapReadTests: XCTestCase {
++    func testActualClimbingShoulderAndLinebackerRecognitionChangeTheRace() throws {
++        let clubs = Career(seed: 28501).clubs
++        func trials(recognition: Double, climbSpeed: Double) throws -> (clear: Int, sealed: Int, escaped: Int) {
++            var home = clubs[4], away = clubs[5]
++            for index in home.players.indices where [.og, .c].contains(home.players[index].position) {
++                home.players[index].skills.speed = climbSpeed
++                home.players[index].skills.technique = climbSpeed
++                home.players[index].skills.awareness = climbSpeed
++            }
++            for index in away.players.indices where away.players[index].position == .lb {
++                away.players[index].skills.awareness = recognition
++            }
++            var clear = 0, sealed = 0, escaped = 0
++            let offense = try AvailableRoster(home), defense = try AvailableRoster(away)
++            for left in [false, true] {
++                let group = Formation(attackers: offense, defenders: defense, nickel: true, heavy: false,
++                    targetDraw: 0.3, leftEdge: left, offensiveWear: [:], defensiveWear: [:])
++                for seed in 1...600 {
++                    var draw = RandomSource(seed: UInt64(seed))
++                    let zone = seed % 2 == 0
++                    let read = RunRead(space: 0, zone: zone, back: group.back, draw: 0.4)
++                    let approach = HandoffApproach(in: group, zone: zone, optionGive: false, underCenter: seed % 3 == 0,
++                        tired: 0, random: &draw)
++                    let combo = RunFrontContact.Combination(in: group, random: &draw)
++                    let front = RunFrontContact(in: group, zone: zone, optionGive: false, approach: approach, read: read,
++                        earlyRead: read, combination: combo, random: &draw)
++                    let gap = HandoffGapRead(in: group, combination: combo, approach: approach, read: read, zone: zone,
++                        safetyDown: false, front: front, random: &draw)
++                    if front?.acrossAtExchange == true { XCTAssertNil(gap) }
++                    guard let gap else { continue }
++                    XCTAssertNotEqual(gap.chart.blockerID, combo.anchor.id)
++                    XCTAssertEqual(gap.chart.blockerID, combo.climber.id)
++                    XCTAssertTrue(group.defense.contains { $0.id == gap.chart.linebackerID && $0.position == .lb })
++                    if gap.chart.blockerSealed {
++                        sealed += 1
++                        XCTAssertNil(gap.chart.contactTenths)
++                    } else {
++                        clear += 1
++                        XCTAssertLessThan(gap.depth, -0.5)
++                        let hit = try XCTUnwrap(gap.chart.contactTenths)
++                        XCTAssertGreaterThanOrEqual(hit, gap.chart.exchangeTenths)
++                        if let front {
++                            let lead = (front.contactTime - Double(hit) / 10) * approach.upfield(pressed: read.pressed)
++                            // The chart stores tenths. Rounding can move the recorded crossing by half a frame.
++                            XCTAssertGreaterThanOrEqual(lead, 1 - 0.051 * approach.upfield(pressed: read.pressed))
++                        }
++                        let finish = gap.finish(runner: group.back, approach: approach, pressed: read.pressed, zone: zone,
++                            tired: 0, wrap: draw.unit(), random: &draw)
++                        if finish.escaped { escaped += 1 }
++                    }
++                }
++            }
++            return (clear, sealed, escaped)
++        }
++        let fast = try trials(recognition: 88, climbSpeed: 68)
++        let slow = try trials(recognition: 50, climbSpeed: 68)
++        let strongClimb = try trials(recognition: 88, climbSpeed: 90)
++        XCTAssertGreaterThan(fast.clear, slow.clear)
++        XCTAssertGreaterThan(fast.clear, strongClimb.clear)
++        XCTAssertGreaterThan(strongClimb.sealed, fast.sealed)
++        XCTAssertGreaterThan(fast.escaped, 0)
++    }
++
++    func testMissingHistoricalClimbStaysUncharted() throws {
++        let player = try XCTUnwrap(Career(seed: 28501).clubs.first?.depth(at: .rb).first)
++        let read = RunRead(space: 0, zone: true, back: player, draw: 0.5)
++        let reopened = try JSONDecoder().decode(RunRead.self, from: JSONEncoder().encode(read))
++        XCTAssertNil(reopened.climbingBlock)
++        XCTAssertNil(reopened.firstContact)
++    }
++}

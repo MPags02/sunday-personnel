@@ -1,0 +1,830 @@
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 19b5373..4ef0146 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -65,6 +65,7 @@ public struct DevelopmentReview: Equatable, Codable {
+     private func assignmentEvidence(for season: PlayerSeason, at position: Position) -> String? {
+         if position == .lb, role == PlayerRole.runFit.name { return season.line.linebackerContactEvidence }
+         if [.ot, .og, .c].contains(position), role == "Movement blocker" { return season.line.movementBlockingEvidence }
++        if position == .wr, let receiver = ReceiverGroundWork(season.line).seasonFilm { return receiver }
+         let reps = DevelopmentWork.assignment(position, season.line)
+         return reps.count > 0 ? "\(reps.count) \(reps.description) on season film." : nil
+     }
+@@ -98,7 +99,17 @@ public struct DevelopmentReview: Equatable, Codable {
+             notes.append("Practice squad · No regular-season snaps")
+         }
+         let roleSample = role == "Movement blocker" ? line.movementBlockingEvidence : nil
+-        notes += (line.film?.assignments?.summary ?? []).filter { $0 != roleSample }
++        var duties = line.film?.assignments
++        if position == .wr, var known = duties {
++            let work = ReceiverGroundWork(line)
++            if work.hasGroundReps, known.carries == work.handoffs, known.runsFaced == 0, known.wideZone == 0 {
++                // The receiver's film line already names these carries and blocks. Keep the route/coverage detail.
++                known.carries = 0
++                known.blocks = 0
++                duties = known
++            }
++        }
++        notes += (duties?.summary ?? []).filter { $0 != roleSample }
+         return notes
+     }
+ 
+@@ -113,6 +124,37 @@ public extension PlayerSeason {
+     }
+ }
+ 
++/// A receiver may handle or block a handoff without being assigned a route or target.
++private struct ReceiverGroundWork {
++    let first, second, jet, other, blocks: Int
++    var routes: Int { first + second }
++    var handoffs: Int { jet + other }
++    var hasGroundReps: Bool { handoffs + blocks > 0 }
++
++    init(_ line: PlayerLine) {
++        let duties = line.film?.assignments, rush = line.rushUsage
++        first = line.film?.firstReads ?? 0
++        second = duties?.secondRoutes?.reads ?? 0
++        jet = rush?.receiverSweeps?.carries ?? 0
++        other = max(0, (rush?.runs[.handoff]?.carries ?? 0) - jet) + (rush?.runs[.optionGive]?.carries ?? 0)
++        blocks = duties?.blocks ?? 0
++    }
++
++    var seasonFilm: String? {
++        guard hasGroundReps else { return nil }
++        var facts = [String]()
++        if first > 0 { facts.append("\(first) first-read \(first == 1 ? "route" : "routes")") }
++        if second > 0 { facts.append("\(second) second-read \(second == 1 ? "route" : "routes")") }
++        if jet > 0 { facts.append("\(jet) jet \(jet == 1 ? "handoff" : "handoffs")") }
++        if other > 0 {
++            let label = jet > 0 ? "additional " : ""
++            facts.append("\(other) \(label)\(other == 1 ? "handoff" : "handoffs")")
++        }
++        if blocks > 0 { facts.append("\(blocks) run \(blocks == 1 ? "block" : "blocks")") }
++        return "Season film · " + facts.joined(separator: " · ")
++    }
++}
++
+ enum DevelopmentWork {
+     static func retirementChance(_ player: Athlete, shareAway: Double) -> Double {
+         let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
+@@ -128,6 +170,8 @@ enum DevelopmentWork {
+         switch position {
+         case .qb: return (line.attempts + line.sacksTaken, "pass attempts and sacks")
+         case .wr:
++            let work = ReceiverGroundWork(line)
++            if work.hasGroundReps { return (work.routes + work.handoffs + work.blocks, "recorded receiver assignments") }
+             if let second = film.assignments?.secondRoutes { return (film.firstReads + second.reads, "first- and second-read routes") }
+             return (film.firstReads, "first-read routes")
+         case .te:
+@@ -161,7 +205,9 @@ enum DevelopmentWork {
+         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
+         func assignmentWork(_ line: PlayerLine) -> Double {
+             let snaps = Double(line.positionSnaps(at: pos))
+-            return specialist ? snaps / 100 : snaps / 900 + Double(assignment(pos, line).count) / 180
++            // A handoff is handling practice. A run block works strength. Neither is a route-running drill.
++            let reps = pos == .wr ? ReceiverGroundWork(line).routes : assignment(pos, line).count
++            return specialist ? snaps / 100 : snaps / 900 + Double(reps) / 180
+         }
+         let roleWork = min(1, assignmentWork(local))
+         // Use each employer's film for the role that club actually taught.
+@@ -194,13 +240,16 @@ enum DevelopmentWork {
+         let laterPeak = specialist || pos == .qb ? 4 : 0
+         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
+         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
+-        let catchWork = min(1, Double(season.targets + (pos == .rb ? season.rushes : 0)) / 60)
++        let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
++        let carries = pos == .rb ? season.rushes : receiverWork?.handoffs ?? 0
++        let catchWork = min(1, Double(season.targets + carries) / 60)
++        let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
+         let conditioning = min(1, Double(fieldReps + teams) / 500)
+         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
+         let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+         let changes: [(PersonnelSkill, Double)] = [
+             (.technique, practice - decline), (.awareness, reads),
+-            (.power, practice * 0.4 - decline - 0.30 * physicalLoss),
++            (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
+             (.speed, practice * 0.3 - decline * 1.4 - 0.45 * physicalLoss),
+             (.hands, practice * 0.25 + catchWork * teaching * practiceAccess - decline * 0.24),
+             (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
+diff --git a/Tests/PersonnelCoreTests/ReceiverDevelopmentWorkTests.swift b/Tests/PersonnelCoreTests/ReceiverDevelopmentWorkTests.swift
+new file mode 100644
+index 0000000..57c0737
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceiverDevelopmentWorkTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceiverDevelopmentWorkTests: XCTestCase {
++    private func line(sweeps: Int, other: Int = 0, blocks: Int) -> PlayerLine {
++        var line = PlayerLine()
++        line.snaps = 117
++        line.specialSnaps = 101
++        var film = FilmCounts(), duties = ProAssignments()
++        duties.blocks = blocks
++        duties.carries = sweeps + other
++        film.assignments = duties
++        line.film = film
++        var usage = RushUsage()
++        var play = PlayEvent(id: 1, quarter: 3, seconds: 30, offenseID: 1, down: 2, toGo: 6,
++                             spot: 36, kind: .run, yards: 8)
++        for _ in 0..<other { usage.recordCarry(.handoff, play: play) }
++        play.receiverMotion = ReceiverMotion(receiverID: 413, edgeID: 5, handoff: true, edgeFollowed: false)
++        for _ in 0..<sweeps { usage.recordCarry(.handoff, play: play) }
++        line.rushUsage = usage
++        line.rushes = sweeps + other
++        return line
++    }
++
++    func testRecordedReceiverJobsStayDistinctFromTargetsReturnsAndUnchartedCarries() throws {
++        let review = DevelopmentReview(club: 1, coach: "I. Bridges", role: "Possession receiver",
++            practiceSquad: false, recovering: false, gain: nil, loss: nil, clubReps: 16)
++        var used = line(sweeps: 1, other: 1, blocks: 1)
++        used.film?.firstReads = 2
++        used.targets = 1
++        used.returns = 4
++        XCTAssertEqual(DevelopmentWork.assignment(.wr, used).count, 5)
++        let season = PlayerSeason(year: 2026, club: 1, line: used, position: .wr, development: review)
++        let notes = season.developmentNotes(at: .wr, observer: 1)
++        XCTAssertTrue(notes.contains("Season film · 2 first-read routes · 1 jet handoff · 1 additional handoff · 1 run block"))
++        XCTAssertFalse(notes.contains { $0.contains("designed carries") || $0.contains("run-blocking snaps") })
++        let onlyBlock = PlayerSeason(year: 2026, club: 1, line: line(sweeps: 0, blocks: 1),
++                                     position: .wr, development: review)
++        XCTAssertEqual(review.findings(for: onlyBlock, at: .wr, observer: 12), ["Season film · 1 run block"])
++        var old = PlayerLine()
++        old.rushes = 1
++        old.returns = 11
++        XCTAssertEqual(DevelopmentWork.assignment(.wr, old).count, 0)
++        let archived = PlayerSeason(year: 2026, club: 1, line: old, position: .wr, development: review)
++        XCTAssertFalse(archived.developmentNotes(at: .wr, observer: 1).contains { $0.contains("handoff") })
++    }
++
++    func testHandlingAndBlockingAreIndependentOfRouteDrillsAndVeteransCanDecline() throws {
++        let club = Career(seed: 91837).clubs[4]
++        var original = try XCTUnwrap(club.depth(at: .wr).first)
++        original.age = 35
++        original.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
++        func spring(_ work: PlayerLine, plan: StaffPlan) -> Skills {
++            var player = original, random = RandomSource(seed: 74)
++            DevelopmentWork.train(&player, season: work, local: work, plan: plan, coach: nil,
++                                  shareAway: 0, recovering: false, random: &random)
++            return player.skills
++        }
++        for scheme in [Attack.quick, .spread] {
++            let plan = StaffPlan(offense: scheme, defense: .quarters)
++            let base = spring(line(sweeps: 0, blocks: 0), plan: plan)
++            let runner = spring(line(sweeps: 12, blocks: 0), plan: plan)
++            let blocker = spring(line(sweeps: 0, blocks: 12), plan: plan)
++            XCTAssertGreaterThan(runner.hands, base.hands)
++            XCTAssertEqual(blocker.hands, base.hands)
++            XCTAssertGreaterThan(blocker.power, base.power)
++            XCTAssertEqual(runner.power, base.power)
++            XCTAssertEqual(blocker.technique, base.technique)
++            XCTAssertEqual(runner.speed, base.speed)
++            XCTAssertLessThan(blocker.power, original.skills.power)
++            var handling = line(sweeps: 0, blocks: 0), handledAnother = line(sweeps: 1, blocks: 0)
++            handling.targets = 70
++            handledAnother.targets = 70
++            XCTAssertEqual(spring(handling, plan: plan).hands, spring(handledAnother, plan: plan).hands)
++        }
++    }
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/low_work.swift b/Tools/Experiments/ReceiverRushingRoles/low_work.swift
+new file mode 100644
+index 0000000..eeda5bf
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/low_work.swift
+@@ -0,0 +1,29 @@
++import Foundation
++import PersonnelCore
++
++struct Receiver: Codable {
++    let seed: UInt64
++    let name: String
++    let id, club, targets, routes, sweeps, otherRuns, blocks, snaps: Int
++}
++var out = [Receiver]()
++for argument in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(argument)!
++    var league = Career(seed: seed)
++    try league.acceptJob(league.openings[0])
++    while !league.seasonEnded { try league.advanceWeek() }
++    let people = league.currentPersonnel()
++    for (id, line) in league.statistics {
++        guard let (person, club) = people[id], person.position == .wr else { continue }
++        let runs = line.rushUsage?.receiverSweeps?.carries ?? 0
++        let blocks = line.film?.assignments?.blocks ?? 0
++        let routes = (line.film?.firstReads ?? 0) + (line.film?.assignments?.secondRoutes?.reads ?? 0)
++        if line.targets == 0 && (runs > 0 || blocks > 0) {
++            out.append(Receiver(seed: seed, name: person.name, id: id, club: club, targets: line.targets,
++                routes: routes, sweeps: runs, otherRuns: line.rushes - runs, blocks: blocks, snaps: line.snaps))
++        }
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
++FileHandle.standardOutput.write(try encoder.encode(out.sorted { ($0.seed, $0.id) < ($1.seed, $1.id) }))
+diff --git a/Tools/Experiments/ReceiverRushingRoles/no-target-assignment-film.json b/Tools/Experiments/ReceiverRushingRoles/no-target-assignment-film.json
+new file mode 100644
+index 0000000..dd447c7
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/no-target-assignment-film.json
+@@ -0,0 +1,86 @@
++[
++  {
++    "blocks" : 1,
++    "club" : 12,
++    "id" : 1213,
++    "name" : "Bryce Ingram",
++    "otherRuns" : 0,
++    "routes" : 1,
++    "seed" : 6026,
++    "snaps" : 12,
++    "sweeps" : 0,
++    "targets" : 0
++  },
++  {
++    "blocks" : 1,
++    "club" : 1,
++    "id" : 112,
++    "name" : "Jack McCall",
++    "otherRuns" : 0,
++    "routes" : 7,
++    "seed" : 76177,
++    "snaps" : 152,
++    "sweeps" : 0,
++    "targets" : 0
++  },
++  {
++    "blocks" : 0,
++    "club" : 4,
++    "id" : 413,
++    "name" : "Pedro Banks",
++    "otherRuns" : 0,
++    "routes" : 2,
++    "seed" : 91837,
++    "snaps" : 117,
++    "sweeps" : 1,
++    "targets" : 0
++  },
++  {
++    "blocks" : 2,
++    "club" : 1,
++    "id" : 113,
++    "name" : "Nelson Benton",
++    "otherRuns" : 0,
++    "routes" : 1,
++    "seed" : 422071,
++    "snaps" : 154,
++    "sweeps" : 0,
++    "targets" : 0
++  },
++  {
++    "blocks" : 0,
++    "club" : 4,
++    "id" : 412,
++    "name" : "Emmanuel Byrd",
++    "otherRuns" : 0,
++    "routes" : 2,
++    "seed" : 608311,
++    "snaps" : 61,
++    "sweeps" : 1,
++    "targets" : 0
++  },
++  {
++    "blocks" : 1,
++    "club" : 14,
++    "id" : 1413,
++    "name" : "Thomas Robinson",
++    "otherRuns" : 0,
++    "routes" : 0,
++    "seed" : 845001,
++    "snaps" : 10,
++    "sweeps" : 0,
++    "targets" : 0
++  },
++  {
++    "blocks" : 1,
++    "club" : 16,
++    "id" : 1613,
++    "name" : "Terrence Harris",
++    "otherRuns" : 0,
++    "routes" : 1,
++    "seed" : 1127017,
++    "snaps" : 29,
++    "sweeps" : 0,
++    "targets" : 0
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/ReceiverRushingRoles/spring-6026.json b/Tools/Experiments/ReceiverRushingRoles/spring-6026.json
+new file mode 100644
+index 0000000..eb155ca
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/spring-6026.json
+@@ -0,0 +1,66 @@
++{
++  "seed": 6026,
++  "common_winter_sha256": "ada23441a1c5e281c659a4231f089ddbcd21a8970cbc7e41aa86e7195a65e02c",
++  "shared_spring_people": 1698,
++  "unchanged_previous_season_stat_lines": 1663,
++  "affected_receivers": 96,
++  "changes": {
++    "hands": 13,
++    "hands/power": 10,
++    "power": 73
++  },
++  "added_practice_by_skill": {
++    "hands": {
++      "n": 23,
++      "min": 0.01029487,
++      "median": 0.020769,
++      "max": 0.16615385
++    },
++    "power": {
++      "n": 83,
++      "min": 0.00018697,
++      "median": 0.005154,
++      "max": 0.05446981
++    }
++  },
++  "untargeted_receivers": [
++    {
++      "player": "Bryce Ingram",
++      "id": "1213",
++      "age": 32,
++      "club": 12,
++      "first_routes": 0,
++      "second_routes": 1,
++      "targets": 0,
++      "charted_jet_handoffs": 0,
++      "recorded_blocks": 1,
++      "previous_review": [
++        "2026 season review",
++        "1 first- and second-read routes on season film.",
++        "1 run-blocking snaps (0 wide zone)",
++        "Second read · open on 0/1 · no targets"
++      ],
++      "new_review": [
++        "2026 season review",
++        "Season film · 1 second-read route · 1 run block",
++        "Second read · open on 0/1 · no targets"
++      ],
++      "previous_skill_changes": {
++        "power": -2.354202,
++        "speed": -3.565634,
++        "technique": -1.731701,
++        "awareness": 0.086533,
++        "hands": -0.382276,
++        "stamina": -2.077647
++      },
++      "new_skill_changes": {
++        "power": -2.347798,
++        "speed": -3.565634,
++        "technique": -1.731701,
++        "awareness": 0.086533,
++        "hands": -0.382276,
++        "stamina": -2.077647
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/spring-845001.json b/Tools/Experiments/ReceiverRushingRoles/spring-845001.json
+new file mode 100644
+index 0000000..b485617
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/spring-845001.json
+@@ -0,0 +1,64 @@
++{
++  "seed": 845001,
++  "common_winter_sha256": "66618c00beaab88319ee5386a7842f412819bac791967a7b944cd1d48ec6658a",
++  "shared_spring_people": 1690,
++  "unchanged_previous_season_stat_lines": 1657,
++  "affected_receivers": 88,
++  "changes": {
++    "hands": 12,
++    "hands/power": 14,
++    "power": 62
++  },
++  "added_practice_by_skill": {
++    "hands": {
++      "n": 26,
++      "min": 0.00874359,
++      "median": 0.016667,
++      "max": 0.1
++    },
++    "power": {
++      "n": 76,
++      "min": 2.185e-05,
++      "median": 0.003911,
++      "max": 0.04143143
++    }
++  },
++  "untargeted_receivers": [
++    {
++      "player": "Thomas Robinson",
++      "id": "1413",
++      "age": 25,
++      "club": 14,
++      "first_routes": 0,
++      "second_routes": 0,
++      "targets": 0,
++      "charted_jet_handoffs": 0,
++      "recorded_blocks": 1,
++      "previous_review": [
++        "2026 season review",
++        "10 regular-season snaps.",
++        "1 run-blocking snaps (0 wide zone)"
++      ],
++      "new_review": [
++        "2026 season review",
++        "Season film · 1 run block"
++      ],
++      "previous_skill_changes": {
++        "power": 0.119002,
++        "speed": 0.100533,
++        "technique": 0.304838,
++        "awareness": 0.412475,
++        "hands": 0.074376,
++        "stamina": 0.088376
++      },
++      "new_skill_changes": {
++        "power": 0.120008,
++        "speed": 0.100533,
++        "technique": 0.304838,
++        "awareness": 0.412475,
++        "hands": 0.074376,
++        "stamina": 0.088376
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/spring-91837.json b/Tools/Experiments/ReceiverRushingRoles/spring-91837.json
+new file mode 100644
+index 0000000..26bc193
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/spring-91837.json
+@@ -0,0 +1,66 @@
++{
++  "seed": 91837,
++  "common_winter_sha256": "6c6e0d746c9d8d361b82e2a34af2937ad73c94c5e2552954a52ed862f012fab8",
++  "shared_spring_people": 1698,
++  "unchanged_previous_season_stat_lines": 1645,
++  "affected_receivers": 81,
++  "changes": {
++    "hands": 11,
++    "hands/power": 6,
++    "power": 64
++  },
++  "added_practice_by_skill": {
++    "hands": {
++      "n": 17,
++      "min": 0.0125641,
++      "median": 0.019487,
++      "max": 0.07327066
++    },
++    "power": {
++      "n": 70,
++      "min": 4.793e-05,
++      "median": 0.003965,
++      "max": 0.04232299
++    }
++  },
++  "untargeted_receivers": [
++    {
++      "player": "Pedro Banks",
++      "id": "413",
++      "age": 34,
++      "club": 4,
++      "first_routes": 2,
++      "second_routes": 0,
++      "targets": 0,
++      "charted_jet_handoffs": 1,
++      "recorded_blocks": 0,
++      "previous_review": [
++        "2026 season review",
++        "2 first-read routes on season film.",
++        "101 of 117 snaps came on special teams.",
++        "1 designed carries (0 wide zone)"
++      ],
++      "new_review": [
++        "2026 season review",
++        "Season film · 2 first-read routes · 1 jet handoff",
++        "101 of 117 snaps came on special teams."
++      ],
++      "previous_skill_changes": {
++        "power": -3.369743,
++        "speed": -4.853294,
++        "technique": -3.056695,
++        "awareness": 0.938354,
++        "hands": -0.695056,
++        "stamina": -2.747438
++      },
++      "new_skill_changes": {
++        "power": -3.369743,
++        "speed": -4.853294,
++        "technique": -3.056695,
++        "awareness": 0.938354,
++        "hands": -0.675825,
++        "stamina": -2.747438
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ReceiverRushingRoles/spring-development.md b/Tools/Experiments/ReceiverRushingRoles/spring-development.md
+new file mode 100644
+index 0000000..6781cae
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/spring-development.md
+@@ -0,0 +1,28 @@
++# Receiver development after a season on the perimeter
++
++Seven receivers in 24 complete opening seasons carried or blocked on film and finished with zero targets. Two of them carried the ball. The old spring review counted only first- and second-read routes in its receiver assignment sample. Ground work sometimes appeared farther down the report under a generic label. [All seven seasons and players](no-target-assignment-film.json)
++
++| Reopened 2026 season review | Regular-season work | Old assignment evidence | New assignment evidence | Old → new spring skill change |
++| --- | --- | --- | --- | --- |
++| Pedro Banks, 34, Atlantic Reach | 117 snaps, 101 on special teams, one carry for 8 yards, zero targets | 2 first-read routes | 2 first-read routes · 1 jet handoff | Hands −0.695 → −0.676 |
++| Bryce Ingram, 32, Red Mesa | 12 snaps, zero targets | 1 first- and second-read routes | 1 second-read route · 1 run block | Strength −2.354 → −2.348 |
++| Thomas Robinson, 25, Sun Valley | 10 snaps, zero assigned reads, zero targets | 10 regular-season snaps | 1 run block | Strength +0.119 → +0.120 |
++
++The Rams describe teaching a new receiver the jet exchange and ball security, and explain what their receiving group learns as blockers. Those assignments give a receiver distinct practice opportunities. A completed handoff contributes to the existing handling sample. A recorded run block contributes to strength practice. The model retains the effects of coaching, player development and health. Both older players in the replay still declined. [Rams practice report](https://www.therams.com/news/10-observations-from-ota-no-3) · [Rams receivers on blocking, page 6](https://media.rams.1rmg.com/wp-content/uploads/2024/11/09084201/Rams-Transcripts-Friday-November-8-2024-LaFleur-Shula-Kupp-Nacua.pdf#page=6)
++
++Each Windows run accepted the first GM job, finished its season and copied the review save. Both game versions opened the identical winter file, advanced into retention, reopened the resulting spring save and inspected each player's development report. Across the three pairs, all 4,965 prior-season stat lines matched. Of the 5,086 spring player comparisons, 265 receivers differed in handling, strength or both. The largest difference was 0.166 in handling and 0.0545 in strength. The two new receiver regressions also cover a veteran who already has a full handling sample and historical film without a classified carry. [Atlantic Reach](spring-91837.json) · [Red Mesa](spring-6026.json) · [Sun Valley](spring-845001.json)
++
++Run the included observer from this folder with the original Windows engine from `80ef66d` and the candidate from `071a470`. Both paths below refer to `PersonnelEngine.exe` and each destination must be fresh. The observer writes only to its experiment folder.
++
++```powershell
++python -B spring_work.py $original ".\banks-original" --seed 91837
++$winter = (Get-ChildItem ".\banks-original\pre-retention\*.career").FullName
++python -B spring_work.py $candidate ".\banks-candidate" --seed 91837 --review-save $winter
++python -B spring_compare.py ".\banks-original" ".\banks-candidate"
++```
++
++Repeat with 6026 and 845001 for the other two clubs. The season observer builds like `main.swift` in the [rushing study](README.md), using `low_work.swift` as its source.
++
++```sh
++./low-work 91837 6026 774992 60763 28501 1127017 845001 71318 5007 418937 178154 12343 677181 28571 611818 422071 608311 33581 43718 76177 55911 26230 93591 262250
++```
+diff --git a/Tools/Experiments/ReceiverRushingRoles/spring_compare.py b/Tools/Experiments/ReceiverRushingRoles/spring_compare.py
+new file mode 100644
+index 0000000..fe3f89b
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/spring_compare.py
+@@ -0,0 +1,118 @@
++"""Compare spring outcomes from the same complete winter save across two Windows engines."""
++
++import argparse
++from collections import Counter
++import hashlib
++import json
++from pathlib import Path
++from statistics import median
++
++from gm_replay import read_career
++
++
++def season_lines(state):
++    # Swift encodes dictionaries keyed by an enum as alternating key/value arrays.
++    # The order of these dictionary entries can change when reopening the same save.
++    lines = state["market"]["lastSeason"]
++    for line in lines.values():
++        alignment = (line.get("film") or {}).get("receivingAlignment") or {}
++        for owner, key in [(alignment, "locations"), (line.get("rushUsage") or {}, "runs")]:
++            if isinstance(owner.get(key), list):
++                encoded = owner[key]
++                assert len(encoded) % 2 == 0
++                owner[key] = dict(zip(encoded[::2], encoded[1::2]))
++                assert 2 * len(owner[key]) == len(encoded)
++    return lines
++
++
++def people(state):
++    current = {p["id"]: p for c in state["clubs"] for p in c["players"]}
++    market = state.get("market") or {}
++    for p in market.get("freeAgents", []):
++        current[p["id"]] = p
++    for kind in ("injured", "practice"):
++        for roster in ((market.get("reserves") or {}).get(kind) or {}).values():
++            for p in roster:
++                current[p["id"]] = p
++    return current
++
++
++def compare(original, candidate):
++    pre = [next((p / "pre-retention").glob("*.career")) for p in (original, candidate)]
++    assert pre[0].read_bytes() == pre[1].read_bytes()
++    before, after = [
++        read_career(next(p.glob("*.career"))) for p in (original, candidate)
++    ]
++    assert season_lines(before) == season_lines(after)
++    old, new = people(before), people(after)
++    assert old.keys() == new.keys()
++    changes = Counter()
++    magnitudes = {"hands": [], "power": []}
++    for id in sorted(old):
++        was, now = old[id], new[id]
++        differences = {
++            k: round(v - was["skills"][k], 8)
++            for k, v in now["skills"].items()
++            if abs(v - was["skills"][k]) > 1e-7
++        }
++        if differences:
++            assert now["position"] == "WR", (id, now["name"], differences)
++            assert set(differences) <= {"power", "hands"}
++            changes[tuple(sorted(differences))] += 1
++            for key, v in differences.items():
++                magnitudes[key].append(v)
++    replies = [
++        json.loads((p / "spring-work.json").read_text(encoding="utf8"))
++        for p in (original, candidate)
++    ]
++    first = {r["player"]: r for r in replies[0]["witnesses"]}
++    named = []
++    for r in replies[1]["witnesses"]:
++        if r["targets"] == 0 and r["reopened"]:
++            earlier = first[r["player"]]
++            named.append(
++                {
++                    "player": r["name"],
++                    "id": r["player"],
++                    "age": r["age"],
++                    "club": r["club"],
++                    "first_routes": r["first_reads"],
++                    "second_routes": r["second_reads"],
++                    "targets": r["targets"],
++                    "charted_jet_handoffs": r["jet_handoffs"],
++                    "recorded_blocks": r["run_blocks"],
++                    "previous_review": earlier["reopened"],
++                    "new_review": r["reopened"],
++                    "previous_skill_changes": earlier.get("skill_change"),
++                    "new_skill_changes": r.get("skill_change"),
++                }
++            )
++    return {
++        "seed": replies[1]["seed"],
++        "common_winter_sha256": hashlib.sha256(pre[0].read_bytes()).hexdigest(),
++        "shared_spring_people": len(old),
++        "unchanged_previous_season_stat_lines": len(before["market"]["lastSeason"]),
++        "affected_receivers": sum(changes.values()),
++        "changes": {"/".join(k): v for k, v in sorted(changes.items())},
++        "added_practice_by_skill": {
++            k: {
++                "n": len(v),
++                "min": min(v),
++                "median": round(median(v), 6),
++                "max": max(v),
++            }
++            for k, v in magnitudes.items()
++            if v
++        },
++        "untargeted_receivers": named,
++    }
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("original", type=Path)
++    cli.add_argument("candidate", type=Path)
++    args = cli.parse_args()
++    print(
++        json.dumps(compare(args.original, args.candidate), ensure_ascii=False, indent=2)
++    )
+diff --git a/Tools/Experiments/ReceiverRushingRoles/spring_work.py b/Tools/Experiments/ReceiverRushingRoles/spring_work.py
+new file mode 100644
+index 0000000..5b1d8fe
+--- /dev/null
++++ b/Tools/Experiments/ReceiverRushingRoles/spring_work.py
+@@ -0,0 +1,133 @@
++"""Reopen a real spring and compare its WR assignment review with the already-filed season."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++
++from gm_replay import engine, read_career
++
++
++def measured(line):
++    film = line.get("film") or {}
++    duties = film.get("assignments") or {}
++    return {
++        "first_reads": film.get("firstReads", 0),
++        "second_reads": (duties.get("secondRoutes") or {}).get("reads", 0),
++        "jet_handoffs": (line.get("rushUsage", {}).get("receiverSweeps") or {}).get(
++            "carries", 0
++        ),
++        "run_blocks": duties.get("blocks", 0),
++        "targets": line["targets"],
++        "catches": line["catches"],
++    }
++
++
++def observe(binary, folder, seed, existing):
++    folder.mkdir(parents=True)
++    with engine(binary.resolve(), folder.resolve()) as send:
++        if existing:
++            save = folder / existing.name
++            shutil.copyfile(existing, save)
++            send("load", key=save.stem)
++        else:
++            jobs = send("new", seed=seed)
++            save = folder / (jobs["careerID"] + ".career")
++            send("job", key=jobs["rows"][0]["key"])
++            send("seasonEnd")
++        winter = read_career(save)
++        winter_folder = folder / "pre-retention"
++        winter_folder.mkdir()
++        shutil.copyfile(save, winter_folder / save.name)
++        people = {
++            str(p["id"]): (p, t["id"]) for t in winter["clubs"] for p in t["players"]
++        }
++        candidates = []
++        for player, line in winter["statistics"].items():
++            if player not in people or people[player][0]["position"] != "WR":
++                continue
++            work = measured(line)
++            if work["jet_handoffs"] or work["run_blocks"]:
++                athlete, club = people[player]
++                candidates.append(
++                    {
++                        "player": player,
++                        "name": athlete["name"],
++                        "club": club,
++                        "age": athlete["age"],
++                        **work,
++                    }
++                )
++        candidates.sort(
++            key=lambda r: (
++                r["first_reads"] + r["second_reads"],
++                r["targets"],
++                -r["jet_handoffs"],
++                r["name"],
++            )
++        )
++        send("retention")
++        send("load", key=save.stem)
++        after = read_career(save)
++        after_players = {str(p["id"]): p for t in after["clubs"] for p in t["players"]}
++        after_players.update(
++            {str(p["id"]): p for p in (after.get("market") or {}).get("freeAgents", [])}
++        )
++        clubs = {}
++        local = [r for r in candidates if r["club"] == winter["userClub"]]
++        rare = [r for r in candidates if r["targets"] == 0]
++        carriers = [r for r in candidates if r["jet_handoffs"]]
++        witnesses = {
++            r["player"]: r for r in candidates[:3] + carriers[:4] + local[:3] + rare
++        }
++        for player, witness in witnesses.items():
++            if witness["club"] not in clubs:
++                room = (
++                    "Roster"
++                    if witness["club"] == after.get("userClub")
++                    else "Club/" + str(witness["club"])
++                )
++                clubs[witness["club"]] = {
++                    r["key"]: r for r in send("view", screen=room)["rows"]
++                }
++            row = clubs[witness["club"]].get(player, {})
++            file = next(
++                (
++                    r
++                    for r in after.get("playerHistory", {}).get(player, [])
++                    if r["year"] == winter["year"]
++                ),
++                {},
++            )
++            witness["reopened"] = (row.get("reports") or {}).get("development") or []
++            witness["official_rush"] = file.get("line", {}).get("rushes")
++            if player in after_players:
++                witness["skill_change"] = {
++                    key: round(value - people[player][0]["skills"][key], 6)
++                    for key, value in after_players[player]["skills"].items()
++                }
++        output = {
++            "seed": seed,
++            "year": winter["year"],
++            "managed": winter["userClub"],
++            "receivers_with_work": len(candidates),
++            "no_routes": sum(
++                r["first_reads"] + r["second_reads"] == 0 for r in candidates
++            ),
++            "no_targets": len(rare),
++            "witnesses": list(witnesses.values()),
++        }
++        (folder / "spring-work.json").write_text(
++            json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
++        )
++        print(json.dumps(output, ensure_ascii=True))
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("fresh", type=Path)
++    cli.add_argument("--seed", type=int, default=91837)
++    cli.add_argument("--review-save", type=Path)
++    opts = cli.parse_args()
++    observe(opts.engine, opts.fresh, opts.seed, opts.review_save)
