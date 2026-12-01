@@ -24,3 +24,11 @@ python -B careers.py $engine .\as-played-41827 --opening $opening --seasons 12
 ```
 
 Repeat with seed 551783. To compare revisions, replay the identical original opening file with the other executable in another directory. The JSON results include the SHA-256 digest of each starting save. Positions and workload thresholds describe the cohort. Teams kept their full range of roster choices.
+
+### The first missed spring
+
+Two observed 2029 passers stayed unsigned through all six rounds the next spring. Blue Ridge inquired about Fox River’s Sebastian Miller after his 4,684-yard season. The scout projected him eight points above the returning starter. A $40.90M guaranteed year was acceptable and fit the $51.487M protected budget. The club pursued five other positions and signed a receiver and a defensive tackle.
+
+Bayou Port actually put Flint Hills’ Solomon Boyd first on its quarterback list. Its four-year offer for $49.55M annually with $97.118M guaranteed fit all four years of protected room and met the agent’s acceptance threshold when considered on its own. During the same round the Egrets signed corner Samuel Quinn for $23.63M, tackle Walter Brooks for $26.45M and guard Louis Jackson for $9.65M in first-year pay. Boyd never signed that spring. Choosing among those starters requires comparing the football effects and costs of the competing groups.
+
+`first_spring.py` replays a saved opening and retains every round. Compile `bidding.swift` against the matching testable PersonnelCore, then run it with a directory containing a single correctly named copy of the career, a player ID and a JSON destination. For each of rounds one through six, inspect the saved state immediately before that round. `read_rounds.py` joins those observations to the actual first-round signings. The player IDs are 3026054 for Miller and 3026219 for Boyd.

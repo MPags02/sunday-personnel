@@ -1,0 +1,3622 @@
+{
+  "player": "Sebastian Miller",
+  "id": "3026054",
+  "originalClub": "Fox River Pilots",
+  "year": 2029,
+  "passYards": 4684,
+  "attempts": 580,
+  "spring": [
+    {
+      "completedRound": 0,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    },
+    {
+      "completedRound": 1,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    },
+    {
+      "completedRound": 2,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    },
+    {
+      "completedRound": 3,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    },
+    {
+      "completedRound": 4,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    },
+    {
+      "completedRound": 5,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    },
+    {
+      "completedRound": 6,
+      "employer": null,
+      "available": true,
+      "agreement": null
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "clubs": [
+        {
+          "agentValue": 60750,
+          "availableRoom": 3097,
+          "club": "Lake City Herons",
+          "clubValue": 52650,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "EDGE",
+            "DT",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 95.09343611026057,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.938988555451,
+          "returningPasser": "Simon Nguyen",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 215,
+          "club": "Iron Harbor Riveters",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "OT",
+            "C",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.13874937847088,
+          "quarterbacksPursued": [],
+          "returningGrade": 58.066201703295434,
+          "returningPasser": "Chase Felton",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99150,
+          "availableRoom": 15647,
+          "club": "Cedar Falls Elk",
+          "clubValue": 94400,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "CB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.51348528764288,
+          "quarterbacksPursued": [],
+          "returningGrade": 62.16492814440038,
+          "returningPasser": "José O'Neill",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99100,
+          "availableRoom": 2579,
+          "club": "Fox River Pilots",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "DT",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.50765799781956,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.68245827806369,
+          "returningPasser": "Keith Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 750,
+          "club": "Atlantic Reach Sailors",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "WR",
+            "OT",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.1447224589128,
+          "quarterbacksPursued": [
+            "Theo Porter",
+            "Malcolm Powell",
+            "Morgan Phillips",
+            "Samir Cameron",
+            "Victor Cross",
+            "Kofi Robinson"
+          ],
+          "returningGrade": 60.0292359029488,
+          "returningPasser": "Tyler Thompson",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 7586,
+          "club": "Eastgate Foxes",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "OG",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.15486330050302,
+          "quarterbacksPursued": [],
+          "returningGrade": 70.0143173861286,
+          "returningPasser": "Jackson Brown",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74650,
+          "availableRoom": 25261,
+          "club": "Granite Coast Breakers",
+          "clubValue": 76950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "TE",
+            "OT",
+            "S"
+          ],
+          "projectedGrade": 96.15607793479954,
+          "quarterbacksPursued": [],
+          "returningGrade": 90.46759142014183,
+          "returningPasser": "René Irving",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 341,
+          "club": "Bayou Port Egrets",
+          "clubValue": 73300,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "TE",
+            "LB",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 95.13746142547281,
+          "quarterbacksPursued": [],
+          "returningGrade": 84.51890998976909,
+          "returningPasser": "Desmond Burke",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 3730,
+          "club": "Cypress City Kings",
+          "clubValue": 77000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "C",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 96.16162970769687,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.81233057800361,
+          "returningPasser": "Morgan Carroll",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 15419,
+          "club": "Gulf Landing Skippers",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OG",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 96.13404747189314,
+          "quarterbacksPursued": [],
+          "returningGrade": 59.79318546020827,
+          "returningPasser": "Logan Ellington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80850,
+          "availableRoom": 3803,
+          "club": "Magnolia Forge",
+          "clubValue": 71350,
+          "expectedRole": 0.862,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "EDGE",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 96.20875000571631,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.97002134005278,
+          "returningPasser": "Malcolm Clay",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80450,
+          "availableRoom": 750,
+          "club": "Red Mesa Bighorns",
+          "clubValue": 73200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 95.10782028829522,
+          "quarterbacksPursued": [],
+          "returningGrade": 63.07654354387615,
+          "returningPasser": "Wes Barker",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 1780,
+          "club": "Silver Basin Comets",
+          "clubValue": 99000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "EDGE",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 101.48178162845429,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.92679025582228,
+          "returningPasser": "Everett Hayes",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 1332,
+          "club": "Sun Valley Kestrels",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 96.13347377884375,
+          "quarterbacksPursued": [],
+          "returningGrade": 89.59957258180292,
+          "returningPasser": "Oliver Hawkins",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 73300,
+          "availableRoom": 750,
+          "club": "High Desert Owls",
+          "clubValue": 64600,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "C",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 99.47281738355798,
+          "quarterbacksPursued": [],
+          "returningGrade": 99.6238629453977,
+          "returningPasser": "Solomon Lam",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 9802,
+          "club": "North Sound Orcas",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OT",
+            "EDGE",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 97.15206301958695,
+          "quarterbacksPursued": [],
+          "returningGrade": 79.87466145203236,
+          "returningPasser": "Alonzo Reid",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99200,
+          "availableRoom": 9429,
+          "club": "Rain City Cedars",
+          "clubValue": 99200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "OG",
+            "C",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 101.52847746998634,
+          "quarterbacksPursued": [],
+          "returningGrade": 67.52670425755868,
+          "returningPasser": "Micah Logan",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80500,
+          "availableRoom": 3216,
+          "club": "Cascade Ridge Stags",
+          "clubValue": 73250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "OG",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 95.1215620692342,
+          "quarterbacksPursued": [],
+          "returningGrade": 71.39093168484239,
+          "returningPasser": "Ahmad Hayward",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98900,
+          "availableRoom": 64,
+          "club": "Columbia Narrows",
+          "clubValue": 83700,
+          "expectedRole": 0.958,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "C",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 98.46607274703439,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.19399673506109,
+          "returningPasser": "Marcel Alston",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 92950,
+          "availableRoom": 5029,
+          "club": "Prairie City Bison",
+          "clubValue": 88600,
+          "expectedRole": 0.8939999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.46761851338296,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.27974079702179,
+          "returningPasser": "Samuel Gordon",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Flint Hills Copperheads",
+          "clubValue": 94250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE",
+            "DT",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 100.4840533888717,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.187270936041,
+          "returningPasser": "Joshua Harris",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 995,
+          "club": "Big Bend Rooks",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "EDGE",
+            "DT",
+            "S",
+            "K"
+          ],
+          "projectedGrade": 97.15951147564411,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.71371958241636,
+          "returningPasser": "Samir Washington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98900,
+          "availableRoom": 196,
+          "club": "Mill Creek Foundry",
+          "clubValue": 89600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OT",
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 99.47285000440235,
+          "quarterbacksPursued": [],
+          "returningGrade": 81.90584060784478,
+          "returningPasser": "Jeremy Kim",
+          "shortlisted": false
+        },
+        {
+          "affordableGuaranteedYear": 40900,
+          "agentValue": 80600,
+          "availableRoom": 51487,
+          "club": "Blue Ridge Lanterns",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": true,
+          "positionsPursued": [
+            "WR",
+            "OT",
+            "EDGE",
+            "DT",
+            "CB"
+          ],
+          "projectedGrade": 97.14288989518585,
+          "quarterbacksPursued": [],
+          "returningGrade": 88.89833126982359,
+          "returningPasser": "Connor Ford",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 60800,
+          "availableRoom": 750,
+          "club": "Piedmont Copperwings",
+          "clubValue": 70250,
+          "expectedRole": 0.9259999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "C",
+            "S",
+            "K"
+          ],
+          "projectedGrade": 95.10400873962752,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.45044533462344,
+          "returningPasser": "Cecil Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74600,
+          "availableRoom": 1213,
+          "club": "Tidewater Ospreys",
+          "clubValue": 60900,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "DT",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.15514350926955,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.09533333196146,
+          "returningPasser": "Chase Flores",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 153,
+          "club": "Laurel City Swifts",
+          "clubValue": 70550,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "LB",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.48870205627476,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.24786399746189,
+          "returningPasser": "Kareem Shah",
+          "shortlisted": false
+        },
+        {
+          "affordableGuaranteedYear": 50350,
+          "agentValue": 95050,
+          "availableRoom": 51808,
+          "club": "Golden Gate Seals",
+          "clubValue": 64800,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "DT",
+            "LB",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 99.53526576141547,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.93792760337001,
+          "returningPasser": "Devin Conley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94700,
+          "availableRoom": 19371,
+          "club": "Pacific Point Terns",
+          "clubValue": 73300,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "DT",
+            "LB",
+            "P"
+          ],
+          "projectedGrade": 101.46167497954302,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.97430306736177,
+          "returningPasser": "Leon Romero",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98700,
+          "availableRoom": 2189,
+          "club": "Redwood City Lynx",
+          "clubValue": 93950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "TE",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.4257806667192,
+          "quarterbacksPursued": [
+            "Kendall Briggs",
+            "Malcolm Powell",
+            "Gavin Jennings",
+            "Cole Holland",
+            "Diego Austin",
+            "Noah Patterson"
+          ],
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 15823,
+          "club": "Channel Bay Otters",
+          "clubValue": 99050,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "OT",
+            "LB",
+            "P"
+          ],
+          "projectedGrade": 101.49050199517357,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.43844882571298,
+          "returningPasser": "Garrett Liu",
+          "shortlisted": false
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "clubs": [
+        {
+          "agentValue": 60750,
+          "availableRoom": 750,
+          "club": "Lake City Herons",
+          "clubValue": 52650,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 95.09343611026057,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.938988555451,
+          "returningPasser": "Simon Nguyen",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Iron Harbor Riveters",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "C",
+            "LB",
+            "K"
+          ],
+          "projectedGrade": 97.13874937847088,
+          "quarterbacksPursued": [],
+          "returningGrade": 58.066201703295434,
+          "returningPasser": "Chase Felton",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99150,
+          "availableRoom": 750,
+          "club": "Cedar Falls Elk",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.51160678574279,
+          "quarterbacksPursued": [],
+          "returningGrade": 62.16484151349097,
+          "returningPasser": "José O'Neill",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99100,
+          "availableRoom": 750,
+          "club": "Fox River Pilots",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "WR",
+            "C",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 100.50765799781956,
+          "quarterbacksPursued": [
+            "Mohamed Sanders",
+            "Amari Conley",
+            "Desmond Fuller",
+            "Jeremiah Mason",
+            "Amari Cooper",
+            "Heath Khan"
+          ],
+          "returningGrade": 85.68245827806369,
+          "returningPasser": "Keith Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 750,
+          "club": "Atlantic Reach Sailors",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "WR",
+            "OT",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.1447224589128,
+          "quarterbacksPursued": [
+            "Theo Porter",
+            "Malcolm Powell",
+            "Desmond Fuller",
+            "Amari Cooper",
+            "Roman Rhodes-Smith",
+            "Morgan Phillips"
+          ],
+          "returningGrade": 60.0292359029488,
+          "returningPasser": "Tyler Thompson",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 1541,
+          "club": "Eastgate Foxes",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 97.15486330050302,
+          "quarterbacksPursued": [],
+          "returningGrade": 70.0143173861286,
+          "returningPasser": "Jackson Brown",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74650,
+          "availableRoom": 4686,
+          "club": "Granite Coast Breakers",
+          "clubValue": 76950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "EDGE",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 96.15607793479954,
+          "quarterbacksPursued": [],
+          "returningGrade": 90.46759142014183,
+          "returningPasser": "René Irving",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Bayou Port Egrets",
+          "clubValue": 73300,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OG",
+            "C",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 95.13746142547281,
+          "quarterbacksPursued": [],
+          "returningGrade": 84.51890998976909,
+          "returningPasser": "Desmond Burke",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Cypress City Kings",
+          "clubValue": 77000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "EDGE",
+            "DT",
+            "LB",
+            "S"
+          ],
+          "projectedGrade": 96.16162970769687,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.81233057800361,
+          "returningPasser": "Morgan Carroll",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 2069,
+          "club": "Gulf Landing Skippers",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OG",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 96.13404747189314,
+          "quarterbacksPursued": [],
+          "returningGrade": 59.79318546020827,
+          "returningPasser": "Logan Ellington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80850,
+          "availableRoom": 750,
+          "club": "Magnolia Forge",
+          "clubValue": 71350,
+          "expectedRole": 0.862,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "DT",
+            "LB",
+            "P"
+          ],
+          "projectedGrade": 96.20875000571631,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.97002134005278,
+          "returningPasser": "Malcolm Clay",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80450,
+          "availableRoom": 750,
+          "club": "Red Mesa Bighorns",
+          "clubValue": 73200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 95.10782028829522,
+          "quarterbacksPursued": [],
+          "returningGrade": 63.07654354387615,
+          "returningPasser": "Wes Barker",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 780,
+          "club": "Silver Basin Comets",
+          "clubValue": 99000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "EDGE",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 101.48178162845429,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.92679025582228,
+          "returningPasser": "Everett Hayes",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 382,
+          "club": "Sun Valley Kestrels",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "EDGE",
+            "DT",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 96.13347377884375,
+          "quarterbacksPursued": [],
+          "returningGrade": 89.59957258180292,
+          "returningPasser": "Oliver Hawkins",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 73300,
+          "availableRoom": 750,
+          "club": "High Desert Owls",
+          "clubValue": 64600,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "OT",
+            "LB",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 99.47281738355798,
+          "quarterbacksPursued": [
+            "Diego Austin",
+            "Cameron Perry",
+            "Victor Cross",
+            "Sterling Martin",
+            "Keane McKenzie",
+            "Solomon Baptiste"
+          ],
+          "returningGrade": 99.6238629453977,
+          "returningPasser": "Solomon Lam",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 2402,
+          "club": "North Sound Orcas",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OT",
+            "EDGE",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 97.15206301958695,
+          "quarterbacksPursued": [],
+          "returningGrade": 79.87466145203236,
+          "returningPasser": "Alonzo Reid",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99200,
+          "availableRoom": 4650,
+          "club": "Rain City Cedars",
+          "clubValue": 99200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "OG",
+            "C",
+            "DT",
+            "S"
+          ],
+          "projectedGrade": 101.52847746998634,
+          "quarterbacksPursued": [],
+          "returningGrade": 67.52670425755868,
+          "returningPasser": "Micah Logan",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80500,
+          "availableRoom": 16,
+          "club": "Cascade Ridge Stags",
+          "clubValue": 73250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OG",
+            "CB",
+            "S",
+            "K"
+          ],
+          "projectedGrade": 95.1215620692342,
+          "quarterbacksPursued": [],
+          "returningGrade": 71.39093168484239,
+          "returningPasser": "Ahmad Hayward",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98900,
+          "availableRoom": 0,
+          "club": "Columbia Narrows",
+          "clubValue": 83700,
+          "expectedRole": 0.958,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 98.46607274703439,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.19399673506109,
+          "returningPasser": "Marcel Alston",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 92950,
+          "availableRoom": 1663,
+          "club": "Prairie City Bison",
+          "clubValue": 88600,
+          "expectedRole": 0.8939999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 100.46761851338296,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.27974079702179,
+          "returningPasser": "Samuel Gordon",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Flint Hills Copperheads",
+          "clubValue": 94250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 100.4840533888717,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.187270936041,
+          "returningPasser": "Joshua Harris",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 750,
+          "club": "Big Bend Rooks",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "EDGE",
+            "DT",
+            "S",
+            "K"
+          ],
+          "projectedGrade": 97.15951147564411,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.71371958241636,
+          "returningPasser": "Samir Washington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98900,
+          "availableRoom": 46,
+          "club": "Mill Creek Foundry",
+          "clubValue": 89600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OT",
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 99.47285000440235,
+          "quarterbacksPursued": [],
+          "returningGrade": 81.90584060784478,
+          "returningPasser": "Jeremy Kim",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 977,
+          "club": "Blue Ridge Lanterns",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "OG",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.14288989518585,
+          "quarterbacksPursued": [],
+          "returningGrade": 88.89833126982359,
+          "returningPasser": "Connor Ford",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 60800,
+          "availableRoom": 750,
+          "club": "Piedmont Copperwings",
+          "clubValue": 70250,
+          "expectedRole": 0.9259999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "C",
+            "S",
+            "K"
+          ],
+          "projectedGrade": 95.10400873962752,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.45044533462344,
+          "returningPasser": "Cecil Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74600,
+          "availableRoom": 750,
+          "club": "Tidewater Ospreys",
+          "clubValue": 60900,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "DT",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 97.15514350926955,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.09533333196146,
+          "returningPasser": "Chase Flores",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Laurel City Swifts",
+          "clubValue": 70550,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "LB",
+            "S",
+            "K"
+          ],
+          "projectedGrade": 100.48870205627476,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.24786399746189,
+          "returningPasser": "Kareem Shah",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 95050,
+          "availableRoom": 1004,
+          "club": "Golden Gate Seals",
+          "clubValue": 64800,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "DT",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 99.53526576141547,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.93792760337001,
+          "returningPasser": "Devin Conley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94700,
+          "availableRoom": 3321,
+          "club": "Pacific Point Terns",
+          "clubValue": 73300,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "EDGE",
+            "DT",
+            "P"
+          ],
+          "projectedGrade": 101.46167497954302,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.97430306736177,
+          "returningPasser": "Leon Romero",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98700,
+          "availableRoom": 1330,
+          "club": "Redwood City Lynx",
+          "clubValue": 93950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "LB",
+            "S",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 100.4257806667192,
+          "quarterbacksPursued": [],
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 287,
+          "club": "Channel Bay Otters",
+          "clubValue": 99050,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OT",
+            "C",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 101.49050199517357,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.43844882571298,
+          "returningPasser": "Garrett Liu",
+          "shortlisted": false
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "clubs": [
+        {
+          "agentValue": 60750,
+          "availableRoom": 0,
+          "club": "Lake City Herons",
+          "clubValue": 52650,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OT",
+            "EDGE",
+            "DT",
+            "CB"
+          ],
+          "projectedGrade": 95.09343611026057,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.938988555451,
+          "returningPasser": "Simon Nguyen",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Iron Harbor Riveters",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "C",
+            "LB"
+          ],
+          "projectedGrade": 97.13874937847088,
+          "quarterbacksPursued": [],
+          "returningGrade": 58.066201703295434,
+          "returningPasser": "Chase Felton",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99150,
+          "availableRoom": 750,
+          "club": "Cedar Falls Elk",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "TE",
+            "C",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 100.51160678574279,
+          "quarterbacksPursued": [],
+          "returningGrade": 62.16484151349097,
+          "returningPasser": "José O'Neill",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99100,
+          "availableRoom": 750,
+          "club": "Fox River Pilots",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 100.50765799781956,
+          "quarterbacksPursued": [
+            "Mohamed Sanders",
+            "Amari Conley",
+            "Patrick Buchanan",
+            "Jamal Francis",
+            "Desmond Fuller",
+            "Raymond McBride"
+          ],
+          "returningGrade": 85.68245827806369,
+          "returningPasser": "Keith Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Atlantic Reach Sailors",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "EDGE",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 97.1447224589128,
+          "quarterbacksPursued": [],
+          "returningGrade": 60.0292359029488,
+          "returningPasser": "Tyler Thompson",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 791,
+          "club": "Eastgate Foxes",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "OG",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 97.15486330050302,
+          "quarterbacksPursued": [],
+          "returningGrade": 70.0143173861286,
+          "returningPasser": "Jackson Brown",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74650,
+          "availableRoom": 276,
+          "club": "Granite Coast Breakers",
+          "clubValue": 76950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OT",
+            "EDGE",
+            "DT",
+            "S"
+          ],
+          "projectedGrade": 96.15607793479954,
+          "quarterbacksPursued": [],
+          "returningGrade": 90.46759142014183,
+          "returningPasser": "René Irving",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Bayou Port Egrets",
+          "clubValue": 73300,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "CB"
+          ],
+          "projectedGrade": 95.13746142547281,
+          "quarterbacksPursued": [],
+          "returningGrade": 84.51890998976909,
+          "returningPasser": "Desmond Burke",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Cypress City Kings",
+          "clubValue": 77000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "EDGE",
+            "DT",
+            "LB",
+            "S"
+          ],
+          "projectedGrade": 96.16162970769687,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.81233057800361,
+          "returningPasser": "Morgan Carroll",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 750,
+          "club": "Gulf Landing Skippers",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "RB",
+            "WR",
+            "DT",
+            "CB"
+          ],
+          "projectedGrade": 96.13404747189314,
+          "quarterbacksPursued": [
+            "Desmond Fuller",
+            "Amari Cooper",
+            "Malcolm Powell",
+            "Gavin Jennings",
+            "Samir Choi",
+            "Elijah Watson"
+          ],
+          "returningGrade": 59.79318546020827,
+          "returningPasser": "Logan Ellington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80850,
+          "availableRoom": 750,
+          "club": "Magnolia Forge",
+          "clubValue": 71350,
+          "expectedRole": 0.862,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "C",
+            "DT",
+            "LB",
+            "P"
+          ],
+          "projectedGrade": 96.20875000571631,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.97002134005278,
+          "returningPasser": "Malcolm Clay",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80450,
+          "availableRoom": 750,
+          "club": "Red Mesa Bighorns",
+          "clubValue": 73200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB",
+            "K",
+            "P"
+          ],
+          "projectedGrade": 95.10782028829522,
+          "quarterbacksPursued": [],
+          "returningGrade": 63.07654354387615,
+          "returningPasser": "Wes Barker",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 780,
+          "club": "Silver Basin Comets",
+          "clubValue": 99000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "OG",
+            "C",
+            "EDGE",
+            "P"
+          ],
+          "projectedGrade": 101.48178162845429,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.92679025582228,
+          "returningPasser": "Everett Hayes",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Sun Valley Kestrels",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OT",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 96.13347377884375,
+          "quarterbacksPursued": [],
+          "returningGrade": 89.59957258180292,
+          "returningPasser": "Oliver Hawkins",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 73300,
+          "availableRoom": 0,
+          "club": "High Desert Owls",
+          "clubValue": 64600,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "CB"
+          ],
+          "projectedGrade": 99.47281738355798,
+          "quarterbacksPursued": [],
+          "returningGrade": 99.6238629453977,
+          "returningPasser": "Solomon Lam",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 252,
+          "club": "North Sound Orcas",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "OT",
+            "LB",
+            "S"
+          ],
+          "projectedGrade": 97.15196133721864,
+          "quarterbacksPursued": [],
+          "returningGrade": 79.87466145203236,
+          "returningPasser": "Alonzo Reid",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99200,
+          "availableRoom": 0,
+          "club": "Rain City Cedars",
+          "clubValue": 99200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "C",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 101.52847746998634,
+          "quarterbacksPursued": [],
+          "returningGrade": 67.52670425755868,
+          "returningPasser": "Micah Logan",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80500,
+          "availableRoom": 0,
+          "club": "Cascade Ridge Stags",
+          "clubValue": 73250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "EDGE",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 95.1215620692342,
+          "quarterbacksPursued": [],
+          "returningGrade": 71.39093168484239,
+          "returningPasser": "Ahmad Hayward",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Columbia Narrows",
+          "clubValue": 83750,
+          "expectedRole": 0.958,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 98.47591459069682,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.23289370418273,
+          "returningPasser": "Marcel Alston",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 92950,
+          "availableRoom": 750,
+          "club": "Prairie City Bison",
+          "clubValue": 88600,
+          "expectedRole": 0.8939999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "RB",
+            "OG",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 100.46761851338296,
+          "quarterbacksPursued": [
+            "Malcolm Powell",
+            "Cameron Perry",
+            "Victor Cross",
+            "Sterling Martin",
+            "Nelson Barrett",
+            "Franklin Andrade"
+          ],
+          "returningGrade": 92.27974079702179,
+          "returningPasser": "Samuel Gordon",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Flint Hills Copperheads",
+          "clubValue": 94250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 100.48882131846496,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.19334352730147,
+          "returningPasser": "Joshua Harris",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Big Bend Rooks",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "C",
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 97.15951147564411,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.71371958241636,
+          "returningPasser": "Samir Washington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98900,
+          "availableRoom": 0,
+          "club": "Mill Creek Foundry",
+          "clubValue": 89600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OT",
+            "DT",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 99.47285000440235,
+          "quarterbacksPursued": [],
+          "returningGrade": 81.90584060784478,
+          "returningPasser": "Jeremy Kim",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 750,
+          "club": "Blue Ridge Lanterns",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "TE",
+            "OT",
+            "OG",
+            "C",
+            "LB"
+          ],
+          "projectedGrade": 97.14288989518585,
+          "quarterbacksPursued": [],
+          "returningGrade": 88.89833126982359,
+          "returningPasser": "Connor Ford",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 60800,
+          "availableRoom": 750,
+          "club": "Piedmont Copperwings",
+          "clubValue": 70250,
+          "expectedRole": 0.9259999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "OG",
+            "C",
+            "S"
+          ],
+          "projectedGrade": 95.10400873962752,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.45044533462344,
+          "returningPasser": "Cecil Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74600,
+          "availableRoom": 750,
+          "club": "Tidewater Ospreys",
+          "clubValue": 60900,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE",
+            "DT",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 97.15514350926955,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.09533333196146,
+          "returningPasser": "Chase Flores",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Laurel City Swifts",
+          "clubValue": 70550,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 100.49029708312175,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.24846964301504,
+          "returningPasser": "Kareem Shah",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 95050,
+          "availableRoom": 750,
+          "club": "Golden Gate Seals",
+          "clubValue": 64800,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "DT",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 99.53526576141547,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.93792760337001,
+          "returningPasser": "Devin Conley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94700,
+          "availableRoom": 871,
+          "club": "Pacific Point Terns",
+          "clubValue": 73300,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG",
+            "C",
+            "EDGE",
+            "P"
+          ],
+          "projectedGrade": 101.46167497954302,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.97430306736177,
+          "returningPasser": "Leon Romero",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98700,
+          "availableRoom": 750,
+          "club": "Redwood City Lynx",
+          "clubValue": 93950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "TE",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 100.4257806667192,
+          "quarterbacksPursued": [
+            "Eli Bradford",
+            "Joshua Jackson",
+            "Heath Diallo",
+            "Lance Coleman",
+            "Solomon Baptiste",
+            "Damon Gilbert"
+          ],
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Channel Bay Otters",
+          "clubValue": 99050,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 101.49050199517357,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.43844882571298,
+          "returningPasser": "Garrett Liu",
+          "shortlisted": false
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "clubs": [
+        {
+          "agentValue": 60950,
+          "availableRoom": 0,
+          "club": "Lake City Herons",
+          "clubValue": 52850,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "C",
+            "EDGE",
+            "CB"
+          ],
+          "projectedGrade": 95.16236297461056,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.938988555451,
+          "returningPasser": "Simon Nguyen",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Iron Harbor Riveters",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C"
+          ],
+          "projectedGrade": 97.13874937847088,
+          "quarterbacksPursued": [],
+          "returningGrade": 58.066201703295434,
+          "returningPasser": "Chase Felton",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99150,
+          "availableRoom": 750,
+          "club": "Cedar Falls Elk",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "WR",
+            "C",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 100.51160678574279,
+          "quarterbacksPursued": [
+            "Cameron Perry",
+            "Keane McKenzie",
+            "Pedro Briggs",
+            "Solomon Baptiste",
+            "Ricardo Lee",
+            "Gregory López"
+          ],
+          "returningGrade": 62.16484151349097,
+          "returningPasser": "José O'Neill",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99100,
+          "availableRoom": 750,
+          "club": "Fox River Pilots",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 100.50765799781956,
+          "quarterbacksPursued": [
+            "Mohamed Sanders",
+            "Amari Conley",
+            "Hunter Andrade",
+            "Cameron Perry",
+            "Noah Patterson",
+            "Amari Cooper"
+          ],
+          "returningGrade": 85.68245827806369,
+          "returningPasser": "Keith Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Atlantic Reach Sailors",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "LB"
+          ],
+          "projectedGrade": 97.1447224589128,
+          "quarterbacksPursued": [],
+          "returningGrade": 60.0292359029488,
+          "returningPasser": "Tyler Thompson",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 750,
+          "club": "Eastgate Foxes",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "OG",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 97.15486330050302,
+          "quarterbacksPursued": [],
+          "returningGrade": 70.0143173861286,
+          "returningPasser": "Jackson Brown",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74650,
+          "availableRoom": 17,
+          "club": "Granite Coast Breakers",
+          "clubValue": 76950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "DT",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 96.15607793479954,
+          "quarterbacksPursued": [],
+          "returningGrade": 90.46759142014183,
+          "returningPasser": "René Irving",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Bayou Port Egrets",
+          "clubValue": 73300,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.13746142547281,
+          "quarterbacksPursued": [],
+          "returningGrade": 84.51890998976909,
+          "returningPasser": "Desmond Burke",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Cypress City Kings",
+          "clubValue": 77000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "EDGE",
+            "DT",
+            "S"
+          ],
+          "projectedGrade": 96.16162970769687,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.81233057800361,
+          "returningPasser": "Morgan Carroll",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Gulf Landing Skippers",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT"
+          ],
+          "projectedGrade": 96.13396169350035,
+          "quarterbacksPursued": [],
+          "returningGrade": 59.79318546020827,
+          "returningPasser": "Logan Ellington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80850,
+          "availableRoom": 750,
+          "club": "Magnolia Forge",
+          "clubValue": 71350,
+          "expectedRole": 0.862,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "WR",
+            "S"
+          ],
+          "projectedGrade": 96.20875000571631,
+          "quarterbacksPursued": [
+            "Kendall Briggs",
+            "Victor Cross",
+            "Roman Rhodes-Smith",
+            "Theo Porter",
+            "Sterling Martin",
+            "Joshua Jackson"
+          ],
+          "returningGrade": 96.97002134005278,
+          "returningPasser": "Malcolm Clay",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80450,
+          "availableRoom": 0,
+          "club": "Red Mesa Bighorns",
+          "clubValue": 73200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG"
+          ],
+          "projectedGrade": 95.10782028829522,
+          "quarterbacksPursued": [],
+          "returningGrade": 63.07654354387615,
+          "returningPasser": "Wes Barker",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Silver Basin Comets",
+          "clubValue": 99000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "EDGE",
+            "LB",
+            "CB"
+          ],
+          "projectedGrade": 101.48178162845429,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.92679025582228,
+          "returningPasser": "Everett Hayes",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Sun Valley Kestrels",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "LB"
+          ],
+          "projectedGrade": 96.13347377884375,
+          "quarterbacksPursued": [],
+          "returningGrade": 89.59957258180292,
+          "returningPasser": "Oliver Hawkins",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 73300,
+          "availableRoom": 0,
+          "club": "High Desert Owls",
+          "clubValue": 64600,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "CB"
+          ],
+          "projectedGrade": 99.47281738355798,
+          "quarterbacksPursued": [],
+          "returningGrade": 99.6238629453977,
+          "returningPasser": "Solomon Lam",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80700,
+          "availableRoom": 0,
+          "club": "North Sound Orcas",
+          "clubValue": 80700,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OT",
+            "LB",
+            "S"
+          ],
+          "projectedGrade": 97.17239039167553,
+          "quarterbacksPursued": [],
+          "returningGrade": 79.87466145203236,
+          "returningPasser": "Alonzo Reid",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99200,
+          "availableRoom": 0,
+          "club": "Rain City Cedars",
+          "clubValue": 99200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE"
+          ],
+          "projectedGrade": 101.52847746998634,
+          "quarterbacksPursued": [],
+          "returningGrade": 67.52670425755868,
+          "returningPasser": "Micah Logan",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80500,
+          "availableRoom": 0,
+          "club": "Cascade Ridge Stags",
+          "clubValue": 73250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.1215620692342,
+          "quarterbacksPursued": [],
+          "returningGrade": 71.39093168484239,
+          "returningPasser": "Ahmad Hayward",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Columbia Narrows",
+          "clubValue": 83750,
+          "expectedRole": 0.958,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 98.47591459069682,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.23289370418273,
+          "returningPasser": "Marcel Alston",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 92950,
+          "availableRoom": 0,
+          "club": "Prairie City Bison",
+          "clubValue": 88600,
+          "expectedRole": 0.8939999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 100.46761851338296,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.27974079702179,
+          "returningPasser": "Samuel Gordon",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Flint Hills Copperheads",
+          "clubValue": 94250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "LB"
+          ],
+          "projectedGrade": 100.48882131846496,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.19334352730147,
+          "returningPasser": "Joshua Harris",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Big Bend Rooks",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 97.15951147564411,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.71371958241636,
+          "returningPasser": "Samir Washington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Mill Creek Foundry",
+          "clubValue": 89650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "DT",
+            "LB",
+            "S"
+          ],
+          "projectedGrade": 99.48395517228532,
+          "quarterbacksPursued": [],
+          "returningGrade": 81.91849630071448,
+          "returningPasser": "Jeremy Kim",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 750,
+          "club": "Blue Ridge Lanterns",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "OT",
+            "C",
+            "EDGE",
+            "CB"
+          ],
+          "projectedGrade": 97.14288989518585,
+          "quarterbacksPursued": [
+            "Kendall Briggs",
+            "Theo Porter",
+            "Kwame Fernández",
+            "Joshua Jackson",
+            "Roman Rhodes-Smith",
+            "Nelson Barrett"
+          ],
+          "returningGrade": 88.89833126982359,
+          "returningPasser": "Connor Ford",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 60800,
+          "availableRoom": 750,
+          "club": "Piedmont Copperwings",
+          "clubValue": 70250,
+          "expectedRole": 0.9259999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "OG",
+            "C",
+            "S"
+          ],
+          "projectedGrade": 95.10400873962752,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.45044533462344,
+          "returningPasser": "Cecil Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74600,
+          "availableRoom": 750,
+          "club": "Tidewater Ospreys",
+          "clubValue": 60900,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "WR",
+            "C",
+            "EDGE",
+            "CB"
+          ],
+          "projectedGrade": 97.15514350926955,
+          "quarterbacksPursued": [
+            "Roman Rhodes-Smith",
+            "Theo Porter",
+            "Keane Ross",
+            "Kendall Briggs",
+            "Kofi Robinson",
+            "Sterling Martin"
+          ],
+          "returningGrade": 96.09533333196146,
+          "returningPasser": "Chase Flores",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Laurel City Swifts",
+          "clubValue": 70550,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "CB",
+            "S"
+          ],
+          "projectedGrade": 100.48870205627476,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.24786399746189,
+          "returningPasser": "Kareem Shah",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94950,
+          "availableRoom": 750,
+          "club": "Golden Gate Seals",
+          "clubValue": 64700,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "C",
+            "DT",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 99.50753495391183,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.90662449001805,
+          "returningPasser": "Devin Conley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94700,
+          "availableRoom": 0,
+          "club": "Pacific Point Terns",
+          "clubValue": 73300,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "OG"
+          ],
+          "projectedGrade": 101.46167497954302,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.97430306736177,
+          "returningPasser": "Leon Romero",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98700,
+          "availableRoom": 750,
+          "club": "Redwood City Lynx",
+          "clubValue": 93950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "TE",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 100.4257806667192,
+          "quarterbacksPursued": [
+            "Solomon Baptiste",
+            "Kwame Fernández",
+            "Victor Cross",
+            "Keane McKenzie",
+            "Gavin Jennings",
+            "Theo Porter"
+          ],
+          "returningGrade": 52.24040164894527,
+          "returningPasser": "Heath Diallo",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Channel Bay Otters",
+          "clubValue": 99050,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "LB"
+          ],
+          "projectedGrade": 101.49050199517357,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.43844882571298,
+          "returningPasser": "Garrett Liu",
+          "shortlisted": false
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "clubs": [
+        {
+          "agentValue": 60950,
+          "availableRoom": 0,
+          "club": "Lake City Herons",
+          "clubValue": 52850,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE",
+            "CB"
+          ],
+          "projectedGrade": 95.1695429546101,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.938988555451,
+          "returningPasser": "Simon Nguyen",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Iron Harbor Riveters",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C"
+          ],
+          "projectedGrade": 97.13874937847088,
+          "quarterbacksPursued": [],
+          "returningGrade": 58.066201703295434,
+          "returningPasser": "Chase Felton",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99150,
+          "availableRoom": 0,
+          "club": "Cedar Falls Elk",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OT",
+            "C",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 100.51160678574279,
+          "quarterbacksPursued": [],
+          "returningGrade": 62.16484151349097,
+          "returningPasser": "José O'Neill",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99100,
+          "availableRoom": 750,
+          "club": "Fox River Pilots",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "DT"
+          ],
+          "projectedGrade": 100.50765799781956,
+          "quarterbacksPursued": [
+            "Mohamed Sanders",
+            "Amari Conley",
+            "Patrick Buchanan",
+            "Heath Khan",
+            "Amari Cooper",
+            "Fernando Buckley"
+          ],
+          "returningGrade": 85.68245827806369,
+          "returningPasser": "Keith Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Atlantic Reach Sailors",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 97.1447224589128,
+          "quarterbacksPursued": [],
+          "returningGrade": 60.0292359029488,
+          "returningPasser": "Tyler Thompson",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Eastgate Foxes",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "WR",
+            "EDGE",
+            "DT",
+            "CB"
+          ],
+          "projectedGrade": 97.15486330050302,
+          "quarterbacksPursued": [],
+          "returningGrade": 70.0143173861286,
+          "returningPasser": "Jackson Brown",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74650,
+          "availableRoom": 0,
+          "club": "Granite Coast Breakers",
+          "clubValue": 76950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 96.15607793479954,
+          "quarterbacksPursued": [],
+          "returningGrade": 90.46759142014183,
+          "returningPasser": "René Irving",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Bayou Port Egrets",
+          "clubValue": 73300,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.13746142547281,
+          "quarterbacksPursued": [],
+          "returningGrade": 84.51890998976909,
+          "returningPasser": "Desmond Burke",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Cypress City Kings",
+          "clubValue": 77000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "S"
+          ],
+          "projectedGrade": 96.16162970769687,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.81233057800361,
+          "returningPasser": "Morgan Carroll",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Gulf Landing Skippers",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 96.13396169350035,
+          "quarterbacksPursued": [],
+          "returningGrade": 59.79318546020827,
+          "returningPasser": "Logan Ellington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80850,
+          "availableRoom": 0,
+          "club": "Magnolia Forge",
+          "clubValue": 71350,
+          "expectedRole": 0.862,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 96.20875000571631,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.97002134005278,
+          "returningPasser": "Malcolm Clay",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80450,
+          "availableRoom": 0,
+          "club": "Red Mesa Bighorns",
+          "clubValue": 73200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.10782028829522,
+          "quarterbacksPursued": [],
+          "returningGrade": 63.07654354387615,
+          "returningPasser": "Wes Barker",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Silver Basin Comets",
+          "clubValue": 99000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB"
+          ],
+          "projectedGrade": 101.48001043094901,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.92488446041874,
+          "returningPasser": "Everett Hayes",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Sun Valley Kestrels",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "LB"
+          ],
+          "projectedGrade": 96.13347377884375,
+          "quarterbacksPursued": [],
+          "returningGrade": 89.59957258180292,
+          "returningPasser": "Oliver Hawkins",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 73300,
+          "availableRoom": 0,
+          "club": "High Desert Owls",
+          "clubValue": 64600,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 99.47281738355798,
+          "quarterbacksPursued": [],
+          "returningGrade": 99.6238629453977,
+          "returningPasser": "Solomon Lam",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80700,
+          "availableRoom": 0,
+          "club": "North Sound Orcas",
+          "clubValue": 80700,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OT",
+            "S"
+          ],
+          "projectedGrade": 97.17239039167553,
+          "quarterbacksPursued": [],
+          "returningGrade": 79.87466145203236,
+          "returningPasser": "Alonzo Reid",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99200,
+          "availableRoom": 0,
+          "club": "Rain City Cedars",
+          "clubValue": 99200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C"
+          ],
+          "projectedGrade": 101.52847746998634,
+          "quarterbacksPursued": [],
+          "returningGrade": 67.52670425755868,
+          "returningPasser": "Micah Logan",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80500,
+          "availableRoom": 0,
+          "club": "Cascade Ridge Stags",
+          "clubValue": 73250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.1215620692342,
+          "quarterbacksPursued": [],
+          "returningGrade": 71.39093168484239,
+          "returningPasser": "Ahmad Hayward",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Columbia Narrows",
+          "clubValue": 83750,
+          "expectedRole": 0.958,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 98.47591459069682,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.23289370418273,
+          "returningPasser": "Marcel Alston",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 92950,
+          "availableRoom": 0,
+          "club": "Prairie City Bison",
+          "clubValue": 88600,
+          "expectedRole": 0.8939999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "OG",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 100.46761851338296,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.27974079702179,
+          "returningPasser": "Samuel Gordon",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Flint Hills Copperheads",
+          "clubValue": 94250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "LB"
+          ],
+          "projectedGrade": 100.48882131846496,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.19334352730147,
+          "returningPasser": "Joshua Harris",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Big Bend Rooks",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 97.15951147564411,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.71371958241636,
+          "returningPasser": "Samir Washington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Mill Creek Foundry",
+          "clubValue": 89650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 99.48395517228532,
+          "quarterbacksPursued": [],
+          "returningGrade": 81.91849630071448,
+          "returningPasser": "Jeremy Kim",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Blue Ridge Lanterns",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE"
+          ],
+          "projectedGrade": 97.14288989518585,
+          "quarterbacksPursued": [],
+          "returningGrade": 88.89833126982359,
+          "returningPasser": "Connor Ford",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 60800,
+          "availableRoom": 0,
+          "club": "Piedmont Copperwings",
+          "clubValue": 70250,
+          "expectedRole": 0.9259999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 95.10400873962752,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.45044533462344,
+          "returningPasser": "Cecil Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74600,
+          "availableRoom": 0,
+          "club": "Tidewater Ospreys",
+          "clubValue": 60900,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE",
+            "CB"
+          ],
+          "projectedGrade": 97.15514350926955,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.09533333196146,
+          "returningPasser": "Chase Flores",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Laurel City Swifts",
+          "clubValue": 70550,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 100.48870205627476,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.24786399746189,
+          "returningPasser": "Kareem Shah",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94950,
+          "availableRoom": 750,
+          "club": "Golden Gate Seals",
+          "clubValue": 64700,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "DT",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 99.50753495391183,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.90662449001805,
+          "returningPasser": "Devin Conley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94700,
+          "availableRoom": 0,
+          "club": "Pacific Point Terns",
+          "clubValue": 73300,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB"
+          ],
+          "projectedGrade": 101.46403880937174,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.97694938635856,
+          "returningPasser": "Leon Romero",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98700,
+          "availableRoom": 750,
+          "club": "Redwood City Lynx",
+          "clubValue": 93950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "TE",
+            "LB",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 100.4257806667192,
+          "quarterbacksPursued": [],
+          "returningGrade": 54.68456641052753,
+          "returningPasser": "Victor Cross",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Channel Bay Otters",
+          "clubValue": 99050,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 101.49050199517357,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.43844882571298,
+          "returningPasser": "Garrett Liu",
+          "shortlisted": false
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "clubs": [
+        {
+          "agentValue": 60950,
+          "availableRoom": 0,
+          "club": "Lake City Herons",
+          "clubValue": 52850,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "CB"
+          ],
+          "projectedGrade": 95.1695429546101,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.938988555451,
+          "returningPasser": "Simon Nguyen",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Iron Harbor Riveters",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C"
+          ],
+          "projectedGrade": 97.13874937847088,
+          "quarterbacksPursued": [],
+          "returningGrade": 58.066201703295434,
+          "returningPasser": "Chase Felton",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99150,
+          "availableRoom": 0,
+          "club": "Cedar Falls Elk",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C"
+          ],
+          "projectedGrade": 100.51160678574279,
+          "quarterbacksPursued": [],
+          "returningGrade": 62.16484151349097,
+          "returningPasser": "José O'Neill",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99100,
+          "availableRoom": 750,
+          "club": "Fox River Pilots",
+          "clubValue": 94350,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "QB",
+            "DT"
+          ],
+          "projectedGrade": 100.50765799781956,
+          "quarterbacksPursued": [
+            "Mohamed Sanders",
+            "Amari Conley",
+            "Amari Cooper",
+            "Fernando Buckley",
+            "Hunter Andrade",
+            "Jeremiah Mason"
+          ],
+          "returningGrade": 85.68245827806369,
+          "returningPasser": "Keith Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Atlantic Reach Sailors",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 97.1447224589128,
+          "quarterbacksPursued": [],
+          "returningGrade": 60.0292359029488,
+          "returningPasser": "Tyler Thompson",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Eastgate Foxes",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 97.15486330050302,
+          "quarterbacksPursued": [],
+          "returningGrade": 70.0143173861286,
+          "returningPasser": "Jackson Brown",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74650,
+          "availableRoom": 0,
+          "club": "Granite Coast Breakers",
+          "clubValue": 76950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 96.15607793479954,
+          "quarterbacksPursued": [],
+          "returningGrade": 90.46759142014183,
+          "returningPasser": "René Irving",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Bayou Port Egrets",
+          "clubValue": 73300,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.13746142547281,
+          "quarterbacksPursued": [],
+          "returningGrade": 84.51890998976909,
+          "returningPasser": "Desmond Burke",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Cypress City Kings",
+          "clubValue": 77000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE"
+          ],
+          "projectedGrade": 96.16162970769687,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.81233057800361,
+          "returningPasser": "Morgan Carroll",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Gulf Landing Skippers",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 96.13396169350035,
+          "quarterbacksPursued": [],
+          "returningGrade": 59.79318546020827,
+          "returningPasser": "Logan Ellington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80850,
+          "availableRoom": 0,
+          "club": "Magnolia Forge",
+          "clubValue": 71350,
+          "expectedRole": 0.862,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 96.20875000571631,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.97002134005278,
+          "returningPasser": "Malcolm Clay",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80450,
+          "availableRoom": 0,
+          "club": "Red Mesa Bighorns",
+          "clubValue": 73200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.10782028829522,
+          "quarterbacksPursued": [],
+          "returningGrade": 63.07654354387615,
+          "returningPasser": "Wes Barker",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Silver Basin Comets",
+          "clubValue": 99000,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 101.4818909525532,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.9269078877434,
+          "returningPasser": "Everett Hayes",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80550,
+          "availableRoom": 0,
+          "club": "Sun Valley Kestrels",
+          "clubValue": 76900,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "LB"
+          ],
+          "projectedGrade": 96.13347377884375,
+          "quarterbacksPursued": [],
+          "returningGrade": 89.59957258180292,
+          "returningPasser": "Oliver Hawkins",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 73300,
+          "availableRoom": 0,
+          "club": "High Desert Owls",
+          "clubValue": 64600,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 99.47281738355798,
+          "quarterbacksPursued": [],
+          "returningGrade": 99.6238629453977,
+          "returningPasser": "Solomon Lam",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80700,
+          "availableRoom": 0,
+          "club": "North Sound Orcas",
+          "clubValue": 80700,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "S"
+          ],
+          "projectedGrade": 97.17239039167553,
+          "quarterbacksPursued": [],
+          "returningGrade": 79.87466145203236,
+          "returningPasser": "Alonzo Reid",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99200,
+          "availableRoom": 0,
+          "club": "Rain City Cedars",
+          "clubValue": 99200,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C"
+          ],
+          "projectedGrade": 101.52847746998634,
+          "quarterbacksPursued": [],
+          "returningGrade": 67.52670425755868,
+          "returningPasser": "Micah Logan",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80500,
+          "availableRoom": 0,
+          "club": "Cascade Ridge Stags",
+          "clubValue": 73250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 95.1215620692342,
+          "quarterbacksPursued": [],
+          "returningGrade": 71.39093168484239,
+          "returningPasser": "Ahmad Hayward",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Columbia Narrows",
+          "clubValue": 83750,
+          "expectedRole": 0.958,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "DT",
+            "LB"
+          ],
+          "projectedGrade": 98.47591459069682,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.23289370418273,
+          "returningPasser": "Marcel Alston",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 92950,
+          "availableRoom": 0,
+          "club": "Prairie City Bison",
+          "clubValue": 88600,
+          "expectedRole": 0.8939999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE",
+            "LB"
+          ],
+          "projectedGrade": 100.46761851338296,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.27974079702179,
+          "returningPasser": "Samuel Gordon",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Flint Hills Copperheads",
+          "clubValue": 94250,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "LB"
+          ],
+          "projectedGrade": 100.48882131846496,
+          "quarterbacksPursued": [],
+          "returningGrade": 87.19334352730147,
+          "returningPasser": "Joshua Harris",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80650,
+          "availableRoom": 0,
+          "club": "Big Bend Rooks",
+          "clubValue": 80650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE"
+          ],
+          "projectedGrade": 97.15683381017041,
+          "quarterbacksPursued": [],
+          "returningGrade": 80.71371958241636,
+          "returningPasser": "Samir Washington",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99000,
+          "availableRoom": 0,
+          "club": "Mill Creek Foundry",
+          "clubValue": 89650,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "DT"
+          ],
+          "projectedGrade": 99.48395517228532,
+          "quarterbacksPursued": [],
+          "returningGrade": 81.91849630071448,
+          "returningPasser": "Jeremy Kim",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 80600,
+          "availableRoom": 0,
+          "club": "Blue Ridge Lanterns",
+          "clubValue": 80600,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "EDGE"
+          ],
+          "projectedGrade": 97.14288989518585,
+          "quarterbacksPursued": [],
+          "returningGrade": 88.89833126982359,
+          "returningPasser": "Connor Ford",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 60800,
+          "availableRoom": 0,
+          "club": "Piedmont Copperwings",
+          "clubValue": 70250,
+          "expectedRole": 0.9259999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "LB"
+          ],
+          "projectedGrade": 95.10400873962752,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.45044533462344,
+          "returningPasser": "Cecil Beasley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 74600,
+          "availableRoom": 0,
+          "club": "Tidewater Ospreys",
+          "clubValue": 60900,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "C",
+            "EDGE"
+          ],
+          "projectedGrade": 97.15514350926955,
+          "quarterbacksPursued": [],
+          "returningGrade": 96.09533333196146,
+          "returningPasser": "Chase Flores",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Laurel City Swifts",
+          "clubValue": 70550,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 100.48870205627476,
+          "quarterbacksPursued": [],
+          "returningGrade": 92.24786399746189,
+          "returningPasser": "Kareem Shah",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94950,
+          "availableRoom": 750,
+          "club": "Golden Gate Seals",
+          "clubValue": 64700,
+          "expectedRole": 0.484,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "RB",
+            "C",
+            "DT",
+            "S",
+            "P"
+          ],
+          "projectedGrade": 99.50753495391183,
+          "quarterbacksPursued": [],
+          "returningGrade": 94.90662449001805,
+          "returningPasser": "Devin Conley",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 94700,
+          "availableRoom": 0,
+          "club": "Pacific Point Terns",
+          "clubValue": 73300,
+          "expectedRole": 0.5479999999999999,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 101.46167497954302,
+          "quarterbacksPursued": [],
+          "returningGrade": 97.97430306736177,
+          "returningPasser": "Leon Romero",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 98700,
+          "availableRoom": 0,
+          "club": "Redwood City Lynx",
+          "clubValue": 93950,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [
+            "WR",
+            "OG",
+            "C",
+            "EDGE",
+            "DT"
+          ],
+          "projectedGrade": 100.4257806667192,
+          "quarterbacksPursued": [],
+          "returningGrade": 54.68456641052753,
+          "returningPasser": "Victor Cross",
+          "shortlisted": false
+        },
+        {
+          "agentValue": 99050,
+          "availableRoom": 0,
+          "club": "Channel Bay Otters",
+          "clubValue": 99050,
+          "expectedRole": 1,
+          "madeInquiry": false,
+          "positionsPursued": [],
+          "projectedGrade": 101.49050199517357,
+          "quarterbacksPursued": [],
+          "returningGrade": 85.43844882571298,
+          "returningPasser": "Garrett Liu",
+          "shortlisted": false
+        }
+      ]
+    }
+  ],
+  "firstRoundClubsThatCalled": [
+    {
+      "club": "Blue Ridge Lanterns",
+      "actualSignings": [
+        {
+          "player": "Raymond Carroll",
+          "position": "WR",
+          "deal": {
+            "salaries": [
+              30897
+            ],
+            "guaranteed": 18538,
+            "originalAnnual": 30897
+          }
+        },
+        {
+          "player": "Solomon Greene",
+          "position": "DT",
+          "deal": {
+            "salaries": [
+              21113
+            ],
+            "guaranteed": 14567,
+            "originalAnnual": 21113
+          }
+        }
+      ]
+    }
+  ]
+}
