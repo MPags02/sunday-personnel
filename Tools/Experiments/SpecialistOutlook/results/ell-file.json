@@ -1,0 +1,151 @@
+{
+  "name": "Henry Ellington",
+  "rank": 154,
+  "live": [
+    {
+      "low": 72,
+      "label": "Leg strength",
+      "high": 86,
+      "id": 0,
+      "evidence": "Long-range kicker film (6 reps) + Position workout",
+      "twoYearChange": "+2 to +3"
+    },
+    {
+      "high": 97,
+      "id": 2,
+      "evidence": "Long-range kicker film (6 reps)",
+      "low": 65,
+      "twoYearChange": "+2 to +9",
+      "label": "Placement"
+    },
+    {
+      "id": 3,
+      "label": "Awareness",
+      "evidence": "Try an interview"
+    },
+    {
+      "evidence": "Position workout",
+      "id": 5,
+      "high": 80,
+      "label": "Stamina",
+      "low": 60
+    }
+  ],
+  "prospectsCompared": 272,
+  "earnedSpecialistSkillOutlooks": 4,
+  "veterans": [
+    [
+      "Xavier Blackwell",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Omar Guzmán",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Bennett Finch",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Rafael Fowler",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Dallas Hale",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Warren Bell",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Seth Lawson",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Charles Emery",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Emerson Nelson",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Connor Quinn",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Nelson Douglas",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Daniel Rivera",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Lincoln Hardy",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Jacob Armstrong",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Keith Howard",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ]
+  ],
+  "newOriginal": {
+    "notes": [
+      "Pick #101 · Cedar Falls Elk · Granite Harbor",
+      "2027 draft-night projection · Long-range kicker 70–88",
+      "Draft-night source · Game film · Kwame Bradford · 2026 · Week 1\nPosition workout · Eli Sanders · 2026 · Week 1",
+      "Tried 6 field goals from 48 yards or farther.",
+      "Long-range kicker · 6 attempts from 48+ yards on film",
+      "Placement kicker · 5 attempts inside 48 yards on film",
+      "Long-range kicker · Kwame Bradford · 2026 · Week 1\nAttempts from 48+ yards · 5/6 made\nSmall film sample",
+      "Position workout · Eli Sanders · 2026 · Week 1\nRange on long field goals is still unclear.",
+      "Leg strength · 72–86 · 2-year change +2 to +3 · Long-range kicker film (6 reps) + Position workout",
+      "Placement · 65–97 · 2-year change +2 to +9 · Long-range kicker film (6 reps)",
+      "Stamina · 60–80 · Position workout"
+    ],
+    "filed": [
+      {
+        "id": 0,
+        "label": "Leg strength",
+        "low": 72,
+        "high": 86,
+        "evidence": "Long-range kicker film (6 reps) + Position workout",
+        "twoYearChange": "+2 to +3"
+      },
+      {
+        "id": 2,
+        "label": "Placement",
+        "low": 65,
+        "high": 97,
+        "evidence": "Long-range kicker film (6 reps)",
+        "twoYearChange": "+2 to +9"
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 60,
+        "high": 80,
+        "evidence": "Position workout"
+      }
+    ]
+  },
+  "oldOriginal": [
+    "Pick #165 · Cedar Falls Elk · Granite Harbor",
+    "2027 draft-night projection · Long-range kicker 70–88",
+    "Draft-night source · Game film · Kwame Bradford · 2026 · Week 1\nPosition workout · Eli Sanders · 2026 · Week 1",
+    "Tried 6 field goals from 48 yards or farther.",
+    "Long-range kicker · 6 attempts from 48+ yards on film",
+    "Placement kicker · 5 attempts inside 48 yards on film",
+    "Long-range kicker · Kwame Bradford · 2026 · Week 1\nAttempts from 48+ yards · 5/6 made\nSmall film sample",
+    "Position workout · Eli Sanders · 2026 · Week 1\nRange on long field goals is still unclear.",
+    "Leg strength · 72–86 · Long-range kicker film (6 reps) + Position workout",
+    "Placement · 65–97 · Long-range kicker film (6 reps)",
+    "Stamina · 60–80 · Position workout"
+  ]
+}

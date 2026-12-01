@@ -1,0 +1,301 @@
+{
+  "verifiedCompletedRegularSeasonGames": 10880,
+  "allEntries": {
+    "College": 290,
+    "Free agent": 399
+  },
+  "market": {
+    "initial holdout": {
+      "25–29": {
+        "entries": 63,
+        "retired": 1,
+        "missing": 0,
+        "finishedWithWeakerLeg": 21,
+        "completedComparisons": 62,
+        "byPriorOpportunities": {
+          "no attempts": {
+            "n": 29,
+            "errors": {
+              "power": {
+                "steadyMAE": 0.447,
+                "ageMedianMAE": 0.551
+              },
+              "technique": {
+                "steadyMAE": 1.005,
+                "ageMedianMAE": 1.249
+              }
+            }
+          },
+          "limited attempts": {
+            "n": 8,
+            "errors": {
+              "power": {
+                "steadyMAE": 0.296,
+                "ageMedianMAE": 0.407
+              },
+              "technique": {
+                "steadyMAE": 0.972,
+                "ageMedianMAE": 1.01
+              }
+            }
+          },
+          "regular workload": {
+            "n": 25,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.095,
+                "ageMedianMAE": 0.907
+              },
+              "technique": {
+                "steadyMAE": 2.621,
+                "ageMedianMAE": 1.898
+              }
+            }
+          }
+        }
+      },
+      "30–33": {
+        "entries": 31,
+        "retired": 1,
+        "missing": 0,
+        "finishedWithWeakerLeg": 24,
+        "completedComparisons": 30,
+        "byPriorOpportunities": {
+          "no attempts": {
+            "n": 7,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.772,
+                "ageMedianMAE": 0.98
+              },
+              "technique": {
+                "steadyMAE": 1.696,
+                "ageMedianMAE": 1.05
+              }
+            }
+          },
+          "limited attempts": {
+            "n": 6,
+            "errors": {
+              "power": {
+                "steadyMAE": 2.199,
+                "ageMedianMAE": 0.904
+              },
+              "technique": {
+                "steadyMAE": 1.99,
+                "ageMedianMAE": 1.692
+              }
+            }
+          },
+          "regular workload": {
+            "n": 17,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.329,
+                "ageMedianMAE": 1.537
+              },
+              "technique": {
+                "steadyMAE": 1.031,
+                "ageMedianMAE": 1.142
+              }
+            }
+          }
+        }
+      },
+      "34+": {
+        "entries": 38,
+        "retired": 13,
+        "missing": 0,
+        "finishedWithWeakerLeg": 24,
+        "completedComparisons": 25,
+        "byPriorOpportunities": {
+          "no attempts": {
+            "n": 6,
+            "errors": {
+              "power": {
+                "steadyMAE": 3.144,
+                "ageMedianMAE": 0.685
+              },
+              "technique": {
+                "steadyMAE": 2.837,
+                "ageMedianMAE": 1.068
+              }
+            }
+          },
+          "limited attempts": {
+            "n": 2,
+            "errors": {
+              "power": {
+                "steadyMAE": 2.615,
+                "ageMedianMAE": 0.794
+              },
+              "technique": {
+                "steadyMAE": 1.038,
+                "ageMedianMAE": 1.605
+              }
+            }
+          },
+          "regular workload": {
+            "n": 17,
+            "errors": {
+              "power": {
+                "steadyMAE": 3.114,
+                "ageMedianMAE": 1.283
+              },
+              "technique": {
+                "steadyMAE": 2.128,
+                "ageMedianMAE": 1.707
+              }
+            }
+          }
+        }
+      }
+    },
+    "confirmation": {
+      "25–29": {
+        "entries": 50,
+        "retired": 1,
+        "missing": 0,
+        "finishedWithWeakerLeg": 16,
+        "completedComparisons": 49,
+        "byPriorOpportunities": {
+          "no attempts": {
+            "n": 20,
+            "errors": {
+              "power": {
+                "steadyMAE": 0.301,
+                "ageMedianMAE": 0.431
+              },
+              "technique": {
+                "steadyMAE": 0.64,
+                "ageMedianMAE": 0.988
+              }
+            }
+          },
+          "limited attempts": {
+            "n": 6,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.042,
+                "ageMedianMAE": 1.144
+              },
+              "technique": {
+                "steadyMAE": 1.72,
+                "ageMedianMAE": 2.147
+              }
+            }
+          },
+          "regular workload": {
+            "n": 23,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.277,
+                "ageMedianMAE": 1.051
+              },
+              "technique": {
+                "steadyMAE": 2.401,
+                "ageMedianMAE": 1.542
+              }
+            }
+          }
+        }
+      },
+      "30–33": {
+        "entries": 27,
+        "retired": 1,
+        "missing": 0,
+        "finishedWithWeakerLeg": 22,
+        "completedComparisons": 26,
+        "byPriorOpportunities": {
+          "no attempts": {
+            "n": 7,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.941,
+                "ageMedianMAE": 0.714
+              },
+              "technique": {
+                "steadyMAE": 1.648,
+                "ageMedianMAE": 1.278
+              }
+            }
+          },
+          "limited attempts": {
+            "n": 4,
+            "errors": {
+              "power": {
+                "steadyMAE": 2.214,
+                "ageMedianMAE": 0.903
+              },
+              "technique": {
+                "steadyMAE": 1.737,
+                "ageMedianMAE": 0.917
+              }
+            }
+          },
+          "regular workload": {
+            "n": 15,
+            "errors": {
+              "power": {
+                "steadyMAE": 1.514,
+                "ageMedianMAE": 1.415
+              },
+              "technique": {
+                "steadyMAE": 1.312,
+                "ageMedianMAE": 1.59
+              }
+            }
+          }
+        }
+      },
+      "34+": {
+        "entries": 24,
+        "retired": 4,
+        "missing": 0,
+        "finishedWithWeakerLeg": 20,
+        "completedComparisons": 20,
+        "byPriorOpportunities": {
+          "no attempts": {
+            "n": 8,
+            "errors": {
+              "power": {
+                "steadyMAE": 4.667,
+                "ageMedianMAE": 1.689
+              },
+              "technique": {
+                "steadyMAE": 3.839,
+                "ageMedianMAE": 1.841
+              }
+            }
+          },
+          "limited attempts": {
+            "n": 3,
+            "errors": {
+              "power": {
+                "steadyMAE": 4.532,
+                "ageMedianMAE": 1.123
+              },
+              "technique": {
+                "steadyMAE": 4.442,
+                "ageMedianMAE": 1.8
+              }
+            }
+          },
+          "regular workload": {
+            "n": 9,
+            "errors": {
+              "power": {
+                "steadyMAE": 3.965,
+                "ageMedianMAE": 1.185
+              },
+              "technique": {
+                "steadyMAE": 3.034,
+                "ageMedianMAE": 1.349
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

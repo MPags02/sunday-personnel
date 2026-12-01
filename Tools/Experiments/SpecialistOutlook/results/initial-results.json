@@ -1,0 +1,2059 @@
+{
+  "draft": {
+    "training": 103,
+    "holdout": 117,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          0.22,
+          0.69,
+          2.68
+        ],
+        "display": [
+          0,
+          3
+        ],
+        "all": {
+          "n": 117,
+          "errorWhenSteady": 1.544,
+          "errorForecast": 1.278,
+          "insideRaw": 0.556,
+          "insideWholePointInterval": 0.838
+        },
+        "bySeed": {
+          "48907": {
+            "n": 38,
+            "errorWhenSteady": 1.411,
+            "errorForecast": 1.2,
+            "insideRaw": 0.579,
+            "insideWholePointInterval": 0.895
+          },
+          "48941": {
+            "n": 41,
+            "errorWhenSteady": 1.651,
+            "errorForecast": 1.361,
+            "insideRaw": 0.512,
+            "insideWholePointInterval": 0.78
+          },
+          "49223": {
+            "n": 38,
+            "errorWhenSteady": 1.563,
+            "errorForecast": 1.266,
+            "insideRaw": 0.579,
+            "insideWholePointInterval": 0.842
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 68,
+            "errorWhenSteady": 2.441,
+            "errorForecast": 1.885,
+            "insideRaw": 0.544,
+            "insideWholePointInterval": 0.721
+          },
+          "no recorded assignment": {
+            "n": 49,
+            "errorWhenSteady": 0.3,
+            "errorForecast": 0.436,
+            "insideRaw": 0.571,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          0.55,
+          1.77,
+          5.75
+        ],
+        "display": [
+          1,
+          6
+        ],
+        "all": {
+          "n": 117,
+          "errorWhenSteady": 3.406,
+          "errorForecast": 2.624,
+          "insideRaw": 0.547,
+          "insideWholePointInterval": 0.641
+        },
+        "bySeed": {
+          "48907": {
+            "n": 38,
+            "errorWhenSteady": 3.426,
+            "errorForecast": 2.711,
+            "insideRaw": 0.526,
+            "insideWholePointInterval": 0.605
+          },
+          "48941": {
+            "n": 41,
+            "errorWhenSteady": 3.455,
+            "errorForecast": 2.683,
+            "insideRaw": 0.561,
+            "insideWholePointInterval": 0.659
+          },
+          "49223": {
+            "n": 38,
+            "errorWhenSteady": 3.332,
+            "errorForecast": 2.472,
+            "insideRaw": 0.553,
+            "insideWholePointInterval": 0.658
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 68,
+            "errorWhenSteady": 5.319,
+            "errorForecast": 3.7,
+            "insideRaw": 0.529,
+            "insideWholePointInterval": 0.662
+          },
+          "no recorded assignment": {
+            "n": 49,
+            "errorWhenSteady": 0.75,
+            "errorForecast": 1.13,
+            "insideRaw": 0.571,
+            "insideWholePointInterval": 0.612
+          }
+        }
+      }
+    }
+  },
+  "draft/K": {
+    "training": 48,
+    "holdout": 60,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          0.3,
+          0.61,
+          2.68
+        ],
+        "display": [
+          0,
+          3
+        ],
+        "all": {
+          "n": 60,
+          "errorWhenSteady": 1.559,
+          "errorForecast": 1.302,
+          "insideRaw": 0.45,
+          "insideWholePointInterval": 0.85
+        },
+        "bySeed": {
+          "48907": {
+            "n": 20,
+            "errorWhenSteady": 1.574,
+            "errorForecast": 1.351,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.85
+          },
+          "48941": {
+            "n": 19,
+            "errorWhenSteady": 1.382,
+            "errorForecast": 1.155,
+            "insideRaw": 0.421,
+            "insideWholePointInterval": 0.842
+          },
+          "49223": {
+            "n": 21,
+            "errorWhenSteady": 1.705,
+            "errorForecast": 1.39,
+            "insideRaw": 0.429,
+            "insideWholePointInterval": 0.857
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 34,
+            "errorWhenSteady": 2.528,
+            "errorForecast": 1.987,
+            "insideRaw": 0.529,
+            "insideWholePointInterval": 0.735
+          },
+          "no recorded assignment": {
+            "n": 26,
+            "errorWhenSteady": 0.291,
+            "errorForecast": 0.407,
+            "insideRaw": 0.346,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          0.74,
+          1.75,
+          6.11
+        ],
+        "display": [
+          1,
+          6
+        ],
+        "all": {
+          "n": 60,
+          "errorWhenSteady": 3.341,
+          "errorForecast": 2.657,
+          "insideRaw": 0.5,
+          "insideWholePointInterval": 0.633
+        },
+        "bySeed": {
+          "48907": {
+            "n": 20,
+            "errorWhenSteady": 3.486,
+            "errorForecast": 2.927,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.65
+          },
+          "48941": {
+            "n": 19,
+            "errorWhenSteady": 2.929,
+            "errorForecast": 2.26,
+            "insideRaw": 0.632,
+            "insideWholePointInterval": 0.632
+          },
+          "49223": {
+            "n": 21,
+            "errorWhenSteady": 3.575,
+            "errorForecast": 2.758,
+            "insideRaw": 0.476,
+            "insideWholePointInterval": 0.619
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 34,
+            "errorWhenSteady": 5.339,
+            "errorForecast": 3.772,
+            "insideRaw": 0.618,
+            "insideWholePointInterval": 0.647
+          },
+          "no recorded assignment": {
+            "n": 26,
+            "errorWhenSteady": 0.728,
+            "errorForecast": 1.199,
+            "insideRaw": 0.346,
+            "insideWholePointInterval": 0.615
+          }
+        }
+      }
+    }
+  },
+  "draft/K/later": {
+    "training": 28,
+    "holdout": 33,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          0.24,
+          0.4,
+          0.76
+        ],
+        "display": [
+          0,
+          1
+        ],
+        "all": {
+          "n": 33,
+          "errorWhenSteady": 0.977,
+          "errorForecast": 0.829,
+          "insideRaw": 0.333,
+          "insideWholePointInterval": 0.758
+        },
+        "bySeed": {
+          "48907": {
+            "n": 14,
+            "errorWhenSteady": 0.976,
+            "errorForecast": 0.833,
+            "insideRaw": 0.357,
+            "insideWholePointInterval": 0.714
+          },
+          "48941": {
+            "n": 10,
+            "errorWhenSteady": 0.709,
+            "errorForecast": 0.573,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.9
+          },
+          "49223": {
+            "n": 9,
+            "errorWhenSteady": 1.276,
+            "errorForecast": 1.105,
+            "insideRaw": 0.222,
+            "insideWholePointInterval": 0.667
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 11,
+            "errorWhenSteady": 2.357,
+            "errorForecast": 1.974,
+            "insideRaw": 0.182,
+            "insideWholePointInterval": 0.273
+          },
+          "no recorded assignment": {
+            "n": 22,
+            "errorWhenSteady": 0.287,
+            "errorForecast": 0.256,
+            "insideRaw": 0.409,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          0.6,
+          1.03,
+          2.01
+        ],
+        "display": [
+          1,
+          2
+        ],
+        "all": {
+          "n": 33,
+          "errorWhenSteady": 2.156,
+          "errorForecast": 1.774,
+          "insideRaw": 0.333,
+          "insideWholePointInterval": 0.485
+        },
+        "bySeed": {
+          "48907": {
+            "n": 14,
+            "errorWhenSteady": 2.165,
+            "errorForecast": 1.779,
+            "insideRaw": 0.357,
+            "insideWholePointInterval": 0.571
+          },
+          "48941": {
+            "n": 10,
+            "errorWhenSteady": 1.776,
+            "errorForecast": 1.438,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.4
+          },
+          "49223": {
+            "n": 9,
+            "errorWhenSteady": 2.564,
+            "errorForecast": 2.139,
+            "insideRaw": 0.222,
+            "insideWholePointInterval": 0.444
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 11,
+            "errorWhenSteady": 5.032,
+            "errorForecast": 4.0,
+            "insideRaw": 0.182,
+            "insideWholePointInterval": 0.273
+          },
+          "no recorded assignment": {
+            "n": 22,
+            "errorWhenSteady": 0.718,
+            "errorForecast": 0.661,
+            "insideRaw": 0.409,
+            "insideWholePointInterval": 0.591
+          }
+        }
+      }
+    }
+  },
+  "draft/K/top224": {
+    "training": 20,
+    "holdout": 27,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          0.94,
+          2.67,
+          3.31
+        ],
+        "display": [
+          1,
+          3
+        ],
+        "all": {
+          "n": 27,
+          "errorWhenSteady": 2.27,
+          "errorForecast": 1.489,
+          "insideRaw": 0.444,
+          "insideWholePointInterval": 0.519
+        },
+        "bySeed": {
+          "48907": {
+            "n": 6,
+            "errorWhenSteady": 2.968,
+            "errorForecast": 1.55,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.667
+          },
+          "48941": {
+            "n": 9,
+            "errorWhenSteady": 2.13,
+            "errorForecast": 1.73,
+            "insideRaw": 0.222,
+            "insideWholePointInterval": 0.333
+          },
+          "49223": {
+            "n": 12,
+            "errorWhenSteady": 2.026,
+            "errorForecast": 1.277,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.583
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 23,
+            "errorWhenSteady": 2.61,
+            "errorForecast": 1.337,
+            "insideRaw": 0.522,
+            "insideWholePointInterval": 0.609
+          },
+          "no recorded assignment": {
+            "n": 4,
+            "errorWhenSteady": 0.314,
+            "errorForecast": 2.359,
+            "insideRaw": 0,
+            "insideWholePointInterval": 0
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          2.85,
+          6.09,
+          8.67
+        ],
+        "display": [
+          3,
+          9
+        ],
+        "all": {
+          "n": 27,
+          "errorWhenSteady": 4.789,
+          "errorForecast": 2.591,
+          "insideRaw": 0.63,
+          "insideWholePointInterval": 0.704
+        },
+        "bySeed": {
+          "48907": {
+            "n": 6,
+            "errorWhenSteady": 6.568,
+            "errorForecast": 2.132,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.667
+          },
+          "48941": {
+            "n": 9,
+            "errorWhenSteady": 4.21,
+            "errorForecast": 2.519,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.778
+          },
+          "49223": {
+            "n": 12,
+            "errorWhenSteady": 4.333,
+            "errorForecast": 2.875,
+            "insideRaw": 0.583,
+            "insideWholePointInterval": 0.667
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 23,
+            "errorWhenSteady": 5.485,
+            "errorForecast": 2.12,
+            "insideRaw": 0.739,
+            "insideWholePointInterval": 0.826
+          },
+          "no recorded assignment": {
+            "n": 4,
+            "errorWhenSteady": 0.784,
+            "errorForecast": 5.302,
+            "insideRaw": 0,
+            "insideWholePointInterval": 0
+          }
+        }
+      }
+    }
+  },
+  "draft/P": {
+    "training": 55,
+    "holdout": 57,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          0.18,
+          0.83,
+          2.67
+        ],
+        "display": [
+          0,
+          3
+        ],
+        "all": {
+          "n": 57,
+          "errorWhenSteady": 1.529,
+          "errorForecast": 1.272,
+          "insideRaw": 0.614,
+          "insideWholePointInterval": 0.825
+        },
+        "bySeed": {
+          "48907": {
+            "n": 18,
+            "errorWhenSteady": 1.23,
+            "errorForecast": 1.043,
+            "insideRaw": 0.556,
+            "insideWholePointInterval": 0.944
+          },
+          "48941": {
+            "n": 22,
+            "errorWhenSteady": 1.883,
+            "errorForecast": 1.534,
+            "insideRaw": 0.545,
+            "insideWholePointInterval": 0.727
+          },
+          "49223": {
+            "n": 17,
+            "errorWhenSteady": 1.387,
+            "errorForecast": 1.177,
+            "insideRaw": 0.765,
+            "insideWholePointInterval": 0.824
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 34,
+            "errorWhenSteady": 2.353,
+            "errorForecast": 1.775,
+            "insideRaw": 0.529,
+            "insideWholePointInterval": 0.706
+          },
+          "no recorded assignment": {
+            "n": 23,
+            "errorWhenSteady": 0.31,
+            "errorForecast": 0.529,
+            "insideRaw": 0.739,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          0.44,
+          2.73,
+          5.41
+        ],
+        "display": [
+          0,
+          5
+        ],
+        "all": {
+          "n": 57,
+          "errorWhenSteady": 3.474,
+          "errorForecast": 2.563,
+          "insideRaw": 0.649,
+          "insideWholePointInterval": 0.772
+        },
+        "bySeed": {
+          "48907": {
+            "n": 18,
+            "errorWhenSteady": 3.359,
+            "errorForecast": 2.338,
+            "insideRaw": 0.611,
+            "insideWholePointInterval": 0.833
+          },
+          "48941": {
+            "n": 22,
+            "errorWhenSteady": 3.909,
+            "errorForecast": 3.045,
+            "insideRaw": 0.591,
+            "insideWholePointInterval": 0.682
+          },
+          "49223": {
+            "n": 17,
+            "errorWhenSteady": 3.033,
+            "errorForecast": 2.179,
+            "insideRaw": 0.765,
+            "insideWholePointInterval": 0.824
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 34,
+            "errorWhenSteady": 5.299,
+            "errorForecast": 2.959,
+            "insideRaw": 0.588,
+            "insideWholePointInterval": 0.618
+          },
+          "no recorded assignment": {
+            "n": 23,
+            "errorWhenSteady": 0.776,
+            "errorForecast": 1.979,
+            "insideRaw": 0.739,
+            "insideWholePointInterval": 1
+          }
+        }
+      }
+    }
+  },
+  "draft/P/later": {
+    "training": 36,
+    "holdout": 27,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          0.04,
+          0.31,
+          0.93
+        ],
+        "display": [
+          0,
+          1
+        ],
+        "all": {
+          "n": 27,
+          "errorWhenSteady": 0.631,
+          "errorForecast": 0.47,
+          "insideRaw": 0.778,
+          "insideWholePointInterval": 0.926
+        },
+        "bySeed": {
+          "48907": {
+            "n": 9,
+            "errorWhenSteady": 0.545,
+            "errorForecast": 0.462,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.889
+          },
+          "48941": {
+            "n": 8,
+            "errorWhenSteady": 0.365,
+            "errorForecast": 0.162,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          },
+          "49223": {
+            "n": 10,
+            "errorWhenSteady": 0.922,
+            "errorForecast": 0.723,
+            "insideRaw": 0.7,
+            "insideWholePointInterval": 0.9
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 5,
+            "errorWhenSteady": 2.04,
+            "errorForecast": 1.728,
+            "insideRaw": 0,
+            "insideWholePointInterval": 0.6
+          },
+          "no recorded assignment": {
+            "n": 22,
+            "errorWhenSteady": 0.311,
+            "errorForecast": 0.184,
+            "insideRaw": 0.955,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          0.1,
+          0.78,
+          3.13
+        ],
+        "display": [
+          0,
+          3
+        ],
+        "all": {
+          "n": 27,
+          "errorWhenSteady": 1.452,
+          "errorForecast": 1.048,
+          "insideRaw": 0.852,
+          "insideWholePointInterval": 0.889
+        },
+        "bySeed": {
+          "48907": {
+            "n": 9,
+            "errorWhenSteady": 1.715,
+            "errorForecast": 1.506,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.778
+          },
+          "48941": {
+            "n": 8,
+            "errorWhenSteady": 0.913,
+            "errorForecast": 0.405,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          },
+          "49223": {
+            "n": 10,
+            "errorWhenSteady": 1.647,
+            "errorForecast": 1.151,
+            "insideRaw": 0.9,
+            "insideWholePointInterval": 0.9
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 5,
+            "errorWhenSteady": 4.418,
+            "errorForecast": 3.64,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.4
+          },
+          "no recorded assignment": {
+            "n": 22,
+            "errorWhenSteady": 0.778,
+            "errorForecast": 0.459,
+            "insideRaw": 0.955,
+            "insideWholePointInterval": 1
+          }
+        }
+      }
+    }
+  },
+  "draft/P/top224": {
+    "training": 19,
+    "holdout": 30,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          1.25,
+          2.25,
+          2.96
+        ],
+        "display": [
+          1,
+          3
+        ],
+        "all": {
+          "n": 30,
+          "errorWhenSteady": 2.337,
+          "errorForecast": 1.5,
+          "insideRaw": 0.233,
+          "insideWholePointInterval": 0.5
+        },
+        "bySeed": {
+          "48907": {
+            "n": 9,
+            "errorWhenSteady": 1.914,
+            "errorForecast": 1.105,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.667
+          },
+          "48941": {
+            "n": 14,
+            "errorWhenSteady": 2.751,
+            "errorForecast": 1.436,
+            "insideRaw": 0.286,
+            "insideWholePointInterval": 0.429
+          },
+          "49223": {
+            "n": 7,
+            "errorWhenSteady": 2.052,
+            "errorForecast": 2.138,
+            "insideRaw": 0,
+            "insideWholePointInterval": 0.429
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 29,
+            "errorWhenSteady": 2.408,
+            "errorForecast": 1.484,
+            "insideRaw": 0.241,
+            "insideWholePointInterval": 0.517
+          },
+          "no recorded assignment": {
+            "n": 1,
+            "errorWhenSteady": 0.287,
+            "errorForecast": 1.962,
+            "insideRaw": 0,
+            "insideWholePointInterval": 0
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          3.56,
+          4.96,
+          8.2
+        ],
+        "display": [
+          4,
+          8
+        ],
+        "all": {
+          "n": 30,
+          "errorWhenSteady": 5.294,
+          "errorForecast": 2.53,
+          "insideRaw": 0.4,
+          "insideWholePointInterval": 0.433
+        },
+        "bySeed": {
+          "48907": {
+            "n": 9,
+            "errorWhenSteady": 5.003,
+            "errorForecast": 1.984,
+            "insideRaw": 0.444,
+            "insideWholePointInterval": 0.556
+          },
+          "48941": {
+            "n": 14,
+            "errorWhenSteady": 5.621,
+            "errorForecast": 2.872,
+            "insideRaw": 0.429,
+            "insideWholePointInterval": 0.429
+          },
+          "49223": {
+            "n": 7,
+            "errorWhenSteady": 5.012,
+            "errorForecast": 2.547,
+            "insideRaw": 0.286,
+            "insideWholePointInterval": 0.286
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 29,
+            "errorWhenSteady": 5.451,
+            "errorForecast": 2.471,
+            "insideRaw": 0.414,
+            "insideWholePointInterval": 0.448
+          },
+          "no recorded assignment": {
+            "n": 1,
+            "errorWhenSteady": 0.719,
+            "errorForecast": 4.246,
+            "insideRaw": 0,
+            "insideWholePointInterval": 0
+          }
+        }
+      }
+    }
+  },
+  "market": {
+    "training": 148,
+    "holdout": 117,
+    "holdoutRetiredOrMissing": 15,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -2.61,
+          -0.2,
+          0.9
+        ],
+        "display": [
+          -3,
+          1
+        ],
+        "all": {
+          "n": 117,
+          "errorWhenSteady": 1.435,
+          "errorForecast": 1.424,
+          "insideRaw": 0.692,
+          "insideWholePointInterval": 0.803
+        },
+        "bySeed": {
+          "48907": {
+            "n": 36,
+            "errorWhenSteady": 1.292,
+            "errorForecast": 1.247,
+            "insideRaw": 0.722,
+            "insideWholePointInterval": 0.833
+          },
+          "48941": {
+            "n": 43,
+            "errorWhenSteady": 1.227,
+            "errorForecast": 1.237,
+            "insideRaw": 0.744,
+            "insideWholePointInterval": 0.86
+          },
+          "49223": {
+            "n": 38,
+            "errorWhenSteady": 1.806,
+            "errorForecast": 1.803,
+            "insideRaw": 0.605,
+            "insideWholePointInterval": 0.711
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 75,
+            "errorWhenSteady": 1.566,
+            "errorForecast": 1.575,
+            "insideRaw": 0.64,
+            "insideWholePointInterval": 0.773
+          },
+          "no recorded assignment": {
+            "n": 42,
+            "errorWhenSteady": 1.202,
+            "errorForecast": 1.154,
+            "insideRaw": 0.786,
+            "insideWholePointInterval": 0.857
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -2.04,
+          0.01,
+          1.52
+        ],
+        "display": [
+          -2,
+          2
+        ],
+        "all": {
+          "n": 117,
+          "errorWhenSteady": 1.701,
+          "errorForecast": 1.702,
+          "insideRaw": 0.581,
+          "insideWholePointInterval": 0.744
+        },
+        "bySeed": {
+          "48907": {
+            "n": 36,
+            "errorWhenSteady": 1.477,
+            "errorForecast": 1.482,
+            "insideRaw": 0.639,
+            "insideWholePointInterval": 0.806
+          },
+          "48941": {
+            "n": 43,
+            "errorWhenSteady": 1.694,
+            "errorForecast": 1.692,
+            "insideRaw": 0.581,
+            "insideWholePointInterval": 0.698
+          },
+          "49223": {
+            "n": 38,
+            "errorWhenSteady": 1.923,
+            "errorForecast": 1.922,
+            "insideRaw": 0.526,
+            "insideWholePointInterval": 0.737
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 75,
+            "errorWhenSteady": 1.954,
+            "errorForecast": 1.952,
+            "insideRaw": 0.48,
+            "insideWholePointInterval": 0.72
+          },
+          "no recorded assignment": {
+            "n": 42,
+            "errorWhenSteady": 1.25,
+            "errorForecast": 1.255,
+            "insideRaw": 0.762,
+            "insideWholePointInterval": 0.786
+          }
+        }
+      }
+    }
+  },
+  "market/25–29": {
+    "training": 80,
+    "holdout": 62,
+    "holdoutRetiredOrMissing": 1,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -0.19,
+          0.3,
+          1.65
+        ],
+        "display": [
+          0,
+          2
+        ],
+        "all": {
+          "n": 62,
+          "errorWhenSteady": 0.689,
+          "errorForecast": 0.676,
+          "insideRaw": 0.71,
+          "insideWholePointInterval": 0.855
+        },
+        "bySeed": {
+          "48907": {
+            "n": 19,
+            "errorWhenSteady": 0.822,
+            "errorForecast": 0.774,
+            "insideRaw": 0.684,
+            "insideWholePointInterval": 0.842
+          },
+          "48941": {
+            "n": 23,
+            "errorWhenSteady": 0.35,
+            "errorForecast": 0.406,
+            "insideRaw": 0.826,
+            "insideWholePointInterval": 0.957
+          },
+          "49223": {
+            "n": 20,
+            "errorWhenSteady": 0.952,
+            "errorForecast": 0.893,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 0.75
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 37,
+            "errorWhenSteady": 0.991,
+            "errorForecast": 0.864,
+            "insideRaw": 0.676,
+            "insideWholePointInterval": 0.838
+          },
+          "no recorded assignment": {
+            "n": 25,
+            "errorWhenSteady": 0.242,
+            "errorForecast": 0.397,
+            "insideRaw": 0.76,
+            "insideWholePointInterval": 0.88
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -0.11,
+          0.95,
+          2.42
+        ],
+        "display": [
+          0,
+          2
+        ],
+        "all": {
+          "n": 62,
+          "errorWhenSteady": 1.652,
+          "errorForecast": 1.48,
+          "insideRaw": 0.532,
+          "insideWholePointInterval": 0.661
+        },
+        "bySeed": {
+          "48907": {
+            "n": 19,
+            "errorWhenSteady": 1.392,
+            "errorForecast": 1.359,
+            "insideRaw": 0.421,
+            "insideWholePointInterval": 0.632
+          },
+          "48941": {
+            "n": 23,
+            "errorWhenSteady": 1.5,
+            "errorForecast": 1.347,
+            "insideRaw": 0.609,
+            "insideWholePointInterval": 0.696
+          },
+          "49223": {
+            "n": 20,
+            "errorWhenSteady": 2.076,
+            "errorForecast": 1.748,
+            "insideRaw": 0.55,
+            "insideWholePointInterval": 0.65
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 37,
+            "errorWhenSteady": 2.465,
+            "errorForecast": 1.831,
+            "insideRaw": 0.514,
+            "insideWholePointInterval": 0.568
+          },
+          "no recorded assignment": {
+            "n": 25,
+            "errorWhenSteady": 0.45,
+            "errorForecast": 0.96,
+            "insideRaw": 0.56,
+            "insideWholePointInterval": 0.8
+          }
+        }
+      }
+    }
+  },
+  "market/25–29/K": {
+    "training": 40,
+    "holdout": 36,
+    "holdoutRetiredOrMissing": 1,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -0.28,
+          0.24,
+          1.16
+        ],
+        "display": [
+          0,
+          1
+        ],
+        "all": {
+          "n": 36,
+          "errorWhenSteady": 0.551,
+          "errorForecast": 0.566,
+          "insideRaw": 0.694,
+          "insideWholePointInterval": 0.778
+        },
+        "bySeed": {
+          "48907": {
+            "n": 10,
+            "errorWhenSteady": 0.976,
+            "errorForecast": 0.976,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.5
+          },
+          "48941": {
+            "n": 16,
+            "errorWhenSteady": 0.444,
+            "errorForecast": 0.468,
+            "insideRaw": 0.75,
+            "insideWholePointInterval": 0.938
+          },
+          "49223": {
+            "n": 10,
+            "errorWhenSteady": 0.297,
+            "errorForecast": 0.314,
+            "insideRaw": 0.8,
+            "insideWholePointInterval": 0.8
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 22,
+            "errorWhenSteady": 0.698,
+            "errorForecast": 0.635,
+            "insideRaw": 0.727,
+            "insideWholePointInterval": 0.773
+          },
+          "no recorded assignment": {
+            "n": 14,
+            "errorWhenSteady": 0.321,
+            "errorForecast": 0.458,
+            "insideRaw": 0.643,
+            "insideWholePointInterval": 0.786
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -0.12,
+          0.74,
+          1.78
+        ],
+        "display": [
+          0,
+          2
+        ],
+        "all": {
+          "n": 36,
+          "errorWhenSteady": 1.398,
+          "errorForecast": 1.338,
+          "insideRaw": 0.417,
+          "insideWholePointInterval": 0.639
+        },
+        "bySeed": {
+          "48907": {
+            "n": 10,
+            "errorWhenSteady": 1.245,
+            "errorForecast": 1.394,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.5
+          },
+          "48941": {
+            "n": 16,
+            "errorWhenSteady": 1.691,
+            "errorForecast": 1.472,
+            "insideRaw": 0.375,
+            "insideWholePointInterval": 0.625
+          },
+          "49223": {
+            "n": 10,
+            "errorWhenSteady": 1.082,
+            "errorForecast": 1.066,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.8
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 22,
+            "errorWhenSteady": 1.953,
+            "errorForecast": 1.611,
+            "insideRaw": 0.364,
+            "insideWholePointInterval": 0.636
+          },
+          "no recorded assignment": {
+            "n": 14,
+            "errorWhenSteady": 0.527,
+            "errorForecast": 0.909,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.643
+          }
+        }
+      }
+    }
+  },
+  "market/25–29/P": {
+    "training": 40,
+    "holdout": 26,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -0.16,
+          0.66,
+          2.19
+        ],
+        "display": [
+          0,
+          2
+        ],
+        "all": {
+          "n": 26,
+          "errorWhenSteady": 0.879,
+          "errorForecast": 0.86,
+          "insideRaw": 0.808,
+          "insideWholePointInterval": 0.885
+        },
+        "bySeed": {
+          "48907": {
+            "n": 9,
+            "errorWhenSteady": 0.65,
+            "errorForecast": 0.479,
+            "insideRaw": 0.889,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 7,
+            "errorWhenSteady": 0.133,
+            "errorForecast": 0.546,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          },
+          "49223": {
+            "n": 10,
+            "errorWhenSteady": 1.608,
+            "errorForecast": 1.424,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 0.7
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 15,
+            "errorWhenSteady": 1.421,
+            "errorForecast": 1.064,
+            "insideRaw": 0.733,
+            "insideWholePointInterval": 0.8
+          },
+          "no recorded assignment": {
+            "n": 11,
+            "errorWhenSteady": 0.141,
+            "errorForecast": 0.583,
+            "insideRaw": 0.909,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -0.05,
+          1.23,
+          3.15
+        ],
+        "display": [
+          0,
+          3
+        ],
+        "all": {
+          "n": 26,
+          "errorWhenSteady": 2.005,
+          "errorForecast": 1.601,
+          "insideRaw": 0.538,
+          "insideWholePointInterval": 0.769
+        },
+        "bySeed": {
+          "48907": {
+            "n": 9,
+            "errorWhenSteady": 1.554,
+            "errorForecast": 1.18,
+            "insideRaw": 0.444,
+            "insideWholePointInterval": 0.889
+          },
+          "48941": {
+            "n": 7,
+            "errorWhenSteady": 1.063,
+            "errorForecast": 1.182,
+            "insideRaw": 0.571,
+            "insideWholePointInterval": 0.857
+          },
+          "49223": {
+            "n": 10,
+            "errorWhenSteady": 3.07,
+            "errorForecast": 2.273,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 0.6
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 15,
+            "errorWhenSteady": 3.216,
+            "errorForecast": 2.005,
+            "insideRaw": 0.533,
+            "insideWholePointInterval": 0.6
+          },
+          "no recorded assignment": {
+            "n": 11,
+            "errorWhenSteady": 0.353,
+            "errorForecast": 1.05,
+            "insideRaw": 0.545,
+            "insideWholePointInterval": 1
+          }
+        }
+      }
+    }
+  },
+  "market/30–33": {
+    "training": 41,
+    "holdout": 30,
+    "holdoutRetiredOrMissing": 1,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -2.57,
+          -2.01,
+          -0.12
+        ],
+        "display": [
+          -3,
+          0
+        ],
+        "all": {
+          "n": 30,
+          "errorWhenSteady": 1.606,
+          "errorForecast": 1.28,
+          "insideRaw": 0.567,
+          "insideWholePointInterval": 0.833
+        },
+        "bySeed": {
+          "48907": {
+            "n": 10,
+            "errorWhenSteady": 1.2,
+            "errorForecast": 0.842,
+            "insideRaw": 0.9,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 11,
+            "errorWhenSteady": 1.817,
+            "errorForecast": 1.376,
+            "insideRaw": 0.455,
+            "insideWholePointInterval": 0.727
+          },
+          "49223": {
+            "n": 9,
+            "errorWhenSteady": 1.8,
+            "errorForecast": 1.65,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.778
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 20,
+            "errorWhenSteady": 1.45,
+            "errorForecast": 1.463,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.85
+          },
+          "no recorded assignment": {
+            "n": 10,
+            "errorWhenSteady": 1.919,
+            "errorForecast": 0.915,
+            "insideRaw": 0.7,
+            "insideWholePointInterval": 0.8
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -2.28,
+          -0.86,
+          0.22
+        ],
+        "display": [
+          -2,
+          0
+        ],
+        "all": {
+          "n": 30,
+          "errorWhenSteady": 1.378,
+          "errorForecast": 1.231,
+          "insideRaw": 0.633,
+          "insideWholePointInterval": 0.667
+        },
+        "bySeed": {
+          "48907": {
+            "n": 10,
+            "errorWhenSteady": 1.005,
+            "errorForecast": 0.811,
+            "insideRaw": 0.9,
+            "insideWholePointInterval": 0.9
+          },
+          "48941": {
+            "n": 11,
+            "errorWhenSteady": 1.63,
+            "errorForecast": 1.398,
+            "insideRaw": 0.545,
+            "insideWholePointInterval": 0.636
+          },
+          "49223": {
+            "n": 9,
+            "errorWhenSteady": 1.484,
+            "errorForecast": 1.492,
+            "insideRaw": 0.444,
+            "insideWholePointInterval": 0.444
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 20,
+            "errorWhenSteady": 1.202,
+            "errorForecast": 1.28,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 0.65
+          },
+          "no recorded assignment": {
+            "n": 10,
+            "errorWhenSteady": 1.73,
+            "errorForecast": 1.131,
+            "insideRaw": 0.7,
+            "insideWholePointInterval": 0.7
+          }
+        }
+      }
+    }
+  },
+  "market/30–33/K": {
+    "training": 19,
+    "holdout": 15,
+    "holdoutRetiredOrMissing": 1,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -2.67,
+          -2.37,
+          -1.52
+        ],
+        "display": [
+          -3,
+          -2
+        ],
+        "all": {
+          "n": 15,
+          "errorWhenSteady": 1.454,
+          "errorForecast": 1.316,
+          "insideRaw": 0.333,
+          "insideWholePointInterval": 0.4
+        },
+        "bySeed": {
+          "48907": {
+            "n": 5,
+            "errorWhenSteady": 1.28,
+            "errorForecast": 1.086,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.4
+          },
+          "48941": {
+            "n": 4,
+            "errorWhenSteady": 1.293,
+            "errorForecast": 1.31,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.5
+          },
+          "49223": {
+            "n": 6,
+            "errorWhenSteady": 1.706,
+            "errorForecast": 1.512,
+            "insideRaw": 0.167,
+            "insideWholePointInterval": 0.333
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 12,
+            "errorWhenSteady": 1.491,
+            "errorForecast": 1.38,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.417
+          },
+          "no recorded assignment": {
+            "n": 3,
+            "errorWhenSteady": 1.303,
+            "errorForecast": 1.062,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.333
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -2.44,
+          -1.31,
+          -0.13
+        ],
+        "display": [
+          -2,
+          0
+        ],
+        "all": {
+          "n": 15,
+          "errorWhenSteady": 1.286,
+          "errorForecast": 1.306,
+          "insideRaw": 0.4,
+          "insideWholePointInterval": 0.733
+        },
+        "bySeed": {
+          "48907": {
+            "n": 5,
+            "errorWhenSteady": 1.139,
+            "errorForecast": 0.877,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 4,
+            "errorWhenSteady": 0.877,
+            "errorForecast": 1.104,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 1
+          },
+          "49223": {
+            "n": 6,
+            "errorWhenSteady": 1.681,
+            "errorForecast": 1.799,
+            "insideRaw": 0.167,
+            "insideWholePointInterval": 0.333
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 12,
+            "errorWhenSteady": 1.356,
+            "errorForecast": 1.42,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.667
+          },
+          "no recorded assignment": {
+            "n": 3,
+            "errorWhenSteady": 1.007,
+            "errorForecast": 0.851,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 1
+          }
+        }
+      }
+    }
+  },
+  "market/30–33/P": {
+    "training": 22,
+    "holdout": 15,
+    "holdoutRetiredOrMissing": 0,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -2.48,
+          -1.71,
+          0.46
+        ],
+        "display": [
+          -2,
+          0
+        ],
+        "all": {
+          "n": 15,
+          "errorWhenSteady": 1.759,
+          "errorForecast": 1.397,
+          "insideRaw": 0.6,
+          "insideWholePointInterval": 0.6
+        },
+        "bySeed": {
+          "48907": {
+            "n": 5,
+            "errorWhenSteady": 1.119,
+            "errorForecast": 0.746,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 7,
+            "errorWhenSteady": 2.117,
+            "errorForecast": 1.575,
+            "insideRaw": 0.429,
+            "insideWholePointInterval": 0.429
+          },
+          "49223": {
+            "n": 3,
+            "errorWhenSteady": 1.987,
+            "errorForecast": 2.066,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.333
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 8,
+            "errorWhenSteady": 1.387,
+            "errorForecast": 1.796,
+            "insideRaw": 0.625,
+            "insideWholePointInterval": 0.625
+          },
+          "no recorded assignment": {
+            "n": 7,
+            "errorWhenSteady": 2.183,
+            "errorForecast": 0.94,
+            "insideRaw": 0.571,
+            "insideWholePointInterval": 0.571
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -2.01,
+          -0.72,
+          0.49
+        ],
+        "display": [
+          -2,
+          0
+        ],
+        "all": {
+          "n": 15,
+          "errorWhenSteady": 1.47,
+          "errorForecast": 1.238,
+          "insideRaw": 0.6,
+          "insideWholePointInterval": 0.6
+        },
+        "bySeed": {
+          "48907": {
+            "n": 5,
+            "errorWhenSteady": 0.87,
+            "errorForecast": 0.622,
+            "insideRaw": 0.8,
+            "insideWholePointInterval": 0.8
+          },
+          "48941": {
+            "n": 7,
+            "errorWhenSteady": 2.06,
+            "errorForecast": 1.753,
+            "insideRaw": 0.429,
+            "insideWholePointInterval": 0.429
+          },
+          "49223": {
+            "n": 3,
+            "errorWhenSteady": 1.09,
+            "errorForecast": 1.067,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.667
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 8,
+            "errorWhenSteady": 0.97,
+            "errorForecast": 1.084,
+            "insideRaw": 0.625,
+            "insideWholePointInterval": 0.625
+          },
+          "no recorded assignment": {
+            "n": 7,
+            "errorWhenSteady": 2.04,
+            "errorForecast": 1.415,
+            "insideRaw": 0.571,
+            "insideWholePointInterval": 0.571
+          }
+        }
+      }
+    }
+  },
+  "market/34+": {
+    "training": 27,
+    "holdout": 25,
+    "holdoutRetiredOrMissing": 13,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -5.59,
+          -3.41,
+          -2.71
+        ],
+        "display": [
+          -6,
+          -3
+        ],
+        "all": {
+          "n": 25,
+          "errorWhenSteady": 3.081,
+          "errorForecast": 1.1,
+          "insideRaw": 0.56,
+          "insideWholePointInterval": 0.6
+        },
+        "bySeed": {
+          "48907": {
+            "n": 7,
+            "errorWhenSteady": 2.699,
+            "errorForecast": 0.902,
+            "insideRaw": 0.571,
+            "insideWholePointInterval": 0.571
+          },
+          "48941": {
+            "n": 9,
+            "errorWhenSteady": 2.75,
+            "errorForecast": 1.294,
+            "insideRaw": 0.556,
+            "insideWholePointInterval": 0.556
+          },
+          "49223": {
+            "n": 9,
+            "errorWhenSteady": 3.709,
+            "errorForecast": 1.06,
+            "insideRaw": 0.556,
+            "insideWholePointInterval": 0.667
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 18,
+            "errorWhenSteady": 2.876,
+            "errorForecast": 1.283,
+            "insideRaw": 0.444,
+            "insideWholePointInterval": 0.5
+          },
+          "no recorded assignment": {
+            "n": 7,
+            "errorWhenSteady": 3.608,
+            "errorForecast": 0.631,
+            "insideRaw": 0.857,
+            "insideWholePointInterval": 0.857
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -5.46,
+          -2.64,
+          -1.03
+        ],
+        "display": [
+          -5,
+          -1
+        ],
+        "all": {
+          "n": 25,
+          "errorWhenSteady": 2.211,
+          "errorForecast": 1.545,
+          "insideRaw": 0.64,
+          "insideWholePointInterval": 0.8
+        },
+        "bySeed": {
+          "48907": {
+            "n": 7,
+            "errorWhenSteady": 2.382,
+            "errorForecast": 0.998,
+            "insideRaw": 0.857,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 9,
+            "errorWhenSteady": 2.268,
+            "errorForecast": 1.767,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.778
+          },
+          "49223": {
+            "n": 9,
+            "errorWhenSteady": 2.022,
+            "errorForecast": 1.749,
+            "insideRaw": 0.444,
+            "insideWholePointInterval": 0.667
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 18,
+            "errorWhenSteady": 1.742,
+            "errorForecast": 1.675,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.722
+          },
+          "no recorded assignment": {
+            "n": 7,
+            "errorWhenSteady": 3.419,
+            "errorForecast": 1.212,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          }
+        }
+      }
+    }
+  },
+  "market/34+/K": {
+    "training": 14,
+    "holdout": 11,
+    "holdoutRetiredOrMissing": 4,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -5.68,
+          -3.5,
+          -2.53
+        ],
+        "display": [
+          -6,
+          -3
+        ],
+        "all": {
+          "n": 11,
+          "errorWhenSteady": 2.884,
+          "errorForecast": 1.511,
+          "insideRaw": 0.455,
+          "insideWholePointInterval": 0.455
+        },
+        "bySeed": {
+          "48907": {
+            "n": 3,
+            "errorWhenSteady": 2.453,
+            "errorForecast": 1.36,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.333
+          },
+          "48941": {
+            "n": 3,
+            "errorWhenSteady": 1.465,
+            "errorForecast": 2.258,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.333
+          },
+          "49223": {
+            "n": 5,
+            "errorWhenSteady": 3.995,
+            "errorForecast": 1.153,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 0.6
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 9,
+            "errorWhenSteady": 2.754,
+            "errorForecast": 1.798,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.333
+          },
+          "no recorded assignment": {
+            "n": 2,
+            "errorWhenSteady": 3.471,
+            "errorForecast": 0.218,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -5.9,
+          -3.11,
+          -1.53
+        ],
+        "display": [
+          -6,
+          -2
+        ],
+        "all": {
+          "n": 11,
+          "errorWhenSteady": 2.376,
+          "errorForecast": 1.694,
+          "insideRaw": 0.545,
+          "insideWholePointInterval": 0.545
+        },
+        "bySeed": {
+          "48907": {
+            "n": 3,
+            "errorWhenSteady": 2.7,
+            "errorForecast": 1.012,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 3,
+            "errorWhenSteady": 1.446,
+            "errorForecast": 1.82,
+            "insideRaw": 0.333,
+            "insideWholePointInterval": 0.333
+          },
+          "49223": {
+            "n": 5,
+            "errorWhenSteady": 2.739,
+            "errorForecast": 2.029,
+            "insideRaw": 0.4,
+            "insideWholePointInterval": 0.4
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 9,
+            "errorWhenSteady": 2.133,
+            "errorForecast": 1.992,
+            "insideRaw": 0.444,
+            "insideWholePointInterval": 0.444
+          },
+          "no recorded assignment": {
+            "n": 2,
+            "errorWhenSteady": 3.47,
+            "errorForecast": 0.356,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          }
+        }
+      }
+    }
+  },
+  "market/34+/P": {
+    "training": 13,
+    "holdout": 14,
+    "holdoutRetiredOrMissing": 9,
+    "skills": {
+      "power": {
+        "20/50/80": [
+          -4.52,
+          -3.4,
+          -2.9
+        ],
+        "display": [
+          -5,
+          -3
+        ],
+        "all": {
+          "n": 14,
+          "errorWhenSteady": 3.236,
+          "errorForecast": 0.794,
+          "insideRaw": 0.357,
+          "insideWholePointInterval": 0.714
+        },
+        "bySeed": {
+          "48907": {
+            "n": 4,
+            "errorWhenSteady": 2.884,
+            "errorForecast": 0.573,
+            "insideRaw": 0.25,
+            "insideWholePointInterval": 0.75
+          },
+          "48941": {
+            "n": 6,
+            "errorWhenSteady": 3.392,
+            "errorForecast": 0.855,
+            "insideRaw": 0.5,
+            "insideWholePointInterval": 0.667
+          },
+          "49223": {
+            "n": 4,
+            "errorWhenSteady": 3.352,
+            "errorForecast": 0.923,
+            "insideRaw": 0.25,
+            "insideWholePointInterval": 0.75
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 9,
+            "errorWhenSteady": 2.998,
+            "errorForecast": 0.789,
+            "insideRaw": 0.222,
+            "insideWholePointInterval": 0.667
+          },
+          "no recorded assignment": {
+            "n": 5,
+            "errorWhenSteady": 3.663,
+            "errorForecast": 0.803,
+            "insideRaw": 0.6,
+            "insideWholePointInterval": 0.8
+          }
+        }
+      },
+      "technique": {
+        "20/50/80": [
+          -4.3,
+          -2.64,
+          -0.52
+        ],
+        "display": [
+          -4,
+          -1
+        ],
+        "all": {
+          "n": 14,
+          "errorWhenSteady": 2.082,
+          "errorForecast": 1.529,
+          "insideRaw": 0.786,
+          "insideWholePointInterval": 0.786
+        },
+        "bySeed": {
+          "48907": {
+            "n": 4,
+            "errorWhenSteady": 2.143,
+            "errorForecast": 1.106,
+            "insideRaw": 1,
+            "insideWholePointInterval": 1
+          },
+          "48941": {
+            "n": 6,
+            "errorWhenSteady": 2.679,
+            "errorForecast": 1.819,
+            "insideRaw": 0.667,
+            "insideWholePointInterval": 0.667
+          },
+          "49223": {
+            "n": 4,
+            "errorWhenSteady": 1.125,
+            "errorForecast": 1.518,
+            "insideRaw": 0.75,
+            "insideWholePointInterval": 0.75
+          }
+        },
+        "byTwoYearWork": {
+          "had assignment": {
+            "n": 9,
+            "errorWhenSteady": 1.35,
+            "errorForecast": 1.62,
+            "insideRaw": 0.778,
+            "insideWholePointInterval": 0.778
+          },
+          "no recorded assignment": {
+            "n": 5,
+            "errorWhenSteady": 3.398,
+            "errorForecast": 1.366,
+            "insideRaw": 0.8,
+            "insideWholePointInterval": 0.8
+          }
+        }
+      }
+    }
+  }
+}

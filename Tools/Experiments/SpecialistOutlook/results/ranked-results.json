@@ -1,0 +1,130 @@
+{
+  "power": {
+    "rank/20th/median/80th": [
+      [
+        164,
+        1.9573,
+        2.8968,
+        3.3153000000000006
+      ],
+      [
+        226,
+        0.3159,
+        1.0238,
+        2.1391
+      ],
+      [
+        258,
+        0.10800000000000001,
+        0.3016,
+        0.4987600000000001
+      ]
+    ],
+    "leagues": {
+      "48907": {
+        "records": 38,
+        "steadyMAE": 1.4109,
+        "positionMAE": 1.2049,
+        "rankMAE": 0.8936,
+        "rawCoverage": 0.5263,
+        "wholePointCoverage": 0.7368
+      },
+      "48941": {
+        "records": 41,
+        "steadyMAE": 1.651,
+        "positionMAE": 1.3585,
+        "rankMAE": 0.8791,
+        "rawCoverage": 0.4878,
+        "wholePointCoverage": 0.6585
+      },
+      "49223": {
+        "records": 38,
+        "steadyMAE": 1.5627,
+        "positionMAE": 1.2945,
+        "rankMAE": 1.0907,
+        "rawCoverage": 0.3684,
+        "wholePointCoverage": 0.5789
+      },
+      "59353": {
+        "records": 31,
+        "steadyMAE": 1.7424,
+        "positionMAE": 1.4329,
+        "rankMAE": 0.9795,
+        "rawCoverage": 0.4194,
+        "wholePointCoverage": 0.6774
+      },
+      "59417": {
+        "records": 39,
+        "steadyMAE": 1.6433,
+        "positionMAE": 1.3641,
+        "rankMAE": 0.9349,
+        "rawCoverage": 0.4103,
+        "wholePointCoverage": 0.641
+      }
+    }
+  },
+  "technique": {
+    "rank/20th/median/80th": [
+      [
+        164,
+        3.9940599999999997,
+        6.5464,
+        9.221280000000004
+      ],
+      [
+        226,
+        1.0738,
+        3.1263,
+        5.3548
+      ],
+      [
+        258,
+        0.26994,
+        0.7541,
+        1.2587800000000005
+      ]
+    ],
+    "leagues": {
+      "48907": {
+        "records": 38,
+        "steadyMAE": 3.4258,
+        "positionMAE": 2.648,
+        "rankMAE": 1.8279,
+        "rawCoverage": 0.4474,
+        "wholePointCoverage": 0.6842
+      },
+      "48941": {
+        "records": 41,
+        "steadyMAE": 3.4549,
+        "positionMAE": 2.6816,
+        "rankMAE": 1.7578,
+        "rawCoverage": 0.6585,
+        "wholePointCoverage": 0.8049
+      },
+      "49223": {
+        "records": 38,
+        "steadyMAE": 3.3325,
+        "positionMAE": 2.4989,
+        "rankMAE": 1.8584,
+        "rawCoverage": 0.4737,
+        "wholePointCoverage": 0.7105
+      },
+      "59353": {
+        "records": 31,
+        "steadyMAE": 3.9109,
+        "positionMAE": 3.0749,
+        "rankMAE": 1.7151,
+        "rawCoverage": 0.5806,
+        "wholePointCoverage": 0.6452
+      },
+      "59417": {
+        "records": 39,
+        "steadyMAE": 3.0886,
+        "positionMAE": 2.4511,
+        "rankMAE": 2.1051,
+        "rawCoverage": 0.4103,
+        "wholePointCoverage": 0.6154
+      }
+    }
+  }
+}

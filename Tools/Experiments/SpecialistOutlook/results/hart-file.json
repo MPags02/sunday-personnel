@@ -1,0 +1,179 @@
+{
+  "name": "Rashad Hart",
+  "rank": 164,
+  "live": [
+    {
+      "label": "Leg strength",
+      "id": 0,
+      "high": 77,
+      "twoYearChange": "+2 to +3",
+      "evidence": "Distance punter film (33 reps) + Position workout",
+      "low": 63
+    },
+    {
+      "label": "Placement",
+      "low": 56,
+      "evidence": "Distance punter film (33 reps)",
+      "high": 80,
+      "id": 2,
+      "twoYearChange": "+4 to +9"
+    },
+    {
+      "evidence": "Try an interview",
+      "label": "Awareness",
+      "id": 3
+    },
+    {
+      "evidence": "Position workout",
+      "label": "Stamina",
+      "id": 5,
+      "low": 49,
+      "high": 71
+    }
+  ],
+  "prospectsCompared": 272,
+  "earnedSpecialistSkillOutlooks": 4,
+  "veterans": [
+    [
+      "Oliver López",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Jordan Ward",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Harold O'Brien",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Simon Allen",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Ezra Emery",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Rowan Maxwell",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Nathan Mason",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Noah Diallo",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Tyler Baptiste",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Mitchell Hernández",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Tariq Francis",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Kareem Nelson",
+      "2-year outlook · No reliable projection for range or accuracy."
+    ],
+    [
+      "Jabari Spencer",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Tristan Briggs",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Nolan Liu",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ],
+    [
+      "Trevor Rhodes-Smith",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Theo Butler",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Ezra Cross",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "Christian Rhodes",
+      "2-year outlook · No recent punts to project from."
+    ],
+    [
+      "Miles Acosta",
+      "2-year outlook · No recent field-goal attempts to project from."
+    ],
+    [
+      "Gabriel Blake",
+      "2-year outlook · No reliable projection for distance or placement."
+    ],
+    [
+      "André Rivera",
+      "2-year outlook · Specialists this age usually lose leg strength if they keep playing."
+    ]
+  ],
+  "newOriginal": {
+    "notes": [
+      "Pick #101 · Magnolia Forge · North Plains",
+      "2027 draft-night projection · Directional punter 57–81",
+      "Draft-night source · Position workout · Jason Reid · 2026 · Week 1",
+      "Aimed 23 of 56 punts toward the boundary.",
+      "Distance punter · 33 open-field punts on film",
+      "Directional punter · 23 directional punts on film",
+      "Distance punter · Cyrus Richardson · 2026 · Week 1\nOpen-field punts · 20/33 wins\nLeg strength · 20/33\nPlacement · 19/33",
+      "Position workout · Jason Reid · 2026 · Week 1\nDistance on his punts is still unclear.",
+      "Leg strength · 63–77 · 2-year change +2 to +3 · Distance punter film (33 reps) + Position workout",
+      "Placement · 56–80 · 2-year change +4 to +9 · Distance punter film (33 reps)",
+      "Stamina · 49–71 · Position workout"
+    ],
+    "filed": [
+      {
+        "id": 0,
+        "label": "Leg strength",
+        "low": 63,
+        "high": 77,
+        "evidence": "Distance punter film (33 reps) + Position workout",
+        "twoYearChange": "+2 to +3"
+      },
+      {
+        "id": 2,
+        "label": "Placement",
+        "low": 56,
+        "high": 80,
+        "evidence": "Distance punter film (33 reps)",
+        "twoYearChange": "+4 to +9"
+      },
+      {
+        "id": 5,
+        "label": "Stamina",
+        "low": 49,
+        "high": 71,
+        "evidence": "Position workout"
+      }
+    ]
+  },
+  "oldOriginal": [
+    "Pick #165 · Magnolia Forge · North Plains",
+    "2027 draft-night projection · Directional punter 57–81",
+    "Draft-night source · Position workout · Jason Reid · 2026 · Week 1",
+    "Aimed 23 of 56 punts toward the boundary.",
+    "Distance punter · 33 open-field punts on film",
+    "Directional punter · 23 directional punts on film",
+    "Distance punter · Cyrus Richardson · 2026 · Week 1\nOpen-field punts · 20/33 wins\nLeg strength · 20/33\nPlacement · 19/33",
+    "Position workout · Jason Reid · 2026 · Week 1\nDistance on his punts is still unclear.",
+    "Leg strength · 63–77 · Distance punter film (33 reps) + Position workout",
+    "Placement · 56–80 · Distance punter film (33 reps)",
+    "Stamina · 49–71 · Position workout"
+  ]
+}
