@@ -1,0 +1,273 @@
+{
+  "counts": {
+    "official_interceptions": 2055,
+    "field": 1679,
+    "end zone": 212,
+    "foul_fumble_or_lateral": 164,
+    "field pick-six": 167
+  },
+  "field_of_play_returns": {
+    "7-13": 202,
+    "0": 591,
+    "20-39": 321,
+    "40-70": 111,
+    "14-19": 134,
+    "1-6": 283,
+    "71+": 25,
+    "negative": 12
+  },
+  "non_scoring_field_returns": {
+    "7-13": 198,
+    "0": 591,
+    "20-39": 253,
+    "40-70": 51,
+    "14-19": 127,
+    "1-6": 278,
+    "negative": 12,
+    "71+": 2
+  },
+  "field_returns_by_position": {
+    "FS": {
+      "7-13": 33,
+      "40-70": 11,
+      "20-39": 85,
+      "0": 115,
+      "14-19": 35,
+      "1-6": 44,
+      "71+": 3,
+      "negative": 3
+    },
+    "ILB": {
+      "0": 50,
+      "40-70": 11,
+      "14-19": 12,
+      "1-6": 29,
+      "71+": 3,
+      "20-39": 32,
+      "7-13": 25
+    },
+    "CB": {
+      "0": 269,
+      "20-39": 112,
+      "14-19": 46,
+      "1-6": 97,
+      "7-13": 80,
+      "40-70": 56,
+      "negative": 5,
+      "71+": 8
+    },
+    "SS": {
+      "20-39": 48,
+      "7-13": 32,
+      "0": 98,
+      "1-6": 49,
+      "14-19": 28,
+      "negative": 3,
+      "40-70": 19,
+      "71+": 7
+    },
+    "OLB": {
+      "1-6": 24,
+      "20-39": 26,
+      "7-13": 19,
+      "0": 28,
+      "40-70": 7,
+      "14-19": 3,
+      "71+": 2
+    },
+    "DT": {
+      "1-6": 12,
+      "0": 10,
+      "71+": 1,
+      "7-13": 2
+    },
+    "MLB": {
+      "0": 13,
+      "1-6": 14,
+      "14-19": 5,
+      "20-39": 9,
+      "negative": 1,
+      "7-13": 7,
+      "40-70": 4,
+      "71+": 1
+    },
+    "DE": {
+      "1-6": 12,
+      "20-39": 7,
+      "7-13": 2,
+      "40-70": 3,
+      "14-19": 5,
+      "0": 7
+    },
+    "NT": {
+      "0": 1,
+      "1-6": 2,
+      "7-13": 1,
+      "20-39": 1
+    },
+    "LB": {
+      "7-13": 1,
+      "20-39": 1
+    }
+  },
+  "end_zone_outcomes": {
+    "touchback": 159,
+    "ran out of end zone": 51,
+    "return touchdown": 2
+  },
+  "first_examples": [
+    {
+      "game": "2021_01_ARI_TEN",
+      "play": 2503,
+      "who": "K.Byard",
+      "position": "FS",
+      "catch_own_yard": 56,
+      "credited_return": 12,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_ARI_TEN",
+      "play": 2901,
+      "who": "I.Simmons",
+      "position": "ILB",
+      "catch_own_yard": 47,
+      "credited_return": 0,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_BAL_LV",
+      "play": 4608,
+      "who": "A.Averett",
+      "position": "CB",
+      "catch_own_yard": -3,
+      "credited_return": 0,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_DAL_TB",
+      "play": 2441,
+      "who": "J.Lewis",
+      "position": "CB",
+      "catch_own_yard": -8,
+      "credited_return": 66,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_GB_NO",
+      "play": 1979,
+      "who": "P.Adebo",
+      "position": "CB",
+      "catch_own_yard": 7,
+      "credited_return": 33,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_GB_NO",
+      "play": 2259,
+      "who": "M.Williams",
+      "position": "FS",
+      "catch_own_yard": 35,
+      "credited_return": 53,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_JAX_HOU",
+      "play": 1924,
+      "who": "V.Hargreaves",
+      "position": "CB",
+      "catch_own_yard": 75,
+      "credited_return": 18,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_JAX_HOU",
+      "play": 3886,
+      "who": "C.Kirksey",
+      "position": "OLB",
+      "catch_own_yard": 23,
+      "credited_return": 1,
+      "touchdown": false
+    },
+    {
+      "game": "2021_01_SF_DET",
+      "play": 1670,
+      "who": "D.Greenlaw",
+      "position": "OLB",
+      "catch_own_yard": 61,
+      "credited_return": 39,
+      "touchdown": true
+    },
+    {
+      "game": "2021_02_KC_BAL",
+      "play": 780,
+      "who": "T.Mathieu",
+      "position": "SS",
+      "catch_own_yard": -2,
+      "credited_return": 16,
+      "touchdown": false
+    },
+    {
+      "game": "2021_03_ARI_JAX",
+      "play": 2147,
+      "who": "A.Wingard",
+      "position": "FS",
+      "catch_own_yard": -1,
+      "credited_return": 23,
+      "touchdown": false
+    },
+    {
+      "game": "2021_07_PHI_LV",
+      "play": 569,
+      "who": "A.Maddox",
+      "position": "CB",
+      "catch_own_yard": 5,
+      "credited_return": -1,
+      "touchdown": false
+    },
+    {
+      "game": "2021_11_HOU_TEN",
+      "play": 935,
+      "who": "K.Grugier-Hill",
+      "position": "ILB",
+      "catch_own_yard": 12,
+      "credited_return": 82,
+      "touchdown": false
+    },
+    {
+      "game": "2021_13_SF_SEA",
+      "play": 2506,
+      "who": "K.Williams",
+      "position": "CB",
+      "catch_own_yard": -1,
+      "credited_return": 4,
+      "touchdown": false
+    },
+    {
+      "game": "2021_16_LAC_HOU",
+      "play": 1470,
+      "who": "J.Owens",
+      "position": "FS",
+      "catch_own_yard": -1,
+      "credited_return": 7,
+      "touchdown": false
+    },
+    {
+      "game": "2022_01_LV_LAC",
+      "play": 2681,
+      "who": "A.Samuel",
+      "position": "CB",
+      "catch_own_yard": 2,
+      "credited_return": 0,
+      "touchdown": false
+    },
+    {
+      "game": "2023_05_NYG_MIA",
+      "play": 1755,
+      "who": "J.Pinnock",
+      "position": "SS",
+      "catch_own_yard": -2,
+      "credited_return": 102,
+      "touchdown": true
+    }
+  ]
+}

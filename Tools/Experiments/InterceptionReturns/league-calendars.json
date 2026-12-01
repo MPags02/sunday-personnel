@@ -1,0 +1,924 @@
+[
+  {
+    "endZone": {
+      "touchback": 22
+    },
+    "examples": {
+      "end zone / touchback": {
+        "defender": "Brandon Fern\u00e1ndez",
+        "defense": 28,
+        "fixture": 109,
+        "play": 59,
+        "position": "CB",
+        "spot": 0,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 0": {
+        "defender": "Justin Stokes",
+        "defense": 4,
+        "fixture": 2,
+        "play": 17,
+        "position": "CB",
+        "spot": 36,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 1-6": {
+        "defender": "Ezra Hansen",
+        "defense": 22,
+        "fixture": 11,
+        "play": 51,
+        "position": "CB",
+        "spot": 47,
+        "touchdown": false,
+        "yardage": 5
+      },
+      "field / 1-6 / TD": {
+        "defender": "Logan Patel",
+        "defense": 3,
+        "fixture": 177,
+        "play": 100,
+        "position": "S",
+        "spot": 94,
+        "touchdown": true,
+        "yardage": 6
+      },
+      "field / 14-19 / TD": {
+        "defender": "Wes Caldwell",
+        "defense": 5,
+        "fixture": 117,
+        "play": 52,
+        "position": "S",
+        "spot": 82,
+        "touchdown": true,
+        "yardage": 18
+      },
+      "field / 20-39": {
+        "defender": "Miles Reid",
+        "defense": 21,
+        "fixture": 109,
+        "play": 31,
+        "position": "S",
+        "spot": 39,
+        "touchdown": false,
+        "yardage": 39
+      },
+      "field / 20-39 / TD": {
+        "defender": "Rafael Hardy",
+        "defense": 29,
+        "fixture": 166,
+        "play": 13,
+        "position": "CB",
+        "spot": 62,
+        "touchdown": true,
+        "yardage": 38
+      },
+      "field / 40-70": {
+        "defender": "Landon Lam",
+        "defense": 27,
+        "fixture": 130,
+        "play": 28,
+        "position": "CB",
+        "spot": 31,
+        "touchdown": false,
+        "yardage": 62
+      },
+      "field / 40-70 / TD": {
+        "defender": "Griffin Acosta",
+        "defense": 23,
+        "fixture": 11,
+        "play": 128,
+        "position": "S",
+        "spot": 30,
+        "touchdown": true,
+        "yardage": 70
+      },
+      "field / 7-13": {
+        "defender": "Andr\u00e9 Morris",
+        "defense": 5,
+        "fixture": 2,
+        "play": 162,
+        "position": "LB",
+        "spot": 22,
+        "touchdown": false,
+        "yardage": 12
+      },
+      "field / 7-13 / TD": {
+        "defender": "Ellis Hines",
+        "defense": 13,
+        "fixture": 263,
+        "play": 111,
+        "position": "CB",
+        "spot": 89,
+        "touchdown": true,
+        "yardage": 11
+      }
+    },
+    "field": {
+      "0": 30,
+      "1-6": 171,
+      "14-19": 2,
+      "20-39": 9,
+      "40-70": 8,
+      "7-13": 195
+    },
+    "fieldByPosition": {
+      "CB": {
+        "0": 16,
+        "1-6": 107,
+        "14-19": 1,
+        "20-39": 4,
+        "40-70": 4,
+        "7-13": 120
+      },
+      "LB": {
+        "0": 5,
+        "1-6": 20,
+        "20-39": 1,
+        "40-70": 2,
+        "7-13": 31
+      },
+      "S": {
+        "0": 9,
+        "1-6": 44,
+        "14-19": 1,
+        "20-39": 4,
+        "40-70": 2,
+        "7-13": 44
+      }
+    },
+    "fieldTD": 10,
+    "games": 272,
+    "nonScoring": {
+      "0": 30,
+      "1-6": 170,
+      "20-39": 6,
+      "40-70": 6,
+      "7-13": 193
+    },
+    "opponentGoal": 0,
+    "seed": 507301,
+    "totalPicks": 437,
+    "uncharted": 0
+  },
+  {
+    "endZone": {
+      "touchback": 33
+    },
+    "examples": {
+      "end zone / touchback": {
+        "defender": "Dante Aguilar",
+        "defense": 2,
+        "fixture": 130,
+        "play": 21,
+        "position": "S",
+        "spot": 0,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 0": {
+        "defender": "Felix Farley",
+        "defense": 5,
+        "fixture": 133,
+        "play": 58,
+        "position": "CB",
+        "spot": 65,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 1-6": {
+        "defender": "Mohamed Alvarez",
+        "defense": 4,
+        "fixture": 52,
+        "play": 68,
+        "position": "CB",
+        "spot": 64,
+        "touchdown": false,
+        "yardage": 2
+      },
+      "field / 20-39": {
+        "defender": "Carlos Mack",
+        "defense": 11,
+        "fixture": 66,
+        "play": 138,
+        "position": "CB",
+        "spot": 61,
+        "touchdown": false,
+        "yardage": 28
+      },
+      "field / 20-39 / TD": {
+        "defender": "Alec Adeyemi",
+        "defense": 31,
+        "fixture": 63,
+        "play": 98,
+        "position": "S",
+        "spot": 73,
+        "touchdown": true,
+        "yardage": 27
+      },
+      "field / 40-70": {
+        "defender": "Elijah Booker",
+        "defense": 26,
+        "fixture": 88,
+        "play": 77,
+        "position": "CB",
+        "spot": 18,
+        "touchdown": false,
+        "yardage": 65
+      },
+      "field / 40-70 / TD": {
+        "defender": "Emerson Felton",
+        "defense": 30,
+        "fixture": 92,
+        "play": 113,
+        "position": "CB",
+        "spot": 47,
+        "touchdown": true,
+        "yardage": 53
+      },
+      "field / 7-13": {
+        "defender": "Anthony Griffin",
+        "defense": 1,
+        "fixture": 0,
+        "play": 36,
+        "position": "CB",
+        "spot": 26,
+        "touchdown": false,
+        "yardage": 12
+      },
+      "field / 7-13 / TD": {
+        "defender": "Simon Harris",
+        "defense": 23,
+        "fixture": 27,
+        "play": 10,
+        "position": "LB",
+        "spot": 89,
+        "touchdown": true,
+        "yardage": 11
+      },
+      "opponent goal": {
+        "defender": "Morgan Akins",
+        "defense": 31,
+        "fixture": 63,
+        "play": 21,
+        "position": "CB",
+        "spot": 100,
+        "touchdown": true,
+        "yardage": 0
+      }
+    },
+    "field": {
+      "0": 36,
+      "1-6": 190,
+      "20-39": 11,
+      "40-70": 7,
+      "7-13": 206
+    },
+    "fieldByPosition": {
+      "CB": {
+        "0": 20,
+        "1-6": 118,
+        "20-39": 7,
+        "40-70": 4,
+        "7-13": 127
+      },
+      "LB": {
+        "0": 5,
+        "1-6": 22,
+        "40-70": 1,
+        "7-13": 43
+      },
+      "S": {
+        "0": 11,
+        "1-6": 50,
+        "20-39": 4,
+        "40-70": 2,
+        "7-13": 36
+      }
+    },
+    "fieldTD": 8,
+    "games": 272,
+    "nonScoring": {
+      "0": 36,
+      "1-6": 190,
+      "20-39": 8,
+      "40-70": 5,
+      "7-13": 203
+    },
+    "opponentGoal": 1,
+    "seed": 168817,
+    "totalPicks": 484,
+    "uncharted": 0
+  },
+  {
+    "endZone": {
+      "touchback": 27
+    },
+    "examples": {
+      "end zone / touchback": {
+        "defender": "Brennan McKenzie",
+        "defense": 24,
+        "fixture": 146,
+        "play": 99,
+        "position": "CB",
+        "spot": 0,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 0": {
+        "defender": "Amir Walker",
+        "defense": 29,
+        "fixture": 76,
+        "play": 82,
+        "position": "CB",
+        "spot": 25,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 1-6": {
+        "defender": "Aaron Sanders",
+        "defense": 0,
+        "fixture": 0,
+        "play": 92,
+        "position": "CB",
+        "spot": 87,
+        "touchdown": false,
+        "yardage": 4
+      },
+      "field / 1-6 / TD": {
+        "defender": "Marcus Gaines",
+        "defense": 13,
+        "fixture": 220,
+        "play": 22,
+        "position": "CB",
+        "spot": 96,
+        "touchdown": true,
+        "yardage": 4
+      },
+      "field / 20-39": {
+        "defender": "Lance Ingram",
+        "defense": 9,
+        "fixture": 216,
+        "play": 36,
+        "position": "CB",
+        "spot": 59,
+        "touchdown": false,
+        "yardage": 36
+      },
+      "field / 20-39 / TD": {
+        "defender": "Levi Tran",
+        "defense": 26,
+        "fixture": 114,
+        "play": 99,
+        "position": "CB",
+        "spot": 68,
+        "touchdown": true,
+        "yardage": 32
+      },
+      "field / 40-70": {
+        "defender": "Louis Navarro",
+        "defense": 13,
+        "fixture": 87,
+        "play": 113,
+        "position": "S",
+        "spot": 22,
+        "touchdown": false,
+        "yardage": 62
+      },
+      "field / 40-70 / TD": {
+        "defender": "Everett Atkinson",
+        "defense": 9,
+        "fixture": 64,
+        "play": 119,
+        "position": "CB",
+        "spot": 47,
+        "touchdown": true,
+        "yardage": 53
+      },
+      "field / 7-13": {
+        "defender": "Hugo Gibson",
+        "defense": 0,
+        "fixture": 0,
+        "play": 132,
+        "position": "LB",
+        "spot": 46,
+        "touchdown": false,
+        "yardage": 7
+      },
+      "field / 7-13 / TD": {
+        "defender": "Ahmad Choi",
+        "defense": 14,
+        "fixture": 142,
+        "play": 161,
+        "position": "LB",
+        "spot": 92,
+        "touchdown": true,
+        "yardage": 8
+      },
+      "opponent goal": {
+        "defender": "Morgan Ferguson",
+        "defense": 19,
+        "fixture": 25,
+        "play": 28,
+        "position": "CB",
+        "spot": 100,
+        "touchdown": true,
+        "yardage": 0
+      }
+    },
+    "field": {
+      "0": 26,
+      "1-6": 176,
+      "20-39": 15,
+      "40-70": 12,
+      "7-13": 203
+    },
+    "fieldByPosition": {
+      "CB": {
+        "0": 20,
+        "1-6": 105,
+        "20-39": 13,
+        "40-70": 7,
+        "7-13": 120
+      },
+      "LB": {
+        "1-6": 27,
+        "20-39": 2,
+        "40-70": 1,
+        "7-13": 31
+      },
+      "S": {
+        "0": 6,
+        "1-6": 44,
+        "40-70": 4,
+        "7-13": 52
+      }
+    },
+    "fieldTD": 9,
+    "games": 272,
+    "nonScoring": {
+      "0": 26,
+      "1-6": 174,
+      "20-39": 10,
+      "40-70": 11,
+      "7-13": 202
+    },
+    "opponentGoal": 1,
+    "seed": 640239,
+    "totalPicks": 460,
+    "uncharted": 0
+  },
+  {
+    "endZone": {
+      "touchback": 22
+    },
+    "examples": {
+      "end zone / touchback": {
+        "defender": "Asa Acosta",
+        "defense": 2,
+        "fixture": 16,
+        "play": 93,
+        "position": "CB",
+        "spot": 0,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 0": {
+        "defender": "Santiago Logan",
+        "defense": 0,
+        "fixture": 199,
+        "play": 48,
+        "position": "CB",
+        "spot": 67,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 1-6": {
+        "defender": "Devin Khan",
+        "defense": 20,
+        "fixture": 42,
+        "play": 91,
+        "position": "CB",
+        "spot": 57,
+        "touchdown": false,
+        "yardage": 1
+      },
+      "field / 1-6 / TD": {
+        "defender": "Logan Jennings",
+        "defense": 8,
+        "fixture": 193,
+        "play": 45,
+        "position": "LB",
+        "spot": 98,
+        "touchdown": true,
+        "yardage": 2
+      },
+      "field / 14-19 / TD": {
+        "defender": "Sean Baker",
+        "defense": 10,
+        "fixture": 80,
+        "play": 153,
+        "position": "CB",
+        "spot": 85,
+        "touchdown": true,
+        "yardage": 15
+      },
+      "field / 20-39": {
+        "defender": "Maxwell Scott",
+        "defense": 12,
+        "fixture": 197,
+        "play": 92,
+        "position": "S",
+        "spot": 56,
+        "touchdown": false,
+        "yardage": 32
+      },
+      "field / 20-39 / TD": {
+        "defender": "Daniel Benton",
+        "defense": 12,
+        "fixture": 246,
+        "play": 12,
+        "position": "CB",
+        "spot": 75,
+        "touchdown": true,
+        "yardage": 25
+      },
+      "field / 40-70": {
+        "defender": "Drew Boyd",
+        "defense": 30,
+        "fixture": 47,
+        "play": 90,
+        "position": "S",
+        "spot": 27,
+        "touchdown": false,
+        "yardage": 52
+      },
+      "field / 40-70 / TD": {
+        "defender": "Jalen Cameron",
+        "defense": 8,
+        "fixture": 36,
+        "play": 52,
+        "position": "CB",
+        "spot": 58,
+        "touchdown": true,
+        "yardage": 42
+      },
+      "field / 7-13": {
+        "defender": "Mario Ward",
+        "defense": 8,
+        "fixture": 193,
+        "play": 6,
+        "position": "S",
+        "spot": 19,
+        "touchdown": false,
+        "yardage": 9
+      },
+      "field / 7-13 / TD": {
+        "defender": "Joel Hansen",
+        "defense": 28,
+        "fixture": 46,
+        "play": 153,
+        "position": "LB",
+        "spot": 91,
+        "touchdown": true,
+        "yardage": 9
+      }
+    },
+    "field": {
+      "0": 25,
+      "1-6": 142,
+      "14-19": 1,
+      "20-39": 10,
+      "40-70": 7,
+      "7-13": 169
+    },
+    "fieldByPosition": {
+      "CB": {
+        "0": 17,
+        "1-6": 85,
+        "14-19": 1,
+        "20-39": 6,
+        "40-70": 4,
+        "7-13": 86
+      },
+      "LB": {
+        "0": 2,
+        "1-6": 24,
+        "7-13": 37
+      },
+      "S": {
+        "0": 6,
+        "1-6": 33,
+        "20-39": 4,
+        "40-70": 3,
+        "7-13": 46
+      }
+    },
+    "fieldTD": 7,
+    "games": 272,
+    "nonScoring": {
+      "0": 25,
+      "1-6": 140,
+      "20-39": 8,
+      "40-70": 6,
+      "7-13": 168
+    },
+    "opponentGoal": 0,
+    "seed": 542377,
+    "totalPicks": 376,
+    "uncharted": 0
+  },
+  {
+    "endZone": {
+      "touchback": 35
+    },
+    "examples": {
+      "end zone / touchback": {
+        "defender": "Sebastian Carter",
+        "defense": 27,
+        "fixture": 29,
+        "play": 46,
+        "position": "S",
+        "spot": 0,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 0": {
+        "defender": "Keith Albright",
+        "defense": 28,
+        "fixture": 79,
+        "play": 69,
+        "position": "S",
+        "spot": 15,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 1-6": {
+        "defender": "Lincoln Vega",
+        "defense": 26,
+        "fixture": 28,
+        "play": 93,
+        "position": "CB",
+        "spot": 8,
+        "touchdown": false,
+        "yardage": 6
+      },
+      "field / 14-19 / TD": {
+        "defender": "Brennan Ellis",
+        "defense": 13,
+        "fixture": 173,
+        "play": 97,
+        "position": "CB",
+        "spot": 84,
+        "touchdown": true,
+        "yardage": 16
+      },
+      "field / 20-39": {
+        "defender": "Harold Conley",
+        "defense": 19,
+        "fixture": 59,
+        "play": 21,
+        "position": "LB",
+        "spot": 48,
+        "touchdown": false,
+        "yardage": 25
+      },
+      "field / 20-39 / TD": {
+        "defender": "Mateo White",
+        "defense": 26,
+        "fixture": 107,
+        "play": 15,
+        "position": "S",
+        "spot": 63,
+        "touchdown": true,
+        "yardage": 37
+      },
+      "field / 40-70": {
+        "defender": "Edgar Walden",
+        "defense": 7,
+        "fixture": 258,
+        "play": 76,
+        "position": "CB",
+        "spot": 12,
+        "touchdown": false,
+        "yardage": 49
+      },
+      "field / 40-70 / TD": {
+        "defender": "Damon Reynolds",
+        "defense": 25,
+        "fixture": 72,
+        "play": 63,
+        "position": "CB",
+        "spot": 59,
+        "touchdown": true,
+        "yardage": 41
+      },
+      "field / 7-13": {
+        "defender": "Kendall Allen",
+        "defense": 20,
+        "fixture": 60,
+        "play": 80,
+        "position": "S",
+        "spot": 32,
+        "touchdown": false,
+        "yardage": 11
+      },
+      "field / 7-13 / TD": {
+        "defender": "Cole Aldridge",
+        "defense": 25,
+        "fixture": 29,
+        "play": 22,
+        "position": "LB",
+        "spot": 92,
+        "touchdown": true,
+        "yardage": 8
+      }
+    },
+    "field": {
+      "0": 27,
+      "1-6": 166,
+      "14-19": 1,
+      "20-39": 9,
+      "40-70": 9,
+      "7-13": 206
+    },
+    "fieldByPosition": {
+      "CB": {
+        "0": 14,
+        "1-6": 102,
+        "14-19": 1,
+        "20-39": 5,
+        "40-70": 6,
+        "7-13": 119
+      },
+      "LB": {
+        "0": 7,
+        "1-6": 32,
+        "20-39": 2,
+        "40-70": 3,
+        "7-13": 26
+      },
+      "S": {
+        "0": 6,
+        "1-6": 32,
+        "20-39": 2,
+        "7-13": 61
+      }
+    },
+    "fieldTD": 12,
+    "games": 272,
+    "nonScoring": {
+      "0": 27,
+      "1-6": 166,
+      "20-39": 7,
+      "40-70": 4,
+      "7-13": 202
+    },
+    "opponentGoal": 0,
+    "seed": 716181,
+    "totalPicks": 453,
+    "uncharted": 0
+  },
+  {
+    "endZone": {
+      "touchback": 36
+    },
+    "examples": {
+      "end zone / touchback": {
+        "defender": "Theo Marshall",
+        "defense": 6,
+        "fixture": 86,
+        "play": 160,
+        "position": "CB",
+        "spot": 0,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 0": {
+        "defender": "Brett Allen",
+        "defense": 22,
+        "fixture": 62,
+        "play": 161,
+        "position": "S",
+        "spot": 27,
+        "touchdown": false,
+        "yardage": 0
+      },
+      "field / 1-6": {
+        "defender": "Troy Archer",
+        "defense": 22,
+        "fixture": 62,
+        "play": 150,
+        "position": "S",
+        "spot": 75,
+        "touchdown": false,
+        "yardage": 6
+      },
+      "field / 14-19 / TD": {
+        "defender": "Brandon Griffin",
+        "defense": 15,
+        "fixture": 247,
+        "play": 23,
+        "position": "S",
+        "spot": 84,
+        "touchdown": true,
+        "yardage": 16
+      },
+      "field / 20-39": {
+        "defender": "Kenneth Austin",
+        "defense": 24,
+        "fixture": 105,
+        "play": 3,
+        "position": "S",
+        "spot": 20,
+        "touchdown": false,
+        "yardage": 39
+      },
+      "field / 20-39 / TD": {
+        "defender": "Liam Reese",
+        "defense": 22,
+        "fixture": 110,
+        "play": 42,
+        "position": "CB",
+        "spot": 79,
+        "touchdown": true,
+        "yardage": 21
+      },
+      "field / 40-70": {
+        "defender": "Daniel Joseph",
+        "defense": 15,
+        "fixture": 262,
+        "play": 27,
+        "position": "S",
+        "spot": 43,
+        "touchdown": false,
+        "yardage": 51
+      },
+      "field / 7-13": {
+        "defender": "Manuel Vega",
+        "defense": 0,
+        "fixture": 32,
+        "play": 83,
+        "position": "CB",
+        "spot": 37,
+        "touchdown": false,
+        "yardage": 9
+      },
+      "field / 7-13 / TD": {
+        "defender": "Connor Mason",
+        "defense": 10,
+        "fixture": 80,
+        "play": 121,
+        "position": "LB",
+        "spot": 89,
+        "touchdown": true,
+        "yardage": 11
+      }
+    },
+    "field": {
+      "0": 23,
+      "1-6": 167,
+      "14-19": 2,
+      "20-39": 11,
+      "40-70": 7,
+      "7-13": 184
+    },
+    "fieldByPosition": {
+      "CB": {
+        "0": 19,
+        "1-6": 111,
+        "20-39": 6,
+        "40-70": 3,
+        "7-13": 117
+      },
+      "LB": {
+        "0": 1,
+        "1-6": 18,
+        "40-70": 1,
+        "7-13": 23
+      },
+      "S": {
+        "0": 3,
+        "1-6": 38,
+        "14-19": 2,
+        "20-39": 5,
+        "40-70": 3,
+        "7-13": 44
+      }
+    },
+    "fieldTD": 8,
+    "games": 272,
+    "nonScoring": {
+      "0": 23,
+      "1-6": 167,
+      "20-39": 8,
+      "40-70": 7,
+      "7-13": 181
+    },
+    "opponentGoal": 0,
+    "seed": 761813,
+    "totalPicks": 430,
+    "uncharted": 0
+  }
+]

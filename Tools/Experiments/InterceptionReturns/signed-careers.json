@@ -1,0 +1,1763 @@
+[
+  {
+    "seed": 168817,
+    "games": 17,
+    "defender_game_lines_checked": 29,
+    "plays": [
+      {
+        "week": 1,
+        "fixture": 219,
+        "play": 6,
+        "quarter": 1,
+        "seconds": 822,
+        "defender": "Daniel Fern\u00e1ndez",
+        "position": "CB",
+        "spot_from_defensive_goal": 64,
+        "return": 9,
+        "touchdown": false,
+        "next_spot": 73,
+        "film": [
+          "Q1 13:42",
+          "Bayou Port Egrets",
+          "Interception",
+          "9 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 1,
+        "fixture": 219,
+        "play": 35,
+        "quarter": 1,
+        "seconds": 186,
+        "defender": "Patrick Armstrong",
+        "position": "S",
+        "spot_from_defensive_goal": 42,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 54,
+        "film": [
+          "Q1 3:06",
+          "Mill Creek Foundry",
+          "Interception",
+          "12 return"
+        ],
+        "defending_club": "Bayou Port Egrets"
+      },
+      {
+        "week": 1,
+        "fixture": 219,
+        "play": 52,
+        "quarter": 2,
+        "seconds": 587,
+        "defender": "Noel Burns",
+        "position": "CB",
+        "spot_from_defensive_goal": 49,
+        "return": 4,
+        "touchdown": false,
+        "next_spot": 53,
+        "film": [
+          "Q2 9:47",
+          "Mill Creek Foundry",
+          "Interception \u00b7 deep target",
+          "4 return"
+        ],
+        "defending_club": "Bayou Port Egrets"
+      },
+      {
+        "week": 1,
+        "fixture": 219,
+        "play": 82,
+        "quarter": 2,
+        "seconds": 66,
+        "defender": "Patrick Armstrong",
+        "position": "S",
+        "spot_from_defensive_goal": 50,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 62,
+        "film": [
+          "Q2 1:06",
+          "Mill Creek Foundry",
+          "Interception \u00b7 downfield route",
+          "12 return"
+        ],
+        "defending_club": "Bayou Port Egrets"
+      },
+      {
+        "week": 1,
+        "fixture": 219,
+        "play": 100,
+        "quarter": 3,
+        "seconds": 571,
+        "defender": "Noel Burns",
+        "position": "CB",
+        "spot_from_defensive_goal": 47,
+        "return": 13,
+        "touchdown": false,
+        "next_spot": 60,
+        "film": [
+          "Q3 9:31",
+          "Mill Creek Foundry",
+          "Interception",
+          "13 return"
+        ],
+        "defending_club": "Bayou Port Egrets"
+      },
+      {
+        "week": 2,
+        "fixture": 266,
+        "play": 40,
+        "quarter": 1,
+        "seconds": 4,
+        "defender": "Garrett Choi",
+        "position": "CB",
+        "spot_from_defensive_goal": 23,
+        "return": 36,
+        "touchdown": false,
+        "next_spot": null,
+        "film": [
+          "Q1 0:04",
+          "Mill Creek Foundry",
+          "Interception",
+          "36 return"
+        ],
+        "defending_club": "Prairie City Bison"
+      },
+      {
+        "week": 2,
+        "fixture": 266,
+        "play": 81,
+        "quarter": 2,
+        "seconds": 63,
+        "defender": "Garrett Choi",
+        "position": "CB",
+        "spot_from_defensive_goal": 65,
+        "return": 13,
+        "touchdown": false,
+        "next_spot": 78,
+        "film": [
+          "Q2 1:03",
+          "Mill Creek Foundry",
+          "Interception",
+          "13 return"
+        ],
+        "defending_club": "Prairie City Bison"
+      },
+      {
+        "week": 2,
+        "fixture": 266,
+        "play": 155,
+        "quarter": 4,
+        "seconds": 95,
+        "defender": "Anton Carr",
+        "position": "CB",
+        "spot_from_defensive_goal": 71,
+        "return": 10,
+        "touchdown": false,
+        "next_spot": 81,
+        "film": [
+          "Q4 1:35",
+          "Mill Creek Foundry",
+          "Interception",
+          "10 return"
+        ],
+        "defending_club": "Prairie City Bison"
+      },
+      {
+        "week": 4,
+        "fixture": 79,
+        "play": 117,
+        "quarter": 4,
+        "seconds": 473,
+        "defender": "Seth Duarte",
+        "position": "CB",
+        "spot_from_defensive_goal": 18,
+        "return": 10,
+        "touchdown": false,
+        "next_spot": 28,
+        "film": [
+          "Q4 7:53",
+          "Mill Creek Foundry",
+          "Interception",
+          "10 return"
+        ],
+        "defending_club": "Golden Gate Seals"
+      },
+      {
+        "week": 5,
+        "fixture": 27,
+        "play": 60,
+        "quarter": 2,
+        "seconds": 256,
+        "defender": "Silas Jefferson",
+        "position": "CB",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q2 4:16",
+          "Mill Creek Foundry",
+          "Interception",
+          "\u2014"
+        ],
+        "defending_club": "Flint Hills Copperheads"
+      },
+      {
+        "week": 6,
+        "fixture": 95,
+        "play": 20,
+        "quarter": 1,
+        "seconds": 419,
+        "defender": "Simon Harris",
+        "position": "LB",
+        "spot_from_defensive_goal": 60,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 72,
+        "film": [
+          "Q1 6:59",
+          "Pacific Point Terns",
+          "Interception \u00b7 checkdown",
+          "12 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 6,
+        "fixture": 95,
+        "play": 57,
+        "quarter": 2,
+        "seconds": 430,
+        "defender": "Emmanuel Carroll",
+        "position": "LB",
+        "spot_from_defensive_goal": 39,
+        "return": 52,
+        "touchdown": false,
+        "next_spot": 91,
+        "film": [
+          "Q2 7:10",
+          "Pacific Point Terns",
+          "Interception \u00b7 checkdown",
+          "52 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 6,
+        "fixture": 95,
+        "play": 100,
+        "quarter": 3,
+        "seconds": 456,
+        "defender": "Silas Boyd",
+        "position": "CB",
+        "spot_from_defensive_goal": 15,
+        "return": 9,
+        "touchdown": false,
+        "next_spot": 24,
+        "film": [
+          "Q3 7:36",
+          "Pacific Point Terns",
+          "Interception",
+          "9 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 11,
+        "fixture": 157,
+        "play": 67,
+        "quarter": 2,
+        "seconds": 62,
+        "defender": "Levi Taylor",
+        "position": "CB",
+        "spot_from_defensive_goal": 42,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 42,
+        "film": [
+          "Q2 1:02",
+          "Mill Creek Foundry",
+          "Interception",
+          "0 return"
+        ],
+        "defending_club": "Silver Basin Comets"
+      },
+      {
+        "week": 11,
+        "fixture": 157,
+        "play": 106,
+        "quarter": 3,
+        "seconds": 23,
+        "defender": "Levi Burns",
+        "position": "CB",
+        "spot_from_defensive_goal": 53,
+        "return": 7,
+        "touchdown": false,
+        "next_spot": 60,
+        "film": [
+          "Q3 0:23",
+          "Mill Creek Foundry",
+          "Interception",
+          "7 return"
+        ],
+        "defending_club": "Silver Basin Comets"
+      },
+      {
+        "week": 12,
+        "fixture": 63,
+        "play": 62,
+        "quarter": 2,
+        "seconds": 282,
+        "defender": "Colby Hart",
+        "position": "S",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q2 4:42",
+          "Mill Creek Foundry",
+          "Interception",
+          "\u2014"
+        ],
+        "defending_club": "Channel Bay Otters"
+      },
+      {
+        "week": 12,
+        "fixture": 63,
+        "play": 122,
+        "quarter": 4,
+        "seconds": 731,
+        "defender": "Hunter Taylor",
+        "position": "LB",
+        "spot_from_defensive_goal": 65,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 66,
+        "film": [
+          "Q4 12:11",
+          "Mill Creek Foundry",
+          "Interception",
+          "1 return"
+        ],
+        "defending_club": "Channel Bay Otters"
+      },
+      {
+        "week": 13,
+        "fixture": 187,
+        "play": 13,
+        "quarter": 1,
+        "seconds": 620,
+        "defender": "Luca Cook",
+        "position": "S",
+        "spot_from_defensive_goal": 61,
+        "return": 2,
+        "touchdown": false,
+        "next_spot": 63,
+        "film": [
+          "Q1 10:20",
+          "Rain City Cedars",
+          "Interception",
+          "2 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 13,
+        "fixture": 187,
+        "play": 131,
+        "quarter": 4,
+        "seconds": 569,
+        "defender": "Dallas Clarke",
+        "position": "CB",
+        "spot_from_defensive_goal": 15,
+        "return": 5,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q4 9:29",
+          "Rain City Cedars",
+          "Interception",
+          "5 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 14,
+        "fixture": 127,
+        "play": 49,
+        "quarter": 2,
+        "seconds": 536,
+        "defender": "Miles Young",
+        "position": "CB",
+        "spot_from_defensive_goal": 46,
+        "return": 3,
+        "touchdown": false,
+        "next_spot": 49,
+        "film": [
+          "Q2 8:56",
+          "Mill Creek Foundry",
+          "Interception",
+          "3 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 14,
+        "fixture": 127,
+        "play": 69,
+        "quarter": 2,
+        "seconds": 87,
+        "defender": "Dorian Fowler",
+        "position": "LB",
+        "spot_from_defensive_goal": 30,
+        "return": 9,
+        "touchdown": false,
+        "next_spot": 39,
+        "film": [
+          "Q2 1:27",
+          "Mill Creek Foundry",
+          "Interception",
+          "9 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 14,
+        "fixture": 127,
+        "play": 109,
+        "quarter": 3,
+        "seconds": 38,
+        "defender": "Nolan Cross",
+        "position": "CB",
+        "spot_from_defensive_goal": 6,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 7,
+        "film": [
+          "Q3 0:38",
+          "Mill Creek Foundry",
+          "Interception",
+          "1 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 15,
+        "fixture": 235,
+        "play": 48,
+        "quarter": 2,
+        "seconds": 506,
+        "defender": "Mitchell Diallo",
+        "position": "CB",
+        "spot_from_defensive_goal": 41,
+        "return": 10,
+        "touchdown": false,
+        "next_spot": 51,
+        "film": [
+          "Q2 8:26",
+          "Mill Creek Foundry",
+          "Interception",
+          "10 return"
+        ],
+        "defending_club": "Big Bend Rooks"
+      },
+      {
+        "week": 15,
+        "fixture": 235,
+        "play": 64,
+        "quarter": 2,
+        "seconds": 190,
+        "defender": "Brandon Jordan",
+        "position": "LB",
+        "spot_from_defensive_goal": 51,
+        "return": 13,
+        "touchdown": false,
+        "next_spot": 64,
+        "film": [
+          "Q2 3:10",
+          "Mill Creek Foundry",
+          "Interception \u00b7 checkdown",
+          "13 return"
+        ],
+        "defending_club": "Big Bend Rooks"
+      },
+      {
+        "week": 15,
+        "fixture": 235,
+        "play": 73,
+        "quarter": 2,
+        "seconds": 47,
+        "defender": "Harold Knight",
+        "position": "CB",
+        "spot_from_defensive_goal": 67,
+        "return": 33,
+        "touchdown": true,
+        "next_spot": null,
+        "film": [
+          "Q2 0:47",
+          "Big Bend Rooks",
+          "Interception \u00b7 perimeter screen \u00b7 touchdown",
+          "33 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 15,
+        "fixture": 235,
+        "play": 145,
+        "quarter": 4,
+        "seconds": 120,
+        "defender": "Jack Hall",
+        "position": "S",
+        "spot_from_defensive_goal": 2,
+        "return": 5,
+        "touchdown": false,
+        "next_spot": 7,
+        "film": [
+          "Q4 2:00",
+          "Mill Creek Foundry",
+          "Interception \u00b7 deep target",
+          "5 return"
+        ],
+        "defending_club": "Big Bend Rooks"
+      },
+      {
+        "week": 16,
+        "fixture": 172,
+        "play": 5,
+        "quarter": 1,
+        "seconds": 744,
+        "defender": "Ian Ferguson",
+        "position": "S",
+        "spot_from_defensive_goal": 69,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 70,
+        "film": [
+          "Q1 12:24",
+          "Mill Creek Foundry",
+          "Interception \u00b7 checkdown",
+          "1 return"
+        ],
+        "defending_club": "Red Mesa Bighorns"
+      },
+      {
+        "week": 16,
+        "fixture": 172,
+        "play": 29,
+        "quarter": 1,
+        "seconds": 154,
+        "defender": "Walter Campbell",
+        "position": "LB",
+        "spot_from_defensive_goal": 20,
+        "return": 45,
+        "touchdown": false,
+        "next_spot": 65,
+        "film": [
+          "Q1 2:34",
+          "Red Mesa Bighorns",
+          "Interception",
+          "45 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 16,
+        "fixture": 172,
+        "play": 45,
+        "quarter": 2,
+        "seconds": 711,
+        "defender": "Dallas Clarke",
+        "position": "CB",
+        "spot_from_defensive_goal": 34,
+        "return": 5,
+        "touchdown": false,
+        "next_spot": 39,
+        "film": [
+          "Q2 11:51",
+          "Red Mesa Bighorns",
+          "Interception",
+          "5 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 17,
+        "fixture": 251,
+        "play": 97,
+        "quarter": 3,
+        "seconds": 456,
+        "defender": "Cedric Rivera",
+        "position": "S",
+        "spot_from_defensive_goal": 42,
+        "return": 4,
+        "touchdown": false,
+        "next_spot": 46,
+        "film": [
+          "Q3 7:36",
+          "Mill Creek Foundry",
+          "Interception",
+          "4 return"
+        ],
+        "defending_club": "Flint Hills Copperheads"
+      },
+      {
+        "week": 18,
+        "fixture": 42,
+        "play": 115,
+        "quarter": 4,
+        "seconds": 688,
+        "defender": "Dallas Clarke",
+        "position": "CB",
+        "spot_from_defensive_goal": 58,
+        "return": 31,
+        "touchdown": false,
+        "next_spot": 89,
+        "film": [
+          "Q4 11:28",
+          "Prairie City Bison",
+          "Interception",
+          "31 return"
+        ],
+        "defending_club": "Mill Creek Foundry"
+      },
+      {
+        "week": 18,
+        "fixture": 42,
+        "play": 127,
+        "quarter": 4,
+        "seconds": 476,
+        "defender": "Anton Carr",
+        "position": "CB",
+        "spot_from_defensive_goal": 21,
+        "return": 7,
+        "touchdown": false,
+        "next_spot": 28,
+        "film": [
+          "Q4 7:56",
+          "Mill Creek Foundry",
+          "Interception",
+          "7 return"
+        ],
+        "defending_club": "Prairie City Bison"
+      }
+    ]
+  },
+  {
+    "seed": 507301,
+    "games": 17,
+    "defender_game_lines_checked": 28,
+    "plays": [
+      {
+        "week": 1,
+        "fixture": 214,
+        "play": 23,
+        "quarter": 1,
+        "seconds": 449,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 48,
+        "return": 52,
+        "touchdown": true,
+        "next_spot": null,
+        "film": [
+          "Q1 7:29",
+          "Granite Coast Breakers",
+          "Interception \u00b7 touchdown",
+          "52 return"
+        ],
+        "defending_club": "North Sound Orcas"
+      },
+      {
+        "week": 1,
+        "fixture": 214,
+        "play": 81,
+        "quarter": 2,
+        "seconds": 61,
+        "defender": "Simon Jones",
+        "position": "CB",
+        "spot_from_defensive_goal": 54,
+        "return": 46,
+        "touchdown": true,
+        "next_spot": null,
+        "film": [
+          "Q2 1:01",
+          "North Sound Orcas",
+          "Interception \u00b7 touchdown",
+          "46 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 2,
+        "fixture": 135,
+        "play": 41,
+        "quarter": 2,
+        "seconds": 724,
+        "defender": "Emilio Myers",
+        "position": "S",
+        "spot_from_defensive_goal": 47,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 59,
+        "film": [
+          "Q2 12:04",
+          "Golden Gate Seals",
+          "Interception \u00b7 downfield route",
+          "12 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 2,
+        "fixture": 135,
+        "play": 84,
+        "quarter": 3,
+        "seconds": 647,
+        "defender": "Brian Emery",
+        "position": "LB",
+        "spot_from_defensive_goal": 7,
+        "return": 9,
+        "touchdown": false,
+        "next_spot": 16,
+        "film": [
+          "Q3 10:47",
+          "Granite Coast Breakers",
+          "Interception",
+          "9 return"
+        ],
+        "defending_club": "Golden Gate Seals"
+      },
+      {
+        "week": 3,
+        "fixture": 227,
+        "play": 33,
+        "quarter": 1,
+        "seconds": 329,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 77,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 89,
+        "film": [
+          "Q1 5:29",
+          "Eastgate Foxes",
+          "Interception",
+          "12 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 3,
+        "fixture": 227,
+        "play": 151,
+        "quarter": 4,
+        "seconds": 86,
+        "defender": "Heath Briggs",
+        "position": "LB",
+        "spot_from_defensive_goal": 49,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 61,
+        "film": [
+          "Q4 1:26",
+          "Eastgate Foxes",
+          "Interception",
+          "12 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 4,
+        "fixture": 34,
+        "play": 42,
+        "quarter": 2,
+        "seconds": 694,
+        "defender": "Tyler Cobb",
+        "position": "CB",
+        "spot_from_defensive_goal": 79,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 80,
+        "film": [
+          "Q2 11:34",
+          "Granite Coast Breakers",
+          "Interception",
+          "1 return"
+        ],
+        "defending_club": "Atlantic Reach Sailors"
+      },
+      {
+        "week": 4,
+        "fixture": 34,
+        "play": 50,
+        "quarter": 2,
+        "seconds": 511,
+        "defender": "Logan Hawkins",
+        "position": "CB",
+        "spot_from_defensive_goal": 29,
+        "return": 8,
+        "touchdown": false,
+        "next_spot": 37,
+        "film": [
+          "Q2 8:31",
+          "Granite Coast Breakers",
+          "Interception \u00b7 deep target",
+          "8 return"
+        ],
+        "defending_club": "Atlantic Reach Sailors"
+      },
+      {
+        "week": 4,
+        "fixture": 34,
+        "play": 54,
+        "quarter": 2,
+        "seconds": 403,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 41,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 41,
+        "film": [
+          "Q2 6:43",
+          "Atlantic Reach Sailors",
+          "Interception",
+          "0 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 4,
+        "fixture": 34,
+        "play": 59,
+        "quarter": 2,
+        "seconds": 274,
+        "defender": "Tomas Baker",
+        "position": "S",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q2 4:34",
+          "Granite Coast Breakers",
+          "Interception \u00b7 deep target",
+          "\u2014"
+        ],
+        "defending_club": "Atlantic Reach Sailors"
+      },
+      {
+        "week": 4,
+        "fixture": 34,
+        "play": 133,
+        "quarter": 4,
+        "seconds": 521,
+        "defender": "Tyler Cobb",
+        "position": "CB",
+        "spot_from_defensive_goal": 48,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 48,
+        "film": [
+          "Q4 8:41",
+          "Granite Coast Breakers",
+          "Interception",
+          "0 return"
+        ],
+        "defending_club": "Atlantic Reach Sailors"
+      },
+      {
+        "week": 5,
+        "fixture": 71,
+        "play": 19,
+        "quarter": 1,
+        "seconds": 417,
+        "defender": "Ricardo Chandler",
+        "position": "S",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q1 6:57",
+          "Red Mesa Bighorns",
+          "Interception \u00b7 deep target",
+          "\u2014"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 6,
+        "fixture": 87,
+        "play": 19,
+        "quarter": 1,
+        "seconds": 376,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 37,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 38,
+        "film": [
+          "Q1 6:16",
+          "Silver Basin Comets",
+          "Interception",
+          "1 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 6,
+        "fixture": 87,
+        "play": 67,
+        "quarter": 2,
+        "seconds": 120,
+        "defender": "Malachi Bennett",
+        "position": "CB",
+        "spot_from_defensive_goal": 40,
+        "return": 11,
+        "touchdown": false,
+        "next_spot": 51,
+        "film": [
+          "Q2 2:00",
+          "Granite Coast Breakers",
+          "Interception",
+          "11 return"
+        ],
+        "defending_club": "Silver Basin Comets"
+      },
+      {
+        "week": 11,
+        "fixture": 119,
+        "play": 6,
+        "quarter": 1,
+        "seconds": 783,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 45,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 45,
+        "film": [
+          "Q1 13:03",
+          "Channel Bay Otters",
+          "Interception",
+          "0 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 11,
+        "fixture": 119,
+        "play": 23,
+        "quarter": 1,
+        "seconds": 395,
+        "defender": "Carter Hayward",
+        "position": "CB",
+        "spot_from_defensive_goal": 80,
+        "return": 7,
+        "touchdown": false,
+        "next_spot": 87,
+        "film": [
+          "Q1 6:35",
+          "Granite Coast Breakers",
+          "Interception",
+          "7 return"
+        ],
+        "defending_club": "Channel Bay Otters"
+      },
+      {
+        "week": 12,
+        "fixture": 167,
+        "play": 44,
+        "quarter": 2,
+        "seconds": 846,
+        "defender": "Beau Brooks",
+        "position": "LB",
+        "spot_from_defensive_goal": 77,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 89,
+        "film": [
+          "Q2 14:06",
+          "Granite Coast Breakers",
+          "Interception",
+          "12 return"
+        ],
+        "defending_club": "Redwood City Lynx"
+      },
+      {
+        "week": 12,
+        "fixture": 167,
+        "play": 118,
+        "quarter": 4,
+        "seconds": 850,
+        "defender": "Felix Grant",
+        "position": "CB",
+        "spot_from_defensive_goal": 33,
+        "return": 5,
+        "touchdown": false,
+        "next_spot": 38,
+        "film": [
+          "Q4 14:10",
+          "Redwood City Lynx",
+          "Interception \u00b7 deep target",
+          "5 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 14,
+        "fixture": 243,
+        "play": 108,
+        "quarter": 3,
+        "seconds": 6,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 15,
+        "return": 7,
+        "touchdown": false,
+        "next_spot": null,
+        "film": [
+          "Q3 0:06",
+          "Port Union Beacons",
+          "Interception",
+          "7 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 28,
+        "quarter": 1,
+        "seconds": 134,
+        "defender": "Emilio Myers",
+        "position": "S",
+        "spot_from_defensive_goal": 51,
+        "return": 6,
+        "touchdown": false,
+        "next_spot": 57,
+        "film": [
+          "Q1 2:14",
+          "High Desert Owls",
+          "Interception \u00b7 deep target",
+          "6 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 30,
+        "quarter": 1,
+        "seconds": 82,
+        "defender": "Alexander Kaur",
+        "position": "CB",
+        "spot_from_defensive_goal": 11,
+        "return": 5,
+        "touchdown": false,
+        "next_spot": 16,
+        "film": [
+          "Q1 1:22",
+          "Granite Coast Breakers",
+          "Interception \u00b7 deep target",
+          "5 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 45,
+        "quarter": 2,
+        "seconds": 515,
+        "defender": "Jonathan Barnes",
+        "position": "S",
+        "spot_from_defensive_goal": 9,
+        "return": 10,
+        "touchdown": false,
+        "next_spot": 19,
+        "film": [
+          "Q2 8:35",
+          "Granite Coast Breakers",
+          "Interception \u00b7 deep target",
+          "10 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 59,
+        "quarter": 2,
+        "seconds": 153,
+        "defender": "Griffin Buckley",
+        "position": "CB",
+        "spot_from_defensive_goal": 12,
+        "return": 2,
+        "touchdown": false,
+        "next_spot": 14,
+        "film": [
+          "Q2 2:33",
+          "Granite Coast Breakers",
+          "Interception",
+          "2 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 134,
+        "quarter": 4,
+        "seconds": 168,
+        "defender": "Jonathan Barnes",
+        "position": "S",
+        "spot_from_defensive_goal": 45,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 45,
+        "film": [
+          "Q4 2:48",
+          "Granite Coast Breakers",
+          "Interception \u00b7 deep target",
+          "0 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 157,
+        "quarter": 5,
+        "seconds": 221,
+        "defender": "Cameron Quinn",
+        "position": "CB",
+        "spot_from_defensive_goal": 10,
+        "return": 3,
+        "touchdown": false,
+        "next_spot": 13,
+        "film": [
+          "OT1 3:41",
+          "Granite Coast Breakers",
+          "Interception",
+          "3 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 15,
+        "fixture": 55,
+        "play": 159,
+        "quarter": 5,
+        "seconds": 178,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 79,
+        "return": 6,
+        "touchdown": false,
+        "next_spot": 85,
+        "film": [
+          "OT1 2:58",
+          "High Desert Owls",
+          "Interception",
+          "6 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 16,
+        "fixture": 19,
+        "play": 68,
+        "quarter": 2,
+        "seconds": 66,
+        "defender": "Andr\u00e9 Morris",
+        "position": "LB",
+        "spot_from_defensive_goal": 74,
+        "return": 11,
+        "touchdown": false,
+        "next_spot": 85,
+        "film": [
+          "Q2 1:06",
+          "Granite Coast Breakers",
+          "Interception",
+          "11 return"
+        ],
+        "defending_club": "Port Union Beacons"
+      },
+      {
+        "week": 16,
+        "fixture": 19,
+        "play": 84,
+        "quarter": 3,
+        "seconds": 748,
+        "defender": "Jeremy Brooks",
+        "position": "CB",
+        "spot_from_defensive_goal": 24,
+        "return": 7,
+        "touchdown": false,
+        "next_spot": 31,
+        "film": [
+          "Q3 12:28",
+          "Granite Coast Breakers",
+          "Interception",
+          "7 return"
+        ],
+        "defending_club": "Port Union Beacons"
+      },
+      {
+        "week": 16,
+        "fixture": 19,
+        "play": 128,
+        "quarter": 4,
+        "seconds": 715,
+        "defender": "Brandon Walden",
+        "position": "CB",
+        "spot_from_defensive_goal": 39,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 40,
+        "film": [
+          "Q4 11:55",
+          "Port Union Beacons",
+          "Interception",
+          "1 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 17,
+        "fixture": 194,
+        "play": 37,
+        "quarter": 2,
+        "seconds": 865,
+        "defender": "Emilio Myers",
+        "position": "S",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q2 14:25",
+          "Magnolia Forge",
+          "Interception \u00b7 deep target",
+          "\u2014"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      }
+    ]
+  },
+  {
+    "seed": 640239,
+    "games": 17,
+    "defender_game_lines_checked": 23,
+    "plays": [
+      {
+        "week": 1,
+        "fixture": 54,
+        "play": 131,
+        "quarter": 4,
+        "seconds": 624,
+        "defender": "Franklin Bradford",
+        "position": "CB",
+        "spot_from_defensive_goal": 33,
+        "return": 11,
+        "touchdown": false,
+        "next_spot": 44,
+        "film": [
+          "Q4 10:24",
+          "Sun Valley Kestrels",
+          "Interception",
+          "11 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 3,
+        "fixture": 3,
+        "play": 45,
+        "quarter": 2,
+        "seconds": 597,
+        "defender": "Lorenzo Harris",
+        "position": "LB",
+        "spot_from_defensive_goal": 36,
+        "return": 2,
+        "touchdown": false,
+        "next_spot": 38,
+        "film": [
+          "Q2 9:57",
+          "Granite Coast Breakers",
+          "Interception \u00b7 checkdown",
+          "2 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 3,
+        "fixture": 3,
+        "play": 68,
+        "quarter": 2,
+        "seconds": 154,
+        "defender": "Franklin Bradford",
+        "position": "CB",
+        "spot_from_defensive_goal": 24,
+        "return": 4,
+        "touchdown": false,
+        "next_spot": 28,
+        "film": [
+          "Q2 2:34",
+          "Granite Coast Breakers",
+          "Interception \u00b7 deep target",
+          "4 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 3,
+        "fixture": 3,
+        "play": 102,
+        "quarter": 3,
+        "seconds": 530,
+        "defender": "Andr\u00e9 Price",
+        "position": "S",
+        "spot_from_defensive_goal": 77,
+        "return": 1,
+        "touchdown": false,
+        "next_spot": 78,
+        "film": [
+          "Q3 8:50",
+          "Eastgate Foxes",
+          "Interception \u00b7 checkdown",
+          "1 return"
+        ],
+        "defending_club": "Granite Coast Breakers"
+      },
+      {
+        "week": 4,
+        "fixture": 166,
+        "play": 88,
+        "quarter": 3,
+        "seconds": 708,
+        "defender": "Gregory Murphy",
+        "position": "CB",
+        "spot_from_defensive_goal": 49,
+        "return": 6,
+        "touchdown": false,
+        "next_spot": 55,
+        "film": [
+          "Q3 11:48",
+          "Eastgate Foxes",
+          "Interception \u00b7 perimeter screen",
+          "6 return"
+        ],
+        "defending_club": "Pacific Point Terns"
+      },
+      {
+        "week": 4,
+        "fixture": 166,
+        "play": 106,
+        "quarter": 3,
+        "seconds": 195,
+        "defender": "Nolan Norris",
+        "position": "LB",
+        "spot_from_defensive_goal": 48,
+        "return": 4,
+        "touchdown": false,
+        "next_spot": 52,
+        "film": [
+          "Q3 3:15",
+          "Eastgate Foxes",
+          "Interception \u00b7 checkdown",
+          "4 return"
+        ],
+        "defending_club": "Pacific Point Terns"
+      },
+      {
+        "week": 4,
+        "fixture": 166,
+        "play": 116,
+        "quarter": 4,
+        "seconds": 866,
+        "defender": "Jacob Marshall",
+        "position": "S",
+        "spot_from_defensive_goal": 65,
+        "return": 5,
+        "touchdown": false,
+        "next_spot": 70,
+        "film": [
+          "Q4 14:26",
+          "Eastgate Foxes",
+          "Interception",
+          "5 return"
+        ],
+        "defending_club": "Pacific Point Terns"
+      },
+      {
+        "week": 5,
+        "fixture": 134,
+        "play": 13,
+        "quarter": 1,
+        "seconds": 542,
+        "defender": "Oliver Aldridge",
+        "position": "CB",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q1 9:02",
+          "Eastgate Foxes",
+          "Interception \u00b7 deep target",
+          "\u2014"
+        ],
+        "defending_club": "Channel Bay Otters"
+      },
+      {
+        "week": 6,
+        "fixture": 259,
+        "play": 113,
+        "quarter": 4,
+        "seconds": 770,
+        "defender": "Theo Cabrera",
+        "position": "S",
+        "spot_from_defensive_goal": 43,
+        "return": 11,
+        "touchdown": false,
+        "next_spot": 54,
+        "film": [
+          "Q4 12:50",
+          "Eastgate Foxes",
+          "Interception \u00b7 checkdown",
+          "11 return"
+        ],
+        "defending_club": "Port Union Beacons"
+      },
+      {
+        "week": 8,
+        "fixture": 118,
+        "play": 24,
+        "quarter": 1,
+        "seconds": 237,
+        "defender": "Matthew Flores",
+        "position": "CB",
+        "spot_from_defensive_goal": 35,
+        "return": 4,
+        "touchdown": false,
+        "next_spot": 39,
+        "film": [
+          "Q1 3:57",
+          "Eastgate Foxes",
+          "Interception",
+          "4 return"
+        ],
+        "defending_club": "Redwood City Lynx"
+      },
+      {
+        "week": 8,
+        "fixture": 118,
+        "play": 33,
+        "quarter": 1,
+        "seconds": 4,
+        "defender": "Ezra Acosta",
+        "position": "S",
+        "spot_from_defensive_goal": 72,
+        "return": 11,
+        "touchdown": false,
+        "next_spot": null,
+        "film": [
+          "Q1 0:04",
+          "Eastgate Foxes",
+          "Interception",
+          "11 return"
+        ],
+        "defending_club": "Redwood City Lynx"
+      },
+      {
+        "week": 8,
+        "fixture": 118,
+        "play": 88,
+        "quarter": 3,
+        "seconds": 511,
+        "defender": "Matthew Flores",
+        "position": "CB",
+        "spot_from_defensive_goal": 0,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 20,
+        "film": [
+          "Q3 8:31",
+          "Eastgate Foxes",
+          "Interception \u00b7 deep target",
+          "\u2014"
+        ],
+        "defending_club": "Redwood City Lynx"
+      },
+      {
+        "week": 8,
+        "fixture": 118,
+        "play": 101,
+        "quarter": 3,
+        "seconds": 235,
+        "defender": "Ren\u00e9 Burns",
+        "position": "CB",
+        "spot_from_defensive_goal": 30,
+        "return": 6,
+        "touchdown": false,
+        "next_spot": 36,
+        "film": [
+          "Q3 3:55",
+          "Eastgate Foxes",
+          "Interception",
+          "6 return"
+        ],
+        "defending_club": "Redwood City Lynx"
+      },
+      {
+        "week": 11,
+        "fixture": 150,
+        "play": 1,
+        "quarter": 1,
+        "seconds": 900,
+        "defender": "Axel Cobb",
+        "position": "CB",
+        "spot_from_defensive_goal": 60,
+        "return": 12,
+        "touchdown": false,
+        "next_spot": 72,
+        "film": [
+          "Q1 15:00",
+          "Golden Gate Seals",
+          "Interception",
+          "12 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 14,
+        "fixture": 179,
+        "play": 10,
+        "quarter": 1,
+        "seconds": 635,
+        "defender": "Matthew Moore",
+        "position": "CB",
+        "spot_from_defensive_goal": 54,
+        "return": 13,
+        "touchdown": false,
+        "next_spot": 67,
+        "film": [
+          "Q1 10:35",
+          "Iron Harbor Riveters",
+          "Interception",
+          "13 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 14,
+        "fixture": 179,
+        "play": 62,
+        "quarter": 2,
+        "seconds": 375,
+        "defender": "Walter Albright",
+        "position": "S",
+        "spot_from_defensive_goal": 57,
+        "return": 0,
+        "touchdown": false,
+        "next_spot": 57,
+        "film": [
+          "Q2 6:15",
+          "Eastgate Foxes",
+          "Interception \u00b7 deep target",
+          "0 return"
+        ],
+        "defending_club": "Iron Harbor Riveters"
+      },
+      {
+        "week": 14,
+        "fixture": 179,
+        "play": 157,
+        "quarter": 4,
+        "seconds": 2,
+        "defender": "Franklin Bradford",
+        "position": "CB",
+        "spot_from_defensive_goal": 52,
+        "return": 2,
+        "touchdown": false,
+        "next_spot": null,
+        "film": [
+          "Q4 0:02",
+          "Iron Harbor Riveters",
+          "Interception \u00b7 perimeter screen",
+          "2 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 15,
+        "fixture": 86,
+        "play": 23,
+        "quarter": 1,
+        "seconds": 245,
+        "defender": "Rafael Patterson",
+        "position": "S",
+        "spot_from_defensive_goal": 17,
+        "return": 11,
+        "touchdown": false,
+        "next_spot": 28,
+        "film": [
+          "Q1 4:05",
+          "Eastgate Foxes",
+          "Interception \u00b7 deep target",
+          "11 return"
+        ],
+        "defending_club": "Red Mesa Bighorns"
+      },
+      {
+        "week": 15,
+        "fixture": 86,
+        "play": 31,
+        "quarter": 1,
+        "seconds": 66,
+        "defender": "Julian Bradford",
+        "position": "CB",
+        "spot_from_defensive_goal": 37,
+        "return": 7,
+        "touchdown": false,
+        "next_spot": 44,
+        "film": [
+          "Q1 1:06",
+          "Eastgate Foxes",
+          "Interception \u00b7 perimeter screen",
+          "7 return"
+        ],
+        "defending_club": "Red Mesa Bighorns"
+      },
+      {
+        "week": 15,
+        "fixture": 86,
+        "play": 105,
+        "quarter": 3,
+        "seconds": 77,
+        "defender": "Axel Cobb",
+        "position": "CB",
+        "spot_from_defensive_goal": 64,
+        "return": 10,
+        "touchdown": false,
+        "next_spot": 74,
+        "film": [
+          "Q3 1:17",
+          "Red Mesa Bighorns",
+          "Interception \u00b7 perimeter screen",
+          "10 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 15,
+        "fixture": 86,
+        "play": 143,
+        "quarter": 4,
+        "seconds": 117,
+        "defender": "Rafael Patterson",
+        "position": "S",
+        "spot_from_defensive_goal": 56,
+        "return": 13,
+        "touchdown": false,
+        "next_spot": 69,
+        "film": [
+          "Q4 1:57",
+          "Eastgate Foxes",
+          "Interception \u00b7 downfield route",
+          "13 return"
+        ],
+        "defending_club": "Red Mesa Bighorns"
+      },
+      {
+        "week": 16,
+        "fixture": 70,
+        "play": 127,
+        "quarter": 4,
+        "seconds": 443,
+        "defender": "Carson Collins",
+        "position": "CB",
+        "spot_from_defensive_goal": 35,
+        "return": 8,
+        "touchdown": false,
+        "next_spot": 43,
+        "film": [
+          "Q4 7:23",
+          "Eastgate Foxes",
+          "Interception \u00b7 downfield route",
+          "8 return"
+        ],
+        "defending_club": "High Desert Owls"
+      },
+      {
+        "week": 18,
+        "fixture": 242,
+        "play": 46,
+        "quarter": 2,
+        "seconds": 400,
+        "defender": "Franklin Bradford",
+        "position": "CB",
+        "spot_from_defensive_goal": 3,
+        "return": 3,
+        "touchdown": false,
+        "next_spot": 6,
+        "film": [
+          "Q2 6:40",
+          "Atlantic Reach Sailors",
+          "Interception",
+          "3 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 18,
+        "fixture": 242,
+        "play": 122,
+        "quarter": 4,
+        "seconds": 204,
+        "defender": "Brennan Clay",
+        "position": "CB",
+        "spot_from_defensive_goal": 88,
+        "return": 12,
+        "touchdown": true,
+        "next_spot": null,
+        "film": [
+          "Q4 3:24",
+          "Atlantic Reach Sailors",
+          "Interception \u00b7 perimeter screen \u00b7 touchdown",
+          "12 return"
+        ],
+        "defending_club": "Eastgate Foxes"
+      },
+      {
+        "week": 18,
+        "fixture": 242,
+        "play": 125,
+        "quarter": 4,
+        "seconds": 181,
+        "defender": "William L\u00f3pez",
+        "position": "S",
+        "spot_from_defensive_goal": 68,
+        "return": 26,
+        "touchdown": false,
+        "next_spot": 94,
+        "film": [
+          "Q4 3:01",
+          "Eastgate Foxes",
+          "Interception",
+          "26 return"
+        ],
+        "defending_club": "Atlantic Reach Sailors"
+      }
+    ]
+  }
+]
