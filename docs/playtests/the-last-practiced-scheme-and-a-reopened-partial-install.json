@@ -1,0 +1,22 @@
+{
+  "fourOrdinaryNorthSoundDecisions": [
+    "different Defense � Disguised zone (returning scheme, 100% familiar) � DC Arthur Hines � filed Disguised zone � Base blitz 8%, nickel 56% � Teaching 74 � 100% familiar",
+    "same Defense � Disguised zone (same scheme, 100% familiar) � DC Arthur Hines � filed Disguised zone � Base blitz 8%, nickel 56% � Teaching 74 � 100% familiar",
+    "keep Kept the original staff � filed Disguised zone � Base blitz 8%, nickel 56% � Teaching 74 � 100% familiar",
+    "play Defense � Disguised zone (new scheme, 40% familiar) � DC Arthur Hines � filed Disguised zone � Base blitz 8%, nickel 56% � Teaching 74 � 40% familiar"
+  ],
+  "historicalSaveAfterActuallyPlayingAWeek": {
+    "club": "North Sound Orcas",
+    "originalHire": "Defense · Pressure man (new scheme, 40% familiar) · DC Kwame Burns",
+    "weekOnReopen": 2,
+    "previousSchemeWithNoStoredPractice": "Defense · Disguised zone (new scheme, 40% familiar) · DC Arthur Hines",
+    "returnToLastPracticed": "Defense · Pressure man (returning scheme, 47% familiar) · DC Kwame Burns",
+    "finalCard": "Pressure man · Base blitz 65%, nickel 64% · Teaching 91 · 47% familiar"
+  },
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Fox River Pilots   /   2027   /   Week 1   /   $43.74M cap room",
+  "focusedNativeChecks": 60,
+  "legacySource": "1edd3d22e1159ab3b306f9a630544deb962d7cc0",
+  "source": "5bf0affe717219c8f0ee01e32f28be812e8f8ec8",
+  "windowsZipSha256": "676a7ce01c10250529f6d9d180baeade63ea25122762bccde97e22a6a3148a59",
+  "previousWindowsZipSha256": "80c8469d5be42bb6925d866de9ce5a66300e1977825fa9338a9df4647f65cf6b"
+}
