@@ -1,0 +1,23 @@
+[
+  {
+    "depthAtHalf": "over 0.5 yd in backfield",
+    "runs": 40,
+    "reversed": 2,
+    "medianLateralAfterPress": 3.935000419616699,
+    "medianFirstThreeFrames": 1.2899999618530273
+  },
+  {
+    "depthAtHalf": "over 0.5 yd on defense side",
+    "runs": 1035,
+    "reversed": 47,
+    "medianLateralAfterPress": 2.6200008392333984,
+    "medianFirstThreeFrames": 0.9900016784667969
+  },
+  {
+    "depthAtHalf": "within 0.5 yd of line",
+    "runs": 1500,
+    "reversed": 66,
+    "medianLateralAfterPress": 3.1800003051757812,
+    "medianFirstThreeFrames": 1.0699996948242188
+  }
+]
