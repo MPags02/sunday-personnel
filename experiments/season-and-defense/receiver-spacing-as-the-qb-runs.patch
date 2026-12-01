@@ -1,0 +1,230 @@
+diff --git a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+index bb4fcad..36c48df 100644
+--- a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
++++ b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+@@ -42,6 +42,8 @@ Josh Allen ran for eleven against Pittsburgh after 2.4 seconds, with Tyson Alual
+ 
+ On the 183 unpressured runs, the median deepest drop was 8.06 yards and the median advance between each quarterback’s own deepest spot and the run tag was 3.44 yards. On 123 plays he had already climbed at least two yards, and the median advance in his final half-second before the tag was 1.71 yards. A pursuit defender targeting the old throwing spot can arrive after the passer has stepped forward. [Observed drop and movement](tracks-before-the-run.json)
+ 
++In 110 of those 183 plays, at least one actual called route 0–20 yards downfield and within 30 yards of the QB had three yards of separation at the run tag and half a second earlier. In 41 there was also at least a two-yard-wide clearance from every defender to the straight segment from passer to that receiver, on both frames. In 32 the receiver had at least four yards of separation as well. Against Buffalo, Ben Roethlisberger ran for eight while Chase Claypool stayed at least 4.69 yards from a defender on those two frames. These are measurements during a real run. The receiver’s place in the progression, the quarterback’s gaze, his throwing motion and where a defender would have taken a thrown ball are unknown. A strict two-covered-read rule addresses only part of real scramble selection. [Named receiver, passer and distances](tracks-before-the-run.json)
++
+ The two simulator calendars had 941 clean, covered progressions with a held or covered outlet. On 539 the quarterback already took his normal action before 2.5 seconds, on 290 from 2.5 to under 3.5 seconds, and on 112 at or after 3.5. If he delayed a completed progression, 341 of those 941 would still precede the first modeled threat at four seconds. The pocket clocks alone cannot identify how many of those quarterbacks could have left safely. A trial should preserve real throws, measure when the passer gives up waiting and check whether his particular escape path stays clear. [Recorded decisions and pocket clocks](covered-before-pressure.json)
+ 
+ ```text
+diff --git a/Tools/Experiments/MobilePasserCareer/snap_to_run.py b/Tools/Experiments/MobilePasserCareer/snap_to_run.py
+index 11f8aa4..d9878c2 100644
+--- a/Tools/Experiments/MobilePasserCareer/snap_to_run.py
++++ b/Tools/Experiments/MobilePasserCareer/snap_to_run.py
+@@ -104,6 +104,39 @@ def analyze(tracking, pbp, roster):
+     """)
+     columns = sql.columns
+     records = [dict(zip(columns,row)) for row in sql.fetchall()]
++    # A snapshot of a receiver's spacing is observable even when the quarterback's read order is unknown.
++    # Require the same receiver to keep his spacing on two frames, and exclude routes behind the line.
++    spacings = db.sql("""
++        WITH los AS (
++            SELECT m.gameId,m.playId,t.x AS spot FROM timeline m JOIN track t USING(gameId,playId)
++            WHERE t.id IS NULL AND t.frameId=coalesce(m.snap,m.autoSnap)
++        ), windows AS (
++            SELECT f.gameId,f.playId,f.frameId,f.run,a.id AS receiver,
++                   (r.x-l.spot)*(CASE WHEN f.playDirection='left' THEN -1 ELSE 1 END) AS depth,
++                   sqrt(pow(r.x-f.x,2)+pow(r.y-f.y,2)) AS throwDistance,
++                   min(sqrt(pow(d.x-r.x,2)+pow(d.y-r.y,2))) AS nearest,
++                   min(CASE WHEN (d.x-f.x)*(r.x-f.x)+(d.y-f.y)*(r.y-f.y)
++                               BETWEEN 0 AND pow(r.x-f.x,2)+pow(r.y-f.y,2)
++                       THEN abs((d.x-f.x)*(r.y-f.y)-(d.y-f.y)*(r.x-f.x)) /
++                            nullif(sqrt(pow(r.x-f.x,2)+pow(r.y-f.y,2)),0) END) AS lane
++            FROM film f JOIN los l USING(gameId,playId)
++            JOIN track r USING(gameId,playId,frameId) JOIN duties a ON
++                f.gameId=a.gameId AND f.playId=a.playId AND r.id=a.id AND a.role='Pass Route'
++            JOIN track d ON d.gameId=f.gameId AND d.playId=f.playId AND d.frameId=f.frameId
++            JOIN duties b ON d.gameId=b.gameId AND d.playId=b.playId AND d.id=b.id AND b.role IN ('Coverage','Pass Rush')
++            WHERE f.frameId IN (f.run, f.run-5)
++            GROUP BY ALL
++        ), nearby AS (
++            SELECT * FROM windows WHERE depth BETWEEN 0 AND 20 AND throwDistance<=30
++        )
++        SELECT a.gameId,a.playId,a.receiver,least(a.nearest,b.nearest) AS separation,
++               least(coalesce(a.lane,100),coalesce(b.lane,100)) AS lineWidth
++        FROM nearby a JOIN nearby b ON a.gameId=b.gameId AND a.playId=b.playId AND a.receiver=b.receiver
++        WHERE a.frameId=a.run AND b.frameId=b.run-5
++    """).fetchall()
++    by_play = {}
++    for game, play, receiver, separation, line_width in spacings:
++        by_play.setdefault((game,play), []).append((receiver,separation,line_width))
+     counts["withSnapAndRun"] = len(records)
+     counts["completeElevenAndEveryFrame"] = sum(r["defendersEveryFrame"] == 11 and
+         r["observedFrames"] == r["run"]-r["snap"]+1 for r in records)
+@@ -144,6 +177,24 @@ def analyze(tracking, pbp, roster):
+                 "2.5 to <3.5" if (r["run"]-r["snap"])<35 else "3.5+" for r in group)),
+             "examples":samples,
+         }
++        sample_space = [by_play.get((r["gameId"],r["playId"]), []) for r in group]
++        route_examples = []
++        for r, routes in zip(group, sample_space):
++            sights = [(receiver,gap,width) for receiver,gap,width in routes if gap>=4 and width>=2]
++            if sights and len(route_examples) < 5:
++                receiver, gap, width = max(sights, key=lambda choice: choice[1])
++                book = plays[(r["gameId"],r["playId"])]
++                route_examples.append({"game":r["gameId"], "play":r["playId"], "passer":names.get(r["id"]),
++                    "receiver":names.get(receiver), "quarter":int(book["qtr"]), "clock":book["time"],
++                    "rushingYards":int(book["yards_gained"]), "minimumSeparationOnBothFrames":round(gap,2),
++                    "minimumCorridorClearanceOnBothFrames":round(width,2)})
++        summary[label]["receiverSpaceAtRunAndHalfSecondEarlier"] = {
++            "atLeastOneEligibleRoute":sum(bool(routes) for routes in sample_space),
++            "receiverAtLeastThreeYardsAway":sum(any(gap>=3 for _,gap,_ in routes) for routes in sample_space),
++            "threeYardsAndTwoYardThrowCorridor":sum(any(gap>=3 and width>=2 for _,gap,width in routes) for routes in sample_space),
++            "fourYardsAndTwoYardThrowCorridor":sum(any(gap>=4 and width>=2 for _,gap,width in routes) for routes in sample_space),
++            "firstFiveExamples":route_examples,
++        }
+     return {"counts":dict(counts),"rushGrades":summary}
+ 
+ 
+diff --git a/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json b/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json
+index 9dd7fc3..c96b69a 100644
+--- a/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json
++++ b/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json
+@@ -140,7 +140,70 @@
+           "depthAtRun": -7.05,
+           "snapToRunSeconds": 2.9
+         }
+-      ]
++      ],
++      "receiverSpaceAtRunAndHalfSecondEarlier": {
++        "atLeastOneEligibleRoute": 180,
++        "receiverAtLeastThreeYardsAway": 110,
++        "threeYardsAndTwoYardThrowCorridor": 41,
++        "fourYardsAndTwoYardThrowCorridor": 32,
++        "firstFiveExamples": [
++          {
++            "game": 2021091201,
++            "play": 3756,
++            "passer": "Ben Roethlisberger",
++            "receiver": "Chase Claypool",
++            "quarter": 4,
++            "clock": "03:58",
++            "rushingYards": 8,
++            "minimumSeparationOnBothFrames": 4.69,
++            "minimumCorridorClearanceOnBothFrames": 4.27
++          },
++          {
++            "game": 2021091204,
++            "play": 2652,
++            "passer": "Jared Goff",
++            "receiver": "Kalif Raymond",
++            "quarter": 3,
++            "clock": "07:54",
++            "rushingYards": 3,
++            "minimumSeparationOnBothFrames": 6.08,
++            "minimumCorridorClearanceOnBothFrames": 3.36
++          },
++          {
++            "game": 2021091207,
++            "play": 1792,
++            "passer": "Kyler Murray",
++            "receiver": "Demetrius Harris",
++            "quarter": 2,
++            "clock": "05:13",
++            "rushingYards": 8,
++            "minimumSeparationOnBothFrames": 4.8,
++            "minimumCorridorClearanceOnBothFrames": 2.54
++          },
++          {
++            "game": 2021091208,
++            "play": 3874,
++            "passer": "Taylor Heinicke",
++            "receiver": "Logan Thomas",
++            "quarter": 4,
++            "clock": "07:53",
++            "rushingYards": 9,
++            "minimumSeparationOnBothFrames": 7.12,
++            "minimumCorridorClearanceOnBothFrames": 3.12
++          },
++          {
++            "game": 2021091209,
++            "play": 177,
++            "passer": "Baker Mayfield",
++            "receiver": "Nick Chubb",
++            "quarter": 1,
++            "clock": "12:20",
++            "rushingYards": 7,
++            "minimumSeparationOnBothFrames": 5.57,
++            "minimumCorridorClearanceOnBothFrames": 4.79
++          }
++        ]
++      }
+     },
+     "chartedPressure": {
+       "count": 199,
+@@ -275,7 +338,70 @@
+           "depthAtRun": -3.55,
+           "snapToRunSeconds": 3.4
+         }
+-      ]
++      ],
++      "receiverSpaceAtRunAndHalfSecondEarlier": {
++        "atLeastOneEligibleRoute": 197,
++        "receiverAtLeastThreeYardsAway": 112,
++        "threeYardsAndTwoYardThrowCorridor": 42,
++        "fourYardsAndTwoYardThrowCorridor": 27,
++        "firstFiveExamples": [
++          {
++            "game": 2021091200,
++            "play": 2063,
++            "passer": "Jalen Hurts",
++            "receiver": "DeVonta Smith",
++            "quarter": 2,
++            "clock": "01:14",
++            "rushingYards": 4,
++            "minimumSeparationOnBothFrames": 5.21,
++            "minimumCorridorClearanceOnBothFrames": 2.58
++          },
++          {
++            "game": 2021091206,
++            "play": 3761,
++            "passer": "Carson Wentz",
++            "receiver": "Mo Alie-Cox",
++            "quarter": 4,
++            "clock": "01:20",
++            "rushingYards": 7,
++            "minimumSeparationOnBothFrames": 8.85,
++            "minimumCorridorClearanceOnBothFrames": 2.07
++          },
++          {
++            "game": 2021091600,
++            "play": 3001,
++            "passer": "Taylor Heinicke",
++            "receiver": "Adam Humphries",
++            "quarter": 3,
++            "clock": "02:11",
++            "rushingYards": 1,
++            "minimumSeparationOnBothFrames": 4.27,
++            "minimumCorridorClearanceOnBothFrames": 2.87
++          },
++          {
++            "game": 2021091903,
++            "play": 1494,
++            "passer": "Carson Wentz",
++            "receiver": "Ashton Dulin",
++            "quarter": 2,
++            "clock": "00:46",
++            "rushingYards": 12,
++            "minimumSeparationOnBothFrames": 4.1,
++            "minimumCorridorClearanceOnBothFrames": 12.21
++          },
++          {
++            "game": 2021091903,
++            "play": 2050,
++            "passer": "Carson Wentz",
++            "receiver": "Zach Pascal",
++            "quarter": 3,
++            "clock": "09:21",
++            "rushingYards": 14,
++            "minimumSeparationOnBothFrames": 7.19,
++            "minimumCorridorClearanceOnBothFrames": 2.85
++          }
++        ]
++      }
+     },
+     "unknownPressure": {
+       "count": 0

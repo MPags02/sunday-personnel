@@ -1,0 +1,207 @@
+From b7320e5292a318f9af9b90311f244f13a1100e78 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:46:14 -0600
+Subject: [PATCH] Replay return production against each real free-agent offer
+
+---
+ .../ReturnDepth/ObserveReturnMarket.swift     | 90 +++++++++++++++++++
+ Tools/Experiments/ReturnDepth/README.md       | 20 +++++
+ .../ReturnDepth/play_return_offers.py         | 48 ++++++++++
+ .../ReturnDepth/play_return_season.py         |  1 +
+ 4 files changed, 159 insertions(+)
+ create mode 100644 Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift
+ create mode 100644 Tools/Experiments/ReturnDepth/play_return_offers.py
+
+diff --git a/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift b/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift
+new file mode 100644
+index 0000000..3b9c7ba
+--- /dev/null
++++ b/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift
+@@ -0,0 +1,90 @@
++// swiftc -O -I MODULES ObserveReturnMarket.swift PersonnelCore.lib -o compare.exe
++// compare.exe CAREER_FOLDER UUID [FREE_AGENT_ID] [SCRATCH_FOLDER]
++// Compare a saved open market with a same-player return-film counterfactual.
++import Foundation
++@testable import PersonnelCore
++
++func ordinaryReturns(_ original: PlayerLine) -> PlayerLine {
++    var line = original
++    guard var split = line.returnBreakdown else { return line }
++    let realYards = split.kickoffs.yards + split.punts.yards
++    let realScores = split.kickoffs.touchdowns + split.punts.touchdowns
++    // Hold carries, coverage stops, muffs, snaps and scrimmage tape fixed.
++    split.kickoffs.yards = split.kickoffs.attempts * 18
++    split.punts.yards = split.punts.attempts * 4
++    split.kickoffs.touchdowns = 0
++    split.punts.touchdowns = 0
++    if let yards = line.returnYards { line.returnYards = yards - realYards + split.kickoffs.yards + split.punts.yards }
++    if let scores = line.returnTD { line.returnTD = scores - realScores }
++    line.returnBreakdown = split
++    return line
++}
++
++func replacingReturnFilm(in source: Career, player: Int) -> Career {
++    var changed = source
++    changed.statistics[player] = source.statistics[player].map(ordinaryReturns)
++    changed.market?.lastSeason[player] = source.market?.lastSeason[player].map(ordinaryReturns)
++    if let seasons = source.playerHistory?[player] {
++        changed.playerHistory?[player] = seasons.map { season in
++            PlayerSeason(year: season.year, club: season.club, line: ordinaryReturns(season.line),
++                         name: season.name, position: season.position, grade: season.grade,
++                         abilityOnFilm: season.abilityOnFilm, splits: season.splits?.mapValues(ordinaryReturns),
++                         development: season.development)
++        }
++    }
++    return changed
++}
++
++func rankChanges(in source: Career, candidate: Athlete, changed: Career) -> (clubs: Int, agents: Int, camp: Int) {
++    var clubs = 0, agents = 0, camp = 0
++    let film = source.recentContractFilm(candidate.id)
++    let other = changed.recentContractFilm(candidate.id)
++    for club in source.clubs {
++        if source.evaluation(of: candidate, for: club.id) != changed.evaluation(of: candidate, for: club.id) { clubs += 1 }
++        if source.agentEvaluation(of: candidate, for: club.id) != changed.agentEvaluation(of: candidate, for: club.id) { agents += 1 }
++        let first = CampDepth.recruitingGrade(candidate, for: club, camp: nil, lastSeason: film)
++        let second = CampDepth.recruitingGrade(candidate, for: club, camp: nil, lastSeason: other)
++        if first != second { camp += 1 }
++    }
++    return (clubs, agents, camp)
++}
++
++let args = CommandLine.arguments
++let source = CareerDisk(directory: URL(fileURLWithPath: args[1], isDirectory: true))
++let original = try source.load(UUID(uuidString: args[2])!)
++let playerID = args.count > 3 ? Int(args[3])! : 1510
++let clubID = original.userClub!
++let market = original.market!
++precondition(market.phase == .freeAgency)
++let player = market.freeAgents.first { $0.id == playerID }!
++let changed = replacingReturnFilm(in: original, player: player.id)
++for (label, sample) in [("actual", original), ("paired", changed)] {
++    let film = sample.recentContractFilm(player.id)
++    let club = sample.evaluation(of: player, for: clubID)
++    let agent = sample.agentEvaluation(of: player, for: clubID)
++    print(label, player.name, film.specialTeamsReturnSummary ?? "No classified return",
++          "role:", club.job, "club:", club.estimate, "agent:", agent.estimate,
++          "grade:", club.projectedGrade, "catch production:", film.catches, film.receivingYards)
++    if args.count > 4 {
++        let root = URL(fileURLWithPath: args[4], isDirectory: true).appendingPathComponent(label, isDirectory: true)
++        precondition(!FileManager.default.fileExists(atPath: root.path), "Use a new scratch destination")
++        let out = CareerDisk(directory: root)
++        try out.save(sample)
++    }
++}
++let changes = rankChanges(in: original, candidate: player, changed: changed)
++print("named comparison across", original.clubs.count, "clubs; changed club valuations, agent valuations, camp grades:", changes)
++var athletes = 0, observations = 0, clubDifferences = 0, agentDifferences = 0, campDifferences = 0
++for freeAgent in market.freeAgents {
++    let film = original.recentContractFilm(freeAgent.id)
++    guard let split = film.returnBreakdown, split.kickoffs.attempts + split.punts.attempts >= 5,
++          ordinaryReturns(film) != film else { continue }
++    let comparison = rankChanges(in: original, candidate: freeAgent, changed: replacingReturnFilm(in: original, player: freeAgent.id))
++    athletes += 1
++    observations += original.clubs.count
++    clubDifferences += comparison.clubs
++    agentDifferences += comparison.agents
++    campDifferences += comparison.camp
++}
++print("pool with 5+ typed returns:", athletes, "club-player pairs:", observations,
++      "changed club/agent/camp:", clubDifferences, agentDifferences, campDifferences)
+diff --git a/Tools/Experiments/ReturnDepth/README.md b/Tools/Experiments/ReturnDepth/README.md
+index c2d7220..025cdfd 100644
+--- a/Tools/Experiments/ReturnDepth/README.md
++++ b/Tools/Experiments/ReturnDepth/README.md
+@@ -28,3 +28,23 @@ With Walden fixed on kicks, the 136-game punt comparisons gave rookie CB5 Darius
+ The independent exertion candidate gave returning WR1 Mateo Hayes his next offensive snap on 268 of 279 eligible kickoff returns, versus 269 of 269 before. In Week 1 against Rain City, game seed 111428800, both versions gave Hayes 69 kickoff yards on play 106. In the candidate, Damian Beck, Dante Bowen and Rory Harlan took the next offensive snap while Hayes rested. The observer excludes a changed half and a new intervening kick when identifying the next possession. Halftime and the beginning of overtime clear accumulated work, including that of a player who returned the last kick of the half. Punt muffs that did not become a running advance remain ledger entries without a runback workload. [Returner exertion source and regression](https://github.com/MPags02/sunday-personnel/commit/d4c0baf6f57475fe81cec864127ba5c32565b87c)
+ 
+ For comparison, high-offensive-use NFL players (at least 65% of that club’s measured offensive game snaps) took the next offensive snap after 32 of 53 eligible kick returns in 2024 and 57 of 89 in 2025. The punt counts were 45 of 61 and 56 of 93. These different players and personnel groupings give a check on substitution variety, without establishing a universal bench rate or isolating the effect of fatigue.
++
++## Return production and real offers
++
++The opening 2027 market in seed 111428 includes 27 free agents with at least five typed kick or punt returns. The comparison changes each player's recorded return production on its own. It holds his number of opportunities, historical scrimmage film, special teams snaps, tackling, punt handling, age, health, skills, roster rivals, cap and bidder constant. Each runback becomes 18 kickoff yards or four punt yards and no touchdown. Those are contrasting outcomes for the experiment, not prices or standards for a good return.
++
++Build `ObserveReturnMarket.swift` with the 8cb1b3d game module and library as shown at the top of the file. Use the normal packaged Windows engine, with no additional return depth feature required. In a new working directory, the following PowerShell steps produce both saved arms from scratch. Substitute absolute paths for the engine, observer executable and Python scripts.
++
++```powershell
++python play_return_season.py prepare $engine .\career
++$id = (Get-ChildItem .\career -Filter *.summary).BaseName
++New-Item -Type Directory .\open-market | Out-Null
++Copy-Item .\career\market.career ".\open-market\$id.career"
++& $observer .\open-market $id 1510 .\pair
++python play_return_offers.py $engine .\pair .\waiting --annual 0
++python play_return_offers.py $engine .\pair .\bidding --annual 1650
++```
++
++Across 864 player/club pairs, no club valuation, agent valuation or camp recruiting grade changed. Abraham Walden's real film showed 42 kick returns for 900 yards, 13 punt returns for 222 yards and two return TDs. His paired film showed 42 for 756 and 13 for 52 without a score. His seven catches for 50 yards stayed fixed. North Sound estimated $750,000 per year for both and the agent valued that North Sound job at $1.05M in both. With no human bid Cascade Ridge signed him for two years at $750,000 per year with $360,000 guaranteed either way. Replaying with a human offer, North Sound signed him for two years at $1.65M per year including $2.4M guaranteed in both cases. Each signing came from one funded bidder in its round.
++
++This controls the treatment of recorded output; field position, coverage, directional kicks and limited samples would matter to a better comparison. A real precedent is Dallas re-signing its All-Pro returner after he scored on both types of kick. [Cowboys announcement](https://www.dallascowboys.com/news/kavontae-turpin-agrees-to-terms-with-cowboys-on-3-year-deal)
+diff --git a/Tools/Experiments/ReturnDepth/play_return_offers.py b/Tools/Experiments/ReturnDepth/play_return_offers.py
+new file mode 100644
+index 0000000..83e4d3a
+--- /dev/null
++++ b/Tools/Experiments/ReturnDepth/play_return_offers.py
+@@ -0,0 +1,48 @@
++"""Open the two saved markets, ask the same price, and settle each through the Windows game."""
++import argparse
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import read_career, save_json, session
++
++
++def replay(engine, pair, destination, player_id, annual):
++    destination.mkdir(parents=True, exist_ok=False)
++    for arm in ("actual", "paired"):
++        folder = destination / arm
++        folder.mkdir()
++        seed = next((pair / arm).glob("*.career"))
++        save = folder / seed.name
++        shutil.copyfile(seed, save)
++        with session(engine, folder, seed.stem) as send:
++            page = send("view", screen="Free agents")
++            row = next(row for row in page["rows"] if row["key"] == str(player_id))
++            card = {k: row[k] for k in ("cells", "reports")}
++            if annual:
++                send("offer", screen="Free agents", key=str(player_id), years=2, annual=annual,
++                     guaranteed=min(2 * annual, 2400), option="Even")
++            for _ in range(6):
++                send("resolve")
++        with session(engine, folder, seed.stem) as send:
++            send("view", screen="Free agents")
++        ending = read_career(save, include_history=False)
++        ledger = ending["market"]
++        signing = ledger.get("signings", {}).get(str(player_id))
++        result = {"arm": arm, "card": card, "signing": signing}
++        if signing:
++            result["signedClub"] = ending["clubs"][signing["club"]]["name"]
++        print(arm, card["cells"], "signed", result.get("signedClub"), signing)
++        save_json(folder / "return-offer.json", result)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("pair", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("--player", type=int, default=1510)
++    parser.add_argument("--annual", type=int, default=1650, help="salary in thousands, or zero for rival bids only")
++    args = parser.parse_args()
++    replay(args.engine.resolve(), args.pair.resolve(), args.output.resolve(), args.player, args.annual)
+diff --git a/Tools/Experiments/ReturnDepth/play_return_season.py b/Tools/Experiments/ReturnDepth/play_return_season.py
+index 43f3166..40a36c0 100644
+--- a/Tools/Experiments/ReturnDepth/play_return_season.py
++++ b/Tools/Experiments/ReturnDepth/play_return_season.py
+@@ -40,6 +40,7 @@ def prepare(engine, out):
+             send("job", key=retention["rows"][0]["key"])
+         send("freeAgency")
+         market = send("view", screen="Free agents")
++        shutil.copyfile(save, out / "market.career")
+         save_json(out / "alternatives.json", [r for r in market["rows"] if r["key"] in {"1510", "1643"}
+                                              or "Pedro Carter" in r["cells"]])
+         send("offer", screen="Free agents", key=str(WALDEN), years=2, annual=1650, guaranteed=2400, option="Even")
+-- 
+2.51.0.windows.1
+

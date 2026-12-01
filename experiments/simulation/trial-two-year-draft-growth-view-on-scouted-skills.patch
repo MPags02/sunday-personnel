@@ -1,0 +1,264 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 7fb8c92..7c52ece 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -806,17 +806,29 @@ struct DraftRoom: View {
+ private struct ProspectRatings: View {
+     let prospect: Prospect
+     let observer: Int
++    @State private var showGrowth = false
+ 
+     var body: some View {
+         let ratings = prospect.individualRatings(observer: observer)
++        let hasGrowth = ratings.contains { $0.twoYearChange != nil }
+         List {
+             Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
++                if hasGrowth {
++                    Picker("Rating view", selection: $showGrowth) {
++                        Text("Today").tag(false)
++                        Text("2-year growth").tag(true)
++                    }.pickerStyle(.segmented)
++                }
+                 ForEach(ratings) { rating in
+                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+-                    LabeledContent(rating.label, value: estimate)
++                    LabeledContent(rating.label, value: showGrowth && hasGrowth ? rating.twoYearChange ?? "Unscouted" : estimate)
+                         .accessibilityElement(children: .combine)
+                         .accessibilityIdentifier("skill-projection-\(rating.id)")
+                 }
++                if showGrowth && hasGrowth {
++                    Text("Typical change in rating points. Reps, coaching and health affect growth.")
++                        .font(.caption).foregroundStyle(.secondary)
++                }
+             }
+             DisclosureGroup("Sources and next visits") {
+                 ForEach(ratings) { rating in
+diff --git a/Sources/PersonnelCore/League/DraftGrowthOutlook.swift b/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
+new file mode 100644
+index 0000000..1749c51
+--- /dev/null
++++ b/Sources/PersonnelCore/League/DraftGrowthOutlook.swift
+@@ -0,0 +1,73 @@
++/// Whole rating-point changes from two seasons of comparable drafted players.
++/// Scouting can limit headroom but never supplies the underlying player value.
++struct DraftGrowthOutlook {
++    let changes: [ClosedRange<Int>]
++
++    init?(position: Position, age: Int, publicRank: Int?) {
++        guard let publicRank, publicRank > 0, (20...24).contains(age) else { return nil }
++        let family: String
++        switch position {
++        case .c, .og, .ot: family = "OL"
++        case .dt, .edge: family = "DL"
++        case .cb, .s: family = "DB"
++        case .k, .p: return nil
++        default: family = position.rawValue
++        }
++        let rank = publicRank <= 64 ? "top64" : "later"
++        let ageGroup = age <= 22 ? "young" : "older"
++        guard let sample = Self.samples["\(family)/\(rank)/\(ageGroup)"]
++                ?? Self.samples["\(family)/\(rank)"] ?? Self.samples[family] else { return nil }
++        changes = sample
++    }
++
++    func estimate(for rating: ScoutedRating) -> String? {
++        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id) else { return nil }
++        let usual = changes[rating.id]
++        let lower = min(usual.lowerBound, 99 - high)
++        let upper = min(usual.upperBound, 99 - low)
++        func signed(_ number: Int) -> String { number > 0 ? "+\(number)" : String(number) }
++        if lower == upper { return lower == 0 ? "Usually steady" : "Around \(signed(lower))" }
++        return "\(signed(lower)) to \(signed(upper))"
++    }
++
++    // 20th–80th percentiles in three independent 224-player draft classes.
++    // Each retained group has at least 20 players. PersonnelSkill supplies column order:
++    // power, speed, technique, awareness, hands, stamina.
++    // Source and holdouts: github.com/MPags02/sunday-personnel/tree/65afabc/Tools/Experiments/DraftGrowthForecast
++    private static let samples: [String: [ClosedRange<Int>]] = [
++        "DB": [1...2, 1...2, 2...7, 1...6, 0...1, 1...3],
++        "DB/later": [1...2, 1...2, 2...7, 1...6, 0...1, 1...3],
++        "DB/later/young": [1...2, 1...2, 2...7, 1...5, 0...1, 1...3],
++        "DB/later/older": [1...2, 1...2, 2...8, 1...6, 0...1, 1...3],
++        "DB/top64": [1...2, 1...2, 3...7, 3...6, 0...1, 2...3],
++        "DL": [1...4, 1...2, 2...6, 2...5, 0...1, 1...3],
++        "DL/later": [1...3, 1...2, 2...5, 1...4, 0...1, 1...3],
++        "DL/later/young": [1...4, 1...2, 2...6, 1...4, 0...1, 1...3],
++        "DL/later/older": [1...3, 0...2, 2...5, 1...4, 0...1, 1...2],
++        "DL/top64": [2...4, 1...2, 3...6, 4...6, 1...1, 2...3],
++        "DL/top64/young": [2...4, 1...2, 4...7, 4...5, 1...1, 2...3],
++        "DL/top64/older": [2...4, 1...2, 2...6, 3...6, 0...1, 2...3],
++        "LB": [1...2, 1...2, 2...5, 1...6, 0...1, 1...2],
++        "LB/later": [1...2, 0...1, 1...4, 1...5, 0...1, 1...2],
++        "LB/later/young": [1...2, 0...1, 1...4, 1...5, 0...1, 1...2],
++        "LB/later/older": [1...1, 0...1, 2...4, 1...4, 0...1, 1...2],
++        "LB/top64": [1...2, 1...3, 3...6, 3...6, 1...1, 2...3],
++        "OL": [1...2, 1...2, 2...7, 1...6, 0...1, 1...3],
++        "OL/later": [1...2, 0...2, 2...7, 1...5, 0...1, 1...3],
++        "OL/later/young": [1...2, 0...2, 2...6, 1...5, 0...1, 1...2],
++        "OL/later/older": [1...2, 0...2, 2...8, 2...6, 0...1, 1...3],
++        "OL/top64": [1...3, 1...2, 3...7, 4...6, 1...1, 1...3],
++        "OL/top64/young": [1...2, 1...2, 3...7, 4...6, 1...1, 2...3],
++        "QB": [1...3, 0...1, 1...6, 1...4, 0...1, 0...2],
++        "QB/later": [0...2, 0...1, 1...3, 1...3, 0...1, 0...1],
++        "RB": [1...4, 1...2, 2...6, 1...3, 1...4, 1...2],
++        "RB/later": [1...3, 0...1, 2...5, 1...3, 1...3, 0...2],
++        "TE": [1...2, 0...2, 1...3, 1...3, 1...4, 1...2],
++        "TE/later": [1...1, 0...2, 1...3, 1...3, 1...3, 1...2],
++        "WR": [1...2, 1...2, 2...5, 1...5, 1...4, 1...2],
++        "WR/later": [1...2, 1...2, 2...5, 1...4, 1...4, 1...2],
++        "WR/later/young": [1...2, 1...2, 2...4, 1...4, 1...3, 1...2],
++        "WR/later/older": [1...2, 1...2, 2...6, 1...4, 1...4, 1...3],
++        "WR/top64": [1...2, 1...3, 2...5, 3...5, 3...5, 2...2],
++    ]
++}
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index 0effc67..c3cf950 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -5,6 +5,7 @@ public struct ScoutedRating: Identifiable, Encodable {
+     public let label: String
+     public let low, high: Int?
+     public let evidence: String
++    public internal(set) var twoYearChange: String? = nil
+ }
+ 
+ enum PersonnelSkill: Int, Codable {
+@@ -105,7 +106,13 @@ public extension Prospect {
+ 
+     /// Reconstruct the file using only visits already earned. Reading it never advances the career RNG.
+     func individualRatings(observer: Int) -> [ScoutedRating] {
+-        individualRatings(observer: observer, using: visits)
++        var ratings = individualRatings(observer: observer, using: visits)
++        if let outlook = DraftGrowthOutlook(position: athlete.position, age: athlete.age, publicRank: publicRank) {
++            for index in ratings.indices {
++                ratings[index].twoYearChange = outlook.estimate(for: ratings[index])
++            }
++        }
++        return ratings
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift b/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
+new file mode 100644
+index 0000000..49596f2
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/DraftGrowthOutlookTests.swift
+@@ -0,0 +1,31 @@
++import XCTest
++@testable import PersonnelCore
++
++final class DraftGrowthOutlookTests: XCTestCase {
++    func testGrowthUsesPublicComparisonsAndTheSkillActuallyScouted() throws {
++        let wideout = try XCTUnwrap(DraftGrowthOutlook(position: .wr, age: 24, publicRank: 110))
++        let hands = ScoutedRating(id: PersonnelSkill.hands.rawValue, label: "Catching", low: 63, high: 81, evidence: "Film")
++        XCTAssertEqual(wideout.estimate(for: hands), "+1 to +4")
++        let younger = try XCTUnwrap(DraftGrowthOutlook(position: .wr, age: 21, publicRank: 110))
++        XCTAssertEqual(younger.estimate(for: hands), "+1 to +3")
++        let footspeed = ScoutedRating(id: PersonnelSkill.speed.rawValue, label: "Speed", low: 51, high: 71, evidence: "Workout")
++        XCTAssertEqual(wideout.estimate(for: footspeed), "+1 to +2")
++    }
++
++    func testAnEliteFiledRatingLimitsHeadroomWithoutRevealingTheTrueValue() throws {
++        let tackle = try XCTUnwrap(DraftGrowthOutlook(position: .ot, age: 22, publicRank: 30))
++        func rating(_ low: Int?, _ high: Int?) -> ScoutedRating {
++            ScoutedRating(id: PersonnelSkill.technique.rawValue, label: "Hand technique", low: low, high: high, evidence: "Film")
++        }
++        XCTAssertEqual(tackle.estimate(for: rating(60, 73)), "+3 to +7")
++        XCTAssertEqual(tackle.estimate(for: rating(97, 99)), "0 to +2")
++        XCTAssertEqual(tackle.estimate(for: rating(99, 99)), "Usually steady")
++        XCTAssertNil(tackle.estimate(for: rating(nil, nil)))
++    }
++
++    func testAnUnsupportedComparisonLeavesTheCurrentReportAlone() {
++        XCTAssertNil(DraftGrowthOutlook(position: .k, age: 22, publicRank: 185))
++        XCTAssertNil(DraftGrowthOutlook(position: .lb, age: 26, publicRank: 76))
++        XCTAssertNil(DraftGrowthOutlook(position: .qb, age: 22, publicRank: nil))
++    }
++}
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 0f9b140..e137e78 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -549,6 +549,13 @@ final class CareerFlowTests: XCTestCase {
+         XCTAssertTrue(readings.contains { $0.contains("–") }, "The filed role study must expose a measured range.")
+         for row in estimates.allElementsBoundByIndex { assertVisibleWithoutScrolling(row, in: app) }
+         capture("Individual skill projections", in: app)
++        let growth = app.buttons["2-year growth"]
++        assertVisibleWithoutScrolling(growth, in: app)
++        growth.tap()
++        let changes = estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }
++        XCTAssertTrue(changes.contains { $0.contains(" to ") || $0.contains("Around +") || $0.contains("Usually steady") })
++        tap(app.buttons["Today"], app: app)
++        XCTAssertEqual(estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }, readings)
+         app.navigationBars.buttons.element(boundBy: 0).tap()
+         for _ in 0..<4 where !filed.exists { app.swipeUp() }
+         XCTAssertTrue(filed.waitForExistence(timeout: 10))
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+index 8bd71f0..31c1588 100644
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -38,6 +38,7 @@ namespace SundayPersonnel {
+         public int? low { get; set; }
+         public int? high { get; set; }
+         public string evidence { get; set; }
++        public string twoYearChange { get; set; }
+         public string Range { get { return low.HasValue ? low + "–" + high : "Unscouted"; } }
+     }
+     public class ProspectBrief {
+@@ -80,6 +81,7 @@ namespace SundayPersonnel {
+         Button shortlist, scouted;
+         BoardList boardList;
+         bool showRatings;
++        bool showGrowth;
+         string compareKey, reportKey, lastBoard, search = "", boardSelection;
+         bool IsScouting { get { return page != null && page.screen == "Scouting"; } }
+         string SelectedKey() { var row = records.SelectedItem as Entry; return row == null ? null : row.key; }
+@@ -242,18 +244,27 @@ namespace SundayPersonnel {
+                 actions.Children.Add(project);
+             }
+             actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
+-                showRatings = !showRatings; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
++                showRatings = !showRatings; showGrowth = false; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
+             }));
+             actions.Children.Add(MakeButton(reference == null ? "Compare…" : "End comparison", "compare", false, () => {
+                 showRatings = false; compareKey = reference == null ? row.key : null; ShowSelection();
+             }));
+             if (showRatings) {
+                 Section(body,"Individual skill projections");
++                bool hasGrowth = s.ratings.Any(r => r.twoYearChange != null);
++                bool growth = hasGrowth && showGrowth;
++                if (hasGrowth) {
++                    body.Children.Add(MakeButton(growth ? "Show evidence" : "2-year growth", "scout-growth", growth, () => {
++                        showGrowth = !showGrowth;
++                        ShowSelection();
++                    }));
++                }
+                 var grid = new Grid();
+                 foreach (double weight in new[] {1.0, .82, 1.45}) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
+-                AddRatingLine(grid,new[] {"Skill","Estimate","Evidence / next look"},true);
+-                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,rating.evidence},false);
++                AddRatingLine(grid,new[] {"Skill",growth ? "Today" : "Estimate",growth ? "2-year change" : "Evidence / next look"},true);
++                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? rating.twoYearChange ?? "Unscouted" : rating.evidence},false);
+                 body.Children.Add(grid);
++                if (growth) body.Children.Add(Copy("Typical change in rating points. Reps, coaching and health affect growth.",12,"Muted",false));
+                 Assignments(body,row);
+                 return;
+             }
+diff --git a/docs/game-design.md b/docs/game-design.md
+index cd30f1e..8af6b89 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -177,6 +177,12 @@ On runs, the call defines gap responsibilities and the back's landmark. Blockers
+ 
+ ## 6. Coaching, development and availability
+ 
++### Draft-night development outlook
++
++In the individual ratings view, a GM can switch from the staff’s current assessment to typical change over the next two seasons. Both views use the position’s football labels, such as ball placement, route running and anchor strength. The growth view needs a filed observation for that skill. A prospect’s age, position and public rank establish the comparison group. A rating already near 99 has less room to rise.
++
++Keep the ordinary draft card short. A forward estimate belongs with the individual ratings and can be read in one line per skill. Use a typical change in rating points. A second overall would give the GM little indication of what a player can learn. Reps, teaching, injuries and the player’s actual assignments still determine what happens in his career. Evaluate this draft-night view before extending it to veteran contracts or changing the development engine. [Eight scouting staffs and two-year outcomes](https://github.com/MPags02/sunday-personnel/tree/65afabc631822a3db18c4aa86432b648e4c70e28/Tools/Experiments/DraftGrowthForecast)
++
+ The GM interviews head coaches and approves staff hires and promotions within the budget. The head coach sets the team's identity, names play callers and decides how much discretion each coordinator gets. An offensive head coach who calls plays preserves more continuity when the OC leaves. A head coach who handed over the offense may face a real change of identity with the same roster. Candidates bring teaching strengths, personnel preferences and evidence from past jobs. An assistant interviewing for a first head job has less evidence of how they will manage a full staff.
+ 
+ ### What hiring a scheme buys

@@ -1,0 +1,530 @@
+From c967a47cf1bd553376d7e2c0c23104462535b7f6 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:11:40 -0600
+Subject: [PATCH] Let the GM assign kickoff and punt returners independently
+
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 3a111c4c6a691b941d68c32115f3ae945e93234f..5845e676f88a30c2aa5ece600452237c21ffbba4 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -300,6 +300,10 @@ struct DepthChart: View {
+                 Picker("Position", selection: $position) {
+                     ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
+                 }.accessibilityIdentifier("depth-position")
++                if editable {
++                    NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
++                        .accessibilityIdentifier("return-depth")
++                }
+                 if position == .k, let duty = team.emergencyPlacekickDuty {
+                     NavigationLink {
+                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
+diff --git a/App/CutdownRoom.swift b/App/CutdownRoom.swift
+index ec87debe1e58cab72abd4c61f7b961d54aef93c3..fcb2d9e925073a04fc39aa7747bf2c5439a78b10 100644
+--- a/App/CutdownRoom.swift
++++ b/App/CutdownRoom.swift
+@@ -15,6 +15,7 @@ struct CutdownRoom: View {
+                     Section {
+                         LabeledContent("Projected cap room", value: money(plan.capRoom))
+                         Button("Approve proposed 53") { confirm = true }
++                        NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+                     }
+                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
+                     ForEach(groups, id: \.rawValue) { decision in
+diff --git a/App/ReturnDepthRoom.swift b/App/ReturnDepthRoom.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a4ffbb028e55fed9f591dd9316f39b0d04756d9
+--- /dev/null
++++ b/App/ReturnDepthRoom.swift
+@@ -0,0 +1,47 @@
++import SwiftUI
++
++struct ReturnDepthRoom: View {
++    @EnvironmentObject var store: FrontOffice
++    let club: Int
++    @State private var duty: ReturnDuty = .kickoff
++    @State private var query = ""
++
++    var body: some View {
++        if let career = store.career {
++            let candidates = career.returnDepthCandidates(duty, for: club).filter {
++                query.isEmpty || $0.player.name.localizedCaseInsensitiveContains(query)
++                    || $0.depth.localizedCaseInsensitiveContains(query)
++            }
++            List {
++                Section {
++                    Picker("Return job", selection: $duty) {
++                        ForEach(ReturnDuty.allCases, id: \.self) { job in Text(job.title).tag(job) }
++                    }.pickerStyle(.segmented)
++                    LabeledContent("\(duty.rawValue)1", value: career.returnDepthSelection(duty, for: club))
++                        .accessibilityIdentifier("current-returner")
++                    if career.clubs[club].returnerID(for: duty) != nil {
++                        Button("Let coach select") { assign(nil, for: duty) }
++                    }
++                }
++                Section("Roster") {
++                    ForEach(candidates) { entry in
++                        Button { assign(entry.id, for: duty) } label: {
++                            VStack(alignment: .leading, spacing: 3) {
++                                Text(entry.player.name).font(.headline)
++                                Text(entry.depth + " · " + entry.evidence).font(.subheadline).foregroundStyle(.secondary)
++                                if let workload = entry.workload { Text(workload).font(.caption).foregroundStyle(.secondary) }
++                            }
++                        }
++                        .disabled(entry.player.weeksOut > 0 || career.clubs[club].returnerID(for: duty) == entry.id)
++                        .accessibilityIdentifier("return-candidate-\(entry.id)")
++                    }
++                }
++            }.navigationTitle("Return depth")
++                .searchable(text: $query, prompt: "Player or position")
++        }
++    }
++
++    private func assign(_ id: Int?, for job: ReturnDuty) {
++        store.edit { try $0.setReturner(id, for: job, club: club) }
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 4767e90121aaf54cf1a82aa78abac91d14e8d765..af3541eff7935ea929914223d64901644b040083 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -139,6 +139,7 @@ public struct GameClub: Identifiable, Codable, Equatable {
+     public var name: String
+     public var players: [Athlete]
+     public var plan: StaffPlan
++    public var kickReturnerID, puntReturnerID: Int?
+ 
+     public init(id: Int, name: String, players: [Athlete], plan: StaffPlan) {
+         self.id = id
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 790daef3b93680a73ab663fe3726e5eabcaa6901..cc6e73301f8bfe62fdc834d0ec449935143f3673 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -9,7 +9,7 @@ struct AvailableRoster {
+     let club: GameClub
+     private(set) var healthy: [Athlete]
+     private(set) var byPosition: [Position: [Athlete]]
+-    private var rotationThresholds: [Int: Double]
++    private(set) var rotationThresholds: [Int: Double]
+ 
+     init(_ club: GameClub) throws {
+         self.club = club
+diff --git a/Sources/PersonnelCore/Football/ReturnDeployment.swift b/Sources/PersonnelCore/Football/ReturnDeployment.swift
+index 6c5e8eaa19f79efbcdf7e502ffb39d20f7cc8426..da1a79c901521d8b74c0478bc2c981ee81d90a55 100644
+--- a/Sources/PersonnelCore/Football/ReturnDeployment.swift
++++ b/Sources/PersonnelCore/Football/ReturnDeployment.swift
+@@ -1,5 +1,8 @@
+-enum ReturnDuty {
+-    case kickoff, punt
++public enum ReturnDuty: String, CaseIterable {
++    case kickoff = "KR", punt = "PR"
++
++    public var title: String { self == .kickoff ? "Kick returns" : "Punt returns" }
++    public static let positions: [Position] = [.wr, .rb, .cb, .s]
+ 
+     func ability(of player: Athlete, nearGoal: Bool = false) -> Double {
+         let s = player.skills
+@@ -56,7 +59,9 @@ extension AvailableRoster {
+     private func choices(for duty: ReturnDuty, wear: [Int: Double], nearGoal: Bool) -> (first: ReturnCandidate, second: ReturnCandidate?) {
+         var first: ReturnCandidate?
+         var second: ReturnCandidate?
+-        for position in [Position.wr, .rb, .cb, .s] {
++        let requested = club.returnerID(for: duty)
++        var assigned, tired: ReturnCandidate?
++        for position in ReturnDuty.positions {
+             let group = byPosition[position] ?? []
+             for (rank, player) in group.enumerated() {
+                 let role: Double
+@@ -77,6 +82,12 @@ extension AvailableRoster {
+                 let seriesWork = role + 12 * work
+                 let deploymentCost = duty == .punt ? 0.78 * seriesWork : seriesWork
+                 let value = duty.ability(of: player, nearGoal: nearGoal) - deploymentCost - 5 * wear[player.id, default: 0]
++                if player.id == requested {
++                    let appointment = ReturnCandidate(player: player, value: value)
++                    if wear[player.id, default: 0] < rotationThresholds[player.id, default: 0.85] { assigned = appointment }
++                    else { tired = appointment }
++                    continue
++                }
+                 if value > (first?.value ?? -Double.infinity) {
+                     second = first
+                     first = ReturnCandidate(player: player, value: value)
+@@ -85,7 +96,9 @@ extension AvailableRoster {
+                 }
+             }
+         }
++        if let assigned { return (assigned, first) }
+         if let first { return (first, second) }
++        if let tired { return (tired, nil) }
+         let fieldPlayers = healthy.filter { !$0.position.protectOnEmergencyDuty }
+         let cover = (fieldPlayers.isEmpty ? healthy : fieldPlayers).max { duty.ability(of: $0) < duty.ability(of: $1) }!
+         return (ReturnCandidate(player: cover, value: duty.ability(of: cover)), nil)
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 2dfba651b3692d8dd7340d6951a4e7eeb6a180bc..d256afb33c79d53e94bf3d58881edf0fb3d6380a 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -455,6 +455,7 @@ public extension Career {
+         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
+         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
+         let player = clubs[id].players.remove(at: i)
++        clubs[id].vacateReturns(playerID)
+         m.recordRelease(player, from: clubs[id])
+         market = m
+     }
+@@ -786,6 +787,7 @@ public extension Career {
+             if let outgoing = winner.releasing,
+                let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {
+                 let released = clubs[winner.clubID].players.remove(at: index)
++                clubs[winner.clubID].vacateReturns(released.id)
+                 m.recordRelease(released, from: clubs[winner.clubID])
+                 context += " \(clubs[winner.clubID].name) released \(released.name) to make room."
+             }
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 634d9f32b7e6f3d461ae5cf392b5bb1a18006297..403efc69b55cd2fbc8598395e816107d966726cb 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -162,6 +162,11 @@ public extension Career {
+                 survivors.append(p)
+             }
+             clubs[id].players = survivors
++            for duty in ReturnDuty.allCases {
++                if let player = clubs[id].returnerID(for: duty), !survivors.contains(where: { $0.id == player }) {
++                    clubs[id].vacateReturns(player)
++                }
++            }
+             if id == userClub, !retainedDepth.isEmpty {
+                 let retained = Set(survivors.map(\.id))
+                 for chart in retainedDepth {
+@@ -271,6 +276,7 @@ public extension Career {
+                 }
+                 if !retained {
+                     clubs[id].players.removeAll { $0.id == p.id }
++                    clubs[id].vacateReturns(p.id)
+                     m.contracts[p.id] = nil
+                     m.freeAgents.append(p)
+                 }
+@@ -301,6 +307,7 @@ public extension Career {
+         for position in Position.allCases {
+             for p in choices.order[position] ?? [] where !kept.contains(p.id) {
+                 club.players.removeAll { $0.id == p.id }
++                club.vacateReturns(p.id)
+                 m.recordRelease(p, from: club)
+                 released.insert(p.id)
+             }
+diff --git a/Sources/PersonnelCore/League/ReturnDepth.swift b/Sources/PersonnelCore/League/ReturnDepth.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbcd16daa506a9be60f4289aa21d52c333e81f5f
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ReturnDepth.swift
+@@ -0,0 +1,88 @@
++import Foundation
++
++public struct ReturnDepthCandidate: Identifiable {
++    public let player: Athlete
++    public let depth, evidence: String
++    public let workload: String?
++    public var id: Int { player.id }
++}
++
++public extension GameClub {
++    func returnerID(for duty: ReturnDuty) -> Int? {
++        duty == .kickoff ? kickReturnerID : puntReturnerID
++    }
++
++    internal mutating func vacateReturns(_ player: Int) {
++        if kickReturnerID == player { kickReturnerID = nil }
++        if puntReturnerID == player { puntReturnerID = nil }
++    }
++}
++
++public extension Career {
++    func returnDepthCandidates(_ duty: ReturnDuty, for club: Int) -> [ReturnDepthCandidate] {
++        var team = clubs[club]
++        let appointment = team.returnerID(for: duty)
++        team.kickReturnerID = nil
++        team.puntReturnerID = nil
++        let expected = (try? AvailableRoster(team))?.returner(for: duty).id
++        var entries: [ReturnDepthCandidate] = []
++        for position in ReturnDuty.positions {
++            for (rank, player) in team.depth(at: position).enumerated() {
++                var depth = "\(position.rawValue)\(rank + 1)"
++                if player.weeksOut > 0 { depth += " · Out \(player.weeksOut) wk" }
++                else if player.id == appointment { depth += " · \(duty.rawValue)1" }
++                else if player.id == expected { depth += " · Coach’s choice" }
++                let workload = latestStatSeason(for: player.id).map { "\($0.year) · \($0.line.snapSummary(at: player.position))" }
++                let entry = ReturnDepthCandidate(player: player, depth: depth,
++                                                 evidence: returnDepthEvidence(for: player, duty: duty), workload: workload)
++                if player.id == appointment { entries.insert(entry, at: 0) }
++                else if player.id == expected { entries.insert(entry, at: entries.first?.id == appointment && !entries.isEmpty ? 1 : 0) }
++                else { entries.append(entry) }
++            }
++        }
++        return entries
++    }
++
++    func returnDepthSelection(_ duty: ReturnDuty, for club: Int) -> String {
++        let team = clubs[club]
++        guard let assigned = team.returnerID(for: duty) else {
++            return "Coach selects"
++        }
++        if let player = team.players.first(where: { $0.id == assigned }) {
++            return player.name + (player.weeksOut > 0 ? " · Out \(player.weeksOut) wk" : "")
++        }
++        if let player = market?.reserves?.injured[club]?.first(where: { $0.id == assigned }) {
++            return player.name + " · Injured reserve"
++        }
++        return "Coach selects"
++    }
++
++    mutating func setReturner(_ id: Int?, for duty: ReturnDuty, club: Int) throws {
++        guard userClub == club, clubs.indices.contains(club) else { throw DealError.notEligible }
++        if let id {
++            guard clubs[club].players.contains(where: { $0.id == id && $0.weeksOut == 0 && ReturnDuty.positions.contains($0.position) })
++            else { throw DealError.notEligible }
++        }
++        switch duty {
++        case .kickoff: clubs[club].kickReturnerID = id
++        case .punt: clubs[club].puntReturnerID = id
++        }
++    }
++
++    func returnDepthEvidence(for player: Athlete, duty: ReturnDuty) -> String {
++        func recorded(_ line: PlayerLine, year: Int) -> String? {
++            let part = duty == .kickoff ? line.returnBreakdown?.kickoffs : line.returnBreakdown?.punts
++            if let part, let sample = part.summary(duty.title) { return "\(year) · \(sample)" }
++            if (line.returns ?? 0) > (line.returnBreakdown?.kickoffs.attempts ?? 0)
++                + (line.returnBreakdown?.punts.attempts ?? 0) + (line.returnBreakdown?.interceptions.attempts ?? 0) {
++                return "\(year) · Return type uncharted"
++            }
++            return nil
++        }
++        if let latest = latestStatSeason(for: player.id), let sample = recorded(latest.line, year: latest.year) { return sample }
++        for season in priorSeasons(player.id).reversed() {
++            if let sample = recorded(season.line, year: season.year) { return sample }
++        }
++        return duty == .kickoff ? "No recorded kick returns" : "No recorded punt returns"
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 7be7e80cb4f16098ce3a5c9d0104a211edf3ffeb..5edbefaa01f2e3665d14439de610e3430ad25231 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -409,8 +409,14 @@ public extension Career {
+     private mutating func transferAssets(_ trade: TradeProposal) {
+         let sent = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) }
+         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
+-        for player in sent { market?.recordActiveDeparture(player.id, from: trade.buyer) }
+-        for player in acquired { market?.recordActiveDeparture(player.id, from: trade.seller) }
++        for player in sent {
++            market?.recordActiveDeparture(player.id, from: trade.buyer)
++            clubs[trade.buyer].vacateReturns(player.id)
++        }
++        for player in acquired {
++            market?.recordActiveDeparture(player.id, from: trade.seller)
++            clubs[trade.seller].vacateReturns(player.id)
++        }
+         clubs[trade.buyer].players.removeAll { trade.offered.players.contains($0.id) }
+         clubs[trade.seller].players.removeAll { trade.wanted.players.contains($0.id) }
+         clubs[trade.buyer].players.append(contentsOf: acquired)
+diff --git a/Tests/PersonnelCoreTests/ReturnDepthTests.swift b/Tests/PersonnelCoreTests/ReturnDepthTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..899f9d7262d7564bbd8514fa2989e000b3aaced2
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReturnDepthTests.swift
+@@ -0,0 +1,71 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class ReturnDepthTests: XCTestCase {
++    private func frontOffice() throws -> (Career, Int) {
++        var career = Career(seed: 111_428)
++        try career.acceptJob(try XCTUnwrap(career.openings.last))
++        return (career, try XCTUnwrap(career.userClub))
++    }
++
++    func testSplitAssignmentsPersistWithoutChangingWRorCBDepthAndCanRevertIndependently() throws {
++        var (career, club) = try frontOffice()
++        let before = career.clubs[club], wr = before.depth(at: .wr)[0], cb = before.depth(at: .cb)[0]
++        let coach = try AvailableRoster(before)
++        XCTAssertNil(before.kickReturnerID)
++        XCTAssertNil(before.puntReturnerID)
++        let legacy = try JSONEncoder().encode(before)
++        let reopened = try JSONDecoder().decode(GameClub.self, from: legacy)
++        XCTAssertEqual(try AvailableRoster(reopened).returner(for: .kickoff).id, coach.returner(for: .kickoff).id)
++        XCTAssertEqual(career.returnDepthSelection(.punt, for: club), "Coach selects")
++        try career.setReturner(wr.id, for: .kickoff, club: club)
++        try career.setReturner(cb.id, for: .punt, club: club)
++        let saved = try JSONDecoder().decode(GameClub.self, from: JSONEncoder().encode(career.clubs[club]))
++        let selected = try AvailableRoster(saved)
++        XCTAssertEqual(selected.returner(for: .kickoff).id, wr.id)
++        XCTAssertEqual(selected.returner(for: .punt).id, cb.id)
++        XCTAssertEqual(saved.depth(at: .wr).map(\.id), before.depth(at: .wr).map(\.id))
++        XCTAssertEqual(saved.depth(at: .cb).map(\.id), before.depth(at: .cb).map(\.id))
++        XCTAssertEqual(career.returnDepthCandidates(.kickoff, for: club).first?.depth, "WR1 · KR1")
++        XCTAssertEqual(career.returnDepthCandidates(.punt, for: club).first?.depth, "CB1 · PR1")
++        try career.setReturner(nil, for: .kickoff, club: club)
++        let split = try AvailableRoster(career.clubs[club])
++        XCTAssertEqual(split.returner(for: .kickoff).id, coach.returner(for: .kickoff).id)
++        XCTAssertEqual(split.returner(for: .punt).id, cb.id)
++    }
++
++    func testMedicalAndFatigueCoverKeepsTheNamedJobUntilTheGMChangesIt() throws {
++        var (career, club) = try frontOffice()
++        let player = career.clubs[club].depth(at: .wr)[0]
++        try career.setReturner(player.id, for: .punt, club: club)
++        var roster = try AvailableRoster(career.clubs[club])
++        XCTAssertNotEqual(roster.returner(for: .punt, wear: [player.id: 100]).id, player.id)
++        XCTAssertEqual(roster.returner(for: .punt, wear: [:]).id, player.id)
++        XCTAssertTrue(roster.withdraw(player))
++        XCTAssertNotEqual(roster.returner(for: .punt).id, player.id)
++        let index = try XCTUnwrap(career.clubs[club].players.firstIndex(where: { $0.id == player.id }))
++        career.clubs[club].players[index].weeksOut = 3
++        XCTAssertThrowsError(try career.setReturner(player.id, for: .kickoff, club: club))
++        try career.placeOnIR(player.id)
++        XCTAssertTrue(career.returnDepthSelection(.punt, for: club).contains("Injured reserve"))
++        XCTAssertNil(career.returnDepthCandidates(.punt, for: club).first { $0.id == player.id })
++        career.market?.reserves?.injured[club]?[0].weeksOut = 0
++        try career.activateReserve(player.id)
++        XCTAssertEqual(try AvailableRoster(career.clubs[club]).returner(for: .punt).id, player.id)
++        try career.release(player.id)
++        XCTAssertNil(career.clubs[club].puntReturnerID)
++    }
++
++    func testOnlyTheOwningGMCanAssignAnEligibleActivePlayer() throws {
++        var (career, club) = try frontOffice()
++        let other = (club + 1) % career.clubs.count
++        let otherWR = career.clubs[other].depth(at: .wr)[0]
++        XCTAssertThrowsError(try career.setReturner(otherWR.id, for: .punt, club: other))
++        XCTAssertThrowsError(try career.setReturner(otherWR.id, for: .punt, club: club))
++        let qb = career.clubs[club].depth(at: .qb)[0]
++        XCTAssertThrowsError(try career.setReturner(qb.id, for: .kickoff, club: club))
++        XCTAssertNil(career.clubs[club].kickReturnerID)
++        XCTAssertNil(career.clubs[other].puntReturnerID)
++    }
++}
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 0f9b140616e35016132aa3afd54254682770db52..7cc92aab027b21f6a0577762714a94bd5d9725f9 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -64,6 +64,31 @@ final class CareerFlowTests: XCTestCase {
+         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
+     }
+ 
++    func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
++        let app = XCUIApplication()
++        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "111428"
++        app.launch()
++        tap(app.buttons["Start a career"], app: app)
++        tap(firstJob(in: app), app: app)
++        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
++        selectTab("Team", in: app)
++        assertVisibleWithoutScrolling(app.buttons["return-depth"], in: app)
++        app.buttons["return-depth"].tap()
++        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'return-candidate-'"))
++        assertVisibleWithoutScrolling(rows.element(boundBy: 1), in: app)
++        rows.element(boundBy: 1).tap()
++        tap(app.buttons["Let coach select"], app: app)
++        XCTAssertTrue(app.staticTexts["Coach selects"].waitForExistence(timeout: 15) || !app.buttons["Let coach select"].exists)
++        rows.firstMatch.tap()
++        tap(app.buttons["Punt returns"], app: app)
++        XCTAssertFalse(app.buttons["Let coach select"].exists)
++        rows.firstMatch.tap()
++        tap(app.buttons["Kick returns"], app: app)
++        tap(app.buttons["Let coach select"], app: app)
++        tap(app.buttons["Punt returns"], app: app)
++        XCTAssertTrue(app.buttons["Let coach select"].waitForExistence(timeout: 15))
++    }
++
+     func testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack() throws {
+         let app = XCUIApplication()
+         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index beb4d33969e900ef4de17d4178ecc630478e07a1..5f26b6a650460aa378a1281bc5e09697fd9c1d80 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -57,6 +57,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         else { p = officePage(g, t, m) }
+     case "GM career": p = gmCareerPage(g)
+     case "Roster": p = playerPage(g, t, m, market: false)
++    case let room where room.hasPrefix("Return depth/"):
++        let duty = ReturnDuty(rawValue: String(room.dropFirst("Return depth/".count))) ?? .kickoff
++        p = returnDepthPage(g, t, duty)
+     case "Expiring contracts" where m.phase == .retention: p = retentionPage(g, t, m)
+     case "Free agents":
+         p = playerPage(g, t, m, market: true)
+@@ -410,6 +413,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+         let additions = projection.players.filter { $0.decision == .sign }
+         page.subtitle = "\(cuts.count) releases · \(additions.count) signings · \(money(projection.capRoom)) projected cap room"
+         page.actions = [Choice("camp", "Approve proposed 53", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
++        page.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR"))
+         let ordered = cuts + additions + projection.players.filter { $0.decision == .keep }
+         page.rows = ordered.map { item in
+             let p = item.athlete, status = item.protected ? "Protected" : item.decision.rawValue
+@@ -554,6 +558,26 @@ private func cornerCoverage(_ line: PlayerLine, year: Int) -> String? {
+     return "\(year) · " + facts.joined(separator: "\n")
+ }
+ 
++private func returnDepthPage(_ career: Career, _ club: GameClub, _ duty: ReturnDuty) -> Page {
++    let other: ReturnDuty = duty == .kickoff ? .punt : .kickoff
++    var page = Page(screen: "Return depth/" + duty.rawValue, title: duty.title,
++                    subtitle: "\(duty.rawValue)1 · " + career.returnDepthSelection(duty, for: club.id),
++                    columns: ["Returner", "Depth", "Recorded returns"])
++    page.actions = [Choice("navigate", other.title, option: "Return depth/" + other.rawValue),
++                    Choice("navigate", "Back to roster", option: "Roster")]
++    if club.returnerID(for: duty) != nil {
++        page.actions.insert(Choice("clearReturner", "Let coach select", option: duty.rawValue), at: 0)
++    }
++    page.rows = career.returnDepthCandidates(duty, for: club.id).map { candidate in
++        let player = candidate.player
++        let canSelect = player.weeksOut == 0 && player.id != club.returnerID(for: duty)
++        return Entry(key: String(player.id), cells: [player.name, candidate.depth, candidate.evidence],
++                     detail: (["\(candidate.depth) · \(candidate.evidence)"] + [candidate.workload].compactMap { $0 }).joined(separator: "\n"),
++                     actions: canSelect ? [Choice("setReturner", "Set \(duty.rawValue)1", option: duty.rawValue)] : [])
++    }
++    return page
++}
++
+ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
+     let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
+     let practiceIDs = Set(practice.available.map(\.id))
+@@ -564,6 +588,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+                  columns: ["Player", market ? "Pos" : "Depth", "OVR", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
+     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
++    if !market { p.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR")) }
+     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
+     let cover = market ? nil : t.emergencyPlacekickDuty
+     if let cover {
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 8a30ae14e5bc410aae4335d1a6ff92ac89a492e6..7a5a552700c1ab830341a2c5510399ebc197aab1 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -345,6 +345,10 @@ func respond(_ r: Request) throws -> Page {
+         try game.completeCampRoster(for: club)
+         destination = "Office"
+     case "next": try game.startNextSeason()
++    case "setReturner", "clearReturner":
++        guard let club = game.userClub, let duty = ReturnDuty(rawValue: r.option ?? "") else { throw DealError.notEligible }
++        try game.setReturner(r.action == "clearReturner" ? nil : id, for: duty, club: club)
++        destination = "Return depth/" + duty.rawValue
+     case "raise", "lower":
+         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
+               let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }
+diff --git a/docs/game-design.md b/docs/game-design.md
+index cd30f1e5dfa32ae4820cfdd5c009a05613815ddf..f2add8bbd709e981e42a67cccb4641125ef3095e 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -322,7 +322,9 @@ Incoming offers and packages you build show the current and following season’s
+ 
+ Scoring plays show the game clock when the points went up. Film keeps the clock at the snap. A late go-ahead kick or two-point try names the deciding score and shows the intermediate scoreboard. A go-ahead offensive drive requires a complete possession on film. Defensive and kick returns stand on their own. Historical scoring plays with only the snap clock carry a “snap” label. [Super Bowl LVII official gamebook](https://media.eagles.1rmg.com/wp-content/uploads/2022/05/12222456/Gamebook_vs._KC_SUPERBOWL_2-12-23.pdf)
+ 
+-The special teams coach chooses the kickoff and punt returners. Kickoffs reward finding a lane at speed. On punts near the goal line, tracking the ball and judging coverage carry more weight. The staff considers the next healthy returner, the scrimmage depth chart, work on recent film and fatigue. Two credible kickoff returners can cover different sides of the field. The player who fields the kick gets the return and yards. A starter can still earn a return job when the alternatives cost the team too much field position. [Rams on Kyren Williams and the depth behind him](https://www.therams.com/news/top-takeaways-sean-mcvay-press-conference-initial-53-man-roster-2024-season-ernest-jones-trade-kyren-williams-punt-returner) [Packers on Keisean Nixon's defensive and return work](https://www.packers.com/news/keisean-nixon-has-been-everything-the-packers-needed-2024-season)
++The special teams coach chooses the kickoff and punt returners by default. The GM can name either first returner on the depth chart, leaving the player's offensive or defensive rank in place. The two jobs can go to different players. Kick placement can send the ball to a second deep player. The staff covers an injury or a needed rest, and the GM can hand either job back to the coach. The roster shows dated returns and scrimmage workload for comparing candidates. [Seattle on splitting return jobs as a receiver’s offensive role grows](https://www.seahawks.com/news/top-2026-training-camp-storylines-does-rashid-shaheed-still-handle-both-return-jobs)
++
++Kickoffs reward finding a lane at speed. On punts near the goal line, tracking the ball and judging coverage carry more weight. The staff considers the next healthy returner, the scrimmage depth chart, work on recent film and fatigue. Two credible kickoff returners can cover different sides of the field. The player who fields the kick gets the return and yards. A starter can still earn a return job when the alternatives cost the team too much field position. [Rams on Kyren Williams and the depth behind him](https://www.therams.com/news/top-takeaways-sean-mcvay-press-conference-initial-53-man-roster-2024-season-ernest-jones-trade-kyren-williams-punt-returner) [Packers on Keisean Nixon's defensive and return work](https://www.packers.com/news/keisean-nixon-has-been-everything-the-packers-needed-2024-season)
+ 
+ A muffed punt stays live after it hits the ground, including after a fair-catch signal. The gamebook names the player who mishandled it and credits the actual recovery. Beyond the line of scrimmage, the kicking team takes possession at its recovery spot. A loose ball recovered in the end zone can score for the kicking team. The punter's distance follows the loose ball to the recovery. [NFL Guide for Statisticians](https://www.nflgsis.com/gsis/documentation/stadiumguides/guide_for_statisticians.pdf)
+ 
+-- 
+2.51.0.windows.1
+

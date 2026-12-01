@@ -1,0 +1,659 @@
+diff --git a/Tools/Experiments/GoalLineScramble/README.md b/Tools/Experiments/GoalLineScramble/README.md
+new file mode 100644
+index 0000000..81eb348
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/README.md
+@@ -0,0 +1,20 @@
++# Pursuit when a quarterback runs near the goal line
++
++On calendar 72251 Eric Hart took off from 5.47 yards behind scrimmage against quarters. Linebacker Garrett Baldwin held his pursuit matchup, but the first meeting was set at least six yards downfield. Hart only needed five to score. The previous implementation also placed the high safety 13, 15 or 17 yards downfield before accounting for movement. From the same five-yard line Gavin Johnson was stopped by Alonzo Nash at the one. [Four complete-game controls](before-gamebooks.txt) · [Issue 143](https://github.com/MPags02/sunday-personnel/issues/143)
++
++The three simulated calendars produced touchdowns on six of seven clean-pocket QB runs from the one through five and seven of fourteen from the six through ten. In the 2023–25 NFL regular-season gamebooks with explicit FTN pressure flags, quarterbacks scored on 29 of 55 and 27 of 72 such runs. Both samples had a median of six yards across all field positions. These outcomes condition on a quarterback already taking off. [Field-position records](before-2023-25.json)
++
++In the NFL’s 2022 Weeks 1–9 tracking, one can see actual players between the runner and the goal at the first frame the QB crossed scrimmage. For the straight corridor we used defenders ahead of the line, up to the goal and within five lateral yards of the ball carrier. From the six through ten all five runs with a defensive back or linebacker in this corridor fell short, and both runs with none scored. From the one through five nine of twelve with a defender in the corridor still scored. Josh Allen scored from the four with Bobby Wagner 3.26 yards deep and 0.38 wide at the crossing. Lamar Jackson gained two from the four with Damar Hamlin 1.21 deep and 0.54 wide. Position at the crossing does not establish which player made a tackle, the earlier pressure or where the quarterback subsequently cut. [Named frames](tracked-defenders.json) · [NFL tracking data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data)
++
++Defenders retain receiver responsibilities while the QB can still throw. In his September 2017 conference call, Bill Belichick described how coverage assignments and the rush respond to receivers moving with the scrambling QB. His 2012 red-area discussion describes the risk of calling coverage tight enough to take away the throw but letting the quarterback run. [Coverage responsibilities](https://www.patriots.com/news/transcript-bill-belichick-conference-call-9-25-308411) · [Defending the red area](https://www.patriots.com/news/bill-belichick-conference-call-transcript-182716)
++
++## Reproduction
++
++Compile witness.swift against the testable optimized PersonnelCore from 5fb740b. It runs four ordinary games and replays the scoring decisions with existing passing alternatives. The first-meeting range uses the same random draw and the full legal range of room in the original finish. The candidate must preserve the distinction between a failed attempt by the QB to beat his underneath marker, and the defender actually reaching him before he crosses the plane.
++
++```text
++python field.py candidate-gamebooks.tsv PLAY_BY_PLAY_FOLDER FTN_PARTICIPATION_FOLDER field.json
++python tracking.py NFL_2022_TRACKING_PARQUET_FOLDER play_by_play_2022.csv.gz frames.json
++```
++
++The serialized simulator gamebooks come from the sibling CoverageScramble/paired.swift study. Both Python scripts use DuckDB.
+diff --git a/Tools/Experiments/GoalLineScramble/before-2023-25.json b/Tools/Experiments/GoalLineScramble/before-2023-25.json
+new file mode 100644
+index 0000000..47d604c
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/before-2023-25.json
+@@ -0,0 +1,86 @@
++{
++  "candidate": {
++    "own-side to opponent 21": {
++      "runs": 125,
++      "td": 0,
++      "firstDowns": 54,
++      "yards": 1025,
++      "median": 6,
++      "zeroOrLoss": 0
++    },
++    "all": {
++      "runs": 156,
++      "td": 13,
++      "firstDowns": 71,
++      "yards": 1207,
++      "median": 6.0,
++      "zeroOrLoss": 0
++    },
++    "opponent 6-10": {
++      "runs": 14,
++      "td": 7,
++      "firstDowns": 9,
++      "yards": 89,
++      "median": 6.0,
++      "zeroOrLoss": 0
++    },
++    "opponent 1-5": {
++      "runs": 7,
++      "td": 6,
++      "firstDowns": 6,
++      "yards": 23,
++      "median": 3,
++      "zeroOrLoss": 0
++    },
++    "opponent 11-20": {
++      "runs": 10,
++      "td": 0,
++      "firstDowns": 2,
++      "yards": 70,
++      "median": 6.5,
++      "zeroOrLoss": 0
++    }
++  },
++  "2023-25 NFL": {
++    "opponent 6-10": {
++      "runs": 72,
++      "td": 27,
++      "firstDowns": 34,
++      "yards": 422,
++      "median": 6.0,
++      "zeroOrLoss": 0
++    },
++    "all": {
++      "runs": 1713,
++      "td": 72,
++      "firstDowns": 709,
++      "yards": 12876,
++      "median": 6,
++      "zeroOrLoss": 1
++    },
++    "own-side to opponent 21": {
++      "runs": 1443,
++      "td": 2,
++      "firstDowns": 591,
++      "yards": 11398,
++      "median": 6,
++      "zeroOrLoss": 1
++    },
++    "opponent 1-5": {
++      "runs": 55,
++      "td": 29,
++      "firstDowns": 31,
++      "yards": 146,
++      "median": 3,
++      "zeroOrLoss": 0
++    },
++    "opponent 11-20": {
++      "runs": 143,
++      "td": 14,
++      "firstDowns": 53,
++      "yards": 910,
++      "median": 5,
++      "zeroOrLoss": 0
++    }
++  }
++}
+diff --git a/Tools/Experiments/GoalLineScramble/before-gamebooks.txt b/Tools/Experiments/GoalLineScramble/before-gamebooks.txt
+new file mode 100644
+index 0000000..9d59185
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/before-gamebooks.txt
+@@ -0,0 +1,12 @@
++Game 120 play 180 2 & Goal · Opponent 6, Q5 69, Christian Hernández (801, QB), 6 yd / 6 points. Prior incomplete 0 yd.
++  disguise Interior lane, 3.3403840286485615s, 3.205741733862198 yd deep. Underneath Leandro Bates (1637, LB). High Micah Price (1649, S).
++  Beat underneath defender? false. Geometric range of estimated first-meeting spot 5–6, goal 6; contact nil
++Game 175 play 41 2 & Goal · Opponent 5, Q2 776, Eric Hart (2201, QB), 5 yd / 7 points. Prior thrownAway 0 yd.
++  quarters Interior lane, 3.5920140329265795s, 5.468047986535881 yd deep. Underneath Garrett Baldwin (1536, LB). High Alexander Mitchell (1549, S).
++  Beat underneath defender? false. Geometric range of estimated first-meeting spot 6–8, goal 5; contact nil
++Game 244 play 130 1 & Goal · Opponent 1, Q4 677, Christian Hernández (801, QB), 1 yd / 6 points. Prior intercepted 0 yd.
++  disguise Interior lane, 3.2729197853367293s, 5.196236931366647 yd deep. Underneath Alonzo Nash (1037, LB). High Spencer Vega (1048, S).
++  Beat underneath defender? true. Geometric range of estimated first-meeting spot 3–5, goal 1; contact nil
++Game 261 play 106 3 & Goal · Opponent 5, Q3 405, Gavin Johnson (901, QB), 4 yd / 0 points. Prior thrownAway 0 yd.
++  press Interior lane, 3.825496711342479s, 3.9910224425720986 yd deep. Underneath Alonzo Nash (1037, LB). High Spencer Vega (1048, S).
++  Beat underneath defender? false. Geometric range of estimated first-meeting spot 2–4, goal 5; contact Optional(PersonnelCore.TackleCredit(playerID: 1037, assistID: nil))
+diff --git a/Tools/Experiments/GoalLineScramble/field.py b/Tools/Experiments/GoalLineScramble/field.py
+new file mode 100644
+index 0000000..2c24c2a
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/field.py
+@@ -0,0 +1,63 @@
++import argparse
++import csv
++import gzip
++import json
++from collections import defaultdict
++from pathlib import Path
++from statistics import median
++
++import duckdb
++
++
++def field_area(yards_to_goal):
++    for limit, name in [(5, "opponent 1-5"), (10, "opponent 6-10"), (20, "opponent 11-20")]:
++        if yards_to_goal <= limit:
++            return name
++    return "own-side to opponent 21"
++
++
++def compare(engine, gamebooks, participation):
++    samples = defaultdict(lambda: defaultdict(list))
++
++    def add(label, goal, gain, score, first):
++        for group in [field_area(goal), "all"]:
++            samples[label][group].append((gain, score, first))
++
++    with engine.open() as src:
++        for row in csv.reader(src, delimiter="\t"):
++            if row[4] == "scrambled" and row[5] == "0":
++                gain = int(row[6])
++                add("candidate", 100-int(row[12]), gain, int(row[7]) >= 6, gain >= int(row[11]))
++
++    db = duckdb.connect()
++    for year in range(2023, 2026):
++        charts = participation / f"pbp_participation_{year}.parquet"
++        pressures = {(int(g), int(p)): flag for g, p, flag in db.sql(
++            "SELECT old_game_id,play_id,was_pressure FROM read_parquet(?)", params=[str(charts)]).fetchall()}
++        with gzip.open(gamebooks / f"play_by_play_{year}.csv.gz", "rt", encoding="utf-8-sig") as src:
++            for play in csv.DictReader(src):
++                if (play["season_type"] != "REG" or play["qb_dropback"] != "1" or play["penalty"] != "0"
++                        or play["two_point_attempt"] != "0" or play["qb_spike"] == "1" or play["qb_kneel"] == "1"
++                        or play["play_type"] != "run" or play["qb_scramble"] != "1"):
++                    continue
++                key = int(play["old_game_id"]), int(play["play_id"])
++                if pressures.get(key) is False:
++                    add("2023-25 NFL", int(play["yardline_100"]), int(play["yards_gained"]),
++                        play["rush_touchdown"] == "1", play["first_down_rush"] == "1")
++
++    results = {}
++    for label, areas in samples.items():
++        results[label] = {}
++        for area, plays in areas.items():
++            gains, scores, firsts = zip(*plays)
++            results[label][area] = {"runs":len(plays), "td":sum(scores), "firstDowns":sum(firsts),
++                                    "yards":sum(gains), "median":median(gains), "zeroOrLoss":sum(g <= 0 for g in gains)}
++    return results
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description="Compare ordinary scrambles by distance from the goal line.")
++    for name in ["engine", "gamebooks", "participation", "output"]:
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args()
++    args.output.write_text(json.dumps(compare(args.engine,args.gamebooks,args.participation),indent=2)+"\n")
+diff --git a/Tools/Experiments/GoalLineScramble/tracked-defenders.json b/Tools/Experiments/GoalLineScramble/tracked-defenders.json
+new file mode 100644
+index 0000000..d4a2fac
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/tracked-defenders.json
+@@ -0,0 +1,326 @@
++{
++  "groups": {
++    "21+": {
++      "all": {
++        "plays": 352,
++        "TD": 2
++      },
++      "named underneath DB/LB in corridor": {
++        "plays": 342,
++        "TD": 2
++      },
++      "no DB/LB in corridor": {
++        "plays": 10,
++        "TD": 0
++      }
++    },
++    "1-5": {
++      "all": {
++        "plays": 15,
++        "TD": 10
++      },
++      "named underneath DB/LB in corridor": {
++        "plays": 12,
++        "TD": 9
++      },
++      "no DB/LB in corridor": {
++        "plays": 3,
++        "TD": 1
++      }
++    },
++    "11-20": {
++      "all": {
++        "plays": 41,
++        "TD": 3
++      },
++      "named underneath DB/LB in corridor": {
++        "plays": 35,
++        "TD": 1
++      },
++      "no DB/LB in corridor": {
++        "plays": 6,
++        "TD": 2
++      }
++    },
++    "6-10": {
++      "all": {
++        "plays": 7,
++        "TD": 2
++      },
++      "no DB/LB in corridor": {
++        "plays": 2,
++        "TD": 2
++      },
++      "named underneath DB/LB in corridor": {
++        "plays": 5,
++        "TD": 0
++      }
++    }
++  },
++  "examples": [
++    {
++      "game": 2022090800,
++      "play": 2755,
++      "clock": "13:34",
++      "qb": "Josh Allen",
++      "goal": 4,
++      "gain": 4,
++      "td": true,
++      "defender": "Bobby Wagner",
++      "depth": 3.26,
++      "lateral": 0.38
++    },
++    {
++      "game": 2022091101,
++      "play": 3168,
++      "clock": "12:58",
++      "qb": "Baker Mayfield",
++      "goal": 7,
++      "gain": 7,
++      "td": true,
++      "defender": null,
++      "depth": null,
++      "lateral": null
++    },
++    {
++      "game": 2022091103,
++      "play": 2336,
++      "clock": "05:29",
++      "qb": "Joe Burrow",
++      "goal": 4,
++      "gain": 2,
++      "td": false,
++      "defender": null,
++      "depth": null,
++      "lateral": null
++    },
++    {
++      "game": 2022091104,
++      "play": 1041,
++      "clock": "13:00",
++      "qb": "Jalen Hurts",
++      "goal": 1,
++      "gain": 1,
++      "td": true,
++      "defender": null,
++      "depth": null,
++      "lateral": null
++    },
++    {
++      "game": 2022091104,
++      "play": 1634,
++      "clock": "07:52",
++      "qb": "Jalen Hurts",
++      "goal": 6,
++      "gain": 5,
++      "td": false,
++      "defender": "Alex Anzalone",
++      "depth": 2.32,
++      "lateral": 1.5
++    },
++    {
++      "game": 2022091109,
++      "play": 1544,
++      "clock": "05:50",
++      "qb": "Trevor Lawrence",
++      "goal": 9,
++      "gain": 6,
++      "td": false,
++      "defender": "Cole Holcomb",
++      "depth": 7.01,
++      "lateral": 3.21
++    },
++    {
++      "game": 2022091802,
++      "play": 3603,
++      "clock": "03:08",
++      "qb": "Carson Wentz",
++      "goal": 7,
++      "gain": 5,
++      "td": false,
++      "defender": "Tracy Walker",
++      "depth": 4.71,
++      "lateral": 0.87
++    },
++    {
++      "game": 2022091811,
++      "play": 4076,
++      "clock": "00:05",
++      "qb": "Kyler Murray",
++      "goal": 3,
++      "gain": 3,
++      "td": true,
++      "defender": "Nate Hobbs",
++      "depth": 2.61,
++      "lateral": 3.89
++    },
++    {
++      "game": 2022091812,
++      "play": 2831,
++      "clock": "08:33",
++      "qb": "Justin Fields",
++      "goal": 6,
++      "gain": 5,
++      "td": false,
++      "defender": "Quay Walker",
++      "depth": 1.41,
++      "lateral": 1.32
++    },
++    {
++      "game": 2022092505,
++      "play": 1368,
++      "clock": "06:04",
++      "qb": "Mac Jones",
++      "goal": 3,
++      "gain": 3,
++      "td": true,
++      "defender": "Josh Bynes",
++      "depth": 2.98,
++      "lateral": 2.1
++    },
++    {
++      "game": 2022092506,
++      "play": 2602,
++      "clock": "13:28",
++      "qb": "Joe Burrow",
++      "goal": 10,
++      "gain": 5,
++      "td": false,
++      "defender": "C.J. Mosley",
++      "depth": 7.55,
++      "lateral": 1.91
++    },
++    {
++      "game": 2022100201,
++      "play": 1197,
++      "clock": "07:42",
++      "qb": "Jacoby Brissett",
++      "goal": 4,
++      "gain": 4,
++      "td": true,
++      "defender": "Mykal Walker",
++      "depth": 0.65,
++      "lateral": 1.78
++    },
++    {
++      "game": 2022100202,
++      "play": 3573,
++      "clock": "04:59",
++      "qb": "Lamar Jackson",
++      "goal": 4,
++      "gain": 2,
++      "td": false,
++      "defender": "Damar Hamlin",
++      "depth": 1.21,
++      "lateral": 0.54
++    },
++    {
++      "game": 2022100208,
++      "play": 1348,
++      "clock": "05:24",
++      "qb": "Daniel Jones",
++      "goal": 8,
++      "gain": 8,
++      "td": true,
++      "defender": null,
++      "depth": null,
++      "lateral": null
++    },
++    {
++      "game": 2022100209,
++      "play": 1248,
++      "clock": "09:20",
++      "qb": "Jalen Hurts",
++      "goal": 3,
++      "gain": 3,
++      "td": true,
++      "defender": "Foyesade Oluokun",
++      "depth": 0.57,
++      "lateral": 0.71
++    },
++    {
++      "game": 2022100210,
++      "play": 3214,
++      "clock": "13:41",
++      "qb": "Kenny Pickett",
++      "goal": 2,
++      "gain": 2,
++      "td": true,
++      "defender": "C.J. Mosley",
++      "depth": 0.37,
++      "lateral": 0.55
++    },
++    {
++      "game": 2022100907,
++      "play": 1629,
++      "clock": "02:45",
++      "qb": "Zach Wilson",
++      "goal": 5,
++      "gain": 5,
++      "td": true,
++      "defender": "Jaelan Phillips",
++      "depth": 4.15,
++      "lateral": 3.78
++    },
++    {
++      "game": 2022101300,
++      "play": 951,
++      "clock": "12:06",
++      "qb": "Justin Fields",
++      "goal": 3,
++      "gain": 2,
++      "td": false,
++      "defender": "Bobby McCain",
++      "depth": 0.47,
++      "lateral": 0.49
++    },
++    {
++      "game": 2022101610,
++      "play": 2987,
++      "clock": "03:37",
++      "qb": "Patrick Mahomes",
++      "goal": 5,
++      "gain": 2,
++      "td": false,
++      "defender": null,
++      "depth": null,
++      "lateral": null
++    },
++    {
++      "game": 2022102000,
++      "play": 3803,
++      "clock": "03:40",
++      "qb": "Andy Dalton",
++      "goal": 3,
++      "gain": 2,
++      "td": false,
++      "defender": "Zaven Collins",
++      "depth": 2.6,
++      "lateral": 1.32
++    },
++    {
++      "game": 2022103010,
++      "play": 796,
++      "clock": "00:16",
++      "qb": "Matthew Stafford",
++      "goal": 1,
++      "gain": 1,
++      "td": true,
++      "defender": "Deommodore Lenoir",
++      "depth": 0.65,
++      "lateral": 0.27
++    },
++    {
++      "game": 2022103100,
++      "play": 2286,
++      "clock": "09:05",
++      "qb": "Jacoby Brissett",
++      "goal": 3,
++      "gain": 3,
++      "td": true,
++      "defender": "Logan Wilson",
++      "depth": 0.39,
++      "lateral": 1.15
++    }
++  ]
++}
+diff --git a/Tools/Experiments/GoalLineScramble/tracking.py b/Tools/Experiments/GoalLineScramble/tracking.py
+new file mode 100644
+index 0000000..717e4aa
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/tracking.py
+@@ -0,0 +1,75 @@
++"""Measure actual coverage defenders between a scrambling QB and the goal when he crosses scrimmage."""
++import argparse
++import csv
++import gzip
++import json
++from collections import defaultdict
++from pathlib import Path
++from statistics import median
++import duckdb
++
++
++def analyze(tracking, gamebook):
++    db = duckdb.connect()
++    db.execute("SET threads = 2")
++    with gzip.open(gamebook, "rt", encoding="utf-8-sig") as file:
++        plays = {(int(p["old_game_id"]), int(p["play_id"])):p for p in csv.DictReader(file)
++                 if p["season_type"] == "REG" and p["qb_scramble"] == "1" and p["penalty"] == "0"
++                 and p["two_point_attempt"] == "0" and p["play_type"] == "run"}
++    db.execute("CREATE TABLE official(gameId BIGINT, playId INTEGER, goal INTEGER)")
++    db.executemany("INSERT INTO official VALUES (?,?,?)",
++                   [(g,p,int(v["yardline_100"])) for (g,p),v in plays.items()])
++    def f(name):
++        return (tracking / name).as_posix().replace("'","''")
++    sql = f"""
++        WITH runner AS (
++            SELECT p.gameId,p.playId,p.ballCarrierDisplayName passer,p.defensiveTeam,
++                   p.absoluteYardlineNumber AS spot,goal,t.frameId,t.x,t.y,
++                   CASE WHEN t.playDirection='left' THEN -1 ELSE 1 END AS facing,
++                   (t.x-p.absoluteYardlineNumber)*facing AS advance
++            FROM read_parquet('{f("plays.parq")}') p JOIN official USING (gameId,playId)
++            JOIN read_parquet('{f("tracking_all_weeks.parq")}') t USING (gameId,playId)
++            WHERE p.foulName1 IS NULL AND p.ballCarrierId=t.nflId
++        ), moments AS (
++            SELECT *,lag(advance) OVER (PARTITION BY gameId,playId ORDER BY frameId) prior FROM runner
++        ), crossing AS (
++            SELECT * FROM moments WHERE prior<0 AND advance>=0
++            QUALIFY row_number() OVER(PARTITION BY gameId,playId ORDER BY frameId)=1
++        )
++        SELECT c.gameId,c.playId,c.goal,c.passer,d.displayName, a.position,
++               (d.x-c.spot)*c.facing AS depth,abs(d.y-c.y) AS offset,
++               hypot(d.x-c.x,d.y-c.y) AS distance
++        FROM crossing c JOIN read_parquet('{f("tracking_all_weeks.parq")}') d USING(gameId,playId,frameId)
++        JOIN read_parquet('{f("players.parq")}') a USING(nflId)
++        WHERE d.club=c.defensiveTeam ORDER BY c.gameId,c.playId,distance,d.nflId
++    """
++    rows = db.sql(sql.replace("hypot(d.x-c.x,d.y-c.y)", "sqrt(pow(d.x-c.x,2)+pow(d.y-c.y,2))")).fetchall()
++    defenders = defaultdict(list)
++    for g,p,goal,qb,name,position,depth,off,dist in rows:
++        defenders[(g,p,goal,qb)].append((name,position,depth,off,dist))
++    bins = defaultdict(lambda:defaultdict(list))
++    examples = []
++    for (game,play,goal,qb), defense in defenders.items():
++        if len(defense)!=11:
++            continue
++        book = plays[game,play]
++        won = book["rush_touchdown"]=="1"
++        between = [d for d in defense if d[1] in ("CB","DB","SS","FS","S","LB","ILB","MLB","OLB")
++                   and 0 <= d[2] <= goal and d[3] <= 5]
++        group = "1-5" if goal<=5 else "6-10" if goal<=10 else "11-20" if goal<=20 else "21+"
++        bins[group]["all"].append(won)
++        bins[group]["named underneath DB/LB in corridor" if between else "no DB/LB in corridor"].append(won)
++        if goal<=10 and len(examples)<30:
++            examples.append({"game":game,"play":play,"clock":book["time"],"qb":qb,"goal":goal,"gain":int(book["yards_gained"]),
++                             "td":won,"defender":between[0][0] if between else None,
++                             "depth":round(between[0][2],2) if between else None,
++                             "lateral":round(between[0][3],2) if between else None})
++    return {"groups":{k:{s:{"plays":len(p),"TD":sum(p)} for s,p in v.items()} for k,v in bins.items()},"examples":examples}
++
++
++if __name__=="__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    for name in ("tracking","gamebook","output"):
++        p.add_argument(name,type=Path)
++    args=p.parse_args()
++    args.output.write_text(json.dumps(analyze(args.tracking,args.gamebook),indent=2)+"\n")
+diff --git a/Tools/Experiments/GoalLineScramble/witness.swift b/Tools/Experiments/GoalLineScramble/witness.swift
+new file mode 100644
+index 0000000..da2cb55
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/witness.swift
+@@ -0,0 +1,35 @@
++import Foundation
++@testable import PersonnelCore
++let calendar = 72251
++let league = Career(seed: UInt64(calendar))
++let selected = [175:41, 244:130, 261:106, 120:180]
++func describe(_ player: Athlete?) -> String {
++    guard let p = player else { return "unavailable" }
++    return "\(p.name) (\(p.id), \(p.position.rawValue))"
++}
++for fixture in league.schedule where selected[fixture.id] != nil {
++    var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
++                                seed: UInt64(calendar * 1000 + fixture.id))
++    var calls: [Int:(PassMatchup,UInt64)] = [:]
++    game.observePass = { _, id, look, seed in calls[id] = (look,seed) }
++    let book = game.finish()
++    let event = book.events.first { $0.id == selected[fixture.id] }!
++    let pass = event.pass!, (look,seed) = calls[event.id]!
++    let middle = look.scrambleSupport?.middle, edge = look.scrambleSupport?.edge
++    let cover = pass.scrambleLane == .edge ? edge : middle
++    let high = look.highSafeties.first { $0.id != look.duties?.short.id && $0.id != look.duties?.outlet.id && $0.id != look.blitz?.rusher.id }
++    var finishDraw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
++    let ground = finishDraw.unit(), beats = finishDraw.unit()
++    let cushion = look.shell == .quarters ? 3.1 : look.shell == .disguise ? 2.2 : 1.6
++    let rally = ((cover?.skills.awareness ?? 68)-68)*0.027
++    let lowerBoundFirst = max(1,Int(floor(cushion + ground*5.2-rally)))
++    let upperBoundFirst = max(1,Int(floor(cushion + 1.7 + ground*5.2-rally)))
++    let overtake = chance(0.28 + (look.quarterback.skills.speed - (cover?.skills.speed ?? 70))*0.005 + (pass.scrambleLane == .edge ? 0.065 : 0))
++    var former = look
++    former.scrambleSituation = .init(down:event.down,distance:event.toGo,mustKeepGoing:true)
++    let formerPlay = Passing.resolve(former,seed:seed)
++    print("Game \(fixture.id) play \(event.id) \(event.downAndSpot), Q\(event.quarter) \(event.seconds), \(describe(look.quarterback)), \(event.yards) yd / \(event.points) points. Prior \(formerPlay.result.rawValue) \(formerPlay.yards) yd.")
++    print("  \(look.shell) \(pass.scrambleLane!.rawValue) lane, \(pass.actionTime)s, \(pass.cleanPocketRunDepth!) yd deep. Underneath \(describe(cover)). High \(describe(high)).")
++    print("  Beat underneath defender? \(beats<overtake). Geometric range of estimated first-meeting spot \(lowerBoundFirst)–\(upperBoundFirst), goal \(look.yardsToGoal); contact \(String(describing: event.tackle))")
++}
++

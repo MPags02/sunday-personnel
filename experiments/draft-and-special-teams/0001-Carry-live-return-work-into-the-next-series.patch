@@ -1,0 +1,110 @@
+From d4c0baf6f57475fe81cec864127ba5c32565b87c Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:15:47 -0600
+Subject: [PATCH] Carry live return work into the next series
+
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f6629a77840f92841a20b975d0ed2538a1942565..8c05ceeff7715cca940e5cae4943a726815e47f1 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -21,7 +21,7 @@ public struct FootballGame {
+     private var clockRunning = false
+     private var overtimeDefensiveScore = false
+     private var pendingTry: Double?
+-    private var wear: [Int: Double] = [:]
++    private(set) var wear: [Int: Double] = [:]
+     private var backfieldWork: [Int: BackfieldWorkload] = [:]
+     private var seriesBackID: Int?
+     private var recentRushes: [[Int?]] = [[], []]
+@@ -939,6 +939,7 @@ public struct FootballGame {
+             event.puntChart?.muff = muff
+             event.returnerID = runner.id
+             event.returnYards = muff.advance
++            if muff.advance > 0 { chargeReturnWork(to: runner, yards: muff.advance) }
+             event.yards = 100 - muff.looseSpot - spot
+             let who = muff.recovererID.flatMap { id in (returning + coverage).first { $0.id == id }?.name }
+             event.detail = "\(runner.name) muffed \(punter.name)’s punt. " +
+@@ -966,6 +967,7 @@ public struct FootballGame {
+         let gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded()) + daylight))
+         event.returnerID = runner.id
+         event.returnYards = gain
++        chargeReturnWork(to: runner, yards: gain)
+         event.detail = "\(punter.name) punted \(distance) yards. \(runner.name) returned it \(gain) yards."
+         if gain == landing {
+             touchdown(for: receiver, event: &event)
+@@ -1099,6 +1101,7 @@ public struct FootballGame {
+         event.spot = start
+         event.returnerID = returner.id
+         event.returnYards = yards
++        chargeReturnWork(to: returner, yards: yards)
+         event.yards = yards
+         let name = safety ? "safety kick" : "kickoff"
+         event.detail = "\(returner.name) returned the \(name) \(yards) yards."
+@@ -1107,6 +1110,12 @@ public struct FootballGame {
+         seconds = max(0, seconds - random.integer(5...12))
+     }
+ 
++    private mutating func chargeReturnWork(to runner: Athlete, yards: Int) {
++        // Gaining ground gives a lower bound for the distance actually carried. A short return still requires acceleration.
++        let run = 0.24 + min(0.72, 0.008 * Double(max(0, yards)))
++        wear[runner.id, default: 0] += run * (1.25 - runner.skills.stamina / 240)
++    }
++
+     private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
+         event.injuredID = player.id
+         event.recoveryWeeks = InGameInjury.weeks(draw: draw, treatment: rosters[side].club.plan.recovery ?? 0.65,
+diff --git a/Tests/PersonnelCoreTests/ReturnExertionTests.swift b/Tests/PersonnelCoreTests/ReturnExertionTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..257656eb547e6337c29a065e7fcc632acbfe438c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReturnExertionTests.swift
+@@ -0,0 +1,45 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReturnExertionTests: XCTestCase {
++    func testBothLiveReturnTypesChargeActualRunnerAndDeadKicksChargeNoBallCarrier() throws {
++        let teams = Career(seed: 111_428).clubs
++        var found = Set<String>()
++        var shortWork = [Int: Double](), longWork = [Int: Double]()
++        for seed in UInt64(1)...48 {
++            var game = try FootballGame(home: teams[0], away: teams[1], seed: seed)
++            while !game.record.final {
++                let before = game.wear
++                guard let play = game.advance(), play.kind == .kickoff || play.kind == .punt else { continue }
++                if play.quarter == 2 || play.quarter == 4 {
++                    // Halftime and the opening of overtime clear both teams' accumulated work.
++                    var continuation = game
++                    if let next = continuation.advance(), next.quarter != play.quarter {
++                        XCTAssertTrue(game.wear.isEmpty)
++                        continue
++                    }
++                }
++                if let runner = play.returnerID, let yards = play.returnYards,
++                   play.puntChart?.muff == nil || (play.puntChart?.muff?.advance ?? 0) > 0 {
++                    let increase = game.wear[runner, default: 0] - before[runner, default: 0]
++                    XCTAssertGreaterThan(increase, 0)
++                    var otherPlayers = game.wear
++                    if let previous = before[runner] { otherPlayers[runner] = previous }
++                    else { otherPlayers.removeValue(forKey: runner) }
++                    XCTAssertEqual(otherPlayers, before)
++                    found.insert(play.kind == .kickoff ? "KR" : "PR")
++                    if yards < 15 { shortWork[runner] = max(shortWork[runner, default: 0], increase) }
++                    if yards >= 40 { longWork[runner] = min(longWork[runner, default: 2], increase) }
++                } else {
++                    XCTAssertEqual(game.wear, before)
++                    if play.puntFairCatch != nil { found.insert("fair") }
++                    if play.kickoffPlacement?.finish == .deepTouchback { found.insert("touchback") }
++                }
++            }
++        }
++        XCTAssertEqual(found, ["KR", "PR", "fair", "touchback"])
++        let comparable = Set(shortWork.keys).intersection(longWork.keys)
++        XCTAssertFalse(comparable.isEmpty)
++        for id in comparable { XCTAssertGreaterThan(longWork[id]!, shortWork[id]!) }
++    }
++}
+-- 
+2.51.0.windows.1
+

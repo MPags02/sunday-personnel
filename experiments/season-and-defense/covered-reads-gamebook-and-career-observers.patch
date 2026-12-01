@@ -1,0 +1,5830 @@
+diff --git a/Tools/Experiments/CoverageScramble/README.md b/Tools/Experiments/CoverageScramble/README.md
+new file mode 100644
+index 0000000..b1411d5
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/README.md
+@@ -0,0 +1,52 @@
++# The QB’s option after the receivers are covered
++
++On ordinary pass calls, the quarterback can finish his first and second reads, look for the checkdown and then use an open running lane. The back can be covered or still helping the line. An open receiver keeps his opportunity. A faster QB can beat a tighter closing angle. A passer willing to challenge coverage can still throw into a small window. The coach calls the play, and the GM’s only lineup intervention here is the depth chart.
++
++The QB can climb as long as his interior protection holds. His distance from the line, the width of the defensive end, the inside shade and the named rushers’ arrival times determine whether he has time to clear the lane. A short third down makes the run more attractive. On fourth down he must see enough space for the marker. He keeps throwing when a run would use the final clock. The tape records his starting depth, his decision time, any tackle or slide, and the actual rushing gain. The player’s scramble total includes his clean-pocket runs once. Older gamebooks retain the information they originally charted.
++
++## Football evidence
++
++In the 2021 NFL sample, 183 penalty-free scrambles had an official run tag, all eleven defenders present from the snap, and no defender credited by PFF with a hurry, hit or sack. The median tagged run came at 4.0 seconds and 4.74 yards behind the line, after a median 3.44-yard climb from each passer’s own deepest drop. On 70 of the 183 plays all defenders stayed at least 2.5 yards away on every post-snap frame through the run tag. The 2023–25 FTN sample separately had 1,713 official scrambles on 41,846 unpressured dropbacks, including 50 fourth-down runs that produced 44 first downs. Buffalo’s Sean McDermott described Allen’s decision to run as part of his passing progression. [Tracking methods and data](https://github.com/MPags02/sunday-personnel/blob/2fd3d36a79bee57fb3aabf5dba75082966d41cc8/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md) · [Bills on the passing progression](https://www.buffalobills.com/news/why-josh-allen-is-already-in-rare-company-plus-4-observations-from-week-13-in-the)
++
++## Measured outcomes
++
++The released build produced zero clean runs on 44,184 clean dropbacks. In the same three calendars, the candidate produced 156 on 44,188 (0.35%). The quarterbacks gained 1,207 yards, converted 71 and scored 13 touchdowns. With the same personnel, cover assignments, play calls and random draws, the previous outcomes were 47 completions, 53 incompletions, 10 interceptions and 46 throwaways, yielding 20 offensive first downs and three offensive touchdowns. The candidate’s median decision was 3.72 seconds after the snap and 4.57 yards behind the line. Of 156 new runs, 99 began at or after 3.5 seconds. An earlier experiment that used the original passing spot and an earlier decision produced 83 such runs out of 196. [Candidate calendars](candidate-calendars.json) · [Release controls](released-calendars.json)
++
++| Across 816 full games | Released | Candidate |
++| --- | ---: | ---: |
++| Points per game | 39.13 | 39.33 |
++| Dropbacks | 59,550 | 59,427 |
++| Pressures | 15,366 | 15,239 |
++| Sacks and yards lost | 4,021 / 24,165 | 3,980 / 23,931 |
++| Pressured QB scrambles | 2,301 | 2,315 |
++| Designed QB keeps | 2,431 | 2,409 |
++| Passing touchdowns | 2,006 | 2,013 |
++| Interceptions | 1,309 | 1,305 |
++
++The two versions produced 681 identical complete gamebooks. Across all 816 fixtures, 115,786 events were identical before either team faced a different play, including 54,563 dropbacks, 14,078 pressures and 3,705 sacks. Each of the other 135 games first diverged on a clean QB run with the same score history, personnel, down, distance, field position and random draw. Warren Sanders turned a former throwaway into a five-yard run on third-and-three. Other passers still completed tight-window throws. [First changed decision in each game](same-games.json)
++
++On the actual fully covered calls, replacing only the QB’s speed with 60 or 90 produced 68 and 216 runs. Changing the willingness to challenge coverage to 0.1 or 0.9 produced 185 and 98. On the same calls, requiring a short fourth-down conversion produced 132 runs, while fourth-and-18 or a must-preserve-clock situation produced zero. Fourth-down comparisons use only field positions with at least 18 yards to goal. Eight further full calendars produced 310 clean scrambles in 2,176 games. Seven were real fourth-down runs and all seven reached the marker. Mario Burke gained six on fourth-and-five and Pedro Byrd gained 17 on fourth-and-two. [Independent calendars and named fourth downs](holdout-calendars.json)
++
++The frequency remains substantially below the FTN 2023–25 sample (4.09% of their unpressured dropbacks). This change covers the subset with two actually charted covered reads and a held or covered outlet. In the separate 2021 tracking study, 41 of 183 unpressured runs had an actual called receiver with at least three yards of separation and a two-yard clear throwing corridor, both half a second before the tagged run and at the tag. There is no evidence of where the QB was looking or whether that pass would have been completed. Scramble fumbles remain part of the existing loose-ball work. [Tracked receiver positions and sample limits](https://github.com/MPags02/sunday-personnel/blob/54574faaf5736723d283fb098e95ee473b369c2a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md#the-pocket-before-the-quarterback-commits) · [Scramble fumble issue](https://github.com/MPags02/sunday-personnel/issues/34)
++
++## Reopened Windows careers
++
++Three GMs played two complete regular seasons each on both versions, giving 102 featured gamebooks per version. The candidate recorded 15 clean-pocket runs by the two teams in those games. Big Bend’s Eric Hart had two for eleven in 2026 and one for five the next year. Pocket passer Zachary Chang took none his first year and two for eleven the next. Edgar Powell had two for nine in 2027. He made only 138 attempts in 2026 after a Week 4 injury cost him the rest of that season. This is why the separately matched calls are used to measure the effect on sacks. [Season totals, medical exits and three film views](saved-careers.json)
++
++After reopening Hart’s Week 2 game, the film, QB snap log and rushing log all showed a five-yard clean-pocket scramble and slide. Avery Carroll was covered by Nolan Bernard, Hart committed at 3.08 seconds, and the interior lane started 6.4 yards deep. A genuine earlier scramble reopened identically on all three screens. The previous Windows engine could also open Hart’s new gamebook and show the five-yard QB scramble and slide. [Reopened film rows](saved-careers.json)
++
++## Reproduction
++
++Compile `calendar.swift` and `paired.swift` separately with `-O` against the matching testable PersonnelCore module and library. Run each observer on the released game at `b489ba8` and the candidate. Whole-game totals include the downstream changes in score, field position, substitutions and play calls. The paired observer compares serialized gamebook events until the first changed play in each original game. The prefix ends when the quarterback’s decision changes, so later plays cannot contribute to its matched comparison.
++
++```text
++calendar.exe calendars.json 616121 84217 72251
++paired.exe gamebooks.tsv 616121 84217 72251
++python pairs.py baseline-gamebooks.tsv candidate-gamebooks.tsv matched.json
++python saved.py PersonnelEngine.exe fresh-big-bend 72251 22 2201 2
++python saved.py PersonnelEngine.exe fresh-cascade-ridge 29426 18 1803 2
++python reopen.py PersonnelEngine.exe clean-run.checkpoint fresh-replay week-two.json --qb 2201
++python reopen.py PersonnelEngine.exe clean-run.checkpoint fresh-followup second-run.json --qb 2201 --next
++```
++
++The save observer uses the normal Windows career commands, follows both teams’ actual gamebooks, and reopens the first qualifying play in the game film, QB snap log and rushing stat log. It checks the individual season ledger against observed runs for each player while he was employed by the human GM.
+diff --git a/Tools/Experiments/CoverageScramble/calendar.swift b/Tools/Experiments/CoverageScramble/calendar.swift
+new file mode 100644
+index 0000000..1951bea
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/calendar.swift
+@@ -0,0 +1,123 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Counts: Encodable {
++    var games = 0, points = 0, dropbacks = 0, clean = 0, pressured = 0
++    var sacks = 0, sackYards = 0, passes = 0, passingYards = 0, touchdowns = 0, interceptions = 0, discards = 0
++    var pressuredRuns = 0, cleanRuns = 0, cleanYards = 0, pressuredYards = 0, knownThrows = 0
++    var cleanConversions = 0, slides = 0, cleanScores = 0, twoHigh = 0, designedKeeps = 0
++    var fastClean = 0, slowClean = 0, brokenChecks = 0, matchedControls = 0
++    var earlierDecision: [String:Int] = [:], byDown: [Int:Int] = [:], time: [String:Int] = [:]
++    var namedPlays: [String] = [], sameLook: [String:Int] = [:]
++    var byPasser: [Int:Int] = [:], scrambleYardsByPasser: [Int:Int] = [:]
++    var clocks: [Double] = [], takeoffDepth: [Double] = []
++    var formerConversions = 0, formerScores = 0, fourthDownConversions = 0
++    var fourthDownWitnesses: [String] = []
++}
++
++func isVoluntary(_ pass: PassEvidence) -> Bool {
++    pass.result == .scrambled && !pass.pressured
++}
++
++func timeBin(_ seconds: Double) -> String {
++    if seconds < 2.5 { return "under 2.5" }
++    if seconds < 3.5 { return "2.5 to <3.5" }
++    return "3.5+"
++}
++
++var totals: [Int:Counts] = [:]
++let seeds = CommandLine.arguments.dropFirst(2).compactMap(Int.init)
++for calendar in seeds {
++    let league = Career(seed: UInt64(calendar))
++    var counts = Counts()
++    for fixture in league.schedule {
++        var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
++                                    seed: UInt64(calendar * 1000 + fixture.id))
++        var calls: [Int:(PassMatchup,UInt64)] = [:]
++        game.observePass = { _, id, look, seed in calls[id] = (look,seed) }
++        let book = game.finish()
++        counts.games += 1
++        counts.points += book.homePoints + book.awayPoints
++        for event in book.events {
++            if event.readOption?.kept == true { counts.designedKeeps += 1 }
++            guard let pass = event.pass, let (look,seed) = calls[event.id] else { continue }
++            counts.dropbacks += 1
++            if pass.pressured { counts.pressured += 1 } else { counts.clean += 1 }
++            switch pass.result {
++            case .sacked: counts.sacks += 1; counts.sackYards += -event.yards
++            case .scrambled:
++                let id = look.quarterback.id
++                counts.byPasser[id, default:0] += 1
++                counts.scrambleYardsByPasser[id,default:0] += event.yards
++                if pass.pressured { counts.pressuredRuns += 1; counts.pressuredYards += event.yards }
++            case .caught: counts.passes += 1; counts.passingYards += event.yards; counts.touchdowns += event.points >= 6 ? 1 : 0
++            case .thrownAway: counts.discards += 1; counts.passes += 1
++            case .intercepted: counts.interceptions += 1; counts.passes += 1
++            case .incomplete: counts.passes += 1
++            }
++            if !pass.pressured, !pass.separated, pass.secondRead?.open == false, look.screen == nil,
++               (!look.finalPassingChance || event.down == 4), let duties = look.duties,
++               look.holdsOutlet == true || !duties.outletRead(receiver: look.outlet, shell: look.shell, learning: look.coverageLearning, seed: seed).chart.open {
++                counts.knownThrows += 1
++                // Alter one piece of this same QB and leave the lineup, call, assignments and random draw fixed.
++                for label in ["speed 60", "speed 90", "risk 0.1", "risk 0.9", "patience 0.1", "patience 0.9", "long third", "short fourth", "long fourth", "must preserve clock"] {
++                    var alternate = look
++                    switch label {
++                    case "speed 60": alternate.quarterback.skills.speed = 60
++                    case "speed 90": alternate.quarterback.skills.speed = 90
++                    case "risk 0.1": alternate.quarterback.style.risk = 0.1
++                    case "risk 0.9": alternate.quarterback.style.risk = 0.9
++                    case "patience 0.1": alternate.quarterback.style.patience = 0.1
++                    case "patience 0.9": alternate.quarterback.style.patience = 0.9
++                    case "long third": alternate.scrambleSituation = ScrambleSituation(down: 3, distance: 20, mustKeepGoing: false)
++                    case "short fourth","long fourth":
++                        guard look.yardsToGoal >= 18 else { continue }
++                        alternate.finalPassingChance = true
++                        alternate.scrambleSituation = ScrambleSituation(down: 4, distance: label == "short fourth" ? 2 : 18, mustKeepGoing: false)
++                    default: alternate.scrambleSituation = ScrambleSituation(down: 2, distance: 10, mustKeepGoing: true)
++                    }
++                    if isVoluntary(Passing.resolve(alternate,seed:seed)) { counts.sameLook[label,default:0] += 1 }
++                }
++            }
++            guard isVoluntary(pass) else { continue }
++            counts.cleanRuns += 1
++            counts.cleanYards += event.yards
++            counts.cleanConversions += event.firstDown || event.points >= 6 ? 1 : 0
++            counts.cleanScores += event.points >= 6 ? 1 : 0
++            counts.fourthDownConversions += event.down == 4 && (event.firstDown || event.points >= 6) ? 1 : 0
++            if event.down == 4 {
++                counts.fourthDownWitnesses.append("\(fixture.id)/\(event.id) \(look.quarterback.name), \(event.downAndSpot), \(event.yards) yd")
++            }
++            counts.slides += pass.scrambleSlide == true ? 1 : 0
++            counts.clocks.append((pass.actionTime * 100).rounded() / 100)
++            // The same observer compiles against older public engines without this chart.
++            if let chart = try JSONSerialization.jsonObject(with: JSONEncoder().encode(pass)) as? [String:Any],
++               let depth = chart["cleanPocketRunDepth"] as? Double {
++                counts.takeoffDepth.append((depth * 100).rounded() / 100)
++            }
++            counts.byDown[event.down,default:0] += 1
++            counts.time[timeBin(pass.actionTime),default:0] += 1
++            counts.twoHigh += look.shell == .quarters ? 1 : 0
++            counts.fastClean += look.quarterback.skills.speed >= 80 ? 1 : 0
++            counts.slowClean += look.quarterback.skills.speed < 65 ? 1 : 0
++            if pass.separated || pass.secondRead?.open != false || pass.actionTime >= pass.pressureTime ||
++                event.readOption != nil || event.defenderID != nil || event.targetID != nil || event.carrierID != event.passerID {
++                counts.brokenChecks += 1
++            }
++            var former = look
++            former.scrambleSituation = ScrambleSituation(down: event.down, distance: event.toGo, mustKeepGoing: true)
++            let threw = Passing.resolve(former, seed: seed)
++            counts.earlierDecision[threw.result.rawValue,default:0] += 1
++            counts.formerConversions += threw.result == .caught && threw.yards >= event.toGo ? 1 : 0
++            counts.formerScores += threw.result == .caught && threw.yards >= look.yardsToGoal ? 1 : 0
++            if !threw.pressured && threw.result != .scrambled { counts.matchedControls += 1 }
++            if counts.namedPlays.count < 15 {
++                counts.namedPlays.append("\(fixture.id)/\(event.id) \(look.quarterback.name), \(event.downAndSpot), \(pass.actionTime)s; \(event.yards) yd, previously \(threw.result.rawValue) for \(threw.yards)")
++            }
++        }
++    }
++    totals[calendar] = counts
++}
++let out = JSONEncoder()
++out.outputFormatting = [.prettyPrinted,.sortedKeys]
++try out.encode(totals).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+diff --git a/Tools/Experiments/CoverageScramble/candidate-calendars.json b/Tools/Experiments/CoverageScramble/candidate-calendars.json
+new file mode 100644
+index 0000000..33d95bd
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/candidate-calendars.json
+@@ -0,0 +1,829 @@
++{
++  "616121" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 20,
++      "2" : 21,
++      "3" : 15
++    },
++    "byPasser" : {
++      "1001" : 10,
++      "101" : 6,
++      "103" : 1,
++      "1101" : 4,
++      "1102" : 52,
++      "1201" : 30,
++      "1301" : 6,
++      "1401" : 21,
++      "1501" : 13,
++      "1603" : 23,
++      "1701" : 1,
++      "1703" : 25,
++      "1803" : 26,
++      "1901" : 29,
++      "1902" : 1,
++      "2" : 10,
++      "2002" : 15,
++      "201" : 13,
++      "2102" : 16,
++      "2201" : 77,
++      "2301" : 27,
++      "2302" : 1,
++      "2401" : 26,
++      "2402" : 1,
++      "2501" : 22,
++      "2503" : 1,
++      "2602" : 30,
++      "2701" : 16,
++      "2703" : 2,
++      "2801" : 28,
++      "2802" : 1,
++      "2902" : 31,
++      "3001" : 59,
++      "301" : 50,
++      "302" : 1,
++      "3103" : 9,
++      "401" : 17,
++      "402" : 2,
++      "503" : 9,
++      "602" : 41,
++      "701" : 24,
++      "703" : 2,
++      "801" : 31,
++      "802" : 1,
++      "901" : 33,
++      "902" : 1
++    },
++    "clean" : 14283,
++    "cleanConversions" : 25,
++    "cleanRuns" : 56,
++    "cleanScores" : 4,
++    "cleanYards" : 414,
++    "clocks" : [
++      3.03,
++      4.52,
++      3.17,
++      3.55,
++      3.82,
++      4.74,
++      3.39,
++      3.81,
++      3.26,
++      4.76,
++      2.72,
++      4.78,
++      3.83,
++      4.04,
++      2.35,
++      3.28,
++      3.94,
++      3.97,
++      2.86,
++      3.33,
++      3.27,
++      4.79,
++      2.92,
++      3.09,
++      4.42,
++      2.68,
++      3.91,
++      3.71,
++      3.7,
++      3.11,
++      3.91,
++      3.13,
++      3.14,
++      2.87,
++      3.61,
++      3.79,
++      3.91,
++      3.08,
++      3.74,
++      3.08,
++      3.76,
++      3.26,
++      3.58,
++      3.39,
++      4.24,
++      3.92,
++      4.18,
++      4.73,
++      4.29,
++      2.58,
++      3.36,
++      2.88,
++      4.09,
++      3.74,
++      4.19,
++      3.27
++    ],
++    "designedKeeps" : 858,
++    "discards" : 802,
++    "dropbacks" : 19167,
++    "earlierDecision" : {
++      "caught" : 19,
++      "incomplete" : 20,
++      "intercepted" : 3,
++      "thrownAway" : 14
++    },
++    "fastClean" : 39,
++    "formerConversions" : 11,
++    "formerScores" : 0,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 463,
++    "knownThrows" : 536,
++    "matchedControls" : 56,
++    "namedPlays" : [
++      "6\/63 Warren Sanders, 3 & 3 · Opponent 25, 3.0252010798401927s; 5 yd, previously thrownAway for 0",
++      "11\/50 Terrence Murphy, 2 & Goal · Opponent 8, 4.522027987320511s; 7 yd, previously caught for 2",
++      "16\/67 Patrick Okoro, 2 & 10 · Own 23, 3.16784688952915s; 5 yd, previously thrownAway for 0",
++      "26\/40 Terrence Murphy, 3 & 10 · Own 23, 3.5459923869037593s; 8 yd, previously incomplete for 0",
++      "27\/81 Alonzo Hernández, 3 & Goal · Opponent 3, 3.8238421743963182s; 3 yd, previously incomplete for 0",
++      "28\/128 Cameron Ward, 1 & 10 · Opponent 25, 4.736490338586409s; 11 yd, previously intercepted for 0",
++      "30\/77 George Lee, 1 & 10 · Own 43, 3.392873586636046s; 4 yd, previously incomplete for 0",
++      "42\/128 Leandro Roberts, 1 & 10 · Opponent 49, 3.8085632566128376s; 4 yd, previously caught for 1",
++      "45\/21 Carlos Berry, 2 & 4 · Opponent 8, 3.2612524924622908s; 8 yd, previously caught for 7",
++      "48\/82 Gregory Beasley, 2 & 10 · Opponent 47, 4.762796530882516s; 3 yd, previously thrownAway for 0",
++      "61\/47 Warren Carroll, 1 & 10 · Own 45, 2.7206276951807693s; 6 yd, previously incomplete for 0",
++      "62\/107 Abraham Spencer, 3 & 1 · Opponent 17, 4.776602820258451s; 14 yd, previously thrownAway for 0",
++      "62\/149 Terrence Murphy, 1 & 10 · Opponent 24, 3.8314990698057003s; 5 yd, previously incomplete for 0",
++      "73\/42 Maxwell Beck, 1 & 10 · Own 39, 4.035151435539959s; 14 yd, previously caught for 43",
++      "80\/93 Taylor Ramírez, 3 & 10 · Opponent 19, 2.35311071057261s; 6 yd, previously incomplete for 0"
++    ],
++    "passes" : 17072,
++    "passingYards" : 108559,
++    "points" : 10325,
++    "pressured" : 4884,
++    "pressuredRuns" : 789,
++    "pressuredYards" : 6024,
++    "sackYards" : 7591,
++    "sacks" : 1250,
++    "sameLook" : {
++      "long third" : 35,
++      "patience 0.1" : 55,
++      "patience 0.9" : 49,
++      "risk 0.1" : 67,
++      "risk 0.9" : 40,
++      "short fourth" : 45,
++      "speed 60" : 29,
++      "speed 90" : 73
++    },
++    "scrambleYardsByPasser" : {
++      "1001" : 78,
++      "101" : 29,
++      "103" : 3,
++      "1101" : 28,
++      "1102" : 417,
++      "1201" : 231,
++      "1301" : 48,
++      "1401" : 126,
++      "1501" : 131,
++      "1603" : 208,
++      "1701" : 12,
++      "1703" : 251,
++      "1803" : 168,
++      "1901" : 210,
++      "1902" : 4,
++      "2" : 67,
++      "2002" : 108,
++      "201" : 92,
++      "2102" : 100,
++      "2201" : 603,
++      "2301" : 215,
++      "2302" : 5,
++      "2401" : 143,
++      "2402" : 6,
++      "2501" : 197,
++      "2503" : 15,
++      "2602" : 216,
++      "2701" : 128,
++      "2703" : 10,
++      "2801" : 208,
++      "2802" : 6,
++      "2902" : 238,
++      "3001" : 529,
++      "301" : 347,
++      "302" : 8,
++      "3103" : 69,
++      "401" : 123,
++      "402" : 11,
++      "503" : 63,
++      "602" : 317,
++      "701" : 193,
++      "703" : 10,
++      "801" : 214,
++      "802" : 1,
++      "901" : 249,
++      "902" : 3
++    },
++    "slides" : 16,
++    "slowClean" : 0,
++    "takeoffDepth" : [
++      5.65,
++      5.49,
++      4.12,
++      5.38,
++      3.55,
++      5.78,
++      4.27,
++      3.74,
++      3.41,
++      3.53,
++      4.91,
++      3.1,
++      4.9,
++      8.04,
++      5.72,
++      2.94,
++      5.94,
++      4.64,
++      3.2,
++      6.8,
++      5.49,
++      3.36,
++      5.87,
++      7.12,
++      4.96,
++      5.62,
++      3.11,
++      7.54,
++      2.08,
++      7.35,
++      3.71,
++      7.7,
++      7.63,
++      6,
++      6.97,
++      2.75,
++      3.69,
++      3.83,
++      2.17,
++      6.89,
++      8.28,
++      4.67,
++      5.43,
++      3.37,
++      4.27,
++      3.19,
++      6.36,
++      3.49,
++      3.62,
++      4.33,
++      8.29,
++      4.59,
++      5.05,
++      5.27,
++      2.22,
++      6.32
++    ],
++    "time" : {
++      "2.5 to <3.5" : 24,
++      "3.5+" : 31,
++      "under 2.5" : 1
++    },
++    "touchdowns" : 615,
++    "twoHigh" : 15
++  },
++  "72251" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 26,
++      "2" : 23,
++      "3" : 12
++    },
++    "byPasser" : {
++      "1" : 47,
++      "1001" : 13,
++      "102" : 19,
++      "1102" : 20,
++      "1201" : 16,
++      "1303" : 7,
++      "1403" : 30,
++      "1501" : 43,
++      "1602" : 38,
++      "1701" : 50,
++      "1801" : 2,
++      "1803" : 23,
++      "1902" : 6,
++      "1903" : 2,
++      "2" : 3,
++      "2001" : 34,
++      "2003" : 1,
++      "201" : 28,
++      "2102" : 31,
++      "2103" : 1,
++      "2201" : 58,
++      "2303" : 16,
++      "2401" : 32,
++      "2502" : 21,
++      "2601" : 12,
++      "2701" : 14,
++      "2803" : 19,
++      "2903" : 24,
++      "3001" : 18,
++      "3002" : 2,
++      "303" : 20,
++      "3102" : 38,
++      "401" : 17,
++      "502" : 1,
++      "503" : 14,
++      "601" : 26,
++      "701" : 19,
++      "801" : 55,
++      "901" : 35
++    },
++    "clean" : 15248,
++    "cleanConversions" : 29,
++    "cleanRuns" : 61,
++    "cleanScores" : 7,
++    "cleanYards" : 460,
++    "clocks" : [
++      3.16,
++      3.59,
++      2.87,
++      4.29,
++      3.3,
++      3.44,
++      4.11,
++      3.93,
++      4.55,
++      5.02,
++      3.39,
++      3.52,
++      4.41,
++      3.11,
++      4.05,
++      3.44,
++      4.95,
++      3.54,
++      4.42,
++      4.5,
++      3.72,
++      3.34,
++      3.52,
++      4.18,
++      3.14,
++      2.87,
++      3.92,
++      4.6,
++      3.96,
++      3.26,
++      4.61,
++      4.26,
++      3.59,
++      4.06,
++      2.65,
++      4.44,
++      3.55,
++      2.71,
++      4.75,
++      3.92,
++      3.64,
++      2.78,
++      3.72,
++      3.76,
++      2.9,
++      4.71,
++      4.14,
++      4.94,
++      3.46,
++      4.1,
++      3.65,
++      2.68,
++      3.99,
++      3.82,
++      3.27,
++      3.34,
++      3.82,
++      3.17,
++      3.83,
++      3.28,
++      2.24
++    ],
++    "designedKeeps" : 902,
++    "discards" : 886,
++    "dropbacks" : 20110,
++    "earlierDecision" : {
++      "caught" : 16,
++      "incomplete" : 21,
++      "intercepted" : 5,
++      "thrownAway" : 19
++    },
++    "fastClean" : 38,
++    "formerConversions" : 6,
++    "formerScores" : 2,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 441,
++    "knownThrows" : 482,
++    "matchedControls" : 61,
++    "namedPlays" : [
++      "12\/66 Anthony Armstrong, 2 & 13 · Own 25, 3.160955225000166s; 6 yd, previously incomplete for 0",
++      "21\/146 Gavin Johnson, 3 & 4 · Own 26, 3.593671703046411s; 8 yd, previously thrownAway for 0",
++      "23\/150 Silas Myers, 2 & 6 · Midfield, 2.86762877947281s; 9 yd, previously caught for 6",
++      "25\/122 Kareem Brooks, 1 & 10 · Own 31, 4.2881571418757005s; 9 yd, previously caught for -1",
++      "28\/126 Anthony Armstrong, 3 & 10 · Opponent 29, 3.2975388263345202s; 6 yd, previously incomplete for 0",
++      "41\/9 Kareem Brooks, 2 & 6 · Own 39, 3.439070936411853s; 6 yd, previously caught for 4",
++      "57\/44 Kareem Brooks, 3 & 1 · Own 19, 4.110085830135322s; 4 yd, previously caught for 25",
++      "64\/108 Gavin Johnson, 2 & 9 · Own 16, 3.9284724214126236s; 8 yd, previously thrownAway for 0",
++      "73\/108 Kareem Brooks, 2 & 10 · Opponent 32, 4.546492343722125s; 5 yd, previously thrownAway for 0",
++      "73\/140 Kareem Brooks, 1 & Goal · Opponent 6, 5.018398800548311s; 6 yd, previously thrownAway for 0",
++      "77\/17 Seth Hale, 3 & 4 · Opponent 47, 3.3860778125441966s; 10 yd, previously thrownAway for 0",
++      "82\/6 Christian Hernández, 2 & 5 · Opponent 32, 3.521721122922489s; 5 yd, previously caught for 2",
++      "88\/60 Miles Francis, 1 & 10 · Own 29, 4.405165802154445s; 6 yd, previously incomplete for 0",
++      "88\/109 Miles Francis, 2 & 5 · Opponent 47, 3.113914950071689s; 4 yd, previously incomplete for 0",
++      "94\/138 Eric Hart, 1 & 10 · Opponent 44, 4.053248100463596s; 18 yd, previously incomplete for 0"
++    ],
++    "passes" : 17991,
++    "passingYards" : 120457,
++    "points" : 11026,
++    "pressured" : 4862,
++    "pressuredRuns" : 794,
++    "pressuredYards" : 6289,
++    "sackYards" : 7568,
++    "sacks" : 1264,
++    "sameLook" : {
++      "long third" : 42,
++      "patience 0.1" : 51,
++      "patience 0.9" : 45,
++      "risk 0.1" : 73,
++      "risk 0.9" : 40,
++      "short fourth" : 53,
++      "speed 60" : 24,
++      "speed 90" : 81
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 385,
++      "1001" : 100,
++      "102" : 112,
++      "1102" : 151,
++      "1201" : 114,
++      "1303" : 54,
++      "1403" : 207,
++      "1501" : 364,
++      "1602" : 314,
++      "1701" : 362,
++      "1801" : 21,
++      "1803" : 234,
++      "1902" : 46,
++      "1903" : 12,
++      "2" : 17,
++      "2001" : 259,
++      "2003" : 7,
++      "201" : 230,
++      "2102" : 239,
++      "2103" : 6,
++      "2201" : 536,
++      "2303" : 129,
++      "2401" : 275,
++      "2502" : 163,
++      "2601" : 97,
++      "2701" : 81,
++      "2803" : 123,
++      "2903" : 176,
++      "3001" : 143,
++      "3002" : 13,
++      "303" : 191,
++      "3102" : 281,
++      "401" : 126,
++      "502" : 4,
++      "503" : 101,
++      "601" : 216,
++      "701" : 154,
++      "801" : 442,
++      "901" : 264
++    },
++    "slides" : 11,
++    "slowClean" : 4,
++    "takeoffDepth" : [
++      4.37,
++      2.76,
++      6.77,
++      5.54,
++      4.63,
++      3.51,
++      3.08,
++      6.39,
++      3.75,
++      3.91,
++      6.37,
++      6.49,
++      4.43,
++      3.29,
++      4.65,
++      3.64,
++      5.42,
++      3.32,
++      6.06,
++      4.74,
++      5.51,
++      3.21,
++      2.7,
++      2.55,
++      3.87,
++      7.51,
++      6.16,
++      4.26,
++      3.95,
++      4.04,
++      6.98,
++      4.76,
++      5.47,
++      2.58,
++      5.58,
++      3.52,
++      3.58,
++      7.62,
++      3.53,
++      3.73,
++      2.48,
++      5.27,
++      4.27,
++      6.34,
++      4.38,
++      4.81,
++      3.32,
++      3.12,
++      4.84,
++      2.02,
++      7.57,
++      3.83,
++      4.55,
++      2.15,
++      5.2,
++      6.96,
++      4.33,
++      5.29,
++      3.99,
++      3.9,
++      6.71
++    ],
++    "time" : {
++      "2.5 to <3.5" : 21,
++      "3.5+" : 39,
++      "under 2.5" : 1
++    },
++    "touchdowns" : 721,
++    "twoHigh" : 26
++  },
++  "84217" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 13,
++      "2" : 14,
++      "3" : 12
++    },
++    "byPasser" : {
++      "1001" : 23,
++      "1003" : 7,
++      "102" : 21,
++      "1101" : 24,
++      "1201" : 3,
++      "1203" : 16,
++      "1301" : 37,
++      "1401" : 14,
++      "1501" : 12,
++      "1602" : 4,
++      "1701" : 22,
++      "1801" : 1,
++      "1802" : 45,
++      "1902" : 45,
++      "2001" : 1,
++      "2002" : 23,
++      "203" : 13,
++      "2101" : 11,
++      "2201" : 23,
++      "2203" : 1,
++      "2302" : 41,
++      "2303" : 2,
++      "2402" : 23,
++      "2403" : 1,
++      "2501" : 33,
++      "2502" : 1,
++      "2601" : 28,
++      "2603" : 3,
++      "2701" : 3,
++      "2702" : 19,
++      "2801" : 29,
++      "2901" : 41,
++      "2903" : 1,
++      "3" : 9,
++      "3002" : 22,
++      "302" : 15,
++      "3103" : 15,
++      "401" : 34,
++      "502" : 9,
++      "602" : 5,
++      "603" : 24,
++      "701" : 42,
++      "802" : 9,
++      "902" : 14,
++      "903" : 2
++    },
++    "clean" : 14657,
++    "cleanConversions" : 17,
++    "cleanRuns" : 39,
++    "cleanScores" : 2,
++    "cleanYards" : 333,
++    "clocks" : [
++      3.04,
++      4.01,
++      2.39,
++      4.22,
++      3.75,
++      3.91,
++      4.78,
++      4.24,
++      4.32,
++      4.25,
++      3.64,
++      4.31,
++      2.7,
++      4.07,
++      3.79,
++      3.87,
++      4.16,
++      3.72,
++      2.82,
++      4.25,
++      3.66,
++      3.96,
++      3.64,
++      3.12,
++      3.4,
++      3.97,
++      3.53,
++      4.56,
++      3.39,
++      3.33,
++      4.18,
++      3.6,
++      3.4,
++      4.3,
++      4.3,
++      3.47,
++      3.99,
++      4.43,
++      3.68
++    ],
++    "designedKeeps" : 649,
++    "discards" : 975,
++    "dropbacks" : 20150,
++    "earlierDecision" : {
++      "caught" : 12,
++      "incomplete" : 12,
++      "intercepted" : 2,
++      "thrownAway" : 13
++    },
++    "fastClean" : 22,
++    "formerConversions" : 3,
++    "formerScores" : 1,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 401,
++    "knownThrows" : 472,
++    "matchedControls" : 39,
++    "namedPlays" : [
++      "1\/142 Felix Cabrera, 1 & 10 · Opponent 21, 3.04395376181446s; 5 yd, previously incomplete for 0",
++      "2\/102 Jabari King, 2 & 1 · Own 29, 4.008692491998342s; 3 yd, previously thrownAway for 0",
++      "10\/38 Ryan Gates, 1 & Goal · Opponent 9, 2.3937828580729903s; 5 yd, previously thrownAway for 0",
++      "12\/144 Simon Moore, 2 & 8 · Opponent 45, 4.223556504301499s; 13 yd, previously incomplete for 0",
++      "18\/40 Heath Bates, 2 & 1 · Opponent 27, 3.749188972881941s; 4 yd, previously caught for 3",
++      "19\/31 Landon Conley, 3 & 13 · Own 46, 3.913913924135804s; 7 yd, previously caught for 2",
++      "19\/51 Noel Watson, 1 & 10 · Own 37, 4.776915767234084s; 8 yd, previously thrownAway for 0",
++      "36\/66 Griffin Hill, 1 & 10 · Opponent 47, 4.23644663845695s; 6 yd, previously thrownAway for 0",
++      "40\/46 Cole Hampton, 3 & 2 · Opponent 33, 4.318903645355473s; 15 yd, previously incomplete for 0",
++      "43\/57 Ryan Gates, 1 & 10 · Opponent 49, 4.250610471710261s; 19 yd, previously thrownAway for 0",
++      "47\/2 Carlos Hayes, 2 & 10 · Own 28, 3.638654429541338s; 10 yd, previously intercepted for 0",
++      "50\/62 Cyrus Collins, 2 & 5 · Own 47, 4.314112560915913s; 7 yd, previously thrownAway for 0",
++      "61\/144 Ryan Gates, 1 & 10 · Opponent 49, 2.7020376560664867s; 10 yd, previously thrownAway for 0",
++      "80\/145 Cyrus Collins, 1 & 10 · Own 12, 4.068000659522785s; 30 yd, previously caught for -2",
++      "82\/87 Drew Nash, 3 & 11 · Own 41, 3.7876945857021815s; 3 yd, previously thrownAway for 0"
++    ],
++    "passes" : 17913,
++    "passingYards" : 114901,
++    "points" : 10741,
++    "pressured" : 5493,
++    "pressuredRuns" : 732,
++    "pressuredYards" : 5396,
++    "sackYards" : 8772,
++    "sacks" : 1466,
++    "sameLook" : {
++      "long third" : 18,
++      "patience 0.1" : 36,
++      "patience 0.9" : 22,
++      "risk 0.1" : 45,
++      "risk 0.9" : 18,
++      "short fourth" : 34,
++      "speed 60" : 15,
++      "speed 90" : 62
++    },
++    "scrambleYardsByPasser" : {
++      "1001" : 182,
++      "1003" : 66,
++      "102" : 155,
++      "1101" : 201,
++      "1201" : 38,
++      "1203" : 89,
++      "1301" : 259,
++      "1401" : 73,
++      "1501" : 81,
++      "1602" : 16,
++      "1701" : 144,
++      "1801" : 4,
++      "1802" : 313,
++      "1902" : 426,
++      "2001" : 12,
++      "2002" : 161,
++      "203" : 79,
++      "2101" : 106,
++      "2201" : 214,
++      "2203" : 13,
++      "2302" : 301,
++      "2303" : 13,
++      "2402" : 191,
++      "2403" : 5,
++      "2501" : 249,
++      "2502" : 7,
++      "2601" : 169,
++      "2603" : 21,
++      "2701" : 26,
++      "2702" : 170,
++      "2801" : 185,
++      "2901" : 326,
++      "2903" : 6,
++      "3" : 58,
++      "3002" : 120,
++      "302" : 99,
++      "3103" : 109,
++      "401" : 267,
++      "502" : 67,
++      "602" : 34,
++      "603" : 214,
++      "701" : 298,
++      "802" : 58,
++      "902" : 94,
++      "903" : 10
++    },
++    "slides" : 8,
++    "slowClean" : 8,
++    "takeoffDepth" : [
++      4.92,
++      4.81,
++      5.42,
++      6.52,
++      4.33,
++      4.13,
++      4.11,
++      4.15,
++      4.59,
++      3.37,
++      7.33,
++      2.41,
++      7.22,
++      3.24,
++      7.9,
++      8.49,
++      2.6,
++      4.25,
++      5.51,
++      6.79,
++      3.19,
++      2.51,
++      7.98,
++      3.39,
++      5.8,
++      1.5,
++      5,
++      2.58,
++      5.05,
++      4.85,
++      5.26,
++      4.49,
++      3.44,
++      4.67,
++      4.92,
++      3.36,
++      2.19,
++      1.78,
++      2.58
++    ],
++    "time" : {
++      "2.5 to <3.5" : 9,
++      "3.5+" : 29,
++      "under 2.5" : 1
++    },
++    "touchdowns" : 677,
++    "twoHigh" : 9
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/holdout-calendars.json b/Tools/Experiments/CoverageScramble/holdout-calendars.json
+new file mode 100644
+index 0000000..a15a615
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/holdout-calendars.json
+@@ -0,0 +1,2012 @@
++{
++  "19842" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 21,
++      "2" : 15,
++      "3" : 7,
++      "4" : 2
++    },
++    "byPasser" : {
++      "1002" : 35,
++      "101" : 34,
++      "103" : 3,
++      "1101" : 1,
++      "1102" : 15,
++      "1202" : 25,
++      "1301" : 13,
++      "1401" : 11,
++      "1402" : 1,
++      "1501" : 1,
++      "1503" : 31,
++      "1602" : 15,
++      "1701" : 40,
++      "1802" : 28,
++      "1901" : 13,
++      "2" : 27,
++      "2001" : 10,
++      "2002" : 1,
++      "201" : 4,
++      "202" : 6,
++      "2102" : 27,
++      "2202" : 8,
++      "2301" : 9,
++      "2303" : 1,
++      "2401" : 27,
++      "2502" : 18,
++      "2503" : 1,
++      "2601" : 19,
++      "2703" : 9,
++      "2801" : 23,
++      "2802" : 1,
++      "2902" : 27,
++      "3003" : 22,
++      "301" : 29,
++      "3101" : 32,
++      "401" : 21,
++      "402" : 2,
++      "502" : 13,
++      "503" : 1,
++      "601" : 40,
++      "702" : 17,
++      "802" : 26,
++      "901" : 41
++    },
++    "clean" : 15122,
++    "cleanConversions" : 25,
++    "cleanRuns" : 45,
++    "cleanScores" : 9,
++    "cleanYards" : 324,
++    "clocks" : [
++      2.77,
++      4.29,
++      3.45,
++      4.49,
++      4.22,
++      4.32,
++      4.49,
++      2.98,
++      3.86,
++      3.31,
++      4.01,
++      2.82,
++      3.45,
++      3.83,
++      3.87,
++      3.86,
++      2.99,
++      3.53,
++      3.32,
++      3.9,
++      3.17,
++      2.99,
++      3.52,
++      3.08,
++      4.56,
++      4.03,
++      2.94,
++      3.73,
++      3.45,
++      3.61,
++      3.47,
++      4.86,
++      3.23,
++      3.36,
++      4.7,
++      3.69,
++      4.27,
++      3.37,
++      3.06,
++      3.43,
++      3.05,
++      3.55,
++      4.22,
++      3.7,
++      3.09
++    ],
++    "designedKeeps" : 668,
++    "discards" : 955,
++    "dropbacks" : 20068,
++    "earlierDecision" : {
++      "caught" : 11,
++      "incomplete" : 13,
++      "intercepted" : 1,
++      "thrownAway" : 20
++    },
++    "fastClean" : 20,
++    "formerConversions" : 5,
++    "formerScores" : 1,
++    "fourthDownConversions" : 2,
++    "fourthDownWitnesses" : [
++      "16\/52 Mario Burke, 4 & 5 · Opponent 35, 6 yd",
++      "20\/122 Leo Caldwell, 4 & 1 · Opponent 47, 6 yd"
++    ],
++    "games" : 272,
++    "interceptions" : 463,
++    "knownThrows" : 473,
++    "matchedControls" : 45,
++    "namedPlays" : [
++      "2\/17 Donovan Watson, 1 & 10 · Opponent 30, 2.770278514631069s; 8 yd, previously incomplete for 0",
++      "10\/8 Daniel Stokes, 1 & 10 · Opponent 32, 4.285728092235153s; 8 yd, previously thrownAway for 0",
++      "12\/33 Quentin Mensah, 3 & 5 · Opponent 48, 3.4543886184040358s; 3 yd, previously caught for 22",
++      "16\/52 Mario Burke, 4 & 5 · Opponent 35, 4.491020128639632s; 6 yd, previously thrownAway for 0",
++      "20\/122 Leo Caldwell, 4 & 1 · Opponent 47, 4.223069691037971s; 6 yd, previously thrownAway for 0",
++      "27\/85 Daniel Stokes, 1 & 10 · Opponent 14, 4.319937158219072s; 14 yd, previously thrownAway for 0",
++      "44\/43 Casey Palmer, 2 & 9 · Opponent 34, 4.488787847801989s; 7 yd, previously incomplete for 0",
++      "46\/100 Adrian Salazar, 2 & 9 · Own 34, 2.979605517227349s; 8 yd, previously caught for 3",
++      "67\/1 Remy Russell, 1 & 10 · Own 24, 3.8565571026154304s; 8 yd, previously thrownAway for 0",
++      "67\/35 Leo Caldwell, 1 & Goal · Opponent 6, 3.3067689720631797s; 6 yd, previously incomplete for 0",
++      "75\/79 Casey Palmer, 3 & 7 · Own 47, 4.008614591856822s; 3 yd, previously thrownAway for 0",
++      "77\/5 Daniel Stokes, 1 & 10 · Own 38, 2.822457957364497s; 4 yd, previously incomplete for 0",
++      "82\/13 Leo Caldwell, 1 & Goal · Opponent 3, 3.445737535990423s; 3 yd, previously caught for 2",
++      "90\/44 Casey Palmer, 1 & Goal · Opponent 2, 3.827720084072268s; 2 yd, previously thrownAway for 0",
++      "97\/22 Curtis Cook, 3 & 3 · Own 49, 3.8746068848555373s; 3 yd, previously incomplete for 0"
++    ],
++    "passes" : 18109,
++    "passingYards" : 116569,
++    "points" : 10990,
++    "pressured" : 4946,
++    "pressuredRuns" : 683,
++    "pressuredYards" : 5038,
++    "sackYards" : 7418,
++    "sacks" : 1231,
++    "sameLook" : {
++      "long third" : 23,
++      "patience 0.1" : 40,
++      "patience 0.9" : 31,
++      "risk 0.1" : 54,
++      "risk 0.9" : 26,
++      "short fourth" : 33,
++      "speed 60" : 23,
++      "speed 90" : 71
++    },
++    "scrambleYardsByPasser" : {
++      "1002" : 278,
++      "101" : 242,
++      "103" : 16,
++      "1101" : 16,
++      "1102" : 128,
++      "1202" : 149,
++      "1301" : 111,
++      "1401" : 70,
++      "1402" : 7,
++      "1501" : 4,
++      "1503" : 275,
++      "1602" : 114,
++      "1701" : 299,
++      "1802" : 206,
++      "1901" : 88,
++      "2" : 202,
++      "2001" : 43,
++      "2002" : 3,
++      "201" : 20,
++      "202" : 34,
++      "2102" : 244,
++      "2202" : 59,
++      "2301" : 59,
++      "2303" : 9,
++      "2401" : 200,
++      "2502" : 146,
++      "2503" : 5,
++      "2601" : 139,
++      "2703" : 73,
++      "2801" : 157,
++      "2802" : 19,
++      "2902" : 163,
++      "3003" : 182,
++      "301" : 245,
++      "3101" : 230,
++      "401" : 154,
++      "402" : 11,
++      "502" : 70,
++      "503" : 4,
++      "601" : 288,
++      "702" : 115,
++      "802" : 196,
++      "901" : 289
++    },
++    "slides" : 9,
++    "slowClean" : 4,
++    "takeoffDepth" : [
++      4.11,
++      3.4,
++      5.23,
++      2.92,
++      4.69,
++      2.67,
++      3.74,
++      6.16,
++      2.27,
++      4.08,
++      3.43,
++      6.36,
++      3.75,
++      6.02,
++      7.42,
++      5.22,
++      7.03,
++      4.64,
++      5.82,
++      4.14,
++      5.12,
++      6.1,
++      7.22,
++      4.25,
++      4.03,
++      5.3,
++      4.41,
++      6.06,
++      5.09,
++      3.91,
++      5.94,
++      4.09,
++      6.25,
++      5.14,
++      3.71,
++      4.64,
++      3.04,
++      2.49,
++      4.46,
++      6.22,
++      3.13,
++      4.67,
++      5.98,
++      5.76,
++      4.78
++    ],
++    "time" : {
++      "2.5 to <3.5" : 21,
++      "3.5+" : 24
++    },
++    "touchdowns" : 745,
++    "twoHigh" : 18
++  },
++  "29426" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 15,
++      "2" : 12,
++      "3" : 2
++    },
++    "byPasser" : {
++      "1002" : 11,
++      "102" : 16,
++      "103" : 1,
++      "1101" : 16,
++      "1202" : 14,
++      "1203" : 1,
++      "1301" : 17,
++      "1303" : 3,
++      "1401" : 2,
++      "1403" : 9,
++      "1501" : 17,
++      "1601" : 15,
++      "1702" : 13,
++      "1803" : 11,
++      "1901" : 28,
++      "1902" : 1,
++      "2" : 2,
++      "2002" : 23,
++      "202" : 43,
++      "2101" : 36,
++      "2102" : 1,
++      "2201" : 16,
++      "2302" : 34,
++      "2303" : 1,
++      "2401" : 1,
++      "2402" : 19,
++      "2501" : 31,
++      "2603" : 18,
++      "2701" : 45,
++      "2801" : 25,
++      "2803" : 1,
++      "2901" : 43,
++      "3" : 27,
++      "3002" : 14,
++      "301" : 6,
++      "3102" : 23,
++      "401" : 18,
++      "403" : 1,
++      "501" : 26,
++      "502" : 1,
++      "601" : 16,
++      "701" : 10,
++      "703" : 1,
++      "801" : 13,
++      "802" : 1,
++      "901" : 1,
++      "903" : 20
++    },
++    "clean" : 14417,
++    "cleanConversions" : 14,
++    "cleanRuns" : 29,
++    "cleanScores" : 5,
++    "cleanYards" : 216,
++    "clocks" : [
++      3.58,
++      3.89,
++      3.21,
++      4.04,
++      4.63,
++      3.62,
++      4.06,
++      2.74,
++      3.89,
++      3.35,
++      3.7,
++      3.08,
++      3.15,
++      3.71,
++      2.97,
++      4.24,
++      3.67,
++      3.77,
++      2.57,
++      3.44,
++      3.5,
++      3.82,
++      3.49,
++      3.65,
++      2.98,
++      3.5,
++      3.87,
++      4.35,
++      3.31
++    ],
++    "designedKeeps" : 787,
++    "discards" : 794,
++    "dropbacks" : 19253,
++    "earlierDecision" : {
++      "caught" : 11,
++      "incomplete" : 2,
++      "intercepted" : 1,
++      "thrownAway" : 15
++    },
++    "fastClean" : 19,
++    "formerConversions" : 4,
++    "formerScores" : 2,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 376,
++    "knownThrows" : 286,
++    "matchedControls" : 29,
++    "namedPlays" : [
++      "16\/97 Nelson Harlan, 1 & 10 · Own 17, 3.578417075473628s; 18 yd, previously caught for 1",
++      "20\/66 Parker Kim, 2 & Goal · Opponent 2, 3.894178949152705s; 2 yd, previously thrownAway for 0",
++      "27\/69 Eric Dennis, 2 & 10 · Own 20, 3.212087142378264s; 20 yd, previously thrownAway for 0",
++      "38\/139 André Cabrera, 1 & 10 · Own 24, 4.038752005033102s; 3 yd, previously caught for 1",
++      "59\/72 Rafael Cameron, 1 & Goal · Opponent 5, 4.6279112408494365s; 5 yd, previously thrownAway for 0",
++      "63\/124 Luis Davenport, 1 & 10 · Own 33, 3.6198284813052055s; 5 yd, previously intercepted for 0",
++      "77\/126 Eric Dennis, 2 & 3 · Opponent 11, 4.055363329505396s; 3 yd, previously thrownAway for 0",
++      "80\/72 Nelson Harlan, 1 & 10 · Own 14, 2.7447307420991782s; 6 yd, previously thrownAway for 0",
++      "88\/50 Kofi Griffin, 2 & 5 · Opponent 39, 3.8912321390706994s; 6 yd, previously caught for 19",
++      "88\/109 Kofi Griffin, 3 & 6 · Own 18, 3.3546133175498216s; 16 yd, previously caught for 2",
++      "93\/26 Eric Dennis, 1 & 10 · Own 21, 3.69941778307723s; 4 yd, previously thrownAway for 0",
++      "106\/118 Noel McBride, 1 & 10 · Own 33, 3.08489858605177s; 4 yd, previously thrownAway for 0",
++      "120\/47 Parker Kim, 2 & 5 · Opponent 47, 3.1549597474391047s; 5 yd, previously thrownAway for 0",
++      "125\/30 Eric Brooks, 2 & Goal · Opponent 4, 3.708906187810126s; 4 yd, previously caught for 4",
++      "125\/126 Eric Dennis, 1 & 10 · Own 33, 2.97258639154484s; 18 yd, previously caught for 3"
++    ],
++    "passes" : 17311,
++    "passingYards" : 119095,
++    "points" : 10838,
++    "pressured" : 4836,
++    "pressuredRuns" : 663,
++    "pressuredYards" : 5085,
++    "sackYards" : 7469,
++    "sacks" : 1250,
++    "sameLook" : {
++      "long third" : 17,
++      "patience 0.1" : 27,
++      "patience 0.9" : 17,
++      "risk 0.1" : 36,
++      "risk 0.9" : 14,
++      "short fourth" : 23,
++      "speed 60" : 15,
++      "speed 90" : 50
++    },
++    "scrambleYardsByPasser" : {
++      "1002" : 68,
++      "102" : 156,
++      "103" : 2,
++      "1101" : 119,
++      "1202" : 130,
++      "1203" : 3,
++      "1301" : 118,
++      "1303" : 26,
++      "1401" : 13,
++      "1403" : 81,
++      "1501" : 125,
++      "1601" : 111,
++      "1702" : 101,
++      "1803" : 125,
++      "1901" : 249,
++      "1902" : 7,
++      "2" : 24,
++      "2002" : 133,
++      "202" : 333,
++      "2101" : 273,
++      "2102" : 9,
++      "2201" : 140,
++      "2302" : 302,
++      "2303" : 3,
++      "2401" : 4,
++      "2402" : 156,
++      "2501" : 238,
++      "2603" : 159,
++      "2701" : 334,
++      "2801" : 188,
++      "2803" : 6,
++      "2901" : 320,
++      "3" : 200,
++      "3002" : 65,
++      "301" : 41,
++      "3102" : 163,
++      "401" : 90,
++      "403" : 14,
++      "501" : 165,
++      "502" : 7,
++      "601" : 114,
++      "701" : 62,
++      "703" : 3,
++      "801" : 95,
++      "802" : 16,
++      "901" : 7,
++      "903" : 203
++    },
++    "slides" : 10,
++    "slowClean" : 2,
++    "takeoffDepth" : [
++      3.65,
++      1.91,
++      7.01,
++      5.96,
++      4.2,
++      5.84,
++      5.12,
++      6.53,
++      2.71,
++      5.61,
++      7.18,
++      8.55,
++      5.85,
++      3.24,
++      5.91,
++      4.39,
++      5.31,
++      6.34,
++      4.62,
++      3.37,
++      6.15,
++      7.41,
++      6.64,
++      4.64,
++      4.96,
++      3.87,
++      8.54,
++      6.04,
++      5.57
++    ],
++    "time" : {
++      "2.5 to <3.5" : 12,
++      "3.5+" : 17
++    },
++    "touchdowns" : 700,
++    "twoHigh" : 10
++  },
++  "35791" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 16,
++      "2" : 19,
++      "3" : 4
++    },
++    "byPasser" : {
++      "1" : 21,
++      "1003" : 14,
++      "102" : 14,
++      "1101" : 3,
++      "1103" : 28,
++      "1201" : 13,
++      "1302" : 27,
++      "1401" : 15,
++      "1503" : 8,
++      "1601" : 20,
++      "1702" : 13,
++      "1801" : 1,
++      "1802" : 35,
++      "1902" : 3,
++      "1903" : 39,
++      "2001" : 26,
++      "201" : 17,
++      "202" : 2,
++      "2103" : 17,
++      "2201" : 22,
++      "2301" : 20,
++      "2401" : 10,
++      "2403" : 1,
++      "2501" : 18,
++      "2502" : 1,
++      "2601" : 64,
++      "2603" : 3,
++      "2703" : 15,
++      "2801" : 1,
++      "2803" : 25,
++      "2901" : 14,
++      "2902" : 3,
++      "3003" : 28,
++      "301" : 18,
++      "3101" : 31,
++      "401" : 23,
++      "501" : 24,
++      "502" : 5,
++      "601" : 33,
++      "702" : 34,
++      "801" : 1,
++      "802" : 14,
++      "901" : 1,
++      "903" : 11
++    },
++    "clean" : 14680,
++    "cleanConversions" : 18,
++    "cleanRuns" : 39,
++    "cleanScores" : 7,
++    "cleanYards" : 291,
++    "clocks" : [
++      4.2,
++      3.65,
++      2.93,
++      3.6,
++      4.04,
++      2.59,
++      4.35,
++      4.09,
++      4.45,
++      3.01,
++      3.46,
++      3.06,
++      3.74,
++      3.75,
++      3.27,
++      3.08,
++      3.84,
++      3.39,
++      4.3,
++      3.3,
++      3.57,
++      4.42,
++      4,
++      3.21,
++      2.64,
++      3.3,
++      3.53,
++      3.87,
++      2.77,
++      3.73,
++      3.61,
++      4.59,
++      3.57,
++      3.64,
++      4.81,
++      2.46,
++      3.18,
++      2.74,
++      2.8
++    ],
++    "designedKeeps" : 284,
++    "discards" : 993,
++    "dropbacks" : 19638,
++    "earlierDecision" : {
++      "caught" : 14,
++      "incomplete" : 9,
++      "thrownAway" : 16
++    },
++    "fastClean" : 18,
++    "formerConversions" : 6,
++    "formerScores" : 1,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 414,
++    "knownThrows" : 523,
++    "matchedControls" : 39,
++    "namedPlays" : [
++      "9\/1 Corey Hampton, 1 & 10 · Own 28, 4.19675402247402s; 6 yd, previously thrownAway for 0",
++      "13\/47 Zachary Martin, 1 & Goal · Opponent 1, 3.6533150075809604s; 1 yd, previously thrownAway for 0",
++      "15\/117 Jonah Shah, 3 & 8 · Opponent 23, 2.932333833483991s; 7 yd, previously incomplete for 0",
++      "19\/54 Eric Fisher, 2 & 10 · Opponent 16, 3.602485823532019s; 7 yd, previously incomplete for 0",
++      "42\/50 Everett Baker, 2 & 5 · Own 31, 4.038534717888195s; 6 yd, previously caught for 21",
++      "48\/140 Garrett Reid, 1 & 10 · Own 39, 2.5859442432615296s; 7 yd, previously caught for 3",
++      "58\/9 Zachary Martin, 1 & 10 · Own 48, 4.353950546699883s; 5 yd, previously thrownAway for 0",
++      "58\/38 Zachary Martin, 1 & 10 · Own 45, 4.093744132474119s; 6 yd, previously thrownAway for 0",
++      "67\/101 Quincy Davenport, 2 & 10 · Opponent 28, 4.446335835094467s; 7 yd, previously thrownAway for 0",
++      "73\/60 Zachary Martin, 3 & 6 · Opponent 11, 3.0106601309795726s; 11 yd, previously incomplete for 0",
++      "78\/124 Isaac Benton, 2 & Goal · Opponent 9, 3.462816643862642s; 9 yd, previously thrownAway for 0",
++      "82\/1 Nolan Bell, 1 & 10 · Own 36, 3.0555682725450617s; 7 yd, previously thrownAway for 0",
++      "83\/16 Omar Moore, 2 & 7 · Own 15, 3.7443154828993763s; 5 yd, previously thrownAway for 0",
++      "84\/12 Hassan Wilder, 2 & Goal · Opponent 2, 3.7480657488434663s; 2 yd, previously caught for 2",
++      "88\/96 Zachary Martin, 2 & 10 · Own 45, 3.2692990275010803s; 7 yd, previously caught for 6"
++    ],
++    "passes" : 17624,
++    "passingYards" : 111966,
++    "points" : 9872,
++    "pressured" : 4958,
++    "pressuredRuns" : 697,
++    "pressuredYards" : 5121,
++    "sackYards" : 7676,
++    "sacks" : 1278,
++    "sameLook" : {
++      "long third" : 27,
++      "patience 0.1" : 32,
++      "patience 0.9" : 27,
++      "risk 0.1" : 52,
++      "risk 0.9" : 23,
++      "short fourth" : 34,
++      "speed 60" : 24,
++      "speed 90" : 71
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 121,
++      "1003" : 71,
++      "102" : 100,
++      "1101" : 23,
++      "1103" : 212,
++      "1201" : 65,
++      "1302" : 204,
++      "1401" : 90,
++      "1503" : 56,
++      "1601" : 120,
++      "1702" : 73,
++      "1801" : 5,
++      "1802" : 262,
++      "1902" : 15,
++      "1903" : 307,
++      "2001" : 201,
++      "201" : 102,
++      "202" : 17,
++      "2103" : 116,
++      "2201" : 188,
++      "2301" : 112,
++      "2401" : 79,
++      "2403" : 6,
++      "2501" : 110,
++      "2502" : 7,
++      "2601" : 568,
++      "2603" : 30,
++      "2703" : 120,
++      "2801" : 6,
++      "2803" : 162,
++      "2901" : 112,
++      "2902" : 30,
++      "3003" : 175,
++      "301" : 139,
++      "3101" : 268,
++      "401" : 149,
++      "501" : 189,
++      "502" : 39,
++      "601" : 258,
++      "702" : 307,
++      "801" : 8,
++      "802" : 110,
++      "901" : 4,
++      "903" : 76
++    },
++    "slides" : 7,
++    "slowClean" : 5,
++    "takeoffDepth" : [
++      5.63,
++      2.48,
++      5.92,
++      5.04,
++      3.96,
++      6.07,
++      6.77,
++      7.01,
++      7.85,
++      5.77,
++      3.41,
++      4.33,
++      4.93,
++      3.43,
++      3.06,
++      3.81,
++      1.5,
++      4.08,
++      8.7,
++      4.05,
++      5.69,
++      5.29,
++      3.79,
++      4.09,
++      5.21,
++      3.07,
++      6.03,
++      6.1,
++      3.25,
++      2.87,
++      4.4,
++      6.55,
++      3.5,
++      3.94,
++      4.25,
++      6.17,
++      5.76,
++      6.27,
++      4.44
++    ],
++    "time" : {
++      "2.5 to <3.5" : 16,
++      "3.5+" : 22,
++      "under 2.5" : 1
++    },
++    "touchdowns" : 650,
++    "twoHigh" : 15
++  },
++  "46351" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 8,
++      "2" : 9,
++      "3" : 9
++    },
++    "byPasser" : {
++      "1001" : 19,
++      "101" : 2,
++      "102" : 27,
++      "1101" : 35,
++      "1201" : 9,
++      "1301" : 16,
++      "1401" : 5,
++      "1402" : 31,
++      "1502" : 7,
++      "1601" : 3,
++      "1603" : 22,
++      "1701" : 23,
++      "1702" : 1,
++      "1801" : 35,
++      "1901" : 3,
++      "1903" : 15,
++      "2" : 58,
++      "2002" : 16,
++      "201" : 53,
++      "203" : 1,
++      "2103" : 23,
++      "2202" : 30,
++      "2302" : 7,
++      "2303" : 21,
++      "2401" : 12,
++      "2501" : 21,
++      "2602" : 30,
++      "2702" : 3,
++      "2703" : 13,
++      "2801" : 16,
++      "2803" : 1,
++      "2901" : 12,
++      "3001" : 18,
++      "3002" : 5,
++      "301" : 1,
++      "302" : 23,
++      "3101" : 34,
++      "401" : 2,
++      "403" : 38,
++      "503" : 15,
++      "601" : 13,
++      "603" : 3,
++      "701" : 8,
++      "801" : 35,
++      "901" : 10,
++      "902" : 58
++    },
++    "clean" : 14959,
++    "cleanConversions" : 11,
++    "cleanRuns" : 26,
++    "cleanScores" : 3,
++    "cleanYards" : 181,
++    "clocks" : [
++      3.64,
++      4.56,
++      3.69,
++      3.4,
++      4.47,
++      3.73,
++      2.69,
++      3.36,
++      4.63,
++      3.32,
++      3.93,
++      3.45,
++      3.32,
++      3.31,
++      3.82,
++      3.61,
++      3.42,
++      3.87,
++      3,
++      3.91,
++      3.63,
++      4.52,
++      4.37,
++      4.44,
++      3.28,
++      4.67
++    ],
++    "designedKeeps" : 622,
++    "discards" : 811,
++    "dropbacks" : 20225,
++    "earlierDecision" : {
++      "caught" : 6,
++      "incomplete" : 6,
++      "intercepted" : 1,
++      "thrownAway" : 13
++    },
++    "fastClean" : 15,
++    "formerConversions" : 4,
++    "formerScores" : 0,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 375,
++    "knownThrows" : 364,
++    "matchedControls" : 26,
++    "namedPlays" : [
++      "4\/109 Jonah Coleman, 3 & 11 · Own 19, 3.6417486161499766s; 8 yd, previously incomplete for 0",
++      "15\/84 Luis Benton, 1 & 10 · Opponent 30, 4.555400823718307s; 4 yd, previously thrownAway for 0",
++      "16\/144 James Russell, 3 & Goal · Opponent 4, 3.6860918890095893s; 4 yd, previously thrownAway for 0",
++      "18\/109 Ricardo Craig, 1 & 10 · Own 29, 3.3984141878118446s; 6 yd, previously thrownAway for 0",
++      "22\/136 Patrick Akins, 2 & 7 · Opponent 18, 4.47338458522065s; 14 yd, previously thrownAway for 0",
++      "27\/36 Walter Clemons, 1 & 10 · Own 20, 3.730181092560231s; 3 yd, previously thrownAway for 0",
++      "30\/139 Rowan Watson, 2 & 4 · Opponent 5, 2.6884998907340765s; 5 yd, previously caught for 4",
++      "32\/62 Raymond Ortiz, 3 & 3 · Own 46, 3.3622214060844313s; 5 yd, previously caught for 3",
++      "34\/134 Ronan Robinson, 3 & 2 · Opponent 40, 4.6292053720776245s; 7 yd, previously thrownAway for 0",
++      "68\/42 Ronan Robinson, 2 & 14 · Own 16, 3.3236538357395222s; 8 yd, previously incomplete for 0",
++      "88\/128 Adam Berry, 2 & 3 · Opponent 6, 3.929969632873049s; 6 yd, previously thrownAway for 0",
++      "96\/95 James Russell, 2 & 9 · Own 25, 3.4453599943020303s; 3 yd, previously thrownAway for 0",
++      "130\/114 Dallas Marshall, 2 & 3 · Own 45, 3.3154272297540013s; 3 yd, previously incomplete for 0",
++      "153\/105 Jonah Coleman, 3 & 12 · Midfield, 3.311425875586171s; 5 yd, previously intercepted for 0",
++      "155\/74 Carter Archer, 3 & 6 · Own 38, 3.8185081609072964s; 6 yd, previously thrownAway for 0"
++    ],
++    "passes" : 17963,
++    "passingYards" : 122895,
++    "points" : 11179,
++    "pressured" : 5266,
++    "pressuredRuns" : 807,
++    "pressuredYards" : 5824,
++    "sackYards" : 8560,
++    "sacks" : 1429,
++    "sameLook" : {
++      "long third" : 18,
++      "patience 0.1" : 24,
++      "patience 0.9" : 16,
++      "risk 0.1" : 34,
++      "risk 0.9" : 13,
++      "short fourth" : 24,
++      "speed 60" : 11,
++      "speed 90" : 44
++    },
++    "scrambleYardsByPasser" : {
++      "1001" : 172,
++      "101" : 9,
++      "102" : 159,
++      "1101" : 245,
++      "1201" : 51,
++      "1301" : 112,
++      "1401" : 34,
++      "1402" : 224,
++      "1502" : 32,
++      "1601" : 12,
++      "1603" : 116,
++      "1701" : 242,
++      "1702" : 7,
++      "1801" : 222,
++      "1901" : 37,
++      "1903" : 91,
++      "2" : 440,
++      "2002" : 109,
++      "201" : 457,
++      "203" : 9,
++      "2103" : 192,
++      "2202" : 205,
++      "2302" : 28,
++      "2303" : 125,
++      "2401" : 93,
++      "2501" : 177,
++      "2602" : 274,
++      "2702" : 14,
++      "2703" : 114,
++      "2801" : 83,
++      "2803" : 6,
++      "2901" : 59,
++      "3001" : 89,
++      "3002" : 31,
++      "301" : 15,
++      "302" : 169,
++      "3101" : 241,
++      "401" : 19,
++      "403" : 358,
++      "503" : 105,
++      "601" : 83,
++      "603" : 15,
++      "701" : 43,
++      "801" : 265,
++      "901" : 52,
++      "902" : 370
++    },
++    "slides" : 6,
++    "slowClean" : 2,
++    "takeoffDepth" : [
++      6.88,
++      4.49,
++      5.24,
++      5.7,
++      4.91,
++      1.7,
++      6.01,
++      6.36,
++      3.95,
++      4.86,
++      4.05,
++      5.28,
++      4.8,
++      6.09,
++      4.5,
++      5.43,
++      5.05,
++      6.64,
++      4.99,
++      4.02,
++      4.22,
++      5.54,
++      5.06,
++      4.49,
++      7.42,
++      5.53
++    ],
++    "time" : {
++      "2.5 to <3.5" : 10,
++      "3.5+" : 16
++    },
++    "touchdowns" : 758,
++    "twoHigh" : 5
++  },
++  "49581" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 16,
++      "2" : 15,
++      "3" : 5
++    },
++    "byPasser" : {
++      "1" : 21,
++      "1001" : 2,
++      "1003" : 30,
++      "101" : 1,
++      "102" : 27,
++      "1101" : 7,
++      "1102" : 1,
++      "1201" : 21,
++      "1302" : 30,
++      "1303" : 1,
++      "1401" : 27,
++      "1503" : 14,
++      "1601" : 19,
++      "1602" : 1,
++      "1703" : 15,
++      "1801" : 12,
++      "1901" : 25,
++      "1902" : 1,
++      "2" : 2,
++      "2001" : 2,
++      "2002" : 8,
++      "201" : 16,
++      "203" : 2,
++      "2101" : 57,
++      "2103" : 1,
++      "2202" : 11,
++      "2301" : 15,
++      "2401" : 11,
++      "2501" : 14,
++      "2502" : 1,
++      "2601" : 73,
++      "2701" : 1,
++      "2702" : 49,
++      "2801" : 7,
++      "2901" : 8,
++      "2903" : 3,
++      "3001" : 31,
++      "3003" : 2,
++      "301" : 59,
++      "3101" : 58,
++      "401" : 27,
++      "501" : 17,
++      "503" : 1,
++      "601" : 48,
++      "701" : 20,
++      "801" : 10,
++      "803" : 1,
++      "901" : 47,
++      "902" : 6
++    },
++    "clean" : 14255,
++    "cleanConversions" : 18,
++    "cleanRuns" : 36,
++    "cleanScores" : 6,
++    "cleanYards" : 278,
++    "clocks" : [
++      4.23,
++      4.22,
++      4.27,
++      2.9,
++      3.65,
++      3.69,
++      4.3,
++      4.23,
++      3.81,
++      4,
++      4.19,
++      3.34,
++      3.4,
++      4.26,
++      4.3,
++      4.18,
++      3.75,
++      3.5,
++      3.33,
++      3.56,
++      3.51,
++      3.89,
++      3.43,
++      2.86,
++      3.72,
++      4.28,
++      3.93,
++      3.89,
++      4.5,
++      3.19,
++      3.89,
++      2.72,
++      3.73,
++      2.85,
++      4.06,
++      3.89
++    ],
++    "designedKeeps" : 612,
++    "discards" : 986,
++    "dropbacks" : 19814,
++    "earlierDecision" : {
++      "caught" : 13,
++      "incomplete" : 10,
++      "intercepted" : 1,
++      "thrownAway" : 12
++    },
++    "fastClean" : 20,
++    "formerConversions" : 4,
++    "formerScores" : 1,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 468,
++    "knownThrows" : 440,
++    "matchedControls" : 36,
++    "namedPlays" : [
++      "15\/117 Ryan Campbell, 2 & 10 · Own 35, 4.228099666199587s; 8 yd, previously caught for 18",
++      "16\/105 Adam Ellis, 2 & 3 · Opponent 6, 4.219804035987866s; 6 yd, previously thrownAway for 0",
++      "18\/63 Emilio Roberts, 3 & Goal · Opponent 15, 4.269863016639238s; 7 yd, previously caught for 7",
++      "29\/58 Dominic Chang, 1 & 10 · Own 31, 2.900174648896713s; 15 yd, previously incomplete for 0",
++      "36\/114 Devin Bernard, 1 & 10 · Own 45, 3.6524274561470667s; 4 yd, previously incomplete for 0",
++      "47\/23 Ryan Campbell, 1 & 10 · Own 24, 3.6874338881558573s; 8 yd, previously caught for 28",
++      "50\/47 Raymond Serrano, 1 & 15 · Opponent 37, 4.300432787023905s; 8 yd, previously incomplete for 0",
++      "54\/115 José Francis, 2 & 10 · Opponent 24, 4.228829254217115s; 13 yd, previously incomplete for 0",
++      "71\/54 Quentin Clemons, 1 & Goal · Opponent 10, 3.810021483796188s; 5 yd, previously caught for 9",
++      "73\/72 DeAndre Farley, 3 & 14 · Own 9, 4.004728025490846s; 6 yd, previously thrownAway for 0",
++      "78\/137 Griffin Davis, 2 & 6 · Opponent 41, 4.188809060945197s; 7 yd, previously thrownAway for 0",
++      "83\/58 Reuben Bell, 1 & 10 · Opponent 39, 3.338885775907374s; 9 yd, previously incomplete for 0",
++      "114\/74 DeAndre Farley, 3 & 6 · Opponent 49, 3.3981564746007944s; 4 yd, previously incomplete for 0",
++      "114\/123 DeAndre Farley, 2 & 9 · Own 25, 4.258115029435781s; 7 yd, previously intercepted for 0",
++      "114\/140 DeAndre Farley, 1 & 10 · Own 9, 4.298368043823797s; 15 yd, previously thrownAway for 0"
++    ],
++    "passes" : 17547,
++    "passingYards" : 109325,
++    "points" : 10110,
++    "pressured" : 5559,
++    "pressuredRuns" : 827,
++    "pressuredYards" : 6207,
++    "sackYards" : 8341,
++    "sacks" : 1404,
++    "sameLook" : {
++      "long third" : 21,
++      "patience 0.1" : 31,
++      "patience 0.9" : 28,
++      "risk 0.1" : 47,
++      "risk 0.9" : 20,
++      "short fourth" : 28,
++      "speed 60" : 23,
++      "speed 90" : 58
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 179,
++      "1001" : 9,
++      "1003" : 175,
++      "101" : 13,
++      "102" : 179,
++      "1101" : 37,
++      "1102" : 9,
++      "1201" : 207,
++      "1302" : 189,
++      "1303" : 5,
++      "1401" : 219,
++      "1503" : 80,
++      "1601" : 164,
++      "1602" : 7,
++      "1703" : 112,
++      "1801" : 70,
++      "1901" : 175,
++      "1902" : 5,
++      "2" : 26,
++      "2001" : 19,
++      "2002" : 69,
++      "201" : 93,
++      "203" : 23,
++      "2101" : 455,
++      "2103" : 9,
++      "2202" : 78,
++      "2301" : 87,
++      "2401" : 76,
++      "2501" : 86,
++      "2502" : 7,
++      "2601" : 578,
++      "2701" : 3,
++      "2702" : 485,
++      "2801" : 45,
++      "2901" : 47,
++      "2903" : 30,
++      "3001" : 223,
++      "3003" : 19,
++      "301" : 492,
++      "3101" : 449,
++      "401" : 163,
++      "501" : 123,
++      "503" : 3,
++      "601" : 335,
++      "701" : 149,
++      "801" : 84,
++      "803" : 7,
++      "901" : 331,
++      "902" : 57
++    },
++    "slides" : 8,
++    "slowClean" : 7,
++    "takeoffDepth" : [
++      2.38,
++      3.54,
++      3.77,
++      3.55,
++      2.82,
++      6.01,
++      5.37,
++      8.56,
++      5.42,
++      3.02,
++      3.32,
++      3.69,
++      6.84,
++      5.33,
++      5.49,
++      4.75,
++      7.17,
++      6.16,
++      2.78,
++      5.96,
++      2.95,
++      4.63,
++      4.73,
++      4.08,
++      7.23,
++      3.34,
++      6.28,
++      7.63,
++      3.05,
++      2.58,
++      3.59,
++      6.46,
++      6.18,
++      7.43,
++      3.59,
++      4.57
++    ],
++    "time" : {
++      "2.5 to <3.5" : 9,
++      "3.5+" : 27
++    },
++    "touchdowns" : 627,
++    "twoHigh" : 23
++  },
++  "8322" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 25,
++      "2" : 16,
++      "3" : 3,
++      "4" : 2
++    },
++    "byPasser" : {
++      "1" : 1,
++      "1003" : 19,
++      "101" : 19,
++      "102" : 1,
++      "1103" : 23,
++      "1201" : 6,
++      "1301" : 2,
++      "1302" : 10,
++      "1402" : 31,
++      "1501" : 13,
++      "1601" : 27,
++      "1701" : 26,
++      "1803" : 35,
++      "1902" : 24,
++      "1903" : 1,
++      "2" : 12,
++      "2001" : 1,
++      "2003" : 26,
++      "203" : 18,
++      "2102" : 23,
++      "2201" : 20,
++      "2301" : 17,
++      "2401" : 20,
++      "2501" : 22,
++      "2601" : 13,
++      "2701" : 73,
++      "2802" : 30,
++      "2901" : 14,
++      "3001" : 45,
++      "3002" : 2,
++      "301" : 1,
++      "302" : 25,
++      "3102" : 14,
++      "401" : 6,
++      "501" : 2,
++      "502" : 15,
++      "602" : 13,
++      "701" : 14,
++      "703" : 1,
++      "803" : 11,
++      "901" : 1,
++      "903" : 39
++    },
++    "clean" : 15207,
++    "cleanConversions" : 20,
++    "cleanRuns" : 46,
++    "cleanScores" : 5,
++    "cleanYards" : 351,
++    "clocks" : [
++      3.94,
++      4.18,
++      4.29,
++      2.86,
++      3.46,
++      2.7,
++      2.55,
++      3.5,
++      3.22,
++      2.91,
++      3.4,
++      4.56,
++      4.63,
++      3.71,
++      3.49,
++      3.11,
++      3.45,
++      4.23,
++      3.78,
++      2.83,
++      3.79,
++      4.05,
++      4.16,
++      3.99,
++      2.9,
++      3.16,
++      3.86,
++      3.04,
++      4.14,
++      4.09,
++      2.87,
++      3.02,
++      3.79,
++      4.17,
++      3.43,
++      3.33,
++      3.22,
++      3.08,
++      3.36,
++      3.77,
++      2.91,
++      3.28,
++      2.53,
++      3.94,
++      3.27,
++      3.8
++    ],
++    "designedKeeps" : 584,
++    "discards" : 967,
++    "dropbacks" : 20250,
++    "earlierDecision" : {
++      "caught" : 13,
++      "incomplete" : 17,
++      "intercepted" : 1,
++      "thrownAway" : 15
++    },
++    "fastClean" : 31,
++    "formerConversions" : 5,
++    "formerScores" : 0,
++    "fourthDownConversions" : 2,
++    "fourthDownWitnesses" : [
++      "98\/11 DeAndre Akins, 4 & 1 · Opponent 18, 5 yd",
++      "153\/61 Kendall Lam, 4 & 1 · Opponent 10, 4 yd"
++    ],
++    "games" : 272,
++    "interceptions" : 426,
++    "knownThrows" : 514,
++    "matchedControls" : 46,
++    "namedPlays" : [
++      "4\/3 Carson Cabrera, 1 & 10 · Opponent 11, 3.936008979123101s; 10 yd, previously incomplete for 0",
++      "9\/146 Ian Torres, 2 & 7 · Own 24, 4.179477444306116s; 4 yd, previously caught for 2",
++      "10\/85 Cameron Carroll, 2 & 1 · Opponent 7, 4.285459562911519s; 7 yd, previously incomplete for 0",
++      "13\/8 Hassan Duarte, 1 & 10 · Opponent 33, 2.8633666228537753s; 13 yd, previously incomplete for 0",
++      "27\/62 Cameron Carroll, 2 & 10 · Own 39, 3.457309017454369s; 17 yd, previously incomplete for 0",
++      "33\/31 Brett Beck, 1 & 10 · Own 30, 2.6984894077525037s; 4 yd, previously caught for -3",
++      "39\/55 Cedric Soto, 1 & 10 · Opponent 44, 2.551581860213073s; 13 yd, previously caught for 5",
++      "59\/27 Hassan Duarte, 1 & 10 · Own 37, 3.4993813249235672s; 9 yd, previously thrownAway for 0",
++      "67\/136 Samir Baldwin, 1 & Goal · Opponent 6, 3.217552991985979s; 6 yd, previously caught for -3",
++      "69\/142 Christian Baldwin, 2 & 10 · Own 28, 2.907423568517275s; 5 yd, previously incomplete for 0",
++      "74\/134 Hassan Duarte, 1 & 10 · Own 23, 3.397237233406098s; 8 yd, previously thrownAway for 0",
++      "84\/29 Christian Baldwin, 1 & 10 · Own 42, 4.558227552843613s; 5 yd, previously caught for 10",
++      "91\/65 Austin Quinn, 1 & 10 · Opponent 44, 4.6334026625853655s; 5 yd, previously thrownAway for 0",
++      "98\/11 DeAndre Akins, 4 & 1 · Opponent 18, 3.7117282002807346s; 5 yd, previously caught for 8",
++      "99\/82 Samir Baldwin, 1 & 10 · Own 40, 3.4858904429091027s; 8 yd, previously incomplete for 0"
++    ],
++    "passes" : 18213,
++    "passingYards" : 114622,
++    "points" : 10387,
++    "pressured" : 5043,
++    "pressuredRuns" : 670,
++    "pressuredYards" : 5004,
++    "sackYards" : 7985,
++    "sacks" : 1321,
++    "sameLook" : {
++      "long third" : 26,
++      "patience 0.1" : 40,
++      "patience 0.9" : 31,
++      "risk 0.1" : 57,
++      "risk 0.9" : 30,
++      "short fourth" : 41,
++      "speed 60" : 22,
++      "speed 90" : 73
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 4,
++      "1003" : 132,
++      "101" : 130,
++      "102" : 5,
++      "1103" : 211,
++      "1201" : 37,
++      "1301" : 22,
++      "1302" : 61,
++      "1402" : 280,
++      "1501" : 95,
++      "1601" : 187,
++      "1701" : 149,
++      "1803" : 238,
++      "1902" : 152,
++      "1903" : 6,
++      "2" : 78,
++      "2001" : 8,
++      "2003" : 141,
++      "203" : 152,
++      "2102" : 172,
++      "2201" : 163,
++      "2301" : 193,
++      "2401" : 138,
++      "2501" : 136,
++      "2601" : 106,
++      "2701" : 730,
++      "2802" : 211,
++      "2901" : 88,
++      "3001" : 329,
++      "3002" : 15,
++      "301" : 8,
++      "302" : 176,
++      "3102" : 99,
++      "401" : 40,
++      "501" : 11,
++      "502" : 120,
++      "602" : 86,
++      "701" : 103,
++      "703" : 7,
++      "803" : 64,
++      "901" : 8,
++      "903" : 264
++    },
++    "slides" : 13,
++    "slowClean" : 4,
++    "takeoffDepth" : [
++      4.5,
++      3.46,
++      1.5,
++      4.4,
++      7.65,
++      4.85,
++      4.9,
++      3.81,
++      2.63,
++      3.55,
++      4.37,
++      5.81,
++      3.11,
++      7.58,
++      6.97,
++      5.36,
++      5.13,
++      4.83,
++      3.85,
++      5.55,
++      5.15,
++      5.78,
++      4.34,
++      2.7,
++      5.75,
++      6.87,
++      7.75,
++      3.57,
++      3.6,
++      3.78,
++      6.35,
++      6.45,
++      3.68,
++      5.95,
++      6.58,
++      1.5,
++      3.48,
++      2.83,
++      3.43,
++      3.23,
++      4.53,
++      3.16,
++      5.01,
++      4.19,
++      5.01,
++      5.25
++    ],
++    "time" : {
++      "2.5 to <3.5" : 26,
++      "3.5+" : 20
++    },
++    "touchdowns" : 644,
++    "twoHigh" : 21
++  },
++  "862" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 24,
++      "2" : 12,
++      "3" : 9,
++      "4" : 3
++    },
++    "byPasser" : {
++      "1" : 55,
++      "1001" : 31,
++      "101" : 13,
++      "1101" : 30,
++      "1201" : 1,
++      "1203" : 15,
++      "1302" : 15,
++      "1303" : 2,
++      "1401" : 28,
++      "1402" : 1,
++      "1501" : 30,
++      "1601" : 16,
++      "1603" : 2,
++      "1701" : 24,
++      "1801" : 24,
++      "1803" : 5,
++      "1901" : 27,
++      "1902" : 2,
++      "2" : 2,
++      "2002" : 26,
++      "202" : 26,
++      "2101" : 21,
++      "2201" : 12,
++      "2301" : 15,
++      "2402" : 23,
++      "2501" : 19,
++      "2601" : 24,
++      "2701" : 31,
++      "2801" : 1,
++      "2803" : 24,
++      "2901" : 32,
++      "3002" : 35,
++      "301" : 21,
++      "3102" : 29,
++      "402" : 16,
++      "503" : 29,
++      "602" : 29,
++      "701" : 19,
++      "802" : 1,
++      "803" : 8,
++      "901" : 15,
++      "903" : 1
++    },
++    "clean" : 15260,
++    "cleanConversions" : 21,
++    "cleanRuns" : 48,
++    "cleanScores" : 4,
++    "cleanYards" : 350,
++    "clocks" : [
++      3.99,
++      3.06,
++      3.42,
++      3.74,
++      3.78,
++      3.9,
++      3.76,
++      4.06,
++      3.68,
++      3.92,
++      3.67,
++      3.25,
++      4.56,
++      3.37,
++      3.03,
++      4.55,
++      3.89,
++      3.41,
++      3.56,
++      3.69,
++      4.04,
++      2.88,
++      4.48,
++      3.77,
++      3.3,
++      4.18,
++      3.23,
++      3.56,
++      3.97,
++      3.16,
++      3.16,
++      3.81,
++      4.13,
++      4.52,
++      4.32,
++      3.71,
++      4.22,
++      4.55,
++      3.46,
++      3.76,
++      3.79,
++      3.4,
++      3.53,
++      4.59,
++      3.33,
++      4.44,
++      3.45,
++      4.25
++    ],
++    "designedKeeps" : 387,
++    "discards" : 1019,
++    "dropbacks" : 20490,
++    "earlierDecision" : {
++      "caught" : 9,
++      "incomplete" : 16,
++      "intercepted" : 1,
++      "thrownAway" : 22
++    },
++    "fastClean" : 16,
++    "formerConversions" : 4,
++    "formerScores" : 1,
++    "fourthDownConversions" : 3,
++    "fourthDownWitnesses" : [
++      "86\/140 Pedro Byrd, 4 & 2 · Opponent 26, 17 yd",
++      "112\/138 Finn Lane, 4 & Goal · Opponent 2, 2 yd",
++      "261\/147 Marcus Monroe, 4 & 3 · Opponent 27, 6 yd"
++    ],
++    "games" : 272,
++    "interceptions" : 411,
++    "knownThrows" : 547,
++    "matchedControls" : 48,
++    "namedPlays" : [
++      "0\/2 Finn Lane, 2 & 6 · Own 39, 3.9853253818978787s; 6 yd, previously incomplete for 0",
++      "3\/31 Hayden Wilder, 1 & 10 · Opponent 21, 3.0566532130365958s; 8 yd, previously incomplete for 0",
++      "3\/68 Hayden Wilder, 3 & 5 · Opponent 37, 3.415317881358192s; 5 yd, previously incomplete for 0",
++      "5\/37 Trevor Joseph, 3 & 5 · Own 31, 3.744552209741323s; 5 yd, previously thrownAway for 0",
++      "12\/40 Pablo Soto, 3 & 8 · Own 47, 3.780946231249562s; 8 yd, previously incomplete for 0",
++      "15\/55 Cody Mensah, 2 & 10 · Opponent 20, 3.9047381900337808s; 6 yd, previously thrownAway for 0",
++      "22\/3 Santiago Burgess, 1 & 20 · Own 18, 3.757682950105594s; 7 yd, previously thrownAway for 0",
++      "23\/42 Matthew Burke, 2 & 2 · Opponent 22, 4.059289272717017s; 13 yd, previously thrownAway for 0",
++      "31\/105 Joshua Frost, 1 & 10 · Own 28, 3.6791775400904165s; 6 yd, previously caught for 3",
++      "48\/137 Finn Lane, 1 & Goal · Opponent 10, 3.921231804032869s; 10 yd, previously incomplete for 0",
++      "55\/146 Matthew Burke, 3 & 4 · Opponent 26, 3.6669024571252815s; 7 yd, previously thrownAway for 0",
++      "56\/14 Kareem Ortiz, 1 & 10 · Own 49, 3.248018438580428s; 3 yd, previously caught for 27",
++      "60\/12 Maxwell Acosta, 3 & 4 · Opponent 25, 4.556698003362155s; 8 yd, previously incomplete for 0",
++      "64\/7 Marcus Monroe, 1 & 10 · Own 20, 3.3690139546891475s; 6 yd, previously incomplete for 0",
++      "64\/64 Finn Lane, 1 & 20 · Opponent 37, 3.0306378621594523s; 4 yd, previously caught for 2"
++    ],
++    "passes" : 18302,
++    "passingYards" : 123085,
++    "points" : 11269,
++    "pressured" : 5230,
++    "pressuredRuns" : 732,
++    "pressuredYards" : 5301,
++    "sackYards" : 8444,
++    "sacks" : 1408,
++    "sameLook" : {
++      "long third" : 20,
++      "patience 0.1" : 34,
++      "patience 0.9" : 36,
++      "risk 0.1" : 61,
++      "risk 0.9" : 22,
++      "short fourth" : 43,
++      "speed 60" : 21,
++      "speed 90" : 77
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 474,
++      "1001" : 220,
++      "101" : 68,
++      "1101" : 243,
++      "1201" : 5,
++      "1203" : 111,
++      "1302" : 92,
++      "1303" : 24,
++      "1401" : 178,
++      "1402" : 5,
++      "1501" : 263,
++      "1601" : 90,
++      "1603" : 7,
++      "1701" : 180,
++      "1801" : 212,
++      "1803" : 34,
++      "1901" : 204,
++      "1902" : 21,
++      "2" : 10,
++      "2002" : 160,
++      "202" : 151,
++      "2101" : 167,
++      "2201" : 102,
++      "2301" : 101,
++      "2402" : 142,
++      "2501" : 134,
++      "2601" : 157,
++      "2701" : 250,
++      "2801" : 5,
++      "2803" : 162,
++      "2901" : 225,
++      "3002" : 255,
++      "301" : 110,
++      "3102" : 210,
++      "402" : 129,
++      "503" : 244,
++      "602" : 187,
++      "701" : 174,
++      "802" : 3,
++      "803" : 43,
++      "901" : 94,
++      "903" : 5
++    },
++    "slides" : 13,
++    "slowClean" : 3,
++    "takeoffDepth" : [
++      5.39,
++      5.18,
++      6.7,
++      5.31,
++      3.13,
++      3.45,
++      5.91,
++      6.11,
++      4.42,
++      3.25,
++      5.83,
++      7.35,
++      2.59,
++      7.32,
++      5.36,
++      5.75,
++      4.38,
++      2.11,
++      7.25,
++      3.61,
++      2.14,
++      2.98,
++      4.8,
++      4.44,
++      6.03,
++      4.85,
++      3.88,
++      2.56,
++      5.12,
++      6.8,
++      5.85,
++      4.77,
++      3.91,
++      3.23,
++      3.17,
++      5.62,
++      4.64,
++      3.97,
++      7.96,
++      3.12,
++      6.38,
++      3,
++      4.93,
++      5.35,
++      5.28,
++      4.52,
++      5.11,
++      5.08
++    ],
++    "time" : {
++      "2.5 to <3.5" : 15,
++      "3.5+" : 33
++    },
++    "touchdowns" : 801,
++    "twoHigh" : 17
++  },
++  "94132" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++      "1" : 19,
++      "2" : 17,
++      "3" : 5
++    },
++    "byPasser" : {
++      "1" : 16,
++      "1001" : 1,
++      "1003" : 18,
++      "101" : 37,
++      "103" : 1,
++      "1101" : 30,
++      "1201" : 18,
++      "1202" : 1,
++      "1301" : 7,
++      "1401" : 28,
++      "1502" : 36,
++      "1601" : 19,
++      "1701" : 39,
++      "1801" : 37,
++      "1902" : 5,
++      "2001" : 1,
++      "2002" : 27,
++      "201" : 14,
++      "2101" : 1,
++      "2102" : 21,
++      "2201" : 2,
++      "2203" : 49,
++      "2302" : 25,
++      "2401" : 1,
++      "2402" : 20,
++      "2501" : 23,
++      "2601" : 2,
++      "2603" : 33,
++      "2701" : 24,
++      "2703" : 2,
++      "2801" : 16,
++      "2901" : 38,
++      "2902" : 1,
++      "3001" : 14,
++      "301" : 1,
++      "303" : 16,
++      "3101" : 22,
++      "401" : 10,
++      "502" : 43,
++      "602" : 17,
++      "701" : 19,
++      "801" : 32,
++      "901" : 31
++    },
++    "clean" : 14437,
++    "cleanConversions" : 21,
++    "cleanRuns" : 41,
++    "cleanScores" : 5,
++    "cleanYards" : 358,
++    "clocks" : [
++      2.8,
++      2.86,
++      3.65,
++      3,
++      3.52,
++      4.09,
++      3.42,
++      4.25,
++      3.55,
++      2.96,
++      3.42,
++      4.37,
++      4.23,
++      3.9,
++      3.36,
++      3.65,
++      2.79,
++      4.25,
++      4.26,
++      3.95,
++      3.03,
++      3.84,
++      3.34,
++      3.14,
++      3.71,
++      2.98,
++      3.47,
++      4.06,
++      4.21,
++      3.34,
++      3.03,
++      3.57,
++      3.42,
++      3.28,
++      3.23,
++      3.48,
++      3.76,
++      3.49,
++      3.84,
++      4.91,
++      4.16
++    ],
++    "designedKeeps" : 699,
++    "discards" : 883,
++    "dropbacks" : 19475,
++    "earlierDecision" : {
++      "caught" : 10,
++      "incomplete" : 11,
++      "thrownAway" : 20
++    },
++    "fastClean" : 21,
++    "formerConversions" : 1,
++    "formerScores" : 0,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 390,
++    "knownThrows" : 403,
++    "matchedControls" : 41,
++    "namedPlays" : [
++      "1\/141 Omar Morgan, 1 & 10 · Opponent 46, 2.795066176496287s; 8 yd, previously incomplete for 0",
++      "7\/131 Malik Harris, 2 & 20 · Own 21, 2.8633757583916624s; 5 yd, previously incomplete for 0",
++      "14\/44 Calvin O'Neill, 2 & 10 · Opponent 30, 3.652273787967261s; 4 yd, previously incomplete for 0",
++      "17\/104 Harold Acosta, 3 & 1 · Own 39, 3.0032842523226475s; 16 yd, previously thrownAway for 0",
++      "24\/5 Miles Beck, 1 & 10 · Own 41, 3.5242154378701707s; 10 yd, previously incomplete for 0",
++      "27\/73 Ahmad Carroll, 1 & 10 · Own 28, 4.08520158762519s; 14 yd, previously thrownAway for 0",
++      "55\/49 Taylor Jones, 1 & 10 · Own 41, 3.422265820193148s; 7 yd, previously incomplete for 0",
++      "58\/126 Miles Beck, 2 & 11 · Own 12, 4.252014622789587s; 15 yd, previously thrownAway for 0",
++      "60\/94 Matthew Gibbs, 1 & 10 · Opponent 15, 3.5548316217797455s; 4 yd, previously caught for 2",
++      "67\/24 Ronan Martin, 1 & 10 · Own 49, 2.9568658592715087s; 4 yd, previously thrownAway for 0",
++      "76\/15 Damian Choi, 1 & 10 · Own 21, 3.4182399102054197s; 4 yd, previously incomplete for 0",
++      "78\/128 Brandon Esparza, 1 & 10 · Opponent 36, 4.370280895486744s; 13 yd, previously incomplete for 0",
++      "94\/104 Tristan Foster, 2 & 10 · Opponent 28, 4.23341975406307s; 12 yd, previously incomplete for 0",
++      "100\/27 Kurt Duarte, 2 & 10 · Own 44, 3.89606525169736s; 14 yd, previously incomplete for 0",
++      "106\/55 Miles Beck, 2 & 13 · Own 32, 3.360491609056979s; 17 yd, previously thrownAway for 0"
++    ],
++    "passes" : 17365,
++    "passingYards" : 116327,
++    "points" : 10822,
++    "pressured" : 5038,
++    "pressuredRuns" : 757,
++    "pressuredYards" : 5608,
++    "sackYards" : 7873,
++    "sacks" : 1312,
++    "sameLook" : {
++      "long third" : 15,
++      "patience 0.1" : 39,
++      "patience 0.9" : 26,
++      "risk 0.1" : 48,
++      "risk 0.9" : 14,
++      "short fourth" : 38,
++      "speed 60" : 17,
++      "speed 90" : 58
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 106,
++      "1001" : 4,
++      "1003" : 137,
++      "101" : 290,
++      "103" : 13,
++      "1101" : 240,
++      "1201" : 123,
++      "1202" : 6,
++      "1301" : 41,
++      "1401" : 190,
++      "1502" : 262,
++      "1601" : 148,
++      "1701" : 306,
++      "1801" : 288,
++      "1902" : 38,
++      "2001" : 7,
++      "2002" : 168,
++      "201" : 89,
++      "2101" : 6,
++      "2102" : 195,
++      "2201" : 18,
++      "2203" : 404,
++      "2302" : 186,
++      "2401" : 9,
++      "2402" : 147,
++      "2501" : 186,
++      "2601" : 18,
++      "2603" : 238,
++      "2701" : 165,
++      "2703" : 9,
++      "2801" : 117,
++      "2901" : 324,
++      "2902" : 6,
++      "3001" : 106,
++      "301" : 5,
++      "303" : 95,
++      "3101" : 157,
++      "401" : 81,
++      "502" : 285,
++      "602" : 119,
++      "701" : 121,
++      "801" : 281,
++      "901" : 232
++    },
++    "slides" : 7,
++    "slowClean" : 2,
++    "takeoffDepth" : [
++      4.84,
++      5.11,
++      5.27,
++      7.14,
++      5.25,
++      6.06,
++      3.98,
++      5.99,
++      3.28,
++      5.13,
++      4.66,
++      2.9,
++      6.68,
++      6.33,
++      4.84,
++      7.21,
++      4.5,
++      1.5,
++      5.33,
++      3.72,
++      6.19,
++      2.25,
++      2.96,
++      4.58,
++      2.62,
++      4.98,
++      4.69,
++      3.47,
++      3.79,
++      5.3,
++      5.4,
++      4.48,
++      4.92,
++      6.65,
++      4.71,
++      5.57,
++      2.07,
++      5.49,
++      4.72,
++      5.86,
++      5.15
++    ],
++    "time" : {
++      "2.5 to <3.5" : 20,
++      "3.5+" : 21
++    },
++    "touchdowns" : 709,
++    "twoHigh" : 10
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/paired.swift b/Tools/Experiments/CoverageScramble/paired.swift
+new file mode 100644
+index 0000000..00aaef7
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/paired.swift
+@@ -0,0 +1,34 @@
++import Foundation
++@testable import PersonnelCore
++
++// Write every event, including kicks, penalties, clock decisions and injuries.
++// Once an event changes, the two teams may face different downs for the rest of the game.
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++let target = URL(fileURLWithPath: CommandLine.arguments[1])
++FileManager.default.createFile(atPath: target.path, contents: nil)
++let file = try FileHandle(forWritingTo: target)
++try file.truncate(atOffset: 0)
++defer { try? file.close() }
++for argument in CommandLine.arguments.dropFirst(2) {
++    let seed = Int(argument)!
++    let league = Career(seed: UInt64(seed))
++    for fixture in league.schedule {
++        var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
++                                    seed: UInt64(seed * 1000 + fixture.id))
++        var calls: [Int:UInt64] = [:]
++        game.observePass = { _, id, _, draw in calls[id] = draw }
++        var text = ""
++        for play in game.finish().events {
++            let data = try encoder.encode(play)
++            let digest = data.reduce(UInt64(14695981039346656037)) { ($0 ^ UInt64($1)) &* 1099511628211 }
++            let pass = play.pass
++            let fields: [String] = [String(seed), String(fixture.id), String(play.id), String(digest,radix:16),
++                pass?.result.rawValue ?? "-", pass?.pressured == true ? "1" : "0", String(play.yards),
++                String(play.points), String(play.passerID ?? 0), String(calls[play.id] ?? 0),
++                String(play.down), String(play.toGo), String(play.spot), String(play.quarter), String(play.seconds)]
++            text += fields.joined(separator:"\t") + "\n"
++        }
++        try file.write(contentsOf: Data(text.utf8))
++    }
++}
+diff --git a/Tools/Experiments/CoverageScramble/pairs.py b/Tools/Experiments/CoverageScramble/pairs.py
+new file mode 100644
+index 0000000..5158530
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/pairs.py
+@@ -0,0 +1,55 @@
++"""Compare complete gamebooks up to the first changed action in each actual game."""
++
++import argparse
++import csv
++from collections import Counter, defaultdict
++import json
++from pathlib import Path
++
++
++def books(path):
++    games = defaultdict(list)
++    with path.open() as f:
++        for row in csv.reader(f, delimiter="\t"):
++            games[tuple(map(int,row[:2]))].append(row)
++    return games
++
++
++def compare(before, after):
++    old, new = books(before), books(after)
++    assert set(old)==set(new)
++    counts, causes, examples = Counter(), Counter(), []
++    for key in sorted(old):
++        counts["games"]+=1
++        for a,b in zip(old[key],new[key]):
++            if a[3] != b[3]:
++                assert a[2]==b[2] and a[8:]==b[8:],(key,a,b)
++                assert a[4] in ("caught","incomplete","intercepted","thrownAway") and b[4]=="scrambled" and a[5]==b[5]=="0",(key,a,b)
++                causes[a[4]] += 1
++                counts["firstChangeWasChoiceOnOriginalCall"]+=1
++                counts["earlierFirstDowns"]+=a[4]=="caught" and int(a[6])>=int(a[11])
++                counts["runFirstDowns"]+=int(b[6])>=int(b[11])
++                counts["earlierOffensiveTDs"]+=a[4]=="caught" and int(a[7])>=6
++                counts["runTDs"]+=int(b[7])>=6
++                if len(examples)<12:
++                    examples.append({"calendar":key[0],"game":key[1],"play":int(a[2]),"passer":int(a[8]),"down":int(a[10]),"toGo":int(a[11]),
++                                     "spot":int(a[12]),"quarter":int(a[13]),"seconds":int(a[14]),"former":a[4],"formerYards":int(a[6]),"runYards":int(b[6])})
++                break
++            counts["identicalEvents"]+=1
++            if a[4]!="-":
++                counts["identicalDropbacks"]+=1
++                counts["identicalPressures"]+=a[5]=="1"
++                counts["identicalSacks"]+=a[4]=="sacked"
++                counts["identicalPressuredRuns"]+=a[4]=="scrambled" and a[5]=="1"
++        else:
++            assert len(old[key])==len(new[key])
++            counts["entireBookIdentical"]+=1
++    return {"totals":dict(counts),"firstDifference":dict(causes),"witnesses":examples}
++
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    for arg in ("before","after","output"):
++        p.add_argument(arg,type=Path)
++    a=p.parse_args()
++    a.output.write_text(json.dumps(compare(a.before,a.after),indent=2))
+diff --git a/Tools/Experiments/CoverageScramble/released-calendars.json b/Tools/Experiments/CoverageScramble/released-calendars.json
+new file mode 100644
+index 0000000..a2739dd
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/released-calendars.json
+@@ -0,0 +1,437 @@
++{
++  "616121" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++
++    },
++    "byPasser" : {
++      "1001" : 9,
++      "101" : 6,
++      "103" : 1,
++      "1101" : 4,
++      "1102" : 53,
++      "1201" : 28,
++      "1301" : 4,
++      "1401" : 21,
++      "1501" : 14,
++      "1603" : 22,
++      "1701" : 1,
++      "1703" : 22,
++      "1803" : 21,
++      "1901" : 26,
++      "1902" : 1,
++      "2" : 9,
++      "2002" : 14,
++      "201" : 13,
++      "2102" : 14,
++      "2201" : 52,
++      "2301" : 24,
++      "2401" : 23,
++      "2402" : 1,
++      "2501" : 14,
++      "2503" : 1,
++      "2602" : 26,
++      "2701" : 16,
++      "2703" : 2,
++      "2801" : 23,
++      "2802" : 1,
++      "2902" : 25,
++      "3001" : 58,
++      "301" : 50,
++      "302" : 1,
++      "3103" : 10,
++      "401" : 17,
++      "402" : 2,
++      "502" : 2,
++      "503" : 8,
++      "602" : 39,
++      "701" : 26,
++      "703" : 2,
++      "801" : 29,
++      "802" : 1,
++      "901" : 32,
++      "902" : 1
++    },
++    "clean" : 14306,
++    "cleanConversions" : 0,
++    "cleanRuns" : 0,
++    "cleanScores" : 0,
++    "cleanYards" : 0,
++    "clocks" : [
++
++    ],
++    "designedKeeps" : 866,
++    "discards" : 829,
++    "dropbacks" : 19237,
++    "earlierDecision" : {
++
++    },
++    "fastClean" : 0,
++    "formerConversions" : 0,
++    "formerScores" : 0,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 463,
++    "knownThrows" : 552,
++    "matchedControls" : 0,
++    "namedPlays" : [
++
++    ],
++    "passes" : 17192,
++    "passingYards" : 108786,
++    "points" : 10192,
++    "pressured" : 4931,
++    "pressuredRuns" : 769,
++    "pressuredYards" : 5825,
++    "sackYards" : 7749,
++    "sacks" : 1276,
++    "sameLook" : {
++
++    },
++    "scrambleYardsByPasser" : {
++      "1001" : 72,
++      "101" : 29,
++      "103" : 3,
++      "1101" : 28,
++      "1102" : 399,
++      "1201" : 197,
++      "1301" : 34,
++      "1401" : 126,
++      "1501" : 134,
++      "1603" : 202,
++      "1701" : 12,
++      "1703" : 236,
++      "1803" : 135,
++      "1901" : 202,
++      "1902" : 4,
++      "2" : 62,
++      "2002" : 96,
++      "201" : 92,
++      "2102" : 89,
++      "2201" : 399,
++      "2301" : 186,
++      "2401" : 129,
++      "2402" : 6,
++      "2501" : 137,
++      "2503" : 15,
++      "2602" : 183,
++      "2701" : 128,
++      "2703" : 9,
++      "2801" : 180,
++      "2802" : 6,
++      "2902" : 178,
++      "3001" : 520,
++      "301" : 347,
++      "302" : 8,
++      "3103" : 74,
++      "401" : 126,
++      "402" : 11,
++      "502" : 17,
++      "503" : 50,
++      "602" : 297,
++      "701" : 196,
++      "703" : 10,
++      "801" : 207,
++      "802" : 1,
++      "901" : 250,
++      "902" : 3
++    },
++    "slides" : 0,
++    "slowClean" : 0,
++    "takeoffDepth" : [
++
++    ],
++    "time" : {
++
++    },
++    "touchdowns" : 601,
++    "twoHigh" : 0
++  },
++  "72251" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++
++    },
++    "byPasser" : {
++      "1" : 46,
++      "1001" : 13,
++      "102" : 20,
++      "1102" : 20,
++      "1201" : 16,
++      "1303" : 5,
++      "1403" : 29,
++      "1501" : 41,
++      "1602" : 29,
++      "1701" : 35,
++      "1801" : 2,
++      "1803" : 23,
++      "1902" : 6,
++      "1903" : 2,
++      "2" : 2,
++      "2001" : 33,
++      "2003" : 1,
++      "201" : 27,
++      "2102" : 26,
++      "2201" : 56,
++      "2303" : 15,
++      "2401" : 28,
++      "2502" : 16,
++      "2601" : 13,
++      "2701" : 15,
++      "2702" : 1,
++      "2803" : 20,
++      "2903" : 22,
++      "3001" : 15,
++      "3002" : 2,
++      "303" : 16,
++      "3102" : 40,
++      "401" : 18,
++      "502" : 1,
++      "503" : 13,
++      "601" : 27,
++      "701" : 16,
++      "801" : 53,
++      "901" : 31
++    },
++    "clean" : 15254,
++    "cleanConversions" : 0,
++    "cleanRuns" : 0,
++    "cleanScores" : 0,
++    "cleanYards" : 0,
++    "clocks" : [
++
++    ],
++    "designedKeeps" : 912,
++    "discards" : 905,
++    "dropbacks" : 20154,
++    "earlierDecision" : {
++
++    },
++    "fastClean" : 0,
++    "formerConversions" : 0,
++    "formerScores" : 0,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 443,
++    "knownThrows" : 476,
++    "matchedControls" : 0,
++    "namedPlays" : [
++
++    ],
++    "passes" : 18093,
++    "passingYards" : 121493,
++    "points" : 11094,
++    "pressured" : 4900,
++    "pressuredRuns" : 794,
++    "pressuredYards" : 6321,
++    "sackYards" : 7552,
++    "sacks" : 1267,
++    "sameLook" : {
++
++    },
++    "scrambleYardsByPasser" : {
++      "1" : 385,
++      "1001" : 99,
++      "102" : 117,
++      "1102" : 151,
++      "1201" : 114,
++      "1303" : 37,
++      "1403" : 204,
++      "1501" : 338,
++      "1602" : 256,
++      "1701" : 254,
++      "1801" : 21,
++      "1803" : 234,
++      "1902" : 46,
++      "1903" : 12,
++      "2" : 7,
++      "2001" : 245,
++      "2003" : 7,
++      "201" : 226,
++      "2102" : 207,
++      "2201" : 533,
++      "2303" : 114,
++      "2401" : 267,
++      "2502" : 117,
++      "2601" : 104,
++      "2701" : 96,
++      "2702" : 3,
++      "2803" : 138,
++      "2903" : 166,
++      "3001" : 118,
++      "3002" : 13,
++      "303" : 157,
++      "3102" : 292,
++      "401" : 133,
++      "502" : 4,
++      "503" : 85,
++      "601" : 224,
++      "701" : 116,
++      "801" : 441,
++      "901" : 240
++    },
++    "slides" : 0,
++    "slowClean" : 0,
++    "takeoffDepth" : [
++
++    ],
++    "time" : {
++
++    },
++    "touchdowns" : 731,
++    "twoHigh" : 0
++  },
++  "84217" : {
++    "brokenChecks" : 0,
++    "byDown" : {
++
++    },
++    "byPasser" : {
++      "1001" : 21,
++      "1003" : 5,
++      "102" : 22,
++      "1101" : 20,
++      "1201" : 3,
++      "1203" : 18,
++      "1301" : 36,
++      "1401" : 13,
++      "1501" : 11,
++      "1602" : 6,
++      "1701" : 22,
++      "1801" : 1,
++      "1802" : 44,
++      "1902" : 43,
++      "2001" : 1,
++      "2002" : 23,
++      "203" : 14,
++      "2101" : 6,
++      "2201" : 28,
++      "2203" : 1,
++      "2302" : 41,
++      "2303" : 2,
++      "2402" : 21,
++      "2501" : 30,
++      "2502" : 1,
++      "2601" : 29,
++      "2603" : 3,
++      "2701" : 3,
++      "2702" : 18,
++      "2801" : 29,
++      "2901" : 30,
++      "3" : 9,
++      "3002" : 24,
++      "302" : 14,
++      "3103" : 14,
++      "401" : 32,
++      "501" : 1,
++      "502" : 9,
++      "602" : 5,
++      "603" : 23,
++      "701" : 39,
++      "802" : 7,
++      "902" : 14,
++      "903" : 2
++    },
++    "clean" : 14624,
++    "cleanConversions" : 0,
++    "cleanRuns" : 0,
++    "cleanScores" : 0,
++    "cleanYards" : 0,
++    "clocks" : [
++
++    ],
++    "designedKeeps" : 653,
++    "discards" : 996,
++    "dropbacks" : 20159,
++    "earlierDecision" : {
++
++    },
++    "fastClean" : 0,
++    "formerConversions" : 0,
++    "formerScores" : 0,
++    "fourthDownConversions" : 0,
++    "fourthDownWitnesses" : [
++
++    ],
++    "games" : 272,
++    "interceptions" : 403,
++    "knownThrows" : 463,
++    "matchedControls" : 0,
++    "namedPlays" : [
++
++    ],
++    "passes" : 17943,
++    "passingYards" : 114838,
++    "points" : 10643,
++    "pressured" : 5535,
++    "pressuredRuns" : 738,
++    "pressuredYards" : 5462,
++    "sackYards" : 8864,
++    "sacks" : 1478,
++    "sameLook" : {
++
++    },
++    "scrambleYardsByPasser" : {
++      "1001" : 145,
++      "1003" : 41,
++      "102" : 151,
++      "1101" : 158,
++      "1201" : 38,
++      "1203" : 103,
++      "1301" : 254,
++      "1401" : 68,
++      "1501" : 75,
++      "1602" : 31,
++      "1701" : 144,
++      "1801" : 4,
++      "1802" : 306,
++      "1902" : 405,
++      "2001" : 12,
++      "2002" : 161,
++      "203" : 91,
++      "2101" : 43,
++      "2201" : 275,
++      "2203" : 13,
++      "2302" : 301,
++      "2303" : 13,
++      "2402" : 176,
++      "2501" : 247,
++      "2502" : 7,
++      "2601" : 174,
++      "2603" : 21,
++      "2701" : 26,
++      "2702" : 163,
++      "2801" : 185,
++      "2901" : 207,
++      "3" : 58,
++      "3002" : 140,
++      "302" : 94,
++      "3103" : 109,
++      "401" : 259,
++      "501" : 9,
++      "502" : 64,
++      "602" : 34,
++      "603" : 210,
++      "701" : 290,
++      "802" : 53,
++      "902" : 94,
++      "903" : 10
++    },
++    "slides" : 0,
++    "slowClean" : 0,
++    "takeoffDepth" : [
++
++    ],
++    "time" : {
++
++    },
++    "touchdowns" : 674,
++    "twoHigh" : 0
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/reopen.py b/Tools/Experiments/CoverageScramble/reopen.py
+new file mode 100644
+index 0000000..21298ef
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/reopen.py
+@@ -0,0 +1,54 @@
++"""Reopen or keep playing an ordinary career and verify a clean QB run on three Windows screens."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++from uuid import UUID
++
++from saved import engine, observe_film, read_career
++
++
++def inspect(executable, source, directory, advance, passer):
++    directory.mkdir(parents=True, exist_ok=True)
++    state = read_career(source, include_history=False)
++    key = str(UUID(state["id"])).upper()
++    file = directory / (key+".career")
++    if file.exists():
++        raise FileExistsError(f"Verification would overwrite {file}")
++    shutil.copyfile(source,file)
++    with engine(executable,directory) as send:
++        send("load",key=key)
++        for step in range(19-state["week"] if advance else 1):
++            if advance:
++                send("week")
++            live = read_career(file,include_history=False)
++            game = live["latestGame"]
++            fixture = game["playedFixture"]["scheduled"]
++            if advance and fixture["week"] != state["week"]+step:
++                continue
++            for play in game["events"]:
++                chart = play.get("pass",{})
++                if chart.get("cleanPocketRunDepth") is None or (passer is not None and play.get("passerID") != passer):
++                    continue
++                assert chart["result"]=="scrambled" and not chart["pressured"] and chart["secondRead"]["open"] is False
++                assert play["carrierID"]==play["passerID"] and play.get("defenderID") is None
++                send("load",key=key)
++                rows = observe_film(send,play,play["offenseID"])
++                for row in rows:
++                    assert row["cells"][2].startswith("Clean-pocket scramble")
++                    assert any(f.startswith("Escape lane:") and "yd deep" in f for f in row["chart"])
++                    assert not any(f.startswith("Pressure:") for f in row["detail"].splitlines())
++                return {"week":fixture["week"],"fixture":fixture["fixture"],"snap":play["id"],"quarterback":play["passerID"],
++                        "down":play["down"],"toGo":play["toGo"],"spot":play["spot"],"yards":play["yards"],"rows":rows}
++    raise ValueError("This saved period contained no qualifying clean-pocket scramble")
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    for name in ("executable","save","directory","output"):
++        parser.add_argument(name,type=Path)
++    parser.add_argument("--next", action="store_true")
++    parser.add_argument("--qb",type=int)
++    a=parser.parse_args()
++    a.output.write_text(json.dumps(inspect(a.executable,a.save,a.directory,a.next,a.qb),indent=2))
+diff --git a/Tools/Experiments/CoverageScramble/reopened-hart-next-run.json b/Tools/Experiments/CoverageScramble/reopened-hart-next-run.json
+new file mode 100644
+index 0000000..877f125
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/reopened-hart-next-run.json
+@@ -0,0 +1,81 @@
++{
++  "week": 18,
++  "fixture": 267,
++  "snap": 26,
++  "quarterback": 2201,
++  "down": 2,
++  "toGo": 2,
++  "spot": 73,
++  "yards": 6,
++  "rows": [
++    {
++      "screen": "Film",
++      "cells": [
++        "Q1 2:00",
++        "Big Bend Rooks",
++        "Clean-pocket scramble \u00b7 6 yards",
++        "6"
++      ],
++      "chart": [
++        "Deep safety: Victor Davenport",
++        "Pickup: Ronan Delgado vs. Nico Holland \u00b7 missed",
++        "First read: Avery Carroll \u00b7 Post",
++        "Blocker: Jack Emery",
++        "Second read: Benjamin Lewis \u00b7 Go \u00b7 Covered",
++        "Second defender: Blake Carter",
++        "QB decision: 3.52 s",
++        "First route ready: 2.57 s",
++        "Escape lane: Interior \u00b7 from 7.3 yd deep",
++        "Offense: Spread vertical",
++        "Coverage: Split safeties"
++      ],
++      "detail": "Q1 2:00 \u00b7 2 & 2 \u00b7 Opponent 27 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++    },
++    {
++      "screen": "Box/22/player/2201",
++      "cells": [
++        "Q1 2:00",
++        "Big Bend Rooks",
++        "Clean-pocket scramble \u00b7 6 yards",
++        "6"
++      ],
++      "chart": [
++        "Deep safety: Victor Davenport",
++        "Pickup: Ronan Delgado vs. Nico Holland \u00b7 missed",
++        "First read: Avery Carroll \u00b7 Post",
++        "Blocker: Jack Emery",
++        "Second read: Benjamin Lewis \u00b7 Go \u00b7 Covered",
++        "Second defender: Blake Carter",
++        "QB decision: 3.52 s",
++        "First route ready: 2.57 s",
++        "Escape lane: Interior \u00b7 from 7.3 yd deep",
++        "Offense: Spread vertical",
++        "Coverage: Split safeties"
++      ],
++      "detail": "Q1 2:00 \u00b7 2 & 2 \u00b7 Opponent 27 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++    },
++    {
++      "screen": "Box/22/stat/Rushing yards",
++      "cells": [
++        "Q1 2:00",
++        "Big Bend Rooks",
++        "Clean-pocket scramble \u00b7 6 yards",
++        "6"
++      ],
++      "chart": [
++        "Deep safety: Victor Davenport",
++        "Pickup: Ronan Delgado vs. Nico Holland \u00b7 missed",
++        "First read: Avery Carroll \u00b7 Post",
++        "Blocker: Jack Emery",
++        "Second read: Benjamin Lewis \u00b7 Go \u00b7 Covered",
++        "Second defender: Blake Carter",
++        "QB decision: 3.52 s",
++        "First route ready: 2.57 s",
++        "Escape lane: Interior \u00b7 from 7.3 yd deep",
++        "Offense: Spread vertical",
++        "Coverage: Split safeties"
++      ],
++      "detail": "Q1 2:00 \u00b7 2 & 2 \u00b7 Opponent 27 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/reopened-hart-week-two.json b/Tools/Experiments/CoverageScramble/reopened-hart-week-two.json
+new file mode 100644
+index 0000000..19bae0f
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/reopened-hart-week-two.json
+@@ -0,0 +1,78 @@
++{
++  "week": 2,
++  "fixture": 26,
++  "snap": 40,
++  "quarterback": 2201,
++  "down": 1,
++  "toGo": 10,
++  "spot": 40,
++  "yards": 5,
++  "rows": [
++    {
++      "screen": "Film",
++      "cells": [
++        "Q2 13:40",
++        "Big Bend Rooks",
++        "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
++        "5"
++      ],
++      "chart": [
++        "Deep safety: Brennan Porter",
++        "First read: Quincy Murphy \u00b7 Post",
++        "Blocker: Jack Emery",
++        "Second read: Avery Carroll \u00b7 Covered",
++        "Second defender: Nolan Bernard",
++        "QB decision: 3.08 s",
++        "First route ready: 2.39 s",
++        "Escape lane: Interior \u00b7 from 6.4 yd deep",
++        "Offense: Spread vertical",
++        "Coverage: Split safeties"
++      ],
++      "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++    },
++    {
++      "screen": "Box/22/player/2201",
++      "cells": [
++        "Q2 13:40",
++        "Big Bend Rooks",
++        "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
++        "5"
++      ],
++      "chart": [
++        "Deep safety: Brennan Porter",
++        "First read: Quincy Murphy \u00b7 Post",
++        "Blocker: Jack Emery",
++        "Second read: Avery Carroll \u00b7 Covered",
++        "Second defender: Nolan Bernard",
++        "QB decision: 3.08 s",
++        "First route ready: 2.39 s",
++        "Escape lane: Interior \u00b7 from 6.4 yd deep",
++        "Offense: Spread vertical",
++        "Coverage: Split safeties"
++      ],
++      "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++    },
++    {
++      "screen": "Box/22/stat/Rushing yards",
++      "cells": [
++        "Q2 13:40",
++        "Big Bend Rooks",
++        "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
++        "5"
++      ],
++      "chart": [
++        "Deep safety: Brennan Porter",
++        "First read: Quincy Murphy \u00b7 Post",
++        "Blocker: Jack Emery",
++        "Second read: Avery Carroll \u00b7 Covered",
++        "Second defender: Nolan Bernard",
++        "QB decision: 3.08 s",
++        "First route ready: 2.39 s",
++        "Escape lane: Interior \u00b7 from 6.4 yd deep",
++        "Offense: Spread vertical",
++        "Coverage: Split safeties"
++      ],
++      "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/same-games.json b/Tools/Experiments/CoverageScramble/same-games.json
+new file mode 100644
+index 0000000..03e24f3
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/same-games.json
+@@ -0,0 +1,192 @@
++{
++  "totals": {
++    "games": 816,
++    "identicalEvents": 115786,
++    "identicalDropbacks": 54563,
++    "identicalPressures": 14078,
++    "identicalSacks": 3705,
++    "identicalPressuredRuns": 2105,
++    "entireBookIdentical": 681,
++    "firstChangeWasChoiceOnOriginalCall": 135,
++    "earlierFirstDowns": 19,
++    "runFirstDowns": 61,
++    "earlierOffensiveTDs": 3,
++    "runTDs": 11
++  },
++  "firstDifference": {
++    "incomplete": 44,
++    "thrownAway": 39,
++    "caught": 42,
++    "intercepted": 10
++  },
++  "witnesses": [
++    {
++      "calendar": 72251,
++      "game": 12,
++      "play": 66,
++      "passer": 2401,
++      "down": 2,
++      "toGo": 13,
++      "spot": 25,
++      "quarter": 2,
++      "seconds": 308,
++      "former": "incomplete",
++      "formerYards": 0,
++      "runYards": 6
++    },
++    {
++      "calendar": 72251,
++      "game": 21,
++      "play": 146,
++      "passer": 901,
++      "down": 3,
++      "toGo": 4,
++      "spot": 26,
++      "quarter": 4,
++      "seconds": 367,
++      "former": "thrownAway",
++      "formerYards": 0,
++      "runYards": 8
++    },
++    {
++      "calendar": 72251,
++      "game": 23,
++      "play": 150,
++      "passer": 1303,
++      "down": 2,
++      "toGo": 6,
++      "spot": 50,
++      "quarter": 4,
++      "seconds": 53,
++      "former": "caught",
++      "formerYards": 6,
++      "runYards": 9
++    },
++    {
++      "calendar": 72251,
++      "game": 25,
++      "play": 122,
++      "passer": 1701,
++      "down": 1,
++      "toGo": 10,
++      "spot": 31,
++      "quarter": 4,
++      "seconds": 707,
++      "former": "caught",
++      "formerYards": -1,
++      "runYards": 9
++    },
++    {
++      "calendar": 72251,
++      "game": 28,
++      "play": 126,
++      "passer": 2401,
++      "down": 3,
++      "toGo": 10,
++      "spot": 71,
++      "quarter": 4,
++      "seconds": 533,
++      "former": "incomplete",
++      "formerYards": 0,
++      "runYards": 6
++    },
++    {
++      "calendar": 72251,
++      "game": 41,
++      "play": 9,
++      "passer": 1701,
++      "down": 2,
++      "toGo": 6,
++      "spot": 39,
++      "quarter": 1,
++      "seconds": 707,
++      "former": "caught",
++      "formerYards": 4,
++      "runYards": 6
++    },
++    {
++      "calendar": 72251,
++      "game": 57,
++      "play": 44,
++      "passer": 1701,
++      "down": 3,
++      "toGo": 1,
++      "spot": 19,
++      "quarter": 2,
++      "seconds": 708,
++      "former": "caught",
++      "formerYards": 25,
++      "runYards": 4
++    },
++    {
++      "calendar": 72251,
++      "game": 64,
++      "play": 108,
++      "passer": 901,
++      "down": 2,
++      "toGo": 9,
++      "spot": 16,
++      "quarter": 3,
++      "seconds": 87,
++      "former": "thrownAway",
++      "formerYards": 0,
++      "runYards": 8
++    },
++    {
++      "calendar": 72251,
++      "game": 73,
++      "play": 108,
++      "passer": 1701,
++      "down": 2,
++      "toGo": 10,
++      "spot": 68,
++      "quarter": 3,
++      "seconds": 487,
++      "former": "thrownAway",
++      "formerYards": 0,
++      "runYards": 5
++    },
++    {
++      "calendar": 72251,
++      "game": 77,
++      "play": 17,
++      "passer": 2102,
++      "down": 3,
++      "toGo": 4,
++      "spot": 53,
++      "quarter": 1,
++      "seconds": 438,
++      "former": "thrownAway",
++      "formerYards": 0,
++      "runYards": 10
++    },
++    {
++      "calendar": 72251,
++      "game": 82,
++      "play": 6,
++      "passer": 801,
++      "down": 2,
++      "toGo": 5,
++      "spot": 68,
++      "quarter": 1,
++      "seconds": 720,
++      "former": "caught",
++      "formerYards": 2,
++      "runYards": 5
++    },
++    {
++      "calendar": 72251,
++      "game": 88,
++      "play": 60,
++      "passer": 1602,
++      "down": 1,
++      "toGo": 10,
++      "spot": 29,
++      "quarter": 2,
++      "seconds": 231,
++      "former": "incomplete",
++      "formerYards": 0,
++      "runYards": 6
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/saved-careers.json b/Tools/Experiments/CoverageScramble/saved-careers.json
+new file mode 100644
+index 0000000..654f137
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/saved-careers.json
+@@ -0,0 +1,1670 @@
++{
++  "released": {
++    "hart": [
++      {
++        "year": 2026,
++        "team": "Big Bend Rooks",
++        "name": "Eric Hart",
++        "age": 32,
++        "speed": 95.0,
++        "sacks": 56,
++        "attempts": 578,
++        "scrambles": {
++          "carries": 36,
++          "yards": 306,
++          "firstDowns": 17,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 77,
++          "yards": 352,
++          "firstDowns": 14,
++          "touchdowns": 1,
++          "contacts": 56
++        },
++        "scores": [
++          [
++            24,
++            41
++          ],
++          [
++            7,
++            34
++          ],
++          [
++            12,
++            38
++          ],
++          [
++            29,
++            10
++          ],
++          [
++            13,
++            20
++          ],
++          [
++            17,
++            14
++          ],
++          [
++            34,
++            16
++          ],
++          [
++            13,
++            6
++          ],
++          [
++            31,
++            17
++          ],
++          [
++            24,
++            31
++          ],
++          [
++            14,
++            34
++          ],
++          [
++            24,
++            13
++          ],
++          [
++            26,
++            13
++          ],
++          [
++            34,
++            16
++          ],
++          [
++            19,
++            30
++          ],
++          [
++            31,
++            40
++          ],
++          [
++            24,
++            20
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1279,
++          "pressured": 288,
++          "pressuredRuns": 59,
++          "pressuredRunsYards": 488,
++          "trackedQBpressuredRuns": 36,
++          "sacks": 75,
++          "sackYards": 434,
++          "designedKeeps": 104
++        },
++        "example": null,
++        "injuries": []
++      },
++      {
++        "year": 2027,
++        "team": "Big Bend Rooks",
++        "name": "Eric Hart",
++        "age": 33,
++        "speed": 93.84886780480663,
++        "sacks": 60,
++        "attempts": 658,
++        "scrambles": {
++          "carries": 49,
++          "yards": 418,
++          "firstDowns": 20,
++          "touchdowns": 3,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 58,
++          "yards": 324,
++          "firstDowns": 18,
++          "touchdowns": 0,
++          "contacts": 49
++        },
++        "scores": [
++          [
++            14,
++            9
++          ],
++          [
++            26,
++            20
++          ],
++          [
++            45,
++            16
++          ],
++          [
++            7,
++            31
++          ],
++          [
++            23,
++            31
++          ],
++          [
++            21,
++            20
++          ],
++          [
++            27,
++            3
++          ],
++          [
++            21,
++            38
++          ],
++          [
++            21,
++            27
++          ],
++          [
++            20,
++            22
++          ],
++          [
++            22,
++            15
++          ],
++          [
++            24,
++            31
++          ],
++          [
++            31,
++            37
++          ],
++          [
++            20,
++            28
++          ],
++          [
++            24,
++            19
++          ],
++          [
++            20,
++            33
++          ],
++          [
++            28,
++            37
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1374,
++          "pressured": 320,
++          "sacks": 84,
++          "sackYards": 503,
++          "pressuredRuns": 65,
++          "pressuredRunsYards": 510,
++          "trackedQBpressuredRuns": 49,
++          "designedKeeps": 81
++        },
++        "example": null,
++        "injuries": []
++      }
++    ],
++    "chang": [
++      {
++        "year": 2026,
++        "team": "Cascade Ridge Stags",
++        "name": "Zachary Chang",
++        "age": 34,
++        "speed": 69.0,
++        "sacks": 34,
++        "attempts": 430,
++        "scrambles": {
++          "carries": 11,
++          "yards": 72,
++          "firstDowns": 5,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 8,
++          "yards": 37,
++          "firstDowns": 2,
++          "touchdowns": 1,
++          "contacts": 4
++        },
++        "scores": [
++          [
++            6,
++            23
++          ],
++          [
++            27,
++            7
++          ],
++          [
++            3,
++            27
++          ],
++          [
++            14,
++            22
++          ],
++          [
++            20,
++            31
++          ],
++          [
++            12,
++            20
++          ],
++          [
++            23,
++            20
++          ],
++          [
++            22,
++            10
++          ],
++          [
++            24,
++            17
++          ],
++          [
++            9,
++            17
++          ],
++          [
++            27,
++            3
++          ],
++          [
++            9,
++            30
++          ],
++          [
++            17,
++            20
++          ],
++          [
++            20,
++            24
++          ],
++          [
++            7,
++            24
++          ],
++          [
++            19,
++            27
++          ],
++          [
++            33,
++            27
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1028,
++          "pressured": 268,
++          "sacks": 62,
++          "sackYards": 364,
++          "pressuredRuns": 25,
++          "pressuredRunsYards": 168,
++          "designedKeeps": 36,
++          "trackedQBpressuredRuns": 11
++        },
++        "example": null,
++        "injuries": []
++      },
++      {
++        "year": 2027,
++        "team": "Cascade Ridge Stags",
++        "name": "Zachary Chang",
++        "age": 35,
++        "speed": 68.0928030951833,
++        "sacks": 35,
++        "attempts": 439,
++        "scrambles": {
++          "carries": 14,
++          "yards": 135,
++          "firstDowns": 10,
++          "touchdowns": 1,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": null,
++        "scores": [
++          [
++            12,
++            13
++          ],
++          [
++            10,
++            16
++          ],
++          [
++            13,
++            17
++          ],
++          [
++            21,
++            34
++          ],
++          [
++            29,
++            34
++          ],
++          [
++            7,
++            6
++          ],
++          [
++            16,
++            23
++          ],
++          [
++            23,
++            20
++          ],
++          [
++            21,
++            15
++          ],
++          [
++            31,
++            23
++          ],
++          [
++            28,
++            21
++          ],
++          [
++            13,
++            15
++          ],
++          [
++            5,
++            20
++          ],
++          [
++            13,
++            17
++          ],
++          [
++            33,
++            15
++          ],
++          [
++            17,
++            29
++          ],
++          [
++            6,
++            38
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1120,
++          "pressured": 256,
++          "sacks": 64,
++          "sackYards": 390,
++          "pressuredRuns": 34,
++          "pressuredRunsYards": 280,
++          "trackedQBpressuredRuns": 14,
++          "designedKeeps": 20
++        },
++        "example": null,
++        "injuries": []
++      }
++    ],
++    "powell": [
++      {
++        "year": 2026,
++        "team": "Laurel City Swifts",
++        "name": "Edgar Powell",
++        "age": 23,
++        "speed": 94.0,
++        "sacks": 39,
++        "attempts": 650,
++        "scrambles": {
++          "carries": 43,
++          "yards": 349,
++          "firstDowns": 17,
++          "touchdowns": 2,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 84,
++          "yards": 539,
++          "firstDowns": 41,
++          "touchdowns": 3,
++          "contacts": 50
++        },
++        "scores": [
++          [
++            28,
++            42
++          ],
++          [
++            14,
++            27
++          ],
++          [
++            38,
++            12
++          ],
++          [
++            27,
++            17
++          ],
++          [
++            27,
++            41
++          ],
++          [
++            28,
++            31
++          ],
++          [
++            20,
++            31
++          ],
++          [
++            16,
++            24
++          ],
++          [
++            28,
++            3
++          ],
++          [
++            21,
++            24
++          ],
++          [
++            13,
++            17
++          ],
++          [
++            33,
++            7
++          ],
++          [
++            16,
++            22
++          ],
++          [
++            20,
++            10
++          ],
++          [
++            27,
++            34
++          ],
++          [
++            17,
++            23
++          ],
++          [
++            44,
++            23
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1345,
++          "pressured": 299,
++          "sacks": 72,
++          "sackYards": 454,
++          "designedKeeps": 104,
++          "pressuredRuns": 62,
++          "pressuredRunsYards": 514,
++          "trackedQBpressuredRuns": 43
++        },
++        "example": null,
++        "injuries": []
++      },
++      {
++        "year": 2027,
++        "team": "Laurel City Swifts",
++        "name": "Edgar Powell",
++        "age": 24,
++        "speed": 95.13075040874712,
++        "sacks": 28,
++        "attempts": 601,
++        "scrambles": {
++          "carries": 47,
++          "yards": 444,
++          "firstDowns": 18,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 76,
++          "yards": 489,
++          "firstDowns": 31,
++          "touchdowns": 3,
++          "contacts": 46
++        },
++        "scores": [
++          [
++            38,
++            36
++          ],
++          [
++            30,
++            27
++          ],
++          [
++            34,
++            32
++          ],
++          [
++            17,
++            9
++          ],
++          [
++            13,
++            34
++          ],
++          [
++            9,
++            29
++          ],
++          [
++            23,
++            31
++          ],
++          [
++            34,
++            31
++          ],
++          [
++            20,
++            30
++          ],
++          [
++            11,
++            19
++          ],
++          [
++            22,
++            24
++          ],
++          [
++            41,
++            41
++          ],
++          [
++            10,
++            31
++          ],
++          [
++            41,
++            39
++          ],
++          [
++            31,
++            42
++          ],
++          [
++            7,
++            35
++          ],
++          [
++            22,
++            38
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "designedKeeps": 106,
++          "dropbacks": 1275,
++          "pressured": 240,
++          "pressuredRuns": 56,
++          "pressuredRunsYards": 506,
++          "trackedQBpressuredRuns": 47,
++          "sacks": 49,
++          "sackYards": 290
++        },
++        "example": null,
++        "injuries": []
++      }
++    ]
++  },
++  "candidate": {
++    "hart": [
++      {
++        "year": 2026,
++        "team": "Big Bend Rooks",
++        "name": "Eric Hart",
++        "age": 32,
++        "speed": 95.0,
++        "sacks": 52,
++        "attempts": 572,
++        "scrambles": {
++          "carries": 49,
++          "yards": 404,
++          "firstDowns": 25,
++          "touchdowns": 2,
++          "contacts": 0
++        },
++        "cleanScrambles": {
++          "carries": 2,
++          "yards": 11,
++          "firstDowns": 1,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "keeps": {
++          "carries": 92,
++          "yards": 659,
++          "firstDowns": 36,
++          "touchdowns": 3,
++          "contacts": 61
++        },
++        "scores": [
++          [
++            24,
++            41
++          ],
++          [
++            24,
++            30
++          ],
++          [
++            31,
++            31
++          ],
++          [
++            30,
++            10
++          ],
++          [
++            27,
++            15
++          ],
++          [
++            14,
++            28
++          ],
++          [
++            24,
++            27
++          ],
++          [
++            16,
++            22
++          ],
++          [
++            33,
++            6
++          ],
++          [
++            13,
++            21
++          ],
++          [
++            26,
++            40
++          ],
++          [
++            10,
++            31
++          ],
++          [
++            10,
++            22
++          ],
++          [
++            19,
++            16
++          ],
++          [
++            30,
++            27
++          ],
++          [
++            27,
++            30
++          ],
++          [
++            24,
++            14
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1337,
++          "pressured": 312,
++          "pressuredRuns": 68,
++          "pressuredRunsYards": 528,
++          "trackedQBpressuredRuns": 47,
++          "sacks": 83,
++          "sackYards": 485,
++          "designedKeeps": 127,
++          "cleanRuns": 2,
++          "cleanRunsYards": 11,
++          "trackedQBcleanRuns": 2
++        },
++        "example": {
++          "week": 2,
++          "fixture": 26,
++          "play": 40,
++          "down": 1,
++          "distance": 10,
++          "spot": 40,
++          "rows": [
++            {
++              "screen": "Film",
++              "cells": [
++                "Q2 13:40",
++                "Big Bend Rooks",
++                "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
++                "5"
++              ],
++              "chart": [
++                "Deep safety: Brennan Porter",
++                "First read: Quincy Murphy \u00b7 Post",
++                "Blocker: Jack Emery",
++                "Second read: Avery Carroll \u00b7 Covered",
++                "Second defender: Nolan Bernard",
++                "QB decision: 3.08 s",
++                "First route ready: 2.39 s",
++                "Escape lane: Interior \u00b7 from 6.4 yd deep",
++                "Offense: Spread vertical",
++                "Coverage: Split safeties"
++              ],
++              "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++            },
++            {
++              "screen": "Box/22/player/2201",
++              "cells": [
++                "Q2 13:40",
++                "Big Bend Rooks",
++                "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
++                "5"
++              ],
++              "chart": [
++                "Deep safety: Brennan Porter",
++                "First read: Quincy Murphy \u00b7 Post",
++                "Blocker: Jack Emery",
++                "Second read: Avery Carroll \u00b7 Covered",
++                "Second defender: Nolan Bernard",
++                "QB decision: 3.08 s",
++                "First route ready: 2.39 s",
++                "Escape lane: Interior \u00b7 from 6.4 yd deep",
++                "Offense: Spread vertical",
++                "Coverage: Split safeties"
++              ],
++              "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++            },
++            {
++              "screen": "Box/22/stat/Rushing yards",
++              "cells": [
++                "Q2 13:40",
++                "Big Bend Rooks",
++                "Clean-pocket scramble \u00b7 5 yards \u00b7 slide",
++                "5"
++              ],
++              "chart": [
++                "Deep safety: Brennan Porter",
++                "First read: Quincy Murphy \u00b7 Post",
++                "Blocker: Jack Emery",
++                "Second read: Avery Carroll \u00b7 Covered",
++                "Second defender: Nolan Bernard",
++                "QB decision: 3.08 s",
++                "First route ready: 2.39 s",
++                "Escape lane: Interior \u00b7 from 6.4 yd deep",
++                "Offense: Spread vertical",
++                "Coverage: Split safeties"
++              ],
++              "detail": "Q2 13:40 \u00b7 1 & 10 \u00b7 Own 40 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++            }
++          ]
++        },
++        "injuries": [
++          {
++            "week": 10,
++            "club": 22,
++            "expectedWeeks": 0,
++            "exit": "Q1 12:04"
++          }
++        ]
++      },
++      {
++        "year": 2027,
++        "team": "Big Bend Rooks",
++        "name": "Eric Hart",
++        "age": 33,
++        "speed": 93.84886780480663,
++        "sacks": 47,
++        "attempts": 660,
++        "scrambles": {
++          "carries": 47,
++          "yards": 322,
++          "firstDowns": 18,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": {
++          "carries": 1,
++          "yards": 5,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "keeps": {
++          "carries": 62,
++          "yards": 253,
++          "firstDowns": 16,
++          "touchdowns": 2,
++          "contacts": 49
++        },
++        "scores": [
++          [
++            17,
++            23
++          ],
++          [
++            24,
++            20
++          ],
++          [
++            40,
++            17
++          ],
++          [
++            28,
++            35
++          ],
++          [
++            17,
++            21
++          ],
++          [
++            23,
++            16
++          ],
++          [
++            37,
++            16
++          ],
++          [
++            27,
++            24
++          ],
++          [
++            27,
++            23
++          ],
++          [
++            24,
++            20
++          ],
++          [
++            24,
++            31
++          ],
++          [
++            27,
++            27
++          ],
++          [
++            23,
++            29
++          ],
++          [
++            27,
++            42
++          ],
++          [
++            13,
++            31
++          ],
++          [
++            27,
++            30
++          ],
++          [
++            20,
++            16
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1318,
++          "pressured": 271,
++          "sacks": 65,
++          "sackYards": 410,
++          "designedKeeps": 86,
++          "pressuredRuns": 56,
++          "pressuredRunsYards": 414,
++          "trackedQBpressuredRuns": 46,
++          "cleanRuns": 2,
++          "cleanRunsYards": 13,
++          "trackedQBcleanRuns": 1
++        },
++        "example": {
++          "week": 12,
++          "fixture": 171,
++          "play": 84,
++          "down": 3,
++          "distance": 6,
++          "spot": 94,
++          "rows": [
++            {
++              "screen": "Film",
++              "cells": [
++                "Q3 11:39",
++                "Big Bend Rooks",
++                "Clean-pocket scramble \u00b7 5 yards",
++                "5"
++              ],
++              "chart": [
++                "Pickup: Ronan Delgado vs. Troy Duarte \u00b7 contact",
++                "First read: Hayden Mitchell \u00b7 Break at 12 yd",
++                "Blocker: Wes Powell",
++                "Second read: David Malone \u00b7 Covered",
++                "Second defender: Ahmad Mercer",
++                "QB decision: 4.36 s",
++                "First route ready: 2.86 s",
++                "Escape lane: Interior \u00b7 from 2.8 yd deep",
++                "Tackle: Raymond Holmes",
++                "Offense: Spread vertical",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q3 11:39 \u00b7 3 & Goal \u00b7 Opponent 6 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++            },
++            {
++              "screen": "Box/22/player/2201",
++              "cells": [
++                "Q3 11:39",
++                "Big Bend Rooks",
++                "Clean-pocket scramble \u00b7 5 yards",
++                "5"
++              ],
++              "chart": [
++                "Pickup: Ronan Delgado vs. Troy Duarte \u00b7 contact",
++                "First read: Hayden Mitchell \u00b7 Break at 12 yd",
++                "Blocker: Wes Powell",
++                "Second read: David Malone \u00b7 Covered",
++                "Second defender: Ahmad Mercer",
++                "QB decision: 4.36 s",
++                "First route ready: 2.86 s",
++                "Escape lane: Interior \u00b7 from 2.8 yd deep",
++                "Tackle: Raymond Holmes",
++                "Offense: Spread vertical",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q3 11:39 \u00b7 3 & Goal \u00b7 Opponent 6 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++            },
++            {
++              "screen": "Box/22/stat/Rushing yards",
++              "cells": [
++                "Q3 11:39",
++                "Big Bend Rooks",
++                "Clean-pocket scramble \u00b7 5 yards",
++                "5"
++              ],
++              "chart": [
++                "Pickup: Ronan Delgado vs. Troy Duarte \u00b7 contact",
++                "First read: Hayden Mitchell \u00b7 Break at 12 yd",
++                "Blocker: Wes Powell",
++                "Second read: David Malone \u00b7 Covered",
++                "Second defender: Ahmad Mercer",
++                "QB decision: 4.36 s",
++                "First route ready: 2.86 s",
++                "Escape lane: Interior \u00b7 from 2.8 yd deep",
++                "Tackle: Raymond Holmes",
++                "Offense: Spread vertical",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q3 11:39 \u00b7 3 & Goal \u00b7 Opponent 6 \u00b7 Big Bend Rooks\nQuarterback: Eric Hart"
++            }
++          ]
++        },
++        "injuries": []
++      }
++    ],
++    "chang": [
++      {
++        "year": 2026,
++        "team": "Cascade Ridge Stags",
++        "name": "Zachary Chang",
++        "age": 34,
++        "speed": 69.0,
++        "sacks": 36,
++        "attempts": 429,
++        "scrambles": {
++          "carries": 13,
++          "yards": 86,
++          "firstDowns": 6,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 11,
++          "yards": 55,
++          "firstDowns": 2,
++          "touchdowns": 0,
++          "contacts": 8
++        },
++        "scores": [
++          [
++            6,
++            23
++          ],
++          [
++            27,
++            7
++          ],
++          [
++            3,
++            27
++          ],
++          [
++            17,
++            13
++          ],
++          [
++            10,
++            27
++          ],
++          [
++            17,
++            24
++          ],
++          [
++            11,
++            16
++          ],
++          [
++            24,
++            3
++          ],
++          [
++            16,
++            9
++          ],
++          [
++            0,
++            17
++          ],
++          [
++            16,
++            13
++          ],
++          [
++            3,
++            14
++          ],
++          [
++            0,
++            17
++          ],
++          [
++            19,
++            12
++          ],
++          [
++            20,
++            23
++          ],
++          [
++            17,
++            11
++          ],
++          [
++            34,
++            13
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1043,
++          "pressured": 272,
++          "sacks": 79,
++          "sackYards": 449,
++          "pressuredRuns": 28,
++          "pressuredRunsYards": 163,
++          "designedKeeps": 38,
++          "trackedQBpressuredRuns": 13
++        },
++        "example": null,
++        "injuries": []
++      },
++      {
++        "year": 2027,
++        "team": "Cascade Ridge Stags",
++        "name": "Zachary Chang",
++        "age": 35,
++        "speed": 68.0928030951833,
++        "sacks": 29,
++        "attempts": 453,
++        "scrambles": {
++          "carries": 13,
++          "yards": 67,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": {
++          "carries": 2,
++          "yards": 11,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "keeps": {
++          "carries": 8,
++          "yards": 41,
++          "firstDowns": 2,
++          "touchdowns": 1,
++          "contacts": 5
++        },
++        "scores": [
++          [
++            3,
++            24
++          ],
++          [
++            19,
++            13
++          ],
++          [
++            28,
++            34
++          ],
++          [
++            18,
++            26
++          ],
++          [
++            20,
++            24
++          ],
++          [
++            9,
++            21
++          ],
++          [
++            10,
++            20
++          ],
++          [
++            31,
++            13
++          ],
++          [
++            17,
++            20
++          ],
++          [
++            17,
++            3
++          ],
++          [
++            7,
++            12
++          ],
++          [
++            13,
++            31
++          ],
++          [
++            18,
++            23
++          ],
++          [
++            23,
++            13
++          ],
++          [
++            21,
++            3
++          ],
++          [
++            27,
++            14
++          ],
++          [
++            20,
++            6
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1119,
++          "pressured": 267,
++          "sacks": 68,
++          "sackYards": 397,
++          "pressuredRuns": 31,
++          "pressuredRunsYards": 188,
++          "designedKeeps": 27,
++          "trackedQBpressuredRuns": 11,
++          "cleanRuns": 3,
++          "cleanRunsYards": 20,
++          "trackedQBcleanRuns": 2
++        },
++        "example": {
++          "week": 7,
++          "fixture": 106,
++          "play": 27,
++          "down": 2,
++          "distance": 6,
++          "spot": 59,
++          "rows": [
++            {
++              "screen": "Film",
++              "cells": [
++                "Q1 3:08",
++                "Cascade Ridge Stags",
++                "Clean-pocket scramble \u00b7 3 yards",
++                "3"
++              ],
++              "chart": [
++                "Pickup: Joshua Rhodes-Smith vs. Jonathan Reese \u00b7 contact",
++                "First read: Connor Rhodes-Smith",
++                "Blocker: Russell McBride",
++                "Second read: Kwame Cook \u00b7 Covered",
++                "Second defender: Eli Hampton",
++                "QB decision: 3.46 s",
++                "First route ready: 2.11 s",
++                "Escape lane: Interior \u00b7 from 3.4 yd deep",
++                "Tackle: Dorian Delgado",
++                "Offense: Wide zone",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q1 3:08 \u00b7 2 & 6 \u00b7 Opponent 41 \u00b7 Cascade Ridge Stags\nQuarterback: Zachary Chang"
++            },
++            {
++              "screen": "Box/18/player/1803",
++              "cells": [
++                "Q1 3:08",
++                "Cascade Ridge Stags",
++                "Clean-pocket scramble \u00b7 3 yards",
++                "3"
++              ],
++              "chart": [
++                "Pickup: Joshua Rhodes-Smith vs. Jonathan Reese \u00b7 contact",
++                "First read: Connor Rhodes-Smith",
++                "Blocker: Russell McBride",
++                "Second read: Kwame Cook \u00b7 Covered",
++                "Second defender: Eli Hampton",
++                "QB decision: 3.46 s",
++                "First route ready: 2.11 s",
++                "Escape lane: Interior \u00b7 from 3.4 yd deep",
++                "Tackle: Dorian Delgado",
++                "Offense: Wide zone",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q1 3:08 \u00b7 2 & 6 \u00b7 Opponent 41 \u00b7 Cascade Ridge Stags\nQuarterback: Zachary Chang"
++            },
++            {
++              "screen": "Box/18/stat/Rushing yards",
++              "cells": [
++                "Q1 3:08",
++                "Cascade Ridge Stags",
++                "Clean-pocket scramble \u00b7 3 yards",
++                "3"
++              ],
++              "chart": [
++                "Pickup: Joshua Rhodes-Smith vs. Jonathan Reese \u00b7 contact",
++                "First read: Connor Rhodes-Smith",
++                "Blocker: Russell McBride",
++                "Second read: Kwame Cook \u00b7 Covered",
++                "Second defender: Eli Hampton",
++                "QB decision: 3.46 s",
++                "First route ready: 2.11 s",
++                "Escape lane: Interior \u00b7 from 3.4 yd deep",
++                "Tackle: Dorian Delgado",
++                "Offense: Wide zone",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q1 3:08 \u00b7 2 & 6 \u00b7 Opponent 41 \u00b7 Cascade Ridge Stags\nQuarterback: Zachary Chang"
++            }
++          ]
++        },
++        "injuries": []
++      }
++    ],
++    "powell": [
++      {
++        "year": 2026,
++        "team": "Laurel City Swifts",
++        "name": "Edgar Powell",
++        "age": 23,
++        "speed": 94.0,
++        "sacks": 9,
++        "attempts": 138,
++        "scrambles": {
++          "carries": 10,
++          "yards": 58,
++          "firstDowns": 1,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "cleanScrambles": null,
++        "keeps": {
++          "carries": 18,
++          "yards": 92,
++          "firstDowns": 8,
++          "touchdowns": 1,
++          "contacts": 10
++        },
++        "scores": [
++          [
++            28,
++            42
++          ],
++          [
++            23,
++            30
++          ],
++          [
++            38,
++            19
++          ],
++          [
++            19,
++            17
++          ],
++          [
++            19,
++            20
++          ],
++          [
++            20,
++            35
++          ],
++          [
++            13,
++            16
++          ],
++          [
++            34,
++            34
++          ],
++          [
++            10,
++            34
++          ],
++          [
++            31,
++            21
++          ],
++          [
++            17,
++            7
++          ],
++          [
++            30,
++            18
++          ],
++          [
++            34,
++            34
++          ],
++          [
++            20,
++            13
++          ],
++          [
++            23,
++            31
++          ],
++          [
++            15,
++            24
++          ],
++          [
++            27,
++            26
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1424,
++          "pressured": 271,
++          "sacks": 61,
++          "sackYards": 355,
++          "designedKeeps": 84,
++          "pressuredRuns": 55,
++          "pressuredRunsYards": 385,
++          "trackedQBpressuredRuns": 10,
++          "cleanRuns": 2,
++          "cleanRunsYards": 12
++        },
++        "example": null,
++        "injuries": [
++          {
++            "week": 4,
++            "club": 27,
++            "expectedWeeks": 49,
++            "exit": "Q4 6:12"
++          }
++        ]
++      },
++      {
++        "year": 2027,
++        "team": "Laurel City Swifts",
++        "name": "Edgar Powell",
++        "age": 24,
++        "speed": 94.39284153783889,
++        "sacks": 41,
++        "attempts": 599,
++        "scrambles": {
++          "carries": 39,
++          "yards": 298,
++          "firstDowns": 15,
++          "touchdowns": 1,
++          "contacts": 0
++        },
++        "cleanScrambles": {
++          "carries": 2,
++          "yards": 9,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "keeps": {
++          "carries": 48,
++          "yards": 268,
++          "firstDowns": 18,
++          "touchdowns": 0,
++          "contacts": 29
++        },
++        "scores": [
++          [
++            33,
++            17
++          ],
++          [
++            23,
++            28
++          ],
++          [
++            24,
++            23
++          ],
++          [
++            26,
++            13
++          ],
++          [
++            41,
++            44
++          ],
++          [
++            28,
++            7
++          ],
++          [
++            10,
++            30
++          ],
++          [
++            31,
++            9
++          ],
++          [
++            6,
++            23
++          ],
++          [
++            41,
++            34
++          ],
++          [
++            3,
++            26
++          ],
++          [
++            12,
++            10
++          ],
++          [
++            24,
++            34
++          ],
++          [
++            13,
++            33
++          ],
++          [
++            28,
++            29
++          ],
++          [
++            10,
++            30
++          ],
++          [
++            10,
++            27
++          ]
++        ],
++        "gamebooks": {
++          "games": 17,
++          "dropbacks": 1347,
++          "designedKeeps": 82,
++          "pressured": 318,
++          "sacks": 72,
++          "sackYards": 401,
++          "pressuredRuns": 52,
++          "pressuredRunsYards": 397,
++          "trackedQBpressuredRuns": 37,
++          "cleanRuns": 6,
++          "cleanRunsYards": 40,
++          "trackedQBcleanRuns": 2
++        },
++        "example": {
++          "week": 14,
++          "fixture": 207,
++          "play": 29,
++          "down": 3,
++          "distance": 5,
++          "spot": 21,
++          "rows": [
++            {
++              "screen": "Film",
++              "cells": [
++                "Q1 3:25",
++                "Laurel City Swifts",
++                "Clean-pocket scramble \u00b7 3 yards",
++                "3"
++              ],
++              "chart": [
++                "Protection adjustment: Help inside",
++                "Line help: Kai Foster with Trevor Hern\u00e1ndez vs. Tomas Alexander",
++                "Pickup: Brandon Anderson vs. Beau Banks \u00b7 contact",
++                "First read: Grant Lee \u00b7 Break at 13 yd",
++                "Blocker: Charles Benton",
++                "Second read: Emmanuel Henderson \u00b7 Go \u00b7 Covered",
++                "Second defender: Hassan Adeyemi",
++                "QB decision: 4.42 s",
++                "First route ready: 2.14 s",
++                "Escape lane: Interior \u00b7 from 3.3 yd deep",
++                "Tackle: Alec Spencer",
++                "Offense: Spread vertical",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q1 3:25 \u00b7 3 & 5 \u00b7 Own 21 \u00b7 Laurel City Swifts\nQuarterback: Edgar Powell"
++            },
++            {
++              "screen": "Box/27/player/2702",
++              "cells": [
++                "Q1 3:25",
++                "Laurel City Swifts",
++                "Clean-pocket scramble \u00b7 3 yards",
++                "3"
++              ],
++              "chart": [
++                "Protection adjustment: Help inside",
++                "Line help: Kai Foster with Trevor Hern\u00e1ndez vs. Tomas Alexander",
++                "Pickup: Brandon Anderson vs. Beau Banks \u00b7 contact",
++                "First read: Grant Lee \u00b7 Break at 13 yd",
++                "Blocker: Charles Benton",
++                "Second read: Emmanuel Henderson \u00b7 Go \u00b7 Covered",
++                "Second defender: Hassan Adeyemi",
++                "QB decision: 4.42 s",
++                "First route ready: 2.14 s",
++                "Escape lane: Interior \u00b7 from 3.3 yd deep",
++                "Tackle: Alec Spencer",
++                "Offense: Spread vertical",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q1 3:25 \u00b7 3 & 5 \u00b7 Own 21 \u00b7 Laurel City Swifts\nQuarterback: Edgar Powell"
++            },
++            {
++              "screen": "Box/27/stat/Rushing yards",
++              "cells": [
++                "Q1 3:25",
++                "Laurel City Swifts",
++                "Clean-pocket scramble \u00b7 3 yards",
++                "3"
++              ],
++              "chart": [
++                "Protection adjustment: Help inside",
++                "Line help: Kai Foster with Trevor Hern\u00e1ndez vs. Tomas Alexander",
++                "Pickup: Brandon Anderson vs. Beau Banks \u00b7 contact",
++                "First read: Grant Lee \u00b7 Break at 13 yd",
++                "Blocker: Charles Benton",
++                "Second read: Emmanuel Henderson \u00b7 Go \u00b7 Covered",
++                "Second defender: Hassan Adeyemi",
++                "QB decision: 4.42 s",
++                "First route ready: 2.14 s",
++                "Escape lane: Interior \u00b7 from 3.3 yd deep",
++                "Tackle: Alec Spencer",
++                "Offense: Spread vertical",
++                "Coverage: Disguised zone"
++              ],
++              "detail": "Q1 3:25 \u00b7 3 & 5 \u00b7 Own 21 \u00b7 Laurel City Swifts\nQuarterback: Edgar Powell"
++            }
++          ]
++        },
++        "injuries": [
++          {
++            "week": 18,
++            "club": 27,
++            "expectedWeeks": 0,
++            "exit": "Q2 8:39"
++          }
++        ]
++      }
++    ]
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/CoverageScramble/saved.py b/Tools/Experiments/CoverageScramble/saved.py
+new file mode 100644
+index 0000000..c81d027
+--- /dev/null
++++ b/Tools/Experiments/CoverageScramble/saved.py
+@@ -0,0 +1,128 @@
++"""Run ordinary Windows seasons and inspect the three film entry points after reopening."""
++
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++
++repo = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(repo / "Tools"))
++from audit_simulation import advance_offseason, read_career
++engine = runpy.run_path(str(repo / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def observe_film(send, event, club):
++    player = event["passerID"]
++    rows = []
++    for screen in ("Film", f"Box/{club}/player/{player}", f"Box/{club}/stat/Rushing yards"):
++        page = send("view", screen=screen)
++        row = next(row for row in page["rows"] if row["key"] == str(event["id"]))
++        rows.append({"screen":screen, "cells":row["cells"], "chart":row.get("snapChart", []), "detail":row["detail"]})
++    return rows
++
++
++def injury_events(state, player, year):
++    return [{"week": row["week"], "club": row["club"], "expectedWeeks": row["expectedWeeks"],
++             "exit": row.get("exit",{}).get("clock")}
++            for row in state.get("injuriesByPlayer",{}).get(str(player),[]) if row["year"]==year]
++
++
++def run(executable, folder, seed, club, passer, seasons):
++    folder.mkdir(parents=True)
++    records = []
++    with engine(executable, folder) as send:
++        jobs = send("new", seed=seed)
++        file = folder / (jobs["careerID"] + ".career")
++        send("job", key=str(club))
++        for index in range(seasons):
++            opening = read_career(file, include_history=False)
++            team = next((c for c in opening["clubs"] if any(p["id"]==passer for p in c["players"])), None)
++            player = next((p for p in (team or {}).get("players", []) if p["id"]==passer), None)
++            if team and team["id"] == opening.get("userClub"):
++                roster = send("view", screen="Roster")
++                row = next(r for r in roster["rows"] if r["key"] == str(passer))
++                while any(a["code"]=="raise" for a in row.get("actions",[])):
++                    roster = send("raise",screen="Roster",key=str(passer))
++                    row = next(r for r in roster["rows"] if r["key"] == str(passer))
++            counts = Counter()
++            scores = []
++            example = None
++            for week in range(1, 19):
++                send("week")
++                state = read_career(file,include_history=False)
++                match = state.get("latestGame") or {}
++                info = (match.get("playedFixture") or {}).get("scheduled",{})
++                if info.get("week") != week:
++                    continue
++                counts["games"] += 1
++                scores.append([match["homePoints"],match["awayPoints"]])
++                for play in match["events"]:
++                    if play.get("readOption",{}).get("kept"):
++                        counts["designedKeeps"] += 1
++                    pass_ = play.get("pass")
++                    if not pass_:
++                        continue
++                    counts["dropbacks"] += 1
++                    pressured = pass_["pressured"]
++                    if pressured:
++                        counts["pressured"] += 1
++                    if pass_["result"] == "sacked":
++                        counts["sacks"] += 1
++                        counts["sackYards"] -= play["yards"]
++                    if pass_["result"] != "scrambled":
++                        continue
++                    label = "pressuredRuns" if pressured else "cleanRuns"
++                    counts[label] += 1
++                    counts[label+"Yards"] += play["yards"]
++                    if play["passerID"] == passer:
++                        counts["trackedQB"+label] += 1
++                    if pass_.get("cleanPocketRunDepth") is None:
++                        assert pressured
++                        continue
++                    assert not pressured and not pass_["separated"] and pass_["secondRead"]["open"] is False
++                    assert not play.get("targetID") and not play.get("defenderID") and not play.get("readOption")
++                    assert play["passerID"] == play["carrierID"] and pass_["actionTime"] < pass_["pressureTime"]
++                    if example is None and play["passerID"] == passer:
++                        if index == 0:
++                            shutil.copyfile(file, folder / "clean-run.checkpoint")
++                        send("load",key=file.stem)
++                        rows = observe_film(send,play,play["offenseID"])
++                        for row in rows:
++                            assert row["cells"][2].startswith("Clean-pocket scramble"),row
++                            assert any("Escape lane" in f and "yd deep" in f for f in row["chart"]),row
++                            assert "Pressure:" not in row["detail"],row
++                        example = {"week":week,"fixture":info["fixture"],"play":play["id"],
++                                   "down":play["down"],"distance":play["toGo"],"spot":play["spot"],"rows":rows}
++            send("seasonEnd")
++            send("load",key=file.stem)
++            closed = read_career(file,include_history=False)
++            line = closed["statistics"].get(str(passer),{})
++            usage = line.get("rushUsage",{})
++            runs = usage.get("runs",[])
++            typed = dict(zip(runs[::2],runs[1::2])) if isinstance(runs,list) else runs
++            subset = usage.get("cleanPocketRuns",{})
++            if team and team["id"]==opening.get("userClub"):
++                assert subset.get("carries",0)==counts["trackedQBcleanRuns"]
++                assert typed.get("Scrambles",{}).get("carries",0)==counts["trackedQBcleanRuns"]+counts["trackedQBpressuredRuns"]
++            records.append({"year":opening["year"],"team":(team or {}).get("name"),"name":(player or {}).get("name"),
++                            "age":(player or {}).get("age"),"speed":(player or {}).get("skills",{}).get("speed"),
++                            "sacks":line.get("sacksTaken",0),"attempts":line.get("attempts",0),"scrambles":typed.get("Scrambles"),
++                            "cleanScrambles":subset or None,"keeps":typed.get("Designed keeps"),"scores":scores,
++                            "gamebooks":dict(counts),"example":example,"injuries":injury_events(closed,passer,opening["year"])})
++            (folder/"years.json").write_text(json.dumps(records,indent=2))
++            print(opening["year"],counts["games"],counts["cleanRuns"],counts["trackedQBcleanRuns"],flush=True)
++            if index+1 < seasons:
++                advance_offseason(send,file.stem,opening["year"])
++
++
++if __name__ == "__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("executable",type=Path)
++    p.add_argument("folder",type=Path)
++    for name in ("seed","club","passer","years"):
++        p.add_argument(name,type=int)
++    args=p.parse_args()
++    run(args.executable,args.folder,args.seed,args.club,args.passer,args.years)

@@ -1,0 +1,228 @@
+From 417002eaf2f569d7de0fa3724b081ffc76d24b60 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 22:12:59 -0600
+Subject: [PATCH] Practice playoff schemes only while the club is still
+ preparing to play
+
+---
+ Sources/PersonnelCore/League/Career.swift     | 23 +++++-
+ .../League/CareerDecisions.swift              |  1 +
+ .../PostseasonSchemePracticeTests.swift       | 74 +++++++++++++++++++
+ Windows/test-postseason-scheme-practice.py    | 67 +++++++++++++++++
+ 4 files changed, 162 insertions(+), 3 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/PostseasonSchemePracticeTests.swift
+ create mode 100644 Windows/test-postseason-scheme-practice.py
+
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 9c4cf53..6e1ac4b 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -247,6 +247,7 @@ public struct Career: Codable, Equatable, Identifiable {
+             market?.payDevelopmentalWeek(week, clubs: clubs)
+             market?.recordActiveWeek(week, clubs: clubs)
+         }
++        practiceInstalledSchemes(for: clubsPreparingThisWeek)
+         updateAvailability(injuries)
+         draft?.remainingVisits = 3
+         if (18...21).contains(week) { try addNextRound() }
+@@ -279,13 +280,29 @@ public struct Career: Codable, Equatable, Identifiable {
+         injuriesByPlayer = reports
+     }
+ 
++    private var clubsPreparingThisWeek: [Int] {
++        if week <= 18 { return Array(clubs.indices) }
++        if week == 19 {
++            // Both conference top seeds are preparing on their wild-card bye.
++            let table = Standings.table(schedule)
++            return (0..<2).flatMap { Standings.seeds(table, conference: $0) }
++        }
++        return schedule.filter { $0.week == week }.flatMap { [$0.home, $0.away] }
++    }
++
++    mutating func practiceInstalledSchemes(for participants: [Int]) {
++        for club in participants {
++            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
++            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
++            staffOffice?.lastPracticeBeforeInstall?.removeValue(forKey: club)
++        }
++        if staffOffice?.lastPracticeBeforeInstall?.isEmpty == true { staffOffice?.lastPracticeBeforeInstall = nil }
++    }
++
+     mutating func updateAvailability(_ injuries: [Int: Int]) {
+         let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
+         recoverMedicalTime(ending: date)
+-        staffOffice?.lastPracticeBeforeInstall = nil
+         for club in clubs.indices {
+-            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+-            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
+             for index in clubs[club].players.indices {
+                 if let weeks = injuries[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
+             }
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index c625bb6..3976052 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -156,6 +156,7 @@ public extension Career {
+                 market?.appendNews("Preseason \(gameNumber) · \(home.name) \(game.homePoints), \(away.name) \(game.awayPoints).")
+             }
+         }
++        practiceInstalledSchemes(for: Array(clubs.indices))
+         updateAvailability(injuries)
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/PostseasonSchemePracticeTests.swift b/Tests/PersonnelCoreTests/PostseasonSchemePracticeTests.swift
+new file mode 100644
+index 0000000..489248f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PostseasonSchemePracticeTests.swift
+@@ -0,0 +1,74 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PostseasonSchemePracticeTests: XCTestCase {
++    func testTwoByesAndEachLiveRoundPracticeWhileEliminatedClubsContinueToHeal() throws {
++        var game = Career(seed: 76122)
++        let user = game.openings[0]
++        try game.acceptJob(user)
++        while game.week < 19 { try game.advanceWeek() }
++        let standings = Standings.table(game.schedule)
++        let conferences = (0..<2).map { Standings.seeds(standings, conference: $0) }
++        let qualified = Set(conferences.flatMap { $0 })
++        XCTAssertEqual(qualified.count, 14)
++        XCTAssertFalse(qualified.contains(user))
++        for team in game.clubs.indices {
++            game.clubs[team].plan.offensiveFamiliarity = 0.40
++            game.clubs[team].plan.defensiveFamiliarity = 0.54
++        }
++        let patient = game.clubs[user].players[0].id
++        game.clubs[user].players[0].weeksOut = 3
++        var weeks = [Int](repeating: 0, count: game.clubs.count)
++        for round in 19...22 {
++            let fixtures = game.schedule.filter { $0.week == round }
++            let playing = Set(fixtures.flatMap { [$0.home, $0.away] })
++            let practicing = round == 19 ? qualified : playing
++            if round == 19 {
++                XCTAssertEqual(qualified.subtracting(playing), Set(conferences.compactMap(\.first)))
++            }
++            try game.advanceWeek()
++            for id in game.clubs.indices {
++                if practicing.contains(id) { weeks[id] += 1 }
++                let change = Double(weeks[id]) * 0.07
++                XCTAssertEqual(try XCTUnwrap(game.clubs[id].plan.offensiveFamiliarity), 0.40 + change, accuracy: 0.00001)
++                XCTAssertEqual(try XCTUnwrap(game.clubs[id].plan.defensiveFamiliarity), 0.54 + change, accuracy: 0.00001)
++            }
++            let injured = try XCTUnwrap(game.clubs[user].players.first { $0.id == patient })
++            XCTAssertEqual(injured.weeksOut, max(0, 3 - (round - 18)))
++        }
++        XCTAssertEqual(weeks.filter { $0 == 0 }.count, 18)
++        XCTAssertEqual(weeks.filter { $0 == 4 }.count, 2)
++    }
++
++    func testAnEliminatedGMsUnpracticedInstallSurvivesUntilTheActualReturn() throws {
++        var game = Career(seed: 76122)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        while game.week < 19 { try game.advanceWeek() }
++        let original = try XCTUnwrap(game.staffMember(.defense, club: club))
++        let replacement = try XCTUnwrap(game.staffOffice?.candidates.first { $0.role == .defense && $0.defense != original.defense })
++        try game.hire(replacement.id, for: .defense)
++        while !game.seasonEnded { try game.advanceWeek() }
++        XCTAssertFalse(game.schedule.contains { $0.week > 18 && $0.includes(club) })
++        var reopened = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++        XCTAssertEqual(reopened.clubs[club].plan.defensiveFamiliarity, 0.4)
++        let offer = StaffHireRoute.available(original.id, as: .defense)
++        let preview = try XCTUnwrap(reopened.previewStaffHire(offer))
++        XCTAssertTrue(preview.summary.contains { $0.contains("returning scheme, 100% familiar") })
++        try reopened.fillStaffJob(offer)
++        XCTAssertEqual(reopened.clubs[club].plan.defensiveFamiliarity ?? 1, 1)
++    }
++
++    func testRegularSeasonByeStillIncludesTeamPractice() throws {
++        var game = Career(seed: 76122)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let bye = try XCTUnwrap((1...18).first { week in
++            !game.schedule.contains { $0.week == week && $0.includes(club) }
++        })
++        while game.week < bye { try game.advanceWeek() }
++        game.clubs[club].plan.defensiveFamiliarity = 0.47
++        try game.advanceWeek()
++        XCTAssertEqual(try XCTUnwrap(game.clubs[club].plan.defensiveFamiliarity), 0.54, accuracy: 0.00001)
++    }
++}
+diff --git a/Windows/test-postseason-scheme-practice.py b/Windows/test-postseason-scheme-practice.py
+new file mode 100644
+index 0000000..7aad2a9
+--- /dev/null
++++ b/Windows/test-postseason-scheme-practice.py
+@@ -0,0 +1,67 @@
++"""Trace a GM's newly hired coordinator through a full playoff bracket and reload."""
++import argparse
++from pathlib import Path
++import runpy
++import shutil
++from tempfile import TemporaryDirectory
++
++support = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine, read_career = support["engine"], support["read_career"]
++
++
++def play(executable, source_engine, work, seed, job):
++    opening = work / f"{seed}-{job}-initial"
++    opening.mkdir()
++    with engine(source_engine, opening) as send:
++        jobs = send("new", seed=seed)
++        send("job", key=jobs["rows"][job]["key"])
++        for _ in range(18):
++            send("week")
++    directory = work / f"{seed}-{job}-playoffs"
++    directory.mkdir()
++    save = directory / (jobs["careerID"] + ".career")
++    shutil.copyfile(opening / save.name, save)
++    start = read_career(save, include_history=False)
++    team = start["userClub"]
++    role = "Defensive coordinator"
++    original = next(p for p in start["staffOffice"]["staffs"][team] if p["role"] == role)
++    with engine(executable, directory) as send:
++        send("load", key=save.stem)
++        board = send("view", screen="Staff")["rows"]
++        candidates = [p for p in start["staffOffice"]["candidates"] if p["role"] == role and p["defense"] != original["defense"]]
++        available = {r["key"] for r in board if any(a["code"] == "hire" and a.get("option") == role for a in r["actions"])}
++        coach = next(p for p in candidates if str(p["id"]) in available)
++        send("hire", screen="Staff", key=str(coach["id"]), option=role)
++        readiness = []
++        for round_number in range(19, 24):
++            state = read_career(save, include_history=False)
++            assert state["week"] == round_number
++            readiness.append(round(state["clubs"][team]["plan"]["defensiveFamiliarity"] * 100))
++            if round_number < 23:
++                send("week")
++        send("load", key=save.stem)
++        after = read_career(save, include_history=False)
++        rounds = sorted(f["week"] for f in after["schedule"]
++                        if f["week"] >= 19 and team in (f["home"], f["away"]) and "homeScore" in f)
++        expected = [40]
++        for round_number in range(19, 23):
++            prepared = round_number in rounds or (round_number == 19 and bool(rounds))
++            expected.append(expected[-1] + 7 * prepared)
++        assert readiness == expected, (after["clubs"][team]["name"], rounds, expected, readiness)
++        staff = send("view", screen="Staff")["rows"]
++        profile = next(r for r in staff if r["key"] == str(coach["id"]))
++        assert f"{expected[-1]}% familiar" in profile["detail"].splitlines()[0]
++        return_quote = next(r for r in staff if r["key"] == str(original["id"]))
++        assert ("returning scheme, 100% familiar" if not rounds else "new scheme, 40% familiar") in return_quote["detail"]
++        print(after["clubs"][team]["name"], coach["name"], "played", rounds, "readiness", readiness)
++        return rounds
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("executable", type=Path)
++    parser.add_argument("--source-engine", type=Path, help="Original release for the seed's regular season")
++    args = parser.parse_args()
++    with TemporaryDirectory() as tmp:
++        played = [play(args.executable, args.source_engine or args.executable, Path(tmp), 76122, job) for job in (0, 2)]
++        assert any(played) and not all(played), played
+-- 
+2.51.0.windows.1
+

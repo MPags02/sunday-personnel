@@ -1,0 +1,95 @@
+From 963ba9fd046f713c4f6fd37a19eaca16d2c0e290 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:31:14 -0600
+Subject: [PATCH] Verify the next offensive unit after the named return
+
+
+diff --git a/Tools/Experiments/ReturnDepth/ObserveReturnWork.swift b/Tools/Experiments/ReturnDepth/ObserveReturnWork.swift
+index a3fe860ed1b6210229d667c93d2ba84b88101d55..28d694957c0acc501dee477958e85c8a82fa0a86 100644
+--- a/Tools/Experiments/ReturnDepth/ObserveReturnWork.swift
++++ b/Tools/Experiments/ReturnDepth/ObserveReturnWork.swift
+@@ -7,7 +7,7 @@ import Foundation
+ struct Sample: Encodable {
+     var returns = 0, yards = 0, touchdowns = 0, muffs = 0
+     var positiveWork = 0, returned20 = 0, positiveWork20 = 0
+-    var nextEligible = 0, onNextUnit = 0, gameExits = 0
++    var intermissions = 0, nextEligible = 0, onNextUnit = 0, gameExits = 0
+ }
+ 
+ struct SnapWitness: Encodable {
+@@ -22,6 +22,7 @@ struct Audit: Encodable {
+     var samples = [String: Sample]()
+     var fairCatches = [Int: Int]()
+     var witnesses = [SnapWitness]()
++    var rests = [String]()
+     var initialSkills = [String: [String: Double]]()
+ }
+ 
+@@ -55,19 +56,23 @@ for game in calendar {
+         let seed = UInt64(111_428_000 + 100 * game.id + rep)
+         var simulation = try FootballGame(home: game.home == own ? team : rival,
+                                           away: game.away == own ? team : rival, seed: seed)
+-        var pending = [(id: Int, key: String)]()
++        var pending: (id: Int, key: String, play: PlayEvent)?
+         audit.games += 1
+         while !simulation.record.final {
+             let initial = wear(simulation)
+             guard let play = simulation.advance() else { break }
+-            if play.personnel != nil {
+-                if play.offenseID == own {
+-                    for (id, key) in pending {
+-                        audit.samples[key]!.nextEligible += 1
+-                        if play.offensiveUnit.contains(id) { audit.samples[key]!.onNextUnit += 1 }
++            if let held = pending, play.personnel != nil || [.kickoff, .punt, .fieldGoal, .missedKick].contains(play.kind) {
++                let sameHalf = (play.quarter - 1) / 2 == (held.play.quarter - 1) / 2
++                if sameHalf, play.personnel != nil, play.offenseID == own {
++                    audit.samples[held.key]!.nextEligible += 1
++                    if play.offensiveUnit.contains(held.id) { audit.samples[held.key]!.onNextUnit += 1 }
++                    else if held.id == 1610, audit.rests.count < 15 {
++                        let receivers = play.offensiveUnit.compactMap { all[$0] }.filter { $0.position == .wr }.map(\.name)
++                        audit.rests.append("Week \(game.week) vs \(rival.name), seed \(seed), return play \(held.play.id): " +
++                                           "\(held.play.detail); next snap \(play.id) receivers \(receivers.joined(separator: ", ")).")
+                     }
+                 }
+-                pending.removeAll()
++                pending = nil
+             }
+             let kick = play.kind == .kickoff && play.offenseID == own
+             let punt = play.kind == .punt && play.puntChart?.receivingClub == own
+@@ -83,6 +88,10 @@ for game in calendar {
+             if play.puntChart?.muff != nil { tally.muffs += 1 }
+             if play.points >= 6 && play.puntChart?.muff?.lost != true { tally.touchdowns += 1 }
+             if play.injuredID == id { tally.gameExits += 1 }
++            if play.quarter == 2 || play.quarter == 4 {
++                var continuation = simulation
++                if let next = continuation.advance(), next.quarter != play.quarter { tally.intermissions += 1 }
++            }
+             if after > previous { tally.positiveWork += 1 }
+             if yards >= 20 {
+                 tally.returned20 += 1
+@@ -94,7 +103,7 @@ for game in calendar {
+             }
+             audit.samples[key] = tally
+             if athlete.position != .cb && athlete.position != .s && play.points == 0 && play.injuredID != id {
+-                pending.append((id, key))
++                pending = (id, key, play)
+             }
+         }
+     }
+diff --git a/Tools/Experiments/ReturnDepth/README.md b/Tools/Experiments/ReturnDepth/README.md
+index 5b573a972c44cd398090cc77815bbd1d8c4cb413..c2d7220e28a1790aef73155597e5c5399cda8e7f 100644
+--- a/Tools/Experiments/ReturnDepth/README.md
++++ b/Tools/Experiments/ReturnDepth/README.md
+@@ -22,3 +22,9 @@ python check_camp.py CANDIDATE_ENGINE.exe camp/cutdown.career assigned-in-camp
+ The 2027 release and candidate both gave Walden 22 KR for 512 yards, eight PR for 36, and zero offensive snaps under the coach. Choosing WR1 Mateo Hayes at KR and Walden at PR produced 18 KR for 490 for Hayes, and 28 PR for 258 for Walden. Hayes went out of the game on a 23-yard Week 3 return. Alternatively, Walden returned 45 kicks for 1,023 while starting corner Sterling Miller returned 21 punts for 165. This comparison uses 8cb1b3d for the released baseline, and c967a47 for separate optional return duties. The latter passed 10 focused Swift cases, real pre-cutdown and Week 1 saves, and the 760 × 545 native Windows flow.
+ 
+ Earlier gameplay let the existing scrimmage workload affect who took the kick, but none of 824 recorded returns, including 486 gaining 20 yards or more, charged the returner any game fatigue. The long-gain examples, code and statistics are tracked independently. [Personnel choice](https://github.com/MPags02/sunday-personnel/issues/140) · [Live return workload](https://github.com/MPags02/sunday-personnel/issues/142) · [Seattle on kick and punt return duties](https://www.seahawks.com/news/top-2026-training-camp-storylines-does-rashid-shaheed-still-handle-both-return-jobs)
++
++With Walden fixed on kicks, the 136-game punt comparisons gave rookie CB5 Darius Russell 169 returns for 1,225 yards and 11 muffs. Veteran CB1 Sterling Miller fielded 171 for 1,498 and muffed six. Russell's position workout had placed his closing speed at 62–80, strength at 48–66 and stamina at 40–62. His file had no punt-return sample when chosen.
++
++The independent exertion candidate gave returning WR1 Mateo Hayes his next offensive snap on 268 of 279 eligible kickoff returns, versus 269 of 269 before. In Week 1 against Rain City, game seed 111428800, both versions gave Hayes 69 kickoff yards on play 106. In the candidate, Damian Beck, Dante Bowen and Rory Harlan took the next offensive snap while Hayes rested. The observer excludes a changed half and a new intervening kick when identifying the next possession. Halftime and the beginning of overtime clear accumulated work, including that of a player who returned the last kick of the half. Punt muffs that did not become a running advance remain ledger entries without a runback workload. [Returner exertion source and regression](https://github.com/MPags02/sunday-personnel/commit/d4c0baf6f57475fe81cec864127ba5c32565b87c)
++
++For comparison, high-offensive-use NFL players (at least 65% of that club’s measured offensive game snaps) took the next offensive snap after 32 of 53 eligible kick returns in 2024 and 57 of 89 in 2025. The punt counts were 45 of 61 and 56 of 93. These different players and personnel groupings give a check on substitution variety, without establishing a universal bench rate or isolating the effect of fatigue.
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,69 @@
+From 6c91c8d05601d806b842fb4d3fe23c517236f80b Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:46:25 -0600
+Subject: [PATCH] Fit the two-year skill outlook in a compact draft window
+
+---
+ Windows/Scouting.cs | 26 +++++++++++++++++++-------
+ 1 file changed, 19 insertions(+), 7 deletions(-)
+
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+index 31c1588..c7a37dd 100644
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -250,21 +250,33 @@ namespace SundayPersonnel {
+                 showRatings = false; compareKey = reference == null ? row.key : null; ShowSelection();
+             }));
+             if (showRatings) {
+-                Section(body,"Individual skill projections");
++                Control<Border>("PlayerCard").Visibility = Visibility.Collapsed;
++                title.Text = s.name + " · " + s.position;
++                title.Visibility = Visibility.Visible;
+                 bool hasGrowth = s.ratings.Any(r => r.twoYearChange != null);
+                 bool growth = hasGrowth && showGrowth;
++                var reportActions = new WrapPanel();
++                foreach (var button in actions.Children.OfType<Button>().ToArray()) {
++                    if (AutomationProperties.GetAutomationId(button) == "individual-ratings") continue;
++                    actions.Children.Remove(button);
++                    reportActions.Children.Add(button);
++                }
+                 if (hasGrowth) {
+-                    body.Children.Add(MakeButton(growth ? "Show evidence" : "2-year growth", "scout-growth", growth, () => {
++                    actions.Children.Add(MakeButton(growth ? "Show evidence" : "2-year growth", "scout-growth", growth, () => {
+                         showGrowth = !showGrowth;
++                        Control<ScrollViewer>("ReportScroll").ScrollToTop();
+                         ShowSelection();
+                     }));
+                 }
+                 var grid = new Grid();
+-                foreach (double weight in new[] {1.0, .82, 1.45}) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
+-                AddRatingLine(grid,new[] {"Skill",growth ? "Today" : "Estimate",growth ? "2-year change" : "Evidence / next look"},true);
+-                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? rating.twoYearChange ?? "Unscouted" : rating.evidence},false);
++                if (!growth) body.Children.Add(Copy("Individual skill projections",13,"Muted",true));
++                var widths = growth ? new[] {1.65, .75, 1.0} : new[] {1.0, .82, 1.45};
++                foreach (double weight in widths) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
++                AddRatingLine(grid,new[] {"Skill",growth ? "Today" : "Estimate",growth ? "2-year change" : "Evidence / next look"},true,true);
++                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,growth ? rating.twoYearChange ?? "Unscouted" : rating.evidence},false,true);
+                 body.Children.Add(grid);
+                 if (growth) body.Children.Add(Copy("Typical change in rating points. Reps, coaching and health affect growth.",12,"Muted",false));
++                body.Children.Add(reportActions);
+                 Assignments(body,row);
+                 return;
+             }
+@@ -340,11 +352,11 @@ namespace SundayPersonnel {
+             body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
+             body.Children.Add(assignments);
+         }
+-        static void AddRatingLine(Grid grid, string[] values, bool header) {
++        static void AddRatingLine(Grid grid, string[] values, bool header, bool compact = false) {
+             int row = grid.RowDefinitions.Count;
+             grid.RowDefinitions.Add(new RowDefinition {Height = GridLength.Auto});
+             for (int col = 0; col < values.Length; col++) {
+-                var cell = new Border { Padding = new Thickness(4,6,5,6), BorderThickness = new Thickness(0,0,0,1) };
++                var cell = new Border { Padding = new Thickness(4,compact ? 2 : 6,5,compact ? 2 : 6), BorderThickness = new Thickness(0,0,0,1) };
+                 cell.SetResourceReference(Border.BorderBrushProperty,"Line");
+                 if (header) cell.SetResourceReference(Border.BackgroundProperty,"HeaderBg");
+                 cell.Child = Copy(values[col],header ? 12 : 14,header || col == 2 ? "Muted" : "Ink",header || col == 1);
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,50 @@
+From d7f9447f30d4585b516e53ee1d939bf2c50de5e5 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:48:19 -0600
+Subject: [PATCH] Check each club for a real return opening before camp
+
+---
+ .../ReturnDepth/ObserveReturnMarket.swift     | 19 +++++++++++++++++++
+ Tools/Experiments/ReturnDepth/README.md       |  2 ++
+ 2 files changed, 21 insertions(+)
+
+diff --git a/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift b/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift
+index 3b9c7ba..31a77c9 100644
+--- a/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift
++++ b/Tools/Experiments/ReturnDepth/ObserveReturnMarket.swift
+@@ -88,3 +88,22 @@ for freeAgent in market.freeAgents {
+ }
+ print("pool with 5+ typed returns:", athletes, "club-player pairs:", observations,
+       "changed club/agent/camp:", clubDifferences, agentDifferences, campDifferences)
++
++// Forecast each club's on-field choice if it appended the free agent to the
++// spring roster now. Camp, fresh injuries and weekly play counts can change it.
++for duty in [ReturnDuty.kickoff, .punt] {
++    var switches = 0
++    for club in original.clubs {
++        var signed = club
++        signed.players.append(player)
++        let existing = try AvailableRoster(club).returner(for: duty)
++        let selected = try AvailableRoster(signed).returner(for: duty)
++        let portfolio = original.recentContractFilm(existing.id)
++        let changes = selected.id == player.id
++        if changes { switches += 1 }
++        print("spring choice:", duty, club.name, changes ? "switch" : "keep", existing.name,
++              portfolio.specialTeamsReturnSummary ?? "no typed returns",
++              "->", selected.name, "estimate", original.evaluation(of: player, for: club.id).estimate)
++    }
++    print("spring new principal returner:", duty, switches, "of", original.clubs.count)
++}
+diff --git a/Tools/Experiments/ReturnDepth/README.md b/Tools/Experiments/ReturnDepth/README.md
+index 025cdfd..e314245 100644
+--- a/Tools/Experiments/ReturnDepth/README.md
++++ b/Tools/Experiments/ReturnDepth/README.md
+@@ -48,3 +48,5 @@ python play_return_offers.py $engine .\pair .\bidding --annual 1650
+ Across 864 player/club pairs, no club valuation, agent valuation or camp recruiting grade changed. Abraham Walden's real film showed 42 kick returns for 900 yards, 13 punt returns for 222 yards and two return TDs. His paired film showed 42 for 756 and 13 for 52 without a score. His seven catches for 50 yards stayed fixed. North Sound estimated $750,000 per year for both and the agent valued that North Sound job at $1.05M in both. With no human bid Cascade Ridge signed him for two years at $750,000 per year with $360,000 guaranteed either way. Replaying with a human offer, North Sound signed him for two years at $1.65M per year including $2.4M guaranteed in both cases. Each signing came from one funded bidder in its round.
+ 
+ This controls the treatment of recorded output; field position, coverage, directional kicks and limited samples would matter to a better comparison. A real precedent is Dallas re-signing its All-Pro returner after he scored on both types of kick. [Cowboys announcement](https://www.dallascowboys.com/news/kavontae-turpin-agrees-to-terms-with-cowboys-on-3-year-deal)
++
++The observer also appends the same healthy signing independently to each untouched spring roster and asks the existing special teams coach who gets the job. Eight clubs changed their default kick returner and nine changed their default punt returner. Big Bend would give Walden the punts in place of Alec Clemons (23 for 43 yards). Tidewater would keep Daniel Ferguson (eight for 188 yards and a touchdown). Both still quoted Walden the same $750,000 reserve-receiver salary in both return-film arms. These are spring depth projections before camp and matchup-specific plan changes.
+-- 
+2.51.0.windows.1
+
