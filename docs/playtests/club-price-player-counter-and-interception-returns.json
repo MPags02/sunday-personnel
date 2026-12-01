@@ -1,0 +1,562 @@
+{
+  "focusedNativeTestsPassed": 93,
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Blue Ridge Lanterns   /   2027   /   Week 1   /   $41.30M cap room",
+  "scoutOnlyChanges": {
+    "Adam Akins": {
+      "prior": [
+        {
+          "player": "Adam Akins",
+          "scoutOverall": "85–89",
+          "work": "Starter workload",
+          "clubValue": "$23.85M",
+          "outcome": "Agent countered",
+          "counter": {
+            "salaries": [
+              18950,
+              18950
+            ],
+            "guaranteed": 18950,
+            "originalAnnual": 18950
+          }
+        },
+        {
+          "player": "Adam Akins",
+          "scoutOverall": "85–91",
+          "work": "Starter workload",
+          "clubValue": "$25.15M",
+          "outcome": "Agent countered",
+          "counter": {
+            "salaries": [
+              19950,
+              19950
+            ],
+            "guaranteed": 19950,
+            "originalAnnual": 19950
+          }
+        }
+      ],
+      "proposal": [
+        {
+          "player": "Adam Akins",
+          "scoutOverall": "85–89",
+          "work": "Starter workload",
+          "clubValue": "$23.85M",
+          "outcome": "Signed with your club · Granite Coast Breakers",
+          "counter": null
+        },
+        {
+          "player": "Adam Akins",
+          "scoutOverall": "85–91",
+          "work": "Starter workload",
+          "clubValue": "$25.15M",
+          "outcome": "Signed with your club · Granite Coast Breakers",
+          "counter": null
+        }
+      ]
+    },
+    "Leon Lane": {
+      "prior": [
+        {
+          "player": "Leon Lane",
+          "scoutOverall": "85–89",
+          "work": "Starter workload",
+          "clubValue": "$23.60M",
+          "outcome": "Agent countered",
+          "counter": {
+            "salaries": [
+              18300,
+              15250,
+              12200
+            ],
+            "guaranteed": 32940,
+            "originalAnnual": 15250
+          }
+        },
+        {
+          "player": "Leon Lane",
+          "scoutOverall": "83–89",
+          "work": "Starter workload",
+          "clubValue": "$22.35M",
+          "outcome": "Agent countered",
+          "counter": {
+            "salaries": [
+              17340,
+              14450,
+              11560
+            ],
+            "guaranteed": 31212,
+            "originalAnnual": 14450
+          }
+        }
+      ],
+      "proposal": [
+        {
+          "player": "Leon Lane",
+          "scoutOverall": "85–89",
+          "work": "Starter workload",
+          "clubValue": "$23.60M",
+          "outcome": "Agent countered",
+          "counter": {
+            "salaries": [
+              21180,
+              17650,
+              14120
+            ],
+            "guaranteed": 38124,
+            "originalAnnual": 17650
+          }
+        },
+        {
+          "player": "Leon Lane",
+          "scoutOverall": "83–89",
+          "work": "Starter workload",
+          "clubValue": "$22.35M",
+          "outcome": "Agent countered",
+          "counter": {
+            "salaries": [
+              21180,
+              17650,
+              14120
+            ],
+            "guaranteed": 38124,
+            "originalAnnual": 17650
+          }
+        }
+      ]
+    }
+  },
+  "coachChanges": {
+    "Heath Baldwin": [
+      {
+        "scheme": "Max protection",
+        "player": "Heath Baldwin",
+        "scoutOverall": "80–82",
+        "work": "Starter workload",
+        "clubValue": "$21.30M",
+        "outcome": "Signed with your club · Granite Coast Breakers",
+        "counter": null
+      },
+      {
+        "scheme": "Wide zone",
+        "player": "Heath Baldwin",
+        "scoutOverall": "80–82",
+        "work": "Starter workload",
+        "clubValue": "$22.90M",
+        "outcome": "Agent countered",
+        "counter": {
+          "salaries": [
+            10850
+          ],
+          "guaranteed": 10850,
+          "originalAnnual": 10850
+        }
+      }
+    ],
+    "Dallas Patel": [
+      {
+        "scheme": "Max protection",
+        "player": "Dallas Patel",
+        "scoutOverall": "84–88",
+        "work": "Starter workload",
+        "clubValue": "$27.60M",
+        "outcome": "Agent countered",
+        "counter": {
+          "salaries": [
+            20760,
+            17300,
+            13840
+          ],
+          "guaranteed": 37368,
+          "originalAnnual": 17300
+        }
+      },
+      {
+        "scheme": "Wide zone",
+        "player": "Dallas Patel",
+        "scoutOverall": "84–88",
+        "work": "Starter workload",
+        "clubValue": "$26.85M",
+        "outcome": "Agent countered",
+        "counter": {
+          "salaries": [
+            20280,
+            16900,
+            13520
+          ],
+          "guaranteed": 36504,
+          "originalAnnual": 16900
+        }
+      }
+    ]
+  },
+  "sameReceiverDifferentGuaranteedOffers": [
+    {
+      "terms": {
+        "screen": "Free agents",
+        "key": "1310",
+        "annual": 14550,
+        "years": 1,
+        "guaranteed": 14550,
+        "option": "Even"
+      },
+      "outcome": "Signed with your club · Prairie City Bison"
+    },
+    {
+      "terms": {
+        "screen": "Free agents",
+        "key": "1310",
+        "annual": 14550,
+        "years": 3,
+        "guaranteed": 14550,
+        "option": "Even"
+      },
+      "outcome": "Signed elsewhere · Big Bend Rooks"
+    },
+    {
+      "terms": {
+        "screen": "Free agents",
+        "key": "1310",
+        "annual": 14550,
+        "years": 3,
+        "guaranteed": 35000,
+        "option": "Even"
+      },
+      "outcome": "Signed with your club · Prairie City Bison"
+    }
+  ],
+  "springMarkets": [
+    {
+      "career": "granite",
+      "prior": {
+        "listed": 1990,
+        "signed": 350,
+        "multipleBidders": 50,
+        "oneYear": 183,
+        "twoYears": 142,
+        "threeOrMoreYears": 25
+      },
+      "proposal": {
+        "listed": 1990,
+        "signed": 347,
+        "multipleBidders": 63,
+        "oneYear": 199,
+        "twoYears": 113,
+        "threeOrMoreYears": 35
+      }
+    },
+    {
+      "career": "prairie",
+      "prior": {
+        "listed": 362,
+        "signed": 266,
+        "multipleBidders": 121,
+        "oneYear": 96,
+        "twoYears": 126,
+        "threeOrMoreYears": 44
+      },
+      "proposal": {
+        "listed": 362,
+        "signed": 260,
+        "multipleBidders": 111,
+        "oneYear": 106,
+        "twoYears": 110,
+        "threeOrMoreYears": 44
+      }
+    },
+    {
+      "career": "fox",
+      "prior": {
+        "listed": 1122,
+        "signed": 312,
+        "multipleBidders": 58,
+        "oneYear": 168,
+        "twoYears": 116,
+        "threeOrMoreYears": 28
+      },
+      "proposal": {
+        "listed": 1122,
+        "signed": 298,
+        "multipleBidders": 62,
+        "oneYear": 155,
+        "twoYears": 107,
+        "threeOrMoreYears": 36
+      }
+    },
+    {
+      "career": "silver",
+      "prior": {
+        "listed": 1114,
+        "signed": 300,
+        "multipleBidders": 68,
+        "oneYear": 155,
+        "twoYears": 119,
+        "threeOrMoreYears": 26
+      },
+      "proposal": {
+        "listed": 1114,
+        "signed": 301,
+        "multipleBidders": 71,
+        "oneYear": 154,
+        "twoYears": 108,
+        "threeOrMoreYears": 39
+      }
+    }
+  ],
+  "fixedCapAfterFinalBiddingRound": [
+    {
+      "overspent": 0,
+      "cap": 255000,
+      "file": "complete-fox-prior",
+      "clubs": 32,
+      "lowestAvailable": 6610,
+      "largestAvailable": 103234
+    },
+    {
+      "cap": 255000,
+      "largestAvailable": 103234,
+      "clubs": 32,
+      "file": "complete-fox-proposal",
+      "lowestAvailable": 7000,
+      "overspent": 0
+    },
+    {
+      "overspent": 0,
+      "cap": 255000,
+      "file": "complete-granite-prior",
+      "clubs": 32,
+      "lowestAvailable": 7000,
+      "largestAvailable": 228160
+    },
+    {
+      "overspent": 0,
+      "cap": 255000,
+      "file": "complete-granite-proposal",
+      "clubs": 32,
+      "lowestAvailable": 7000,
+      "largestAvailable": 228160
+    },
+    {
+      "clubs": 32,
+      "overspent": 0,
+      "largestAvailable": 77250,
+      "file": "complete-prairie-prior",
+      "cap": 255000,
+      "lowestAvailable": 6592
+    },
+    {
+      "overspent": 0,
+      "file": "complete-prairie-proposal",
+      "clubs": 32,
+      "cap": 255000,
+      "lowestAvailable": 6337,
+      "largestAvailable": 77250
+    },
+    {
+      "lowestAvailable": 5660,
+      "cap": 255000,
+      "overspent": 0,
+      "file": "complete-silver-prior",
+      "largestAvailable": 222370,
+      "clubs": 32
+    },
+    {
+      "file": "complete-silver-proposal",
+      "lowestAvailable": 6410,
+      "overspent": 0,
+      "cap": 255000,
+      "largestAvailable": 222370,
+      "clubs": 32
+    }
+  ],
+  "receiversAfterRegularSeason": [
+    {
+      "player": "Adam Akins",
+      "initialOutcome": "Signed with your club · Granite Coast Breakers",
+      "afterMarket": {
+        "year": 2044,
+        "week": 23,
+        "club": "Granite Coast Breakers",
+        "positionDepth": 2,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "opening": {
+        "year": 2045,
+        "week": 1,
+        "club": "Granite Coast Breakers",
+        "positionDepth": 2,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "afterSeason": {
+        "year": 2045,
+        "week": 19,
+        "club": "Granite Coast Breakers",
+        "positionDepth": 2,
+        "snaps": 878,
+        "targets": 137,
+        "receptions": 95,
+        "receivingYards": 1357
+      }
+    },
+    {
+      "player": "Leon Lane",
+      "initialOutcome": "Agent countered",
+      "afterMarket": {
+        "year": 2044,
+        "week": 23,
+        "club": null,
+        "positionDepth": null,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "opening": {
+        "year": 2045,
+        "week": 1,
+        "club": null,
+        "positionDepth": null,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "afterSeason": {
+        "year": 2045,
+        "week": 19,
+        "club": null,
+        "positionDepth": null,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      }
+    },
+    {
+      "player": "Adam Akins",
+      "initialOutcome": "Signed with your club · Granite Coast Breakers",
+      "afterMarket": {
+        "year": 2044,
+        "week": 23,
+        "club": "Granite Coast Breakers",
+        "positionDepth": 2,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "opening": {
+        "year": 2045,
+        "week": 1,
+        "club": "Granite Coast Breakers",
+        "positionDepth": 2,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "afterSeason": {
+        "year": 2045,
+        "week": 19,
+        "club": "Granite Coast Breakers",
+        "positionDepth": 2,
+        "snaps": 878,
+        "targets": 137,
+        "receptions": 95,
+        "receivingYards": 1357
+      }
+    },
+    {
+      "player": "Leon Lane",
+      "initialOutcome": "Agent countered",
+      "afterMarket": {
+        "year": 2044,
+        "week": 23,
+        "club": null,
+        "positionDepth": null,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "opening": {
+        "year": 2045,
+        "week": 1,
+        "club": null,
+        "positionDepth": null,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      },
+      "afterSeason": {
+        "year": 2045,
+        "week": 19,
+        "club": null,
+        "positionDepth": null,
+        "snaps": 0,
+        "targets": 0,
+        "receptions": 0,
+        "receivingYards": 0
+      }
+    }
+  ],
+  "firstOffseason": [
+    {
+      "player": "Ethan Francis",
+      "priceWithOldScout": "$3.25M",
+      "priceWithNewScout": "$2.85M",
+      "decision": "Signed with your club · Prairie City Bison"
+    },
+    {
+      "player": "Leon Carr",
+      "priceWithOldScout": "$5.40M",
+      "priceWithNewScout": "$4.80M",
+      "decision": "Agent countered"
+    }
+  ],
+  "interceptionReturnsFromSameSavedGame": {
+    "previous": {
+      "score": "Fox River 30, Lake City 3",
+      "scoring": [
+        "Q2 4:44",
+        "Fox River Pilots",
+        "Interception · touchdown",
+        "42 return"
+      ],
+      "nonScoring": [
+        "Q4 8:17",
+        "Lake City Herons",
+        "Interception",
+        "0"
+      ],
+      "nextOffense": "Fox River",
+      "nextSpot": 66
+    },
+    "candidate": {
+      "score": "Fox River 30, Lake City 3",
+      "scoring": [
+        "Q2 4:44",
+        "Fox River Pilots",
+        "Interception · touchdown",
+        "42 return"
+      ],
+      "nonScoring": [
+        "Q4 8:17",
+        "Lake City Herons",
+        "Interception",
+        "11 return"
+      ],
+      "nextOffense": "Fox River",
+      "nextSpot": 66
+    }
+  },
+  "source": "6bc929281d5c12db62a04bcce5fa6736028a02d0",
+  "windowsZipSha256": "d9410deec971d80a50ce5802d08718a17e37e9506cc7c82ec90fdabc39110203",
+  "previousWindowsZipSha256": "893939651862a36cdc5225035549cb27c5f459a11bb96bfe0cce2b94912220ee"
+}
