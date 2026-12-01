@@ -16,7 +16,7 @@ cases = {
 }
 
 
-def play(executable, fixture, name, promote, check_outlook=False):
+def play(executable, fixture, name, promote, check_outlook=False, four_seasons=False):
     player, annual, years, guarantee = cases[name]
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
@@ -48,7 +48,8 @@ def play(executable, fixture, name, promote, check_outlook=False):
                 send("placeSigning", screen="Bidding results", key=str(player), option=action["option"])
                 send("load", key=disk.stem)
             total_attempts = 0
-            for year in range(2):
+            season_count = 4 if four_seasons else 2
+            for year in range(season_count):
                 for _ in range(5 if year == 0 else 6):
                     send("resolve")
                 page = send("draft")
@@ -60,27 +61,31 @@ def play(executable, fixture, name, promote, check_outlook=False):
                 send("seasonEnd")
                 end = read(disk, include_history=False)
                 line = end["statistics"].get(str(player), {})
-                total_attempts += line.get("attempts", 0)
+                if year < 2:
+                    total_attempts += line.get("attempts", 0)
                 page = send("retention")
                 current = read(disk, include_history=False)
                 owner = next((c["id"] for c in current["clubs"] if any(p["id"] == player for p in c["players"])), None)
                 view = row("Roster")["reports"].get("development") if owner is not None and owner == current.get("userClub") else None
                 print(json.dumps({"year": end["year"], "snaps": line.get("snaps", 0), "attempts": line.get("attempts", 0),
                                   "targets": line.get("targets", 0), "ownReview": view}, ensure_ascii=False))
-                if current.get("userClub") is None and (year == 0 or check_outlook):
+                if current.get("userClub") is None and (year + 1 < season_count or check_outlook):
                     send("job", key=page["rows"][0]["key"])
                 if check_outlook:
                     send("load", key=disk.stem)
-                    assert owner is not None
-                    club_card = row(f"Club/{owner}")
+                    club_card = row(f"Club/{owner}" if owner is not None else "Free agents")
                     notes = [text for text in (club_card["reports"].get("development") or []) if "two-year median" in text]
                     if name in ("Dixon", "Malone"):
                         assert any("spring 2030" in text and f"{total_attempts} recorded regular-season" in text for text in notes)
                     else:
                         assert not notes
                     print(json.dumps({"year": end["year"], "filedComparison": notes}, ensure_ascii=False))
-                if year == 0:
+                if year + 1 < season_count:
                     send("freeAgency")
+                    if four_seasons and year >= 1:
+                        spring = read(disk, include_history=False)
+                        next_deal = spring["market"]["contracts"].get(str(player))
+                        print(json.dumps({"spring": spring["year"] + 1, "contractAfterRetention": next_deal}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
@@ -90,5 +95,6 @@ if __name__ == "__main__":
     parser.add_argument("player", choices=cases)
     parser.add_argument("--promote", action="store_true")
     parser.add_argument("--check-outlook", action="store_true", help="Check the optional trial before signing and after each review.")
+    parser.add_argument("--four-seasons", action="store_true", help="Follow the same player for two further regular seasons after the comparison closes.")
     args = parser.parse_args()
-    play(args.engine, args.fixture, args.player, args.promote, args.check_outlook)
+    play(args.engine, args.fixture, args.player, args.promote, args.check_outlook, args.four_seasons)

@@ -1,0 +1,60 @@
+[
+  {
+    "year": 2030,
+    "preoffer": [
+      "Maxwell Malone",
+      "QB",
+      "73–89",
+      "Competing to start",
+      "$30.30M"
+    ],
+    "preview": {
+      "summary": "2030 cap charge $30,300,000 · $112,613,000 signing room left\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points",
+      "canSubmit": true
+    },
+    "receipt": "Current depth · QB2\n\nSigned with your club · Your offer was one year at $30.30M per year, $30.30M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
+    "files": [
+      {
+        "firstSeason": 2030,
+        "club": 2,
+        "benchmark": "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
+      }
+    ],
+    "attempts": 11,
+    "reopened": [
+      "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 11 recorded regular-season attempts"
+    ]
+  },
+  {
+    "year": 2031,
+    "preoffer": [
+      "Maxwell Malone",
+      "QB",
+      "73",
+      "Reserve workload",
+      "$9.75M"
+    ],
+    "preview": {
+      "canSubmit": true,
+      "summary": "2031 cap charge $10,900,000 · $158,585,000 signing room left\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
+    },
+    "receipt": "Current depth · QB2\n\nSigned with your club · Your offer was 2 years at $10.90M per year, $17.44M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
+    "files": [
+      {
+        "firstSeason": 2030,
+        "club": 2,
+        "benchmark": "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
+      },
+      {
+        "firstSeason": 2031,
+        "club": 2,
+        "benchmark": "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
+      }
+    ],
+    "attempts": 85,
+    "reopened": [
+      "Cedar Falls Elk · spring 2031\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2031–2032 · 85 recorded regular-season attempts",
+      "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 96 recorded regular-season attempts"
+    ]
+  }
+]

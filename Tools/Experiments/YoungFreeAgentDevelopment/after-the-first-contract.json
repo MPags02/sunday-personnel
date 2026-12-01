@@ -1,0 +1,193 @@
+{
+  "start": [
+    {
+      "stage": "contract expired",
+      "calendarSeason": 2031,
+      "currentClub": 2,
+      "employingGM": 12,
+      "salaries": [],
+      "guaranteesRemaining": 0,
+      "signedAnnual": 26300,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    },
+    {
+      "stage": "free agency",
+      "calendarSeason": 2031,
+      "currentClub": 2,
+      "employingGM": 12,
+      "salaries": [
+        25016,
+        25016,
+        25016
+      ],
+      "guaranteesRemaining": 37524,
+      "signedAnnual": 25016,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    },
+    {
+      "stage": "season end",
+      "calendarSeason": 2032,
+      "currentClub": 2,
+      "employingGM": 12,
+      "salaries": [
+        0,
+        25016,
+        25016
+      ],
+      "guaranteesRemaining": 12508,
+      "signedAnnual": 25016,
+      "currentSeasonAttempts": 639,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    },
+    {
+      "stage": "reopened next retention",
+      "calendarSeason": 2032,
+      "currentClub": 2,
+      "employingGM": 4,
+      "salaries": [
+        25016,
+        25016
+      ],
+      "guaranteesRemaining": 12508,
+      "signedAnnual": 25016,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    },
+    {
+      "stage": "free agency",
+      "calendarSeason": 2032,
+      "currentClub": 2,
+      "employingGM": 4,
+      "salaries": [
+        25016,
+        25016
+      ],
+      "guaranteesRemaining": 12508,
+      "signedAnnual": 25016,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    },
+    {
+      "stage": "season end",
+      "calendarSeason": 2033,
+      "currentClub": 2,
+      "employingGM": 4,
+      "salaries": [
+        0,
+        25016
+      ],
+      "guaranteesRemaining": 0,
+      "signedAnnual": 25016,
+      "currentSeasonAttempts": 725,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    },
+    {
+      "stage": "reopened next retention",
+      "calendarSeason": 2033,
+      "currentClub": 2,
+      "employingGM": 4,
+      "salaries": [
+        25016
+      ],
+      "guaranteesRemaining": 0,
+      "signedAnnual": 25016,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
+    }
+  ],
+  "reserve": [
+    {
+      "stage": "contract expired",
+      "calendarSeason": 2031,
+      "currentClub": 2,
+      "employingGM": 2,
+      "salaries": [],
+      "guaranteesRemaining": 0,
+      "signedAnnual": 26300,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    },
+    {
+      "stage": "free agency",
+      "calendarSeason": 2031,
+      "currentClub": null,
+      "employingGM": 2,
+      "salaries": null,
+      "guaranteesRemaining": null,
+      "signedAnnual": null,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    },
+    {
+      "stage": "season end",
+      "calendarSeason": 2032,
+      "currentClub": null,
+      "employingGM": 2,
+      "salaries": null,
+      "guaranteesRemaining": null,
+      "signedAnnual": null,
+      "currentSeasonAttempts": 0,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    },
+    {
+      "stage": "reopened next retention",
+      "calendarSeason": 2032,
+      "currentClub": null,
+      "employingGM": 2,
+      "salaries": null,
+      "guaranteesRemaining": null,
+      "signedAnnual": null,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    },
+    {
+      "stage": "free agency",
+      "calendarSeason": 2032,
+      "currentClub": null,
+      "employingGM": 2,
+      "salaries": null,
+      "guaranteesRemaining": null,
+      "signedAnnual": null,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    },
+    {
+      "stage": "season end",
+      "calendarSeason": 2033,
+      "currentClub": null,
+      "employingGM": 2,
+      "salaries": null,
+      "guaranteesRemaining": null,
+      "signedAnnual": null,
+      "currentSeasonAttempts": 0,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    },
+    {
+      "stage": "reopened next retention",
+      "calendarSeason": 2033,
+      "currentClub": null,
+      "employingGM": 1,
+      "salaries": null,
+      "guaranteesRemaining": null,
+      "signedAnnual": null,
+      "currentSeasonAttempts": null,
+      "originalFiledYear": 2030,
+      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
+    }
+  ]
+}
