@@ -47,13 +47,22 @@ def test(executable, source, saves, coach_id, role, expected_salary):
         staff = send("view", screen="Staff")
         available = next(row for row in staff["rows"] if row["key"] == str(coach_id))
         assert any(action.get("option") == route for action in available["actions"]), available
+        former = [row for row in staff["rows"] if any(action.get("option", "").startswith("Return to staff/")
+                                                    for action in row["actions"])]
+        shortcut, = (action for action in staff["actions"] if action["title"].startswith("Former coordinator"))
+        home = send("view", screen=shortcut["option"])
+        assert {row["key"] for row in home["rows"]} == {row["key"] for row in former}
+        entry = next(row for row in home["rows"] if row["key"] == str(coach_id))
+        assert original[role]["name"] in home["subtitle"] + entry["detail"]
+        assert entry["cells"][1:] == [role, expected_salary]
+        print("From Staff", shortcut["title"], "opened", len(home["rows"]), "candidate(s)")
         preview = send("view", screen=route)
         assert original[role]["name"] in preview["subtitle"]
         offer = preview["rows"][0]
         assert offer["cells"][1:] == [role, expected_salary], offer
         assert any(action["code"] == "hire" and action["option"] == role for action in offer["actions"])
         print("Review", preview["subtitle"], offer["cells"], offer["detail"], sep="\n")
-        answer = send("hire", screen=route, key=str(coach_id), option=role)
+        answer = send("hire", screen=home["screen"], key=str(coach_id), option=role)
         assert answer["screen"] == "Staff"
     with engine(executable, saves) as send:
         send("load", key=destination.stem)

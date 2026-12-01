@@ -387,7 +387,9 @@ func respond(_ r: Request) throws -> Page {
     case "hire":
         guard let role = StaffRole(rawValue: r.option ?? "") else { throw StaffError.unavailable }
         try game.hire(id, for: role)
-        if destination == "Head coach interviews" || destination.hasPrefix("Return to staff/") { destination = "Staff" }
+        if destination == "Head coach interviews" || destination == "Former coordinators" || destination.hasPrefix("Return to staff/") {
+            destination = "Staff"
+        }
     case "headCoach":
         guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
         try game.appointHeadCoach(id, from: source)

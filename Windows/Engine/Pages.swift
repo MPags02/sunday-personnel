@@ -92,6 +92,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
     case "Head coach interviews": p = availableHeadCoachPage(g)
+    case "Former coordinators": p = returningCoordinatorPage(g, screen: room)
     case let route where route.hasPrefix("Return to staff/"): p = returningCoordinatorPage(g, screen: route)
     case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
     case "Trade calls": p = tradePage(g, t)
@@ -771,6 +772,12 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     guard let office = g.staffOffice else { return p }
     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
     p.actions = [Choice("navigate", "Available head coaches", option: "Head coach interviews")]
+    let former = office.candidates.filter { office.returningRole(for: $0, at: t.id) != nil }
+    if former.count == 1, let coach = former.first {
+        p.actions.append(Choice("navigate", "Former coordinator", option: "Return to staff/\(coach.id)"))
+    } else if former.count > 1 {
+        p.actions.append(Choice("navigate", "Former coordinators (\(former.count))", option: "Former coordinators"))
+    }
     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
         let preview = route.flatMap { g.previewStaffHire($0) }
         var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
