@@ -1,0 +1,308 @@
+{
+  "calendarCohorts": [
+    {
+      "seasons": 32,
+      "fixtures": 8704,
+      "clubByes": 1024,
+      "divisionGames": 3072,
+      "oldMidseason": 0,
+      "newMidseason": 1656,
+      "longestHomeOrAwayRun": 4,
+      "closestRematchWeeks": 2,
+      "distinctClosingOpponentsAndVenuesPerClub": 6
+    },
+    {
+      "seasons": 128,
+      "fixtures": 34816,
+      "clubByes": 4096,
+      "divisionGames": 12288,
+      "oldMidseason": 0,
+      "newMidseason": 6640,
+      "longestHomeOrAwayRun": 4,
+      "closestRematchWeeks": 2,
+      "distinctClosingOpponentsAndVenuesPerClub": 6
+    }
+  ],
+  "redwood": [
+    "Opening club Redwood City Lynx current year and week 2026 1",
+    "Deadline week ['2026 league schedule · Your club has a bye.'] Your club has no game this week.",
+    "Week 9 division fixtures [(12, 'Piedmont Copperwings', 'Blue Ridge Lanterns'), (22, 'Sun Valley Kestrels', 'Red Mesa Bighorns'), (23, 'High Desert Owls', 'Silver Basin Comets'), (35, 'Eastgate Foxes', 'Port Union Beacons'), (228, 'Bayou Port Egrets', 'Cypress City Kings'), (255, 'Pacific Point Terns', 'Channel Bay Otters'), (258, 'Atlantic Reach Sailors', 'Granite Coast Breakers')]",
+    "Kept the roster at the deadline Redwood City Lynx needs cap room.",
+    "Send · Victor Reese   /   Receive · Luis Young (enters at WR6)",
+    "Week 9 idle clubs with unchanged club game statistics 4 active-roster recoveries with at least three weeks remaining 11 [('Cascade Ridge Stags', 'Taylor Tanner', 4, 3), ('Columbia Narrows', 'Kai Allen', 10, 9), ('Columbia Narrows', 'Jamal Clemons', 6, 5)]",
+    "Week 18 first schedule row ['Redwood City Lynx', 'Golden Gate Seals', 'Upcoming']",
+    "Week 18 GM result ['Redwood City Lynx', 'Golden Gate Seals', '15–13 · Final']",
+    "Division finale 2026 ['Redwood City Lynx', '7–9', 'Eliminated from playoff race'] at ['Golden Gate Seals', '4–12', 'Eliminated from playoff race'] 15 13 to ['Redwood City Lynx', '8–9', 'Missed playoffs · 8–9'] ['Golden Gate Seals', '4–13', 'Missed playoffs · 4–13']",
+    "Division finale 2026 ['Channel Bay Otters', '9–7', 'Clinched division · projected #4'] at ['Pacific Point Terns', '5–11', 'Eliminated from playoff race'] 24 16 to ['Channel Bay Otters', '10–7', '#4 division champion'] ['Pacific Point Terns', '5–12', 'Missed playoffs · 5–12']",
+    "Division finale 2026 ['Mill Creek Foundry', '10–6', 'Clinched playoff berth · projected #2'] at ['Prairie City Bison', '8–8', 'Outside projected field'] 22 19 to ['Mill Creek Foundry', '11–6', '#2 division champion'] ['Prairie City Bison', '8–9', 'Missed playoffs · 8–9']",
+    "Division finale 2026 ['Big Bend Rooks', '2–14', 'Eliminated from playoff race'] at ['Flint Hills Copperheads', '10–6', 'Clinched playoff berth · projected #5'] 14 18 to ['Big Bend Rooks', '2–15', 'Missed playoffs · 2–15'] ['Flint Hills Copperheads', '11–6', '#5 wild card']",
+    "Division finale 2026 ['North Sound Orcas', '13–3', 'Clinched #1 seed and bye'] at ['Rain City Cedars', '8–6–2', 'Projected #6 wild card'] 18 20 to ['North Sound Orcas', '13–4', '#1 seed · Wild-card bye · Hosts next round'] ['Rain City Cedars', '9–6–2', '#6 wild card']",
+    "Division finale 2026 ['Cascade Ridge Stags', '6–10', 'Eliminated from playoff race'] at ['Columbia Narrows', '7–8–1', 'Eliminated from playoff race'] 36 42 to ['Cascade Ridge Stags', '6–11', 'Missed playoffs · 6–11'] ['Columbia Narrows', '8–8–1', 'Missed playoffs · 8–8–1']",
+    "Division finale 2026 ['Lake City Herons', '6–10', 'Eliminated from playoff race'] at ['Cedar Falls Elk', '11–5', 'Clinched playoff berth · projected #5'] 7 17 to ['Lake City Herons', '6–11', 'Missed playoffs · 6–11'] ['Cedar Falls Elk', '12–5', '#5 wild card']",
+    "Division finale 2026 ['Iron Harbor Riveters', '1–15', 'Eliminated from playoff race'] at ['Fox River Pilots', '14–1–1', 'Clinched #1 seed and bye'] 7 23 to ['Iron Harbor Riveters', '1–16', 'Missed playoffs · 1–16'] ['Fox River Pilots', '15–1–1', '#1 seed · Wild-card bye · Hosts next round']",
+    "Division finale 2026 ['Atlantic Reach Sailors', '9–7', 'Projected #6 wild card'] at ['Eastgate Foxes', '8–8', 'Outside projected field'] 6 23 to ['Atlantic Reach Sailors', '9–8', 'Missed playoffs · 9–8'] ['Eastgate Foxes', '9–8', '#7 wild card']",
+    "Division finale 2026 ['Port Union Beacons', '8–8', 'Outside projected field'] at ['Granite Coast Breakers', '12–4', 'Clinched division · projected #2'] 24 26 to ['Port Union Beacons', '8–9', 'Missed playoffs · 8–9'] ['Granite Coast Breakers', '13–4', '#2 division champion']",
+    "Division finale 2026 ['Bayou Port Egrets', '7–9', 'Outside projected field'] at ['Gulf Landing Skippers', '11–5', 'Clinched division · projected #3'] 35 27 to ['Bayou Port Egrets', '8–9', 'Missed playoffs · 8–9'] ['Gulf Landing Skippers', '11–6', '#3 division champion']",
+    "Division finale 2026 ['Cypress City Kings', '6–10', 'Eliminated from playoff race'] at ['Magnolia Forge', '8–8', 'Outside projected field'] 28 32 to ['Cypress City Kings', '6–11', 'Missed playoffs · 6–11'] ['Magnolia Forge', '9–8', '#6 wild card']",
+    "Division finale 2026 ['Blue Ridge Lanterns', '7–8–1', 'Eliminated from playoff race'] at ['Tidewater Ospreys', '9–7', 'Projected #7 wild card'] 20 13 to ['Blue Ridge Lanterns', '8–8–1', 'Missed playoffs · 8–8–1'] ['Tidewater Ospreys', '9–8', '#7 wild card']",
+    "Division finale 2026 ['Piedmont Copperwings', '8–6–2', 'Projected #3 division leader'] at ['Laurel City Swifts', '5–11', 'Eliminated from playoff race'] 37 25 to ['Piedmont Copperwings', '9–6–2', '#3 division champion'] ['Laurel City Swifts', '5–12', 'Missed playoffs · 5–12']",
+    "Division finale 2026 ['Red Mesa Bighorns', '9–6–1', 'Clinched division · projected #4'] at ['High Desert Owls', '8–8', 'Outside projected field'] 6 23 to ['Red Mesa Bighorns', '9–7–1', '#4 division champion'] ['High Desert Owls', '9–8', 'Missed playoffs · 9–8']",
+    "Division finale 2026 ['Silver Basin Comets', '8–8', 'Outside projected field'] at ['Sun Valley Kestrels', '8–8', 'Projected #7 wild card'] 37 34 to ['Silver Basin Comets', '9–8', 'Missed playoffs · 9–8'] ['Sun Valley Kestrels', '8–9', 'Missed playoffs · 8–9']",
+    "Longest road trip Port Union Beacons 3 [(10, 'Golden Gate Seals', 30, 10), (11, 'Redwood City Lynx', 13, 38), (12, 'Eastgate Foxes', 10, 17)]",
+    "2026 Redwood City Lynx bye 9 all team byes [(5, 2), (6, 4), (7, 4), (8, 4), (9, 4), (10, 2), (11, 6), (13, 2), (14, 4)] 272 final games",
+    "Week 18 first schedule row ['Redwood City Lynx', 'Pacific Point Terns', 'Upcoming']",
+    "Week 18 GM result ['Redwood City Lynx', 'Pacific Point Terns', '25–23 · Final']",
+    "Division finale 2027 ['Cypress City Kings', '12–4', 'Clinched #1 seed and bye'] at ['Bayou Port Egrets', '9–7', 'Projected #5 wild card'] 41 20 to ['Cypress City Kings', '13–4', '#1 seed · Wild-card bye · Hosts next round'] ['Bayou Port Egrets', '9–8', 'Missed playoffs · 9–8']",
+    "Division finale 2027 ['Magnolia Forge', '8–8', 'Outside projected field'] at ['Gulf Landing Skippers', '8–8', 'Outside projected field'] 31 17 to ['Magnolia Forge', '9–8', '#6 wild card'] ['Gulf Landing Skippers', '8–9', 'Missed playoffs · 8–9']",
+    "Division finale 2027 ['Eastgate Foxes', '10–6', 'Clinched division · projected #2'] at ['Atlantic Reach Sailors', '5–11', 'Eliminated from playoff race'] 29 22 to ['Eastgate Foxes', '11–6', '#2 division champion'] ['Atlantic Reach Sailors', '5–12', 'Missed playoffs · 5–12']",
+    "Division finale 2027 ['Granite Coast Breakers', '8–8', 'Outside projected field'] at ['Port Union Beacons', '8–8', 'Outside projected field'] 13 16 to ['Granite Coast Breakers', '8–9', 'Missed playoffs · 8–9'] ['Port Union Beacons', '9–8', '#7 wild card']",
+    "Division finale 2027 ['Big Bend Rooks', '9–7', 'Clinched division · projected #4'] at ['Prairie City Bison', '2–14', 'Eliminated from playoff race'] 23 7 to ['Big Bend Rooks', '10–7', '#4 division champion'] ['Prairie City Bison', '2–15', 'Missed playoffs · 2–15']",
+    "Division finale 2027 ['Mill Creek Foundry', '6–10', 'Eliminated from playoff race'] at ['Flint Hills Copperheads', '6–10', 'Eliminated from playoff race'] 19 20 to ['Mill Creek Foundry', '6–11', 'Missed playoffs · 6–11'] ['Flint Hills Copperheads', '7–10', 'Missed playoffs · 7–10']",
+    "Division finale 2027 ['Fox River Pilots', '8–7–1', 'Projected #7 wild card'] at ['Lake City Herons', '9–7', 'Projected #4 division leader'] 14 25 to ['Fox River Pilots', '8–8–1', 'Missed playoffs · 8–8–1'] ['Lake City Herons', '10–7', '#4 division champion']",
+    "Division finale 2027 ['Cedar Falls Elk', '7–9', 'Eliminated from playoff race'] at ['Iron Harbor Riveters', '8–7–1', 'Projected #6 wild card'] 17 20 to ['Cedar Falls Elk', '7–10', 'Missed playoffs · 7–10'] ['Iron Harbor Riveters', '9–7–1', '#5 wild card']",
+    "Division finale 2027 ['Columbia Narrows', '10–6', 'Projected #7 wild card'] at ['North Sound Orcas', '14–2', 'Clinched division · projected #1'] 28 35 to ['Columbia Narrows', '10–7', '#7 wild card'] ['North Sound Orcas', '15–2', '#1 seed · Wild-card bye · Hosts next round']",
+    "Division finale 2027 ['Cascade Ridge Stags', '3–13', 'Eliminated from playoff race'] at ['Rain City Cedars', '11–5', 'Projected #5 wild card'] 19 48 to ['Cascade Ridge Stags', '3–14', 'Missed playoffs · 3–14'] ['Rain City Cedars', '12–5', '#5 wild card']",
+    "Division finale 2027 ['Channel Bay Otters', '7–9', 'Eliminated from playoff race'] at ['Golden Gate Seals', '7–9', 'Eliminated from playoff race'] 26 24 to ['Channel Bay Otters', '8–9', 'Missed playoffs · 8–9'] ['Golden Gate Seals', '7–10', 'Missed playoffs · 7–10']",
+    "Division finale 2027 ['Redwood City Lynx', '4–12', 'Eliminated from playoff race'] at ['Pacific Point Terns', '10–6', 'Clinched division · projected #3'] 25 23 to ['Redwood City Lynx', '5–12', 'Missed playoffs · 5–12'] ['Pacific Point Terns', '10–7', '#3 division champion']",
+    "Division finale 2027 ['Red Mesa Bighorns', '10–6', 'Clinched division · projected #3'] at ['Silver Basin Comets', '8–8', 'Outside projected field'] 31 13 to ['Red Mesa Bighorns', '11–6', '#3 division champion'] ['Silver Basin Comets', '8–9', 'Missed playoffs · 8–9']",
+    "Division finale 2027 ['Sun Valley Kestrels', '4–12', 'Eliminated from playoff race'] at ['High Desert Owls', '1–15', 'Eliminated from playoff race'] 30 17 to ['Sun Valley Kestrels', '5–12', 'Missed playoffs · 5–12'] ['High Desert Owls', '1–16', 'Missed playoffs · 1–16']",
+    "Division finale 2027 ['Blue Ridge Lanterns', '13–3', 'Clinched division · projected #2'] at ['Tidewater Ospreys', '9–7', 'Outside projected field'] 24 17 to ['Blue Ridge Lanterns', '14–3', '#2 division champion'] ['Tidewater Ospreys', '9–8', 'Missed playoffs · 9–8']",
+    "Division finale 2027 ['Piedmont Copperwings', '10–6', 'Outside projected field'] at ['Laurel City Swifts', '11–5', 'Projected #6 wild card'] 21 22 to ['Piedmont Copperwings', '10–7', 'Missed playoffs · 10–7'] ['Laurel City Swifts', '12–5', '#6 wild card']",
+    "Longest road trip Fox River Pilots 3 [(2, 'Sun Valley Kestrels', 27, 24), (3, 'Iron Harbor Riveters', 14, 20), (4, 'Golden Gate Seals', 0, 17)]",
+    "2027 Redwood City Lynx bye 14 all team byes [(6, 4), (7, 6), (8, 4), (9, 2), (10, 4), (11, 2), (13, 6), (14, 4)] 272 final games",
+    "Reopened year-one game Archive/2026148 Redwood City Lynx at Atlantic Reach Sailors 2026 · Week 8 · Final 14–20"
+  ],
+  "magnolia": [
+    "Opening club Magnolia Forge current year and week 2026 8",
+    "Deadline week ['2026 league schedule · Your club has a bye.'] Your club has no game this week.",
+    "Week 9 division fixtures []",
+    "Accepted offer ['The Pacific Point Terns front office wants a DT to challenge Wes Nash for a starting job.', '', 'Receive  ·  Hunter Smith (enters at S5), 2029 round 2', '', 'Send  ·  Lorenzo Ibrahim']",
+    "Week 9 idle clubs with unchanged club game statistics 16 active-roster recoveries with at least three weeks remaining 22 [('Iron Harbor Riveters', 'Reuben Craig', 9, 8), ('Fox River Pilots', 'Maxwell Gibbs', 3, 2), ('Fox River Pilots', 'Corey Monroe', 14, 13)]",
+    "Week 18 first schedule row ['Bayou Port Egrets', 'Magnolia Forge', 'Upcoming']",
+    "Week 18 GM result ['Bayou Port Egrets', 'Magnolia Forge', '27–34 · Final']",
+    "Division finale 2026 ['Lake City Herons', '11–5', 'Clinched playoff berth · projected #3'] at ['Fox River Pilots', '10–6', 'Projected #7 wild card'] 14 19 to ['Lake City Herons', '11–6', '#7 wild card'] ['Fox River Pilots', '11–6', '#3 division champion']",
+    "Division finale 2026 ['Iron Harbor Riveters', '7–9', 'Eliminated from playoff race'] at ['Cedar Falls Elk', '9–7', 'Outside projected field'] 10 7 to ['Iron Harbor Riveters', '8–9', 'Missed playoffs · 8–9'] ['Cedar Falls Elk', '9–8', 'Missed playoffs · 9–8']",
+    "Division finale 2026 ['Atlantic Reach Sailors', '5–9–2', 'Eliminated from playoff race'] at ['Granite Coast Breakers', '11–5', 'Clinched playoff berth · projected #6'] 20 31 to ['Atlantic Reach Sailors', '5–10–2', 'Missed playoffs · 5–10–2'] ['Granite Coast Breakers', '12–5', '#6 wild card']",
+    "Division finale 2026 ['Port Union Beacons', '2–14', 'Eliminated from playoff race'] at ['Eastgate Foxes', '14–2', 'Clinched division · projected #1'] 0 34 to ['Port Union Beacons', '2–15', 'Missed playoffs · 2–15'] ['Eastgate Foxes', '15–2', '#1 seed · Wild-card bye · Hosts next round']",
+    "Division finale 2026 ['Bayou Port Egrets', '7–9', 'Outside projected field'] at ['Magnolia Forge', '8–8', 'Projected #4 division leader'] 27 34 to ['Bayou Port Egrets', '7–10', 'Missed playoffs · 7–10'] ['Magnolia Forge', '9–8', '#4 division champion']",
+    "Division finale 2026 ['Cypress City Kings', '7–9', 'Outside projected field'] at ['Gulf Landing Skippers', '7–9', 'Outside projected field'] 24 31 to ['Cypress City Kings', '7–10', 'Missed playoffs · 7–10'] ['Gulf Landing Skippers', '8–9', 'Missed playoffs · 8–9']",
+    "Division finale 2026 ['Red Mesa Bighorns', '13–3', 'Clinched division · projected #2'] at ['High Desert Owls', '3–13', 'Eliminated from playoff race'] 31 13 to ['Red Mesa Bighorns', '14–3', '#2 division champion'] ['High Desert Owls', '3–14', 'Missed playoffs · 3–14']",
+    "Division finale 2026 ['Silver Basin Comets', '9–7', 'Outside projected field'] at ['Sun Valley Kestrels', '12–4', 'Clinched playoff berth · projected #5'] 45 24 to ['Silver Basin Comets', '10–7', 'Missed playoffs · 10–7'] ['Sun Valley Kestrels', '12–5', '#5 wild card']",
+    "Division finale 2026 ['North Sound Orcas', '6–10', 'Eliminated from playoff race'] at ['Columbia Narrows', '5–11', 'Eliminated from playoff race'] 23 10 to ['North Sound Orcas', '7–10', 'Missed playoffs · 7–10'] ['Columbia Narrows', '5–12', 'Missed playoffs · 5–12']",
+    "Division finale 2026 ['Rain City Cedars', '15–1', 'Clinched #1 seed and bye'] at ['Cascade Ridge Stags', '12–4', 'Clinched playoff berth · projected #5'] 17 9 to ['Rain City Cedars', '16–1', '#1 seed · Wild-card bye · Hosts next round'] ['Cascade Ridge Stags', '12–5', '#5 wild card']",
+    "Division finale 2026 ['Prairie City Bison', '4–12', 'Eliminated from playoff race'] at ['Mill Creek Foundry', '8–6–2', 'Projected #6 wild card'] 0 20 to ['Prairie City Bison', '4–13', 'Missed playoffs · 4–13'] ['Mill Creek Foundry', '9–6–2', '#6 wild card']",
+    "Division finale 2026 ['Flint Hills Copperheads', '8–7–1', 'Projected #7 wild card'] at ['Big Bend Rooks', '11–4–1', 'Clinched division · projected #2'] 16 17 to ['Flint Hills Copperheads', '8–8–1', '#7 wild card'] ['Big Bend Rooks', '12–4–1', '#2 division champion']",
+    "Division finale 2026 ['Blue Ridge Lanterns', '0–16', 'Eliminated from playoff race'] at ['Laurel City Swifts', '4–12', 'Eliminated from playoff race'] 28 21 to ['Blue Ridge Lanterns', '1–16', 'Missed playoffs · 1–16'] ['Laurel City Swifts', '4–13', 'Missed playoffs · 4–13']",
+    "Division finale 2026 ['Piedmont Copperwings', '11–5', 'Clinched division · projected #3'] at ['Tidewater Ospreys', '8–8', 'Outside projected field'] 26 19 to ['Piedmont Copperwings', '12–5', '#3 division champion'] ['Tidewater Ospreys', '8–9', 'Missed playoffs · 8–9']",
+    "Division finale 2026 ['Golden Gate Seals', '7–9', 'Eliminated from playoff race'] at ['Channel Bay Otters', '9–6–1', 'Clinched division · projected #4'] 17 13 to ['Golden Gate Seals', '8–9', 'Missed playoffs · 8–9'] ['Channel Bay Otters', '9–7–1', '#4 division champion']",
+    "Division finale 2026 ['Pacific Point Terns', '4–12', 'Eliminated from playoff race'] at ['Redwood City Lynx', '5–10–1', 'Eliminated from playoff race'] 10 21 to ['Pacific Point Terns', '4–13', 'Missed playoffs · 4–13'] ['Redwood City Lynx', '6–10–1', 'Missed playoffs · 6–10–1']",
+    "Longest road trip North Sound Orcas 5 [(14, 'Redwood City Lynx', 27, 20), (15, 'Granite Coast Breakers', 28, 38), (16, 'Rain City Cedars', 3, 22), (17, 'Cascade Ridge Stags', 7, 27), (18, 'Columbia Narrows', 23, 10)]",
+    "2026 Magnolia Forge bye 9 all team byes [(8, 16), (9, 16)] 272 final games",
+    "Week 18 first schedule row ['Gulf Landing Skippers', 'Magnolia Forge', 'Upcoming']",
+    "Week 18 GM result ['Gulf Landing Skippers', 'Magnolia Forge', '12–23 · Final']",
+    "Division finale 2027 ['Rain City Cedars', '13–3', 'Clinched playoff berth · projected #1'] at ['North Sound Orcas', '13–3', 'Clinched playoff berth · projected #5'] 20 27 to ['Rain City Cedars', '13–4', '#5 wild card'] ['North Sound Orcas', '14–3', '#1 seed · Wild-card bye · Hosts next round']",
+    "Division finale 2027 ['Columbia Narrows', '2–14', 'Eliminated from playoff race'] at ['Cascade Ridge Stags', '10–6', 'Clinched playoff berth · projected #7'] 8 27 to ['Columbia Narrows', '2–15', 'Missed playoffs · 2–15'] ['Cascade Ridge Stags', '11–6', '#7 wild card']",
+    "Division finale 2027 ['Pacific Point Terns', '5–11', 'Eliminated from playoff race'] at ['Golden Gate Seals', '9–7', 'Clinched division · projected #4'] 21 27 to ['Pacific Point Terns', '5–12', 'Missed playoffs · 5–12'] ['Golden Gate Seals', '10–7', '#4 division champion']",
+    "Division finale 2027 ['Channel Bay Otters', '5–11', 'Eliminated from playoff race'] at ['Redwood City Lynx', '6–10', 'Eliminated from playoff race'] 17 12 to ['Channel Bay Otters', '6–11', 'Missed playoffs · 6–11'] ['Redwood City Lynx', '6–11', 'Missed playoffs · 6–11']",
+    "Division finale 2027 ['Cedar Falls Elk', '0–16', 'Eliminated from playoff race'] at ['Lake City Herons', '7–9', 'Eliminated from playoff race'] 23 3 to ['Cedar Falls Elk', '1–16', 'Missed playoffs · 1–16'] ['Lake City Herons', '7–10', 'Missed playoffs · 7–10']",
+    "Division finale 2027 ['Fox River Pilots', '9–7', 'Projected #7 wild card'] at ['Iron Harbor Riveters', '10–6', 'Clinched playoff berth · projected #3'] 9 16 to ['Fox River Pilots', '9–8', 'Missed playoffs · 9–8'] ['Iron Harbor Riveters', '11–6', '#3 division champion']",
+    "Division finale 2027 ['Big Bend Rooks', '12–4', 'Clinched playoff berth · projected #2'] at ['Prairie City Bison', '5–11', 'Eliminated from playoff race'] 28 20 to ['Big Bend Rooks', '13–4', '#2 division champion'] ['Prairie City Bison', '5–12', 'Missed playoffs · 5–12']",
+    "Division finale 2027 ['Mill Creek Foundry', '7–8–1', 'Eliminated from playoff race'] at ['Flint Hills Copperheads', '11–4–1', 'Clinched playoff berth · projected #6'] 20 20 to ['Mill Creek Foundry', '7–8–2', 'Missed playoffs · 7–8–2'] ['Flint Hills Copperheads', '11–4–2', '#6 wild card']",
+    "Division finale 2027 ['Bayou Port Egrets', '8–8', 'Outside projected field'] at ['Cypress City Kings', '13–2–1', 'Clinched division · projected #1'] 21 20 to ['Bayou Port Egrets', '9–8', '#7 wild card'] ['Cypress City Kings', '13–3–1', '#2 division champion']",
+    "Division finale 2027 ['Gulf Landing Skippers', '8–7–1', 'Outside projected field'] at ['Magnolia Forge', '5–11', 'Eliminated from playoff race'] 12 23 to ['Gulf Landing Skippers', '8–8–1', 'Missed playoffs · 8–8–1'] ['Magnolia Forge', '6–11', 'Missed playoffs · 6–11']",
+    "Division finale 2027 ['Red Mesa Bighorns', '12–3–1', 'Clinched playoff berth · projected #5'] at ['Silver Basin Comets', '13–3', 'Clinched playoff berth · projected #2'] 15 19 to ['Red Mesa Bighorns', '12–4–1', '#5 wild card'] ['Silver Basin Comets', '14–3', '#1 seed · Wild-card bye · Hosts next round']",
+    "Division finale 2027 ['Sun Valley Kestrels', '10–6', 'Clinched playoff berth · projected #6'] at ['High Desert Owls', '6–10', 'Eliminated from playoff race'] 26 20 to ['Sun Valley Kestrels', '11–6', '#6 wild card'] ['High Desert Owls', '6–11', 'Missed playoffs · 6–11']",
+    "Division finale 2027 ['Atlantic Reach Sailors', '5–10–1', 'Eliminated from playoff race'] at ['Eastgate Foxes', '8–7–1', 'Projected #4 division leader'] 17 24 to ['Atlantic Reach Sailors', '5–11–1', 'Missed playoffs · 5–11–1'] ['Eastgate Foxes', '9–7–1', '#4 division champion']",
+    "Division finale 2027 ['Port Union Beacons', '5–11', 'Eliminated from playoff race'] at ['Granite Coast Breakers', '8–8', 'Outside projected field'] 23 26 to ['Port Union Beacons', '5–12', 'Missed playoffs · 5–12'] ['Granite Coast Breakers', '9–8', 'Missed playoffs · 9–8']",
+    "Division finale 2027 ['Blue Ridge Lanterns', '5–10–1', 'Eliminated from playoff race'] at ['Tidewater Ospreys', '7–8–1', 'Eliminated from playoff race'] 13 20 to ['Blue Ridge Lanterns', '5–11–1', 'Missed playoffs · 5–11–1'] ['Tidewater Ospreys', '8–8–1', 'Missed playoffs · 8–8–1']",
+    "Division finale 2027 ['Piedmont Copperwings', '11–5', 'Clinched division · projected #3'] at ['Laurel City Swifts', '3–12–1', 'Eliminated from playoff race'] 43 18 to ['Piedmont Copperwings', '12–5', '#3 division champion'] ['Laurel City Swifts', '3–13–1', 'Missed playoffs · 3–13–1']",
+    "Longest road trip Lake City Herons 3 [(11, 'High Desert Owls', 27, 9), (12, 'Cascade Ridge Stags', 18, 25), (13, 'Fox River Pilots', 26, 18)]",
+    "2027 Magnolia Forge bye 5 all team byes [(5, 6), (6, 2), (7, 6), (8, 2), (9, 4), (10, 2), (11, 2), (13, 4), (14, 4)] 272 final games",
+    "Reopened year-one game Archive/2026123 Columbia Narrows at Magnolia Forge 2026 · Week 8 · Final 10–22"
+  ],
+  "returningHealthCases": [
+    {
+      "year": 2026,
+      "team": "Eastgate Foxes",
+      "bye": 11,
+      "teamsOnByeByWeek": [
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          9,
+          4
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          11,
+          6
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          14,
+          2
+        ]
+      ],
+      "injuryReports": {
+        "1": [
+          {
+            "player": "Russell Alston",
+            "out": 4
+          }
+        ],
+        "4": [
+          {
+            "player": "Dominic Davenport",
+            "out": 2
+          }
+        ],
+        "8": [
+          {
+            "player": "Ezra Fitzgerald",
+            "out": 5
+          }
+        ],
+        "12": [
+          {
+            "player": "Maxwell Lindsey",
+            "out": 1
+          }
+        ],
+        "13": [
+          {
+            "player": "Kofi Phillips",
+            "out": 6
+          }
+        ],
+        "14": [
+          {
+            "player": "Harold Serrano",
+            "out": 4
+          }
+        ]
+      },
+      "changedByes": null
+    },
+    {
+      "year": 2027,
+      "team": "Eastgate Foxes",
+      "bye": 6,
+      "teamsOnByeByWeek": [
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          9,
+          4
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          14,
+          4
+        ]
+      ],
+      "injuryReports": {
+        "2": [
+          {
+            "player": "Avery Reese",
+            "out": 5
+          }
+        ],
+        "3": [
+          {
+            "player": "Leandro Morgan",
+            "out": 3
+          },
+          {
+            "player": "Mateo Ford",
+            "out": 1
+          }
+        ],
+        "4": [
+          {
+            "player": "Damian Reynolds",
+            "out": 2
+          }
+        ],
+        "5": [
+          {
+            "player": "Brett Norris",
+            "out": 2
+          },
+          {
+            "player": "Barrett Freeman",
+            "out": 6
+          }
+        ],
+        "7": [
+          {
+            "player": "Griffin Gaines",
+            "out": 6
+          }
+        ],
+        "8": [
+          {
+            "player": "Damian Reynolds",
+            "out": 6
+          }
+        ],
+        "17": [
+          {
+            "player": "Blake Garza",
+            "out": 1
+          },
+          {
+            "player": "Avery Reese",
+            "out": 6
+          }
+        ]
+      },
+      "changedByes": 31
+    }
+  ],
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Fox River Pilots   /   2027   /   Week 1   /   $55.61M cap room",
+  "nativeChecks": 18,
+  "source": "d17f887371d68d0024933167f798e0d3d70bde27",
+  "windowsZipSha256": "db75efa57e9f5b6656641dc85ee01fd5771e3221b7f19d6f7cde6546af3b9c43",
+  "previousWindowsZipSha256": "1c5838bfa5cdf95ab7b478ceed004bd7a27cfd3bd101b60faaac70251e00a45c"
+}
