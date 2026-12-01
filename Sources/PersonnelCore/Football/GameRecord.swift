@@ -15,6 +15,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var kind: PlayKind
     public var yards: Int
     public var spike: Bool?
+    /// A live holding call the defense declined to keep the outcome of fourth down.
+    public var declinedHoldingOn: Int?
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
     public var coverID: Int?
