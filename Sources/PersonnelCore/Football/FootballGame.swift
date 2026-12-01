@@ -856,13 +856,22 @@ public struct FootballGame {
     private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
         if event.kind == .interception {
             let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
-            let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
-            if catchSpot >= 100 { changePossession(at: 20) }
-            else if let interceptor = group.defense.first(where: { $0.id == event.defenderID }) {
-                let geometry = random.next(), chase = random.next()
+            let own = min(100, max(-9, 100 - spot - depth))
+            if let interceptor = group.defense.first(where: { $0.id == event.defenderID }) {
+                var fielding = RandomSource(seed: random.state ^ 0xb56b00a1dc7e93ef)
+                let geometry = own <= 0 ? fielding.next() : random.next()
+                let chase = own <= 0 ? fielding.next() : random.next()
+                let lead = side == 0 ? record.awayPoints - record.homePoints : record.homePoints - record.awayPoints
+                let situation = InterceptionSituation(quarter: quarter, seconds: seconds, defensiveLead: lead,
+                    opponentsTimeouts: timeouts[side])
                 let returned = InterceptionPursuit.run(interceptor, offense: group.offense, event: event,
-                    own: 100 - catchSpot, catchSeed: geometry, chaseSeed: chase, screenEscort: event.pass?.interceptedScreenEscort)
+                    own: own, catchSeed: geometry, chaseSeed: chase, screenEscort: event.pass?.interceptedScreenEscort,
+                    situation: situation)
                 event.interceptionRun = returned.chart
+                if returned.chart.finish == .touchback || returned.chart.finish == .momentum {
+                    changePossession(at: returned.chart.finish == .momentum ? own : 20)
+                    return
+                }
                 event.returnerID = interceptor.id
                 event.returnYards = returned.yards
                 if returned.chart.finish == .touchdown {
@@ -870,9 +879,9 @@ public struct FootballGame {
                     touchdown(for: 1 - side, event: &event)
                 } else {
                     if returned.chart.finish == .sideline { event.ranOutOfBounds = true }
-                    changePossession(at: 100 - catchSpot + returned.yards)
+                    changePossession(at: (returned.chart.returnFrom ?? own) + returned.yards)
                 }
-            } else { changePossession(at: 100 - catchSpot) }
+            } else { changePossession(at: own <= 0 ? 20 : own) }
             return
         }
         event.yards = min(100 - spot, max(-spot, event.yards))

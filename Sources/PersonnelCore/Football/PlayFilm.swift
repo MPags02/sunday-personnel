@@ -478,6 +478,17 @@ public extension PlayEvent {
                 film.chart.append(FilmFact(label: "Inside end", value: name(defensiveUnit[side.inside])))
             }
         }
+        if let pick = interceptionRun {
+            if pick.finish == .touchback { film.result += " · touchback" }
+            if pick.finish == .momentum { film.result += " · momentum to end zone" }
+            if pick.fieldedAt <= 0 || pick.returnFrom != nil {
+                let catchMark = pick.fieldedAt < 0 ? "\(-pick.fieldedAt) yd deep" : pick.fieldedAt == 0 ? "Goal line" : "Own \(pick.fieldedAt)"
+                film.chart.append(FilmFact(label: "Intercepted at", value: catchMark))
+                if pick.finish == .touchback || pick.finish == .momentum {
+                    film.chart.append(FilmFact(label: "Ball awarded", value: "Own \(pick.finish == .momentum ? pick.fieldedAt : 20)"))
+                }
+            }
+        }
         if kind == .interception, let returnYards, !returnDistanceInColumn { film.result += " · \(returnYards)-yard return" }
         return film
     }

@@ -2,12 +2,14 @@ import Foundation
 
 struct InterceptionRun: Codable, Equatable {
     let fieldedAt: Int
+    var returnFrom: Int?
+    var attemptedFromEndZone: Bool?
     let finish: Finish
     let pursuerID: Int?
     let returnTenths: Int
 
     enum Finish: String, Codable {
-        case tackled, sideline, touchdown
+        case tackled, sideline, touchdown, touchback, momentum
     }
 }
 
@@ -34,7 +36,8 @@ struct InterceptionPursuit {
     /// The intended target starts at the pass. The other players turn from their routes,
     /// the pocket or their actual protection duty when they recognize the change of possession.
     static func run(_ interceptor: Athlete, offense: [Athlete], event: PlayEvent, own: Int,
-                    catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil) -> Outcome {
+                    catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil,
+                    situation: InterceptionSituation? = nil) -> Outcome {
         var catchDraw = RandomSource(seed: catchSeed), pursuit = RandomSource(seed: chaseSeed)
         let air = Double(event.pass?.targetAirYards ?? 0)
         let slot = offense.firstIndex { $0.id == event.targetID } ?? 9
@@ -100,20 +103,47 @@ struct InterceptionPursuit {
         }
         let targetAhead = chasers.contains { $0.athlete.id == event.targetID && $0.forward > 0.5 }
         let backstep = targetAhead ? reverseTime : 0
+        var origin = own
+        if let situation, own <= 4 {
+            let closest = chasers.map { hypot($0.forward, $0.across - width) }.min() ?? 20
+            let threats = chasers.filter { $0.forward > 0 && $0.forward < 8 && abs($0.across - width) < 4 }.count
+            if own > 0 && !undercut && air >= 12 {
+                // A defender running with a vertical route can secure it before his momentum stops.
+                // A deliberate reversal after he turns is different and gets no momentum exception.
+                let drift = catchDraw.unit() < 0.55 ? 0.4 + 4.1 * catchDraw.unit() : 0
+                if drift >= Double(own) { origin = min(0, own - Int(drift.rounded())) }
+            }
+            if origin <= 0 {
+                let leave = situation.bringItOut(interceptor, from: origin, closest: closest,
+                    laneThreats: threats, towardsField: initialSpeed, decision: catchDraw.unit())
+                if !leave {
+                    return Outcome(yards: 0, chart: .init(fieldedAt: own, returnFrom: origin, attemptedFromEndZone: false,
+                        finish: own > 0 ? .momentum : .touchback, pursuerID: nil, returnTenths: Int((gathering * 10).rounded())))
+                }
+            }
+        }
         var t = 0.0, beaten = Set<Int>()
+        func result(_ gain: Int, _ finish: InterceptionRun.Finish, _ who: Int?) -> Outcome {
+            let deadInEndZone = origin <= 0 && origin + gain <= 0
+            return Outcome(yards: deadInEndZone ? 0 : gain,
+                chart: .init(fieldedAt: own, returnFrom: origin == own && own > 0 ? nil : origin,
+                    attemptedFromEndZone: origin <= 0 ? true : nil,
+                    finish: deadInEndZone ? (own > 0 ? .momentum : .touchback) : finish,
+                    pursuerID: who, returnTenths: Int((t * 10).rounded())))
+        }
         while t < 24 {
             let moving = max(0, t - gathering), running = max(0, moving - backstep)
             let building = min(running, (top - initialSpeed) / acceleration)
             let travel = initialSpeed * building + 0.5 * acceleration * building * building + top * (running - building)
             let retreat = min(backstep, moving) * 2.35
-            let forward = max(Double(1 - own), travel / hypot(1, angle) - retreat)
+            let forward = max(origin > 0 ? Double(1 - origin) : 0, travel / hypot(1, angle) - retreat)
             let across = width + side * carryOut * min(t, gathering) + angle * min(26, travel)
-            let yards = min(100 - own, Int(forward.rounded()))
-            if forward >= Double(100 - own) {
-                return Outcome(yards: 100 - own, chart: .init(fieldedAt: own, finish: .touchdown, pursuerID: nil, returnTenths: Int((t * 10).rounded())))
+            let yards = min(100 - origin, Int(forward.rounded()))
+            if forward >= Double(100 - origin) {
+                return result(100 - origin, .touchdown, nil)
             }
             if abs(across) >= 26.67 {
-                return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .sideline, pursuerID: nil, returnTenths: Int((t * 10).rounded())))
+                return result(min(99 - origin, yards), .sideline, nil)
             }
             for chaser in chasers where !beaten.contains(chaser.athlete.id) {
                 guard chaser.canReach(forward: forward, across: across, at: t) else { continue }
@@ -121,7 +151,7 @@ struct InterceptionPursuit {
                 let balance = (body.power - interceptor.skills.power) * 0.0038 + (body.awareness - interceptor.skills.awareness) * 0.0018
                 let held = (travel < 0.5 ? 0.97 : 0.72) + balance - min(0.12, travel * 0.006)
                 if chaser.wrap < max(0.32,min(0.99,held)) {
-                    return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .tackled, pursuerID: chaser.athlete.id, returnTenths: Int((t * 10).rounded())))
+                    return result(min(99 - origin, yards), .tackled, chaser.athlete.id)
                 }
                 beaten.insert(chaser.athlete.id)
             }

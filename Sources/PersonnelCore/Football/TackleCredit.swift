@@ -64,7 +64,7 @@ extension PlayEvent {
         case .run, .scramble, .completion, .sack, .punt: return true
         case .interception:
             guard let id = interceptionRun?.pursuerID else { return false }
-            return interceptionRun?.finish == .tackled && offensiveUnit.contains(id)
+            return offensiveUnit.contains(id)
         default: return false
         }
     }
