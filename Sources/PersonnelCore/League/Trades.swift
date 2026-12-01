@@ -132,9 +132,17 @@ public extension Career {
         }
     }
 
+    private static var lastTradeWeek: Int { 9 }
+
+    var tradeDeadlineNotice: String? {
+        guard market?.phase == .season, week == Self.lastTradeWeek, userClub != nil, staffOffice?.retired != true else { return nil }
+        let count = availableTradeCalls.count
+        return count == 0 ? "Trade deadline this week" : "Trade deadline this week · \(count) \(count == 1 ? "offer" : "offers")"
+    }
+
     var tradeWindowOpen: Bool {
         guard let phase = market?.phase else { return false }
-        return (phase == .season && week <= 9) || [.retention,.freeAgency,.draft,.camp].contains(phase)
+        return (phase == .season && week <= Self.lastTradeWeek) || [.retention,.freeAgency,.draft,.camp].contains(phase)
     }
 
     func availablePicks(_ club: Int) -> [PickRight] {

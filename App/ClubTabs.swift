@@ -73,7 +73,9 @@ struct ClubTabs: View {
             }.listRowBackground(Ink.green)
             if let events = career.calendarEvents, let first = events.first {
                 Section("Calendar stopped") {
-                    NavigationLink { calendarDestination(first) } label: { Text(first.detail) }
+                    NavigationLink { calendarDestination(first) } label: {
+                        Text(first.subject == .deadline ? career.tradeDeadlineNotice ?? first.detail : first.detail)
+                    }
                     if events.count > 1 {
                         DisclosureGroup("More updates · \(events.count - 1)") {
                             ForEach(Array(events.dropFirst().enumerated()), id: \.offset) { _, event in
@@ -94,6 +96,10 @@ struct ClubTabs: View {
                         } else {
                             NavigationLink("\(cleared.count) cleared from IR") { ReserveRoom(club: club) }
                         }
+                    }
+                    if let deadline = career.tradeDeadlineNotice, career.calendarEvents?.contains(where: { $0.subject == .deadline }) != true {
+                        NavigationLink(deadline) { TradeDesk(club: club) }
+                            .accessibilityIdentifier("week-trade-deadline")
                     }
                     if let fixture {
                         let other = fixture.home == club ? fixture.away : fixture.home

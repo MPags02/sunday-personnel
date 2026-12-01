@@ -225,9 +225,13 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertEqual(boundaries, Array(2...9))
         XCTAssertTrue(game.calendarNotice?.contains("deadline") == true)
         XCTAssertEqual(game.calendarEvents?.first?.subject, .deadline)
+        XCTAssertEqual(game.calendarEvents?.first?.detail, game.tradeDeadlineNotice)
+        XCTAssertTrue(game.tradeWindowOpen)
         try game.advance(to: 23)
         XCTAssertEqual(game.week, 19)
         XCTAssertEqual(game.calendarEvents?.first?.subject, .playoffs)
+        XCTAssertNil(game.tradeDeadlineNotice)
+        XCTAssertFalse(game.tradeWindowOpen)
     }
 
     func testExistingCallDoesNotStopTwiceAndScoutingNamesAnUnresolvedProspect() throws {

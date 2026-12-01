@@ -306,6 +306,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.subtitle = g.matchup(for: t.id).map { "This week  ·  \(g.clubs[$0.away].name) at \(g.clubs[$0.home].name)" } ?? "Your club has no game this week."
         p.actions = [Choice("week", "Advance one week"), Choice("navigate", "Advance several weeks", option: "Calendar"),
                      Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
+        if let deadline = g.tradeDeadlineNotice, g.calendarEvents?.contains(where: { $0.subject == .deadline }) != true {
+            p.actions.insert(Choice("navigate", deadline, option: "Trade calls"), at: 0)
+        }
         if g.week >= 15 {
             let field = PlayoffPicture(schedule: g.schedule, conference: t.id / 16)
             let status = field.status(for: t.id, entering: g.week) { g.clubs[$0].name }
@@ -396,8 +399,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             case .scouting: target = ("Scout prospect", "Scouting")
             case .playoffs: target = ("View playoff games", "Schedule/19")
             }
-            return Entry(key: event.playerID.map(String.init) ?? "calendar/\(index)", cells: ["Calendar stopped", event.detail],
-                         detail: event.detail, actions: [Choice(event.playerID == nil ? "navigate" : "focus", target.0, option: target.1)])
+            let summary = event.subject == .deadline ? g.tradeDeadlineNotice ?? event.detail : event.detail
+            return Entry(key: event.playerID.map(String.init) ?? "calendar/\(index)", cells: ["Calendar stopped", summary],
+                         detail: summary, actions: [Choice(event.playerID == nil ? "navigate" : "focus", target.0, option: target.1)])
         } + p.rows
     } else if let notice = g.calendarNotice {
         p.rows.insert(Entry(key: "calendar", cells: ["Calendar stopped", notice], detail: notice), at: 0)
@@ -815,6 +819,7 @@ private func availableHeadCoachPage(_ game: Career) -> Page {
 
 private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     var p = Page(screen: "Trade calls", title: "Trade calls", subtitle: g.tradeWindowOpen ? "Review incoming calls and your club's remaining draft capital." : "The trade window is closed.", columns: ["Desk", "Source", "Package"])
+    if let deadline = g.tradeDeadlineNotice { p.subtitle = deadline }
     for player in g.recentTradeArrivals {
         guard let depth = g.tradeDepth(for: player.id) else { continue }
         let move = depth.placement.map { Choice("placeTradeArrival", $0.action, option: $0.key) }
