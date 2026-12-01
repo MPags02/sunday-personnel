@@ -445,7 +445,10 @@ namespace SundayPersonnel {
                 if (row.reports.seasonStats != null) sections.Add("Season statistics", row.reports.seasonStats);
                 if (!row.reports.includesProfileHeadline) {
                     string headline = row.reports.profileHeadline ?? (row.reports.seasonStats ?? new string[0]).FirstOrDefault();
-                    if (headline != null) Control<TextBlock>("Detail").Text = headline + "\n\n" + row.detail;
+                    if (headline != null) {
+                        string separator = page.screen == "Free agents" ? "\n" : "\n\n";
+                        Control<TextBlock>("Detail").Text = headline + separator + row.detail;
+                    }
                 }
             }
             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
