@@ -1,0 +1,1739 @@
+diff --git a/Tools/Experiments/LinebackerAtHandoff/calibration.json b/Tools/Experiments/LinebackerAtHandoff/calibration.json
+new file mode 100644
+index 0000000..826e1b3
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/calibration.json
+@@ -0,0 +1,478 @@
++{
++  "seeds": [
++    28501,
++    71318,
++    843917
++  ],
++  "original": {
++    "games": 816,
++    "points": 33587,
++    "rbCarries": 37482,
++    "rbYards": 165583,
++    "rbTwenty": 832,
++    "rbForty": 128,
++    "rbTouchdowns": 1016,
++    "rbFumbles": 261,
++    "ordinaryWraps": 24004,
++    "ordinaryEscapes": 5159,
++    "ordinaryContactless": 1561,
++    "yards_per_rb_carry": 4.418,
++    "ordinary_stops": {
++      "CB": 369,
++      "DT": 2965,
++      "EDGE": 1853,
++      "LB": 14843,
++      "S": 1065
++    },
++    "all_named_losses": {
++      "CB": 2,
++      "DT": 1514,
++      "EDGE": 873,
++      "LB": 131,
++      "S": 200
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        2,
++        3
++      ],
++      "-3": [
++        11,
++        67
++      ],
++      "-2": [
++        11,
++        382
++      ],
++      "-1": [
++        9,
++        1150
++      ],
++      "0": [
++        0,
++        2221
++      ]
++    },
++    "top_rb_each_season": {
++      "28501": [
++        "Damon Ross #1304",
++        1983
++      ],
++      "71318": [
++        "Pedro Roberts #2404",
++        2399
++      ],
++      "843917": [
++        "Alec Hall #2405",
++        1837
++      ]
++    }
++  },
++  "trial": {
++    "games": 816,
++    "points": 33595,
++    "rbCarries": 37649,
++    "rbYards": 164137,
++    "rbTwenty": 841,
++    "rbForty": 122,
++    "rbTouchdowns": 1020,
++    "rbFumbles": 265,
++    "ordinaryWraps": 24246,
++    "ordinaryEscapes": 5189,
++    "ordinaryContactless": 1573,
++    "yards_per_rb_carry": 4.36,
++    "ordinary_stops": {
++      "CB": 356,
++      "DT": 3002,
++      "EDGE": 1854,
++      "LB": 15032,
++      "S": 1091
++    },
++    "all_named_losses": {
++      "CB": 1,
++      "DT": 1495,
++      "EDGE": 866,
++      "LB": 331,
++      "S": 181
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        3,
++        3
++      ],
++      "-3": [
++        67,
++        84
++      ],
++      "-2": [
++        142,
++        368
++      ],
++      "-1": [
++        10,
++        1191
++      ],
++      "0": [
++        0,
++        2292
++      ]
++    },
++    "top_rb_each_season": {
++      "28501": [
++        "Tyler Gibbs #4",
++        1783
++      ],
++      "71318": [
++        "Pedro Roberts #2404",
++        2384
++      ],
++      "843917": [
++        "Alec Hall #2405",
++        1735
++      ]
++    }
++  },
++  "individual_calendars": [
++    {
++      "seed": 28501,
++      "original": {
++        "games": 272,
++        "points": 10884,
++        "rbCarries": 12735,
++        "rbYards": 55320,
++        "rbTwenty": 282,
++        "rbForty": 42,
++        "rbTouchdowns": 332,
++        "rbFumbles": 102,
++        "ordinaryWraps": 8127,
++        "ordinaryEscapes": 1827,
++        "ordinaryContactless": 512,
++        "yards_per_rb_carry": 4.344,
++        "ordinary_stops": {
++          "CB": 130,
++          "DT": 1074,
++          "EDGE": 695,
++          "LB": 4902,
++          "S": 301
++        },
++        "all_named_losses": {
++          "CB": 2,
++          "DT": 534,
++          "EDGE": 326,
++          "LB": 43,
++          "S": 62
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            1
++          ],
++          "-3": [
++            3,
++            34
++          ],
++          "-2": [
++            3,
++            149
++          ],
++          "-1": [
++            1,
++            406
++          ],
++          "0": [
++            0,
++            774
++          ]
++        },
++        "top_rb_each_season": {
++          "28501": [
++            "Damon Ross #1304",
++            1983
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 10698,
++        "rbCarries": 12784,
++        "rbYards": 54007,
++        "rbTwenty": 275,
++        "rbForty": 34,
++        "rbTouchdowns": 317,
++        "rbFumbles": 104,
++        "ordinaryWraps": 8267,
++        "ordinaryEscapes": 1806,
++        "ordinaryContactless": 507,
++        "yards_per_rb_carry": 4.225,
++        "ordinary_stops": {
++          "CB": 128,
++          "DT": 1091,
++          "EDGE": 692,
++          "LB": 5012,
++          "S": 310
++        },
++        "all_named_losses": {
++          "CB": 1,
++          "DT": 538,
++          "EDGE": 320,
++          "LB": 135,
++          "S": 54
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            36,
++            43
++          ],
++          "-2": [
++            48,
++            142
++          ],
++          "-1": [
++            3,
++            429
++          ],
++          "0": [
++            0,
++            795
++          ]
++        },
++        "top_rb_each_season": {
++          "28501": [
++            "Tyler Gibbs #4",
++            1783
++          ]
++        }
++      }
++    },
++    {
++      "seed": 71318,
++      "original": {
++        "games": 272,
++        "points": 10867,
++        "rbCarries": 13003,
++        "rbYards": 58582,
++        "rbTwenty": 304,
++        "rbForty": 47,
++        "rbTouchdowns": 376,
++        "rbFumbles": 92,
++        "ordinaryWraps": 8324,
++        "ordinaryEscapes": 1764,
++        "ordinaryContactless": 567,
++        "yards_per_rb_carry": 4.505,
++        "ordinary_stops": {
++          "CB": 155,
++          "DT": 960,
++          "EDGE": 601,
++          "LB": 5179,
++          "S": 416
++        },
++        "all_named_losses": {
++          "DT": 501,
++          "EDGE": 290,
++          "LB": 46,
++          "S": 90
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            4,
++            13
++          ],
++          "-2": [
++            6,
++            117
++          ],
++          "-1": [
++            2,
++            393
++          ],
++          "0": [
++            0,
++            763
++          ]
++        },
++        "top_rb_each_season": {
++          "71318": [
++            "Pedro Roberts #2404",
++            2399
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 10964,
++        "rbCarries": 13074,
++        "rbYards": 58380,
++        "rbTwenty": 301,
++        "rbForty": 49,
++        "rbTouchdowns": 368,
++        "rbFumbles": 94,
++        "ordinaryWraps": 8383,
++        "ordinaryEscapes": 1784,
++        "ordinaryContactless": 571,
++        "yards_per_rb_carry": 4.465,
++        "ordinary_stops": {
++          "CB": 147,
++          "DT": 956,
++          "EDGE": 608,
++          "LB": 5225,
++          "S": 431
++        },
++        "all_named_losses": {
++          "DT": 479,
++          "EDGE": 288,
++          "LB": 100,
++          "S": 83
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            0
++          ],
++          "-3": [
++            15,
++            20
++          ],
++          "-2": [
++            50,
++            117
++          ],
++          "-1": [
++            2,
++            407
++          ],
++          "0": [
++            0,
++            788
++          ]
++        },
++        "top_rb_each_season": {
++          "71318": [
++            "Pedro Roberts #2404",
++            2384
++          ]
++        }
++      }
++    },
++    {
++      "seed": 843917,
++      "original": {
++        "games": 272,
++        "points": 11836,
++        "rbCarries": 11744,
++        "rbYards": 51681,
++        "rbTwenty": 246,
++        "rbForty": 39,
++        "rbTouchdowns": 308,
++        "rbFumbles": 67,
++        "ordinaryWraps": 7553,
++        "ordinaryEscapes": 1568,
++        "ordinaryContactless": 482,
++        "yards_per_rb_carry": 4.401,
++        "ordinary_stops": {
++          "CB": 84,
++          "DT": 931,
++          "EDGE": 557,
++          "LB": 4762,
++          "S": 348
++        },
++        "all_named_losses": {
++          "DT": 479,
++          "EDGE": 257,
++          "LB": 42,
++          "S": 48
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            4,
++            20
++          ],
++          "-2": [
++            2,
++            116
++          ],
++          "-1": [
++            6,
++            351
++          ],
++          "0": [
++            0,
++            684
++          ]
++        },
++        "top_rb_each_season": {
++          "843917": [
++            "Alec Hall #2405",
++            1837
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 11933,
++        "rbCarries": 11791,
++        "rbYards": 51750,
++        "rbTwenty": 265,
++        "rbForty": 39,
++        "rbTouchdowns": 335,
++        "rbFumbles": 67,
++        "ordinaryWraps": 7596,
++        "ordinaryEscapes": 1599,
++        "ordinaryContactless": 495,
++        "yards_per_rb_carry": 4.389,
++        "ordinary_stops": {
++          "CB": 81,
++          "DT": 955,
++          "EDGE": 554,
++          "LB": 4795,
++          "S": 350
++        },
++        "all_named_losses": {
++          "DT": 478,
++          "EDGE": 258,
++          "LB": 96,
++          "S": 44
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            2,
++            2
++          ],
++          "-3": [
++            16,
++            21
++          ],
++          "-2": [
++            44,
++            109
++          ],
++          "-1": [
++            5,
++            355
++          ],
++          "0": [
++            0,
++            709
++          ]
++        },
++        "top_rb_each_season": {
++          "843917": [
++            "Alec Hall #2405",
++            1735
++          ]
++        }
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/career.py b/Tools/Experiments/LinebackerAtHandoff/career.py
+new file mode 100644
+index 0000000..93015d2
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/career.py
+@@ -0,0 +1,130 @@
++"""Follow Atlantic Reach's first two linebackers through three normal seasons and reopen saves."""
++
++import argparse
++import json
++import runpy
++import sys
++from collections import Counter
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(REPO / "Windows/test-spring-bid-order.py"))["engine"]
++NAMES = {436: "Diego Carroll", 437: "Brett Joseph"}
++
++
++def campaign(executable, folder, raise_joseph):
++    folder.mkdir(parents=True)
++    receipts = []
++    with engine(executable, folder) as send:
++        start = send("new", seed=28501)
++        save = folder / (start["careerID"] + ".career")
++        send("job", key="4")
++        if raise_joseph:
++            send("raise", screen="Roster", key="437")
++        rank = send("view", screen="Roster")
++        chart = {
++            r["cells"][0]: r["cells"][1]
++            for r in rank["rows"]
++            if r["cells"][0] in NAMES.values()
++        }
++        assert chart["Brett Joseph"] == ("LB1" if raise_joseph else "LB2")
++        for year in range(2026, 2029):
++            weekly = {}
++            work = {name: Counter() for name in NAMES.values()}
++            evidence = []
++            first_reopen = False
++            for _ in range(18):
++                send("week")
++                state = read_career(save, include_history=False)
++                book = state.get("latestGame")
++                if not book:
++                    continue
++                scheduled = book["playedFixture"]["scheduled"]
++                week = scheduled["week"]
++                if scheduled["year"] != year or week in weekly:
++                    continue
++                weekly[week] = [book["homePoints"], book["awayPoints"]]
++                for play in book["events"]:
++                    if play["offenseID"] == state["userClub"] or play["kind"] != "run":
++                        continue
++                    tackle = play.get("tackle") or {}
++                    read = play.get("runRead") or {}
++                    hit = read.get("firstContact") or {}
++                    for id, name in NAMES.items():
++                        counts = work[name]
++                        if id == tackle.get("playerID") and play["yards"] < 0:
++                            counts["rush_loss"] += 1
++                        if id != hit.get("defenderID"):
++                            continue
++                        counts["missed" if hit["escaped"] else "held"] += 1
++                        if hit.get("yardsFromLine", 0) >= 0 or hit["escaped"]:
++                            continue
++                        counts["held_behind_line"] += 1
++                        if play["yards"] < 0:
++                            counts["held_behind_line_and_loss"] += 1
++                        if len(evidence) < 4:
++                            evidence.append(
++                                {
++                                    "week": week,
++                                    "play": play["id"],
++                                    "defender": name,
++                                    "opponent": play["offenseID"],
++                                    "first_contact": hit["yardsFromLine"],
++                                    "yards": play["yards"],
++                                    "carrier": play["carrierID"],
++                                    "tackler": tackle.get("playerID"),
++                                }
++                            )
++                if not first_reopen and evidence:
++                    send("load", key=save.stem)
++                    restored = read_career(save, include_history=False)["latestGame"]
++                    assert (
++                        restored["events"] == book["events"]
++                        and restored["players"] == book["players"]
++                    )
++                    first_reopen = True
++            assert len(weekly) == 17
++            send("seasonEnd")
++            send("load", key=save.stem)
++            state = read_career(save, include_history=False)
++            own = state["teamStatistics"][str(state["userClub"])]
++            for id, name in NAMES.items():
++                line = own.get(str(id), {})
++                work[name]["total_snaps"] = line.get("snaps", 0)
++                work[name]["scrimmage_snaps"] = line.get("snaps", 0) - (
++                    line.get("specialSnaps") or 0
++                )
++                if "lossTackles" in line:
++                    # Season chart also includes QB scrambles; this observer isolates designed runs.
++                    assert (
++                        line["lossTackles"].get("rushes", 0) >= work[name]["rush_loss"]
++                    )
++            receipts.append(
++                {
++                    "year": year,
++                    "games": len(weekly),
++                    "chart_at_start": chart if year == 2026 else None,
++                    "team": state["userClub"],
++                    "score_by_week": weekly,
++                    "players": work,
++                    "weekly_reopen_verified": first_reopen,
++                    "examples": evidence,
++                }
++            )
++            if year < 2028:
++                advance_offseason(send, save.stem, year)
++    (folder / "receipts.json").write_text(
++        json.dumps(receipts, indent=2) + "\n", encoding="utf-8"
++    )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("executable", type=Path)
++    cli.add_argument("new_save_folder", type=Path)
++    cli.add_argument("--raise-joseph", action="store_true")
++    a = cli.parse_args()
++    campaign(a.executable.resolve(), a.new_save_folder.resolve(), a.raise_joseph)
+diff --git a/Tools/Experiments/LinebackerAtHandoff/compare.py b/Tools/Experiments/LinebackerAtHandoff/compare.py
+new file mode 100644
+index 0000000..f9cd226
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/compare.py
+@@ -0,0 +1,158 @@
++"""Compare complete fixed schedules or the first divergent play in each paired game."""
++
++import argparse
++import csv
++import json
++from collections import Counter
++from pathlib import Path
++
++
++def games(path):
++    with path.open(encoding="utf-8-sig", newline="") as file:
++        current = []
++        for row in csv.DictReader(file, delimiter="\t"):
++            if current and row["fixture"] != current[0]["fixture"]:
++                yield current
++                current = []
++            current.append(row)
++        if current:
++            yield current
++
++
++def compare_games(before, after):
++    same = Counter()
++    examples = {}
++    differences = Counter()
++    for original, trial in zip(games(before), games(after), strict=True):
++        assert original[0]["fixture"] == trial[0]["fixture"]
++        for old, new in zip(original, trial):
++            # Club and read are explanatory fields. A difference in any field, even
++            # a first-contact label, should be inspected before claiming matched games.
++            if old != new:
++                assert all(
++                    old[k] == new[k]
++                    for k in (
++                        "fixture",
++                        "q",
++                        "seconds",
++                        "offense",
++                        "down",
++                        "toGo",
++                        "spot",
++                    )
++                )
++                assert all(
++                    old[k] == new[k]
++                    for k in (
++                        "runner",
++                        "first",
++                        "position",
++                        "contact",
++                        "escaped",
++                        "ordinary",
++                        "read",
++                    )
++                )
++                assert (
++                    new["ordinary"] == "true"
++                    and new["position"] == "LB"
++                    and new["escaped"] == "false"
++                )
++                assert int(new["contact"]) <= 0 and int(new["yards"]) < int(
++                    old["yards"]
++                )
++                tag = (
++                    "new loss"
++                    if int(new["yards"]) < 0 <= int(old["yards"])
++                    else "shorter gain or loss"
++                )
++                differences[tag] += 1
++                examples.setdefault(tag, {"prior": old, "trial": new})
++                break
++            if old["kind"] == "run" and old["ordinary"] == "true":
++                tag = (
++                    "missed first tackle"
++                    if old["escaped"] == "true"
++                    else "held by line"
++                    if old["position"] in ("DT", "EDGE")
++                    else "unidentified first contact"
++                    if not old["position"]
++                    else "other"
++                )
++                same[tag] += 1
++        else:
++            assert len(original) == len(trial)
++            differences["identical gamebooks"] += 1
++    return {
++        "first_changes": differences,
++        "identical_preceding_control_plays": same,
++        "named_examples": examples,
++    }
++
++
++def summarize(seasons):
++    fields = (
++        "games",
++        "points",
++        "rbCarries",
++        "rbYards",
++        "rbTwenty",
++        "rbForty",
++        "rbTouchdowns",
++        "rbFumbles",
++        "ordinaryWraps",
++        "ordinaryEscapes",
++        "ordinaryContactless",
++    )
++    total = {key: sum(r[key] for r in seasons) for key in fields}
++    total["yards_per_rb_carry"] = round(total["rbYards"] / total["rbCarries"], 3)
++    primary = Counter()
++    all_loss = Counter()
++    fits = Counter()
++    finished = Counter()
++    for report in seasons:
++        all_loss.update(report["groups"]["all runs"]["lossFinishers"])
++        primary.update(report["ordinaryStopsByPosition"])
++        snaps = report["groups"]["RB / more than two to go"]
++        fits.update(snaps["creditedLinebackerDepth"])
++        finished.update(snaps["creditedLinebackerLossByDepth"])
++    return {
++        **total,
++        "ordinary_stops": dict(primary),
++        "all_named_losses": dict(all_loss),
++        "credited_linebacker_losses_by_contact": {
++            k: [finished[k], fits[k]] for k in ("-4", "-3", "-2", "-1", "0")
++        },
++        "top_rb_each_season": {
++            r["seed"]: max(r["rushingLeaders"].items(), key=lambda p: p[1])
++            for r in seasons
++        },
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("mode", choices=["seasons", "first-play"])
++    parser.add_argument("original", type=Path)
++    parser.add_argument("trial", type=Path)
++    args = parser.parse_args()
++    if args.mode == "first-play":
++        output = compare_games(args.original, args.trial)
++    else:
++        load = lambda p: json.loads(p.read_text(encoding="utf-8-sig"))
++        left, right = load(args.original), load(args.trial)
++        assert [s["seed"] for s in left] == [s["seed"] for s in right]
++        output = {
++            "seeds": [s["seed"] for s in left],
++            "original": summarize(left),
++            "trial": summarize(right),
++            "individual_calendars": [
++                {"seed": a["seed"], "original": summarize([a]), "trial": summarize([b])}
++                for a, b in zip(left, right, strict=True)
++            ],
++        }
++    print(json.dumps(output, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Experiments/LinebackerAtHandoff/contact-motion.json b/Tools/Experiments/LinebackerAtHandoff/contact-motion.json
+new file mode 100644
+index 0000000..cec93fa
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/contact-motion.json
+@@ -0,0 +1,78 @@
++{
++  "-3 / loss": {
++    "plays": 22,
++    "median_back_forward_yd_s": 2.1,
++    "median_defender_forward_yd_s": -2.43,
++    "median_back_lateral_yd_s": 3.47,
++    "median_defender_lateral_yd_s": 4.03,
++    "median_gain_after_first_contact_yd": 0.9
++  },
++  "-3 / recovered": {
++    "plays": 2,
++    "median_back_forward_yd_s": 3.12,
++    "median_defender_forward_yd_s": 0.0,
++    "median_back_lateral_yd_s": 7.98,
++    "median_defender_lateral_yd_s": 7.7,
++    "median_gain_after_first_contact_yd": 3.15
++  },
++  "-2 / loss": {
++    "plays": 16,
++    "median_back_forward_yd_s": 2.48,
++    "median_defender_forward_yd_s": -2.3,
++    "median_back_lateral_yd_s": 2.1,
++    "median_defender_lateral_yd_s": 2.8,
++    "median_gain_after_first_contact_yd": 0.91
++  },
++  "-2 / recovered": {
++    "plays": 23,
++    "median_back_forward_yd_s": 3.05,
++    "median_defender_forward_yd_s": -1.9,
++    "median_back_lateral_yd_s": 3.05,
++    "median_defender_lateral_yd_s": 3.3,
++    "median_gain_after_first_contact_yd": 2.3
++  },
++  "-1 / loss": {
++    "plays": 3,
++    "median_back_forward_yd_s": 0.95,
++    "median_defender_forward_yd_s": -3.4,
++    "median_back_lateral_yd_s": 3.3,
++    "median_defender_lateral_yd_s": 0.6,
++    "median_gain_after_first_contact_yd": -0.35
++  },
++  "-1 / recovered": {
++    "plays": 66,
++    "median_back_forward_yd_s": 3.47,
++    "median_defender_forward_yd_s": -1.1,
++    "median_back_lateral_yd_s": 2.1,
++    "median_defender_lateral_yd_s": 2.13,
++    "median_gain_after_first_contact_yd": 1.96
++  },
++  "gamebook_examples": [
++    {
++      "gameId": 2022091103,
++      "playId": 1947,
++      "ballCarrierDisplayName": "Joe Mixon",
++      "name": "Myles Jack",
++      "playResult": -3,
++      "playDescription": "(14:23) J.Mixon left tackle to CIN 27 for -3 yards (M.Jack).",
++      "depth": -2.94,
++      "backForward": 0.4,
++      "defenderForward": -2.55,
++      "backAcross": -0.3,
++      "defenderAcross": -1.9
++    },
++    {
++      "gameId": 2022100910,
++      "playId": 3711,
++      "ballCarrierDisplayName": "Tevin Coleman",
++      "name": "Shaq Thompson",
++      "playResult": 2,
++      "playDescription": "(4:40) T.Coleman left tackle to CAR 42 for 2 yards (S.Thompson).",
++      "depth": -1.59,
++      "backForward": 4.75,
++      "defenderForward": -3.15,
++      "backAcross": 3.05,
++      "defenderAcross": 3.35
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/contact_motion.py b/Tools/Experiments/LinebackerAtHandoff/contact_motion.py
+new file mode 100644
+index 0000000..c10d5f8
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/contact_motion.py
+@@ -0,0 +1,82 @@
++"""Longitudinal and lateral motion in the 0.2 seconds approaching the first hit."""
++
++import argparse
++import json
++from pathlib import Path
++from statistics import median
++
++from tracking import FRAMES, open_tracking
++
++MOTION = """
++select c.gameId,c.playId,c.ballCarrierDisplayName,c.name,c.playResult,c.playDescription,
++    c.sign*(c.carrierX-c.scrimmage) as depth,
++    c.sign*(r.x-r0.x)*5 as backForward,c.sign*(t.x-t0.x)*5 as defenderForward,
++    (r.y-r0.y)*5 as backAcross,(t.y-t0.y)*5 as defenderAcross
++from collisions c
++join tracking t on c.gameId=t.gameId and c.playId=t.playId and c.hit=t.frameId and c.tackler=t.nflId
++join tracking t0 on c.gameId=t0.gameId and c.playId=t0.playId and c.hit-2=t0.frameId and c.tackler=t0.nflId
++join tracking r on c.gameId=r.gameId and c.playId=r.playId and c.hit=r.frameId and c.ballCarrierId=r.nflId
++join tracking r0 on c.gameId=r0.gameId and c.playId=r0.playId and c.hit-2=r0.frameId and c.ballCarrierId=r0.nflId
++where c.position in ('MLB','ILB') and c.yardsToGo>2 and c.sign*(c.carrierX-c.scrimmage)<-0.5
++order by c.gameId,c.playId
++"""
++
++
++def summarize(rows):
++    return {
++        "plays": len(rows),
++        "median_back_forward_yd_s": round(median(r["backForward"] for r in rows), 2),
++        "median_defender_forward_yd_s": round(
++            median(r["defenderForward"] for r in rows), 2
++        ),
++        "median_back_lateral_yd_s": round(
++            median(abs(r["backAcross"]) for r in rows), 2
++        ),
++        "median_defender_lateral_yd_s": round(
++            median(abs(r["defenderAcross"]) for r in rows), 2
++        ),
++        "median_gain_after_first_contact_yd": round(
++            median(r["playResult"] - r["depth"] for r in rows), 2
++        ),
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("data", type=Path)
++    db = open_tracking(parser.parse_args().data)
++    db.execute(FRAMES)
++    result = db.execute(MOTION)
++    columns = [field[0] for field in result.description]
++    rows = [dict(zip(columns, row)) for row in result.fetchall()]
++    output = {}
++    for mark in (-3, -2, -1):
++        on_mark = [r for r in rows if mark - 0.5 < r["depth"] <= mark + 0.5]
++        for key, group in (
++            ("loss", [r for r in on_mark if r["playResult"] < 0]),
++            ("recovered", [r for r in on_mark if r["playResult"] >= 0]),
++        ):
++            if group:
++                output[f"{mark} / {key}"] = summarize(group)
++    cases = [
++        next(r for r in rows if r["gameId"] == 2022091103 and r["playId"] == 1947),
++        next(
++            r
++            for r in rows
++            if -2.5 < r["depth"] <= -1.5
++            and r["playResult"] >= 2
++            and r["backForward"] > 3
++        ),
++    ]
++    output["gamebook_examples"] = [
++        {
++            key: round(value, 2) if isinstance(value, float) else value
++            for key, value in r.items()
++        }
++        for r in cases
++    ]
++    print(json.dumps(output, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Experiments/LinebackerAtHandoff/first-changes.json b/Tools/Experiments/LinebackerAtHandoff/first-changes.json
+new file mode 100644
+index 0000000..5d7f6c1
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/first-changes.json
+@@ -0,0 +1,123 @@
++{
++  "first_changes": {
++    "shorter gain or loss": 194,
++    "identical gamebooks": 39,
++    "new loss": 39
++  },
++  "identical_preceding_control_plays": {
++    "other": 2248,
++    "held by line": 829,
++    "unidentified first contact": 211,
++    "missed first tackle": 747
++  },
++  "named_examples": {
++    "shorter gain or loss": {
++      "prior": {
++        "fixture": "0",
++        "week": "1",
++        "id": "2",
++        "q": "1",
++        "seconds": "889",
++        "offense": "1",
++        "down": "2",
++        "toGo": "10",
++        "spot": "21",
++        "kind": "run",
++        "yards": "2",
++        "points": "0",
++        "scorer": "",
++        "runner": "Alec Mar\u00edn #105",
++        "first": "Devon Nash #36",
++        "position": "LB",
++        "contact": "-1",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Devon Nash #36",
++        "assist": "",
++        "fumble": "false",
++        "side": "Iron Harbor Riveters",
++        "read": "Pressed the block \u00b7 Cutback"
++      },
++      "trial": {
++        "fixture": "0",
++        "week": "1",
++        "id": "2",
++        "q": "1",
++        "seconds": "889",
++        "offense": "1",
++        "down": "2",
++        "toGo": "10",
++        "spot": "21",
++        "kind": "run",
++        "yards": "1",
++        "points": "0",
++        "scorer": "",
++        "runner": "Alec Mar\u00edn #105",
++        "first": "Devon Nash #36",
++        "position": "LB",
++        "contact": "-1",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Devon Nash #36",
++        "assist": "",
++        "fumble": "false",
++        "side": "Iron Harbor Riveters",
++        "read": "Pressed the block \u00b7 Cutback"
++      }
++    },
++    "new loss": {
++      "prior": {
++        "fixture": "12",
++        "week": "1",
++        "id": "14",
++        "q": "1",
++        "seconds": "483",
++        "offense": "25",
++        "down": "2",
++        "toGo": "10",
++        "spot": "84",
++        "kind": "run",
++        "yards": "0",
++        "points": "0",
++        "scorer": "",
++        "runner": "Remy Greene #2505",
++        "first": "Noah Douglas #2437",
++        "position": "LB",
++        "contact": "-3",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Noah Douglas #2437",
++        "assist": "",
++        "fumble": "false",
++        "side": "Piedmont Copperwings",
++        "read": "Got downhill immediately \u00b7 Inside"
++      },
++      "trial": {
++        "fixture": "12",
++        "week": "1",
++        "id": "14",
++        "q": "1",
++        "seconds": "483",
++        "offense": "25",
++        "down": "2",
++        "toGo": "10",
++        "spot": "84",
++        "kind": "run",
++        "yards": "-1",
++        "points": "0",
++        "scorer": "",
++        "runner": "Remy Greene #2505",
++        "first": "Noah Douglas #2437",
++        "position": "LB",
++        "contact": "-3",
++        "escaped": "false",
++        "ordinary": "true",
++        "stop": "Noah Douglas #2437",
++        "assist": "",
++        "fumble": "false",
++        "side": "Piedmont Copperwings",
++        "read": "Got downhill immediately \u00b7 Inside"
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/held-contact.md b/Tools/Experiments/LinebackerAtHandoff/held-contact.md
+new file mode 100644
+index 0000000..430c611
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/held-contact.md
+@@ -0,0 +1,64 @@
++# Forward progress after a linebacker wraps the back
++
++The first trial changes the distance traveled after an ordinary handoff when a named linebacker has already secured the runner behind the line. Both the front and the linebacker use the same handoff time, depth and approach speed. The runner's upfield motion, the linebacker's arrival from his own alignment and their directions determine how much speed remains after the wrap. A back crossing the defender's face can recover ground. A player who escapes the first tackle continues through the existing broken-tackle play.
++
++The NFL tracking examples capture both finishes. Joe Mixon was advancing 0.40 yards per second over the last two frames as Myles Jack moved 2.55 yards per second toward the offensive backfield. First contact was 2.94 yards behind the line and Mixon lost three. Tevin Coleman was moving forward at 4.75 yards per second against Shaq Thompson's opposing 3.15. Coleman gained two after contact 1.59 yards behind the line. Speeds are the longitudinal component, in the offense's direction, measured over 0.2 seconds. [Tracking results and named plays](contact-motion.json) · [NFL competition data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data)
++
++## Six complete schedules
++
++The runtime froze at `e866edf` after the first three league schedules. The next three seeds were selected before those first results were read. Each arm played 816 games in each group. The linebacker counts below use RB handoffs with more than two yards to go and require the same linebacker to have made first contact and received tackle credit. NFL tracking identifies the nearest defender within 1.5 yards at first contact with recorded tackle or assist credit. Samples of the deepest NFL contacts are small. [Calibration schedules](calibration.json) · [Holdout schedules and individual league results](holdout.json)
++
++| First-contact spot | Calibration, original → trial | Holdout, original → trial | NFL plays ending in loss |
++| --- | --- | --- | --- |
++| −3 yards | 11/67 → 67/84 | 15/92 → 71/87 | 22/24 |
++| −2 yards | 11/382 → 142/368 | 17/421 → 147/394 | 16/39 |
++| −1 yard | 9/1,150 → 10/1,191 | 14/1,168 → 17/1,162 | 3/71 |
++
++| Holdout measure | Original | Trial |
++| --- | ---: | ---: |
++| RB carries | 38,027 | 37,921 |
++| Yards per RB carry | 4.397 | 4.338 |
++| RB runs of 20+ / 40+ yards | 773 / 130 | 784 / 127 |
++| RB rushing touchdowns | 1,105 | 1,080 |
++| RB fumbles | 293 | 302 |
++| Total points scored | 35,083 | 35,141 |
++| Named rushing losses by LB / DT / EDGE | 138 / 1,665 / 867 | 339 / 1,649 / 856 |
++| Ordinary primary run stops by LB / DT / EDGE | 15,244 / 3,004 / 1,871 | 15,252 / 3,009 / 1,898 |
++
++The high-volume RB season remains a separate concern. In the static opening-roster holdout, Leandro Lee led the same league with 2,513 yards on the original schedule and 2,394 on the trial. Those schedules retain each opening roster for every game. The ordinary career replay advances injuries, personnel and development between games.
++
++## Same snap, two outcomes
++
++Across 272 paired games, the first differing play in all 233 changed gamebooks was a secured ordinary linebacker hit at or behind the line. The football participants, first-contact mark and runner's read were identical. Thirty-nine first changes turned a recovery into a loss. Before those first differences or through the end of identical games, 747 missed initial tackles, 829 line-held carries and 211 carries without an identified first contact produced identical plays. The full play sequences in 39 games matched. [First differences and gamebook examples](first-changes.json)
++
++* Piedmont, second-and-ten. Noah Douglas secured Remy Greene three yards behind the line. Greene previously regained the line of scrimmage and now lost one.
++* Iron Harbor, second-and-ten. Devon Nash reached Alec Marín at minus one on the cutback. Marín still gained one after the change, compared with two before it.
++
++The early-penetration branch still gives an inside linebacker no independent opportunity to recognize an open gap ahead of the climbing blocker. That remains a separate test for issue 155. This change to held wraps does not settle that question.
++
++## Reproduce
++
++From this directory, run `python contact_motion.py <nfl-data>` with DuckDB installed. Compile `main.swift` against the original runtime and the trial as described in the [study instructions](README.md). Run each command once per binary and retain the results under the corresponding name.
++
++```sh
++./original-study 28501 71318 843917 > original-training.json
++./trial-study 28501 71318 843917 > trial-training.json
++./original-study 962003 405793 1127017 > original-holdout.json
++./trial-study 962003 405793 1127017 > trial-holdout.json
++python compare.py seasons original-holdout.json trial-holdout.json
++```
++
++Compile `paired.swift` the same way, once per runtime. Pipe each output to a TSV. The comparator checks every finalized event up to each game's first divergent play and asserts that it came from the affected football situation.
++
++```sh
++./original-paired 28501 > original.tsv
++./trial-paired 28501 > trial.tsv
++python compare.py first-play original.tsv trial.tsv
++```
++
++Play Atlantic Reach for three seasons with a headless packaged Windows engine. Use a different fresh directory for each career. Each year, the replay reloads the save after its first qualifying linebacker hit and checks the entire box and film.
++
++```powershell
++python -B career.py <engine> <fresh-default-career>
++python -B career.py <engine> <fresh-depth-career> --raise-joseph
++```
+diff --git a/Tools/Experiments/LinebackerAtHandoff/holdout.json b/Tools/Experiments/LinebackerAtHandoff/holdout.json
+new file mode 100644
+index 0000000..044a4ec
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/holdout.json
+@@ -0,0 +1,474 @@
++{
++  "seeds": [
++    962003,
++    405793,
++    1127017
++  ],
++  "original": {
++    "games": 816,
++    "points": 35083,
++    "rbCarries": 38027,
++    "rbYards": 167217,
++    "rbTwenty": 773,
++    "rbForty": 130,
++    "rbTouchdowns": 1105,
++    "rbFumbles": 293,
++    "ordinaryWraps": 24558,
++    "ordinaryEscapes": 5300,
++    "ordinaryContactless": 1600,
++    "yards_per_rb_carry": 4.397,
++    "ordinary_stops": {
++      "CB": 313,
++      "DT": 3004,
++      "EDGE": 1871,
++      "LB": 15244,
++      "S": 1103
++    },
++    "all_named_losses": {
++      "DT": 1665,
++      "EDGE": 867,
++      "LB": 138,
++      "S": 234
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        2,
++        3
++      ],
++      "-3": [
++        15,
++        92
++      ],
++      "-2": [
++        17,
++        421
++      ],
++      "-1": [
++        14,
++        1168
++      ],
++      "0": [
++        0,
++        2161
++      ]
++    },
++    "top_rb_each_season": {
++      "962003": [
++        "Tyler Cobb #3104",
++        1901
++      ],
++      "405793": [
++        "Leandro Lee #404",
++        2513
++      ],
++      "1127017": [
++        "Ahmad Serrano #204",
++        2141
++      ]
++    }
++  },
++  "trial": {
++    "games": 816,
++    "points": 35141,
++    "rbCarries": 37921,
++    "rbYards": 164495,
++    "rbTwenty": 784,
++    "rbForty": 127,
++    "rbTouchdowns": 1080,
++    "rbFumbles": 302,
++    "ordinaryWraps": 24605,
++    "ordinaryEscapes": 5286,
++    "ordinaryContactless": 1585,
++    "yards_per_rb_carry": 4.338,
++    "ordinary_stops": {
++      "CB": 316,
++      "DT": 3009,
++      "EDGE": 1898,
++      "LB": 15252,
++      "S": 1101
++    },
++    "all_named_losses": {
++      "DT": 1649,
++      "EDGE": 856,
++      "LB": 339,
++      "S": 240
++    },
++    "credited_linebacker_losses_by_contact": {
++      "-4": [
++        3,
++        3
++      ],
++      "-3": [
++        71,
++        87
++      ],
++      "-2": [
++        147,
++        394
++      ],
++      "-1": [
++        17,
++        1162
++      ],
++      "0": [
++        0,
++        2196
++      ]
++    },
++    "top_rb_each_season": {
++      "962003": [
++        "Tyler Cobb #3104",
++        1813
++      ],
++      "405793": [
++        "Leandro Lee #404",
++        2394
++      ],
++      "1127017": [
++        "Ahmad Serrano #204",
++        2104
++      ]
++    }
++  },
++  "individual_calendars": [
++    {
++      "seed": 962003,
++      "original": {
++        "games": 272,
++        "points": 11632,
++        "rbCarries": 12810,
++        "rbYards": 55700,
++        "rbTwenty": 257,
++        "rbForty": 37,
++        "rbTouchdowns": 358,
++        "rbFumbles": 106,
++        "ordinaryWraps": 8244,
++        "ordinaryEscapes": 1763,
++        "ordinaryContactless": 501,
++        "yards_per_rb_carry": 4.348,
++        "ordinary_stops": {
++          "CB": 87,
++          "DT": 959,
++          "EDGE": 613,
++          "LB": 5178,
++          "S": 418
++        },
++        "all_named_losses": {
++          "DT": 537,
++          "EDGE": 296,
++          "LB": 49,
++          "S": 105
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            2,
++            2
++          ],
++          "-3": [
++            4,
++            29
++          ],
++          "-2": [
++            10,
++            143
++          ],
++          "-1": [
++            2,
++            432
++          ],
++          "0": [
++            0,
++            725
++          ]
++        },
++        "top_rb_each_season": {
++          "962003": [
++            "Tyler Cobb #3104",
++            1901
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 11677,
++        "rbCarries": 12779,
++        "rbYards": 54856,
++        "rbTwenty": 253,
++        "rbForty": 36,
++        "rbTouchdowns": 333,
++        "rbFumbles": 110,
++        "ordinaryWraps": 8251,
++        "ordinaryEscapes": 1781,
++        "ordinaryContactless": 490,
++        "yards_per_rb_carry": 4.293,
++        "ordinary_stops": {
++          "CB": 83,
++          "DT": 980,
++          "EDGE": 623,
++          "LB": 5171,
++          "S": 409
++        },
++        "all_named_losses": {
++          "DT": 533,
++          "EDGE": 285,
++          "LB": 114,
++          "S": 103
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            2,
++            2
++          ],
++          "-3": [
++            19,
++            28
++          ],
++          "-2": [
++            57,
++            143
++          ],
++          "-1": [
++            5,
++            407
++          ],
++          "0": [
++            0,
++            746
++          ]
++        },
++        "top_rb_each_season": {
++          "962003": [
++            "Tyler Cobb #3104",
++            1813
++          ]
++        }
++      }
++    },
++    {
++      "seed": 405793,
++      "original": {
++        "games": 272,
++        "points": 11134,
++        "rbCarries": 12647,
++        "rbYards": 54886,
++        "rbTwenty": 253,
++        "rbForty": 48,
++        "rbTouchdowns": 364,
++        "rbFumbles": 98,
++        "ordinaryWraps": 8320,
++        "ordinaryEscapes": 1769,
++        "ordinaryContactless": 528,
++        "yards_per_rb_carry": 4.34,
++        "ordinary_stops": {
++          "CB": 127,
++          "DT": 1060,
++          "EDGE": 635,
++          "LB": 5130,
++          "S": 327
++        },
++        "all_named_losses": {
++          "DT": 586,
++          "EDGE": 306,
++          "LB": 47,
++          "S": 58
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            1
++          ],
++          "-3": [
++            8,
++            32
++          ],
++          "-2": [
++            3,
++            149
++          ],
++          "-1": [
++            9,
++            373
++          ],
++          "0": [
++            0,
++            713
++          ]
++        },
++        "top_rb_each_season": {
++          "405793": [
++            "Leandro Lee #404",
++            2513
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 11050,
++        "rbCarries": 12603,
++        "rbYards": 53537,
++        "rbTwenty": 251,
++        "rbForty": 43,
++        "rbTouchdowns": 370,
++        "rbFumbles": 97,
++        "ordinaryWraps": 8345,
++        "ordinaryEscapes": 1738,
++        "ordinaryContactless": 538,
++        "yards_per_rb_carry": 4.248,
++        "ordinary_stops": {
++          "CB": 128,
++          "DT": 1053,
++          "EDGE": 638,
++          "LB": 5126,
++          "S": 360
++        },
++        "all_named_losses": {
++          "DT": 573,
++          "EDGE": 312,
++          "LB": 101,
++          "S": 59
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            0
++          ],
++          "-3": [
++            24,
++            28
++          ],
++          "-2": [
++            36,
++            128
++          ],
++          "-1": [
++            9,
++            382
++          ],
++          "0": [
++            0,
++            736
++          ]
++        },
++        "top_rb_each_season": {
++          "405793": [
++            "Leandro Lee #404",
++            2394
++          ]
++        }
++      }
++    },
++    {
++      "seed": 1127017,
++      "original": {
++        "games": 272,
++        "points": 12317,
++        "rbCarries": 12570,
++        "rbYards": 56631,
++        "rbTwenty": 263,
++        "rbForty": 45,
++        "rbTouchdowns": 383,
++        "rbFumbles": 89,
++        "ordinaryWraps": 7994,
++        "ordinaryEscapes": 1768,
++        "ordinaryContactless": 571,
++        "yards_per_rb_carry": 4.505,
++        "ordinary_stops": {
++          "CB": 99,
++          "DT": 985,
++          "EDGE": 623,
++          "LB": 4936,
++          "S": 358
++        },
++        "all_named_losses": {
++          "DT": 542,
++          "EDGE": 265,
++          "LB": 42,
++          "S": 71
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            0,
++            0
++          ],
++          "-3": [
++            3,
++            31
++          ],
++          "-2": [
++            4,
++            129
++          ],
++          "-1": [
++            3,
++            363
++          ],
++          "0": [
++            0,
++            723
++          ]
++        },
++        "top_rb_each_season": {
++          "1127017": [
++            "Ahmad Serrano #204",
++            2141
++          ]
++        }
++      },
++      "trial": {
++        "games": 272,
++        "points": 12414,
++        "rbCarries": 12539,
++        "rbYards": 56102,
++        "rbTwenty": 280,
++        "rbForty": 48,
++        "rbTouchdowns": 377,
++        "rbFumbles": 95,
++        "ordinaryWraps": 8009,
++        "ordinaryEscapes": 1767,
++        "ordinaryContactless": 557,
++        "yards_per_rb_carry": 4.474,
++        "ordinary_stops": {
++          "CB": 105,
++          "DT": 976,
++          "EDGE": 637,
++          "LB": 4955,
++          "S": 332
++        },
++        "all_named_losses": {
++          "DT": 543,
++          "EDGE": 259,
++          "LB": 124,
++          "S": 78
++        },
++        "credited_linebacker_losses_by_contact": {
++          "-4": [
++            1,
++            1
++          ],
++          "-3": [
++            28,
++            31
++          ],
++          "-2": [
++            54,
++            123
++          ],
++          "-1": [
++            3,
++            373
++          ],
++          "0": [
++            0,
++            714
++          ]
++        },
++        "top_rb_each_season": {
++          "1127017": [
++            "Ahmad Serrano #204",
++            2104
++          ]
++        }
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/LinebackerAtHandoff/main.swift b/Tools/Experiments/LinebackerAtHandoff/main.swift
+index 7d082a5..206511e 100644
+--- a/Tools/Experiments/LinebackerAtHandoff/main.swift
++++ b/Tools/Experiments/LinebackerAtHandoff/main.swift
+@@ -42,6 +42,10 @@ struct Calendar: Codable {
+     let seed: UInt64
+     var groups = [String: Carries]()
+     var games = 0, points = 0, rushingYards = 0
++    var rbCarries = 0, rbYards = 0, rbTouchdowns = 0, rbTwenty = 0, rbForty = 0, rbFumbles = 0
++    var ordinaryWraps = 0, ordinaryEscapes = 0, ordinaryContactless = 0
++    var ordinaryStopsByPosition = [String: Int]()
++    var rushingLeaders = [String: Int]()
+ }
+ 
+ let seeds = CommandLine.arguments.dropFirst().compactMap(UInt64.init)
+@@ -51,6 +55,8 @@ for seed in seeds {
+     var league = Career(seed: seed)
+     try league.acceptJob(league.openings[0])
+     var report = Calendar(seed: seed)
++    var yardsByBack = [Int:Int]()
++    var playerNames = [Int:String]()
+     for fixture in league.schedule where fixture.week <= 18 {
+         let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
+         let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
+@@ -59,7 +65,26 @@ for seed in seeds {
+         let book = sim.finish()
+         report.games += 1
+         report.points += book.homePoints + book.awayPoints
+-        for play in book.events where play.kind == .run {
++        for play in book.events where play.kind == .run || play.kind == .fumble {
++            if let id = play.carrierID, let runner = people[id], runner.position == .rb, play.runRead != nil {
++                report.rbCarries += 1
++                report.rbYards += play.yards
++                report.rbFumbles += play.kind == .fumble ? 1 : 0
++                report.rbTouchdowns += play.scoringTeam == play.offenseID && play.points >= 6 ? 1 : 0
++                report.rbTwenty += play.yards >= 20 ? 1 : 0
++                report.rbForty += play.yards >= 40 ? 1 : 0
++                yardsByBack[id, default: 0] += play.yards
++                playerNames[id] = runner.name
++                if play.shortYardage == nil, play.readOption == nil {
++                    if let hit = play.runRead?.firstContact {
++                        if hit.escaped { report.ordinaryEscapes += 1 } else { report.ordinaryWraps += 1 }
++                    } else { report.ordinaryContactless += 1 }
++                    if let stop = play.tackle, let position = people[stop.playerID]?.position.rawValue {
++                        report.ordinaryStopsByPosition[position, default: 0] += 1
++                    }
++                }
++            }
++            guard play.kind == .run else { continue }
+             report.rushingYards += play.yards
+             report.groups["all runs", default: Carries()].observe(play, people: people)
+             guard let id = play.carrierID, people[id]?.position == .rb, let read = play.runRead else { continue }
+@@ -71,6 +96,11 @@ for seed in seeds {
+             report.groups[kind + " / " + read.lane.label, default: Carries()].observe(play, people: people)
+         }
+     }
++    for (id,yards) in yardsByBack.sorted(by: {
++        $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value
++    }).prefix(5) {
++        report.rushingLeaders["\(playerNames[id]!) #\(id)"] = yards
++    }
+     calendars.append(report)
+ }
+ let encoder = JSONEncoder()
+diff --git a/Tools/Experiments/LinebackerAtHandoff/paired.swift b/Tools/Experiments/LinebackerAtHandoff/paired.swift
+new file mode 100644
+index 0000000..74dd7b1
+--- /dev/null
++++ b/Tools/Experiments/LinebackerAtHandoff/paired.swift
+@@ -0,0 +1,34 @@
++import Foundation
++import PersonnelCore
++
++// Write each finalized play in order so the first different result in a fixture
++// always has two identical game histories behind it.
++print("fixture\tweek\tid\tq\tseconds\toffense\tdown\ttoGo\tspot\tkind\tyards\tpoints\tscorer\trunner\tfirst\tposition\tcontact\tescaped\tordinary\tstop\tassist\tfumble\tside\tread")
++let seed = UInt64(CommandLine.arguments[1])!
++var league = Career(seed: seed)
++try league.acceptJob(league.openings[0])
++for fixture in league.schedule where fixture.week <= 18 {
++    let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++    let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++    var sim = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++    let book = sim.finish()
++    func name(_ id: Int?) -> String {
++        guard let id, let player = people[id] else { return "" }
++        return "\(player.name) #\(id)"
++    }
++    var lines = ""
++    for p in book.events {
++        let hit = p.runRead?.firstContact
++        let person = hit.flatMap { people[$0.defenderID] }
++        let ordinary = p.shortYardage == nil && p.readOption == nil && p.runRead != nil
++        let state = [fixture.id,fixture.week,p.id,p.quarter,p.seconds,p.offenseID,p.down,p.toGo,p.spot]
++        let outcome = [p.kind.rawValue,String(p.yards),String(p.points),p.scoringTeam.map(String.init) ?? "",
++                       name(p.carrierID),name(hit?.defenderID),person?.position.rawValue ?? "",
++                       hit?.yardsFromLine.map(String.init) ?? "",hit.map { String($0.escaped) } ?? "",
++                       String(ordinary),name(p.tackle?.playerID),name(p.tackle?.assistID),String(p.kind == .fumble),
++                       p.offenseID == home.id ? home.name : away.name,p.runRead?.decision ?? ""]
++        lines += (state.map(String.init) + outcome).joined(separator: "\t") + "\n"
++    }
++    print(lines,terminator: "")
++}
