@@ -1,0 +1,799 @@
+From 9b11e3b0c64bd075013a21e3d0021485378bfe4a Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:27:03 -0600
+Subject: [PATCH] Play the first job with and without a prior season of player
+ records
+
+---
+ Tools/Experiments/FirstGMJob/README.md        |  13 +
+ Tools/Experiments/FirstGMJob/first_week.py    |  72 ++++++
+ .../FirstGMJob/opening-826053.json            | 226 ++++++++++++++++++
+ .../FirstGMJob/opening-826177.json            | 217 +++++++++++++++++
+ .../FirstGMJob/opening-826319.json            | 219 +++++++++++++++++
+ 5 files changed, 747 insertions(+)
+ create mode 100644 Tools/Experiments/FirstGMJob/README.md
+ create mode 100644 Tools/Experiments/FirstGMJob/first_week.py
+ create mode 100644 Tools/Experiments/FirstGMJob/opening-826053.json
+ create mode 100644 Tools/Experiments/FirstGMJob/opening-826177.json
+ create mode 100644 Tools/Experiments/FirstGMJob/opening-826319.json
+
+diff --git a/Tools/Experiments/FirstGMJob/README.md b/Tools/Experiments/FirstGMJob/README.md
+new file mode 100644
+index 0000000..1b63f48
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/README.md
+@@ -0,0 +1,13 @@
++# What a GM can know on the first day
++
++Three new careers offered nine jobs. The chosen teams had 159 players and the three free-agent pools had 210. None of those 369 player cards had a prior regular-season stat line. Ninety-three rostered players and 129 available players were at least 27. Each owner quoted the team's previous win total. The league history screen was empty.
++
++Magnolia offered a roster led by 34-year-old quarterback Cole Boyd, graded 72–86. The interview and roster could not tell the new GM how often he had thrown interceptions or taken sacks in the season cited by the owner. This matters both to the GM and to scouting. Prior position and scheme snaps affect a professional grade, including whether an available player can be recognized as a former member of the club.
++
++The same game can supply these records once football has been played. All three saves advanced through a full schedule, the draft and camp and reopened at Week 1. Between 42 and 44 players on each new roster had dated production. Gulf Landing could look back at Keane Aldridge's 29 passing touchdowns, 20 interceptions and 42 sacks. In one of the three careers the GM was dismissed and hired by a different club. The stored file kept the new club's real personnel history.
++
++On this Windows machine new careers opened in about 0.12 seconds. Advancing a whole season and offseason through the normal desktop-engine commands took about 31 seconds per case with concurrent tests. Files grew from about 0.49 MB to 5.1–5.2 MB. These are baseline measurements for a full played career, including its GM, decisions, saves and featured game. A new league with background history needs its own startup and storage measurements.
++
++An incoming NFL GM can review the club's previous games. When Oakland hired Mike Mayock, he described reviewing eight games while assessing the roster he was inheriting. [Raiders introductory press conference](https://www.raiders.com/news/general-manager-mike-mayock-talks-decision-to-join-oakland-raiders)
++
++Run `python first_week.py ENGINE OUTPUT SEED OFFER` for (826053, 1), (826177, 0) and (826319, 2). Each seed needs a new output directory beneath OUTPUT. The observer reads normal job interviews, roster cards, free agents and league history. It stores only a compact report in this study. [Gulf Landing](opening-826053.json) · [Magnolia and Lake City](opening-826177.json) · [Lake City](opening-826319.json)
+diff --git a/Tools/Experiments/FirstGMJob/first_week.py b/Tools/Experiments/FirstGMJob/first_week.py
+new file mode 100644
+index 0000000..7f59f84
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/first_week.py
+@@ -0,0 +1,72 @@
++"""Read the same standard front-office screens on the first day and after a league season."""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import sys
++from time import monotonic
++
++root = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(root / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(root / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def inspect_week_one(send, state):
++    roster = send("view", screen="Roster")["rows"]
++    agents = send("view", screen="Free agents")["rows"]
++    history = send("view", screen="History")["rows"]
++    def dated(row):
++        return any("regular season" in fact for fact in row.get("reports", {}).get("seasonStats", []))
++    def summary(row):
++        return dict(cells=row["cells"], stats=row.get("reports", {}).get("seasonStats", []),
++                    publicGrade=row["card"]["grade"], heading=row["detail"].splitlines()[:4])
++    def group(rows):
++        experienced_age = [r for r in rows if r["card"]["age"] >= 27]
++        return dict(count=len(rows), aged27Plus=len(experienced_age), withSeasonStats=sum(map(dated, rows)),
++                    aged27PlusWithSeasonStats=sum(map(dated, experienced_age)))
++    return dict(year=state["year"], club=state["clubs"][state["userClub"]]["name"], roster=group(roster), market=group(agents),
++                examples=[summary(r) for r in [next(r for r in roster if r["cells"][1]=="QB1"),
++                     next(r for r in roster if r["cells"][1]=="OT1"), max(agents,key=lambda r:r["card"]["age"])]],
++                leagueHistory=[r["cells"] for r in history], savedCompletedYears=[h["year"] for h in state["history"]])
++
++
++def play(exe, output, seed, offer):
++    path = output / str(seed)
++    path.mkdir(parents=True)
++    with engine(exe, path) as send:
++        start = monotonic()
++        jobs = send("new", seed=seed)
++        new_seconds = monotonic()-start
++        openings=[]
++        for job in jobs["rows"]:
++            details=send("view", screen="Interview/"+job["key"])
++            offer_text=next(row["detail"] for row in details["rows"] if row["key"]=="offer")
++            openings.append(dict(club=job["cells"][0],cells=job["cells"], offer=offer_text))
++        career=jobs["careerID"]
++        save=path/(career+".career")
++        send("job",key=jobs["rows"][offer]["key"])
++        send("load",key=career)
++        initial=inspect_week_one(send,read_career(save))
++        size=save.stat().st_size
++        start=monotonic()
++        send("seasonEnd")
++        advance_offseason(send,career,jobs["year"])
++        elapsed=monotonic()-start
++        following=inspect_week_one(send,read_career(save))
++    result=dict(seed=seed, initialOffer=offer, vacancies=openings, before=initial, nextYear=following,
++                secondsToNew=round(new_seconds,2), secondsToPlayThrough=round(elapsed,2),
++                originalBytes=size, afterOneSeasonBytes=save.stat().st_size)
++    (path/"incoming-gm.json").write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
++    print(seed,initial["roster"],following["roster"], len(initial["leagueHistory"]),len(following["leagueHistory"]),flush=True)
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine",type=Path)
++    parser.add_argument("output",type=Path)
++    parser.add_argument("seed",type=int)
++    parser.add_argument("offer",type=int,choices=(0,1,2))
++    args=parser.parse_args()
++    play(args.engine.resolve(),args.output.resolve(),args.seed,args.offer)
+diff --git a/Tools/Experiments/FirstGMJob/opening-826053.json b/Tools/Experiments/FirstGMJob/opening-826053.json
+new file mode 100644
+index 0000000..fd45521
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/opening-826053.json
+@@ -0,0 +1,226 @@
++{
++  "seed": 826053,
++  "initialOffer": 1,
++  "vacancies": [
++    {
++      "club": "Laurel City Swifts",
++      "cells": [
++        "Laurel City Swifts",
++        "7 wins",
++        "Win 6 games",
++        "2 yr",
++        "$36.35M"
++      ],
++      "offer": "Extension talks split the front office.\n\n$36.35M cap room · 8 picks in the next draft. The club has 2 first-round picks, including one from Mill Creek Foundry.\n\nJulián Knight, 22, already holds a starting EDGE job with 3 years of team control. His staff grade is 85. The coaches see him in the pass rusher role.\n\nTE Asa Berry, 33, starts ahead of Cole Cobb, 21. The club's staff grades them 69 and 67."
++    },
++    {
++      "club": "Gulf Landing Skippers",
++      "cells": [
++        "Gulf Landing Skippers",
++        "8 wins",
++        "Reach the playoffs",
++        "2 yr",
++        "$18.70M"
++      ],
++      "offer": "The previous GM left for another club.\n\n$18.70M cap room · 6 picks in the next draft. The first selection currently owned is in round 2.\n\nDevin Gordon and Blake Little are approaching free agency at S. 1 reserves at that position have at least two years under contract.\n\nCyrus Howard, 23, already holds a starting CB job with 3 years of team control. His staff grade is 99. The coaches see him in the man coverage role."
++    },
++    {
++      "club": "Rain City Cedars",
++      "cells": [
++        "Rain City Cedars",
++        "10 wins",
++        "Reach the conference final",
++        "2 yr",
++        "$13.30M"
++      ],
++      "offer": "The previous GM retired.\n\n$13.30M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nThe club has $13.3M in cap room. Its largest commitment is OT George Campbell at $20.8M this year.\n\nCharles Rhodes-Smith, 21, already holds a starting CB job with 3 years of team control. His staff grade is 85. The coaches see him in the zone coverage role."
++    }
++  ],
++  "before": {
++    "year": 2026,
++    "club": "Gulf Landing Skippers",
++    "roster": {
++      "count": 53,
++      "aged27Plus": 34,
++      "withSeasonStats": 0,
++      "aged27PlusWithSeasonStats": 0
++    },
++    "market": {
++      "count": 70,
++      "aged27Plus": 50,
++      "withSeasonStats": 0,
++      "aged27PlusWithSeasonStats": 0
++    },
++    "examples": [
++      {
++        "cells": [
++          "Keane Aldridge",
++          "QB1",
++          "63–77",
++          "24",
++          "2 yr · $4.50M/yr"
++        ],
++        "stats": [],
++        "publicGrade": "63–77",
++        "heading": [
++          "Vertical passer  ·  Hold for the downfield break and drive the ball outside.",
++          "",
++          "The coordinator wants downfield reads.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Alonzo Holland",
++          "OT1",
++          "67–81",
++          "22",
++          "3 yr · $4.55M/yr"
++        ],
++        "stats": [],
++        "publicGrade": "67–81",
++        "heading": [
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          "",
++          "The run game leans on power.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Brett Armstrong",
++          "EDGE",
++          "73–87",
++          "Starter workload",
++          "$13.55M"
++        ],
++        "stats": [],
++        "publicGrade": "73–87",
++        "heading": [
++          "Starter workload · No position snaps recorded",
++          "",
++          "Pass rusher  ·  Win a one-on-one and shorten the quarterback's clock.",
++          ""
++        ]
++      }
++    ],
++    "leagueHistory": [],
++    "savedCompletedYears": []
++  },
++  "nextYear": {
++    "year": 2027,
++    "club": "Gulf Landing Skippers",
++    "roster": {
++      "count": 53,
++      "aged27Plus": 29,
++      "withSeasonStats": 43,
++      "aged27PlusWithSeasonStats": 29
++    },
++    "market": {
++      "count": 217,
++      "aged27Plus": 137,
++      "withSeasonStats": 157,
++      "aged27PlusWithSeasonStats": 122
++    },
++    "examples": [
++      {
++        "cells": [
++          "Keane Aldridge",
++          "QB1",
++          "65",
++          "25",
++          "1 yr · $4.50M/yr"
++        ],
++        "stats": [
++          "2026 regular season · 348/635 comp/att · 4229 pass yd · 29 TD · 20 INT · 42 sacks taken · 2 rush TD",
++          "1058 snaps",
++          "29 carries · 90 rush yd",
++          "Read option · 4 keeps / 8 gives · 7/12 correct · 3 late",
++          "Designed keeps · 4 for 21 yd · 0 first downs · 3 charted contacts",
++          "QB sneaks · 2 for 2 yd · 1 TD · 2 first downs · 1 charted contact",
++          "Scrambles · 13 for 77 yd · 1 TD",
++          "Kneels · 10 for -10 yd",
++          "Downfield looks / throws · 237/140",
++          "176 pressured dropbacks",
++          "Charted pressures by first read · Downfield 116/237 · Short 60/445",
++          "6 designed carries (0 wide zone)",
++          "15 progressions · 7 second-read throws · 7 late pressures",
++          "6 clean second-read windows · 7 cut short on 15 charted progressions",
++          "Downfield-route throws · 140/627 attempts excluding spikes"
++        ],
++        "publicGrade": "65",
++        "heading": [
++          "Vertical passer  ·  Hold for the downfield break and drive the ball outside.",
++          "",
++          "The coordinator wants downfield reads.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Alonzo Holland",
++          "OT1",
++          "73",
++          "23",
++          "2 yr · $4.55M/yr"
++        ],
++        "stats": [
++          "2026 regular season · 10 sacks allowed · 373 charted pass blocks",
++          "1084 offense · 75 special teams · 707 recorded in pass protection",
++          "44 pressures allowed on 373 charted pass blocks · 2 after the first threat · 42 first pressures vs 61.0 expected on 373 comparable snaps",
++          "332 run-blocking snaps (105 wide zone)",
++          "314/373 charted pass sets without chip contact · 14 missed chips"
++        ],
++        "publicGrade": "73",
++        "heading": [
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          "",
++          "The run game leans on power.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Louis Reese",
++          "TE",
++          "69–71",
++          "Reserve workload",
++          "$2.35M"
++        ],
++        "stats": [
++          "2026 regular season · 59/85 rec/tgt · 791 rec yd · 8 rec TD",
++          "986 offense · 313 special teams snaps",
++          "Catches/targets · Under 20 air yd 52/74 · 20+ air yd 7/11",
++          "0 sacks allowed · 2 charted pass blocks",
++          "Open on first read · 64/112",
++          "63 catchable targets · 4 drops",
++          "0 pressures allowed on 2 charted pass blocks · 0 first pressures vs 0.4 expected on 2 comparable snaps",
++          "2/2 charted pass sets without chip contact",
++          "Second read · open on 7/15 · 7/9 caught",
++          "36 successful chips on 60 pickups. Bought time for the intended read on 1."
++        ],
++        "publicGrade": "69–71",
++        "heading": [
++          "Reserve workload · 986 recent position snaps · 39 preseason snaps",
++          "2026 film · 7/11 on targets of 20+ air yards",
++          "",
++          "Route preference · Mixes short and vertical breaks"
++        ]
++      }
++    ],
++    "leagueHistory": [
++      [
++        "2026",
++        "Gulf Landing Skippers",
++        "Piedmont Copperwings"
++      ]
++    ],
++    "savedCompletedYears": [
++      2026
++    ]
++  },
++  "secondsToNew": 0.12,
++  "secondsToPlayThrough": 31.19,
++  "originalBytes": 485235,
++  "afterOneSeasonBytes": 5150651
++}
+diff --git a/Tools/Experiments/FirstGMJob/opening-826177.json b/Tools/Experiments/FirstGMJob/opening-826177.json
+new file mode 100644
+index 0000000..ee4fdc6
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/opening-826177.json
+@@ -0,0 +1,217 @@
++{
++  "seed": 826177,
++  "initialOffer": 0,
++  "vacancies": [
++    {
++      "club": "Magnolia Forge",
++      "cells": [
++        "Magnolia Forge",
++        "3 wins",
++        "Win 5 games",
++        "1 yr",
++        "$53.25M"
++      ],
++      "offer": "Ownership changed direction after the season.\n\n$53.25M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nCB Rafael Quinn, 31, starts ahead of Isaiah Scott, 22. The club's staff grades them 64 and 64.\n\nBrandon Reid, 23, already holds a starting EDGE job with 3 years of team control. His staff grade is 79. The coaches see him in the run defender role."
++    },
++    {
++      "club": "Tidewater Ospreys",
++      "cells": [
++        "Tidewater Ospreys",
++        "8 wins",
++        "Finish with a winning record",
++        "2 yr",
++        "$52.10M"
++      ],
++      "offer": "Extension talks split the front office.\n\n$52.10M cap room · 6 picks in the next draft. The first selection currently owned is in round 2.\n\nFrancisco Singh, 24, already holds a starting OT job with 3 years of team control. His staff grade is 89. The coaches see him in the pass protector role.\n\nTheo Park and Xavier Alvarez are approaching free agency at WR. 3 reserves at that position have at least two years under contract."
++    },
++    {
++      "club": "Flint Hills Copperheads",
++      "cells": [
++        "Flint Hills Copperheads",
++        "10 wins",
++        "Reach the conference final",
++        "4 yr",
++        "$51.05M"
++      ],
++      "offer": "The previous GM left for another club.\n\n$51.05M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nDorian Shah and Sean Boyd are approaching free agency at DT. 1 reserves at that position have at least two years under contract.\n\nEdwin Carroll, 24, already holds a starting WR job with 3 years of team control. His staff grade is 83. The coaches see him in the field stretcher role."
++    }
++  ],
++  "before": {
++    "year": 2026,
++    "club": "Magnolia Forge",
++    "roster": {
++      "count": 53,
++      "aged27Plus": 34,
++      "withSeasonStats": 0,
++      "aged27PlusWithSeasonStats": 0
++    },
++    "market": {
++      "count": 70,
++      "aged27Plus": 39,
++      "withSeasonStats": 0,
++      "aged27PlusWithSeasonStats": 0
++    },
++    "examples": [
++      {
++        "cells": [
++          "Cole Boyd",
++          "QB1",
++          "72–86",
++          "34",
++          "1 yr · $13.35M/yr"
++        ],
++        "stats": [],
++        "publicGrade": "72–86",
++        "heading": [
++          "Vertical passer  ·  Hold for the downfield break and drive the ball outside.",
++          "",
++          "The coordinator wants downfield reads.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Asa Fuller",
++          "OT1",
++          "81–95",
++          "33",
++          "4 yr · $10.75M/yr"
++        ],
++        "stats": [],
++        "publicGrade": "81–95",
++        "heading": [
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          "",
++          "The run game leans on power.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Mateo Hall",
++          "DT",
++          "64–78",
++          "Starter workload",
++          "$5.55M"
++        ],
++        "stats": [],
++        "publicGrade": "64–78",
++        "heading": [
++          "Starter workload · No position snaps recorded",
++          "",
++          "Run defender  ·  Hold the gap and keep the linebackers clean.",
++          ""
++        ]
++      }
++    ],
++    "leagueHistory": [],
++    "savedCompletedYears": []
++  },
++  "nextYear": {
++    "year": 2027,
++    "club": "Lake City Herons",
++    "roster": {
++      "count": 53,
++      "aged27Plus": 28,
++      "withSeasonStats": 42,
++      "aged27PlusWithSeasonStats": 28
++    },
++    "market": {
++      "count": 232,
++      "aged27Plus": 156,
++      "withSeasonStats": 178,
++      "aged27PlusWithSeasonStats": 140
++    },
++    "examples": [
++      {
++        "cells": [
++          "Daniel Porter",
++          "QB1",
++          "65",
++          "35",
++          "1 yr · $5.90M/yr"
++        ],
++        "stats": [
++          "2026 regular season · 273/464 comp/att · 3021 pass yd · 10 TD · 6 INT · 46 sacks taken",
++          "818 snaps",
++          "9 carries · 61 rush yd",
++          "Scrambles · 8 for 62 yd",
++          "Kneels · 1 for -1 yd",
++          "Downfield looks / throws · 68/27",
++          "113 pressured dropbacks",
++          "Charted pressures by first read · Downfield 40/68 · Short 73/447",
++          "35 progressions · 20 second-read throws · 8 late pressures",
++          "20 clean second-read windows · 8 cut short on 35 charted progressions",
++          "Downfield-route throws · 27/461 attempts excluding spikes"
++        ],
++        "publicGrade": "65",
++        "heading": [
++          "Timing passer  ·  Identify the rush and deliver to the first open window.",
++          "",
++          "This staff values early releases.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Oliver Harlan",
++          "OT1",
++          "78",
++          "31",
++          "2 yr · $10.60M/yr"
++        ],
++        "stats": [
++          "2026 regular season · 8 sacks allowed · 330 charted pass blocks",
++          "1088 offense · 65 special teams · 665 recorded in pass protection",
++          "31 pressures allowed on 330 charted pass blocks · 3 after the first threat · 28 first pressures vs 41.5 expected on 330 comparable snaps",
++          "388 run-blocking snaps (73 wide zone)",
++          "303/330 charted pass sets without chip contact · 5 missed chips"
++        ],
++        "publicGrade": "78",
++        "heading": [
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          "",
++          "The run game leans on power.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Alonzo Coleman",
++          "TE",
++          "55–63",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "stats": [
++          "2026 regular season · 0/1 rec/tgt · 0 rec yd · 0 rec TD",
++          "23 offense · 313 special teams snaps",
++          "Catches/targets · Under 20 air yd 0/1 · 20+ air yd 0/0",
++          "Open on first read · 0/2",
++          "1 successful chip on 2 pickups. Bought time for the intended read on 0."
++        ],
++        "publicGrade": "55–63",
++        "heading": [
++          "Reserve workload · 23 recent position snaps · 125 preseason snaps",
++          "2026 film · No deep targets on 1 charted throw",
++          "",
++          "Route preference · Pushes routes downfield"
++        ]
++      }
++    ],
++    "leagueHistory": [
++      [
++        "2026",
++        "Iron Harbor Riveters",
++        "Channel Bay Otters"
++      ]
++    ],
++    "savedCompletedYears": [
++      2026
++    ]
++  },
++  "secondsToNew": 0.12,
++  "secondsToPlayThrough": 31.53,
++  "originalBytes": 486613,
++  "afterOneSeasonBytes": 5165137
++}
+diff --git a/Tools/Experiments/FirstGMJob/opening-826319.json b/Tools/Experiments/FirstGMJob/opening-826319.json
+new file mode 100644
+index 0000000..27bdee0
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/opening-826319.json
+@@ -0,0 +1,219 @@
++{
++  "seed": 826319,
++  "initialOffer": 2,
++  "vacancies": [
++    {
++      "club": "Silver Basin Comets",
++      "cells": [
++        "Silver Basin Comets",
++        "7 wins",
++        "Win 7 games",
++        "4 yr",
++        "$48.85M"
++      ],
++      "offer": "Extension talks split the front office.\n\n$48.85M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nQuincy Morris, 21, already holds a starting EDGE job with 4 years of team control. His staff grade is 90. The coaches see him in the pass rusher role.\n\nDT Logan Lewis, 33, starts ahead of Kwame Finch, 23. The club's staff grades them 80 and 77."
++    },
++    {
++      "club": "Cypress City Kings",
++      "cells": [
++        "Cypress City Kings",
++        "7 wins",
++        "Reach the playoffs",
++        "4 yr",
++        "$41.75M"
++      ],
++      "offer": "Ownership changed direction after the season.\n\n$41.75M cap room · 6 picks in the next draft. The first selection currently owned is in round 2.\n\nMateo Baptiste and Devin Burgess are approaching free agency at CB. 2 reserves at that position have at least two years under contract.\n\nAmari Mensah, 21, already holds a starting OG job with 2 years of team control. His staff grade is 90. The coaches see him in the pass protector role."
++    },
++    {
++      "club": "Lake City Herons",
++      "cells": [
++        "Lake City Herons",
++        "14 wins",
++        "Reach the conference final",
++        "2 yr",
++        "$18.90M"
++      ],
++      "offer": "The previous GM retired.\n\n$18.90M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nJordan Alvarez, 21, already holds a starting OG job with 4 years of team control. His staff grade is 99. The coaches see him in the pass protector role.\n\nSeth Chen and Brennan Daniels are approaching free agency at OT. 2 reserves at that position have at least two years under contract."
++    }
++  ],
++  "before": {
++    "year": 2026,
++    "club": "Lake City Herons",
++    "roster": {
++      "count": 53,
++      "aged27Plus": 25,
++      "withSeasonStats": 0,
++      "aged27PlusWithSeasonStats": 0
++    },
++    "market": {
++      "count": 70,
++      "aged27Plus": 40,
++      "withSeasonStats": 0,
++      "aged27PlusWithSeasonStats": 0
++    },
++    "examples": [
++      {
++        "cells": [
++          "Tristan Cooper",
++          "QB1",
++          "64–76",
++          "22",
++          "3 yr · $6.15M/yr"
++        ],
++        "stats": [],
++        "publicGrade": "64–76",
++        "heading": [
++          "Timing passer  ·  Identify the rush and deliver to the first open window.",
++          "",
++          "This staff values early releases.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Seth Chen",
++          "OT1",
++          "84–96",
++          "32",
++          "1 yr · $7.20M/yr"
++        ],
++        "stats": [],
++        "publicGrade": "84–96",
++        "heading": [
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          "",
++          "The run game leans on power.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "David Andrade",
++          "OT",
++          "65–77",
++          "Reserve workload",
++          "$4.85M"
++        ],
++        "stats": [],
++        "publicGrade": "65–77",
++        "heading": [
++          "Reserve workload · No position snaps recorded",
++          "",
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          ""
++        ]
++      }
++    ],
++    "leagueHistory": [],
++    "savedCompletedYears": []
++  },
++  "nextYear": {
++    "year": 2027,
++    "club": "Lake City Herons",
++    "roster": {
++      "count": 53,
++      "aged27Plus": 21,
++      "withSeasonStats": 44,
++      "aged27PlusWithSeasonStats": 20
++    },
++    "market": {
++      "count": 226,
++      "aged27Plus": 147,
++      "withSeasonStats": 158,
++      "aged27PlusWithSeasonStats": 125
++    },
++    "examples": [
++      {
++        "cells": [
++          "Tristan Cooper",
++          "QB1",
++          "70",
++          "23",
++          "2 yr · $6.15M/yr"
++        ],
++        "stats": [
++          "2026 regular season · 355/556 comp/att · 3780 pass yd · 19 TD · 13 INT · 54 sacks taken · 2 rush TD",
++          "1101 snaps",
++          "34 carries · 101 rush yd",
++          "QB sneaks · 7 for 7 yd · 2 TD · 5 first downs · 5 charted contacts",
++          "Scrambles · 15 for 106 yd",
++          "Kneels · 12 for -12 yd",
++          "Downfield looks / throws · 135/72",
++          "151 pressured dropbacks",
++          "Charted pressures by first read · Downfield 72/135 · Short 79/486",
++          "66 progressions · 38 second-read throws · 17 late pressures",
++          "37 clean second-read windows · 17 cut short on 66 charted progressions",
++          "Downfield-route throws · 72/552 attempts excluding spikes"
++        ],
++        "publicGrade": "70",
++        "heading": [
++          "Timing passer  ·  Identify the rush and deliver to the first open window.",
++          "",
++          "This staff values early releases.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Devin Brooks",
++          "OT1",
++          "75",
++          "25",
++          "2 yr · $5.75M/yr"
++        ],
++        "stats": [
++          "2026 regular season · 4 sacks allowed · 249 charted pass blocks",
++          "915 offense · 75 special teams · 511 recorded in pass protection",
++          "37 pressures allowed on 249 charted pass blocks · 4 after the first threat · 33 first pressures vs 34.7 expected on 249 comparable snaps",
++          "373 run-blocking snaps (112 wide zone)",
++          "224/249 charted pass sets without chip contact · 10 missed chips"
++        ],
++        "publicGrade": "75",
++        "heading": [
++          "Pass protector  ·  Protect the corner against the edge rush.",
++          "",
++          "The run game leans on power.",
++          ""
++        ]
++      },
++      {
++        "cells": [
++          "Mohamed Adeyemi",
++          "RB",
++          "52–63",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "stats": [
++          "2026 regular season · 4 carries · 8 rush yd · 0 rush TD",
++          "14 offense · 96 special teams snaps",
++          "Contact · -0.7 yd before / 3.0 after per carry (3 charted)",
++          "Kick returns · 35 for 810 yd",
++          "Open on first read · 0/2",
++          "4 designed carries (1 wide zone)"
++        ],
++        "publicGrade": "52–63",
++        "heading": [
++          "Reserve workload · 14 recent position snaps · 14 snaps in your scheme",
++          "2026 film · Kick returns · 35 for 810 yd",
++          "",
++          "Power runner  ·  Hit the first crease and sustain contact behind the guards."
++        ]
++      }
++    ],
++    "leagueHistory": [
++      [
++        "2026",
++        "Laurel City Swifts",
++        "Lake City Herons"
++      ]
++    ],
++    "savedCompletedYears": [
++      2026
++    ]
++  },
++  "secondsToNew": 0.12,
++  "secondsToPlayThrough": 31.55,
++  "originalBytes": 486326,
++  "afterOneSeasonBytes": 5127003
++}
+-- 
+2.51.0.windows.1
+

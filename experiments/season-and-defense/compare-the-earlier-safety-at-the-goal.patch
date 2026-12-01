@@ -1,0 +1,3120 @@
+diff --git a/Sources/PersonnelCore/Football/QuarterbackEscape.swift b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+index 06bd9b4..e71a4a6 100644
+--- a/Sources/PersonnelCore/Football/QuarterbackEscape.swift
++++ b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+@@ -106,9 +106,19 @@ struct QuarterbackEscape {
+             // The underneath defender has closed the lane. Once the QB gains the edge,
+             // that beaten defender is no longer a reason to give himself up.
+             let first = min(first, goalPursuit?.underneath ?? first)
+-            if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
+-                return (spot, nil, true)
++            let slide = cover.flatMap { situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: $0, seed: seed) }
++            // The safety can meet him in front of the underneath marker. A previous
++            // slide still ends the play, and a missed tackle leaves the marker's stop intact.
++            if let safety, let earlier = goalPursuit?.high, earlier < (slide ?? min(first, distanceToGoal)) {
++                if let spot = situation?.slideSpot(before: earlier, goal: distanceToGoal, quarterback: qb, defender: safety, seed: seed) {
++                    return (spot, nil, true)
++                }
++                var finish = RandomSource(seed: seed ^ UInt64(truncatingIfNeeded: safety.id) &* 0xb497a83d5c1e270f)
++                if finish.unit() < chance(0.82 + (safety.skills.technique - qb.skills.power) * 0.004) {
++                    return (earlier, safety.id, false)
++                }
+             }
++            if let slide { return (slide, nil, true) }
+             if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
+             return (min(distanceToGoal, first), nil, false)
+         }
+diff --git a/Tests/PersonnelCoreTests/ScrambleArrivalOrderTests.swift b/Tests/PersonnelCoreTests/ScrambleArrivalOrderTests.swift
+new file mode 100644
+index 0000000..5650ab4
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ScrambleArrivalOrderTests.swift
+@@ -0,0 +1,64 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ScrambleArrivalOrderTests: XCTestCase {
++    func testAnEarlierSafetyCanFinishOrMissBeforeTheUnderneathDefenderArrives() throws {
++        let league = Career(seed: 616121)
++        let offense = league.clubs[23], defense = league.clubs[28]
++        let qb = try XCTUnwrap(offense.depth(at: .qb).first)
++        let receiver = try XCTUnwrap(offense.depth(at: .wr).first)
++        let outlet = try XCTUnwrap(offense.depth(at: .te).first)
++        let underneath = try XCTUnwrap(defense.depth(at: .lb).first)
++        let corner = try XCTUnwrap(defense.depth(at: .cb).first)
++        let safety = try XCTUnwrap(defense.depth(at: .s).first)
++        var match = PassMatchup(quarterback: qb, receiver: receiver, outlet: outlet, protection: 74,
++            rush: 68, coverage: 75, attack: .spread, shell: .quarters, yardsToGoal: 6, holdsOutlet: false)
++        match.duties = CoverageDuties(short: corner, deep: corner, outlet: underneath)
++        match.outletAlignment = .outside
++        match.scrambleSide = ScrambleCoverageSide(receiverIDs: [], safetyID: safety.id, backfieldID: -1)
++        let lane = QuarterbackEscape(interiorFirst: false, edge: 4.8, inside: 6.3, extra: .infinity,
++                                     pressure: 3.1, matchup: match, firstRusher: nil)
++        let situation = ScrambleSituation(down: 2, distance: 6, mustKeepGoing: false)
++        var wins = 0, missed = 0, scoredThrough = 0, laterMarkers = 0
++        for number in 0..<2048 {
++            let seed = UInt64(number)
++            var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
++            _ = draw.unit()
++            guard draw.unit() >= chance(0.28 + (qb.skills.speed - underneath.skills.speed) * 0.005) else { continue }
++            let pursuit = try XCTUnwrap(GoalLineScramblePursuit(matchup: match, lane: .interior, qbDepth: 5.5,
++                firstRead: corner, firstDeep: false, cover: underneath, safety: safety, seed: seed))
++            var formerFirst: Int?
++            let old = lane.gain(qb: qb, cover: underneath, safety: nil, shell: .quarters, distanceToGoal: 6,
++                situation: situation, goalPursuit: pursuit, seed: seed, onFirstTackle: { formerFirst = $0 })
++            var first: Int?
++            let now = lane.gain(qb: qb, cover: underneath, safety: safety, shell: .quarters, distanceToGoal: 6,
++                situation: situation, goalPursuit: pursuit, seed: seed, onFirstTackle: { first = $0 })
++            if let earlier = pursuit.high, earlier < old.yards {
++                if now.tackler == safety.id {
++                    XCTAssertEqual(now.yards, earlier)
++                    XCTAssertNil(first)
++                    XCTAssertFalse(now.slid)
++                    wins += 1
++                } else if now.yards == old.yards {
++                    XCTAssertNil(now.tackler)
++                    XCTAssertEqual(first, formerFirst)
++                    if now.yards == 6 { scoredThrough += 1 }
++                    missed += 1
++                } else {
++                    XCTAssertTrue(now.slid)
++                    XCTAssertNil(first)
++                    XCTAssertNil(now.tackler)
++                }
++            } else {
++                XCTAssertEqual(now.yards, old.yards)
++                XCTAssertEqual(first, formerFirst)
++                XCTAssertNil(now.tackler)
++                laterMarkers += 1
++            }
++        }
++        XCTAssertGreaterThan(wins, 0)
++        XCTAssertGreaterThan(missed, 0)
++        XCTAssertGreaterThan(scoredThrough, 0)
++        XCTAssertGreaterThan(laterMarkers, 0)
++    }
++}
+diff --git a/Tools/Experiments/GoalLineScramble/FIRST-ARRIVAL.md b/Tools/Experiments/GoalLineScramble/FIRST-ARRIVAL.md
+new file mode 100644
+index 0000000..dcaeb66
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/FIRST-ARRIVAL.md
+@@ -0,0 +1,31 @@
++# Comparing the first defender to arrive
++
++In the frozen goal-line pursuit build, the underneath marker finishes first whenever he holds his matchup. On calendar 616121 Alonzo Hernández reached the end zone from the three even though high safety Emilio Sawyer had a path to meet him at the one. An alternative lets Sawyer take that chance before the underneath defender. The quarterback can give himself up, beat the safety or carry on to the original stop. In the trial, Sawyer tackled Hernández for one while Gregory Beasley still scored from the four when Abel Morris missed. [Named gamebooks](first-arrivers.txt)
++
++On eleven calendars (2,992 games), 70 earlier opportunities came up on the candidate’s actual scramble calls. Forty-two became credited safety tackles, six voluntary slides and nine exits. The other thirteen kept their previous finish. Exactly 8,576 ineligible scrambles retained identical pass evidence when the same play was replayed without the extra safety opportunity. Twenty touchdowns became stops. [Frozen control](first-arrival-control.json) · [Earlier defender trial](first-arrival-trial.json)
++
++Four more calendars gave a total of 4,080 complete games per version. The change reduced scores by pressured quarterbacks inside the five in both samples.
++
++| All fifteen calendars | Frozen pursuit | Both defenders compete | NFL 2023–25, FTN | NFL 2021, PFF |
++| --- | ---: | ---: | ---: | ---: |
++| Pressure, opponent 1–5 | 83/134 | 66/134 | 14/22 | 4/7 |
++| Pressure, opponent 6–10 | 36/166 | 29/166 | 9/41 | 1/11 |
++| No pressure, opponent 1–5 | 27/38 | 26/39 | 29/55 | 4/6 |
++| No pressure, opponent 6–10 | 17/44 | 18/45 | 27/72 | 3/9 |
++
++These are rushing touchdowns per official scramble. The two NFL columns use different pressure providers, samples, and seasons. In 2021 all eleven defenders had a complete hit, hurry and sack grade from PFF. [Fresh control](first-arrival-untapped-control.json) · [Fresh trial](first-arrival-untapped-trial.json) · [2021 PFF counts](pff-goal-scrambles-2021.json)
++
++Actual 2022 tracking can identify which defender came within 1.25 yards of the quarterback first between crossing scrimmage and the earlier of whistle or goal plane. At the opponent’s 17 or closer, nine safeties arrived strictly before every other defender by this measure. Six received an official solo tackle or assist and two runs scored. Tyrann Mathieu made the tackle on Marcus Mariota after nine from the fourteen. Tracy Walker stopped Carson Wentz after five from the seven. The tracked sample covers nine weeks, includes both pressured and clean runs, and establishes only the encounters in its available games. [Named approaches and official credits](arriving-safeties-2022.json) · [NFL tracking data and tackle files](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data)
++
++The earlier-arrival variant is held for further study. It improves one real gamebook sequence. Across fifteen calendars its pressured goal-line scores moved further below the available NFL cohorts. A useful follow-up is to distinguish a safety squared to tackle the quarterback from one who can close the distance but is still turning out of coverage. The existing frozen candidate, source 200ff91, is independently reproducible. [Frozen candidate](README.md)
++
++## Reproduction
++
++Compile race.swift with the testable PersonnelCore module from the frozen build and the alternative. The observer replays each original, already-chosen run and checks that QB decision time, pressure state, escape lane and eligibility agree. When the underneath defender holds, taking away the high pursuit reproduces the previous finish; the control confirms every original observation.
++
++```text
++race.exe report.json 616121 84217 72251 29426 46351 862 49581 35791 94132 8322 19842
++race.exe independent.json 710521 881233 554951 633187
++python arrival_tracking.py NFL_2022_TRACKING_PARQUET_FOLDER play_by_play_2022.csv.gz arriving-safeties-2022.json
++python earlier-pressure-sample.py NFL_2021_SCOUTING_CSV_GZ play_by_play_2021.csv.gz pff-goal-scrambles-2021.json
++```
+diff --git a/Tools/Experiments/GoalLineScramble/arrival_tracking.py b/Tools/Experiments/GoalLineScramble/arrival_tracking.py
+new file mode 100644
+index 0000000..adbd0c3
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/arrival_tracking.py
+@@ -0,0 +1,79 @@
++"""Find logged safety/LB approaches to a scrambling QB before the whistle or goal plane."""
++import argparse
++from collections import Counter,defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import duckdb
++
++def observe(tracking,gamebook):
++    db=duckdb.connect()
++    db.execute("SET threads=2")
++    with gzip.open(gamebook,"rt",encoding="utf-8-sig") as stream:
++        games={(int(r["old_game_id"]),int(r["play_id"])):r for r in csv.DictReader(stream)
++               if r["season_type"]=="REG" and r["qb_scramble"]=="1" and r["penalty"]=="0"
++               and r["two_point_attempt"]=="0" and r["play_type"]=="run"}
++    db.execute("CREATE TABLE official(gameId BIGINT,playId INTEGER,goal INTEGER)")
++    db.executemany("INSERT INTO official VALUES (?,?,?)",[(g,p,int(r["yardline_100"])) for (g,p),r in games.items()])
++    def file(name):
++        return (tracking/name).as_posix().replace("'","''")
++    sql=f"""
++        WITH frames AS (
++          SELECT p.gameId,p.playId,goal,p.ballCarrierDisplayName qb,p.defensiveTeam,
++                 t.frameId,t.x,t.y,t.event,(t.x-p.absoluteYardlineNumber)*(CASE WHEN t.playDirection='left' THEN -1 ELSE 1 END) advance
++          FROM read_parquet('{file("plays.parq")}') p JOIN official USING(gameId,playId)
++          JOIN read_parquet('{file("tracking_all_weeks.parq")}') t USING(gameId,playId)
++          WHERE p.foulName1 IS NULL AND t.nflId=p.ballCarrierId
++        ), time AS (
++          SELECT *,lag(advance) OVER(PARTITION BY gameId,playId ORDER BY frameId) previous FROM frames
++        ), live AS (
++          SELECT gameId,playId,min(frameId) FILTER(WHERE advance>=0 AND previous<0) crossing,
++                 min(frameId) FILTER(WHERE event IN ('tackle','qb_slide','out_of_bounds','touchdown','fumble') OR advance>=goal) dead
++          FROM time GROUP BY gameId,playId
++        ), approach AS (
++          SELECT f.gameId,f.playId,f.goal,f.qb,d.nflId,d.displayName,a.position,min(d.frameId) near,
++                 min(sqrt(pow(f.x-d.x,2)+pow(f.y-d.y,2))) leastYards
++          FROM frames f JOIN live USING(gameId,playId)
++          JOIN read_parquet('{file("tracking_all_weeks.parq")}') d USING(gameId,playId,frameId)
++          JOIN read_parquet('{file("players.parq")}') a USING(nflId)
++          WHERE f.frameId BETWEEN crossing AND dead AND f.advance<=f.goal AND d.club=f.defensiveTeam
++            AND pow(f.x-d.x,2)+pow(f.y-d.y,2)<=1.25*1.25
++          GROUP BY ALL
++        )
++        SELECT r.*,coalesce(t.tackle,0),coalesce(t.assist,0),coalesce(t.pff_missedTackle,0)
++        FROM approach r LEFT JOIN read_parquet('{file("tackles.parq")}') t USING(gameId,playId,nflId)
++        ORDER BY gameId,playId,near,leastYards,nflId
++    """
++    rows=db.sql(sql).fetchall()
++    plays=defaultdict(list)
++    for row in rows:plays[row[:4]].append(row[4:])
++    result=defaultdict(Counter)
++    cases=[]
++    for (g,p,goal,qb),field in plays.items():
++        if goal>17:continue
++        safeties=[r for r in field if r[2] in ("S","FS","SS")]
++        linebackers=[r for r in field if r[2] in ("LB","ILB","MLB","OLB")]
++        if not safeties:continue
++        safety=safeties[0]
++        if linebackers and linebackers[0][3]<=safety[3]:continue
++        other=[r for r in field if r[0]!=safety[0]]
++        label="safety first among all" if not other or all(r[3]>safety[3] for r in other) else "another defender at or before safety"
++        tally=result[label]
++        book=games[g,p]
++        tally["plays"]+=1
++        tally["safetyMadeOrAssistedTackle"]+=bool(safety[5] or safety[6])
++        tally["safetyMissed"]+=bool(safety[7])
++        tally["TD"]+=book["rush_touchdown"]=="1"
++        cases.append({"game":g,"play":p,"clock":book["time"],"qb":qb,"goal":goal,"gain":int(book["yards_gained"]),
++                      "TD":book["rush_touchdown"]=="1","safety":safety[1],"closestYards":round(safety[4],2),
++                      "tackle":safety[5],"assist":safety[6],"miss":safety[7],"group":label})
++    return {"summary":result,"actual":cases}
++
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    for name in ("tracking","gamebook","output"):
++        p.add_argument(name,type=Path)
++    args=p.parse_args()
++    args.output.write_text(json.dumps(observe(args.tracking,args.gamebook),indent=2)+"\n")
+diff --git a/Tools/Experiments/GoalLineScramble/arriving-safeties-2022.json b/Tools/Experiments/GoalLineScramble/arriving-safeties-2022.json
+new file mode 100644
+index 0000000..ba54c9c
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/arriving-safeties-2022.json
+@@ -0,0 +1,198 @@
++{
++  "summary": {
++    "safety first among all": {
++      "plays": 9,
++      "safetyMadeOrAssistedTackle": 6,
++      "safetyMissed": 0,
++      "TD": 2
++    },
++    "another defender at or before safety": {
++      "plays": 3,
++      "safetyMadeOrAssistedTackle": 0,
++      "safetyMissed": 0,
++      "TD": 2
++    }
++  },
++  "actual": [
++    {
++      "game": 2022091100,
++      "play": 2683,
++      "clock": "03:23",
++      "qb": "Marcus Mariota",
++      "goal": 14,
++      "gain": 9,
++      "TD": false,
++      "safety": "Tyrann Mathieu",
++      "closestYards": 0.39,
++      "tackle": 1,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022091104,
++      "play": 2641,
++      "clock": "11:08",
++      "qb": "Jalen Hurts",
++      "goal": 14,
++      "gain": 8,
++      "TD": false,
++      "safety": "Tracy Walker",
++      "closestYards": 0.21,
++      "tackle": 0,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022091802,
++      "play": 3603,
++      "clock": "03:08",
++      "qb": "Carson Wentz",
++      "goal": 7,
++      "gain": 5,
++      "TD": false,
++      "safety": "Tracy Walker",
++      "closestYards": 0.57,
++      "tackle": 1,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022092508,
++      "play": 1390,
++      "clock": "07:37",
++      "qb": "Jalen Hurts",
++      "goal": 12,
++      "gain": 4,
++      "TD": false,
++      "safety": "Kamren Curl",
++      "closestYards": 0.42,
++      "tackle": 0,
++      "assist": 0,
++      "miss": 0,
++      "group": "another defender at or before safety"
++    },
++    {
++      "game": 2022092508,
++      "play": 3195,
++      "clock": "15:00",
++      "qb": "Carson Wentz",
++      "goal": 14,
++      "gain": 13,
++      "TD": false,
++      "safety": "Chauncey Gardner-Johnson",
++      "closestYards": 0.7,
++      "tackle": 1,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022092509,
++      "play": 1848,
++      "clock": "01:15",
++      "qb": "Trevor Lawrence",
++      "goal": 11,
++      "gain": 6,
++      "TD": false,
++      "safety": "Derwin James",
++      "closestYards": 0.48,
++      "tackle": 1,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022100201,
++      "play": 1197,
++      "clock": "07:42",
++      "qb": "Jacoby Brissett",
++      "goal": 4,
++      "gain": 4,
++      "TD": true,
++      "safety": "Jaylinn Hawkins",
++      "closestYards": 0.74,
++      "tackle": 0,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022100202,
++      "play": 3573,
++      "clock": "04:59",
++      "qb": "Lamar Jackson",
++      "goal": 4,
++      "gain": 2,
++      "TD": false,
++      "safety": "Damar Hamlin",
++      "closestYards": 0.18,
++      "tackle": 1,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022100907,
++      "play": 1629,
++      "clock": "02:45",
++      "qb": "Zach Wilson",
++      "goal": 5,
++      "gain": 5,
++      "TD": true,
++      "safety": "Eric Rowe",
++      "closestYards": 0.59,
++      "tackle": 0,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022101300,
++      "play": 951,
++      "clock": "12:06",
++      "qb": "Justin Fields",
++      "goal": 3,
++      "gain": 2,
++      "TD": false,
++      "safety": "Bobby McCain",
++      "closestYards": 0.37,
++      "tackle": 1,
++      "assist": 0,
++      "miss": 0,
++      "group": "safety first among all"
++    },
++    {
++      "game": 2022103010,
++      "play": 796,
++      "clock": "00:16",
++      "qb": "Matthew Stafford",
++      "goal": 1,
++      "gain": 1,
++      "TD": true,
++      "safety": "Talanoa Hufanga",
++      "closestYards": 0.75,
++      "tackle": 0,
++      "assist": 0,
++      "miss": 0,
++      "group": "another defender at or before safety"
++    },
++    {
++      "game": 2022110610,
++      "play": 3617,
++      "clock": "03:05",
++      "qb": "Patrick Mahomes",
++      "goal": 14,
++      "gain": 14,
++      "TD": true,
++      "safety": "Andrew Adams",
++      "closestYards": 1.08,
++      "tackle": 0,
++      "assist": 0,
++      "miss": 0,
++      "group": "another defender at or before safety"
++    }
++  ]
++}
+diff --git a/Tools/Experiments/GoalLineScramble/earlier-pressure-sample.py b/Tools/Experiments/GoalLineScramble/earlier-pressure-sample.py
+new file mode 100644
+index 0000000..f784fd1
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/earlier-pressure-sample.py
+@@ -0,0 +1,42 @@
++"""Pool gamebook scrambles only within one 2021 PFF grading sample, separate from later FTN definitions."""
++import argparse
++from collections import defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import duckdb
++
++
++def observed(grades,books):
++    db=duckdb.connect()
++    sql="""
++        SELECT gameId,playId,count(*) AS allRows,
++               count(*) FILTER(WHERE try_cast(pff_hurry AS INTEGER) IS NOT NULL AND try_cast(pff_hit AS INTEGER) IS NOT NULL
++                  AND try_cast(pff_sack AS INTEGER) IS NOT NULL) AS complete,
++               bool_or(try_cast(pff_hurry AS INTEGER)=1 OR try_cast(pff_hit AS INTEGER)=1 OR try_cast(pff_sack AS INTEGER)=1) AS pressure
++        FROM read_csv_auto(?) WHERE pff_role IN ('Pass Rush','Coverage')
++        GROUP BY gameId,playId HAVING allRows=11 AND complete=11
++    """
++    graded={(int(g),int(p)):flag for g,p,_,_,flag in db.sql(sql,params=[str(grades)]).fetchall()}
++    groups=defaultdict(lambda:{"runs":0,"td":0,"yards":0})
++    with gzip.open(books,"rt",encoding="utf-8-sig") as source:
++        for p in csv.DictReader(source):
++            if p["season_type"]!="REG" or p["qb_scramble"]!="1" or p["penalty"]!="0" or p["two_point_attempt"]!="0" or p["play_type"]!="run":
++                continue
++            key=int(p["old_game_id"]),int(p["play_id"])
++            if key not in graded:continue
++            goal=int(p["yardline_100"])
++            field="1-5" if goal<=5 else "6-10" if goal<=10 else "11-17" if goal<=17 else "18+"
++            row=groups[("pressure" if graded[key] else "clean")+" "+field]
++            row["runs"]+=1
++            row["td"]+=int(p["rush_touchdown"])
++            row["yards"]+=int(p["yards_gained"])
++    return groups
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    for name in ("grades","books","output"):
++        p.add_argument(name,type=Path)
++    a=p.parse_args()
++    a.output.write_text(json.dumps(observed(a.grades,a.books),indent=2)+"\n")
+diff --git a/Tools/Experiments/GoalLineScramble/early-safety-witness.swift b/Tools/Experiments/GoalLineScramble/early-safety-witness.swift
+new file mode 100644
+index 0000000..297e1b2
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/early-safety-witness.swift
+@@ -0,0 +1,34 @@
++import Foundation
++@testable import PersonnelCore
++let calendar = 616121
++let league = Career(seed: UInt64(calendar))
++let selected = [27:81,194:41]
++func describe(_ player: Athlete?) -> String {
++    guard let p = player else { return "unavailable" }
++    return "\(p.name) (\(p.id), \(p.position.rawValue))"
++}
++for fixture in league.schedule where selected[fixture.id] != nil {
++    var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
++                                seed: UInt64(calendar * 1000 + fixture.id))
++    var calls: [Int:(PassMatchup,UInt64)] = [:]
++    game.observePass = { _, id, look, seed in calls[id] = (look,seed) }
++    let book = game.finish()
++    guard let event = book.events.first(where: { $0.id == selected[fixture.id] }), event.pass?.result == .scrambled else { continue }
++    guard let pass = event.pass, let (look,seed) = calls[event.id] else { continue }
++    let middle = look.scrambleSupport?.middle, edge = look.scrambleSupport?.edge
++    let cover = pass.scrambleLane == .edge ? edge : middle
++    let high = look.highSafeties.first { $0.id != look.duties?.short.id && $0.id != look.duties?.outlet.id && $0.id != look.blitz?.rusher.id }
++    var finishDraw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
++    let ground = finishDraw.unit(), beats = finishDraw.unit()
++    let cushion = look.shell == .quarters ? 3.1 : look.shell == .disguise ? 2.2 : 1.6
++    let rally = ((cover?.skills.awareness ?? 68)-68)*0.027
++    let lowerBoundFirst = max(1,Int(floor(cushion + ground*5.2-rally)))
++    let upperBoundFirst = max(1,Int(floor(cushion + 1.7 + ground*5.2-rally)))
++    let overtake = chance(0.28 + (look.quarterback.skills.speed - (cover?.skills.speed ?? 70))*0.005 + (pass.scrambleLane == .edge ? 0.065 : 0))
++    var former = look
++    former.highSafeties = []
++    let formerPlay = Passing.resolve(former,seed:seed)
++    print("Game \(fixture.id) play \(event.id) \(event.downAndSpot), Q\(event.quarter) \(event.seconds), \(describe(look.quarterback)), \(event.yards) yd / \(event.points) points. Prior \(formerPlay.result.rawValue) \(formerPlay.yards) yd.")
++    print("  \(look.shell) \(pass.scrambleLane?.rawValue ?? "Unknown") lane, \(pass.actionTime)s, \(pass.cleanPocketRunDepth ?? ThrowGeometry.pocket(airYards:0, alignment:.slot, releaseTime:Passing.releaseTime(look.quarterback,window:pass.routeTime), seed:seed).depthBehindLine) yd deep. Underneath \(describe(cover)). High \(describe(high)).")
++    print("  Beat underneath defender? \(beats<overtake). Geometric range of estimated first-meeting spot \(lowerBoundFirst)–\(upperBoundFirst), goal \(look.yardsToGoal); tackle \(String(describing: event.tackle)), slide \(pass.scrambleSlide == true), exit \(event.ranOutOfBounds == true)")
++}
+diff --git a/Tools/Experiments/GoalLineScramble/first-arrival-control.json b/Tools/Experiments/GoalLineScramble/first-arrival-control.json
+new file mode 100644
+index 0000000..9824a3a
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/first-arrival-control.json
+@@ -0,0 +1,884 @@
++{
++  "19842" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 1,
++        "runs" : 45,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 3,
++        "originalFinishKept" : 7,
++        "possibleEarlier" : 7,
++        "runs" : 689,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 3
++      }
++    },
++    "drops" : 20051,
++    "field" : {
++      "clean 1-5" : [
++        5,
++        4,
++        11
++      ],
++      "clean 11-17" : [
++        3,
++        2,
++        32
++      ],
++      "clean 18+" : [
++        33,
++        0,
++        254
++      ],
++      "clean 6-10" : [
++        4,
++        3,
++        23
++      ],
++      "pressure 1-5" : [
++        6,
++        3,
++        11
++      ],
++      "pressure 11-17" : [
++        32,
++        3,
++        230
++      ],
++      "pressure 18+" : [
++        634,
++        1,
++        4692
++      ],
++      "pressure 6-10" : [
++        17,
++        2,
++        85
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 726,
++    "points" : 10925,
++    "pressure" : 4959,
++    "sackYards" : 7362,
++    "sacks" : 1222,
++    "sameDecisions" : 734,
++    "witnesses" : [
++
++    ]
++  },
++  "29426" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 28,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 4,
++        "possibleEarlier" : 4,
++        "runs" : 662,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 19250,
++    "field" : {
++      "clean 1-5" : [
++        5,
++        3,
++        14
++      ],
++      "clean 11-17" : [
++        2,
++        0,
++        10
++      ],
++      "clean 18+" : [
++        21,
++        0,
++        180
++      ],
++      "pressure 1-5" : [
++        8,
++        4,
++        16
++      ],
++      "pressure 11-17" : [
++        24,
++        2,
++        156
++      ],
++      "pressure 18+" : [
++        622,
++        1,
++        4840
++      ],
++      "pressure 6-10" : [
++        8,
++        2,
++        52
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 686,
++    "points" : 10847,
++    "pressure" : 4849,
++    "sackYards" : 7536,
++    "sacks" : 1259,
++    "sameDecisions" : 690,
++    "witnesses" : [
++
++    ]
++  },
++  "35791" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 39,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 5,
++        "possibleEarlier" : 5,
++        "runs" : 695,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19628,
++    "field" : {
++      "clean 1-5" : [
++        5,
++        3,
++        7
++      ],
++      "clean 11-17" : [
++        3,
++        1,
++        22
++      ],
++      "clean 18+" : [
++        30,
++        0,
++        248
++      ],
++      "clean 6-10" : [
++        1,
++        1,
++        9
++      ],
++      "pressure 1-5" : [
++        4,
++        3,
++        9
++      ],
++      "pressure 11-17" : [
++        19,
++        0,
++        142
++      ],
++      "pressure 18+" : [
++        665,
++        1,
++        4922
++      ],
++      "pressure 6-10" : [
++        7,
++        0,
++        36
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 729,
++    "points" : 9868,
++    "pressure" : 4959,
++    "sackYards" : 7669,
++    "sacks" : 1276,
++    "sameDecisions" : 734,
++    "witnesses" : [
++
++    ]
++  },
++  "46351" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 25,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 5,
++        "possibleEarlier" : 5,
++        "runs" : 810,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 2
++      }
++    },
++    "drops" : 20222,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        2,
++        9
++      ],
++      "clean 18+" : [
++        22,
++        0,
++        162
++      ],
++      "clean 6-10" : [
++        1,
++        0,
++        3
++      ],
++      "pressure 1-5" : [
++        9,
++        6,
++        26
++      ],
++      "pressure 11-17" : [
++        36,
++        4,
++        248
++      ],
++      "pressure 18+" : [
++        753,
++        1,
++        5475
++      ],
++      "pressure 6-10" : [
++        12,
++        4,
++        63
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 830,
++    "points" : 11174,
++    "pressure" : 5274,
++    "sackYards" : 8585,
++    "sacks" : 1432,
++    "sameDecisions" : 835,
++    "witnesses" : [
++
++    ]
++  },
++  "49581" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 35,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 2,
++        "possibleEarlier" : 2,
++        "runs" : 825,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19799,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        2,
++        8
++      ],
++      "clean 11-17" : [
++        4,
++        3,
++        41
++      ],
++      "clean 18+" : [
++        26,
++        0,
++        206
++      ],
++      "clean 6-10" : [
++        3,
++        1,
++        16
++      ],
++      "pressure 1-5" : [
++        7,
++        5,
++        14
++      ],
++      "pressure 11-17" : [
++        40,
++        5,
++        282
++      ],
++      "pressure 18+" : [
++        772,
++        1,
++        5826
++      ],
++      "pressure 6-10" : [
++        6,
++        1,
++        31
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 858,
++    "points" : 10063,
++    "pressure" : 5554,
++    "sackYards" : 8363,
++    "sacks" : 1404,
++    "sameDecisions" : 860,
++    "witnesses" : [
++
++    ]
++  },
++  "616121" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 1,
++        "runs" : 54,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 1
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 4,
++        "originalFinishKept" : 7,
++        "possibleEarlier" : 7,
++        "runs" : 790,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 4
++      }
++    },
++    "drops" : 19172,
++    "field" : {
++      "clean 1-5" : [
++        1,
++        1,
++        3
++      ],
++      "clean 11-17" : [
++        4,
++        0,
++        29
++      ],
++      "clean 18+" : [
++        42,
++        0,
++        317
++      ],
++      "clean 6-10" : [
++        7,
++        2,
++        45
++      ],
++      "pressure 1-5" : [
++        14,
++        11,
++        34
++      ],
++      "pressure 11-17" : [
++        38,
++        3,
++        241
++      ],
++      "pressure 18+" : [
++        728,
++        1,
++        5656
++      ],
++      "pressure 6-10" : [
++        10,
++        3,
++        48
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 836,
++    "points" : 10271,
++    "pressure" : 4898,
++    "sackYards" : 7615,
++    "sacks" : 1252,
++    "sameDecisions" : 844,
++    "witnesses" : [
++
++    ]
++  },
++  "72251" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 2,
++        "possibleEarlier" : 2,
++        "runs" : 62,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 7,
++        "possibleEarlier" : 7,
++        "runs" : 795,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 2
++      }
++    },
++    "drops" : 20117,
++    "field" : {
++      "clean 1-5" : [
++        6,
++        3,
++        14
++      ],
++      "clean 11-17" : [
++        2,
++        0,
++        13
++      ],
++      "clean 18+" : [
++        50,
++        0,
++        411
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        18
++      ],
++      "pressure 1-5" : [
++        11,
++        8,
++        24
++      ],
++      "pressure 11-17" : [
++        36,
++        3,
++        235
++      ],
++      "pressure 18+" : [
++        732,
++        4,
++        5902
++      ],
++      "pressure 6-10" : [
++        16,
++        6,
++        85
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 848,
++    "points" : 11010,
++    "pressure" : 4872,
++    "sackYards" : 7571,
++    "sacks" : 1266,
++    "sameDecisions" : 857,
++    "witnesses" : [
++
++    ]
++  },
++  "8322" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 45,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 6,
++        "possibleEarlier" : 6,
++        "runs" : 674,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 20272,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        1,
++        3
++      ],
++      "clean 11-17" : [
++        3,
++        0,
++        21
++      ],
++      "clean 18+" : [
++        36,
++        0,
++        285
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        18
++      ],
++      "pressure 1-5" : [
++        6,
++        4,
++        15
++      ],
++      "pressure 11-17" : [
++        29,
++        3,
++        205
++      ],
++      "pressure 18+" : [
++        626,
++        2,
++        4698
++      ],
++      "pressure 6-10" : [
++        13,
++        2,
++        68
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 713,
++    "points" : 10327,
++    "pressure" : 5067,
++    "sackYards" : 8046,
++    "sacks" : 1329,
++    "sameDecisions" : 719,
++    "witnesses" : [
++
++    ]
++  },
++  "84217" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 39,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 3,
++        "originalFinishKept" : 3,
++        "possibleEarlier" : 3,
++        "runs" : 740,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 3
++      }
++    },
++    "drops" : 20195,
++    "field" : {
++      "clean 11-17" : [
++        1,
++        0,
++        7
++      ],
++      "clean 18+" : [
++        34,
++        0,
++        302
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        22
++      ],
++      "pressure 1-5" : [
++        8,
++        3,
++        21
++      ],
++      "pressure 11-17" : [
++        25,
++        1,
++        164
++      ],
++      "pressure 18+" : [
++        699,
++        0,
++        5152
++      ],
++      "pressure 6-10" : [
++        8,
++        3,
++        42
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 776,
++    "points" : 10672,
++    "pressure" : 5524,
++    "sackYards" : 8801,
++    "sacks" : 1470,
++    "sameDecisions" : 779,
++    "witnesses" : [
++
++    ]
++  },
++  "862" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 1,
++        "runs" : 47,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 6,
++        "possibleEarlier" : 6,
++        "runs" : 733,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 2
++      }
++    },
++    "drops" : 20494,
++    "field" : {
++      "clean 11-17" : [
++        2,
++        0,
++        13
++      ],
++      "clean 18+" : [
++        41,
++        0,
++        303
++      ],
++      "clean 6-10" : [
++        4,
++        2,
++        30
++      ],
++      "pressure 1-5" : [
++        6,
++        5,
++        16
++      ],
++      "pressure 11-17" : [
++        33,
++        1,
++        198
++      ],
++      "pressure 18+" : [
++        682,
++        1,
++        4991
++      ],
++      "pressure 6-10" : [
++        12,
++        1,
++        58
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 773,
++    "points" : 11275,
++    "pressure" : 5242,
++    "sackYards" : 8483,
++    "sacks" : 1417,
++    "sameDecisions" : 780,
++    "witnesses" : [
++
++    ]
++  },
++  "94132" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 41,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 5,
++        "originalFinishKept" : 12,
++        "possibleEarlier" : 12,
++        "runs" : 763,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 5
++      }
++    },
++    "drops" : 19473,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        2,
++        2
++      ],
++      "clean 11-17" : [
++        3,
++        1,
++        23
++      ],
++      "clean 18+" : [
++        34,
++        0,
++        314
++      ],
++      "clean 6-10" : [
++        2,
++        1,
++        18
++      ],
++      "pressure 1-5" : [
++        8,
++        5,
++        23
++      ],
++      "pressure 11-17" : [
++        27,
++        0,
++        173
++      ],
++      "pressure 18+" : [
++        712,
++        0,
++        5304
++      ],
++      "pressure 6-10" : [
++        16,
++        5,
++        98
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 792,
++    "points" : 10823,
++    "pressure" : 5050,
++    "sackYards" : 7905,
++    "sacks" : 1318,
++    "sameDecisions" : 804,
++    "witnesses" : [
++
++    ]
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/GoalLineScramble/first-arrival-trial.json b/Tools/Experiments/GoalLineScramble/first-arrival-trial.json
+new file mode 100644
+index 0000000..8341477
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/first-arrival-trial.json
+@@ -0,0 +1,895 @@
++{
++  "19842" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 1,
++        "runs" : 48,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 6,
++        "creditedSafety" : 2,
++        "exits" : 3,
++        "hadScored" : 3,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 7,
++        "runs" : 686,
++        "scoresPrevented" : 2,
++        "slides" : 1,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 20045,
++    "field" : {
++      "clean 1-5" : [
++        5,
++        4,
++        11
++      ],
++      "clean 11-17" : [
++        4,
++        2,
++        38
++      ],
++      "clean 18+" : [
++        34,
++        0,
++        259
++      ],
++      "clean 6-10" : [
++        5,
++        4,
++        29
++      ],
++      "pressure 1-5" : [
++        6,
++        2,
++        10
++      ],
++      "pressure 11-17" : [
++        32,
++        3,
++        229
++      ],
++      "pressure 18+" : [
++        631,
++        1,
++        4665
++      ],
++      "pressure 6-10" : [
++        17,
++        1,
++        79
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 726,
++    "points" : 10940,
++    "pressure" : 4957,
++    "sackYards" : 7337,
++    "sacks" : 1218,
++    "sameDecisions" : 734,
++    "witnesses" : [
++      "31\/38, Adrian Salazar, 2 & Goal · Opponent 2, 1 yd; safety Remy Cross; tackle 0, slide false, exit true",
++      "210\/6, André Ahmed, 1 & Goal · Opponent 8, 6 yd; safety Leon Hale; tackle 0, slide false, exit true"
++    ]
++  },
++  "29426" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 28,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 3,
++        "creditedSafety" : 2,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 4,
++        "runs" : 661,
++        "scoresPrevented" : 1,
++        "slides" : 1,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19248,
++    "field" : {
++      "clean 1-5" : [
++        5,
++        3,
++        14
++      ],
++      "clean 11-17" : [
++        2,
++        0,
++        10
++      ],
++      "clean 18+" : [
++        21,
++        0,
++        180
++      ],
++      "pressure 1-5" : [
++        8,
++        3,
++        15
++      ],
++      "pressure 11-17" : [
++        24,
++        2,
++        156
++      ],
++      "pressure 18+" : [
++        621,
++        1,
++        4835
++      ],
++      "pressure 6-10" : [
++        8,
++        2,
++        47
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 685,
++    "points" : 10857,
++    "pressure" : 4856,
++    "sackYards" : 7528,
++    "sacks" : 1256,
++    "sameDecisions" : 689,
++    "witnesses" : [
++      "177\/34, Quincy Akins, 2 & Goal · Opponent 2, 1 yd; safety Hassan Jones; tackle 248, slide false, exit false"
++    ]
++  },
++  "35791" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 39,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 4,
++        "creditedSafety" : 2,
++        "exits" : 1,
++        "hadScored" : 0,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 5,
++        "runs" : 698,
++        "scoresPrevented" : 0,
++        "slides" : 1,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19630,
++    "field" : {
++      "clean 1-5" : [
++        5,
++        3,
++        7
++      ],
++      "clean 11-17" : [
++        3,
++        1,
++        22
++      ],
++      "clean 18+" : [
++        30,
++        0,
++        248
++      ],
++      "clean 6-10" : [
++        1,
++        1,
++        9
++      ],
++      "pressure 1-5" : [
++        4,
++        3,
++        9
++      ],
++      "pressure 11-17" : [
++        19,
++        0,
++        142
++      ],
++      "pressure 18+" : [
++        668,
++        1,
++        4968
++      ],
++      "pressure 6-10" : [
++        7,
++        0,
++        25
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 732,
++    "points" : 9859,
++    "pressure" : 4965,
++    "sackYards" : 7684,
++    "sacks" : 1279,
++    "sameDecisions" : 737,
++    "witnesses" : [
++
++    ]
++  },
++  "46351" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 27,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 3,
++        "creditedSafety" : 3,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 2,
++        "possibleEarlier" : 5,
++        "runs" : 812,
++        "scoresPrevented" : 2,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 20195,
++    "field" : {
++      "clean 1-5" : [
++        3,
++        2,
++        12
++      ],
++      "clean 18+" : [
++        23,
++        0,
++        167
++      ],
++      "clean 6-10" : [
++        1,
++        0,
++        3
++      ],
++      "pressure 1-5" : [
++        9,
++        4,
++        21
++      ],
++      "pressure 11-17" : [
++        36,
++        4,
++        248
++      ],
++      "pressure 18+" : [
++        755,
++        1,
++        5495
++      ],
++      "pressure 6-10" : [
++        12,
++        4,
++        63
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 834,
++    "points" : 11134,
++    "pressure" : 5275,
++    "sackYards" : 8581,
++    "sacks" : 1431,
++    "sameDecisions" : 839,
++    "witnesses" : [
++      "51\/87, Carter Archer, 1 & Goal · Opponent 2, 1 yd; safety Rashad Ferguson; tackle 348, slide false, exit false",
++      "237\/60, Carter Price, 1 & Goal · Opponent 3, 1 yd; safety Santiago Mercer; tackle 2650, slide false, exit false"
++    ]
++  },
++  "49581" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 35,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 2,
++        "creditedSafety" : 2,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 2,
++        "runs" : 824,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19805,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        2,
++        8
++      ],
++      "clean 11-17" : [
++        4,
++        3,
++        41
++      ],
++      "clean 18+" : [
++        26,
++        0,
++        206
++      ],
++      "clean 6-10" : [
++        3,
++        1,
++        16
++      ],
++      "pressure 1-5" : [
++        7,
++        5,
++        14
++      ],
++      "pressure 11-17" : [
++        40,
++        5,
++        280
++      ],
++      "pressure 18+" : [
++        771,
++        1,
++        5819
++      ],
++      "pressure 6-10" : [
++        6,
++        1,
++        27
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 857,
++    "points" : 10063,
++    "pressure" : 5554,
++    "sackYards" : 8363,
++    "sacks" : 1404,
++    "sameDecisions" : 859,
++    "witnesses" : [
++
++    ]
++  },
++  "616121" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 1,
++        "creditedSafety" : 1,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 1,
++        "runs" : 54,
++        "scoresPrevented" : 1,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 6,
++        "creditedSafety" : 5,
++        "exits" : 1,
++        "hadScored" : 4,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 7,
++        "runs" : 792,
++        "scoresPrevented" : 3,
++        "slides" : 0,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 19198,
++    "field" : {
++      "clean 1-5" : [
++        1,
++        0,
++        1
++      ],
++      "clean 11-17" : [
++        4,
++        0,
++        29
++      ],
++      "clean 18+" : [
++        42,
++        0,
++        317
++      ],
++      "clean 6-10" : [
++        7,
++        2,
++        45
++      ],
++      "pressure 1-5" : [
++        13,
++        8,
++        30
++      ],
++      "pressure 11-17" : [
++        39,
++        4,
++        250
++      ],
++      "pressure 18+" : [
++        730,
++        1,
++        5687
++      ],
++      "pressure 6-10" : [
++        10,
++        2,
++        44
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 838,
++    "points" : 10228,
++    "pressure" : 4907,
++    "sackYards" : 7592,
++    "sacks" : 1250,
++    "sameDecisions" : 846,
++    "witnesses" : [
++      "27\/81, Alonzo Hernández, 3 & Goal · Opponent 3, 1 yd; safety Emilio Sawyer; tackle 2150, slide false, exit false",
++      "216\/148, Taylor Ramírez, 2 & Goal · Opponent 6, 2 yd; safety Manuel Perry; tackle 2348, slide false, exit false",
++      "221\/130, Rowan Carroll, 1 & Goal · Opponent 2, 1 yd; safety Lance Ahmed; tackle 2648, slide false, exit false",
++      "230\/40, Amir Gaines, 1 & Goal · Opponent 2, 1 yd; safety Kai Hale; tackle 1350, slide false, exit false"
++    ]
++  },
++  "72251" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 2,
++        "creditedSafety" : 0,
++        "exits" : 2,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 2,
++        "runs" : 63,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 8,
++        "creditedSafety" : 6,
++        "exits" : 1,
++        "hadScored" : 2,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 8,
++        "runs" : 795,
++        "scoresPrevented" : 2,
++        "slides" : 1,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 20123,
++    "field" : {
++      "clean 1-5" : [
++        6,
++        3,
++        14
++      ],
++      "clean 11-17" : [
++        2,
++        0,
++        12
++      ],
++      "clean 18+" : [
++        51,
++        0,
++        420
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        16
++      ],
++      "pressure 1-5" : [
++        11,
++        7,
++        23
++      ],
++      "pressure 11-17" : [
++        36,
++        3,
++        231
++      ],
++      "pressure 18+" : [
++        731,
++        4,
++        5913
++      ],
++      "pressure 6-10" : [
++        17,
++        5,
++        82
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 848,
++    "points" : 10985,
++    "pressure" : 4878,
++    "sackYards" : 7553,
++    "sacks" : 1265,
++    "sameDecisions" : 858,
++    "witnesses" : [
++      "62\/50, Eric Hart, 3 & 1 · Opponent 6, 3 yd; safety Bradley Quinn; tackle 3049, slide false, exit false",
++      "239\/42, Adam Brooks, 2 & Goal · Opponent 2, 1 yd; safety Bradley Quinn; tackle 0, slide false, exit true"
++    ]
++  },
++  "8322" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 45,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 6,
++        "creditedSafety" : 5,
++        "exits" : 1,
++        "hadScored" : 1,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 6,
++        "runs" : 674,
++        "scoresPrevented" : 1,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 20272,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        1,
++        3
++      ],
++      "clean 11-17" : [
++        3,
++        0,
++        21
++      ],
++      "clean 18+" : [
++        36,
++        0,
++        285
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        18
++      ],
++      "pressure 1-5" : [
++        6,
++        3,
++        13
++      ],
++      "pressure 11-17" : [
++        29,
++        3,
++        204
++      ],
++      "pressure 18+" : [
++        626,
++        2,
++        4701
++      ],
++      "pressure 6-10" : [
++        13,
++        2,
++        60
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 713,
++    "points" : 10353,
++    "pressure" : 5065,
++    "sackYards" : 8052,
++    "sacks" : 1330,
++    "sameDecisions" : 719,
++    "witnesses" : [
++      "199\/155, Samir Baldwin, 3 & 3 · Opponent 5, 3 yd; safety Arjun Hughes; tackle 1249, slide false, exit false"
++    ]
++  },
++  "84217" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 39,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 3,
++        "creditedSafety" : 3,
++        "exits" : 0,
++        "hadScored" : 3,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 3,
++        "runs" : 742,
++        "scoresPrevented" : 3,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 20198,
++    "field" : {
++      "clean 11-17" : [
++        1,
++        0,
++        7
++      ],
++      "clean 18+" : [
++        34,
++        0,
++        302
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        22
++      ],
++      "pressure 1-5" : [
++        8,
++        1,
++        16
++      ],
++      "pressure 11-17" : [
++        25,
++        1,
++        164
++      ],
++      "pressure 18+" : [
++        701,
++        0,
++        5151
++      ],
++      "pressure 6-10" : [
++        8,
++        2,
++        38
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 778,
++    "points" : 10670,
++    "pressure" : 5521,
++    "sackYards" : 8810,
++    "sacks" : 1470,
++    "sameDecisions" : 781,
++    "witnesses" : [
++      "6\/168, Alec Boyd, 4 & Goal · Opponent 2, 1 yd; safety Dante Brooks; tackle 1349, slide false, exit false",
++      "7\/58, Marcel Avery, 2 & Goal · Opponent 6, 2 yd; safety Lincoln Hardy; tackle 1550, slide false, exit false",
++      "38\/148, Alec Boyd, 1 & Goal · Opponent 5, 1 yd; safety Bradley Morales; tackle 1549, slide false, exit false"
++    ]
++  },
++  "862" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 1,
++        "creditedSafety" : 1,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 1,
++        "runs" : 47,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 3,
++        "creditedSafety" : 2,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 3,
++        "possibleEarlier" : 6,
++        "runs" : 737,
++        "scoresPrevented" : 1,
++        "slides" : 1,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 20486,
++    "field" : {
++      "clean 11-17" : [
++        2,
++        0,
++        12
++      ],
++      "clean 18+" : [
++        41,
++        0,
++        303
++      ],
++      "clean 6-10" : [
++        4,
++        2,
++        30
++      ],
++      "pressure 1-5" : [
++        6,
++        4,
++        13
++      ],
++      "pressure 11-17" : [
++        33,
++        1,
++        192
++      ],
++      "pressure 18+" : [
++        686,
++        1,
++        5043
++      ],
++      "pressure 6-10" : [
++        12,
++        1,
++        58
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 777,
++    "points" : 11254,
++    "pressure" : 5246,
++    "sackYards" : 8506,
++    "sacks" : 1418,
++    "sameDecisions" : 784,
++    "witnesses" : [
++      "25\/125, William McCall, 3 & Goal · Opponent 4, 1 yd; safety Cody Maxwell; tackle 1949, slide false, exit false"
++    ]
++  },
++  "94132" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 42,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 9,
++        "creditedSafety" : 8,
++        "exits" : 0,
++        "hadScored" : 5,
++        "originalFinishKept" : 3,
++        "possibleEarlier" : 12,
++        "runs" : 758,
++        "scoresPrevented" : 4,
++        "slides" : 1,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 19443,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        2,
++        2
++      ],
++      "clean 11-17" : [
++        3,
++        1,
++        23
++      ],
++      "clean 18+" : [
++        35,
++        0,
++        329
++      ],
++      "clean 6-10" : [
++        2,
++        1,
++        18
++      ],
++      "pressure 1-5" : [
++        8,
++        3,
++        20
++      ],
++      "pressure 11-17" : [
++        26,
++        0,
++        162
++      ],
++      "pressure 18+" : [
++        708,
++        0,
++        5301
++      ],
++      "pressure 6-10" : [
++        16,
++        3,
++        86
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 788,
++    "points" : 10806,
++    "pressure" : 5028,
++    "sackYards" : 7888,
++    "sacks" : 1315,
++    "sameDecisions" : 800,
++    "witnesses" : [
++      "67\/109, Ronan Martin, 3 & 7 · Opponent 8, 6 yd; safety James Frost; tackle 350, slide false, exit false",
++      "173\/193, Damian Choi, 2 & Goal · Opponent 6, 3 yd; safety Cody Finch; tackle 0, slide true, exit false",
++      "209\/9, Calvin O'Neill, 1 & Goal · Opponent 3, 2 yd; safety Kendall Rhodes-Smith; tackle 349, slide false, exit false",
++      "232\/135, Asa Dixon, 1 & Goal · Opponent 3, 1 yd; safety Colby Clemons; tackle 1749, slide false, exit false"
++    ]
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/GoalLineScramble/first-arrival-untapped-control.json b/Tools/Experiments/GoalLineScramble/first-arrival-untapped-control.json
+new file mode 100644
+index 0000000..110eb4f
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/first-arrival-untapped-control.json
+@@ -0,0 +1,320 @@
++{
++  "554951" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 63,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 7,
++        "possibleEarlier" : 7,
++        "runs" : 753,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 2
++      }
++    },
++    "drops" : 19873,
++    "field" : {
++      "clean 1-5" : [
++        4,
++        3,
++        10
++      ],
++      "clean 11-17" : [
++        4,
++        0,
++        25
++      ],
++      "clean 18+" : [
++        53,
++        0,
++        398
++      ],
++      "clean 6-10" : [
++        2,
++        2,
++        12
++      ],
++      "pressure 1-5" : [
++        11,
++        7,
++        25
++      ],
++      "pressure 11-17" : [
++        32,
++        4,
++        231
++      ],
++      "pressure 18+" : [
++        694,
++        2,
++        5359
++      ],
++      "pressure 6-10" : [
++        16,
++        2,
++        78
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 809,
++    "points" : 11754,
++    "pressure" : 4825,
++    "sackYards" : 7454,
++    "sacks" : 1242,
++    "sameDecisions" : 816,
++    "witnesses" : [
++
++    ]
++  },
++  "633187" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 1,
++        "runs" : 37,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 4,
++        "possibleEarlier" : 4,
++        "runs" : 716,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 19306,
++    "field" : {
++      "clean 1-5" : [
++        1,
++        1,
++        2
++      ],
++      "clean 18+" : [
++        32,
++        0,
++        221
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        26
++      ],
++      "pressure 1-5" : [
++        10,
++        5,
++        21
++      ],
++      "pressure 11-17" : [
++        18,
++        3,
++        118
++      ],
++      "pressure 18+" : [
++        680,
++        0,
++        5185
++      ],
++      "pressure 6-10" : [
++        8,
++        4,
++        39
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 748,
++    "points" : 11698,
++    "pressure" : 4893,
++    "sackYards" : 7331,
++    "sacks" : 1238,
++    "sameDecisions" : 753,
++    "witnesses" : [
++
++    ]
++  },
++  "710521" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 36,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 2,
++        "originalFinishKept" : 3,
++        "possibleEarlier" : 3,
++        "runs" : 696,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 2
++      }
++    },
++    "drops" : 19307,
++    "field" : {
++      "clean 1-5" : [
++        1,
++        1,
++        4
++      ],
++      "clean 11-17" : [
++        3,
++        0,
++        21
++      ],
++      "clean 18+" : [
++        28,
++        0,
++        202
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        28
++      ],
++      "pressure 1-5" : [
++        13,
++        5,
++        28
++      ],
++      "pressure 11-17" : [
++        22,
++        3,
++        145
++      ],
++      "pressure 18+" : [
++        654,
++        0,
++        4720
++      ],
++      "pressure 6-10" : [
++        7,
++        1,
++        41
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 729,
++    "points" : 10168,
++    "pressure" : 5254,
++    "sackYards" : 8831,
++    "sacks" : 1474,
++    "sameDecisions" : 732,
++    "witnesses" : [
++
++    ]
++  },
++  "881233" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 19,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 6,
++        "possibleEarlier" : 6,
++        "runs" : 640,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19991,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        1,
++        4
++      ],
++      "clean 11-17" : [
++        3,
++        2,
++        37
++      ],
++      "clean 18+" : [
++        14,
++        0,
++        92
++      ],
++      "pressure 1-5" : [
++        13,
++        9,
++        37
++      ],
++      "pressure 11-17" : [
++        28,
++        3,
++        185
++      ],
++      "pressure 18+" : [
++        589,
++        2,
++        4379
++      ],
++      "pressure 6-10" : [
++        10,
++        0,
++        41
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 653,
++    "points" : 10559,
++    "pressure" : 5379,
++    "sackYards" : 9109,
++    "sacks" : 1522,
++    "sameDecisions" : 659,
++    "witnesses" : [
++
++    ]
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/GoalLineScramble/first-arrival-untapped-trial.json b/Tools/Experiments/GoalLineScramble/first-arrival-untapped-trial.json
+new file mode 100644
+index 0000000..c1a0470
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/first-arrival-untapped-trial.json
+@@ -0,0 +1,322 @@
++{
++  "554951" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 63,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 6,
++        "creditedSafety" : 5,
++        "exits" : 1,
++        "hadScored" : 2,
++        "originalFinishKept" : 1,
++        "possibleEarlier" : 7,
++        "runs" : 756,
++        "scoresPrevented" : 2,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19867,
++    "field" : {
++      "clean 1-5" : [
++        4,
++        3,
++        10
++      ],
++      "clean 11-17" : [
++        4,
++        0,
++        25
++      ],
++      "clean 18+" : [
++        53,
++        0,
++        398
++      ],
++      "clean 6-10" : [
++        2,
++        2,
++        12
++      ],
++      "pressure 1-5" : [
++        12,
++        6,
++        23
++      ],
++      "pressure 11-17" : [
++        32,
++        4,
++        228
++      ],
++      "pressure 18+" : [
++        696,
++        2,
++        5374
++      ],
++      "pressure 6-10" : [
++        16,
++        1,
++        70
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 812,
++    "points" : 11758,
++    "pressure" : 4819,
++    "sackYards" : 7450,
++    "sacks" : 1241,
++    "sameDecisions" : 819,
++    "witnesses" : [
++      "184\/36, Keith Rollins, 1 & Goal · Opponent 3, 1 yd; safety Roman Hall; tackle 0, slide false, exit true",
++      "188\/64, Ronan Lee, 1 & Goal · Opponent 6, 3 yd; safety Troy Garza; tackle 2451, slide false, exit false"
++    ]
++  },
++  "633187" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 1,
++        "creditedSafety" : 0,
++        "exits" : 1,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 1,
++        "runs" : 37,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 2,
++        "creditedSafety" : 2,
++        "exits" : 0,
++        "hadScored" : 1,
++        "originalFinishKept" : 2,
++        "possibleEarlier" : 4,
++        "runs" : 715,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 1
++      }
++    },
++    "drops" : 19286,
++    "field" : {
++      "clean 1-5" : [
++        1,
++        1,
++        2
++      ],
++      "clean 18+" : [
++        32,
++        0,
++        221
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        22
++      ],
++      "pressure 1-5" : [
++        10,
++        5,
++        18
++      ],
++      "pressure 11-17" : [
++        18,
++        3,
++        118
++      ],
++      "pressure 18+" : [
++        679,
++        0,
++        5178
++      ],
++      "pressure 6-10" : [
++        8,
++        4,
++        38
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 747,
++    "points" : 11690,
++    "pressure" : 4885,
++    "sackYards" : 7302,
++    "sacks" : 1234,
++    "sameDecisions" : 752,
++    "witnesses" : [
++
++    ]
++  },
++  "710521" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 36,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 3,
++        "creditedSafety" : 2,
++        "exits" : 1,
++        "hadScored" : 2,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 3,
++        "runs" : 694,
++        "scoresPrevented" : 2,
++        "slides" : 0,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19300,
++    "field" : {
++      "clean 1-5" : [
++        1,
++        1,
++        4
++      ],
++      "clean 11-17" : [
++        3,
++        0,
++        21
++      ],
++      "clean 18+" : [
++        28,
++        0,
++        202
++      ],
++      "clean 6-10" : [
++        4,
++        1,
++        28
++      ],
++      "pressure 1-5" : [
++        13,
++        3,
++        26
++      ],
++      "pressure 11-17" : [
++        22,
++        3,
++        145
++      ],
++      "pressure 18+" : [
++        652,
++        0,
++        4706
++      ],
++      "pressure 6-10" : [
++        7,
++        1,
++        38
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 727,
++    "points" : 10148,
++    "pressure" : 5245,
++    "sackYards" : 8853,
++    "sacks" : 1475,
++    "sameDecisions" : 730,
++    "witnesses" : [
++      "184\/100, Patrick Watson, 1 & Goal · Opponent 2, 1 yd; safety Carson Pierce; tackle 0, slide false, exit true",
++      "204\/116, Patrick Watson, 3 & Goal · Opponent 3, 2 yd; safety Dominic Johnson; tackle 3051, slide false, exit false"
++    ]
++  },
++  "881233" : {
++    "changedOutsideRace" : 0,
++    "counts" : {
++      "clean" : {
++        "changed" : 0,
++        "creditedSafety" : 0,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 0,
++        "possibleEarlier" : 0,
++        "runs" : 19,
++        "scoresPrevented" : 0,
++        "slides" : 0,
++        "stillScored" : 0
++      },
++      "pressure" : {
++        "changed" : 4,
++        "creditedSafety" : 3,
++        "exits" : 0,
++        "hadScored" : 0,
++        "originalFinishKept" : 2,
++        "possibleEarlier" : 6,
++        "runs" : 639,
++        "scoresPrevented" : 0,
++        "slides" : 1,
++        "stillScored" : 0
++      }
++    },
++    "drops" : 19988,
++    "field" : {
++      "clean 1-5" : [
++        2,
++        1,
++        4
++      ],
++      "clean 11-17" : [
++        3,
++        2,
++        37
++      ],
++      "clean 18+" : [
++        14,
++        0,
++        92
++      ],
++      "pressure 1-5" : [
++        13,
++        9,
++        36
++      ],
++      "pressure 11-17" : [
++        28,
++        3,
++        184
++      ],
++      "pressure 18+" : [
++        589,
++        2,
++        4380
++      ],
++      "pressure 6-10" : [
++        9,
++        0,
++        33
++      ]
++    },
++    "games" : 272,
++    "ineligibleUnchanged" : 652,
++    "points" : 10553,
++    "pressure" : 5378,
++    "sackYards" : 9093,
++    "sacks" : 1520,
++    "sameDecisions" : 658,
++    "witnesses" : [
++
++    ]
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/GoalLineScramble/first-arrivers.txt b/Tools/Experiments/GoalLineScramble/first-arrivers.txt
+new file mode 100644
+index 0000000..40faaad
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/first-arrivers.txt
+@@ -0,0 +1,6 @@
++Game 27 play 81 3 & Goal · Opponent 3, Q3 755, Alonzo Hernández (2301, QB), 1 yd / 0 points. Prior scrambled 3 yd.
++  disguise Interior lane, 3.8238421743963182s, 3.553717765843254 yd deep. Underneath James Carr (2148, S). High Emilio Sawyer (2150, S).
++  Beat underneath defender? false. Geometric range of estimated first-meeting spot 3–4, goal 3; tackle Optional(PersonnelCore.TackleCredit(playerID: 2150, assistID: nil)), slide false, exit false
++Game 194 play 41 1 & Goal · Opponent 4, Q2 598, Gregory Beasley (801, QB), 4 yd / 7 points. Prior scrambled 4 yd.
++  press Edge lane, 2.6992204081534013s, 6.0643223317311605 yd deep. Underneath Louis Burke (444, CB). High Abel Morris (450, S).
++  Beat underneath defender? false. Geometric range of estimated first-meeting spot 2–4, goal 4; tackle nil, slide false, exit false
+diff --git a/Tools/Experiments/GoalLineScramble/pff-goal-scrambles-2021.json b/Tools/Experiments/GoalLineScramble/pff-goal-scrambles-2021.json
+new file mode 100644
+index 0000000..81cbbce
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/pff-goal-scrambles-2021.json
+@@ -0,0 +1,42 @@
++{
++  "pressure 1-5": {
++    "runs": 7,
++    "td": 4,
++    "yards": 19
++  },
++  "clean 18+": {
++    "runs": 155,
++    "td": 0,
++    "yards": 1333
++  },
++  "pressure 18+": {
++    "runs": 175,
++    "td": 1,
++    "yards": 1314
++  },
++  "pressure 11-17": {
++    "runs": 10,
++    "td": 1,
++    "yards": 65
++  },
++  "clean 11-17": {
++    "runs": 15,
++    "td": 1,
++    "yards": 104
++  },
++  "clean 6-10": {
++    "runs": 9,
++    "td": 3,
++    "yards": 43
++  },
++  "pressure 6-10": {
++    "runs": 11,
++    "td": 1,
++    "yards": 53
++  },
++  "clean 1-5": {
++    "runs": 6,
++    "td": 4,
++    "yards": 19
++  }
++}
+diff --git a/Tools/Experiments/GoalLineScramble/race.swift b/Tools/Experiments/GoalLineScramble/race.swift
+new file mode 100644
+index 0000000..69763ec
+--- /dev/null
++++ b/Tools/Experiments/GoalLineScramble/race.swift
+@@ -0,0 +1,95 @@
++import Foundation
++@testable import PersonnelCore
++
++struct RaceCounts: Codable {
++    var runs = 0, possibleEarlier = 0, hadScored = 0, changed = 0, scoresPrevented = 0
++    var creditedSafety = 0, slides = 0, exits = 0, stillScored = 0, originalFinishKept = 0
++}
++struct RaceSeason: Codable {
++    var games = 0, points = 0, drops = 0, pressure = 0, sacks = 0, sackYards = 0
++    var sameDecisions = 0, ineligibleUnchanged = 0, changedOutsideRace = 0
++    var counts = [String:RaceCounts](), field = [String:[Int]](), witnesses = [String]()
++}
++
++func group(_ goal: Int) -> String {
++    if goal <= 5 { return "1-5" }
++    if goal <= 10 { return "6-10" }
++    return goal <= 17 ? "11-17" : "18+"
++}
++var output = [Int:RaceSeason]()
++for calendar in CommandLine.arguments.dropFirst(2).compactMap(Int.init) {
++    let league = Career(seed: UInt64(calendar))
++    var counts = RaceSeason()
++    for fixture in league.schedule {
++        var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
++                                    seed: UInt64(calendar*1000+fixture.id))
++        var calls = [Int:(PassMatchup,UInt64)]()
++        game.observePass = { _,id,m,seed in calls[id] = (m,seed) }
++        let book = game.finish()
++        counts.games += 1
++        counts.points += book.homePoints+book.awayPoints
++        for play in book.events {
++            guard let pass = play.pass, let (match,seed) = calls[play.id] else { continue }
++            counts.drops += 1
++            if pass.pressured { counts.pressure += 1 }
++            if pass.result == .sacked { counts.sacks += 1; counts.sackYards -= play.yards }
++            guard pass.result == .scrambled, let lane = pass.scrambleLane else { continue }
++            let current = Passing.resolve(match,seed:seed)
++            let goal = match.yardsToGoal
++            let name = pass.pressured ? "pressure" : "clean"
++            let tag = name + " " + group(goal)
++            counts.field[tag,default:[0,0,0]][0] += 1
++            counts.field[tag,default:[0,0,0]][1] += play.yards >= goal ? 1 : 0
++            counts.field[tag,default:[0,0,0]][2] += play.yards
++            let cover = lane == .edge ? match.scrambleSupport?.edge : match.scrambleSupport?.middle
++            let high = match.highSafeties.first {
++                $0.id != match.duties?.short.id && $0.id != match.duties?.outlet.id && $0.id != match.blitz?.rusher.id
++            }
++            let depth = pass.cleanPocketRunDepth ?? ThrowGeometry.pocket(airYards:0, alignment:.slot,
++                releaseTime:Passing.releaseTime(match.quarterback,window:pass.routeTime), seed:seed).depthBehindLine
++            var finishingDraw = RandomSource(seed:seed ^ 0x2c1d9aa97d438a33)
++            _ = finishingDraw.unit()
++            let firstHeld = cover.map { finishingDraw.unit() >= chance(0.28 +
++                (match.quarterback.skills.speed - $0.skills.speed)*0.005 + (lane == .edge ? 0.065 : 0)) } ?? false
++            var original = match
++            if firstHeld {
++                // The previous finish never went to the safety once the underneath marker held.
++                // This field is read only after the quarterback has chosen to run.
++                original.highSafeties = []
++            }
++            let before = Passing.resolve(original,seed:seed)
++            precondition(before.result == current.result && before.pressured == current.pressured &&
++                         before.actionTime == current.actionTime && before.scrambleLane == current.scrambleLane)
++            counts.sameDecisions += 1
++            counts.counts[name,default:RaceCounts()].runs += 1
++            guard firstHeld, let safety = high, let stop = GoalLineScramblePursuit(
++                matchup:match, lane:lane, qbDepth:depth, firstRead:pass.lookedDeep ? match.duties?.deep : match.duties?.short,
++                firstDeep:pass.lookedDeep, cover:cover, safety:safety, seed:seed)?.high, stop<before.yards else {
++                if before == current { counts.ineligibleUnchanged += 1 }
++                else { counts.changedOutsideRace += 1 }
++                continue
++            }
++            counts.counts[name,default:RaceCounts()].possibleEarlier += 1
++            if before.yards >= goal { counts.counts[name,default:RaceCounts()].hadScored += 1 }
++            if before == current {
++                counts.counts[name,default:RaceCounts()].originalFinishKept += 1
++            } else {
++                counts.counts[name,default:RaceCounts()].changed += 1
++                if current.scrambleSlide == true { counts.counts[name,default:RaceCounts()].slides += 1 }
++                else if play.ranOutOfBounds == true { counts.counts[name,default:RaceCounts()].exits += 1 }
++                else if play.tackle?.playerID == safety.id { counts.counts[name,default:RaceCounts()].creditedSafety += 1 }
++                if before.yards >= goal && play.yards < goal {
++                    counts.counts[name,default:RaceCounts()].scoresPrevented += 1
++                    if counts.witnesses.count < 8 {
++                        counts.witnesses.append("\(fixture.id)/\(play.id), \(match.quarterback.name), \(play.downAndSpot), \(play.yards) yd; safety \(safety.name); tackle \(play.tackle?.playerID ?? 0), slide \(current.scrambleSlide == true), exit \(play.ranOutOfBounds == true)")
++                    }
++                }
++            }
++            counts.counts[name,default:RaceCounts()].stillScored += play.yards >= goal ? 1 : 0
++        }
++    }
++    output[calendar] = counts
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(output).write(to:URL(fileURLWithPath:CommandLine.arguments[1]))

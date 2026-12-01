@@ -1,0 +1,82 @@
+From 8a806bbf437f7b8436d73ff7aa849df8b9aad655 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:43:51 -0600
+Subject: [PATCH] Replay a funded return quote against two explicit GM depth
+ assignments
+
+---
+ Tools/Experiments/ReturnDepth/README.md       |  2 +
+ .../ReturnDepth/check_assigned_job_quote.py   | 51 +++++++++++++++++++
+ 2 files changed, 53 insertions(+)
+ create mode 100644 Tools/Experiments/ReturnDepth/check_assigned_job_quote.py
+
+diff --git a/Tools/Experiments/ReturnDepth/README.md b/Tools/Experiments/ReturnDepth/README.md
+index 62566cd..8077428 100644
+--- a/Tools/Experiments/ReturnDepth/README.md
++++ b/Tools/Experiments/ReturnDepth/README.md
+@@ -74,3 +74,5 @@ In seed 71084, Cedar Falls valued Rowan Bradford at $10.75M with both return job
+ In the same market Anthony Lawson signed earlier after his better tape. Fox River funded a three-year $12.171M/yr fallback with $14.24M guaranteed in round one. The weaker-tape twin was still available in round two when Magnolia offered four years at $13.412M/yr with $39.163M guaranteed among seven bidders. This is a price comparison across different rounds and rivals.
+ 
+ The candidate changed the club's dollar quote on 84/864 player-club pairs in seed 111428, 54/704 in seed 620322, and 70/640 in seed 71084. Two untouched cutdown saves yielded the same final 53 for all 64 club decisions on both engines, including several receivers and backs with prior return production who were released. An authentic 2026 retention save had 4,113 unclassified returns; all 353 free-agent position grades, role labels and annual estimates matched after opening, advancing and reopening on both games. [Football reference on actual punt-return opportunity counts](https://www.nfl.com/stats/player-stats/category/punt-returns/2025/reg/all/puntreturnslong/desc)
++
++On the integrated game including both depth designations and club-specific return pay, `check_assigned_job_quote.py ENGINE SPRING.career EMPTY_OUTPUT --player 913` uses the same Cedar Falls spring. Bradford's reserve WR grade remained 72–82. Both return jobs available paid $10.75M. Assigning incumbent Ian Ahmed PR1 left a KR quote of $9.30M. Giving Ahmed both jobs left $8.80M, which survived a save/reload. Clearing the assignments in reverse order restored the original estimates.
+diff --git a/Tools/Experiments/ReturnDepth/check_assigned_job_quote.py b/Tools/Experiments/ReturnDepth/check_assigned_job_quote.py
+new file mode 100644
+index 0000000..fd77562
+--- /dev/null
++++ b/Tools/Experiments/ReturnDepth/check_assigned_job_quote.py
+@@ -0,0 +1,51 @@
++"""Compare a real free-agent quote while the GM assigns and releases each return job."""
++import argparse
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import session
++
++
++def replay(engine, source, directory, target):
++    directory.mkdir(parents=True, exist_ok=False)
++    shutil.copyfile(source, directory / source.name)
++
++    def quote(send):
++        rows = send("view", screen="Free agents")["rows"]
++        return next(row["cells"] for row in rows if row["key"] == str(target))
++
++    with session(engine, directory, source.stem) as send:
++        initial = quote(send)
++        snapshots = [initial]
++        for duty in ("PR", "KR"):
++            screen = "Return depth/" + duty
++            page = send("view", screen=screen)
++            assert page["subtitle"].endswith("Coach selects")
++            incumbent = next(r for r in page["rows"] if r["actions"] and "Staff projection" in r["cells"][1])
++            page = send("setReturner", key=incumbent["key"], option=duty, screen=screen)
++            snapshots.append(quote(send))
++            print(page["subtitle"], snapshots[-1], flush=True)
++        assert [card[3].split(" + ")[-1] for card in snapshots[:2]] == ["KR/PR", "KR"]
++        assert " + " not in snapshots[2][3] and all(card[:3] == initial[:3] for card in snapshots)
++        dollars = [float(card[4].strip("$M")) for card in snapshots]
++        assert dollars[0] > dollars[1] > dollars[2]
++    with session(engine, directory, source.stem) as send:
++        assert quote(send) == snapshots[2]
++        for duty, expected in zip(("KR", "PR"), snapshots[1::-1]):
++            screen = "Return depth/" + duty
++            page = send("clearReturner", option=duty, screen=screen)
++            restored = quote(send)
++            assert restored == expected
++            print(page["subtitle"], restored, flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("spring", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("--player", type=int, default=913)
++    args = parser.parse_args()
++    replay(args.engine.resolve(), args.spring.resolve(), args.output.resolve(), args.player)
+-- 
+2.51.0.windows.1
+

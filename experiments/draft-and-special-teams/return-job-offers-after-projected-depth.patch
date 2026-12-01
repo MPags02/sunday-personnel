@@ -1,0 +1,409 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 7fb8c92ac145d1cc455b1ee28422336639840ce2..86c0c207138f91d577538535fcd7933b0291a350 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -248,7 +248,7 @@ struct FreeAgentsRoom: View {
+                             VStack(alignment: .leading) {
+                                 Text(p.name).font(.headline)
+                                 let report = career.proScoutingReport(for: p, observer: club)
+-                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).job)")
++                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).roleIncludingReturns)")
+                                     .font(.subheadline).foregroundStyle(.secondary)
+                             }
+                         }
+@@ -305,7 +305,7 @@ struct DealEditor: View {
+                                 Text(career.proScoutingReport(for: player, observer: club).film)
+                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
+                             } label: {
+-                                LabeledContent("Scouting report", value: value.job)
++                                LabeledContent("Scouting report", value: value.roleIncludingReturns)
+                             }.accessibilityIdentifier("free-agent-scout-report")
+                         }
+                         if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
+@@ -376,7 +376,7 @@ struct DealEditor: View {
+                         }
+                     }
+                     Section("Agent’s view") {
+-                        if extending { LabeledContent("Projected job", value: value.job) }
++                        if extending { LabeledContent("Projected job", value: value.roleIncludingReturns) }
+                         else { LabeledContent("Agent priority", value: value.agentFocus(for: player)) }
+                         if let outlook = value.receiving, let job = career.receivingJob(for: player.position, at: club) {
+                             LabeledContent("Projected QB", value: outlook.quarterbacks)
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index bc0aa38352ac58cb061797e145bf5ca474d16522..00dbf6596673dbe723b6d1abfb14340fc013e766 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -15,9 +15,9 @@ struct CampDepth {
+         return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + camp
+     }
+ 
+-    init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
++    init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>, returnMerit: [Int: Double] = [:]) throws {
+         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
+-            (p.id, Self.score(p, club: club, film: film[p.id]))
++            (p.id, Self.score(p, club: club, film: film[p.id]) + (returnMerit[p.id] ?? 0))
+         })
+         self.scores = scores
+         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
+@@ -147,6 +147,22 @@ struct CampDepth {
+ }
+ 
+ extension Career {
++    func campRecruitingGrade(_ player: Athlete, for club: GameClub, ledger: LeagueMarket) -> Double {
++        let position = CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
++                                                  lastSeason: ledger.lastSeason[player.id])
++        return position + campReturnMerit(player, for: club, ledger: ledger)
++    }
++
++    func campReturnMerit(_ player: Athlete, for club: GameClub, ledger: LeagueMarket) -> Double {
++        func observations(_ id: Int) -> PlayerLine {
++            var regular = ledger.lastSeason[id] ?? PlayerLine()
++            if let exhibition = preseasonStatistics?[id] { regular.add(exhibition) }
++            return regular
++        }
++        return ReturnJobValue.assess(player, club: club, film: observations(player.id), weeks: 18,
++                                     filmFor: observations)?.depthMerit ?? 0
++    }
++
+     /// Price a real offer for the assignment left open after cuts, using the players and guarantees still on the roster.
+     func campSigning(at position: Position, for club: GameClub, ledger: LeagueMarket, pool: [Athlete],
+                      excluding released: Set<Int>, budget: Int) throws -> (index: Int, terms: Deal)? {
+@@ -154,8 +170,7 @@ extension Career {
+         let ranked = pool.indices.compactMap { index -> (index: Int, merit: Double)? in
+             let player = pool[index]
+             guard player.position == position, player.weeksOut == 0, !released.contains(player.id) else { return nil }
+-            return (index, CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
+-                                                     lastSeason: ledger.lastSeason[player.id]))
++            return (index, campRecruitingGrade(player, for: club, ledger: ledger))
+         }.sorted { left, right in
+             if left.merit != right.merit { return left.merit > right.merit }
+             let a = pool[left.index], b = pool[right.index]
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 5c56ad8373555a3ea6bd118cd1b21a5e1cdfdafa..c71c4292734ad839abf5f6bdcd2513d744a33f97 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -143,6 +143,8 @@ public struct Valuation: Equatable {
+     public internal(set) var undraftedOffer: Deal?
+     var unsignedSpringRound: Int?
+     public internal(set) var coachPrefers: String?
++    var returnJob: ReturnJobValue?
++    public var roleIncludingReturns: String { returnJob.map { job + " + " + $0.label } ?? job }
+     public var unsignedMarketNote: String? {
+         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
+     }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 2dfba651b3692d8dd7340d6951a4e7eeb6a180bc..3d6fc2b83341fcd69cb02dd20a076d3b2ef75d21 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -439,9 +439,12 @@ public extension Career {
+             && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
+         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
+         if let reference { notes += " Based on \(reference.deals) comparable deals." }
+-        return Valuation(estimate: reference?.pay ?? asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
++        let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm)
++        let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
++        if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
++        return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
+-                         unsignedSpringRound: springRound)
++                         unsignedSpringRound: springRound, returnJob: extra > 0 ? job : nil)
+     }
+ 
+     mutating func release(_ playerID: Int) throws {
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 634d9f32b7e6f3d461ae5cf392b5bb1a18006297..3c9b08c97e2d6e062ae8fe0739aaf34d6331dcbd 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -295,7 +295,10 @@ public extension Career {
+         guard var m = market, m.phase == .camp, clubs.indices.contains(id) else { throw DealError.wrongPhase }
+         var club = clubs[id]
+         let protected = id == userClub ? campProtected ?? [] : []
+-        var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected)
++        let returns = Dictionary(uniqueKeysWithValues: club.players.map {
++            ($0.id, campReturnMerit($0, for: club, ledger: m))
++        })
++        var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected, returnMerit: returns)
+         let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
+         var released = Set<Int>()
+         for position in Position.allCases {
+diff --git a/Sources/PersonnelCore/League/ReturnJobValue.swift b/Sources/PersonnelCore/League/ReturnJobValue.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..08ea8b29f1ba8ad01c1daaca03ecaf265e49b774
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ReturnJobValue.swift
+@@ -0,0 +1,88 @@
++import Foundation
++
++/// The additional value of work the coach expects this player to do on kicks.
++/// It never changes his grade, targets, defensive snaps or scrimmage depth.
++struct ReturnJobValue: Equatable {
++    let kickoff, punt: Double
++
++    private var share: Double { min(1, kickoff + punt) }
++    var depthMerit: Double { 8 * share }
++    var bidPriority: Double { 0.33 * share }
++    var label: String { kickoff > 0 ? (punt > 0 ? "KR/PR" : "KR") : "PR" }
++
++    func annual(cap: Int, durability: Double) -> Int {
++        let specialist = Double(Position.p.starterSalary) * Double(cap) / Double(LeagueMarket.standardCap)
++        return Int(share * specialist * durability / 50) * 50
++    }
++
++    static func assess(_ player: Athlete, club: GameClub, film: PlayerLine, weeks: Int,
++                       filmFor: (Int) -> PlayerLine) -> Self? {
++        guard let split = film.returnBreakdown, player.weeksOut < weeks,
++              split.kickoffs.attempts >= 3 || split.punts.attempts >= 3 else { return nil }
++        var depth = club
++        let existing = depth.players.firstIndex { $0.id == player.id }
++        if let existing {
++            depth.players[existing] = player
++        } else {
++            let peers = depth.depth(at: player.position)
++            depth.players.append(player)
++            // Rivals actually place a signing here. The same proposed position
++            // is offered to the GM; this projection never edits his depth chart.
++            if let rank = depth.preferredSigningRank(for: player, aheadOf: peers[...]) {
++                depth.move(player.id, to: rank)
++            }
++        }
++        let positions: [Position] = [.wr, .rb, .cb, .s]
++        guard positions.contains(player.position) else { return nil }
++        let returns = Set(depth.players.compactMap { peer in
++            positions.contains(peer.position) && peer.weeksOut > player.weeksOut && peer.weeksOut < weeks ? peer.weeksOut : nil
++        }).sorted()
++        var start = player.weeksOut, kick = 0.0, punt = 0.0
++        for end in returns + [weeks] {
++            var signed = depth
++            if start > 0 {
++                for i in signed.players.indices {
++                    signed.players[i].weeksOut = max(0, signed.players[i].weeksOut - start)
++                }
++            }
++            guard let active = try? AvailableRoster(signed) else { break }
++            let kickJob = split.kickoffs.attempts >= 3 && active.returner(for: .kickoff).id == player.id
++            let puntJob = split.punts.attempts >= 3 && active.returner(for: .punt).id == player.id
++            if kickJob || puntJob {
++                signed.players.removeAll { $0.id == player.id }
++                if let backup = try? AvailableRoster(signed) {
++                    let duration = Double(end - start) / Double(weeks)
++                    if kickJob {
++                        let other = filmFor(backup.returner(for: .kickoff).id)
++                        kick += duration * edge(on: .kickoff, film: film, backup: other)
++                    }
++                    if puntJob {
++                        let other = filmFor(backup.returner(for: .punt).id)
++                        punt += duration * edge(on: .punt, film: film, backup: other)
++                    }
++                }
++            }
++            start = end
++        }
++        guard kick + punt >= 0.02 else { return nil }
++        return Self(kickoff: kick, punt: punt)
++    }
++
++    private static func edge(on duty: ReturnDuty, film: PlayerLine, backup: PlayerLine) -> Double {
++        let isPunt = duty == .punt
++        // Roughly half a season's work. A long first return carries little weight.
++        let common = isPunt ? 10.0 : 25.0, prior = isPunt ? 16.0 : 26.0
++        func sample(_ line: PlayerLine) -> (attempts: Double, rate: Double) {
++            let part = isPunt ? line.returnBreakdown?.punts : line.returnBreakdown?.kickoffs
++            guard let part, part.attempts > 0 else { return (0, common) }
++            // Distance already credits a touchdown. A lost muff also cost a possession.
++            let lost = isPunt ? line.puntMuffs?.lost ?? 0 : 0
++            return (Double(part.attempts), Double(part.yards - 35 * lost) / Double(part.attempts))
++        }
++        let a = sample(film), b = sample(backup)
++        let alternative = common + min(10, max(-10, b.rate - common)) * b.attempts / (b.attempts + prior)
++        let advantage = min(10, max(0, a.rate - alternative)) / 10
++        let confidence = a.attempts / (a.attempts + prior) * min(1, a.attempts / 8)
++        return advantage * confidence
++    }
++}
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+index 5cc1db08a072b638a2573222239e1ecf3f8eafd2..4d171102125bb3c903ce83e711486e6bc6ac9b77 100644
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -69,7 +69,8 @@ extension RivalMarketSearch {
+         let futureShare = zip(charges.dropFirst(), funding.dropFirst()).reduce(0.0) { sum, year in
+             sum + Double(year.0) / Double(year.1 + 750)
+         }
+-        let priority = max(0.15, (grade - 50) / 30) * value.expectedRole / (1 + currentShare + futureShare)
++        let work = max(0.15, (grade - 50) / 30) * value.expectedRole + (value.returnJob?.bidPriority ?? 0)
++        let priority = work / (1 + currentShare + futureShare)
+         return (deal, priority, note)
+     }
+ 
+@@ -198,7 +199,8 @@ extension Career {
+                 let incumbent = incumbents[p.position].map { $0.count < seats ? 58 : $0[seats - 1] }
+                 if let depth = incumbents[p.position] {
+                     // A club can add depth or displace an incumbent. Losing a bid alone creates no new roster spot.
+-                    if depth.count >= p.position.rosterSize && value.projectedGrade <= depth[p.position.rosterSize - 1] { continue }
++                    let rosterGrade = value.projectedGrade + (value.returnJob?.depthMerit ?? 0)
++                    if depth.count >= p.position.rosterSize && rosterGrade <= depth[p.position.rosterSize - 1] { continue }
+                     let starter = depth.count < seats || value.projectedGrade > depth[seats - 1]
+                     if starter {
+                         spending = max(budget, room / max(2, vacantStarters))
+@@ -229,7 +231,8 @@ extension Career {
+                     }
+                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
+                     let contribution = max(0.15, (value.projectedGrade - 50) / 30)
+-                    score = (contribution * value.expectedRole * fraction + priorityGain) * (0.85 + preference * 0.20)
++                    let returnWork = value.returnJob?.bidPriority ?? 0
++                    score = ((contribution * value.expectedRole + returnWork) * fraction + priorityGain) * (0.85 + preference * 0.20)
+                 } else {
+                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
+                 }
+diff --git a/Tests/PersonnelCoreTests/ReturnJobValueTests.swift b/Tests/PersonnelCoreTests/ReturnJobValueTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..b24ec3a88b4f6a14e66680764dcd6b8e1073953f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReturnJobValueTests.swift
+@@ -0,0 +1,125 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReturnJobValueTests: XCTestCase {
++    private func measured(_ attempts: Int, yards: Int, lost: Int = 0, kick: Bool = false) -> PlayerLine {
++        var film = PlayerLine(), split = ReturnBreakdown()
++        let line = ReturnLine(attempts: attempts, yards: yards, touchdowns: 0)
++        if kick { split.kickoffs = line } else { split.punts = line }
++        film.returnBreakdown = split
++        film.returns = attempts
++        film.returnYards = yards
++        if lost > 0 { film.puntMuffs = PuntMuffLine(fumbles: lost, lost: lost) }
++        return film
++    }
++
++    private func example() -> (team: GameClub, returner: Athlete, incumbent: Athlete) {
++        var team = Career(seed: 111_428).clubs[16]
++        for i in team.players.indices {
++            let score = 50.0
++            team.players[i].skills = Skills(power: score, speed: score, technique: score, awareness: score, hands: score, stamina: score)
++            team.players[i].weeksOut = 0
++        }
++        let receivers = team.players.indices.filter { team.players[$0].position == .wr }
++        let next = receivers[3], target = receivers[4]
++        team.players[next].skills = Skills(power: 82, speed: 82, technique: 82, awareness: 82, hands: 82, stamina: 82)
++        team.players[target].skills = Skills(power: 91, speed: 91, technique: 91, awareness: 91, hands: 91, stamina: 91)
++        let incumbent = team.players[next]
++        let targetPlayer = team.players.remove(at: target)
++        return (team, targetPlayer, incumbent)
++    }
++
++    func testSpecificReturnAssignmentComparesWithRealIncumbentAndLeavesReceiverGradeAlone() throws {
++        let (club, player, incumbent) = example(), film = measured(26, yards: 416)
++        var career = Career(seed: 111_428)
++        career.prepareManagement()
++        career.clubs[club.id] = club
++        career.clubs[club.id].players.append(player)
++        career.market?.lastSeason[player.id] = film
++        career.market?.lastSeason[incumbent.id] = measured(30, yards: 90)
++        let good = career.evaluation(of: player, for: club.id)
++        career.market?.lastSeason[player.id] = measured(26, yards: 65)
++        let poor = career.evaluation(of: player, for: club.id)
++        XCTAssertEqual(good.projectedGrade, poor.projectedGrade)
++        XCTAssertEqual(good.expectedRole, poor.expectedRole)
++        XCTAssertEqual(good.receiving, poor.receiving)
++        XCTAssertEqual(good.job, poor.job)
++        XCTAssertEqual(good.returnJob?.label, "PR")
++        XCTAssertGreaterThan(good.estimate, poor.estimate)
++        XCTAssertNil(poor.returnJob)
++        XCTAssertTrue(good.roleIncludingReturns.hasSuffix(" + PR"))
++        XCTAssertEqual(poor.roleIncludingReturns, poor.job)
++        career.market?.lastSeason[player.id] = film
++        career.market?.lastSeason[incumbent.id] = measured(35, yards: 665)
++        XCTAssertLessThan(career.evaluation(of: player, for: club.id).estimate, good.estimate)
++    }
++
++    func testSmallUnclassifiedAndInterceptionSamplesDoNotPriceAJob() {
++        let (club, player, _) = example()
++        var legacy = PlayerLine()
++        legacy.returns = 40
++        legacy.returnYards = 990
++        var picks = ReturnBreakdown()
++        picks.interceptions = ReturnLine(attempts: 8, yards: 412, touchdowns: 4)
++        var other = legacy
++        other.returnBreakdown = picks
++        for sample in [measured(1, yards: 96), legacy, other] {
++            XCTAssertNil(ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() }))
++        }
++    }
++
++    func testActualAvailableJobControlsDurationAndLostMuffsLowerOnlyPuntValue() throws {
++        var (club, player, incumbent) = example()
++        club.players.append(player)
++        func job(_ roster: GameClub, _ film: PlayerLine) -> ReturnJobValue? {
++            ReturnJobValue.assess(player, club: roster, film: film, weeks: 18, filmFor: { _ in self.measured(20, yards: 200) })
++        }
++        let punt = measured(20, yards: 360)
++        let whole = try XCTUnwrap(job(club, punt))
++        XCTAssertLessThan(try XCTUnwrap(job(club, measured(20, yards: 360, lost: 2))).punt, whole.punt)
++        var stronger = club
++        let i = try XCTUnwrap(stronger.players.firstIndex { $0.id == incumbent.id })
++        stronger.players[i].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
++        XCTAssertNil(job(stronger, punt))
++        stronger.players[i].weeksOut = 4
++        let temporary = try XCTUnwrap(job(stronger, punt))
++        XCTAssertEqual(temporary.punt, whole.punt * 4 / 18, accuracy: 0.0001)
++        var kick = measured(30, yards: 1110, kick: true)
++        let base = job(club, kick)
++        kick.puntMuffs = PuntMuffLine(fumbles: 3, lost: 3)
++        XCTAssertNotNil(base)
++        XCTAssertEqual(job(club, kick), base)
++    }
++
++    func testProposedScrimmageStarterIsNotPricedAsAnIdleFifthReceiver() {
++        let (club, player, _) = example()
++        var reserve = club
++        reserve.players.append(player)
++        let sample = measured(22, yards: 385)
++        let actualReserve = ReturnJobValue.assess(player, club: reserve, film: sample, weeks: 18, filmFor: { _ in PlayerLine() })
++        XCTAssertNotNil(actualReserve)
++        let projectedArrival = ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() })
++        XCTAssertNil(projectedArrival)
++        XCTAssertFalse(club.players.contains { $0.id == player.id })
++    }
++
++    func testReservePriorityComparesSpecialTeamsWorkOnlyWhenTheOfferIsFunded() throws {
++        let (club, player, _) = example()
++        var career = Career(seed: 111_428)
++        career.prepareManagement()
++        let ledger = try XCTUnwrap(career.market)
++        let terms = try Deal(annual: 1_250, years: 2, guaranteed: 1_800, shape: .even)
++        let plain = Valuation(estimate: 1_250, projectedGrade: 58, expectedRole: 0.22, fit: "", evidence: "")
++        var withJob = plain
++        withJob.returnJob = ReturnJobValue(kickoff: 0, punt: 0.45)
++        func bid(_ value: Valuation, room: [Int]) -> (terms: Deal, priority: Double, note: String?)? {
++            RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, personal: plain,
++                                          market: ledger, funding: room, budget: 1_250)
++        }
++        let without = try XCTUnwrap(bid(plain, room: [2_000, 2_000]))
++        let additional = try XCTUnwrap(bid(withJob, room: [2_000, 2_000]))
++        XCTAssertGreaterThan(additional.priority, without.priority)
++        XCTAssertEqual(additional.terms, without.terms)
++        XCTAssertNil(bid(withJob, room: [2_000, 750]))
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index beb4d33969e900ef4de17d4178ecc630478e07a1..5aab384087fa1e494c222633be88877dc88364ee 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -702,7 +702,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         if market {
+             let scout = g.proScoutingReport(for: a, observer: t.id)
+-            let scouting = "\(v.job) · \(scout.film)"
++            let scouting = "\(v.roleIncludingReturns) · \(scout.film)"
+             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
+             let assignments = g.proAssignmentFacts(for: a)
+             let summary = ([scouting] + assignments).joined(separator: "\n")
+@@ -715,7 +715,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             } else { detail.insert(summary, at: 0) }
+             reports.valuation?.insert(summary, at: 0)
+         }
+-        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.job : String(a.age), market ? money(v.estimate) : contract],
++        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.roleIncludingReturns : String(a.age), market ? money(v.estimate) : contract],
+                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
+                             reports: reports, franchiseTag: franchiseTag))
+     }

@@ -1,0 +1,527 @@
+diff --git a/Tools/Experiments/DraftTradeChoice/README.md b/Tools/Experiments/DraftTradeChoice/README.md
+new file mode 100644
+index 0000000..08290b6
+--- /dev/null
++++ b/Tools/Experiments/DraftTradeChoice/README.md
+@@ -0,0 +1,35 @@
++# Drafting now or trading back
++
++The replay uses the desktop game's normal engine commands to create a career, study and pin college players, reach the draft and fork the same saved clock. It never supplies a rival's private target, edits the save, or predicts whom a rival will take. The selection policy is the first available pinned player at the first specified position, ordered by public rank, followed by the same policy at the other position. When all preseason pins at a position are already taken, the GM uses a remaining visit to study and pin a replacement before reviewing terms. The output includes the quote, the next turn after a reload, the optional lost-pin report and all 224 actual draft selections reconciled to the tracker.
++
++Run `replay.py` with Python 3 and the path to an ordinary packaged `PersonnelEngine.exe`. Each destination must be new. All simulator windows stay closed.
++
++```powershell
++$script = 'Tools/Experiments/DraftTradeChoice/replay.py'
++python $script $game prepare tidewater --seed 33196 --positions CB OT
++python $script $game clock tidewater clock-4
++python $script $game follow clock-4 hold-4 --choice hold
++python $script $game follow clock-4 move-7 --choice manual --distance 3 --bonus-round 4
++python $script $game follow clock-4 move-17 --choice manual --distance 13 --bonus-round 3
++python $script $game revisit clock-4 review-17 --distance 13 --bonus-round 3
++```
++
++With Windows runtime `ca4d936`, Tidewater could draft Gabriel Archer at four. He was still there at seven after a trade for seven and 103. At 17 he was gone to Pacific Point at 14, and Tidewater took Abel Lindsey. For Blue Ridge, use seed 33195 and positions `EDGE WR`, then request distance 2 with a fifth or distance 10 with a third. Pablo Turner was available at 15. Silver Basin took him at 20 before the 23rd pick. The released game showed the actual next turn and each lost pin. The `revisit` command follows the room’s displayed actions back to the scouts' files and returns to the same trade partner. In the released game all requested assets disappeared when rebuilding the same offer.
++
++For an independently tested incoming bid, prepare seed 33194 with `OT CB`. Use the older [rival bid experiment](https://github.com/MPags02/sunday-personnel/commit/869d048aa6b06898423894bf26c91ba53fe4744f) as `$game` for `clock ... --incoming` and both `follow` commands (`--choice hold` and `--choice accept`). An offer can fail to appear in another career. The candidate offered 91 and 123 for Magnolia's 54. Holding took Tomas Hamilton at 54. Accepting led to Redwood drafting him at 62, eight picks after the trade. Magnolia’s next turn was its retained 86, ahead of received pick 91. The current released game only accepts user-initiated draft-pick proposals.
++
++NFL teams make both kinds of decision. Brian Gutekunst described moving down while expecting an equivalently graded player on Green Bay's board. The Rams reported paying to move up specifically for Braden Fiske after drafting Jared Verse. [Green Bay account](https://www.packers.com/news/new-gm-gutekunst-pounced-on-a-rare-opportunity-20591870) · [Rams draft-room account](https://www.therams.com/news/3-takeaways-les-snead-sean-mcvay-press-conference-day-2-2024-nfl-draft-blake-corum-braden-fiske-kamren-kinchens)
++
++## Review and follow the decision
++
++`revisit` also checks the review candidate. It compares every available pin's identity, selected role, takeaway, confidence and individual skill ranges against the same scouting board, then checks the complete offer word for word. The receiver’s intention remains unknown. With no pins, the new game supplies no additional trade action.
++
++`private-quote.ps1` exercises the packaged WPF game on a separate nonvisible Windows desktop. Supply the executable, `clock-4/decision.career`, its career UUID (the filename of the other original `.career` in that directory) and a log path. Add `-Candidate` for the fixed version. On a 760 × 545 desktop, the original game lost #17 and #81 after returning to the partner. The candidate's **Pinned prospects (5)** and **Back to offer** controls were both within the window. Opening Gabriel Archer showed the existing man-coverage question, limited evidence, 65–85 role grade, 61–83 closing speed, 66–92 coverage technique and three unscouted skills. Both received rights survived the round trip.
++
++To see the regular season, continue a finished draft with `python $script $game season move-17 rookie-year-17`. Camp uses the normal proposed roster and depth. After the first selection, the policy fills different positions with remaining pinned prospects, unfilled jobs and then the best publicly ranked player across the board. Each draft reconciles all 224 names, rights, slots and selecting clubs with the actual tracker even when the owner moves the pick again. `rookies.json` separates production, snaps on offense/defense and special-teams work. Every manual alternative below starts from the same Tidewater clock and pinned files. The offered rights differ, so subsequent calls, camp results and injuries can differ too.
++
++| Tidewater choice | Result over the next season |
++| --- | --- |
++| Take Archer at #4 | CB6 out of camp. Played 20 defensive snaps and 287 special-teams snaps, one breakup. |
++| Move to #7 and #103 | Archer opened CB5 and played 179 defensive snaps. S Easton Ahmed, chosen with #103, played 168 defensive snaps. |
++| Move to #17 and #81 | Pacific Point took Archer at #14. He played 1,101 defensive snaps in split safeties with three interceptions and five breakups. Tidewater took CB Abel Lindsey at #17 (247 defensive snaps, two breakups) and RB Jamal O’Brien at #81 (61 special-teams plays, zero rushes). |
+diff --git a/Tools/Experiments/DraftTradeChoice/private-quote-body.ps1 b/Tools/Experiments/DraftTradeChoice/private-quote-body.ps1
+new file mode 100644
+index 0000000..576f9a4
+--- /dev/null
++++ b/Tools/Experiments/DraftTradeChoice/private-quote-body.ps1
+@@ -0,0 +1,61 @@
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ($CareerID + '.career'))
++function PressLabel($name) {
++    $control = WaitControl $name -ByName
++    $bounds = $control.Current.BoundingRectangle
++    if (!(WindowRoot).Current.BoundingRectangle.Contains($bounds)) { throw "$name does not fit the window." }
++    Write-Output "$name at $bounds"
++    $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++}
++function OpenMagnolia {
++    PressLabel 'Trade this pick'
++    SearchBoard 'Magnolia Forge'
++    Click tradeCurrentPick
++    $null = WaitControl 'Back to trade partners' -ByName
++}
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_DRAFT_QUOTE_QA, $exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Scouting
++    OpenMagnolia
++    SearchBoard 'R1 #17'
++    Click addTradeAsset
++    $null = WaitControl removeTradeAsset
++    SearchBoard 'R3 #81'
++    Click addTradeAsset
++    $null = WaitControl removeTradeAsset
++    $null = WaitControl completeProposal
++    $quote = (WaitControl Subtitle).Current.Name
++    if ($quote -notmatch '#17' -or $quote -notmatch '#81') { throw 'The initial offer lacked both incoming picks.' }
++    Write-Output $quote
++    if ($Candidate) {
++        PressLabel 'Pinned prospects (5)'
++        $null = WaitControl 'Back to offer' -ByName
++        SearchBoard 'Gabriel Archer'
++        $takeaway = (WaitControl Detail).Current.Name
++        if ($takeaway -notlike '*man coverage*') { throw "Missing filed coverage read ($takeaway)." }
++        Write-Output $takeaway
++        $skills = WaitControl 'Individual ratings' -ByName
++        $skills.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
++        $measurements = (WaitControl SnapChartFacts).Current.Name
++        if ($measurements -notmatch '–') { throw 'Missing existing individual skill ranges.' }
++        Write-Output $measurements
++        PressLabel 'Back to offer'
++        $null = WaitControl completeProposal
++        if ((WaitControl Subtitle).Current.Name -ne $quote) { throw 'Terms changed while reading pinned prospects.' }
++        Write-Output 'Returned to the complete offer with both picks.'
++    } else {
++        PressLabel 'Back to trade partners'
++        PressLabel 'Back to draft board'
++        SearchBoard 'Gabriel Archer'
++        OpenMagnolia
++        $terms = (WaitControl Subtitle).Current.Name
++        if ($terms -notlike '*Receive*Choose assets*' -or $terms -match '#81') { throw "Did not reproduce lost terms ($terms)." }
++        Write-Output $terms
++    }
++    CloseDesktop
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
+diff --git a/Tools/Experiments/DraftTradeChoice/private-quote.ps1 b/Tools/Experiments/DraftTradeChoice/private-quote.ps1
+new file mode 100644
+index 0000000..911baa6
+--- /dev/null
++++ b/Tools/Experiments/DraftTradeChoice/private-quote.ps1
+@@ -0,0 +1,29 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
++      [switch]$Candidate, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++$repo = (Resolve-Path "$PSScriptRoot/../../..").Path
++Add-Type -Path "$PSScriptRoot/../ReturnDepth/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_DRAFT_QUOTE_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe + '" -CareerFile "' +
++             $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    if ($Candidate) { $child += ' -Candidate' }
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $child, $env:SUNDAY_DRAFT_QUOTE_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_DRAFT_QUOTE_QA)
++$harness = [IO.File]::ReadAllText((Join-Path $repo 'Windows/test-desktop.ps1'))
++$split = [regex]::Match($harness, '(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'Windows QA helpers changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)', 'while ($timer.Elapsed.TotalSeconds -lt 20)')
++$body = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'private-quote-body.ps1'))
++try {
++    & ([scriptblock]::Create($header + $body)) -Executable $exe *> $Log
++    exit 0
++} catch {
++    ($_ | Out-String) | Add-Content $Log
++    exit 1
++}
+diff --git a/Tools/Experiments/DraftTradeChoice/replay.py b/Tools/Experiments/DraftTradeChoice/replay.py
+new file mode 100644
+index 0000000..e0532c8
+--- /dev/null
++++ b/Tools/Experiments/DraftTradeChoice/replay.py
+@@ -0,0 +1,307 @@
++"""Follow an on-clock shortlist through an ordinary, saved Windows draft."""
++import argparse
++import json
++from pathlib import Path
++import re
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import advance_market, choose, pickable, prospects, session
++from audit_simulation import read_career
++
++
++def write(path, data):
++    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf8")
++
++
++def active(page, code):
++    return next((a for a in page.get("actions", []) if a["code"] == code), None)
++
++
++def record(row):
++    card = row["scouting"]
++    return {f: card.get(f) for f in ("name", "position", "rank", "round", "boardRole", "confidence", "brief", "visits", "depthTitle")} | {"id": row["key"]}
++
++
++def prepare(engine, output, seed, job, positions):
++    output.mkdir(parents=True, exist_ok=False)
++    saves = output / "saves"
++    saves.mkdir()
++    with session(engine, saves) as send:
++        jobs = send("new", seed=seed)
++        career = jobs["careerID"]
++        save = saves / (career + ".career")
++        offer = jobs["rows"][job]
++        send("job", key=offer["key"])
++        board = send("view", screen="Scouting")
++        selected = []
++        for pos in positions:
++            pool = [r for r in prospects(board) if r["scouting"]["position"] == pos]
++            selected += pool[:3]
++        for row in selected:
++            card = row["scouting"]
++            role = next(r["name"] for r in card["roles"] if r["teamRole"])
++            key = row["key"]
++            board = send("boardRole", screen="Scouting", key=key, option=role)
++            fresh = next(r for r in prospects(board) if r["key"] == key)
++            if not any(a["code"] == "film" and a.get("option") == role for a in fresh["actions"]):
++                send("week")
++            board = send("film", screen="Scouting", key=key, option=role)
++            board = send("pin", screen="Scouting", key=key)
++        notes = [record(r) for r in prospects(board) if r["scouting"]["pinned"]]
++        write(output / "shortlist.json", {"seed": seed, "club": offer["cells"], "positions": positions, "players": notes})
++        send("seasonEnd")
++        advance_market(send)
++        shutil.copyfile(save, output / "before-draft.career")
++        print("ready", seed, offer["cells"], [(r["name"], r["position"], r["rank"]) for r in notes], flush=True)
++
++
++def fork(save, folder):
++    folder.mkdir(parents=True, exist_ok=False)
++    career = read_career(save, include_history=False)["id"]
++    target = folder / (career + ".career")
++    shutil.copyfile(save, target)
++    return career, target
++
++
++def priority(pool, positions):
++    pins = [r for r in pool if r["scouting"]["pinned"]]
++    for pos in positions:
++        matched = [r for r in pins if r["scouting"]["position"] == pos]
++        if matched:
++            return matched[0]
++    return choose(pool, positions)
++
++
++def clock(engine, prepared, output, require_offer):
++    notes = json.loads((prepared / "shortlist.json").read_text(encoding="utf8"))
++    career, save = fork(prepared / "before-draft.career", output)
++    with session(engine, output, career) as send:
++        board = send("draft")
++        while board.get("phase") == "Draft":
++            incoming = next((a for a in board["actions"] if a.get("option") == "Draft pick offer"), None)
++            pool = pickable(board)
++            if not require_offer or incoming:
++                for pos in notes["positions"]:
++                    at_position = [r for r in pool if r["scouting"]["position"] == pos]
++                    if any(r["scouting"]["pinned"] for r in at_position) or not at_position:
++                        continue
++                    row = at_position[0]
++                    role = next(r["name"] for r in row["scouting"]["roles"] if r["teamRole"])
++                    board = send("boardRole", screen="Scouting", key=row["key"], option=role)
++                    if any(a["code"] == "film" and a.get("option") == role for a in row["actions"]):
++                        send("film", screen="Scouting", key=row["key"], option=role)
++                    board = send("pin", screen="Scouting", key=row["key"])
++                pool = pickable(board)
++                target = priority(pool, notes["positions"])
++                # Commit to our actual board before viewing the other team's terms.
++                others = [record(r) for r in pool if r["scouting"]["pinned"] and r != target]
++                state = {"seed": notes["seed"], "positions": notes["positions"], "clock": board["subtitle"], "target": record(target), "others": others}
++                if incoming:
++                    offer = send("view", screen=incoming["option"])
++                    state["incoming"] = {k: offer[k] for k in ("title", "subtitle", "actions", "rows")}
++                write(output / "decision.json", state)
++                shutil.copyfile(save, output / "decision.career")
++                print("clock", notes["seed"], state["clock"], target["scouting"]["name"], state.get("incoming", {}).get("subtitle", "manual"), flush=True)
++                return
++            target = priority(pool, notes["positions"])
++            board = send("pick", key=target["key"], screen="Scouting")
++        print("no incoming offer", notes["seed"], flush=True)
++
++
++def propose(send, distance, bonus_round):
++    desk = send("view", screen="Draft trade")
++    current = int(re.search(r"#(\d+)", desk["subtitle"])[1])
++    for partner in desk["rows"]:
++        turn = re.search(r"#(\d+)", partner["cells"][1])
++        if not turn or int(turn[1]) < current + distance:
++            continue
++        club = partner["key"]
++        route = "Trade/" + club
++        board = send("tradeCurrentPick", screen=route, key=club, option=partner["actions"][0]["option"])
++        rights = [row for row in board["rows"] if row["key"].startswith(club + "/pick/")]
++        first = next(r for r in rights if re.search(r"#" + turn[1] + r"\b", r["cells"][0]))
++        second = next((r for r in rights if r != first and "#" in r["cells"][0] and re.search(r"R" + str(bonus_round) + r"\b", r["cells"][0])), None)
++        board = send("addTradeAsset", screen=route, key=first["key"])
++        if second:
++            board = send("addTradeAsset", screen=route, key=second["key"])
++        if active(board, "completeProposal"):
++            return route, board, [r["key"] for r in [first, second] if r]
++    raise ValueError("No club accepted this distance and compensation")
++
++
++def revisit(engine, saved_clock, output, distance, bonus_round):
++    career, _ = fork(saved_clock / "decision.career", output)
++    with session(engine, output, career) as send:
++        route, page, _ = propose(send, distance, bonus_round)
++        terms = active(page, "completeProposal")["confirm"]
++        link = next((a for a in page["actions"] if a.get("title", "").startswith("Pinned prospects")), None)
++        if link:
++            shortlist = send("view", screen=link["option"])
++            actual_board = send("view", screen="Scouting")
++            expected = [r for r in pickable(actual_board) if r["scouting"]["pinned"]]
++            assert [r["key"] for r in shortlist["rows"]] == [r["key"] for r in expected]
++            for actual, source in zip(shortlist["rows"], expected):
++                card = source["scouting"]
++                role = next(r for r in card["roles"] if r["name"] == card["brief"]["role"])
++                assert actual["cells"][1] == role["name"] and role["confidence"] in actual["detail"]
++                assert card["brief"]["takeaway"] in actual["detail"] and not actual.get("actions")
++                assert len(actual["additionalStats"]) == len(card["ratings"])
++                for filed, rating in zip(actual["additionalStats"], card["ratings"]):
++                    estimate = f"{rating['low']}–{rating['high']}" if rating.get("low") is not None else "Unscouted"
++                    assert filed.startswith(rating["label"] + " · " + estimate)
++            back = next(a for a in shortlist["actions"] if a["title"] == "Back to offer")
++            restored = send("view", screen=back["option"])
++            assert active(restored, "completeProposal")["confirm"] == terms
++        else:
++            partners = send("view", screen=next(a["option"] for a in page["actions"] if a["title"] == "Back to trade partners"))
++            board = send("view", screen=next(a["option"] for a in partners["actions"] if a["title"] == "Back to draft board"))
++            shortlist = {"rows": [r for r in pickable(board) if r["scouting"]["pinned"]]}
++            desk = send("view", screen=next(a["option"] for a in board["actions"] if a["title"] == "Trade this pick"))
++            other = next(r for r in desk["rows"] if r["key"] == route.split("/")[-1])
++            build = active(other, "tradeCurrentPick")
++            restored = send(build["code"], screen=route, key=other["key"], option=build["option"])
++            assert "Receive · Choose assets" in restored["subtitle"] and not active(restored, "completeProposal")
++        witness = {"quote": page["subtitle"], "open": link, "players": [r["cells"] for r in shortlist["rows"]],
++                   "return": restored["subtitle"], "ready": bool(active(restored, "completeProposal"))}
++        write(output / "back-to-offer.json", witness)
++        print(witness, flush=True)
++
++
++def follow(engine, saved_clock, output, choice, distance, bonus_round):
++    state = json.loads((saved_clock / "decision.json").read_text(encoding="utf8"))
++    career, path = fork(saved_clock / "decision.career", output)
++    before = read_career(path, include_history=False)
++    our = before["userClub"]
++    initial = before["draft"]["cursor"] + 1
++    evidence = {"decision": state, "choice": choice}
++    key = state["target"]["id"]
++    with session(engine, output, career) as send:
++        board = send("view", screen="Scouting")
++        if choice == "manual":
++            route, page, received = propose(send, distance, bonus_round)
++            evidence["quote"] = {"title": page["title"], "terms": page["subtitle"], "confirmation": active(page, "completeProposal")["confirm"], "received": received}
++            board = send("completeProposal", screen=route)
++        elif "incoming" in state:
++            offer = send("view", screen="Draft pick offer")
++            assert offer["subtitle"] == state["incoming"]["subtitle"]
++            response = active(offer, "acceptDraftClockBid" if choice == "accept" else "declineDraftClockBid")
++            board = send(response["code"], screen="Draft pick offer", option=response["option"])
++        if choice == "hold":
++            same = next(r for r in pickable(board) if r["key"] == key)
++            assert same["scouting"]["name"] == state["target"]["name"]
++            board = send("pick", screen="Scouting", key=key)
++        evidence["after"] = {"title": board["title"], "turn": board["subtitle"], "actions": board["actions"]}
++        lost = next((a for a in board["actions"] if a.get("option") == "Trade-back selections"), None)
++        if lost:
++            tracker = send("view", screen=lost["option"])
++            evidence["lost"] = [r["cells"] for r in tracker["rows"]]
++        if choice != "hold" and board.get("phase") == "Draft":
++            evidence["still_available"] = any(r["key"] == key for r in pickable(board))
++        shutil.copyfile(path, output / "after-trade.career")
++    with session(engine, output, career) as send:
++        page = send("view", screen="Scouting")
++        used_positions = {state["target"]["position"]} if choice == "hold" else set()
++        if page["phase"] == "Draft":
++            assert page["subtitle"] == evidence["after"]["turn"]
++        while page.get("phase") == "Draft":
++            incoming = next((a for a in page["actions"] if a.get("option") == "Draft pick offer"), None)
++            if incoming:
++                offer = send("view", screen=incoming["option"])
++                decline = active(offer, "declineDraftClockBid")
++                page = send(decline["code"], screen=incoming["option"], option=decline["option"])
++            pool = pickable(page)
++            if not used_positions:
++                pick = priority(pool, state["positions"])
++            else:
++                other_positions = [r for r in pool if r["scouting"]["position"] not in used_positions]
++                priorities = [r for r in other_positions if r["scouting"]["pinned"] or
++                              (r["scouting"].get("depthTitle") or "").endswith("No active player")]
++                pick = (priorities or other_positions or pool)[0]
++            used_positions.add(pick["scouting"]["position"])
++            page = send("pick", screen="Scouting", key=pick["key"])
++        tracker = send("view", screen="All draft picks")
++        final = read_career(path, include_history=False)["draft"]
++        assert len(final["selected"]) == len(final["order"]) == 224
++        rows = {r["key"]: r["cells"] for r in tracker["rows"]}
++        assert len(rows) == 224
++        for slot, (selection, right) in enumerate(zip(final["selected"], final["order"]), 1):
++            athlete = selection["athlete"]
++            assert selection["draftSlot"] == slot and right["owner"] == selection["teamID"]
++            expected = [athlete["position"] + " · " + athlete["name"], f"#{slot}", before["clubs"][right["owner"]]["name"]]
++            assert rows[str(athlete["id"])][:3] == expected
++        evidence["target_at_camp"] = next(r["cells"] for r in tracker["rows"] if r["key"] == key)
++        evidence["our_class"] = [r["cells"] for r in tracker["rows"] if r["cells"][3] == "Our pick"][::-1]
++        first_taken = final["selected"][initial - 1]
++        assert (first_taken["teamID"] == our) == (choice == "hold")
++        evidence["at_original_slot"] = next(r["cells"] for r in tracker["rows"] if r["key"] == str(first_taken["athlete"]["id"]))
++        write(output / "outcome.json", evidence)
++        print(choice, initial, evidence.get("quote", {}).get("terms", ""), evidence["target_at_camp"], evidence.get("lost", []), evidence["our_class"][:3], flush=True)
++
++
++def rookie_year(engine, played, output):
++    outcome = json.loads((played / "outcome.json").read_text(encoding="utf8"))
++    saved = next(p for p in played.glob("*.career") if p.stem != "after-trade")
++    career, path = fork(saved, output)
++    camp = read_career(path, include_history=False)
++    people = [p for p in camp["draft"]["selected"] if p["teamID"] == camp["userClub"] or
++              p["athlete"]["id"] == int(outcome["decision"]["target"]["id"])]
++    with session(engine, output, career) as send:
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        opening = send("view", screen="Roster")
++        send("seasonEnd")
++    with session(engine, output, career) as send:
++        final = read_career(path, include_history=False)
++        names = {}
++        for p in people:
++            who = str(p["athlete"]["id"])
++            row = next((r for r in opening["rows"] if r["key"] == who), None)
++            stats = final["statistics"].get(who, {})
++            names[p["athlete"]["name"]] = {"position": p["athlete"]["position"], "slot": p["draftSlot"],
++                "picked_by": camp["clubs"][p["teamID"]]["name"], "opening_depth_at_our_club": row["cells"][1] if row else None,
++                "rookie_season": stats}
++        write(output / "rookies.json", names)
++        print("rookie year", [(n, p["slot"], p["opening_depth_at_our_club"], p["rookie_season"].get("snaps", 0)) for n, p in names.items()], flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=lambda p: Path(p).resolve(strict=True))
++    actions = parser.add_subparsers(dest="action", required=True)
++    prep = actions.add_parser("prepare")
++    prep.add_argument("output", type=Path)
++    prep.add_argument("--seed", type=int, required=True)
++    prep.add_argument("--job", type=int, default=0)
++    prep.add_argument("--positions", nargs="+", required=True)
++    start = actions.add_parser("clock")
++    start.add_argument("prepared", type=Path)
++    start.add_argument("output", type=Path)
++    start.add_argument("--incoming", action="store_true")
++    followup = actions.add_parser("follow")
++    followup.add_argument("saved_clock", type=Path)
++    followup.add_argument("output", type=Path)
++    followup.add_argument("--choice", choices=("manual", "hold", "accept"), required=True)
++    followup.add_argument("--distance", type=int, default=3)
++    followup.add_argument("--bonus-round", type=int, default=5)
++    review = actions.add_parser("revisit")
++    review.add_argument("saved_clock", type=Path)
++    review.add_argument("output", type=Path)
++    review.add_argument("--distance", type=int, required=True)
++    review.add_argument("--bonus-round", type=int, required=True)
++    year = actions.add_parser("season")
++    year.add_argument("played", type=Path)
++    year.add_argument("output", type=Path)
++    args = parser.parse_args()
++    if args.action == "prepare":
++        prepare(args.engine, args.output.resolve(), args.seed, args.job, args.positions)
++    elif args.action == "clock":
++        clock(args.engine, args.prepared.resolve(), args.output.resolve(), args.incoming)
++    elif args.action == "follow":
++        follow(args.engine, args.saved_clock.resolve(), args.output.resolve(), args.choice, args.distance, args.bonus_round)
++    elif args.action == "revisit":
++        revisit(args.engine, args.saved_clock.resolve(), args.output.resolve(), args.distance, args.bonus_round)
++    else:
++        rookie_year(args.engine, args.played.resolve(), args.output.resolve())
+diff --git a/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs b/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}

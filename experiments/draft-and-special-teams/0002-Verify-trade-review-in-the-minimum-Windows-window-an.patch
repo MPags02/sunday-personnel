@@ -1,0 +1,327 @@
+From 137ef3b3eecb962da7199e3896a6e8f7abafbe9c Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:40:50 -0600
+Subject: [PATCH 2/2] Verify trade review in the minimum Windows window and
+ follow the rookie alternatives
+
+---
+ Tools/Experiments/DraftTradeChoice/README.md  | 14 ++++
+ .../DraftTradeChoice/private-quote-body.ps1   | 61 +++++++++++++++++
+ .../DraftTradeChoice/private-quote.ps1        | 29 +++++++++
+ Tools/Experiments/DraftTradeChoice/replay.py  | 64 +++++++++++++++++-
+ .../ReturnDepth/PrivateQaDesktop.cs           | 65 +++++++++++++++++++
+ 5 files changed, 231 insertions(+), 2 deletions(-)
+ create mode 100644 Tools/Experiments/DraftTradeChoice/private-quote-body.ps1
+ create mode 100644 Tools/Experiments/DraftTradeChoice/private-quote.ps1
+ create mode 100644 Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+
+diff --git a/Tools/Experiments/DraftTradeChoice/README.md b/Tools/Experiments/DraftTradeChoice/README.md
+index 52577c5..08290b6 100644
+--- a/Tools/Experiments/DraftTradeChoice/README.md
++++ b/Tools/Experiments/DraftTradeChoice/README.md
+@@ -19,3 +19,17 @@ With Windows runtime `ca4d936`, Tidewater could draft Gabriel Archer at four. He
+ For an independently tested incoming bid, prepare seed 33194 with `OT CB`. Use the older [rival bid experiment](https://github.com/MPags02/sunday-personnel/commit/869d048aa6b06898423894bf26c91ba53fe4744f) as `$game` for `clock ... --incoming` and both `follow` commands (`--choice hold` and `--choice accept`). An offer can fail to appear in another career. The candidate offered 91 and 123 for Magnolia's 54. Holding took Tomas Hamilton at 54. Accepting led to Redwood drafting him at 62, eight picks after the trade. Magnolia’s next turn was its retained 86, ahead of received pick 91. The current released game only accepts user-initiated draft-pick proposals.
+ 
+ NFL teams make both kinds of decision. Brian Gutekunst described moving down while expecting an equivalently graded player on Green Bay's board. The Rams reported paying to move up specifically for Braden Fiske after drafting Jared Verse. [Green Bay account](https://www.packers.com/news/new-gm-gutekunst-pounced-on-a-rare-opportunity-20591870) · [Rams draft-room account](https://www.therams.com/news/3-takeaways-les-snead-sean-mcvay-press-conference-day-2-2024-nfl-draft-blake-corum-braden-fiske-kamren-kinchens)
++
++## Review and follow the decision
++
++`revisit` also checks the review candidate. It compares every available pin's identity, selected role, takeaway, confidence and individual skill ranges against the same scouting board, then checks the complete offer word for word. The receiver’s intention remains unknown. With no pins, the new game supplies no additional trade action.
++
++`private-quote.ps1` exercises the packaged WPF game on a separate nonvisible Windows desktop. Supply the executable, `clock-4/decision.career`, its career UUID (the filename of the other original `.career` in that directory) and a log path. Add `-Candidate` for the fixed version. On a 760 × 545 desktop, the original game lost #17 and #81 after returning to the partner. The candidate's **Pinned prospects (5)** and **Back to offer** controls were both within the window. Opening Gabriel Archer showed the existing man-coverage question, limited evidence, 65–85 role grade, 61–83 closing speed, 66–92 coverage technique and three unscouted skills. Both received rights survived the round trip.
++
++To see the regular season, continue a finished draft with `python $script $game season move-17 rookie-year-17`. Camp uses the normal proposed roster and depth. After the first selection, the policy fills different positions with remaining pinned prospects, unfilled jobs and then the best publicly ranked player across the board. Each draft reconciles all 224 names, rights, slots and selecting clubs with the actual tracker even when the owner moves the pick again. `rookies.json` separates production, snaps on offense/defense and special-teams work. Every manual alternative below starts from the same Tidewater clock and pinned files. The offered rights differ, so subsequent calls, camp results and injuries can differ too.
++
++| Tidewater choice | Result over the next season |
++| --- | --- |
++| Take Archer at #4 | CB6 out of camp. Played 20 defensive snaps and 287 special-teams snaps, one breakup. |
++| Move to #7 and #103 | Archer opened CB5 and played 179 defensive snaps. S Easton Ahmed, chosen with #103, played 168 defensive snaps. |
++| Move to #17 and #81 | Pacific Point took Archer at #14. He played 1,101 defensive snaps in split safeties with three interceptions and five breakups. Tidewater took CB Abel Lindsey at #17 (247 defensive snaps, two breakups) and RB Jamal O’Brien at #81 (61 special-teams plays, zero rushes). |
+diff --git a/Tools/Experiments/DraftTradeChoice/private-quote-body.ps1 b/Tools/Experiments/DraftTradeChoice/private-quote-body.ps1
+new file mode 100644
+index 0000000..576f9a4
+--- /dev/null
++++ b/Tools/Experiments/DraftTradeChoice/private-quote-body.ps1
+@@ -0,0 +1,61 @@
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ($CareerID + '.career'))
++function PressLabel($name) {
++    $control = WaitControl $name -ByName
++    $bounds = $control.Current.BoundingRectangle
++    if (!(WindowRoot).Current.BoundingRectangle.Contains($bounds)) { throw "$name does not fit the window." }
++    Write-Output "$name at $bounds"
++    $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++}
++function OpenMagnolia {
++    PressLabel 'Trade this pick'
++    SearchBoard 'Magnolia Forge'
++    Click tradeCurrentPick
++    $null = WaitControl 'Back to trade partners' -ByName
++}
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_DRAFT_QUOTE_QA, $exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Scouting
++    OpenMagnolia
++    SearchBoard 'R1 #17'
++    Click addTradeAsset
++    $null = WaitControl removeTradeAsset
++    SearchBoard 'R3 #81'
++    Click addTradeAsset
++    $null = WaitControl removeTradeAsset
++    $null = WaitControl completeProposal
++    $quote = (WaitControl Subtitle).Current.Name
++    if ($quote -notmatch '#17' -or $quote -notmatch '#81') { throw 'The initial offer lacked both incoming picks.' }
++    Write-Output $quote
++    if ($Candidate) {
++        PressLabel 'Pinned prospects (5)'
++        $null = WaitControl 'Back to offer' -ByName
++        SearchBoard 'Gabriel Archer'
++        $takeaway = (WaitControl Detail).Current.Name
++        if ($takeaway -notlike '*man coverage*') { throw "Missing filed coverage read ($takeaway)." }
++        Write-Output $takeaway
++        $skills = WaitControl 'Individual ratings' -ByName
++        $skills.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
++        $measurements = (WaitControl SnapChartFacts).Current.Name
++        if ($measurements -notmatch '–') { throw 'Missing existing individual skill ranges.' }
++        Write-Output $measurements
++        PressLabel 'Back to offer'
++        $null = WaitControl completeProposal
++        if ((WaitControl Subtitle).Current.Name -ne $quote) { throw 'Terms changed while reading pinned prospects.' }
++        Write-Output 'Returned to the complete offer with both picks.'
++    } else {
++        PressLabel 'Back to trade partners'
++        PressLabel 'Back to draft board'
++        SearchBoard 'Gabriel Archer'
++        OpenMagnolia
++        $terms = (WaitControl Subtitle).Current.Name
++        if ($terms -notlike '*Receive*Choose assets*' -or $terms -match '#81') { throw "Did not reproduce lost terms ($terms)." }
++        Write-Output $terms
++    }
++    CloseDesktop
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
+diff --git a/Tools/Experiments/DraftTradeChoice/private-quote.ps1 b/Tools/Experiments/DraftTradeChoice/private-quote.ps1
+new file mode 100644
+index 0000000..911baa6
+--- /dev/null
++++ b/Tools/Experiments/DraftTradeChoice/private-quote.ps1
+@@ -0,0 +1,29 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
++      [switch]$Candidate, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++$repo = (Resolve-Path "$PSScriptRoot/../../..").Path
++Add-Type -Path "$PSScriptRoot/../ReturnDepth/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_DRAFT_QUOTE_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe + '" -CareerFile "' +
++             $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    if ($Candidate) { $child += ' -Candidate' }
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $child, $env:SUNDAY_DRAFT_QUOTE_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_DRAFT_QUOTE_QA)
++$harness = [IO.File]::ReadAllText((Join-Path $repo 'Windows/test-desktop.ps1'))
++$split = [regex]::Match($harness, '(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'Windows QA helpers changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)', 'while ($timer.Elapsed.TotalSeconds -lt 20)')
++$body = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'private-quote-body.ps1'))
++try {
++    & ([scriptblock]::Create($header + $body)) -Executable $exe *> $Log
++    exit 0
++} catch {
++    ($_ | Out-String) | Add-Content $Log
++    exit 1
++}
+diff --git a/Tools/Experiments/DraftTradeChoice/replay.py b/Tools/Experiments/DraftTradeChoice/replay.py
+index a4b1718..e0532c8 100644
+--- a/Tools/Experiments/DraftTradeChoice/replay.py
++++ b/Tools/Experiments/DraftTradeChoice/replay.py
+@@ -139,6 +139,18 @@ def revisit(engine, saved_clock, output, distance, bonus_round):
+         link = next((a for a in page["actions"] if a.get("title", "").startswith("Pinned prospects")), None)
+         if link:
+             shortlist = send("view", screen=link["option"])
++            actual_board = send("view", screen="Scouting")
++            expected = [r for r in pickable(actual_board) if r["scouting"]["pinned"]]
++            assert [r["key"] for r in shortlist["rows"]] == [r["key"] for r in expected]
++            for actual, source in zip(shortlist["rows"], expected):
++                card = source["scouting"]
++                role = next(r for r in card["roles"] if r["name"] == card["brief"]["role"])
++                assert actual["cells"][1] == role["name"] and role["confidence"] in actual["detail"]
++                assert card["brief"]["takeaway"] in actual["detail"] and not actual.get("actions")
++                assert len(actual["additionalStats"]) == len(card["ratings"])
++                for filed, rating in zip(actual["additionalStats"], card["ratings"]):
++                    estimate = f"{rating['low']}–{rating['high']}" if rating.get("low") is not None else "Unscouted"
++                    assert filed.startswith(rating["label"] + " · " + estimate)
+             back = next(a for a in shortlist["actions"] if a["title"] == "Back to offer")
+             restored = send("view", screen=back["option"])
+             assert active(restored, "completeProposal")["confirm"] == terms
+@@ -190,6 +202,7 @@ def follow(engine, saved_clock, output, choice, distance, bonus_round):
+         shutil.copyfile(path, output / "after-trade.career")
+     with session(engine, output, career) as send:
+         page = send("view", screen="Scouting")
++        used_positions = {state["target"]["position"]} if choice == "hold" else set()
+         if page["phase"] == "Draft":
+             assert page["subtitle"] == evidence["after"]["turn"]
+         while page.get("phase") == "Draft":
+@@ -198,11 +211,26 @@ def follow(engine, saved_clock, output, choice, distance, bonus_round):
+                 offer = send("view", screen=incoming["option"])
+                 decline = active(offer, "declineDraftClockBid")
+                 page = send(decline["code"], screen=incoming["option"], option=decline["option"])
+-            pick = priority(pickable(page), state["positions"])
++            pool = pickable(page)
++            if not used_positions:
++                pick = priority(pool, state["positions"])
++            else:
++                other_positions = [r for r in pool if r["scouting"]["position"] not in used_positions]
++                priorities = [r for r in other_positions if r["scouting"]["pinned"] or
++                              (r["scouting"].get("depthTitle") or "").endswith("No active player")]
++                pick = (priorities or other_positions or pool)[0]
++            used_positions.add(pick["scouting"]["position"])
+             page = send("pick", screen="Scouting", key=pick["key"])
+         tracker = send("view", screen="All draft picks")
+         final = read_career(path, include_history=False)["draft"]
+         assert len(final["selected"]) == len(final["order"]) == 224
++        rows = {r["key"]: r["cells"] for r in tracker["rows"]}
++        assert len(rows) == 224
++        for slot, (selection, right) in enumerate(zip(final["selected"], final["order"]), 1):
++            athlete = selection["athlete"]
++            assert selection["draftSlot"] == slot and right["owner"] == selection["teamID"]
++            expected = [athlete["position"] + " · " + athlete["name"], f"#{slot}", before["clubs"][right["owner"]]["name"]]
++            assert rows[str(athlete["id"])][:3] == expected
+         evidence["target_at_camp"] = next(r["cells"] for r in tracker["rows"] if r["key"] == key)
+         evidence["our_class"] = [r["cells"] for r in tracker["rows"] if r["cells"][3] == "Our pick"][::-1]
+         first_taken = final["selected"][initial - 1]
+@@ -212,6 +240,33 @@ def follow(engine, saved_clock, output, choice, distance, bonus_round):
+         print(choice, initial, evidence.get("quote", {}).get("terms", ""), evidence["target_at_camp"], evidence.get("lost", []), evidence["our_class"][:3], flush=True)
+ 
+ 
++def rookie_year(engine, played, output):
++    outcome = json.loads((played / "outcome.json").read_text(encoding="utf8"))
++    saved = next(p for p in played.glob("*.career") if p.stem != "after-trade")
++    career, path = fork(saved, output)
++    camp = read_career(path, include_history=False)
++    people = [p for p in camp["draft"]["selected"] if p["teamID"] == camp["userClub"] or
++              p["athlete"]["id"] == int(outcome["decision"]["target"]["id"])]
++    with session(engine, output, career) as send:
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        opening = send("view", screen="Roster")
++        send("seasonEnd")
++    with session(engine, output, career) as send:
++        final = read_career(path, include_history=False)
++        names = {}
++        for p in people:
++            who = str(p["athlete"]["id"])
++            row = next((r for r in opening["rows"] if r["key"] == who), None)
++            stats = final["statistics"].get(who, {})
++            names[p["athlete"]["name"]] = {"position": p["athlete"]["position"], "slot": p["draftSlot"],
++                "picked_by": camp["clubs"][p["teamID"]]["name"], "opening_depth_at_our_club": row["cells"][1] if row else None,
++                "rookie_season": stats}
++        write(output / "rookies.json", names)
++        print("rookie year", [(n, p["slot"], p["opening_depth_at_our_club"], p["rookie_season"].get("snaps", 0)) for n, p in names.items()], flush=True)
++
++
+ if __name__ == "__main__":
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("engine", type=lambda p: Path(p).resolve(strict=True))
+@@ -236,6 +291,9 @@ if __name__ == "__main__":
+     review.add_argument("output", type=Path)
+     review.add_argument("--distance", type=int, required=True)
+     review.add_argument("--bonus-round", type=int, required=True)
++    year = actions.add_parser("season")
++    year.add_argument("played", type=Path)
++    year.add_argument("output", type=Path)
+     args = parser.parse_args()
+     if args.action == "prepare":
+         prepare(args.engine, args.output.resolve(), args.seed, args.job, args.positions)
+@@ -243,5 +301,7 @@ if __name__ == "__main__":
+         clock(args.engine, args.prepared.resolve(), args.output.resolve(), args.incoming)
+     elif args.action == "follow":
+         follow(args.engine, args.saved_clock.resolve(), args.output.resolve(), args.choice, args.distance, args.bonus_round)
+-    else:
++    elif args.action == "revisit":
+         revisit(args.engine, args.saved_clock.resolve(), args.output.resolve(), args.distance, args.bonus_round)
++    else:
++        rookie_year(args.engine, args.played.resolve(), args.output.resolve())
+diff --git a/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs b/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/ReturnDepth/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+-- 
+2.51.0.windows.1
+

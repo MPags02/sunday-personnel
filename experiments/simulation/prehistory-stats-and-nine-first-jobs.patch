@@ -1,0 +1,710 @@
+diff --git a/Tools/Experiments/FirstGMJob/PlayBeforeHiring.swift b/Tools/Experiments/FirstGMJob/PlayBeforeHiring.swift
+new file mode 100644
+index 0000000..2201343
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/PlayBeforeHiring.swift
+@@ -0,0 +1,68 @@
++// Research-only Week 1 interview save. Build against a testing-enabled release PersonnelCore.
++// PlayBeforeHiring SEED OUTPUT_DIRECTORY
++import Foundation
++@testable import PersonnelCore
++
++let seed = UInt64(CommandLine.arguments[1])!
++let directory = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
++let disk = CareerDisk(directory: directory)
++let existingFiles = try disk.ids()
++precondition(existingFiles.isEmpty)
++let started = Date()
++var league = Career(seed: seed, year: 2025)
++// The existing calendar needs one featured club. It is ineligible for the incoming GM's jobs.
++let featured = league.openings[1]
++try league.acceptJob(featured)
++league.staffOffice?.secureJob = true
++while !league.seasonEnded { try league.advanceWeek() }
++let regularAndPlayoffs = Date()
++try league.openRetention()
++try league.openFreeAgency()
++for _ in 0..<6 { try league.resolveMarketRound() }
++// With no GM at the draft desk, every club uses its existing rival draft evaluator.
++league.changeScoutingOffice(to: nil, previous: featured)
++league.userClub = nil
++try league.beginDraft()
++precondition(league.market?.phase == .camp && league.draft?.selected.count == 224)
++league.userClub = featured
++try league.finishPreseason()
++try league.completeCampRoster(for: featured)
++try league.startNextSeason()
++let openingDay = Date()
++let finish = league.history.last!
++precondition(league.year == 2026 && league.week == 1 && finish.year == 2025)
++let vacancies = league.offices.filter {
++    $0.id != featured && $0.reason.hasPrefix("Ownership opened the job after a ")
++}.sorted {
++    if $0.targetWins == $1.targetWins { return $0.id < $1.id }
++    return $0.targetWins < $1.targetWins
++}
++// A measured limitation: a single winter may produce fewer than three reviewed vacancies.
++// Preserve the real openings even when this yields fewer than the shipped job screen.
++let chosen = vacancies.count < 3 ? vacancies : [vacancies[0], vacancies[vacancies.count / 2], vacancies[vacancies.count - 1]]
++league.changeScoutingOffice(to: nil, previous: featured)
++league.userClub = nil
++league.staffOffice?.jobs = []
++league.staffOffice?.secureJob = false
++league.openings = chosen.map(\.id)
++league.latestGame = nil
++league.tradeInbox = nil
++league.lastTradeArrival = nil
++league.calendarNotice = nil
++league.calendarEvents = nil
++// The featured club had private gamebook detail. Retain the league championship in this prototype.
++league.filmArchive = league.filmArchive?.filter { $0.week == 22 }
++precondition(league.gmHistory.tenures.isEmpty && league.gmHistory.otherEvents.isEmpty)
++try disk.save(league)
++let restored = try disk.load(league.id)
++precondition(restored.openings == league.openings && restored.userClub == nil)
++for opening in chosen {
++    var hired = restored
++    try hired.acceptJob(opening.id)
++    let record = hired.gmHistory.tenures
++    precondition(record.count == 1 && record[0].regularSeason == "No games played" && record[0].firstYear == 2026)
++    precondition(hired.lastSeasonWins(for: opening.id) == finish.standings.first { $0.id == opening.id }!.wins)
++}
++let elapsed = Date().timeIntervalSince(started)
++print("seed", seed, "career", restored.id.uuidString, "featured", featured, "vacancies", vacancies.count, "interviews", restored.openings)
++print("seconds: games", regularAndPlayoffs.timeIntervalSince(started), "offseason", openingDay.timeIntervalSince(regularAndPlayoffs), "total with save and load", elapsed)
+diff --git a/Tools/Experiments/FirstGMJob/README.md b/Tools/Experiments/FirstGMJob/README.md
+index 1b63f48..613c5aa 100644
+--- a/Tools/Experiments/FirstGMJob/README.md
++++ b/Tools/Experiments/FirstGMJob/README.md
+@@ -11,3 +11,13 @@ On this Windows machine new careers opened in about 0.12 seconds. Advancing a wh
+ An incoming NFL GM can review the club's previous games. When Oakland hired Mike Mayock, he described reviewing eight games while assessing the roster he was inheriting. [Raiders introductory press conference](https://www.raiders.com/news/general-manager-mike-mayock-talks-decision-to-join-oakland-raiders)
+ 
+ Run `python first_week.py ENGINE OUTPUT SEED OFFER` for (826053, 1), (826177, 0) and (826319, 2). Each seed needs a new output directory beneath OUTPUT. The observer reads normal job interviews, roster cards, free agents and league history. It stores only a compact report in this study. [Gulf Landing](opening-826053.json) · [Magnolia and Lake City](opening-826177.json) · [Lake City](opening-826319.json)
++
++## A played season before the first appointment
++
++The proposed entry point is still the Week 1 job interview. A league plays its previous season and offseason before the GM takes a job. The ownership offer, contracts, depth chart, publicly recorded performance and the club's knowledge of former players can then refer to the same events. A rookie can still arrive with no professional snaps. The incoming GM's own record starts with the actual appointment date. Existing careers keep their recorded past.
++
++The first test played 2025 and its offseason on three seeds. All 32 clubs made their own draft selections. The 2026 opening-day files had four or five clubs whose previous winter review opened the GM job. The trial selected three of those clubs per seed, spanning the available expectations. Across nine hires, the standings reconciled to all nine offers, 400 of 477 roster cards had a dated season line, and 53 former-player listings showed the exact grade. The set of exact grades on every board matched the club's prior-season roster independently. Each hiring save advanced to Week 2 and reopened. Position examples include Gregory Fowler's four sacks allowed on 239 charted pass blocks and Jonathan Rivera's ten on 291. [Nine individual job offers and player records](three-played-leagues.json)
++
++On this Windows workstation these isolated runs took 7.8–8.6 seconds from generation through a verified disk reopen and produced 4.50–4.60 MB saves. The existing calendar requires a featured club. For this trial one stand-in received no user offers, had a protected prior job and was excluded from the interview list. The prototype keeps championship film and clears that stand-in's private featured-game archive. The existing league does not model a distinct front-office incumbent for every other club during this transition. A shipping background calendar should give all 32 clubs their usual roster and market decisions, draw vacancies from actual departures, handle winters with fewer than three dismissals, and retain an incoming club's own film. Time on iPhone is still unmeasured.
++
++Build `PlayBeforeHiring.swift` with an optimized testing-enabled PersonnelCore, using the game source at [b79de24](https://github.com/MPags02/sunday-personnel/commit/b79de24). Invoke the resulting executable with a seed and empty save directory. Then run `python inspect_inherited_jobs.py ENGINE SAVED_LEAGUE EMPTY_OUTPUT`. The second program opens each offer on a separate copy through the desktop game's normal commands. The playable new-career entry point still uses its original generator.
+diff --git a/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py b/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py
+new file mode 100644
+index 0000000..0f1b641
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py
+@@ -0,0 +1,68 @@
++"""Interview with each available club on a separate copy of the same played league."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++from first_week import engine, inspect_week_one, read_career
++
++
++def inspect(executable, source, destination):
++    original, = source.glob("*.career")
++    before = read_career(original)
++    assert before["year"] == 2026 and before["week"] == 1 and before.get("userClub") is None
++    assert not before["staffOffice"]["jobs"] and len(before["history"]) == 1
++    assert len(before["openings"]) == len(set(before["openings"]))
++    standings = {row["id"]: row for row in before["history"][0]["standings"]}
++    appointments = []
++    for club in before["openings"]:
++        directory = destination / str(club)
++        directory.mkdir(parents=True, exist_ok=False)
++        save = directory / original.name
++        shutil.copyfile(original, save)
++        with engine(executable, directory) as send:
++            openings = send("load", key=save.stem)
++            job = next(row for row in openings["rows"] if row["key"] == str(club))
++            interview = send("view", screen="Interview/" + str(club))
++            offer = next(row for row in interview["rows"] if row["key"] == "offer")
++            send("job", key=str(club))
++            send("load", key=save.stem)
++            state = read_career(save)
++            assert len(state["staffOffice"]["jobs"]) == 1 and state["staffOffice"]["jobs"][0].startswith("2026")
++            day = inspect_week_one(send, state)
++            assert day["savedCompletedYears"] == [2025] and day["roster"]["withSeasonStats"] > 0
++            assert int(job["cells"][1].split()[0]) == standings[club]["wins"]
++            free_agents = send("view", screen="Free agents")["rows"]
++            known = [r for r in free_agents if r["cells"][2].isdigit()]
++            membership = state["market"]["lastRosterSeason"]
++            assert membership["year"] == 2025 and membership["complete"]
++            former = set(membership["playersByClub"][str(club)])
++            expected = former.intersection(int(r["key"]) for r in free_agents)
++            assert {int(r["key"]) for r in known} == expected
++            send("week")
++            send("load", key=save.stem)
++            later = read_career(save)
++            assert later["week"] == 2 and later["history"] == before["history"]
++            assert later["staffOffice"]["jobs"] == state["staffOffice"]["jobs"]
++            record = {field: standings[club][field] for field in ("wins", "losses", "ties")}
++            appointments.append(dict(club=day["club"], record=record, job=job["cells"],
++                                     previousRecordOnOffer=offer["detail"].splitlines()[:3],
++                                     firstSeasonOnNewGMFile=state["staffOffice"]["jobs"], roster=day["roster"],
++                                     freeAgents=day["market"], ownFormerPlayersWithExactGrade=len(known),
++                                     sampleFormerPlayer=known[0]["cells"] if known else None,
++                                     sampleQB=day["examples"][0], sampleOT=day["examples"][1],
++                                     weekAfterReopen=later["week"]))
++    return dict(previousSeason=before["history"][0]["year"], seed=source.name,
++                hiringSaveBytes=original.stat().st_size, openings=appointments)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("engine", "source", "destination"):
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args()
++    report = inspect(args.engine.resolve(), args.source.resolve(), args.destination.resolve())
++    (args.destination / "inherited-jobs.json").write_text(
++        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
++    for job in report["openings"]:
++        print(job["club"], job["roster"]["withSeasonStats"], job["freeAgents"]["withSeasonStats"],
++              job["ownFormerPlayersWithExactGrade"], job["weekAfterReopen"])
+diff --git a/Tools/Experiments/FirstGMJob/three-played-leagues.json b/Tools/Experiments/FirstGMJob/three-played-leagues.json
+new file mode 100644
+index 0000000..c5bd427
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/three-played-leagues.json
+@@ -0,0 +1,538 @@
++[
++  {
++    "seed": 826053,
++    "playedYear": 2025,
++    "hiringBytes": 4596162,
++    "calendarFeaturedClub": 21,
++    "reviewedVacancies": 5,
++    "seconds": {
++      "regularSeasonAndPlayoffs": 3.69,
++      "offseason": 2.73,
++      "totalWithSaveAndReopen": 8.56
++    },
++    "openings": [
++      {
++        "club": "Red Mesa Bighorns",
++        "record": {
++          "wins": 3,
++          "losses": 14,
++          "ties": 0
++        },
++        "job": [
++          "Red Mesa Bighorns",
++          "3 wins",
++          "Win 5 games",
++          "1 yr",
++          "$2.00M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 3–14 season.",
++          "",
++          "$2.00M cap room · 6 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Red Mesa Bighorns."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 32,
++          "withSeasonStats": 46,
++          "aged27PlusWithSeasonStats": 32
++        },
++        "freeAgents": {
++          "count": 223,
++          "aged27Plus": 143,
++          "withSeasonStats": 158,
++          "aged27PlusWithSeasonStats": 123
++        },
++        "ownFormerPlayersWithExactGrade": 10,
++        "sampleFormerPlayer": [
++          "Landon Patel",
++          "QB",
++          "68",
++          "Reserve workload",
++          "$6.50M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Xavier Hill",
++          "previousRegularSeason": []
++        },
++        "tackle": {
++          "player": "Raymond Mason",
++          "previousRegularSeason": []
++        }
++      },
++      {
++        "club": "Pacific Point Terns",
++        "record": {
++          "wins": 2,
++          "losses": 15,
++          "ties": 0
++        },
++        "job": [
++          "Pacific Point Terns",
++          "2 wins",
++          "Win 5 games",
++          "1 yr",
++          "$0.95M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 2–15 season.",
++          "",
++          "$0.95M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Pacific Point Terns."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 26,
++          "withSeasonStats": 45,
++          "aged27PlusWithSeasonStats": 25
++        },
++        "freeAgents": {
++          "count": 223,
++          "aged27Plus": 143,
++          "withSeasonStats": 158,
++          "aged27PlusWithSeasonStats": 123
++        },
++        "ownFormerPlayersWithExactGrade": 7,
++        "sampleFormerPlayer": [
++          "Jabari Francis",
++          "QB",
++          "68",
++          "Reserve workload",
++          "$5.00M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Mohamed Avery",
++          "previousRegularSeason": [
++            "2025 regular season · 146/247 comp/att · 1409 pass yd · 6 TD · 8 INT · 31 sacks taken · 1 rush TD"
++          ]
++        },
++        "tackle": {
++          "player": "Gregory Fowler",
++          "previousRegularSeason": [
++            "2025 regular season · 4 sacks allowed · 239 charted pass blocks"
++          ]
++        }
++      },
++      {
++        "club": "Magnolia Forge",
++        "record": {
++          "wins": 13,
++          "losses": 4,
++          "ties": 0
++        },
++        "job": [
++          "Magnolia Forge",
++          "13 wins",
++          "Reach the conference final",
++          "1 yr",
++          "$0.20M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 13–4 season.",
++          "",
++          "$0.20M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Magnolia Forge."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 29,
++          "withSeasonStats": 45,
++          "aged27PlusWithSeasonStats": 28
++        },
++        "freeAgents": {
++          "count": 223,
++          "aged27Plus": 143,
++          "withSeasonStats": 158,
++          "aged27PlusWithSeasonStats": 123
++        },
++        "ownFormerPlayersWithExactGrade": 4,
++        "sampleFormerPlayer": [
++          "Jalen Ferguson",
++          "C",
++          "59",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Emilio Dixon",
++          "previousRegularSeason": [
++            "2025 regular season · 418/615 comp/att · 4416 pass yd · 28 TD · 12 INT · 21 sacks taken · 3 rush TD"
++          ]
++        },
++        "tackle": {
++          "player": "Connor Campbell",
++          "previousRegularSeason": [
++            "2025 regular season · 2 sacks allowed · 352 charted pass blocks"
++          ]
++        }
++      }
++    ]
++  },
++  {
++    "seed": 826177,
++    "playedYear": 2025,
++    "hiringBytes": 4496807,
++    "calendarFeaturedClub": 15,
++    "reviewedVacancies": 5,
++    "seconds": {
++      "regularSeasonAndPlayoffs": 3.35,
++      "offseason": 2.32,
++      "totalWithSaveAndReopen": 7.8
++    },
++    "openings": [
++      {
++        "club": "Magnolia Forge",
++        "record": {
++          "wins": 4,
++          "losses": 13,
++          "ties": 0
++        },
++        "job": [
++          "Magnolia Forge",
++          "4 wins",
++          "Win 5 games",
++          "1 yr",
++          "$0.50M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 4–13 season.",
++          "",
++          "$0.50M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Magnolia Forge."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 29,
++          "withSeasonStats": 42,
++          "aged27PlusWithSeasonStats": 29
++        },
++        "freeAgents": {
++          "count": 209,
++          "aged27Plus": 137,
++          "withSeasonStats": 151,
++          "aged27PlusWithSeasonStats": 118
++        },
++        "ownFormerPlayersWithExactGrade": 7,
++        "sampleFormerPlayer": [
++          "Abraham Fuller",
++          "K",
++          "68",
++          "Starter workload",
++          "$0.90M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Chris Ibrahim",
++          "previousRegularSeason": [
++            "2025 regular season · 1/1 comp/att · 21 pass yd · 0 TD · 0 INT · 1 sack taken"
++          ]
++        },
++        "tackle": {
++          "player": "Asa Fuller",
++          "previousRegularSeason": [
++            "2025 regular season · 7 sacks allowed · 344 charted pass blocks"
++          ]
++        }
++      },
++      {
++        "club": "Sun Valley Kestrels",
++        "record": {
++          "wins": 9,
++          "losses": 7,
++          "ties": 1
++        },
++        "job": [
++          "Sun Valley Kestrels",
++          "9 wins",
++          "Finish with a winning record",
++          "1 yr",
++          "$0.88M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 9–7–1 season.",
++          "",
++          "$0.88M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Sun Valley Kestrels."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 27,
++          "withSeasonStats": 45,
++          "aged27PlusWithSeasonStats": 27
++        },
++        "freeAgents": {
++          "count": 209,
++          "aged27Plus": 137,
++          "withSeasonStats": 151,
++          "aged27PlusWithSeasonStats": 118
++        },
++        "ownFormerPlayersWithExactGrade": 3,
++        "sampleFormerPlayer": [
++          "Jared Reese",
++          "P",
++          "56",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Dominic Stokes",
++          "previousRegularSeason": [
++            "2025 regular season · 2/2 comp/att · 36 pass yd · 0 TD · 0 INT · 0 sacks taken"
++          ]
++        },
++        "tackle": {
++          "player": "Omar Hawkins",
++          "previousRegularSeason": [
++            "2025 regular season · 2 sacks allowed · 284 charted pass blocks"
++          ]
++        }
++      },
++      {
++        "club": "Laurel City Swifts",
++        "record": {
++          "wins": 8,
++          "losses": 9,
++          "ties": 0
++        },
++        "job": [
++          "Laurel City Swifts",
++          "8 wins",
++          "Finish with a winning record",
++          "1 yr",
++          "$4.32M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 8–9 season.",
++          "",
++          "$4.32M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Laurel City Swifts."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 24,
++          "withSeasonStats": 44,
++          "aged27PlusWithSeasonStats": 23
++        },
++        "freeAgents": {
++          "count": 209,
++          "aged27Plus": 137,
++          "withSeasonStats": 151,
++          "aged27PlusWithSeasonStats": 118
++        },
++        "ownFormerPlayersWithExactGrade": 6,
++        "sampleFormerPlayer": [
++          "Clifton Cameron",
++          "DT",
++          "59",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Jalen Reid",
++          "previousRegularSeason": [
++            "2025 regular season · 351/594 comp/att · 3840 pass yd · 16 TD · 20 INT · 78 sacks taken · 1 rush TD"
++          ]
++        },
++        "tackle": {
++          "player": "Jonathan Rivera",
++          "previousRegularSeason": [
++            "2025 regular season · 10 sacks allowed · 291 charted pass blocks"
++          ]
++        }
++      }
++    ]
++  },
++  {
++    "seed": 826319,
++    "playedYear": 2025,
++    "hiringBytes": 4545216,
++    "calendarFeaturedClub": 20,
++    "reviewedVacancies": 4,
++    "seconds": {
++      "regularSeasonAndPlayoffs": 3.5,
++      "offseason": 2.25,
++      "totalWithSaveAndReopen": 8.02
++    },
++    "openings": [
++      {
++        "club": "High Desert Owls",
++        "record": {
++          "wins": 1,
++          "losses": 16,
++          "ties": 0
++        },
++        "job": [
++          "High Desert Owls",
++          "1 wins",
++          "Win 5 games",
++          "1 yr",
++          "$4.00M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 1–16 season.",
++          "",
++          "$4.00M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by High Desert Owls."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 29,
++          "withSeasonStats": 43,
++          "aged27PlusWithSeasonStats": 29
++        },
++        "freeAgents": {
++          "count": 211,
++          "aged27Plus": 128,
++          "withSeasonStats": 147,
++          "aged27PlusWithSeasonStats": 111
++        },
++        "ownFormerPlayersWithExactGrade": 7,
++        "sampleFormerPlayer": [
++          "Gabriel Gray",
++          "QB",
++          "65",
++          "Reserve workload",
++          "$4.35M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Colby Washington",
++          "previousRegularSeason": [
++            "2025 regular season · 10/19 comp/att · 45 pass yd · 0 TD · 0 INT · 0 sacks taken"
++          ]
++        },
++        "tackle": {
++          "player": "Jacob Austin",
++          "previousRegularSeason": []
++        }
++      },
++      {
++        "club": "Eastgate Foxes",
++        "record": {
++          "wins": 8,
++          "losses": 9,
++          "ties": 0
++        },
++        "job": [
++          "Eastgate Foxes",
++          "8 wins",
++          "Finish with a winning record",
++          "1 yr",
++          "$3.04M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 8–9 season.",
++          "",
++          "$3.04M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Eastgate Foxes."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 29,
++          "withSeasonStats": 45,
++          "aged27PlusWithSeasonStats": 27
++        },
++        "freeAgents": {
++          "count": 211,
++          "aged27Plus": 128,
++          "withSeasonStats": 147,
++          "aged27PlusWithSeasonStats": 111
++        },
++        "ownFormerPlayersWithExactGrade": 4,
++        "sampleFormerPlayer": [
++          "Taylor Carroll",
++          "OT",
++          "52",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Kelvin Tran",
++          "previousRegularSeason": [
++            "2025 regular season · 2/4 comp/att · 18 pass yd · 0 TD · 1 INT · 0 sacks taken"
++          ]
++        },
++        "tackle": {
++          "player": "Jalen Fox",
++          "previousRegularSeason": []
++        }
++      },
++      {
++        "club": "Granite Coast Breakers",
++        "record": {
++          "wins": 8,
++          "losses": 9,
++          "ties": 0
++        },
++        "job": [
++          "Granite Coast Breakers",
++          "8 wins",
++          "Finish with a winning record",
++          "1 yr",
++          "$0.99M"
++        ],
++        "previousRecordOnOffer": [
++          "Ownership opened the job after a 8–9 season.",
++          "",
++          "$0.99M cap room · 7 picks in the next draft. The club holds its own first-round pick."
++        ],
++        "firstSeasonOnNewGMFile": [
++          "2026 · Hired by Granite Coast Breakers."
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 31,
++          "withSeasonStats": 45,
++          "aged27PlusWithSeasonStats": 30
++        },
++        "freeAgents": {
++          "count": 211,
++          "aged27Plus": 128,
++          "withSeasonStats": 147,
++          "aged27PlusWithSeasonStats": 111
++        },
++        "ownFormerPlayersWithExactGrade": 5,
++        "sampleFormerPlayer": [
++          "Jeremy Mensah",
++          "P",
++          "67",
++          "Reserve workload",
++          "$0.75M"
++        ],
++        "weekAfterReopen": 2,
++        "quarterback": {
++          "player": "Kwame Russell",
++          "previousRegularSeason": [
++            "2025 regular season · 5/7 comp/att · 65 pass yd · 0 TD · 0 INT · 1 sack taken"
++          ]
++        },
++        "tackle": {
++          "player": "Emmanuel Albright",
++          "previousRegularSeason": []
++        }
++      }
++    ]
++  }
++]

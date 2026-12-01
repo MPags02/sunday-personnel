@@ -1,0 +1,173 @@
+From e816fbab6ad762d6919d9eed9d93a9238c8abf45 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 23:19:42 -0600
+Subject: [PATCH] Let rivals offer longer funded contracts for proven veteran
+ starters
+
+---
+ .../PersonnelCore/League/RivalBidding.swift   | 10 ++-
+ .../League/VeteranStartingTerms.swift         | 41 ++++++++++
+ .../VeteranStartingTermsTests.swift           | 75 +++++++++++++++++++
+ 3 files changed, 125 insertions(+), 1 deletion(-)
+ create mode 100644 Sources/PersonnelCore/League/VeteranStartingTerms.swift
+ create mode 100644 Tests/PersonnelCoreTests/VeteranStartingTermsTests.swift
+
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+index 5cc1db0..049a98c 100644
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -190,7 +190,8 @@ extension Career {
+                 let value = evaluation(of: p, for: id)
+                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
+                 let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
+-                var term = m.phase == .season ? 1 : (p.age >= 30 ? random.integer(1...2) : random.integer(1...4))
++                let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
++                var term = p.age >= 30 ? (proposedYears + 1) / 2 : proposedYears
+                 var guarantee = random.integer(35...75)
+                 let preference = random.unit()
+                 var spending = budget
+@@ -215,6 +216,13 @@ extension Career {
+                 let salary = min(spending, capacity, ask)
+                 guard salary >= 750 else { continue }
+                 var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
++                if spring, p.age >= 30, proposedYears > 2, let incumbent, let limits = funding[p.position],
++                   let alternative = RivalMarketSearch.veteranStartingTerms(short: deal, years: proposedYears,
++                        guaranteePercent: guarantee, player: p, club: club, incumbent: incumbent, value: value,
++                        agent: agentEvaluation(of: p, for: id), room: limits, market: m),
++                   scoutedContractValue(of: p, for: id).coachPrefers == nil {
++                    deal = alternative
++                }
+                 var priorityGain = 0.0
+                 var negotiation: String?
+                 if let incumbent, let limits = funding[p.position] {
+diff --git a/Sources/PersonnelCore/League/VeteranStartingTerms.swift b/Sources/PersonnelCore/League/VeteranStartingTerms.swift
+new file mode 100644
+index 0000000..bff942b
+--- /dev/null
++++ b/Sources/PersonnelCore/League/VeteranStartingTerms.swift
+@@ -0,0 +1,41 @@
++import Foundation
++
++extension RivalMarketSearch {
++    /// A rival can exchange guaranteed future pay for a lower annual bill and continued control of a starter.
++    static func veteranStartingTerms(short: Deal, years: Int, guaranteePercent: Int, player: Athlete,
++                                     club: GameClub, incumbent: Double, value: Valuation, agent: @autoclosure () -> Valuation,
++                                     room: [Int], market: LeagueMarket) -> Deal? {
++        guard years >= 3, years > short.years, years <= room.count,
++              value.expectedRole >= 0.80, value.coachPrefers == nil, value.undraftedOffer == nil,
++              let work = market.lastSeason[player.id]?.positionSnaps(at: player.position), work > 0 else { return nil }
++        let finalGrade = DraftCapital.incumbent(grade: Int(value.projectedGrade.rounded()), age: player.age + years - 1,
++                                               control: years, at: player.position)
++        guard Double(finalGrade) > incumbent else { return nil }
++        let agentValue = agent()
++        let target = market.acceptanceTarget(for: agentValue)
++        let annual = min(short.originalAnnual, value.estimate, room.prefix(years).min() ?? 0)
++        guard let longer = try? Deal(annual: annual, years: years, guaranteed: annual * years * guaranteePercent / 100, shape: .even),
++              longer.guaranteed > short.guaranteed,
++              Evaluation.appeal(of: longer, to: player, club: club, value: agentValue) >= target else { return nil }
++
++        let specialist = player.position == .k || player.position == .p
++        let laterPeak = specialist || player.position == .qb
++        let evidence = min(1, Double(work) / (specialist ? 100 : 600))
++        // Among established NFL starters entering their thirties, passers and kicking specialists
++        // more often kept a regular workload in subsequent seasons. A partial season gives less assurance.
++        let rate = (laterPeak ? 0.88 : 0.72) - Double(max(0, player.age - 30)) * (laterPeak ? 0.015 : 0.025)
++        let continuation = max(0, rate) * evidence * value.expectedRole
++        let expectedSeasons = (0..<years).map { pow(continuation, Double($0)) }
++        let guaranteedWithoutRole = zip(expectedSeasons, longer.releaseCharges).reduce(0.0) {
++            $0 + (1 - $1.0) * Double($1.1)
++        }
++        // Losing a short offer leaves the incumbent in the job. Risk at most the value of one
++        // season's upgrade and never guarantee more than the work the club expects to get.
++        let incumbentPrice = Evaluation.annualEstimate(for: player, grade: incumbent, opportunity: value.expectedRole, cap: market.cap)
++        let playerPrice = Evaluation.annualEstimate(for: player, grade: value.projectedGrade, opportunity: value.expectedRole, cap: market.cap)
++        let upgradeValue = Double(value.estimate) * max(0, 1 - Double(incumbentPrice) / Double(playerPrice))
++        guard guaranteedWithoutRole <= upgradeValue,
++              Double(longer.guaranteed) <= expectedSeasons.reduce(0, +) * Double(value.estimate) else { return nil }
++        return longer
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/VeteranStartingTermsTests.swift b/Tests/PersonnelCoreTests/VeteranStartingTermsTests.swift
+new file mode 100644
+index 0000000..385563b
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/VeteranStartingTermsTests.swift
+@@ -0,0 +1,75 @@
++import XCTest
++@testable import PersonnelCore
++
++final class VeteranStartingTermsTests: XCTestCase {
++    func testAStartingJobCanTradeAnnualPayForAffordableLongerSecurity() throws {
++        var game = Career(seed: 1138)
++        try game.acceptJob(game.openings[0])
++        let club = game.clubs[try XCTUnwrap(game.userClub)]
++        var receiver = try XCTUnwrap(club.depth(at: .wr).first)
++        receiver.age = 30
++        var market = try XCTUnwrap(game.market)
++        market.phase = .freeAgency
++        var season = PlayerLine()
++        season.snaps = 840
++        market.lastSeason[receiver.id] = season
++        let short = try Deal(annual: 15_000, years: 2, guaranteed: 22_200, shape: .even)
++        let agent = Valuation(estimate: 14_000, projectedGrade: 82, expectedRole: 1, fit: "", evidence: "")
++        func choice(estimate: Int = 24_000, role: Double = 1, incumbent: Double = 71, agentEstimate: Int = 14_000,
++                    room: [Int] = [40_000, 40_000, 40_000]) -> Deal? {
++            let value = Valuation(estimate: estimate, projectedGrade: 85, expectedRole: role, fit: "", evidence: "")
++            let personal = Valuation(estimate: agentEstimate, projectedGrade: 82, expectedRole: 1, fit: "", evidence: "")
++            return RivalMarketSearch.veteranStartingTerms(short: short, years: 3, guaranteePercent: 74, player: receiver,
++                club: club, incumbent: incumbent, value: value, agent: personal, room: room, market: market)
++        }
++        let longer = try XCTUnwrap(choice())
++        XCTAssertEqual(longer.years, 3)
++        XCTAssertLessThanOrEqual(longer.originalAnnual, short.originalAnnual)
++        XCTAssertGreaterThan(longer.guaranteed, short.guaranteed)
++        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: longer, to: receiver, club: club, value: agent),
++                                    Evaluation.appeal(of: short, to: receiver, club: club, value: agent))
++        XCTAssertTrue(longer.fits(room: [15_000, 15_000, 15_000]))
++        XCTAssertNil(choice(room: [40_000, 40_000, 9_000]))
++        let lowerAnnual = try XCTUnwrap(choice(room: [40_000, 40_000, 14_950]))
++        XCTAssertEqual(lowerAnnual.originalAnnual, 14_950)
++        XCTAssertGreaterThan(lowerAnnual.guaranteed, short.guaranteed)
++        XCTAssertNil(choice(estimate: 9_000))
++        XCTAssertNil(choice(agentEstimate: 45_000))
++        XCTAssertNil(choice(incumbent: 84))
++        XCTAssertNil(choice(role: 0.59))
++        season.specialSnaps = 815
++        market.lastSeason[receiver.id] = season
++        XCTAssertNil(choice())
++        market.lastSeason.removeValue(forKey: receiver.id)
++        XCTAssertNil(choice())
++    }
++
++    func testThePlayerWeighsAnActualOpeningOfferAgainstHisMarketPrice() throws {
++        var game = Career(seed: 1138)
++        try game.acceptJob(game.openings[0])
++        let club = game.clubs[try XCTUnwrap(game.userClub)]
++        var receiver = try XCTUnwrap(club.depth(at: .wr).first)
++        receiver.age = 30
++        var market = try XCTUnwrap(game.market)
++        market.phase = .freeAgency
++        var film = PlayerLine()
++        film.snaps = 840
++        market.lastSeason[receiver.id] = film
++        let value = Valuation(estimate: 24_000, projectedGrade: 85, expectedRole: 1, fit: "", evidence: "")
++        let personal = Valuation(estimate: 14_000, projectedGrade: 82, expectedRole: 1, fit: "", evidence: "")
++        let short = try Deal(annual: 15_000, years: 2, guaranteed: 12_600, shape: .even)
++        let long = try XCTUnwrap(RivalMarketSearch.veteranStartingTerms(short: short, years: 3, guaranteePercent: 42,
++            player: receiver, club: club, incumbent: 71, value: value, agent: personal, room: [30_000, 30_000, 30_000], market: market))
++        let offered = Evaluation.appeal(of: long, to: receiver, club: club, value: personal)
++        XCTAssertGreaterThanOrEqual(offered, market.acceptanceTarget(for: personal))
++        XCTAssertLessThan(offered, Evaluation.appeal(of: short, to: receiver, club: club, value: personal))
++    }
++
++    func testShortFallbackConsumesTheSameRandomDrawAsThePreviousOffer() {
++        var shortDraw = RandomSource(seed: 3811), fullDraw = shortDraw
++        for _ in 0..<500 {
++            XCTAssertEqual(shortDraw.integer(1...2), (fullDraw.integer(1...4) + 1) / 2)
++        }
++        XCTAssertEqual(shortDraw, fullDraw)
++    }
++}
+-- 
+2.51.0.windows.1
+

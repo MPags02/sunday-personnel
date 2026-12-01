@@ -1,0 +1,217 @@
+From 684fdc364ad1d57c4fbbad5989da22be385c55ae Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 23:40:04 -0600
+Subject: [PATCH] Follow a veteran's three-year deal into his next real market
+
+---
+ .../park_spring_buyers.swift                  | 36 +++++++
+ .../replay_park_next_contract.py              | 96 +++++++++++++++++++
+ .../replay_veteran_offers.py                  | 24 +++--
+ 3 files changed, 147 insertions(+), 9 deletions(-)
+ create mode 100644 Tools/Experiments/VeteranContractChoices/park_spring_buyers.swift
+ create mode 100644 Tools/Experiments/VeteranContractChoices/replay_park_next_contract.py
+
+diff --git a/Tools/Experiments/VeteranContractChoices/park_spring_buyers.swift b/Tools/Experiments/VeteranContractChoices/park_spring_buyers.swift
+new file mode 100644
+index 0000000..17ff1c1
+--- /dev/null
++++ b/Tools/Experiments/VeteranContractChoices/park_spring_buyers.swift
+@@ -0,0 +1,36 @@
++// Run against a testable PersonnelCore build from e816fba. Pass a directory of careers
++// created with replay_park_next_contract.py --save-opening, or a copy from a later round.
++import Foundation
++@testable import PersonnelCore
++
++let disk = CareerDisk(directory: URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true))
++guard let id = try disk.ids().first else { fatalError("The directory contains no career.") }
++let game = try disk.load(id)
++guard let market = game.market, market.phase == .freeAgency, let human = game.userClub,
++      let player = market.freeAgents.first(where: { $0.id == 2909 && $0.name == "José Park" }) else {
++    fatalError("Choose the saved spring while Park is a free agent.")
++}
++
++let priority = market.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
++var observation = game
++let plan = try observation.rivalMarketPlan(in: market, priority: priority, user: human, limit: 90)
++print("Club\tProjected role\tEstimated annual\tYear-one room\tLowest acceptable guaranteed year\tWR search rank\tFirst WR")
++for club in game.clubs where club.id != human {
++    let value = game.scoutedContractValue(of: player, for: club.id)
++    guard value.expectedRole >= 0.60 else { continue }
++    let room = game.signingRoom(market, club: club, signing: .wr)
++    let agent = game.agentEvaluation(of: player, for: club.id)
++    let target = market.acceptanceTarget(for: agent)
++    let one = Evaluation.leastExpensiveTerms(upTo: min(room, value.estimate), terms: { annual in
++        try! Deal(annual: annual, years: 1, guaranteed: annual, shape: .even)
++    }, accepted: {
++        Evaluation.appeal(of: $0, to: player, club: club, value: agent) >= target
++    })
++    let search = plan.searches.first { $0.club == club.id && $0.position == .wr }
++    let rank = search?.candidates.firstIndex { $0.playerID == player.id }
++    let first = search?.candidates.first.flatMap { candidate in
++        priority.first { $0.id == candidate.playerID }?.name
++    }
++    print(club.name, value.job, value.estimate, room, one.map { String($0.originalAnnual) } ?? "—",
++          rank.map { String($0 + 1) } ?? "—", first ?? "—", separator: "\t")
++}
+diff --git a/Tools/Experiments/VeteranContractChoices/replay_park_next_contract.py b/Tools/Experiments/VeteranContractChoices/replay_park_next_contract.py
+new file mode 100644
+index 0000000..7b86e6c
+--- /dev/null
++++ b/Tools/Experiments/VeteranContractChoices/replay_park_next_contract.py
+@@ -0,0 +1,96 @@
++"""Create the 2026 season on 1edd3d2, play 2027–29 on e816fba, then compare Park's actual 2030 offers."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++from tempfile import TemporaryDirectory
++
++from replay_veteran_offers import ENGINE, READ, create_spring, player_film, play_through_season_end
++
++
++PLAYER = "2909"
++
++
++def prepare_next_market(exe, source, workspace):
++    save = create_spring(source, workspace / "career")
++    with ENGINE(exe, save.parent) as send:
++        send("load", key=save.stem)
++        for year, recorded_yards in ((2027, 906), (2028, 953), (2029, 1065)):
++            for _ in range(6):
++                send("resolve")
++            play_through_season_end(send)
++            current = READ(save)
++            seasons = [v for v in current["playerHistory"].get(PLAYER, []) if v["year"] == year]
++            print(json.dumps({"season": year, "Park": [player_film(v["line"]) for v in seasons]}), flush=True)
++            if sum(v["line"]["receivingYards"] for v in seasons) != recorded_yards:
++                raise ValueError("This roster and season differ from the recorded fixture. Supply the original --source-engine or --opening-2030.")
++            review = send("retention")
++            if READ(save, include_history=False).get("userClub") is None:
++                send("job", key=review["rows"][0]["key"])
++            send("freeAgency")
++    return save
++
++
++def market_choice(exe, opening, folder, annual):
++    folder.mkdir()
++    save = folder / opening.name
++    shutil.copyfile(opening, save)
++    with ENGINE(exe, folder) as send:
++        send("load", key=save.stem)
++        baseline = READ(save)
++        market = baseline["market"]
++        if baseline["year"] != 2029 or market["round"] != 1 or not any(
++                p["id"] == int(PLAYER) and p["name"] == "José Park" for p in market["freeAgents"]):
++            raise ValueError("This replay requires the untouched early 2030 market with José Park available.")
++        if annual:
++            terms = dict(key=PLAYER, option="Even", annual=annual, years=1, guaranteed=annual)
++            check = send("previewTerms", **terms)["offerCheck"]
++            if not check["canSubmit"]:
++                raise ValueError(check)
++            send("offer", screen="Free agents", **terms)
++        send("resolve")
++        screen = send("view", screen="Bidding results")
++        result = next((r for r in screen["rows"] if r["key"] == PLAYER), {})
++        placement = next((a for a in result.get("actions", []) if a["code"] == "placeSigning"), None)
++        if placement and annual:
++            send("placeSigning", screen="Bidding results", key=PLAYER, option=placement["option"])
++        for _ in range(5):
++            send("resolve")
++        play_through_season_end(send)
++        send("load", key=save.stem)
++        end = READ(save)
++        receipt = end["market"].get("signings", {}).get(PLAYER)
++        if receipt == market.get("signings", {}).get(PLAYER) or (receipt and receipt["year"] != 2029):
++            receipt = None
++        roster = next((c["name"] for c in end["clubs"] if any(p["id"] == int(PLAYER) for p in c["players"])), None)
++        available = next((p for p in end["market"]["freeAgents"] if p["id"] == int(PLAYER)), None)
++        seasons = [s for s in end["playerHistory"].get(PLAYER, []) if s["year"] == 2030]
++        return {"annualSubmitted": annual, "roundOne": result.get("detail"), "signing": receipt, "club": roster,
++                "unsignedWeeksOut": available["weeksOut"] if available else None,
++                "regularSeason": [player_film(v["line"]) for v in seasons]}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--engine", type=Path, required=True, help="Candidate e816fba Windows PersonnelEngine.exe.")
++    parser.add_argument("--source-engine", type=Path, help="Release 1edd3d2 Windows PersonnelEngine.exe for the original 2026 season.")
++    parser.add_argument("--opening-2030", type=Path, help="Optional copy of the same untouched 2030 opening save.")
++    parser.add_argument("--save-opening", type=Path, help="New directory for a copy of the untouched 2030 career.")
++    parser.add_argument("--offer", choices=(0, 4_000, 11_800), type=int, action="append",
++                        help="Annual salary in thousands, all guaranteed. Use 0 to leave recruitment to rivals.")
++    args = parser.parse_args()
++    exe = args.engine.resolve(strict=True)
++    with TemporaryDirectory() as directory:
++        workspace = Path(directory)
++        source = args.source_engine.resolve(strict=True) if args.source_engine else exe
++        initial = args.opening_2030.resolve(strict=True) if args.opening_2030 else prepare_next_market(exe, source, workspace)
++        if args.save_opening:
++            args.save_opening.mkdir(parents=True)
++            shutil.copyfile(initial, args.save_opening / initial.name)
++        for index, annual in enumerate(args.offer or (0, 4_000, 11_800)):
++            result = market_choice(exe, initial, workspace / f"choice-{index}", annual)
++            print(json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Experiments/VeteranContractChoices/replay_veteran_offers.py b/Tools/Experiments/VeteranContractChoices/replay_veteran_offers.py
+index 683f555..12b667e 100644
+--- a/Tools/Experiments/VeteranContractChoices/replay_veteran_offers.py
++++ b/Tools/Experiments/VeteranContractChoices/replay_veteran_offers.py
+@@ -43,6 +43,16 @@ def player_film(line):
+         field: film.get(field) for field in ("firstReads", "wonWindow", "catchableTargets", "drops")}
+ 
+ 
++def play_through_season_end(send):
++    draft = send("draft")
++    while draft["phase"] == "Draft":
++        draft = send("pick", screen="Scouting", key=draft["rows"][0]["key"])
++    send("finishPreseason")
++    send("camp")
++    send("next")
++    send("seasonEnd")
++
++
+ def run_case(exe, original, folder, label, market_only):
+     folder.mkdir()
+     save = folder / original.name
+@@ -91,15 +101,9 @@ def run_case(exe, original, folder, label, market_only):
+                     data["GMDepthChoice"] = place["title"]
+         if market_only:
+             return output
+-        draft = send("draft")
+-        while draft["phase"] == "Draft":
+-            draft = send("pick", screen="Scouting", key=draft["rows"][0]["key"])
+-        send("finishPreseason")
+-        send("camp")
+-        send("next")
+-        send("seasonEnd")
++        play_through_season_end(send)
+         send("load", key=save.stem)
+-        final = READ(save, include_history=False)
++        final = READ(save)
+         output["completedFixtures"] = sum(g.get("homeScore") is not None for g in final["schedule"])
+         for pid in PLAYERS:
+             lines = [s for s in final["playerHistory"].get(str(pid), []) if s["year"] == final["year"]]
+@@ -112,6 +116,7 @@ def run_case(exe, original, folder, label, market_only):
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--engine", type=Path, required=True)
++    parser.add_argument("--source-engine", type=Path, help="Executable that originally generated the initial 2026 season.")
+     parser.add_argument("--opening", type=Path, help="Optional untouched seed-77513 first-spring .career checkpoint.")
+     parser.add_argument("--case", action="append", choices=OFFERS, help="Repeat to select multiple scenarios.")
+     parser.add_argument("--market-only", action="store_true", help="Stop after all six ordinary bidding rounds.")
+@@ -119,7 +124,8 @@ def main():
+     exe = args.engine.resolve(strict=True)
+     with TemporaryDirectory() as directory:
+         workspace = Path(directory)
+-        save = args.opening.resolve(strict=True) if args.opening else create_spring(exe, workspace / "opening")
++        source = args.source_engine.resolve(strict=True) if args.source_engine else exe
++        save = args.opening.resolve(strict=True) if args.opening else create_spring(source, workspace / "opening")
+         for label in args.case or OFFERS:
+             result = run_case(exe, save, workspace / label, label, args.market_only)
+             print(json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
+-- 
+2.51.0.windows.1
+

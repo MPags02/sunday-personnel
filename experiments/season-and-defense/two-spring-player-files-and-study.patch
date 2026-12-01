@@ -1,0 +1,198 @@
+diff --git a/Tools/Experiments/RivalCareerHistory/README.md b/Tools/Experiments/RivalCareerHistory/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..3f0f6aba481d3973855ddbd16df4da49fa3ff838
+--- /dev/null
++++ b/Tools/Experiments/RivalCareerHistory/README.md
+@@ -0,0 +1,23 @@
++# Reading two seasons from a player's file
++
++Run the Windows engine headlessly. Each directory must be new. Both commands play the opening season, scout four draft prospects, draft a receiver and give him first priority on the depth chart while the GM holds his team's job. They play two more regular seasons and reopen each spring's save.
++
++```powershell
++python -B Tools/Experiments/RivalCareerHistory/replay.py <PersonnelEngine.exe> <new-directory> --seed 843917
++python -B Tools/Experiments/RivalCareerHistory/replay.py <PersonnelEngine.exe> <another-new-directory> --seed 28501
++```
++
++The resulting `seasons.json` includes the observing club, original scouting file, latest coaching observation, public career rows and receiving records drawn independently from the save.
++
++| Player | 2027 | 2028 |
++| --- | --- | --- |
++| Osman Richardson | Prairie City, 81/137 for 891 yards and 3 TD | Prairie City, 68/118 for 811 and 3 TD |
++| Logan Sanders | Prairie City, 1/2 for 5 | Flint Hills, 0/1 for 0 |
++| Tariq Andrade | Atlantic Reach, 64/116 for 697 and 2 TD | Atlantic Reach, 79/143 for 944 and 4 TD |
++| Roman Burns | Atlantic Reach, 36/74 for 374 and 1 TD | Flint Hills, 14/33 for 118 |
++
++On the original Windows engine at `bdc9f9c`, Richardson's rival history showed 888 and 929 snaps. It also had his assignment counts, but omitted his catches, targets, yards, touchdowns and club name in both rows. The corrected engine at `ca9847b` showed those figures after reopening as GM of Eastgate and then Lake City. A fresh paired run preserved the two GM jobs, draft files, season reports, player observation and all receiving totals. The rows in the optional career-history panel changed. The same fix showed sacks allowed in a third reopened career. Dallas Fox missed Week 15 in 2027 and allowed five sacks on 385 charted pass blocks that year, then six on 373 the following season. His retired teammate René Maxwell kept his existing historical results.
++
++Atlantic Reach retained its GM. The club forecast a typical two-year gain of two to five points in Andrade's route running. Its coach reported improved route running in both spring reviews. His actual two-year change was +6.16 in the saved simulation; that value is available for this audit alone. Richardson also improved his route running while his targets and yards fell. When Burns switched teams, his previous GM kept Atlantic Reach's private observation that his strength had declined in 2027. The next year's Flint Hills assignment sample and receiving results were public. Its coaching observations stayed private.
++
++The two-spring comparisons were made on the Windows build. The existing iPhone career history already uses the shared season-stat formatter.
+diff --git a/Tools/Experiments/RivalCareerHistory/replay.py b/Tools/Experiments/RivalCareerHistory/replay.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc09b98555735c0873dd61bf19fc0f42eb83e4f6
+--- /dev/null
++++ b/Tools/Experiments/RivalCareerHistory/replay.py
+@@ -0,0 +1,113 @@
++"""Scout and draft a receiver, then reopen his and a veteran's files after two seasons.
++
++Run with a packaged PersonnelEngine.exe and a new save directory. Seed 843917 follows
++a change of GM jobs. Seed 28501 keeps the same GM while the veteran changes clubs.
++"""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++from replay_tight_end_careers import advance_market, choose, pickable, prospects
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++spring = runpy.run_path(str(ROOT / "Tools/Experiments/ThreeSpringRoles/cohort.py"))["spring"]
++
++
++def scout_and_draft(send):
++    board = send("view", screen="Scouting")
++    receivers = [r for r in prospects(board) if r["scouting"]["position"] == "WR"
++                 and 25 <= r["scouting"]["rank"] <= 145][:4]
++    for row in receivers:
++        key, role = row["key"], row["scouting"]["roles"][0]["name"]
++        for action in ("boardRole", "film", "workout", "interview"):
++            current = next(r for r in prospects(board) if r["key"] == key)
++            if action != "boardRole" and not any(a["code"] == action for a in current["actions"]):
++                send("week")
++                board = send("view", screen="Scouting")
++            fields = {"option": role} if action in ("boardRole", "film") else {}
++            board = send(action, screen="Scouting", key=key, **fields)
++    send("seasonEnd")
++    advance_market(send)
++    board = send("draft")
++    key = None
++    visited = {r["key"] for r in receivers}
++    while board.get("phase") == "Draft":
++        available = pickable(board)
++        if key is None:
++            choice = next(r for r in available if r["key"] in visited)
++            key = choice["key"]
++        else:
++            choice = choose(available, ("CB", "OT", "EDGE"))
++        board = send("pick", screen="Scouting", key=choice["key"])
++    cutdown = send("finishPreseason")
++    signed = next(r for r in cutdown["rows"] if r["key"] == key)
++    if any(a["code"] == "protect" for a in signed["actions"]):
++        send("protect", screen="Cutdown", key=key)
++    send("camp")
++    send("next")
++    return key
++
++
++def file_after_season(send, state, key):
++    club = next(c for c in state["clubs"] if any(str(p["id"]) == key for p in c["players"]))
++    screen = "Roster" if club["id"] == state["userClub"] else f"Club/{club['id']}"
++    card = next(r for r in send("view", screen=screen)["rows"] if r["key"] == key)
++    reports = card.get("reports", {})
++    return {"name": card["card"]["name"], "club": club["name"], "screen": screen,
++            "career": card.get("careerNotes", []), "season": reports.get("seasonStats"),
++            "development": reports.get("development"), "draft": reports.get("draft"),
++            "archivedReceiving": {str(s["year"]): {k: s["line"][k] for k in
++                                  ("catches", "targets", "receivingYards", "receivingTD", "snaps")}
++                                  for s in state["playerHistory"][key]}}
++
++
++def run(executable, folder, seed):
++    folder.mkdir(parents=True)
++    with engine(executable, folder) as send:
++        jobs = send("new", seed=seed)
++        career = jobs["careerID"]
++        path = folder / (career + ".career")
++        send("job", key=jobs["rows"][0]["key"])
++        rookie = scout_and_draft(send)
++        start = read_career(path, include_history=False)
++        team = start["clubs"][start["userClub"]]
++        veteran = max((p for p in team["players"] if p["position"] == "WR" and str(p["id"]) != rookie),
++                      key=lambda p: p["age"])
++        seasons = []
++        for year in (2027, 2028):
++            roster = send("view", screen="Roster")
++            row = next((r for r in roster["rows"] if r["key"] == rookie), None)
++            while row and any(a["code"] == "raise" for a in row["actions"]):
++                roster = send("raise", screen="Roster", key=rookie)
++                row = next(r for r in roster["rows"] if r["key"] == rookie)
++            for _ in range(18):
++                send("week")
++            send("seasonEnd")
++            send("retention")
++            office = send("load", key=career)
++            if not office.get("phase"):
++                send("job", key=office["rows"][0]["key"])
++                send("load", key=career)
++            state = read_career(path)
++            seasons.append({"year": year, "observer": state["clubs"][state["userClub"]]["name"],
++                            "players": [file_after_season(send, state, key) for key in (rookie, str(veteran["id"]))]})
++            if year == 2027:
++                spring(send)
++    (folder / "seasons.json").write_text(json.dumps(seasons, indent=2) + "\n", encoding="utf-8")
++    return seasons
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("new_save_directory", type=Path)
++    parser.add_argument("--seed", type=int, choices=(843917, 28501), default=843917)
++    args = parser.parse_args()
++    for season in run(args.engine, args.new_save_directory.resolve(), args.seed):
++        for player in season["players"]:
++            print(season["year"], player["name"], player["club"], player["archivedReceiving"][str(season["year"])])
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 31aa51a6b8a0948ec5c8c47c7fe8ffb899092435..1e7a8a618c0b34b0d10d81f5c14b698a06cd2fc5 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -283,7 +283,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
+             let inherited = m.extensions[p.id].map { [$0.tradeExtensionLabel] } ?? []
+             let detail = g.openingDepthFile(for: p, club: club.id, with: context + inherited).joined(separator: "\n\n")
+             let seasons = g.priorSeasons(p.id).reversed().map { season in
+-                (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
++                (g.seasonStatLines(season, at: p.position) + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
+             }
+             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
+                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 4645486ba146d31280b7c8233372d91e0870eba5..2d3b44337c0817c1511483228c415dfa48409a91 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -8,6 +8,23 @@ import sys
+ import tempfile
+ 
+ 
++def check_rival_receiving_history(rows, history, clubs):
++    checked = 0
++    for row in rows:
++        if row.get("card", {}).get("position") != "WR":
++            continue
++        for season in history.get(row["key"], []):
++            line = season["line"]
++            if line["targets"] == 0 or len(season.get("splits", {})) > 1:
++                continue
++            heading = f"{season['year']} · {clubs[season['club']]['name']}"
++            note = next(note for note in row["careerNotes"] if note.splitlines()[0] == heading)
++            assert f"{line['catches']}/{line['targets']} rec/tgt" in note.splitlines()[1]
++            assert f"{line['receivingYards']} rec yd" in note.splitlines()[1]
++            checked += 1
++    return checked
++
++
+ def check_skill_production(rows, lines, year):
+     displayed = 0
+     for row in rows:
+@@ -997,6 +1014,8 @@ def test(engine, saves):
+         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
+         assert page.get("notice") is None
+         reopened = plistlib.loads(save_path.read_bytes())["career"]
++        rival_file = send("view", screen=f"Club/{rival}")
++        assert check_rival_receiving_history(rival_file["rows"], reopened["playerHistory"], reopened["clubs"]) > 0
+         prior = reopened["market"]["lastSeason"]
+         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
+         reopened_roster = send("view", screen="Roster")["rows"]

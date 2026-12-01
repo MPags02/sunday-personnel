@@ -1,0 +1,195 @@
+From de3eb9e38fa498f7d323c21fcf15a370149d9093 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:39:12 -0600
+Subject: [PATCH] Keep the agreed draft offer open while reviewing pinned
+ prospects
+
+---
+ App/FrontOfficeRooms.swift                    | 28 +++++++++++++++++++
+ App/PersonnelRoom.swift                       |  2 +-
+ Sources/PersonnelCore/League/Draft.swift      |  7 +++++
+ .../PersonnelCoreTests/TradeStaffTests.swift  | 18 ++++++++++++
+ Windows/Desktop.cs                            |  1 +
+ Windows/Engine/TradeBuilder.swift             | 26 +++++++++++++++++
+ Windows/Engine/main.swift                     |  5 ++++
+ 7 files changed, 86 insertions(+), 1 deletion(-)
+
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 0affe8b..8befe53 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -212,6 +212,29 @@ struct DraftTradePartnersRoom: View {
+     }
+ }
+ 
++private struct DraftTradePinsRoom: View {
++    let pins: [Prospect]
++    let club: GameClub
++
++    var body: some View {
++        List(pins) { prospect in
++            let role = prospect.evaluationRole(in: club.plan)
++            let brief = prospect.scoutingBrief(for: role, observer: club.id)
++            let estimate = prospect.scoutingEstimate(observer: club.id, role: role)
++            NavigationLink {
++                ProspectRatings(prospect: prospect, observer: club.id)
++            } label: {
++                VStack(alignment: .leading, spacing: 3) {
++                    Text("\(prospect.athlete.position.rawValue) · \(prospect.athlete.name)").font(.headline)
++                    Text(brief.takeaway)
++                    Text("\(role.name) · \(estimate.confidence) · \(estimate.low)–\(estimate.high)")
++                        .font(.subheadline).foregroundStyle(.secondary)
++                }
++            }.accessibilityHint("Opens individual ratings")
++        }.navigationTitle("Pinned prospects").navigationBarTitleDisplayMode(.inline)
++    }
++}
++
+ struct TradeDesk: View {
+     @EnvironmentObject var store: FrontOffice
+     let club: Int
+@@ -277,6 +300,11 @@ struct TradeDesk: View {
+                         let offer = TradeProposal(id: 0, buyer: club, seller: partner, offered: sending,
+                                                   wanted: asking, year: game.year, week: game.week)
+                         Section("Build a proposal") {
++                            if draftPartner != nil, let pins = game.draft?.availableTradePins(for: club), !pins.isEmpty {
++                                NavigationLink("Pinned prospects (\(pins.count))") {
++                                    DraftTradePinsRoom(pins: pins, club: game.clubs[club])
++                                }.accessibilityIdentifier("trade-pinned-prospects")
++                            }
+                             NavigationLink {
+                                 AssetPicker(owner: club, assets: $sending)
+                             } label: { LabeledContent("Send", value: assetNames(sending, owner: club, in: game)) }
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 062b1dc..bf80691 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -803,7 +803,7 @@ struct DraftRoom: View {
+     }
+ }
+ 
+-private struct ProspectRatings: View {
++struct ProspectRatings: View {
+     let prospect: Prospect
+     let observer: Int
+     @State private var showGrowth = false
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 87f818d..23e419d 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -210,6 +210,13 @@ public struct DraftOffice: Codable, Equatable {
+ 
+     public var onClock: PickRight? { order.indices.contains(cursor) ? order[cursor] : nil }
+ 
++    public func availableTradePins(for club: Int) -> [Prospect] {
++        guard onClock?.owner == club else { return [] }
++        return board.filter { $0.teamID == nil && $0.pinned }.sorted {
++            ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id)
++        }
++    }
++
+     public func pinsTakenAfterTrade(for club: Int) -> [Prospect] {
+         guard let first = lastTradedSlot else { return [] }
+         return selected.filter { $0.pinned && $0.teamID != club && ($0.draftSlot ?? 0) >= first }
+diff --git a/Tests/PersonnelCoreTests/TradeStaffTests.swift b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+index dce32a7..8f286f1 100644
+--- a/Tests/PersonnelCoreTests/TradeStaffTests.swift
++++ b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+@@ -177,6 +177,24 @@ final class TradeStaffTests: XCTestCase {
+         XCTAssertEqual(game.draft?.remainingPicks(for: user).map(\.slot), [49])
+     }
+ 
++    func testOnClockTradeShortlistUsesOnlyOurUnpickedPinsInPublishedBoardOrder() throws {
++        var game = Career(seed: 33_196)
++        let user = game.openings[0], rival = (user + 1) % 32
++        try game.acceptJob(user)
++        var draft = try XCTUnwrap(game.draft)
++        draft.order = [PickRight(year: game.year + 1, round: 1, original: user, owner: user)]
++        XCTAssertTrue(draft.availableTradePins(for: user).isEmpty)
++        for i in 0..<4 { draft.board[i].pinned = true }
++        draft.board[0].teamID = rival
++        draft.board[1].publicRank = nil
++        draft.board[2].publicRank = 36
++        draft.board[3].publicRank = 16
++        XCTAssertEqual(draft.availableTradePins(for: user).map(\.id), [draft.board[3].id, draft.board[2].id, draft.board[1].id])
++        XCTAssertTrue(draft.availableTradePins(for: rival).isEmpty)
++        draft.cursor = 1
++        XCTAssertTrue(draft.availableTradePins(for: user).isEmpty)
++    }
++
+     func testConsecutiveTradeBacksRespectRetainedPicksAndReportOnlyNewlyTakenPins() throws {
+         var game = Career(seed: 64_128)
+         let user = game.openings[0], rival = (user + 1) % 32, other = (user + 2) % 32
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 08d1118..ce92385 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -417,6 +417,7 @@ namespace SundayPersonnel {
+             chart.IsExpanded = false;
+             var facts = row == null ? null : row.additionalStats ?? row.snapChart;
+             chart.Header = row != null && row.additionalStats != null ? "More statistics" : "Snap chart";
++            if (page.screen.StartsWith("Draft trade pins/")) chart.Header = "Individual ratings";
+             bool staffCalls = page.screen == "Staff" && row != null && row.additionalStats != null;
+             if (staffCalls) chart.Header = "Defensive calls";
+             Grid.SetRow(chart, staffCalls ? 0 : 1);
+diff --git a/Windows/Engine/TradeBuilder.swift b/Windows/Engine/TradeBuilder.swift
+index 67ace0f..65b5bbf 100644
+--- a/Windows/Engine/TradeBuilder.swift
++++ b/Windows/Engine/TradeBuilder.swift
+@@ -64,6 +64,9 @@ struct DesktopTradeBuilder {
+         page.rows = []
+         page.actions = [fromDraftBoard ? Choice("navigate", "Back to trade partners", option: "Draft trade")
+                                       : Choice("navigate", "Back to trade calls", option: "Trade calls")]
++        if fromDraftBoard, let pins = game.draft?.availableTradePins(for: proposal.buyer), !pins.isEmpty {
++            page.actions.append(Choice("navigate", "Pinned prospects (\(pins.count))", option: "Draft trade pins/\(proposal.seller)"))
++        }
+         var summaries: [String] = []
+         let slots = game.tradeArrivalSlots(proposal, for: proposal.buyer)
+         for owner in [proposal.buyer, proposal.seller] {
+@@ -115,4 +118,27 @@ struct DesktopTradeBuilder {
+         }
+         return page
+     }
++
++    func pinnedProspects(in game: Career) -> Page {
++        let buyer = proposal.buyer
++        guard fromDraftBoard, game.userClub == buyer, let draft = game.draft,
++              draft.onClock?.owner == buyer else { return desktopPage(game, "Scouting") }
++        var page = desktopPage(game, "Draft trade")
++        page.screen = "Draft trade pins/\(proposal.seller)"
++        page.title = "Pinned prospects"
++        page.subtitle = "Offer with " + game.clubs[proposal.seller].name
++        page.columns = ["Prospect", "Board role"]
++        page.actions = [Choice("navigate", "Back to offer", option: "Trade/\(proposal.seller)")]
++        page.rows = draft.availableTradePins(for: buyer).map { prospect in
++            let role = prospect.evaluationRole(in: game.clubs[buyer].plan)
++            let brief = prospect.scoutingBrief(for: role, observer: buyer)
++            let estimate = prospect.scoutingEstimate(observer: buyer, role: role)
++            let ratings = prospect.individualRatings(observer: buyer).map {
++                "\($0.label) · \($0.originalEstimate ?? "Unscouted")"
++            }
++            return Entry(key: String(prospect.id), cells: ["\(prospect.athlete.position.rawValue) · \(prospect.athlete.name)", role.name],
++                         detail: "\(brief.takeaway)\n\(estimate.confidence) · \(estimate.low)–\(estimate.high)", additionalStats: ratings)
++        }
++        return page
++    }
+ }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 8a30ae1..36ff296 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -254,6 +254,11 @@ func respond(_ r: Request) throws -> Page {
+     }
+     if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
+     if r.action == "tradeCurrentPick" { destination = "Trade/" + (r.key ?? "") }
++    if r.action == "view", destination.hasPrefix("Draft trade pins/") {
++        guard let buyer = game.userClub, let seller = Int(destination.dropFirst("Draft trade pins/".count)),
++              let builder = tradeBuilder, builder.matches(game, buyer: buyer, seller: seller) else { return desktopPage(game, "Scouting") }
++        return builder.pinnedProspects(in: game)
++    }
+     if destination.hasPrefix("Trade/") {
+         guard let buyer = game.userClub, let seller = Int(destination.dropFirst(6)), game.clubs.indices.contains(seller),
+               buyer != seller, game.tradeWindowOpen else { throw TradeError.deadline }
+-- 
+2.51.0.windows.1
+
