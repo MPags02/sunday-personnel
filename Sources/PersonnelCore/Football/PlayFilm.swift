@@ -436,6 +436,7 @@ public extension PlayEvent {
             film.chart.append(FilmFact(label: "Finish", value: "Out of bounds"))
         }
         if let tackle, tackleEligible {
+            if kind == .interception { film.chart.append(FilmFact(label: "Return tackle", value: name(tackle.playerID))) }
             // Run contact, pursuit stops, sacks and punt coverage already name their finisher.
             if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
                 || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
@@ -489,6 +490,20 @@ public extension PlayEvent {
             film.chart.append(FilmFact(label: "Dime back", value: name(defensiveUnit[5])))
             if let side = personnel.insideEdge {
                 film.chart.append(FilmFact(label: "Inside end", value: name(defensiveUnit[side.inside])))
+            }
+        }
+        if let pick = interceptionRun {
+            if pick.finish == .touchback { film.result += " · touchback" }
+            if pick.finish == .momentum { film.result += " · momentum to end zone" }
+            func mark(_ own: Int) -> String { own < 0 ? "\(-own) yd deep" : own == 0 ? "Goal line" : yardLine(own) }
+            film.chart.append(FilmFact(label: "Intercepted at", value: mark(pick.fieldedAt)))
+            let start = pick.returnFrom ?? pick.fieldedAt
+            if start != pick.fieldedAt { film.chart.append(FilmFact(label: "Momentum ended", value: mark(start))) }
+            if pick.finish == .touchback || pick.finish == .momentum {
+                film.credits.append(FilmFact(label: "Ball awarded", value: yardLine(pick.finish == .momentum ? pick.fieldedAt : 20)))
+            } else if let returnYards {
+                let end = pick.finish == .touchdown ? "Touchdown" : yardLine(start + returnYards)
+                film.credits.append(FilmFact(label: "Return", value: "\(mark(start)) → \(end)"))
             }
         }
         if kind == .interception, let returnYards, !returnDistanceInColumn { film.result += " · \(returnYards)-yard return" }
