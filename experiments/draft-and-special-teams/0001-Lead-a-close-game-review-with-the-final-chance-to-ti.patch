@@ -1,0 +1,291 @@
+From ff6b04101ce3f595cb7255d286838688d601339c Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 05:20:36 -0600
+Subject: [PATCH] Lead a close game review with the final chance to tie or win
+
+---
+ App/ArchivedGameRoom.swift                    |  6 +-
+ Sources/PersonnelCore/Football/PlayFilm.swift |  3 +-
+ Sources/PersonnelCore/League/CareerDisk.swift |  1 +
+ .../PersonnelCore/League/FilmArchive.swift    | 54 +++++++++++-
+ .../PersonnelCoreTests/FilmArchiveTests.swift | 84 +++++++++++++++++++
+ Windows/Engine/BoxScorePage.swift             |  6 +-
+ Windows/Engine/FilmArchivePage.swift          |  4 +-
+ 7 files changed, 148 insertions(+), 10 deletions(-)
+
+diff --git a/App/ArchivedGameRoom.swift b/App/ArchivedGameRoom.swift
+index 0abab9d..950d855 100644
+--- a/App/ArchivedGameRoom.swift
++++ b/App/ArchivedGameRoom.swift
+@@ -61,9 +61,11 @@ struct ArchivedGameRoom: View {
+                 }
+             }
+             Section("Key plays") {
+-                ForEach(entry.plays) { play in
++                ForEach(entry.keyPlays) { play in
+                     let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
+-                    FilmRow(play: play, club: game.clubs[play.filmClubID].name, film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name }))
++                    FilmRow(play: play, club: game.clubs[play.filmClubID].name,
++                            film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name },
++                                            finalChance: entry.finalChancePlayID == play.id))
+                 }
+             }
+         }.navigationTitle("Key plays")
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 45432e7..a1e35f7 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -54,7 +54,7 @@ public extension PlayEvent {
+     var filmSituation: String { showsOffensiveDown ? "\(filmClock) · \(downAndSpot)" : filmClock }
+ 
+     func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil,
+-              returnDistanceInColumn: Bool = false) -> PlayFilm {
++              returnDistanceInColumn: Bool = false, finalChance: Bool = false) -> PlayFilm {
+         var film = PlayFilm(result: "")
+         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
+         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
+@@ -487,6 +487,7 @@ public extension PlayEvent {
+             }
+         }
+         if kind == .interception, let returnYards, !returnDistanceInColumn { film.result += " · \(returnYards)-yard return" }
++        if finalChance { film.result = "Final chance · " + film.result }
+         return film
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index 9f95fcc..9b98160 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -331,6 +331,7 @@ public struct CareerDisk {
+         career.restorePublicDraftBoard()
+         career.restoreScoutingOffice()
+         career.restoreLatestFixture()
++        career.restoreLatestFinalChance()
+         career.restoreCampFieldGoals()
+         career.restoreActivePayroll()
+         career.restoreInjuredDepthOrder()
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+index bb384c9..0c8aef9 100644
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -4,18 +4,56 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
+     public var id: Int { year * 1_000 + fixture }
+     public let year, week, fixture: Int
+     public let home, away, homePoints, awayPoints: Int
+-    public let plays: [PlayEvent]
++    public internal(set) var plays: [PlayEvent]
++    public var finalChancePlayID: Int?
+     public var reviewPlayID: Int?
+     public var reviewNote: String?
+     public var scoringSummary: GameScoringSummary?
+     public var gameBook: ArchivedGameBook?
+     var playoffParticipants: Set<Int>?
+ 
++    public var keyPlays: [PlayEvent] {
++        guard let id = finalChancePlayID, let finish = plays.first(where: { $0.id == id }) else { return plays }
++        return [finish] + plays.filter { $0.id != id }
++    }
++
++    fileprivate mutating func fileFinalChance(_ play: PlayEvent) {
++        if !plays.contains(where: { $0.id == play.id }) {
++            plays.append(play)
++            plays.sort { $0.id < $1.id }
++        }
++        finalChancePlayID = play.id
++    }
++
+     public func result(for club: Int, in game: Career) -> String {
+         game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
+     }
+ }
+ 
++extension GameRecord {
++    /// The trailing offense's last nonscoring chance before the winner kept the ball or time expired.
++    var finalChance: PlayEvent? {
++        let margin = abs(homePoints - awayPoints)
++        guard (1...8).contains(margin) else { return nil }
++        let trailing = homePoints < awayPoints ? homeID : awayID
++        guard let index = events.lastIndex(where: { $0.offenseID == trailing }) else { return nil }
++        let play = events[index]
++        guard play.spike != true, play.quarter > 4 || (play.quarter == 4 && play.seconds <= 120),
++              events[index...].allSatisfy({ $0.points == 0 && $0.defensiveTryReturn == nil }) else { return nil }
++        switch play.kind {
++        case .missedKick:
++            return margin <= 3 ? play : nil
++        case .interception, .fumble:
++            return play
++        case .run, .scramble, .sack, .completion, .incompletion:
++            let onDowns = play.down == 4 && !play.firstDown && play.yards < play.toGo
++            return onDowns || index == events.indices.last ? play : nil
++        default:
++            return nil
++        }
++    }
++}
++
+ private enum Matchup: Hashable {
+     case pressure(Int, Int), pickup(Int, Int), coverage(Int, Int), secondTarget(Int, Int), shortRun(Int), puntStop(Int)
+ 
+@@ -74,6 +112,17 @@ public extension Career {
+         filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
+     }
+ 
++    internal mutating func restoreLatestFinalChance() {
++        guard let game = latestGame, game.final,
++              case let .scheduled(year, week, fixture)? = game.playedFixture,
++              let index = filmArchive?.lastIndex(where: {
++                  $0.year == year && $0.week == week && $0.fixture == fixture &&
++                  $0.home == game.homeID && $0.away == game.awayID &&
++                  $0.homePoints == game.homePoints && $0.awayPoints == game.awayPoints
++              }), filmArchive?[index].finalChancePlayID == nil, let play = game.finalChance else { return }
++        filmArchive?[index].fileFinalChance(play)
++    }
++
+     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
+         // The season before a first appointment has no managed club. File the league's public gamebooks.
+         let featured = (userClub.map(fixture.includes) ?? true) || fixture.week == 22
+@@ -131,11 +180,12 @@ public extension Career {
+             let people = clubs[game.homeID].players + clubs[game.awayID].players
+             note = study.matchup.note(study.count) { id in people.first(where: { $0.id == id })?.name ?? "Player #\(id)" }
+         }
+-        let moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
++        var moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
+                                homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
+                                reviewPlayID: study?.play.id, reviewNote: note,
+                                scoringSummary: game.scoringSummary,
+                                gameBook: archive, playoffParticipants: participants)
++        if let play = game.finalChance { moment.fileFinalChance(play) }
+         if filmArchive == nil { filmArchive = [] }
+         filmArchive?.append(moment)
+     }
+diff --git a/Tests/PersonnelCoreTests/FilmArchiveTests.swift b/Tests/PersonnelCoreTests/FilmArchiveTests.swift
+index fcd7b74..c7b7c54 100644
+--- a/Tests/PersonnelCoreTests/FilmArchiveTests.swift
++++ b/Tests/PersonnelCoreTests/FilmArchiveTests.swift
+@@ -2,6 +2,90 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class FilmArchiveTests: XCTestCase {
++    func testFinalChanceRetainsARealFourthDownStopOnceAndSurvivesReload() throws {
++        var career = Career(seed: 211)
++        try career.acceptJob(career.openings[0])
++        let user = try XCTUnwrap(career.userClub)
++        let fixture = try XCTUnwrap(career.schedule.first { $0.includes(user) })
++        var game = GameRecord(homeID: fixture.home, awayID: fixture.away)
++        game.homePoints = 17
++        game.awayPoints = 21
++        let stop = PlayEvent(id: 135, quarter: 4, seconds: 54, offenseID: fixture.home, down: 4, toGo: 3,
++                             spot: 97, kind: .incompletion, yards: 0)
++        let run = PlayEvent(id: 136, quarter: 4, seconds: 49, offenseID: fixture.away, down: 1, toGo: 10,
++                            spot: 3, kind: .run, yards: 29)
++        game.events = [stop, run]
++        career.fileGame(game, fixture: fixture)
++        let entry = try XCTUnwrap(career.archivedGame(for: fixture))
++        let encoder = PropertyListEncoder(), decoder = PropertyListDecoder()
++        let reopened = try decoder.decode(FilmEntry.self, from: encoder.encode(entry))
++        XCTAssertEqual(reopened.keyPlays.first, stop)
++        XCTAssertEqual(reopened.keyPlays.filter { $0.id == stop.id }.count, 1)
++        XCTAssertTrue(reopened.keyPlays.contains(run))
++        var old = entry
++        old.finalChancePlayID = nil
++        let legacy = try decoder.decode(FilmEntry.self, from: encoder.encode(old))
++        XCTAssertEqual(legacy.plays, legacy.keyPlays)
++
++        old.plays.removeAll { $0.id == stop.id }
++        career.filmArchive = [old]
++        game.final = true
++        game.playedFixture = .preseason(year: career.year, number: 1)
++        career.latestGame = game
++        career.restoreLatestFinalChance()
++        XCTAssertEqual(career.filmArchive, [old])
++        game.playedFixture = .scheduled(year: career.year - 1, week: fixture.week, fixture: fixture.id)
++        career.latestGame = game
++        career.restoreLatestFinalChance()
++        XCTAssertEqual(career.filmArchive, [old])
++        game.playedFixture = .scheduled(year: career.year, week: fixture.week, fixture: fixture.id)
++        career.latestGame = game
++        career.restoreLatestFinalChance()
++        career.restoreLatestFinalChance()
++        XCTAssertEqual(career.filmArchive, [entry])
++
++        game.events[0].kind = .interception
++        career.fileGame(game, fixture: fixture)
++        let pick = try XCTUnwrap(career.archivedGame(for: fixture))
++        XCTAssertEqual(pick.keyPlays.filter { $0.id == stop.id }.count, 1)
++    }
++
++    func testFinalChanceRequiresALiveOneScoreOpportunityAndTheLastLosingPossession() {
++        var game = GameRecord(homeID: 0, awayID: 1)
++        game.homePoints = 21
++        game.awayPoints = 27
++        let sack = PlayEvent(id: 155, quarter: 4, seconds: 7, offenseID: 0, down: 1, toGo: 10,
++                             spot: 53, kind: .sack, yards: -4)
++        game.events = [sack]
++        XCTAssertEqual(game.finalChance, sack)
++        game.events[0].seconds = 140
++        XCTAssertNil(game.finalChance)
++        game.events[0].quarter = 5
++        XCTAssertEqual(game.finalChance?.id, sack.id)
++        game.events[0].kind = .missedKick
++        XCTAssertNil(game.finalChance)
++        game.homePoints = 24
++        XCTAssertEqual(game.finalChance?.kind, .missedKick)
++        var later = sack
++        later.offenseID = 1
++        later.kind = .fieldGoal
++        later.points = 3
++        game.events.append(later)
++        XCTAssertNil(game.finalChance)
++        game.events[1].points = 0
++        game.events[1].kind = .kneel
++        XCTAssertEqual(game.finalChance?.kind, .missedKick)
++        game.homePoints = 27
++        XCTAssertNil(game.finalChance)
++        game.homePoints = 17
++        XCTAssertNil(game.finalChance)
++        game.homePoints = 24
++        for excluded in [PlayKind.kickoff, .punt, .kneel, .offensivePenalty] {
++            game.events[0].kind = excluded
++            XCTAssertNil(game.finalChance)
++        }
++    }
++
+     func testGameBookPreservesBothTeamsAndEveryParticipantAfterAnotherWeek() throws {
+         var career = Career(seed: 5931)
+         try career.acceptJob(career.openings[0])
+diff --git a/Windows/Engine/BoxScorePage.swift b/Windows/Engine/BoxScorePage.swift
+index baa3b91..45405bc 100644
+--- a/Windows/Engine/BoxScorePage.swift
++++ b/Windows/Engine/BoxScorePage.swift
+@@ -30,12 +30,12 @@ private struct MatchupColumns {
+ }
+ 
+ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
+-                 focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
++                 focus: BoxStat? = nil, staffReview: String? = nil, finalChance: Bool = false) -> Entry {
+     let columns = MatchupColumns(focus)
+     let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name },
+-                         returnDistanceInColumn: columns == nil)
++                         returnDistanceInColumn: columns == nil, finalChance: finalChance)
+     let club = career.clubs[play.filmClubID].name
+-    let result = staffReview == nil ? film.result : "Staff film · " + film.result
++    let result = staffReview == nil || finalChance ? film.result : "Staff film · " + film.result
+     let detail = ["\(play.filmSituation) · \(club)"] + film.credits.map(\.line)
+     var cells = [play.filmClock, club, result, play.filmYards]
+     if let columns {
+diff --git a/Windows/Engine/FilmArchivePage.swift b/Windows/Engine/FilmArchivePage.swift
+index d3a70f5..a4e2c07 100644
+--- a/Windows/Engine/FilmArchivePage.swift
++++ b/Windows/Engine/FilmArchivePage.swift
+@@ -27,9 +27,9 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
+         page.identity = ClubIdentity.all[entry.home]
+         page.visiting = ClubIdentity.all[entry.away]
+         let name = game.filmNameLookup()
+-        page.rows = entry.plays.map { play in
++        page.rows = entry.keyPlays.map { play in
+             let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
+-            return gameFilmRow(play, in: game, name: name, staffReview: note)
++            return gameFilmRow(play, in: game, name: name, staffReview: note, finalChance: entry.finalChancePlayID == play.id)
+         }
+         return page
+     }

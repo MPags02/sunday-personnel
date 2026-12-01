@@ -13,6 +13,7 @@ draft-and-special-teams/0001-Compare-rookie-defensive-linemen-with-their-filed-r
 draft-and-special-teams/0001-Compare-rookie-pass-protectors-on-charged-sacks-and-.patch	69524cbbdb03278a4f4eb0e7571245a0dd40f26761913a62ca5a67e3c821df79	5
 draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actual.patch	83b5f2a4cc19de4d847f66b63062bb5117dae7931db4b674b6f2a4fad63f9995	1
 draft-and-special-teams/0001-Compare-tackles-on-actual-pre-contact-route-and-prot.patch	5d945e739a9a1b1f11a1c3ecbeb9fd75e41cbbdd5d723cdb6682bced1574d87b	5
+draft-and-special-teams/0001-Count-actual-final-possessions-and-verify-thirty-ope.patch	167adf590a2e0dd38856d739b4dc9df27dab04cb2384e8b3273780e13e078b2f	2
 draft-and-special-teams/0001-Count-recorded-second-reads-toward-tight-end-role-wo.patch	99e9fb09ac12dce260250c54d74d9e1fc066b736f7ed10423786e67877c7aab4	2
 draft-and-special-teams/0001-Cross-check-exact-pick-prices-against-held-out-NFL-d.patch	072971bd58edb848398e5f3670db3a7cddfcfcb630e17a671711efc34e4a1019	1
 draft-and-special-teams/0001-Distinguish-on-clock-pick-trades-from-already-traded.patch	199ce784f3b7fe3be62788cac8475748ecda5bc971c15749377d18dff54a1c69	1
@@ -40,6 +41,7 @@ draft-and-special-teams/0001-Keep-the-GM-s-spring-depth-order-when-injured-reser
 draft-and-special-teams/0001-Keep-the-agreed-draft-offer-open-while-reviewing-pin.patch	ea8a3709f72563c82964eda4eee540d4c7416ec7054025f5a5b4fcddf0213252	7
 draft-and-special-teams/0001-Keep-the-live-pick-exchange-price-when-a-player-join.patch	a8677c198bbccebd439e61f17c73733835b14111e091403e959a1ab1338dff2f	3
 draft-and-special-teams/0001-Keep-year-end-decisions-and-development-tied-to-each.patch	99f908210091e8a9462f573339988d35bf1061ef69634576ed8a56fc94afd222	3
+draft-and-special-teams/0001-Lead-a-close-game-review-with-the-final-chance-to-ti.patch	425998fc4d9bd90a9d3db6ec9787ca291bd860716d727c40708fb611bc96ecdd	7
 draft-and-special-teams/0001-Let-a-short-false-step-recover-sooner-than-a-long-on.patch	f5514d1e8941de55f22bd408d305317f1ee10dd94eee5eb3f2296a1555e7b88e	2
 draft-and-special-teams/0001-Let-an-available-lineman-join-an-existing-interior-p.patch	3dd0c890c8211421fcc32db8929e12757478051c8b56d68ad504880b2916499b	6
 draft-and-special-teams/0001-Let-available-interior-linemen-help-an-already-chart.patch	aa13330b2240b790b751dd29d371d5c3883b79252b916b1546010b007662adf0	6
@@ -470,6 +472,7 @@ season-and-defense/include-signed-practice-stints.patch	8c6fe0ba5201c3551770d515
 season-and-defense/initial-adjusted.patch	63777bf2f4f7d231e6e880534da4625e83da3d8f8b48623a76782999b30dd5e0	6
 season-and-defense/initial-covered-read-implementation.patch	086e5bf83f7e79d6e70c5d9ddd15fe0d6977dc98ce53eadf9ea587f50e1c9a26	6
 season-and-defense/inside-linebacker-contact-study-on-8c7fd27.patch	cb6fab09d77e7515713d8a69e829ee6b41b57e08b3b1468e12b4000d9bdd1138	5
+season-and-defense/interception-offensive-tacklers-and-reviewed-end-zone-spots.patch	7a30a9931dfa696f90ecbd8701bd62de3eee368b34afbaafb9f924adcd619050	3
 season-and-defense/interception-returns-and-end-zone-decisions-original.patch	8ca523b51762b24cfaabedcbe589965f3902dd25fa8c69528b3467e57f313a71	8
 season-and-defense/judge-safety-before-whole-yard-rounding-final.patch	bcf672812445095c8d170ee0a7521e1402b6fc13d1060b03a90b14e380ff0bdc	4
 season-and-defense/judge-safety-before-whole-yard-rounding.patch	488c7cce5d67a099aa178d5e39299730f501a9efc092a95a9c54add953c9f619	4
