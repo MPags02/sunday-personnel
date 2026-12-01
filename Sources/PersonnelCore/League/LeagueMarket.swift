@@ -426,18 +426,11 @@ public extension Career {
         let carried = market?.unsignedSpringMarket
         let springRound = market?.phase == .season && extensionMarket == nil && carried?.year == year
             && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
-        let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
-        guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
-            return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
-                             unsignedSpringRound: springRound)
-        }
-        let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
-        let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
-        let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
-        return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear,
-                         receiving: value.receiving, unsignedSpringRound: springRound)
+        let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
+        if let reference { notes += " Based on \(reference.deals) comparable deals." }
+        return Valuation(estimate: reference?.pay ?? asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+                         fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
+                         unsignedSpringRound: springRound)
     }
 
     mutating func release(_ playerID: Int) throws {
