@@ -707,8 +707,11 @@ public struct FootballGame {
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
             var fitDraw = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
+            let backside = BacksideRunBlock.read(in: group, zone: zone, runner: read,
+                assigned: event.shortYardage != nil || event.readOption != nil, seed: fitDraw.state)
+            read.backsideBlock = backside?.block
             let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
-                                                  optionGive: event.readOption != nil, draw: fitDraw.unit())
+                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside)
             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
                                         scraping: event.readOption?.scrapeID, draw: &fitDraw)
             func matchup(_ defender: Athlete) -> LinebackerRunFit {

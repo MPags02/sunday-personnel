@@ -12,7 +12,7 @@ struct RunFitArrival {
     let fitWidth, fitDepth: Double
 
     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
-                            optionGive: Bool, draw: Double) -> Track {
+                            optionGive: Bool, draw: Double, backside: BacksideRunBlock.Decision? = nil) -> Track {
         if let assigned = front?.track { return assigned == .outside ? .outside : .inside }
         if optionGive { return .inside }
         let left = group.tackle.id == group.offense[2].id
@@ -20,7 +20,7 @@ struct RunFitArrival {
             let guardSkills = group.offense[left ? 5 : 3].skills, tackle = group.defense[left ? 1 : 2].skills
             let cutoff = (guardSkills.technique + guardSkills.speed - tackle.power - tackle.technique) / 2
             let edgeHold = group.edge.skills.power - group.tackle.skills.technique
-            if draw < chance(0.40 + cutoff * 0.008 + edgeHold * 0.006) { return .cutback }
+            if draw < chance(0.40 + cutoff * 0.008 + edgeHold * 0.006 + (backside?.cutbackChange ?? 0)) { return .cutback }
         }
         if zone, read.lane == .open {
             let contain = (group.edge.skills.speed + group.edge.skills.power) / 2

@@ -216,6 +216,12 @@ public extension PlayEvent {
                     let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
                     film.chart.append(FilmFact(label: "Blocking", value: block))
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
+                    if let control = read.backsideBlock {
+                        let move = control.approach == .shoot ? "shot the gap" : "stayed square"
+                        let winner = control.guardSealed ? "guard won leverage" : "tackle held leverage"
+                        film.chart.append(FilmFact(label: "Backside block", value:
+                            "\(name(control.tackleID)) \(move) vs \(name(control.guardID)) · \(winner)"))
+                    }
                 }
                 if let contact = firstRunContact {
                     let result: String
