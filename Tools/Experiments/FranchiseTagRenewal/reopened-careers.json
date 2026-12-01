@@ -1,0 +1,245 @@
+{
+  "stock": {
+    "contracts": {
+      "2953": {
+        "id": 2953,
+        "club": 29,
+        "name": "Marcel Austin",
+        "position": "P",
+        "tag": true,
+        "annual": 8272,
+        "years": 1,
+        "guaranteed": 8272
+      },
+      "1353": {
+        "id": 1353,
+        "club": 13,
+        "name": "Everett Irving",
+        "position": "P",
+        "tag": true,
+        "annual": 8244,
+        "years": 1,
+        "guaranteed": 8244
+      },
+      "1324": null
+    },
+    "nextSeason": {
+      "pacific": {
+        "wins": 10,
+        "losses": 7,
+        "ties": 0
+      },
+      "players": [
+        {
+          "id": 2953,
+          "club": 29,
+          "earned": 8272,
+          "snaps": 149,
+          "punting": {
+            "punts": 75,
+            "yards": 3437,
+            "net": 3035,
+            "insideTwenty": 27,
+            "expectedNet": 2786,
+            "placement": {
+              "charted": 75,
+              "outOfBounds": 8
+            }
+          }
+        },
+        {
+          "id": 1353,
+          "club": 13,
+          "earned": 8244,
+          "snaps": 139,
+          "punting": {
+            "punts": 72,
+            "yards": 3573,
+            "net": 3056,
+            "insideTwenty": 38,
+            "expectedNet": 2679,
+            "placement": {
+              "charted": 72,
+              "outOfBounds": 4
+            }
+          }
+        },
+        {
+          "id": 1324,
+          "club": 7,
+          "earned": 20112,
+          "snaps": 1062,
+          "punting": null
+        }
+      ]
+    },
+    "human": {
+      "tag": {
+        "agreement": {
+          "annual": 22176,
+          "years": 1,
+          "guaranteed": 22176
+        },
+        "designated": 1308,
+        "counter": null
+      },
+      "extend 18480": {
+        "agreement": {
+          "annual": 18480,
+          "years": 1,
+          "guaranteed": 18480
+        },
+        "designated": null,
+        "counter": null
+      },
+      "extend 15000": {
+        "agreement": {
+          "annual": 15000,
+          "years": 1,
+          "guaranteed": 7500
+        },
+        "designated": null,
+        "counter": null
+      },
+      "extend 750": {
+        "agreement": null,
+        "designated": null,
+        "counter": {
+          "salaries": [
+            18480,
+            15400,
+            12320
+          ],
+          "guaranteed": 33264,
+          "originalAnnual": 15400
+        }
+      }
+    }
+  },
+  "candidate": {
+    "contracts": {
+      "2953": {
+        "id": 2953,
+        "club": 29,
+        "name": "Marcel Austin",
+        "position": "P",
+        "tag": false,
+        "annual": 7200,
+        "years": 1,
+        "guaranteed": 7200
+      },
+      "1353": {
+        "id": 1353,
+        "club": 13,
+        "name": "Everett Irving",
+        "position": "P",
+        "tag": false,
+        "annual": 7200,
+        "years": 1,
+        "guaranteed": 7200
+      },
+      "1324": {
+        "id": 1324,
+        "club": 13,
+        "name": "Victor Ferguson",
+        "position": "OG",
+        "tag": true,
+        "annual": 17778,
+        "years": 1,
+        "guaranteed": 17778
+      }
+    },
+    "nextSeason": {
+      "pacific": {
+        "wins": 11,
+        "losses": 6,
+        "ties": 0
+      },
+      "players": [
+        {
+          "id": 2953,
+          "club": 29,
+          "earned": 7200,
+          "snaps": 145,
+          "punting": {
+            "punts": 73,
+            "yards": 3392,
+            "net": 2898,
+            "insideTwenty": 36,
+            "expectedNet": 2752,
+            "placement": {
+              "charted": 73,
+              "outOfBounds": 5
+            }
+          }
+        },
+        {
+          "id": 1353,
+          "club": 13,
+          "earned": 7200,
+          "snaps": 132,
+          "punting": {
+            "punts": 72,
+            "yards": 3431,
+            "net": 3103,
+            "insideTwenty": 41,
+            "expectedNet": 2714,
+            "placement": {
+              "charted": 72,
+              "outOfBounds": 2
+            }
+          }
+        },
+        {
+          "id": 1324,
+          "club": 13,
+          "earned": 17778,
+          "snaps": 1010,
+          "punting": null
+        }
+      ]
+    },
+    "human": {
+      "tag": {
+        "agreement": {
+          "annual": 22176,
+          "years": 1,
+          "guaranteed": 22176
+        },
+        "designated": 1308,
+        "counter": null
+      },
+      "extend 18480": {
+        "agreement": {
+          "annual": 18480,
+          "years": 1,
+          "guaranteed": 18480
+        },
+        "designated": null,
+        "counter": null
+      },
+      "extend 15000": {
+        "agreement": {
+          "annual": 15000,
+          "years": 1,
+          "guaranteed": 7500
+        },
+        "designated": null,
+        "counter": null
+      },
+      "extend 750": {
+        "agreement": null,
+        "designated": null,
+        "counter": {
+          "salaries": [
+            18480,
+            15400,
+            12320
+          ],
+          "guaranteed": 33264,
+          "originalAnnual": 15400
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "pacific-2029": {
+    "filename": "1C861487-44B1-4AE2-9ACB-122110219EF9.career",
+    "sha256": "dbb4976622183e59792929d10cea4067ba9e3ac68603e16916847295367dcb3e",
+    "size": 21162677,
+    "compressed": 5104612
+  },
+  "silver-basin-2028": {
+    "filename": "0613B958-2BDA-45CB-A2C9-1DFEA7770AF6.career",
+    "sha256": "d1b2eb066cc07ddfc45051bbe9ea7801c69a278f13f787d10afefeb0d038693b",
+    "size": 7042612,
+    "compressed": 1843728
+  }
+}

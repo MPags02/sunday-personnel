@@ -1,0 +1,3506 @@
+{
+  "sourceGame": "7cd4e78",
+  "pairedGame": "79e854a7e649a6a40c2d71517a6804fdcf1eb256",
+  "candidate": "6140434afcd2d00fc5cf806da06ea8a49c300dc2",
+  "seed": 88367,
+  "salaryUnit": "$1000",
+  "springs": [
+    {
+      "year": 2027,
+      "user": 9,
+      "stock": {
+        "incumbents": 120,
+        "annualFaceValue": 1490432,
+        "guaranteed": 1983076,
+        "tags": 11
+      },
+      "candidate": {
+        "incumbents": 120,
+        "annualFaceValue": 1489813,
+        "guaranteed": 1980776,
+        "tags": 10
+      },
+      "tagRecipients": [
+        {
+          "id": 44,
+          "stock": {
+            "club": 0,
+            "name": "Samir Carr",
+            "pos": "CB",
+            "years": 1,
+            "amount": 17581,
+            "guaranteed": 17581,
+            "tag": true
+          },
+          "candidate": {
+            "club": 0,
+            "name": "Samir Carr",
+            "pos": "CB",
+            "years": 1,
+            "amount": 17581,
+            "guaranteed": 17581,
+            "tag": true
+          }
+        },
+        {
+          "id": 109,
+          "stock": {
+            "club": 1,
+            "name": "Carter Freeman",
+            "pos": "WR",
+            "years": 1,
+            "amount": 19622,
+            "guaranteed": 19622,
+            "tag": true
+          },
+          "candidate": {
+            "club": 1,
+            "name": "Carter Freeman",
+            "pos": "WR",
+            "years": 1,
+            "amount": 19622,
+            "guaranteed": 19622,
+            "tag": true
+          }
+        },
+        {
+          "id": 404,
+          "stock": {
+            "club": 4,
+            "name": "Arthur Cameron",
+            "pos": "RB",
+            "years": 1,
+            "amount": 9985,
+            "guaranteed": 9985,
+            "tag": true
+          },
+          "candidate": {
+            "club": 4,
+            "name": "Arthur Cameron",
+            "pos": "RB",
+            "years": 1,
+            "amount": 9985,
+            "guaranteed": 9985,
+            "tag": true
+          }
+        },
+        {
+          "id": 425,
+          "stock": {
+            "club": 22,
+            "name": "Carson Nelson",
+            "pos": "C",
+            "years": 1,
+            "amount": 17487,
+            "guaranteed": 17487,
+            "tag": true
+          },
+          "candidate": {
+            "club": 22,
+            "name": "Carson Nelson",
+            "pos": "C",
+            "years": 1,
+            "amount": 15400,
+            "guaranteed": 15400,
+            "tag": false
+          }
+        },
+        {
+          "id": 1217,
+          "stock": {
+            "club": 12,
+            "name": "Hassan Campbell",
+            "pos": "OT",
+            "years": 1,
+            "amount": 24843,
+            "guaranteed": 24843,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Hassan Campbell",
+            "pos": "OT",
+            "years": 1,
+            "amount": 24843,
+            "guaranteed": 24843,
+            "tag": true
+          }
+        },
+        {
+          "id": 1544,
+          "stock": {
+            "club": 15,
+            "name": "Thomas Burton",
+            "pos": "CB",
+            "years": 1,
+            "amount": 19020,
+            "guaranteed": 19020,
+            "tag": true
+          },
+          "candidate": {
+            "club": 15,
+            "name": "Thomas Burton",
+            "pos": "CB",
+            "years": 1,
+            "amount": 19020,
+            "guaranteed": 19020,
+            "tag": true
+          }
+        },
+        {
+          "id": 1926,
+          "stock": {
+            "club": 19,
+            "name": "Beau Knight",
+            "pos": "C",
+            "years": 1,
+            "amount": 15029,
+            "guaranteed": 15029,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Beau Knight",
+            "pos": "C",
+            "years": 1,
+            "amount": 15029,
+            "guaranteed": 15029,
+            "tag": true
+          }
+        },
+        {
+          "id": 1927,
+          "stock": {
+            "club": 23,
+            "name": "Cole Greene",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 22820,
+            "guaranteed": 22820,
+            "tag": true
+          },
+          "candidate": {
+            "club": 23,
+            "name": "Cole Greene",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 22820,
+            "guaranteed": 22820,
+            "tag": true
+          }
+        },
+        {
+          "id": 2205,
+          "stock": null,
+          "candidate": {
+            "club": 22,
+            "name": "Kai O'Neill",
+            "pos": "RB",
+            "years": 1,
+            "amount": 9985,
+            "guaranteed": 9985,
+            "tag": true
+          }
+        },
+        {
+          "id": 2548,
+          "stock": {
+            "club": 25,
+            "name": "Drew Aguilar",
+            "pos": "S",
+            "years": 1,
+            "amount": 16974,
+            "guaranteed": 16974,
+            "tag": true
+          },
+          "candidate": {
+            "club": 25,
+            "name": "Drew Aguilar",
+            "pos": "S",
+            "years": 1,
+            "amount": 16974,
+            "guaranteed": 16974,
+            "tag": true
+          }
+        },
+        {
+          "id": 2953,
+          "stock": {
+            "club": 29,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 5745,
+            "guaranteed": 5745,
+            "tag": true
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 5650,
+            "guaranteed": 5650,
+            "tag": false
+          }
+        },
+        {
+          "id": 3052,
+          "stock": {
+            "club": 30,
+            "name": "Edwin Aldridge",
+            "pos": "K",
+            "years": 1,
+            "amount": 5813,
+            "guaranteed": 5813,
+            "tag": true
+          },
+          "candidate": {
+            "club": 30,
+            "name": "Edwin Aldridge",
+            "pos": "K",
+            "years": 1,
+            "amount": 5813,
+            "guaranteed": 5813,
+            "tag": true
+          }
+        }
+      ]
+    },
+    {
+      "year": 2028,
+      "user": 2,
+      "stock": {
+        "incumbents": 163,
+        "annualFaceValue": 2328675,
+        "guaranteed": 2894977,
+        "tags": 22
+      },
+      "candidate": {
+        "incumbents": 162,
+        "annualFaceValue": 2347216,
+        "guaranteed": 2925595,
+        "tags": 12
+      },
+      "tagRecipients": [
+        {
+          "id": 44,
+          "stock": {
+            "club": 0,
+            "name": "Samir Carr",
+            "pos": "CB",
+            "years": 1,
+            "amount": 22912,
+            "guaranteed": 22912,
+            "tag": true
+          },
+          "candidate": {
+            "club": 0,
+            "name": "Samir Carr",
+            "pos": "CB",
+            "years": 1,
+            "amount": 20400,
+            "guaranteed": 20400,
+            "tag": false
+          }
+        },
+        {
+          "id": 344,
+          "stock": {
+            "club": 3,
+            "name": "Anton Price",
+            "pos": "CB",
+            "years": 1,
+            "amount": 22912,
+            "guaranteed": 22912,
+            "tag": true
+          },
+          "candidate": {
+            "club": 3,
+            "name": "Anton Price",
+            "pos": "CB",
+            "years": 1,
+            "amount": 22912,
+            "guaranteed": 22912,
+            "tag": true
+          }
+        },
+        {
+          "id": 426,
+          "stock": {
+            "club": 4,
+            "name": "Kai Owens",
+            "pos": "C",
+            "years": 1,
+            "amount": 17634,
+            "guaranteed": 17634,
+            "tag": true
+          },
+          "candidate": {
+            "club": 4,
+            "name": "Kai Owens",
+            "pos": "C",
+            "years": 1,
+            "amount": 15550,
+            "guaranteed": 15550,
+            "tag": false
+          }
+        },
+        {
+          "id": 719,
+          "stock": null,
+          "candidate": {
+            "club": 4,
+            "name": "Rafael Ross",
+            "pos": "OT",
+            "years": 1,
+            "amount": 26707,
+            "guaranteed": 26707,
+            "tag": true
+          }
+        },
+        {
+          "id": 748,
+          "stock": {
+            "club": 7,
+            "name": "Malik Morris",
+            "pos": "S",
+            "years": 1,
+            "amount": 24666,
+            "guaranteed": 24666,
+            "tag": true
+          },
+          "candidate": {
+            "club": 7,
+            "name": "Malik Morris",
+            "pos": "S",
+            "years": 1,
+            "amount": 23750,
+            "guaranteed": 23750,
+            "tag": false
+          }
+        },
+        {
+          "id": 801,
+          "stock": {
+            "club": 8,
+            "name": "Cody Carter",
+            "pos": "QB",
+            "years": 1,
+            "amount": 44778,
+            "guaranteed": 44778,
+            "tag": true
+          },
+          "candidate": {
+            "club": 8,
+            "name": "Cody Carter",
+            "pos": "QB",
+            "years": 1,
+            "amount": 40350,
+            "guaranteed": 40350,
+            "tag": false
+          }
+        },
+        {
+          "id": 843,
+          "stock": {
+            "club": 30,
+            "name": "Cody Banks",
+            "pos": "CB",
+            "years": 1,
+            "amount": 23088,
+            "guaranteed": 23088,
+            "tag": true
+          },
+          "candidate": {
+            "club": 30,
+            "name": "Cody Banks",
+            "pos": "CB",
+            "years": 1,
+            "amount": 20850,
+            "guaranteed": 20850,
+            "tag": false
+          }
+        },
+        {
+          "id": 928,
+          "stock": {
+            "club": 9,
+            "name": "Spencer Craig",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 24825,
+            "guaranteed": 24825,
+            "tag": true
+          },
+          "candidate": {
+            "club": 9,
+            "name": "Spencer Craig",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 24550,
+            "guaranteed": 24550,
+            "tag": false
+          }
+        },
+        {
+          "id": 1009,
+          "stock": {
+            "club": 10,
+            "name": "Barrett Reid",
+            "pos": "WR",
+            "years": 1,
+            "amount": 22980,
+            "guaranteed": 22980,
+            "tag": true
+          },
+          "candidate": {
+            "club": 10,
+            "name": "Barrett Reid",
+            "pos": "WR",
+            "years": 1,
+            "amount": 22980,
+            "guaranteed": 22980,
+            "tag": true
+          }
+        },
+        {
+          "id": 1217,
+          "stock": {
+            "club": 12,
+            "name": "Hassan Campbell",
+            "pos": "OT",
+            "years": 1,
+            "amount": 29811,
+            "guaranteed": 29811,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Hassan Campbell",
+            "pos": "OT",
+            "years": 1,
+            "amount": 29811,
+            "guaranteed": 29811,
+            "tag": true
+          }
+        },
+        {
+          "id": 1353,
+          "stock": {
+            "club": 13,
+            "name": "Everett Irving",
+            "pos": "P",
+            "years": 1,
+            "amount": 6870,
+            "guaranteed": 6870,
+            "tag": true
+          },
+          "candidate": {
+            "club": 13,
+            "name": "Everett Irving",
+            "pos": "P",
+            "years": 1,
+            "amount": 6870,
+            "guaranteed": 6870,
+            "tag": true
+          }
+        },
+        {
+          "id": 1552,
+          "stock": {
+            "club": 15,
+            "name": "Ethan Rhodes",
+            "pos": "K",
+            "years": 1,
+            "amount": 6239,
+            "guaranteed": 6239,
+            "tag": true
+          },
+          "candidate": {
+            "club": 15,
+            "name": "Ethan Rhodes",
+            "pos": "K",
+            "years": 1,
+            "amount": 6239,
+            "guaranteed": 6239,
+            "tag": true
+          }
+        },
+        {
+          "id": 1608,
+          "stock": {
+            "club": 16,
+            "name": "Ethan O'Neill",
+            "pos": "WR",
+            "years": 1,
+            "amount": 22980,
+            "guaranteed": 22980,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Ethan O'Neill",
+            "pos": "WR",
+            "years": 1,
+            "amount": 22980,
+            "guaranteed": 22980,
+            "tag": true
+          }
+        },
+        {
+          "id": 1926,
+          "stock": {
+            "club": 19,
+            "name": "Beau Knight",
+            "pos": "C",
+            "years": 1,
+            "amount": 18034,
+            "guaranteed": 18034,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Beau Knight",
+            "pos": "C",
+            "years": 1,
+            "amount": 18034,
+            "guaranteed": 18034,
+            "tag": true
+          }
+        },
+        {
+          "id": 1927,
+          "stock": {
+            "club": 23,
+            "name": "Cole Greene",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 27384,
+            "guaranteed": 27384,
+            "tag": true
+          },
+          "candidate": {
+            "club": 23,
+            "name": "Cole Greene",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 25350,
+            "guaranteed": 25350,
+            "tag": false
+          }
+        },
+        {
+          "id": 2001,
+          "stock": {
+            "club": 27,
+            "name": "Roman Bellamy",
+            "pos": "QB",
+            "years": 1,
+            "amount": 54302,
+            "guaranteed": 54302,
+            "tag": true
+          },
+          "candidate": {
+            "club": 27,
+            "name": "Roman Bellamy",
+            "pos": "QB",
+            "years": 1,
+            "amount": 54302,
+            "guaranteed": 54302,
+            "tag": true
+          }
+        },
+        {
+          "id": 2017,
+          "stock": {
+            "club": 20,
+            "name": "Isaiah Roberts",
+            "pos": "OT",
+            "years": 1,
+            "amount": 28620,
+            "guaranteed": 28620,
+            "tag": true
+          },
+          "candidate": {
+            "club": 20,
+            "name": "Isaiah Roberts",
+            "pos": "OT",
+            "years": 1,
+            "amount": 22450,
+            "guaranteed": 22450,
+            "tag": false
+          }
+        },
+        {
+          "id": 2430,
+          "stock": {
+            "club": 24,
+            "name": "Kurt Smith",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 24825,
+            "guaranteed": 24825,
+            "tag": true
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Kurt Smith",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 24825,
+            "guaranteed": 24825,
+            "tag": true
+          }
+        },
+        {
+          "id": 2548,
+          "stock": {
+            "club": 25,
+            "name": "Drew Aguilar",
+            "pos": "S",
+            "years": 1,
+            "amount": 24666,
+            "guaranteed": 24666,
+            "tag": true
+          },
+          "candidate": {
+            "club": 25,
+            "name": "Drew Aguilar",
+            "pos": "S",
+            "years": 1,
+            "amount": 22600,
+            "guaranteed": 22600,
+            "tag": false
+          }
+        },
+        {
+          "id": 2621,
+          "stock": {
+            "club": 26,
+            "name": "Leon Quinn",
+            "pos": "OG",
+            "years": 1,
+            "amount": 15550,
+            "guaranteed": 15550,
+            "tag": true
+          },
+          "candidate": {
+            "club": 26,
+            "name": "Leon Quinn",
+            "pos": "OG",
+            "years": 1,
+            "amount": 15550,
+            "guaranteed": 15550,
+            "tag": true
+          }
+        },
+        {
+          "id": 2852,
+          "stock": {
+            "club": 28,
+            "name": "Cyrus Curtis",
+            "pos": "K",
+            "years": 1,
+            "amount": 6239,
+            "guaranteed": 6239,
+            "tag": true
+          },
+          "candidate": {
+            "club": 28,
+            "name": "Cyrus Curtis",
+            "pos": "K",
+            "years": 1,
+            "amount": 6239,
+            "guaranteed": 6239,
+            "tag": true
+          }
+        },
+        {
+          "id": 2953,
+          "stock": {
+            "club": 29,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 6894,
+            "guaranteed": 6894,
+            "tag": true
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 6700,
+            "guaranteed": 6700,
+            "tag": false
+          }
+        },
+        {
+          "id": 3109,
+          "stock": {
+            "club": 31,
+            "name": "Anthony Liu",
+            "pos": "WR",
+            "years": 1,
+            "amount": 22980,
+            "guaranteed": 22980,
+            "tag": true
+          },
+          "candidate": {
+            "club": 31,
+            "name": "Anthony Liu",
+            "pos": "WR",
+            "years": 1,
+            "amount": 21350,
+            "guaranteed": 21350,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2029,
+      "user": 4,
+      "stock": {
+        "incumbents": 168,
+        "annualFaceValue": 2562816,
+        "guaranteed": 3244220,
+        "tags": 15
+      },
+      "candidate": {
+        "incumbents": 169,
+        "annualFaceValue": 2554447,
+        "guaranteed": 3225418,
+        "tags": 6
+      },
+      "tagRecipients": [
+        {
+          "id": 24,
+          "stock": {
+            "club": 0,
+            "name": "Fernando Park",
+            "pos": "OG",
+            "years": 1,
+            "amount": 17778,
+            "guaranteed": 17778,
+            "tag": true
+          },
+          "candidate": {
+            "club": 0,
+            "name": "Fernando Park",
+            "pos": "OG",
+            "years": 1,
+            "amount": 14150,
+            "guaranteed": 14150,
+            "tag": false
+          }
+        },
+        {
+          "id": 132,
+          "stock": {
+            "club": 1,
+            "name": "Levi Aguilar",
+            "pos": "DT",
+            "years": 1,
+            "amount": 26374,
+            "guaranteed": 26374,
+            "tag": true
+          },
+          "candidate": {
+            "club": 1,
+            "name": "Levi Aguilar",
+            "pos": "DT",
+            "years": 1,
+            "amount": 22750,
+            "guaranteed": 22750,
+            "tag": false
+          }
+        },
+        {
+          "id": 801,
+          "stock": {
+            "club": 8,
+            "name": "Cody Carter",
+            "pos": "QB",
+            "years": 1,
+            "amount": 54862,
+            "guaranteed": 54862,
+            "tag": true
+          },
+          "candidate": {
+            "club": 8,
+            "name": "Cody Carter",
+            "pos": "QB",
+            "years": 1,
+            "amount": 48800,
+            "guaranteed": 48800,
+            "tag": false
+          }
+        },
+        {
+          "id": 1217,
+          "stock": {
+            "club": 12,
+            "name": "Hassan Campbell",
+            "pos": "OT",
+            "years": 1,
+            "amount": 35773,
+            "guaranteed": 35773,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Hassan Campbell",
+            "pos": "OT",
+            "years": 1,
+            "amount": 32050,
+            "guaranteed": 32050,
+            "tag": false
+          }
+        },
+        {
+          "id": 1324,
+          "stock": null,
+          "candidate": {
+            "club": 13,
+            "name": "Victor Ferguson",
+            "pos": "OG",
+            "years": 1,
+            "amount": 17778,
+            "guaranteed": 17778,
+            "tag": true
+          }
+        },
+        {
+          "id": 1353,
+          "stock": {
+            "club": 13,
+            "name": "Everett Irving",
+            "pos": "P",
+            "years": 1,
+            "amount": 8244,
+            "guaranteed": 8244,
+            "tag": true
+          },
+          "candidate": {
+            "club": 13,
+            "name": "Everett Irving",
+            "pos": "P",
+            "years": 1,
+            "amount": 7200,
+            "guaranteed": 7200,
+            "tag": false
+          }
+        },
+        {
+          "id": 1412,
+          "stock": {
+            "club": 14,
+            "name": "Mario Blair",
+            "pos": "WR",
+            "years": 1,
+            "amount": 27009,
+            "guaranteed": 27009,
+            "tag": true
+          },
+          "candidate": {
+            "club": 14,
+            "name": "Mario Blair",
+            "pos": "WR",
+            "years": 1,
+            "amount": 27009,
+            "guaranteed": 27009,
+            "tag": true
+          }
+        },
+        {
+          "id": 1608,
+          "stock": {
+            "club": 16,
+            "name": "Ethan O'Neill",
+            "pos": "WR",
+            "years": 1,
+            "amount": 27576,
+            "guaranteed": 27576,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Ethan O'Neill",
+            "pos": "WR",
+            "years": 1,
+            "amount": 24350,
+            "guaranteed": 24350,
+            "tag": false
+          }
+        },
+        {
+          "id": 2252,
+          "stock": {
+            "club": 22,
+            "name": "Raymond Hansen",
+            "pos": "K",
+            "years": 1,
+            "amount": 7571,
+            "guaranteed": 7571,
+            "tag": true
+          },
+          "candidate": {
+            "club": 22,
+            "name": "Raymond Hansen",
+            "pos": "K",
+            "years": 1,
+            "amount": 7571,
+            "guaranteed": 7571,
+            "tag": true
+          }
+        },
+        {
+          "id": 2531,
+          "stock": {
+            "club": 19,
+            "name": "Kenneth Perry",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 28731,
+            "guaranteed": 28731,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Kenneth Perry",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 28731,
+            "guaranteed": 28731,
+            "tag": true
+          }
+        },
+        {
+          "id": 2621,
+          "stock": {
+            "club": 26,
+            "name": "Leon Quinn",
+            "pos": "OG",
+            "years": 1,
+            "amount": 18660,
+            "guaranteed": 18660,
+            "tag": true
+          },
+          "candidate": {
+            "club": 26,
+            "name": "Leon Quinn",
+            "pos": "OG",
+            "years": 1,
+            "amount": 18660,
+            "guaranteed": 18660,
+            "tag": true
+          }
+        },
+        {
+          "id": 2719,
+          "stock": {
+            "club": 18,
+            "name": "Jackson Young",
+            "pos": "OT",
+            "years": 1,
+            "amount": 32222,
+            "guaranteed": 32222,
+            "tag": true
+          },
+          "candidate": {
+            "club": 18,
+            "name": "Jackson Young",
+            "pos": "OT",
+            "years": 1,
+            "amount": 28300,
+            "guaranteed": 28300,
+            "tag": false
+          }
+        },
+        {
+          "id": 2827,
+          "stock": {
+            "club": 28,
+            "name": "David Fox",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 27044,
+            "guaranteed": 27044,
+            "tag": true
+          },
+          "candidate": {
+            "club": 28,
+            "name": "David Fox",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 27044,
+            "guaranteed": 27044,
+            "tag": true
+          }
+        },
+        {
+          "id": 2953,
+          "stock": {
+            "club": 29,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 8272,
+            "guaranteed": 8272,
+            "tag": true
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 7200,
+            "guaranteed": 7200,
+            "tag": false
+          }
+        },
+        {
+          "id": 3017,
+          "stock": {
+            "club": 30,
+            "name": "Sebastian Gilbert",
+            "pos": "OT",
+            "years": 1,
+            "amount": 29596,
+            "guaranteed": 29596,
+            "tag": true
+          },
+          "candidate": {
+            "club": 30,
+            "name": "Sebastian Gilbert",
+            "pos": "OT",
+            "years": 1,
+            "amount": 26500,
+            "guaranteed": 26500,
+            "tag": false
+          }
+        },
+        {
+          "id": 3136,
+          "stock": {
+            "club": 31,
+            "name": "Lincoln Fields",
+            "pos": "LB",
+            "years": 1,
+            "amount": 22047,
+            "guaranteed": 22047,
+            "tag": true
+          },
+          "candidate": {
+            "club": 31,
+            "name": "Lincoln Fields",
+            "pos": "LB",
+            "years": 1,
+            "amount": 19800,
+            "guaranteed": 19800,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2030,
+      "user": 9,
+      "stock": {
+        "incumbents": 147,
+        "annualFaceValue": 2257772,
+        "guaranteed": 2932165,
+        "tags": 21
+      },
+      "candidate": {
+        "incumbents": 148,
+        "annualFaceValue": 2274405,
+        "guaranteed": 2965912,
+        "tags": 8
+      },
+      "tagRecipients": [
+        {
+          "id": 105,
+          "stock": {
+            "club": 1,
+            "name": "Heath Harris",
+            "pos": "RB",
+            "years": 1,
+            "amount": 20712,
+            "guaranteed": 20712,
+            "tag": true
+          },
+          "candidate": {
+            "club": 1,
+            "name": "Heath Harris",
+            "pos": "RB",
+            "years": 1,
+            "amount": 17700,
+            "guaranteed": 17700,
+            "tag": false
+          }
+        },
+        {
+          "id": 227,
+          "stock": {
+            "club": 20,
+            "name": "Cole White",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 33644,
+            "guaranteed": 33644,
+            "tag": true
+          },
+          "candidate": {
+            "club": 20,
+            "name": "Cole White",
+            "pos": "EDGE",
+            "years": 3,
+            "amount": 29937,
+            "guaranteed": 44905,
+            "tag": false
+          }
+        },
+        {
+          "id": 439,
+          "stock": {
+            "club": 28,
+            "name": "André Morris",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          },
+          "candidate": {
+            "club": 28,
+            "name": "André Morris",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          }
+        },
+        {
+          "id": 450,
+          "stock": {
+            "club": 4,
+            "name": "Ronan Dunham",
+            "pos": "S",
+            "years": 1,
+            "amount": 25867,
+            "guaranteed": 25867,
+            "tag": true
+          },
+          "candidate": {
+            "club": 4,
+            "name": "Ronan Dunham",
+            "pos": "S",
+            "years": 1,
+            "amount": 25867,
+            "guaranteed": 25867,
+            "tag": true
+          }
+        },
+        {
+          "id": 912,
+          "stock": {
+            "club": 11,
+            "name": "Victor Fitzgerald",
+            "pos": "WR",
+            "years": 1,
+            "amount": 30235,
+            "guaranteed": 30235,
+            "tag": true
+          },
+          "candidate": {
+            "club": 11,
+            "name": "Victor Fitzgerald",
+            "pos": "WR",
+            "years": 1,
+            "amount": 24000,
+            "guaranteed": 24000,
+            "tag": false
+          }
+        },
+        {
+          "id": 1412,
+          "stock": {
+            "club": 14,
+            "name": "Mario Blair",
+            "pos": "WR",
+            "years": 1,
+            "amount": 32410,
+            "guaranteed": 32410,
+            "tag": true
+          },
+          "candidate": {
+            "club": 14,
+            "name": "Mario Blair",
+            "pos": "WR",
+            "years": 1,
+            "amount": 28500,
+            "guaranteed": 28500,
+            "tag": false
+          }
+        },
+        {
+          "id": 1649,
+          "stock": {
+            "club": 16,
+            "name": "Manuel Patel",
+            "pos": "S",
+            "years": 1,
+            "amount": 35481,
+            "guaranteed": 35481,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Manuel Patel",
+            "pos": "S",
+            "years": 1,
+            "amount": 33700,
+            "guaranteed": 33700,
+            "tag": false
+          }
+        },
+        {
+          "id": 2252,
+          "stock": {
+            "club": 22,
+            "name": "Raymond Hansen",
+            "pos": "K",
+            "years": 1,
+            "amount": 9085,
+            "guaranteed": 9085,
+            "tag": true
+          },
+          "candidate": {
+            "club": 22,
+            "name": "Raymond Hansen",
+            "pos": "K",
+            "years": 1,
+            "amount": 9085,
+            "guaranteed": 9085,
+            "tag": true
+          }
+        },
+        {
+          "id": 2333,
+          "stock": {
+            "club": 17,
+            "name": "Miles Gibson",
+            "pos": "DT",
+            "years": 1,
+            "amount": 26436,
+            "guaranteed": 26436,
+            "tag": true
+          },
+          "candidate": {
+            "club": 17,
+            "name": "Miles Gibson",
+            "pos": "DT",
+            "years": 3,
+            "amount": 32023,
+            "guaranteed": 48034,
+            "tag": false
+          }
+        },
+        {
+          "id": 2449,
+          "stock": {
+            "club": 25,
+            "name": "Darnell Alexander",
+            "pos": "S",
+            "years": 1,
+            "amount": 25867,
+            "guaranteed": 25867,
+            "tag": true
+          },
+          "candidate": {
+            "club": 25,
+            "name": "Darnell Alexander",
+            "pos": "S",
+            "years": 1,
+            "amount": 22400,
+            "guaranteed": 22400,
+            "tag": false
+          }
+        },
+        {
+          "id": 2516,
+          "stock": {
+            "club": 7,
+            "name": "Noel Torres",
+            "pos": "TE",
+            "years": 1,
+            "amount": 21015,
+            "guaranteed": 21015,
+            "tag": true
+          },
+          "candidate": {
+            "club": 7,
+            "name": "Noel Torres",
+            "pos": "TE",
+            "years": 1,
+            "amount": 19050,
+            "guaranteed": 19050,
+            "tag": false
+          }
+        },
+        {
+          "id": 3033,
+          "stock": {
+            "club": 30,
+            "name": "Damian Francis",
+            "pos": "DT",
+            "years": 1,
+            "amount": 26436,
+            "guaranteed": 26436,
+            "tag": true
+          },
+          "candidate": {
+            "club": 30,
+            "name": "Damian Francis",
+            "pos": "DT",
+            "years": 1,
+            "amount": 26436,
+            "guaranteed": 26436,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026008,
+          "stock": {
+            "club": 19,
+            "name": "Alonzo Okoro",
+            "pos": "TE",
+            "years": 1,
+            "amount": 21015,
+            "guaranteed": 21015,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Alonzo Okoro",
+            "pos": "TE",
+            "years": 1,
+            "amount": 21015,
+            "guaranteed": 21015,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026059,
+          "stock": {
+            "club": 12,
+            "name": "Samuel Young",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Samuel Young",
+            "pos": "LB",
+            "years": 1,
+            "amount": 20250,
+            "guaranteed": 20250,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026065,
+          "stock": {
+            "club": 3,
+            "name": "Ricardo Bowen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          },
+          "candidate": {
+            "club": 3,
+            "name": "Ricardo Bowen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026084,
+          "stock": {
+            "club": 2,
+            "name": "Remy Pierce",
+            "pos": "CB",
+            "years": 1,
+            "amount": 26856,
+            "guaranteed": 26856,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Remy Pierce",
+            "pos": "CB",
+            "years": 1,
+            "amount": 21750,
+            "guaranteed": 21750,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026093,
+          "stock": {
+            "club": 27,
+            "name": "Axel Mason",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 33644,
+            "guaranteed": 33644,
+            "tag": true
+          },
+          "candidate": {
+            "club": 27,
+            "name": "Axel Mason",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 32900,
+            "guaranteed": 32900,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026107,
+          "stock": {
+            "club": 24,
+            "name": "Patrick Burke",
+            "pos": "OG",
+            "years": 1,
+            "amount": 20277,
+            "guaranteed": 20277,
+            "tag": true
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Patrick Burke",
+            "pos": "OG",
+            "years": 1,
+            "amount": 20277,
+            "guaranteed": 20277,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026125,
+          "stock": {
+            "club": 0,
+            "name": "Ian Baker",
+            "pos": "RB",
+            "years": 1,
+            "amount": 18574,
+            "guaranteed": 18574,
+            "tag": true
+          },
+          "candidate": {
+            "club": 0,
+            "name": "Ian Baker",
+            "pos": "RB",
+            "years": 1,
+            "amount": 17900,
+            "guaranteed": 17900,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026148,
+          "stock": {
+            "club": 8,
+            "name": "Arjun Khan",
+            "pos": "OG",
+            "years": 1,
+            "amount": 20277,
+            "guaranteed": 20277,
+            "tag": true
+          },
+          "candidate": {
+            "club": 8,
+            "name": "Arjun Khan",
+            "pos": "OG",
+            "years": 1,
+            "amount": 18700,
+            "guaranteed": 18700,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026250,
+          "stock": {
+            "club": 31,
+            "name": "Blake Chen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          },
+          "candidate": {
+            "club": 31,
+            "name": "Blake Chen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 23547,
+            "guaranteed": 23547,
+            "tag": true
+          }
+        }
+      ]
+    },
+    {
+      "year": 2031,
+      "user": 1,
+      "stock": {
+        "incumbents": 145,
+        "annualFaceValue": 2725618,
+        "guaranteed": 3635600,
+        "tags": 16
+      },
+      "candidate": {
+        "incumbents": 146,
+        "annualFaceValue": 2708532,
+        "guaranteed": 3600371,
+        "tags": 5
+      },
+      "tagRecipients": [
+        {
+          "id": 52,
+          "stock": {
+            "club": 0,
+            "name": "André Ibrahim",
+            "pos": "K",
+            "years": 1,
+            "amount": 9542,
+            "guaranteed": 9542,
+            "tag": true
+          },
+          "candidate": {
+            "club": 0,
+            "name": "André Ibrahim",
+            "pos": "K",
+            "years": 1,
+            "amount": 7650,
+            "guaranteed": 7650,
+            "tag": false
+          }
+        },
+        {
+          "id": 439,
+          "stock": {
+            "club": 28,
+            "name": "André Morris",
+            "pos": "LB",
+            "years": 1,
+            "amount": 28256,
+            "guaranteed": 28256,
+            "tag": true
+          },
+          "candidate": {
+            "club": 28,
+            "name": "André Morris",
+            "pos": "LB",
+            "years": 1,
+            "amount": 28256,
+            "guaranteed": 28256,
+            "tag": true
+          }
+        },
+        {
+          "id": 1338,
+          "stock": {
+            "club": 13,
+            "name": "Ryan Alexander",
+            "pos": "LB",
+            "years": 1,
+            "amount": 43939,
+            "guaranteed": 43939,
+            "tag": true
+          },
+          "candidate": {
+            "club": 13,
+            "name": "Ryan Alexander",
+            "pos": "LB",
+            "years": 1,
+            "amount": 33850,
+            "guaranteed": 33850,
+            "tag": false
+          }
+        },
+        {
+          "id": 1649,
+          "stock": {
+            "club": 16,
+            "name": "Manuel Patel",
+            "pos": "S",
+            "years": 1,
+            "amount": 42577,
+            "guaranteed": 42577,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Manuel Patel",
+            "pos": "S",
+            "years": 1,
+            "amount": 36350,
+            "guaranteed": 36350,
+            "tag": false
+          }
+        },
+        {
+          "id": 2252,
+          "stock": {
+            "club": 22,
+            "name": "Raymond Hansen",
+            "pos": "K",
+            "years": 1,
+            "amount": 10902,
+            "guaranteed": 10902,
+            "tag": true
+          },
+          "candidate": {
+            "club": 22,
+            "name": "Raymond Hansen",
+            "pos": "K",
+            "years": 1,
+            "amount": 10100,
+            "guaranteed": 10100,
+            "tag": false
+          }
+        },
+        {
+          "id": 2333,
+          "stock": {
+            "club": 17,
+            "name": "Miles Gibson",
+            "pos": "DT",
+            "years": 1,
+            "amount": 31723,
+            "guaranteed": 31723,
+            "tag": true
+          },
+          "candidate": {
+            "club": 17,
+            "name": "Miles Gibson",
+            "pos": "DT",
+            "years": 1,
+            "amount": 30200,
+            "guaranteed": 30200,
+            "tag": false
+          }
+        },
+        {
+          "id": 2953,
+          "stock": {
+            "club": 18,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 8148,
+            "guaranteed": 8148,
+            "tag": true
+          },
+          "candidate": {
+            "club": 18,
+            "name": "Marcel Austin",
+            "pos": "P",
+            "years": 1,
+            "amount": 7850,
+            "guaranteed": 7850,
+            "tag": false
+          }
+        },
+        {
+          "id": 3033,
+          "stock": {
+            "club": 30,
+            "name": "Damian Francis",
+            "pos": "DT",
+            "years": 1,
+            "amount": 31723,
+            "guaranteed": 31723,
+            "tag": true
+          },
+          "candidate": {
+            "club": 30,
+            "name": "Damian Francis",
+            "pos": "DT",
+            "years": 1,
+            "amount": 31723,
+            "guaranteed": 31723,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026008,
+          "stock": {
+            "club": 19,
+            "name": "Alonzo Okoro",
+            "pos": "TE",
+            "years": 1,
+            "amount": 25218,
+            "guaranteed": 25218,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Alonzo Okoro",
+            "pos": "TE",
+            "years": 1,
+            "amount": 25218,
+            "guaranteed": 25218,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026059,
+          "stock": {
+            "club": 12,
+            "name": "Samuel Young",
+            "pos": "LB",
+            "years": 1,
+            "amount": 28256,
+            "guaranteed": 28256,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Samuel Young",
+            "pos": "LB",
+            "years": 1,
+            "amount": 24100,
+            "guaranteed": 24100,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026093,
+          "stock": {
+            "club": 27,
+            "name": "Axel Mason",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 40372,
+            "guaranteed": 40372,
+            "tag": true
+          },
+          "candidate": {
+            "club": 27,
+            "name": "Axel Mason",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 38950,
+            "guaranteed": 38950,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026107,
+          "stock": {
+            "club": 24,
+            "name": "Patrick Burke",
+            "pos": "OG",
+            "years": 1,
+            "amount": 24332,
+            "guaranteed": 24332,
+            "tag": true
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Patrick Burke",
+            "pos": "OG",
+            "years": 1,
+            "amount": 24332,
+            "guaranteed": 24332,
+            "tag": true
+          }
+        },
+        {
+          "id": 3026250,
+          "stock": {
+            "club": 31,
+            "name": "Blake Chen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 28256,
+            "guaranteed": 28256,
+            "tag": true
+          },
+          "candidate": {
+            "club": 31,
+            "name": "Blake Chen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 28256,
+            "guaranteed": 28256,
+            "tag": true
+          }
+        },
+        {
+          "id": 3027039,
+          "stock": {
+            "club": 5,
+            "name": "Edgar Foster",
+            "pos": "LB",
+            "years": 1,
+            "amount": 28065,
+            "guaranteed": 28065,
+            "tag": true
+          },
+          "candidate": {
+            "club": 5,
+            "name": "Edgar Foster",
+            "pos": "LB",
+            "years": 1,
+            "amount": 22450,
+            "guaranteed": 22450,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027186,
+          "stock": {
+            "club": 26,
+            "name": "Theo Graham",
+            "pos": "CB",
+            "years": 1,
+            "amount": 28948,
+            "guaranteed": 28948,
+            "tag": true
+          },
+          "candidate": {
+            "club": 26,
+            "name": "Theo Graham",
+            "pos": "CB",
+            "years": 1,
+            "amount": 28650,
+            "guaranteed": 28650,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027211,
+          "stock": {
+            "club": 2,
+            "name": "Russell Torres",
+            "pos": "OT",
+            "years": 1,
+            "amount": 29717,
+            "guaranteed": 29717,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Russell Torres",
+            "pos": "OT",
+            "years": 1,
+            "amount": 27500,
+            "guaranteed": 27500,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2032,
+      "user": 1,
+      "stock": {
+        "incumbents": 138,
+        "annualFaceValue": 2326371,
+        "guaranteed": 3040429,
+        "tags": 14
+      },
+      "candidate": {
+        "incumbents": 139,
+        "annualFaceValue": 2395704,
+        "guaranteed": 2968038,
+        "tags": 3
+      },
+      "tagRecipients": [
+        {
+          "id": 308,
+          "stock": {
+            "club": 3,
+            "name": "Cole Akins",
+            "pos": "WR",
+            "years": 1,
+            "amount": 42619,
+            "guaranteed": 42619,
+            "tag": true
+          },
+          "candidate": {
+            "club": 3,
+            "name": "Cole Akins",
+            "pos": "WR",
+            "years": 1,
+            "amount": 34700,
+            "guaranteed": 34700,
+            "tag": false
+          }
+        },
+        {
+          "id": 653,
+          "stock": {
+            "club": 6,
+            "name": "Cody Emery",
+            "pos": "P",
+            "years": 1,
+            "amount": 9950,
+            "guaranteed": 9950,
+            "tag": true
+          },
+          "candidate": {
+            "club": 6,
+            "name": "Cody Emery",
+            "pos": "P",
+            "years": 1,
+            "amount": 8750,
+            "guaranteed": 8750,
+            "tag": false
+          }
+        },
+        {
+          "id": 719,
+          "stock": {
+            "club": 14,
+            "name": "Rafael Ross",
+            "pos": "OT",
+            "years": 1,
+            "amount": 32030,
+            "guaranteed": 32030,
+            "tag": true
+          },
+          "candidate": {
+            "club": 14,
+            "name": "Rafael Ross",
+            "pos": "OT",
+            "years": 2,
+            "amount": 30200,
+            "guaranteed": 30200,
+            "tag": false
+          }
+        },
+        {
+          "id": 913,
+          "stock": {
+            "club": 29,
+            "name": "Louis Garza",
+            "pos": "WR",
+            "years": 1,
+            "amount": 31086,
+            "guaranteed": 31086,
+            "tag": true
+          },
+          "candidate": null
+        },
+        {
+          "id": 1049,
+          "stock": {
+            "club": 10,
+            "name": "Jonathan Douglas",
+            "pos": "S",
+            "years": 1,
+            "amount": 28189,
+            "guaranteed": 28189,
+            "tag": true
+          },
+          "candidate": {
+            "club": 10,
+            "name": "Jonathan Douglas",
+            "pos": "S",
+            "years": 1,
+            "amount": 25550,
+            "guaranteed": 25550,
+            "tag": false
+          }
+        },
+        {
+          "id": 1525,
+          "stock": {
+            "club": 27,
+            "name": "Desmond Atkinson",
+            "pos": "C",
+            "years": 1,
+            "amount": 20265,
+            "guaranteed": 20265,
+            "tag": true
+          },
+          "candidate": {
+            "club": 27,
+            "name": "Desmond Atkinson",
+            "pos": "C",
+            "years": 3,
+            "amount": 19027,
+            "guaranteed": 28540,
+            "tag": false
+          }
+        },
+        {
+          "id": 2852,
+          "stock": {
+            "club": 28,
+            "name": "Cyrus Curtis",
+            "pos": "K",
+            "years": 1,
+            "amount": 12144,
+            "guaranteed": 12144,
+            "tag": true
+          },
+          "candidate": {
+            "club": 28,
+            "name": "Cyrus Curtis",
+            "pos": "K",
+            "years": 1,
+            "amount": 10200,
+            "guaranteed": 10200,
+            "tag": false
+          }
+        },
+        {
+          "id": 3033,
+          "stock": {
+            "club": 30,
+            "name": "Damian Francis",
+            "pos": "DT",
+            "years": 1,
+            "amount": 38067,
+            "guaranteed": 38067,
+            "tag": true
+          },
+          "candidate": {
+            "club": 30,
+            "name": "Damian Francis",
+            "pos": "DT",
+            "years": 1,
+            "amount": 37050,
+            "guaranteed": 37050,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026107,
+          "stock": {
+            "club": 24,
+            "name": "Patrick Burke",
+            "pos": "OG",
+            "years": 3,
+            "amount": 29155,
+            "guaranteed": 43732,
+            "tag": false
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Patrick Burke",
+            "pos": "OG",
+            "years": 1,
+            "amount": 29198,
+            "guaranteed": 29198,
+            "tag": true
+          }
+        },
+        {
+          "id": 3027186,
+          "stock": {
+            "club": 26,
+            "name": "Theo Graham",
+            "pos": "CB",
+            "years": 1,
+            "amount": 34737,
+            "guaranteed": 34737,
+            "tag": true
+          },
+          "candidate": {
+            "club": 26,
+            "name": "Theo Graham",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29050,
+            "guaranteed": 29050,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028023,
+          "stock": {
+            "club": 2,
+            "name": "Taylor Brooks",
+            "pos": "DT",
+            "years": 1,
+            "amount": 32023,
+            "guaranteed": 32023,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Taylor Brooks",
+            "pos": "DT",
+            "years": 1,
+            "amount": 32023,
+            "guaranteed": 32023,
+            "tag": true
+          }
+        },
+        {
+          "id": 3028036,
+          "stock": {
+            "club": 9,
+            "name": "Carson Finch",
+            "pos": "P",
+            "years": 1,
+            "amount": 8095,
+            "guaranteed": 8095,
+            "tag": true
+          },
+          "candidate": {
+            "club": 9,
+            "name": "Carson Finch",
+            "pos": "P",
+            "years": 3,
+            "amount": 8640,
+            "guaranteed": 12960,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028071,
+          "stock": {
+            "club": 15,
+            "name": "Dante Barker",
+            "pos": "OT",
+            "years": 1,
+            "amount": 32030,
+            "guaranteed": 32030,
+            "tag": true
+          },
+          "candidate": {
+            "club": 15,
+            "name": "Dante Barker",
+            "pos": "OT",
+            "years": 1,
+            "amount": 29800,
+            "guaranteed": 29800,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028090,
+          "stock": {
+            "club": 24,
+            "name": "Wes Douglas",
+            "pos": "CB",
+            "years": 1,
+            "amount": 30108,
+            "guaranteed": 30108,
+            "tag": true
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Wes Douglas",
+            "pos": "CB",
+            "years": 3,
+            "amount": 27832,
+            "guaranteed": 41748,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028106,
+          "stock": {
+            "club": 29,
+            "name": "Owen Mitchell",
+            "pos": "C",
+            "years": 3,
+            "amount": 21677,
+            "guaranteed": 32515,
+            "tag": false
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Owen Mitchell",
+            "pos": "C",
+            "years": 1,
+            "amount": 20265,
+            "guaranteed": 20265,
+            "tag": true
+          }
+        },
+        {
+          "id": 3028189,
+          "stock": {
+            "club": 12,
+            "name": "Esteban Williams",
+            "pos": "WR",
+            "years": 1,
+            "amount": 31086,
+            "guaranteed": 31086,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Esteban Williams",
+            "pos": "WR",
+            "years": 3,
+            "amount": 28764,
+            "guaranteed": 43146,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2033,
+      "user": 1,
+      "stock": {
+        "incumbents": 138,
+        "annualFaceValue": 2537177,
+        "guaranteed": 3254080,
+        "tags": 12
+      },
+      "candidate": {
+        "incumbents": 140,
+        "annualFaceValue": 2531885,
+        "guaranteed": 3286667,
+        "tags": 3
+      },
+      "tagRecipients": [
+        {
+          "id": 14,
+          "stock": {
+            "club": 0,
+            "name": "Gideon Hansen",
+            "pos": "TE",
+            "years": 1,
+            "amount": 29822,
+            "guaranteed": 29822,
+            "tag": true
+          },
+          "candidate": {
+            "club": 0,
+            "name": "Gideon Hansen",
+            "pos": "TE",
+            "years": 1,
+            "amount": 24750,
+            "guaranteed": 24750,
+            "tag": false
+          }
+        },
+        {
+          "id": 501,
+          "stock": {
+            "club": 5,
+            "name": "Damian Rhodes",
+            "pos": "QB",
+            "years": 1,
+            "amount": 86348,
+            "guaranteed": 86348,
+            "tag": true
+          },
+          "candidate": {
+            "club": 5,
+            "name": "Damian Rhodes",
+            "pos": "QB",
+            "years": 1,
+            "amount": 69750,
+            "guaranteed": 69750,
+            "tag": false
+          }
+        },
+        {
+          "id": 1324,
+          "stock": {
+            "club": 7,
+            "name": "Victor Ferguson",
+            "pos": "OG",
+            "years": 1,
+            "amount": 31680,
+            "guaranteed": 31680,
+            "tag": true
+          },
+          "candidate": {
+            "club": 7,
+            "name": "Victor Ferguson",
+            "pos": "OG",
+            "years": 1,
+            "amount": 27150,
+            "guaranteed": 27150,
+            "tag": false
+          }
+        },
+        {
+          "id": 2452,
+          "stock": {
+            "club": 31,
+            "name": "DeAndre Ramírez",
+            "pos": "K",
+            "years": 1,
+            "amount": 11232,
+            "guaranteed": 11232,
+            "tag": true
+          },
+          "candidate": {
+            "club": 31,
+            "name": "DeAndre Ramírez",
+            "pos": "K",
+            "years": 1,
+            "amount": 9550,
+            "guaranteed": 9550,
+            "tag": false
+          }
+        },
+        {
+          "id": 2614,
+          "stock": {
+            "club": 26,
+            "name": "Parker Andrade",
+            "pos": "TE",
+            "years": 1,
+            "amount": 25300,
+            "guaranteed": 25300,
+            "tag": true
+          },
+          "candidate": {
+            "club": 26,
+            "name": "Parker Andrade",
+            "pos": "TE",
+            "years": 1,
+            "amount": 20900,
+            "guaranteed": 20900,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028023,
+          "stock": {
+            "club": 2,
+            "name": "Taylor Brooks",
+            "pos": "DT",
+            "years": 1,
+            "amount": 38427,
+            "guaranteed": 38427,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Taylor Brooks",
+            "pos": "DT",
+            "years": 1,
+            "amount": 38427,
+            "guaranteed": 38427,
+            "tag": true
+          }
+        },
+        {
+          "id": 3028036,
+          "stock": {
+            "club": 9,
+            "name": "Carson Finch",
+            "pos": "P",
+            "years": 1,
+            "amount": 9714,
+            "guaranteed": 9714,
+            "tag": true
+          },
+          "candidate": {
+            "club": 9,
+            "name": "Carson Finch",
+            "pos": "P",
+            "years": 1,
+            "amount": 8450,
+            "guaranteed": 8450,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028074,
+          "stock": {
+            "club": 19,
+            "name": "Adrian Alexander",
+            "pos": "C",
+            "years": 1,
+            "amount": 21045,
+            "guaranteed": 21045,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Adrian Alexander",
+            "pos": "C",
+            "years": 1,
+            "amount": 19050,
+            "guaranteed": 19050,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029012,
+          "stock": {
+            "club": 6,
+            "name": "Brennan Boyd",
+            "pos": "OT",
+            "years": 1,
+            "amount": 32671,
+            "guaranteed": 32671,
+            "tag": true
+          },
+          "candidate": {
+            "club": 6,
+            "name": "Brennan Boyd",
+            "pos": "OT",
+            "years": 1,
+            "amount": 32671,
+            "guaranteed": 32671,
+            "tag": true
+          }
+        },
+        {
+          "id": 3029120,
+          "stock": {
+            "club": 25,
+            "name": "Aaron Hawkins",
+            "pos": "WR",
+            "years": 1,
+            "amount": 34720,
+            "guaranteed": 34720,
+            "tag": true
+          },
+          "candidate": {
+            "club": 25,
+            "name": "Aaron Hawkins",
+            "pos": "WR",
+            "years": 1,
+            "amount": 26800,
+            "guaranteed": 26800,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029172,
+          "stock": {
+            "club": 16,
+            "name": "Laurence Hill",
+            "pos": "OG",
+            "years": 1,
+            "amount": 26469,
+            "guaranteed": 26469,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Laurence Hill",
+            "pos": "OG",
+            "years": 1,
+            "amount": 26469,
+            "guaranteed": 26469,
+            "tag": true
+          }
+        },
+        {
+          "id": 3029257,
+          "stock": {
+            "club": 4,
+            "name": "Landon Park",
+            "pos": "CB",
+            "years": 1,
+            "amount": 32137,
+            "guaranteed": 32137,
+            "tag": true
+          },
+          "candidate": {
+            "club": 4,
+            "name": "Landon Park",
+            "pos": "CB",
+            "years": 1,
+            "amount": 26350,
+            "guaranteed": 26350,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2034,
+      "user": 1,
+      "stock": {
+        "incumbents": 151,
+        "annualFaceValue": 2614106,
+        "guaranteed": 3235062,
+        "tags": 9
+      },
+      "candidate": {
+        "incumbents": 146,
+        "annualFaceValue": 2621766,
+        "guaranteed": 3408788,
+        "tags": 1
+      },
+      "tagRecipients": [
+        {
+          "id": 3026065,
+          "stock": {
+            "club": 3,
+            "name": "Ricardo Bowen",
+            "pos": "LB",
+            "years": 1,
+            "amount": 36556,
+            "guaranteed": 36556,
+            "tag": true
+          },
+          "candidate": {
+            "club": 3,
+            "name": "Ricardo Bowen",
+            "pos": "LB",
+            "years": 3,
+            "amount": 36963,
+            "guaranteed": 55444,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026084,
+          "stock": {
+            "club": 2,
+            "name": "Remy Pierce",
+            "pos": "CB",
+            "years": 1,
+            "amount": 31980,
+            "guaranteed": 31980,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Remy Pierce",
+            "pos": "CB",
+            "years": 1,
+            "amount": 27950,
+            "guaranteed": 27950,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027003,
+          "stock": {
+            "club": 22,
+            "name": "Nelson Johnson",
+            "pos": "RB",
+            "years": 1,
+            "amount": 28828,
+            "guaranteed": 28828,
+            "tag": true
+          },
+          "candidate": {
+            "club": 22,
+            "name": "Nelson Johnson",
+            "pos": "RB",
+            "years": 1,
+            "amount": 25400,
+            "guaranteed": 25400,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027083,
+          "stock": {
+            "club": 29,
+            "name": "Beau Pierce",
+            "pos": "OT",
+            "years": 1,
+            "amount": 39370,
+            "guaranteed": 39370,
+            "tag": true
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Beau Pierce",
+            "pos": "OT",
+            "years": 1,
+            "amount": 31000,
+            "guaranteed": 31000,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028144,
+          "stock": {
+            "club": 10,
+            "name": "Felix Cross",
+            "pos": "DT",
+            "years": 1,
+            "amount": 36064,
+            "guaranteed": 36064,
+            "tag": true
+          },
+          "candidate": {
+            "club": 10,
+            "name": "Felix Cross",
+            "pos": "DT",
+            "years": 1,
+            "amount": 30000,
+            "guaranteed": 30000,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030030,
+          "stock": {
+            "club": 25,
+            "name": "Daniel Abbott",
+            "pos": "CB",
+            "years": 1,
+            "amount": 31200,
+            "guaranteed": 31200,
+            "tag": true
+          },
+          "candidate": {
+            "club": 25,
+            "name": "Daniel Abbott",
+            "pos": "CB",
+            "years": 1,
+            "amount": 28350,
+            "guaranteed": 28350,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030068,
+          "stock": {
+            "club": 5,
+            "name": "Donovan Chandler",
+            "pos": "QB",
+            "years": 1,
+            "amount": 83993,
+            "guaranteed": 83993,
+            "tag": true
+          },
+          "candidate": {
+            "club": 5,
+            "name": "Donovan Chandler",
+            "pos": "QB",
+            "years": 3,
+            "amount": 85401,
+            "guaranteed": 128101,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030171,
+          "stock": {
+            "club": 27,
+            "name": "Taylor Booker",
+            "pos": "P",
+            "years": 3,
+            "amount": 9360,
+            "guaranteed": 14040,
+            "tag": false
+          },
+          "candidate": {
+            "club": 27,
+            "name": "Taylor Booker",
+            "pos": "P",
+            "years": 1,
+            "amount": 8930,
+            "guaranteed": 8930,
+            "tag": true
+          }
+        },
+        {
+          "id": 3030235,
+          "stock": {
+            "club": 19,
+            "name": "Cody Garza",
+            "pos": "WR",
+            "years": 1,
+            "amount": 35032,
+            "guaranteed": 35032,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Cody Garza",
+            "pos": "WR",
+            "years": 3,
+            "amount": 31482,
+            "guaranteed": 47223,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030241,
+          "stock": {
+            "club": 16,
+            "name": "Orlando Greene",
+            "pos": "K",
+            "years": 1,
+            "amount": 9544,
+            "guaranteed": 9544,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Orlando Greene",
+            "pos": "K",
+            "years": 1,
+            "amount": 8050,
+            "guaranteed": 8050,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2035,
+      "user": 1,
+      "stock": {
+        "incumbents": 137,
+        "annualFaceValue": 2077527,
+        "guaranteed": 2724849,
+        "tags": 7
+      },
+      "candidate": {
+        "incumbents": 136,
+        "annualFaceValue": 2154319,
+        "guaranteed": 2829882,
+        "tags": 0
+      },
+      "tagRecipients": [
+        {
+          "id": 3026093,
+          "stock": {
+            "club": 27,
+            "name": "Axel Mason",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 50358,
+            "guaranteed": 50358,
+            "tag": true
+          },
+          "candidate": {
+            "club": 27,
+            "name": "Axel Mason",
+            "pos": "EDGE",
+            "years": 1,
+            "amount": 42550,
+            "guaranteed": 42550,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027211,
+          "stock": {
+            "club": 2,
+            "name": "Russell Torres",
+            "pos": "OT",
+            "years": 1,
+            "amount": 34070,
+            "guaranteed": 34070,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Russell Torres",
+            "pos": "OT",
+            "years": 1,
+            "amount": 28000,
+            "guaranteed": 28000,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028016,
+          "stock": {
+            "club": 16,
+            "name": "Casey Esparza",
+            "pos": "C",
+            "years": 1,
+            "amount": 21687,
+            "guaranteed": 21687,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Casey Esparza",
+            "pos": "C",
+            "years": 1,
+            "amount": 20250,
+            "guaranteed": 20250,
+            "tag": false
+          }
+        },
+        {
+          "id": 3031048,
+          "stock": {
+            "club": 22,
+            "name": "Henry Cobb",
+            "pos": "OT",
+            "years": 1,
+            "amount": 33834,
+            "guaranteed": 33834,
+            "tag": true
+          },
+          "candidate": {
+            "club": 22,
+            "name": "Henry Cobb",
+            "pos": "OT",
+            "years": 1,
+            "amount": 26200,
+            "guaranteed": 26200,
+            "tag": false
+          }
+        },
+        {
+          "id": 3031105,
+          "stock": {
+            "club": 8,
+            "name": "Tomas Baker",
+            "pos": "CB",
+            "years": 1,
+            "amount": 31393,
+            "guaranteed": 31393,
+            "tag": true
+          },
+          "candidate": {
+            "club": 8,
+            "name": "Tomas Baker",
+            "pos": "CB",
+            "years": 1,
+            "amount": 26200,
+            "guaranteed": 26200,
+            "tag": false
+          }
+        },
+        {
+          "id": 3031208,
+          "stock": {
+            "club": 11,
+            "name": "Julián Kim",
+            "pos": "RB",
+            "years": 1,
+            "amount": 18281,
+            "guaranteed": 18281,
+            "tag": true
+          },
+          "candidate": {
+            "club": 11,
+            "name": "Julián Kim",
+            "pos": "RB",
+            "years": 1,
+            "amount": 17250,
+            "guaranteed": 17250,
+            "tag": false
+          }
+        },
+        {
+          "id": 3031269,
+          "stock": {
+            "club": 15,
+            "name": "Alonzo Liu",
+            "pos": "S",
+            "years": 1,
+            "amount": 26516,
+            "guaranteed": 26516,
+            "tag": true
+          },
+          "candidate": {
+            "club": 15,
+            "name": "Alonzo Liu",
+            "pos": "S",
+            "years": 1,
+            "amount": 20950,
+            "guaranteed": 20950,
+            "tag": false
+          }
+        }
+      ]
+    },
+    {
+      "year": 2036,
+      "user": 1,
+      "stock": {
+        "incumbents": 165,
+        "annualFaceValue": 2712449,
+        "guaranteed": 3244733,
+        "tags": 14
+      },
+      "candidate": {
+        "incumbents": 167,
+        "annualFaceValue": 2642504,
+        "guaranteed": 3199915,
+        "tags": 1
+      },
+      "tagRecipients": [
+        {
+          "id": 2042,
+          "stock": {
+            "club": 9,
+            "name": "Laurence Adeyemi",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 9,
+            "name": "Laurence Adeyemi",
+            "pos": "CB",
+            "years": 1,
+            "amount": 24300,
+            "guaranteed": 24300,
+            "tag": false
+          }
+        },
+        {
+          "id": 3026156,
+          "stock": {
+            "club": 23,
+            "name": "Dante Myers",
+            "pos": "OG",
+            "years": 1,
+            "amount": 32604,
+            "guaranteed": 32604,
+            "tag": true
+          },
+          "candidate": {
+            "club": 23,
+            "name": "Dante Myers",
+            "pos": "OG",
+            "years": 1,
+            "amount": 26050,
+            "guaranteed": 26050,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027179,
+          "stock": {
+            "club": 19,
+            "name": "Carson Gordon",
+            "pos": "LB",
+            "years": 1,
+            "amount": 34886,
+            "guaranteed": 34886,
+            "tag": true
+          },
+          "candidate": {
+            "club": 19,
+            "name": "Carson Gordon",
+            "pos": "LB",
+            "years": 1,
+            "amount": 30400,
+            "guaranteed": 30400,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029097,
+          "stock": {
+            "club": 3,
+            "name": "Carson Blackwell",
+            "pos": "OG",
+            "years": 1,
+            "amount": 36896,
+            "guaranteed": 36896,
+            "tag": true
+          },
+          "candidate": {
+            "club": 3,
+            "name": "Carson Blackwell",
+            "pos": "OG",
+            "years": 1,
+            "amount": 30850,
+            "guaranteed": 30850,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029111,
+          "stock": {
+            "club": 24,
+            "name": "Leandro Bellamy",
+            "pos": "OG",
+            "years": 1,
+            "amount": 30787,
+            "guaranteed": 30787,
+            "tag": true
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Leandro Bellamy",
+            "pos": "OG",
+            "years": 3,
+            "amount": 27300,
+            "guaranteed": 40950,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029115,
+          "stock": {
+            "club": 18,
+            "name": "Gideon Adeyemi",
+            "pos": "WR",
+            "years": 1,
+            "amount": 34257,
+            "guaranteed": 34257,
+            "tag": true
+          },
+          "candidate": {
+            "club": 18,
+            "name": "Gideon Adeyemi",
+            "pos": "WR",
+            "years": 1,
+            "amount": 32450,
+            "guaranteed": 32450,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029169,
+          "stock": {
+            "club": 13,
+            "name": "Ronan Quinn",
+            "pos": "OG",
+            "years": 1,
+            "amount": 30787,
+            "guaranteed": 30787,
+            "tag": true
+          },
+          "candidate": {
+            "club": 13,
+            "name": "Ronan Quinn",
+            "pos": "OG",
+            "years": 2,
+            "amount": 26550,
+            "guaranteed": 26550,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029207,
+          "stock": {
+            "club": 8,
+            "name": "Oliver Turner",
+            "pos": "WR",
+            "years": 1,
+            "amount": 46266,
+            "guaranteed": 46266,
+            "tag": true
+          },
+          "candidate": {
+            "club": 8,
+            "name": "Oliver Turner",
+            "pos": "WR",
+            "years": 3,
+            "amount": 35476,
+            "guaranteed": 53214,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029262,
+          "stock": {
+            "club": 7,
+            "name": "Isaac Owusu",
+            "pos": "LB",
+            "years": 1,
+            "amount": 33739,
+            "guaranteed": 33739,
+            "tag": true
+          },
+          "candidate": {
+            "club": 7,
+            "name": "Isaac Owusu",
+            "pos": "LB",
+            "years": 3,
+            "amount": 36019,
+            "guaranteed": 54028,
+            "tag": false
+          }
+        },
+        {
+          "id": 3031208,
+          "stock": {
+            "club": 11,
+            "name": "Julián Kim",
+            "pos": "RB",
+            "years": 1,
+            "amount": 21937,
+            "guaranteed": 21937,
+            "tag": true
+          },
+          "candidate": {
+            "club": 11,
+            "name": "Julián Kim",
+            "pos": "RB",
+            "years": 1,
+            "amount": 19550,
+            "guaranteed": 19550,
+            "tag": false
+          }
+        },
+        {
+          "id": 3032106,
+          "stock": {
+            "club": 12,
+            "name": "Chris Butler",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 12,
+            "name": "Chris Butler",
+            "pos": "CB",
+            "years": 3,
+            "amount": 30636,
+            "guaranteed": 45954,
+            "tag": false
+          }
+        },
+        {
+          "id": 3032166,
+          "stock": {
+            "club": 17,
+            "name": "Grant Fisher",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 17,
+            "name": "Grant Fisher",
+            "pos": "CB",
+            "years": 1,
+            "amount": 26350,
+            "guaranteed": 26350,
+            "tag": false
+          }
+        },
+        {
+          "id": 3032168,
+          "stock": {
+            "club": 29,
+            "name": "Clayton Davis",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Clayton Davis",
+            "pos": "CB",
+            "years": 3,
+            "amount": 28558,
+            "guaranteed": 42837,
+            "tag": false
+          }
+        },
+        {
+          "id": 3032224,
+          "stock": {
+            "club": 21,
+            "name": "Troy Nguyen",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 21,
+            "name": "Troy Nguyen",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          }
+        }
+      ]
+    },
+    {
+      "year": 2037,
+      "user": 1,
+      "stock": {
+        "incumbents": 141,
+        "annualFaceValue": 2562324,
+        "guaranteed": 3208676,
+        "tags": 11
+      },
+      "candidate": {
+        "incumbents": 146,
+        "annualFaceValue": 2438013,
+        "guaranteed": 3038095,
+        "tags": 1
+      },
+      "tagRecipients": [
+        {
+          "id": 553,
+          "stock": {
+            "club": 2,
+            "name": "Barrett Campbell",
+            "pos": "P",
+            "years": 1,
+            "amount": 8643,
+            "guaranteed": 8643,
+            "tag": true
+          },
+          "candidate": {
+            "club": 2,
+            "name": "Barrett Campbell",
+            "pos": "P",
+            "years": 1,
+            "amount": 7150,
+            "guaranteed": 7150,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027119,
+          "stock": {
+            "club": 16,
+            "name": "Elijah Chang",
+            "pos": "WR",
+            "years": 1,
+            "amount": 36182,
+            "guaranteed": 36182,
+            "tag": true
+          },
+          "candidate": {
+            "club": 16,
+            "name": "Elijah Chang",
+            "pos": "WR",
+            "years": 1,
+            "amount": 30050,
+            "guaranteed": 30050,
+            "tag": false
+          }
+        },
+        {
+          "id": 3027246,
+          "stock": {
+            "club": 24,
+            "name": "Simon Fowler",
+            "pos": "RB",
+            "years": 1,
+            "amount": 22711,
+            "guaranteed": 22711,
+            "tag": true
+          },
+          "candidate": {
+            "club": 24,
+            "name": "Simon Fowler",
+            "pos": "RB",
+            "years": 2,
+            "amount": 22949,
+            "guaranteed": 22949,
+            "tag": false
+          }
+        },
+        {
+          "id": 3028090,
+          "stock": {
+            "club": 29,
+            "name": "Wes Douglas",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 29,
+            "name": "Wes Douglas",
+            "pos": "CB",
+            "years": 1,
+            "amount": 26850,
+            "guaranteed": 26850,
+            "tag": false
+          }
+        },
+        {
+          "id": 3029029,
+          "stock": {
+            "club": 4,
+            "name": "Cedric Armstrong",
+            "pos": "CB",
+            "years": 1,
+            "amount": 29859,
+            "guaranteed": 29859,
+            "tag": true
+          },
+          "candidate": {
+            "club": 4,
+            "name": "Cedric Armstrong",
+            "pos": "CB",
+            "years": 2,
+            "amount": 29359,
+            "guaranteed": 29359,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030005,
+          "stock": {
+            "club": 28,
+            "name": "Jeremiah O'Brien",
+            "pos": "WR",
+            "years": 1,
+            "amount": 40725,
+            "guaranteed": 40725,
+            "tag": true
+          },
+          "candidate": {
+            "club": 28,
+            "name": "Jeremiah O'Brien",
+            "pos": "WR",
+            "years": 2,
+            "amount": 35084,
+            "guaranteed": 35084,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030037,
+          "stock": {
+            "club": 15,
+            "name": "Mohamed Acosta",
+            "pos": "P",
+            "years": 1,
+            "amount": 8290,
+            "guaranteed": 8290,
+            "tag": true
+          },
+          "candidate": {
+            "club": 15,
+            "name": "Mohamed Acosta",
+            "pos": "P",
+            "years": 3,
+            "amount": 7400,
+            "guaranteed": 11100,
+            "tag": false
+          }
+        },
+        {
+          "id": 3030078,
+          "stock": {
+            "club": 8,
+            "name": "Esteban Rivera",
+            "pos": "OT",
+            "years": 1,
+            "amount": 33872,
+            "guaranteed": 33872,
+            "tag": true
+          },
+          "candidate": {
+            "club": 8,
+            "name": "Esteban Rivera",
+            "pos": "OT",
+            "years": 2,
+            "amount": 30642,
+            "guaranteed": 30642,
+            "tag": false
+          }
+        },
+        {
+          "id": 3031208,
+          "stock": {
+            "club": 11,
+            "name": "Julián Kim",
+            "pos": "RB",
+            "years": 1,
+            "amount": 26324,
+            "guaranteed": 26324,
+            "tag": true
+          },
+          "candidate": {
+            "club": 11,
+            "name": "Julián Kim",
+            "pos": "RB",
+            "years": 3,
+            "amount": 26541,
+            "guaranteed": 39811,
+            "tag": false
+          }
+        },
+        {
+          "id": 3032224,
+          "stock": {
+            "club": 21,
+            "name": "Troy Nguyen",
+            "pos": "CB",
+            "years": 1,
+            "amount": 35830,
+            "guaranteed": 35830,
+            "tag": true
+          },
+          "candidate": {
+            "club": 21,
+            "name": "Troy Nguyen",
+            "pos": "CB",
+            "years": 1,
+            "amount": 30600,
+            "guaranteed": 30600,
+            "tag": false
+          }
+        },
+        {
+          "id": 3033061,
+          "stock": {
+            "club": 14,
+            "name": "Jared Fox",
+            "pos": "C",
+            "years": 1,
+            "amount": 17639,
+            "guaranteed": 17639,
+            "tag": true
+          },
+          "candidate": {
+            "club": 14,
+            "name": "Jared Fox",
+            "pos": "C",
+            "years": 3,
+            "amount": 20678,
+            "guaranteed": 31017,
+            "tag": false
+          }
+        },
+        {
+          "id": 3033233,
+          "stock": null,
+          "candidate": {
+            "club": 2,
+            "name": "Morgan Nash",
+            "pos": "S",
+            "years": 1,
+            "amount": 26258,
+            "guaranteed": 26258,
+            "tag": true
+          }
+        }
+      ]
+    }
+  ]
+}
