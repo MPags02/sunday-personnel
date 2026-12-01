@@ -67,6 +67,7 @@ public extension Career {
         m.renewedDuringRetention = nil
         m.lastSeason = statistics
         let attendance = m.trainingThisSeason
+        let practiceFiles = attendance?.completePracticeFiles(for: year) ?? [:]
         m.lastTrainingSeason = attendance
         m.trainingThisSeason = nil
         m.news = []
@@ -141,11 +142,12 @@ public extension Career {
                 }
                 let instruction = seasonInstruction?.instruction(for: p.id)
                 let teachingClub = instruction?.reportingStaff(at: id).club ?? id
+                let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
-                                                        shareAway: away, random: &preparation)
+                                                        shareAway: away, fieldPractice: fieldPractice, random: &preparation)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 fileReview(review, for: p, at: id, line: line)
                 m.contracts[p.id]?.payYear()
@@ -185,14 +187,16 @@ public extension Career {
             }
             let instruction = seasonInstruction?.instruction(for: p.id)
             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
-            if let staff = instruction?.reportingStaff(at: formerClub ?? -1), staff.name != nil || staff.plan != nil {
+            let staff = instruction?.reportingStaff(at: formerClub ?? -1)
+            let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1, files: practiceFiles)
+            if let staff, staff.name != nil || staff.plan != nil {
                 let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
                                                       coach: coach, instruction: instruction, onPracticeSquad: false,
-                                                      recovering: recovering, shareAway: away, random: &preparation)
+                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice, random: &preparation)
                 fileReview(review, for: p, at: staff.club, line: line)
             } else {
                 DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
-                                      shareAway: away, recovering: recovering, random: &preparation)
+                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice, random: &preparation)
             }
             return p
         }

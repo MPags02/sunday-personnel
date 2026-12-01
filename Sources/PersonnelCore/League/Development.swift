@@ -47,6 +47,7 @@ public struct DevelopmentReview: Equatable, Codable {
     let clubReps: Int
     var waitsLonger: Bool?
     var teachingSummary: String?
+    var fieldPractice: ClubPracticeWeeks?
 
     public func observations(at position: Position, observer: Int?) -> [String] {
         guard observer == club else { return [] }
@@ -83,7 +84,12 @@ public struct DevelopmentReview: Equatable, Codable {
                 notes.append("Club film · " + sample.summary)
             }
             if recovering { notes.append("Rehab · Limited practice at season’s end") }
-            else if clubReps == 0 && ![.k, .p].contains(position) { notes.append("Evaluation · Practice and meetings") }
+            else if clubReps == 0 && ![.k, .p].contains(position) {
+                notes.append(fieldPractice?.healthy == 0 ? "Evaluation · Meetings" : "Evaluation · Practice and meetings")
+            }
+            if let fieldPractice {
+                notes.append("Club field practice · Available \(fieldPractice.healthy)/\(fieldPractice.attached) weeks")
+            }
             if let sample = assignmentEvidence(for: season, at: position) { notes.append(sample) }
         }
         if let teams = line.specialSnaps, teams > 0 {
@@ -144,7 +150,8 @@ enum DevelopmentWork {
     @discardableResult
     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
                       coach: StaffMember?, instruction: PlayerInstruction? = nil,
-                      shareAway: Double, recovering: Bool, random: inout RandomSource) -> Int {
+                      shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil,
+                      random: inout RandomSource) -> Int {
         let before = player.skills, pos = player.position
         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
         let teams = season.specialSnaps ?? 0
@@ -159,11 +166,16 @@ enum DevelopmentWork {
             Double((staff.teaching ?? 65) + (staff.specialty == pos ? 7 : 0)) / 65
         }
         let teaching = instruction?.average(strength) ?? Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
-        let practiceAccess = recovering ? 0.55 : 1.0
+        let rehabPracticeAccess = 0.55
+        let practiceAccess = recovering ? rehabPracticeAccess : 1.0
         let preparation = random.unit()
         let clubWork = (player.age < 27 ? 1.6 + workload * 2.6 : 0.9) * preparation * teaching
         let individualWork = (player.age < 27 ? 1.6 : 1.0) * preparation * practiceAccess - 0.55
-        let practice = clubWork * practiceAccess * (1 - shareAway) + individualWork * shareAway
+        // The existing spring rehab reduction already covers field drills. For a
+        // cleared player, discount only the club's baseline drills, never his game work.
+        let missedDrills = recovering ? 0 : (fieldPractice?.missedShare ?? 0) * (1 - rehabPracticeAccess)
+        let unearned = (player.age < 27 ? 1.6 : 0.9) * preparation * teaching * missedDrills
+        let practice = (clubWork * practiceAccess - unearned) * (1 - shareAway) + individualWork * shareAway
         let laterPeak = specialist || pos == .qb ? 4 : 0
         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
@@ -211,10 +223,11 @@ enum DevelopmentWork {
     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
                          plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
                          onPracticeSquad: Bool, recovering: Bool,
-                         shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
+                         shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil,
+                         random: inout RandomSource) -> DevelopmentReview {
         let before = player.skills, pos = player.position, priorTiming = player.style.patience
         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
-                            recovering: recovering, random: &random)
+                            recovering: recovering, fieldPractice: fieldPractice, random: &random)
         let staff = instruction?.reportingStaff(at: club)
         let observedPlan = staff == nil ? plan : staff?.plan
         let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
@@ -234,6 +247,6 @@ enum DevelopmentWork {
         return DevelopmentReview(club: teachingClub, coach: teacher, role: role,
                                  practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
                                  waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil,
-                                 teachingSummary: teachingSummary)
+                                 teachingSummary: teachingSummary, fieldPractice: fieldPractice?.atReportingClub)
     }
 }
