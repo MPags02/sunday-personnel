@@ -1,0 +1,286 @@
+From 41d44e011259df1c44074fdbbfc804118f50634d Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:55:20 -0600
+Subject: [PATCH] Test whether draft-night competition predicts two-year skill
+ growth
+
+---
+ .../Experiments/DraftGrowthForecast/README.md |  11 +-
+ .../DraftGrowthForecast/opportunity.py        | 162 ++++++++++++++++++
+ .../pre-draft-opportunity.json                |  66 +++++++
+ 3 files changed, 238 insertions(+), 1 deletion(-)
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/opportunity.py
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/pre-draft-opportunity.json
+
+diff --git a/Tools/Experiments/DraftGrowthForecast/README.md b/Tools/Experiments/DraftGrowthForecast/README.md
+index 1a8912d..7308811 100644
+--- a/Tools/Experiments/DraftGrowthForecast/README.md
++++ b/Tools/Experiments/DraftGrowthForecast/README.md
+@@ -23,7 +23,13 @@ These players earned their opportunities in separate careers with different coac
+ 
+ Cam Jurgens offers a real example of why the type of opportunity belongs in a scouting projection. His line coach Jeff Stoutland described how playing guard beside Jason Kelce let Jurgens hear live protection adjustments before he became the starting center. Bucky Brooks described how scouts use film and coached workouts to evaluate which limitations a tackle can improve. [Stoutland interview](https://www.philadelphiaeagles.com/news/3-and-out-jeff-stoutland-explains-why-cam-jurgens-was-able-to-replace-jason-kelce-at-center) · [Brooks on tackle evaluation](https://www.nfl.com/news/tricky-part-of-ot-evaluation-is-production-vs-potential-09000d5d81eead0b)
+ 
+-**Design implication.** A draft file can name a skill, the evidence for it and an opportunity that could develop it. The next experiment should estimate that opportunity using only the roster available when the GM makes the pick, then check later outcomes. An exact future overall would imply substantially more information than this study measured.
++### Could a GM spot that opportunity before the draft?
++
++We reopened all six careers after the last free-agency round, before the first draft pick. For each club and position, we counted rostered veterans who had played at least 500 offensive or defensive snaps the previous year. Then we matched all 1,344 eventual picks to those rosters. The forecast covers 655 held-out players at offensive and defensive positions. Kicking specialists have a different path to playing time.
++
++Of 126 held-out offensive linemen, the 30 drafted into rooms with fewer established veterans than starting spots played a median 1,130 snaps in two years and gained 4.34 technique points. The other 96 played a median 925 snaps and gained 2.92. Across all positions, adding the roster count to the forecast moved average error from 0.9803 to 0.9802 points. Two classes improved slightly and one became worse.
++
++A draft card could show a GM which veterans a rookie must compete with. These six classes give little reason to narrow a skill projection merely because one projected spot is open. [Pre-draft competition results](pre-draft-opportunity.json)
+ 
+ ### Reproduce
+ 
+@@ -37,6 +43,9 @@ python record.py PersonnelEngine.exe career-output 735283 1
+ python record.py PersonnelEngine.exe career-output 735397 2
+ python record.py PersonnelEngine.exe career-output 735511 0
+ python compare.py career-output held-out-draft-results.json
++python opportunity.py career-output --engine PersonnelEngine.exe --seed 621157
+ ```
+ 
++Repeat the last command for each remaining seed. Run `python opportunity.py career-output --compare pre-draft-opportunity.json` to score the pre-draft roster counts. The room definition uses one starting QB, RB, TE and C, plus two each at WR, OT, OG, DT, EDGE, LB, CB and S. The 500-snap threshold and starting counts approximate a role.
++
+ Skill values at entry and after the second season supply the outcome that the study scores. The draft-time predictors use only public rank, position group and age. The rank groups split at 64 and the age groups at 22. Groups with fewer than 20 training players fall back to their broader group. The workload diagnostic uses charted offensive or defensive scheme snaps, which excludes kicking and special-teams work. The receipt breaks out every skill, every held-out class and the first tackle drafted after pick 96 in each class. [Complete results](held-out-draft-results.json)
+diff --git a/Tools/Experiments/DraftGrowthForecast/opportunity.py b/Tools/Experiments/DraftGrowthForecast/opportunity.py
+new file mode 100644
+index 0000000..a0a5b46
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/opportunity.py
+@@ -0,0 +1,162 @@
++"""Test whether the veterans in a position room on draft night help predict growth."""
++
++import argparse
++from collections import Counter, defaultdict
++import json
++from pathlib import Path
++from statistics import mean, median
++
++from compare import FAMILIES, HELD_OUT, SKILLS, TRAIN, change
++from record import engine, read_career, select_job
++
++
++STARTERS = {
++    "QB": 1, "RB": 1, "WR": 2, "TE": 1, "OT": 2, "OG": 2, "C": 1,
++    "DT": 2, "EDGE": 2, "LB": 2, "CB": 2, "S": 2,
++}
++
++
++def record_room(executable, results, seed):
++    cohort_dir = results / str(seed)
++    cohort = json.loads((cohort_dir / "cohort.json").read_bytes())
++    directory = cohort_dir / "predraft"
++    directory.mkdir()
++    with engine(executable.resolve(), directory.resolve()) as send:
++        jobs = send("new", seed=seed)
++        key = jobs["careerID"]
++        send("job", key=jobs["rows"][cohort["offer"]]["key"])
++        send("seasonEnd")
++        select_job(send, send("retention"))
++        send("freeAgency")
++        for _ in range(6):
++            send("resolve")
++        send("load", key=key)
++        before = read_career(directory / (key + ".career"), include_history=False)
++    assert before["draft"]["cursor"] == 0
++    assert not any(
++        p.get("collegeClassYear") == cohort["draftYear"] and p.get("draftSlot")
++        for p in before.get("draftArchive", {}).values()
++    )
++
++    # Only the current roster and the previous completed season supply the forecast.
++    previous = before["market"]["lastSeason"]
++    injured = before["market"].get("reserves", {}).get("injured", {})
++    charts = {}
++    for club in before["clubs"]:
++        established = Counter()
++        for player in club["players"] + injured.get(str(club["id"]), []):
++            line = previous.get(str(player["id"]), {})
++            snaps = sum(count for assignment, count in line.get("schemeSnaps", {}).items()
++                        if assignment.startswith(("offense/", "defense/")))
++            if snaps >= 500:
++                established[player["position"]] += 1
++        charts[club["id"]] = established
++
++    preboard = {
++        p["athlete"]["id"]: (p["athlete"]["name"], p["publicRank"])
++        for p in before["draft"]["board"]
++    }
++    # The receiving club and pick identify which already-recorded room to evaluate.
++    finished = read_career(next(cohort_dir.glob("*.career")), include_history=False)
++    rooms = {}
++    for selection in finished["draftArchive"].values():
++        if selection.get("collegeClassYear") != cohort["draftYear"] or not selection.get("draftSlot"):
++            continue
++        player = selection["athlete"]
++        assert preboard[player["id"]] == (player["name"], selection["publicRank"])
++        club = selection["teamID"]
++        rooms[selection["draftSlot"]] = {
++            "club": club, "player": player["name"], "position": player["position"],
++            "established": charts[club][player["position"]],
++        }
++    assert len(rooms) == 224
++    (directory / "rooms.json").write_text(json.dumps(rooms, ensure_ascii=False) + "\n", encoding="utf8")
++    print(seed, len(rooms), "draft slots matched to pre-draft rosters", flush=True)
++
++
++def read_rows(root, seeds):
++    rows = []
++    for seed in seeds:
++        folder = root / str(seed)
++        rooms = json.loads((folder / "predraft/rooms.json").read_bytes())
++        cohort = json.loads((folder / "cohort.json").read_bytes())
++        for player in cohort["players"]:
++            if player["position"] not in STARTERS:
++                continue
++            if any(s["status"] != "activeOrAvailable" for s in player["springs"]):
++                continue
++            room = rooms[str(player["draftSlot"])]
++            assert (room["player"], room["position"]) == (player["name"], player["position"])
++            rows.append(dict(player, seed=seed, openRoom=room["established"] < STARTERS[player["position"]]))
++    return rows
++
++
++def strata(player, with_room):
++    family = FAMILIES[player["position"]]
++    early = player["publicRank"] <= 64
++    young = player["age"] <= 22
++    for group in [(family, early, young), (family, early), (family,), ()]:
++        if with_room:
++            yield ("room", *group, player["openRoom"])
++        yield ("baseline", *group)
++
++
++def score(training, test, with_room):
++    buckets = defaultdict(list)
++    for player in training:
++        for group in strata(player, with_room):
++            buckets[group].append(player)
++    predictions = {
++        group: {skill: median(change(p, skill) for p in members) for skill in SKILLS}
++        for group, members in buckets.items() if len(members) >= 20
++    }
++    errors = defaultdict(list)
++    for player in test:
++        forecast = next(predictions[group] for group in strata(player, with_room) if group in predictions)
++        for skill in SKILLS:
++            errors[player["seed"], skill].append(abs(change(player, skill) - forecast[skill]))
++
++    def average(groups):
++        return round(mean(value for group in groups for value in group), 4)
++
++    return {
++        "overall": average(errors.values()),
++        "byClass": {seed: average(rows for (s, _), rows in errors.items() if s == seed) for seed in HELD_OUT},
++        "bySkill": {skill: average(rows for (_, k), rows in errors.items() if k == skill) for skill in SKILLS},
++    }
++
++
++def compare(root, output):
++    training, test = read_rows(root, TRAIN), read_rows(root, HELD_OUT)
++    summary = {}
++    for label, group in [("all", test), ("OL", [p for p in test if FAMILIES[p["position"]] == "OL"])]:
++        summary[label] = {}
++        for open_room, description in [(True, "fewerEstablishedThanStartingSpots"), (False, "startingSpotsCovered")]:
++            players = [p for p in group if p["openRoom"] == open_room]
++            summary[label][description] = {
++                "players": len(players),
++                "medianTwoYearPositionSnaps": median(sum(s["positionSnaps"] for s in p["springs"]) for p in players),
++                "technique": median(change(p, "technique") for p in players),
++                "awareness": median(change(p, "awareness") for p in players),
++            }
++    report = {
++        "training": len(training), "heldOut": len(test), "groups": summary,
++        "publicInformation": score(training, test, False),
++        "addingPreDraftCompetition": score(training, test, True),
++    }
++    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("root", type=Path)
++    parser.add_argument("--engine", type=Path)
++    parser.add_argument("--seed", type=int, choices=TRAIN + HELD_OUT)
++    parser.add_argument("--compare", type=Path)
++    args = parser.parse_args()
++    if args.compare:
++        compare(args.root, args.compare)
++    elif args.engine and args.seed is not None:
++        record_room(args.engine, args.root, args.seed)
++    else:
++        parser.error("Provide --engine and --seed to capture a roster, or --compare to score the classes.")
+diff --git a/Tools/Experiments/DraftGrowthForecast/pre-draft-opportunity.json b/Tools/Experiments/DraftGrowthForecast/pre-draft-opportunity.json
+new file mode 100644
+index 0000000..51d4c24
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/pre-draft-opportunity.json
+@@ -0,0 +1,66 @@
++{
++  "training": 656,
++  "heldOut": 655,
++  "groups": {
++    "all": {
++      "fewerEstablishedThanStartingSpots": {
++        "players": 138,
++        "medianTwoYearPositionSnaps": 921.0,
++        "technique": 3.5995735545575798,
++        "awareness": 3.1409999893145653
++      },
++      "startingSpotsCovered": {
++        "players": 517,
++        "medianTwoYearPositionSnaps": 813,
++        "technique": 3.1699958957559318,
++        "awareness": 2.942316327085962
++      }
++    },
++    "OL": {
++      "fewerEstablishedThanStartingSpots": {
++        "players": 30,
++        "medianTwoYearPositionSnaps": 1129.5,
++        "technique": 4.3437277674050705,
++        "awareness": 3.3341640947058124
++      },
++      "startingSpotsCovered": {
++        "players": 96,
++        "medianTwoYearPositionSnaps": 925.0,
++        "technique": 2.9220782344311687,
++        "awareness": 2.7841843386825147
++      }
++    }
++  },
++  "publicInformation": {
++    "overall": 0.9803,
++    "byClass": {
++      "735283": 1.0286,
++      "735397": 0.9882,
++      "735511": 0.9227
++    },
++    "bySkill": {
++      "power": 0.8068,
++      "speed": 0.6923,
++      "technique": 1.7071,
++      "awareness": 1.4004,
++      "hands": 0.5917,
++      "stamina": 0.6837
++    }
++  },
++  "addingPreDraftCompetition": {
++    "overall": 0.9802,
++    "byClass": {
++      "735283": 1.0272,
++      "735397": 0.9907,
++      "735511": 0.9213
++    },
++    "bySkill": {
++      "power": 0.8048,
++      "speed": 0.6976,
++      "technique": 1.7018,
++      "awareness": 1.3976,
++      "hands": 0.5932,
++      "stamina": 0.6863
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+

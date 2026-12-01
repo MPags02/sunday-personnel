@@ -1,0 +1,356 @@
+From abd9dfbfcb933c0c01e297baa23d05c12410aeb6 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 21:56:42 -0600
+Subject: [PATCH] Restore the practiced scheme when staff change before the
+ next field work
+
+---
+ Sources/PersonnelCore/League/Career.swift     |  1 +
+ .../League/SchemeInstallation.swift           | 45 +++++++++
+ Sources/PersonnelCore/League/Staff.swift      | 18 +++-
+ .../PersonnelCore/League/StaffHiring.swift    | 18 ++--
+ .../SchemeInstallationTests.swift             | 98 +++++++++++++++++++
+ Windows/test-staff-scheme-return.py           | 72 ++++++++++++++
+ 6 files changed, 238 insertions(+), 14 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/SchemeInstallation.swift
+ create mode 100644 Tests/PersonnelCoreTests/SchemeInstallationTests.swift
+ create mode 100644 Windows/test-staff-scheme-return.py
+
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 2485c46..9c4cf53 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -282,6 +282,7 @@ public struct Career: Codable, Equatable, Identifiable {
+     mutating func updateAvailability(_ injuries: [Int: Int]) {
+         let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
+         recoverMedicalTime(ending: date)
++        staffOffice?.lastPracticeBeforeInstall = nil
+         for club in clubs.indices {
+             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
+diff --git a/Sources/PersonnelCore/League/SchemeInstallation.swift b/Sources/PersonnelCore/League/SchemeInstallation.swift
+new file mode 100644
+index 0000000..636c5a4
+--- /dev/null
++++ b/Sources/PersonnelCore/League/SchemeInstallation.swift
+@@ -0,0 +1,45 @@
++/// The two units last practiced together. A staffing transaction can change a plan
++/// several times before the roster takes the field again.
++struct PracticedSchemes: Codable, Equatable {
++    let offense: Attack
++    let defense: Coverage
++    let offensiveFamiliarity, defensiveFamiliarity: Double?
++
++    init(_ plan: StaffPlan) {
++        offense = plan.offense
++        defense = plan.defense
++        offensiveFamiliarity = plan.offensiveFamiliarity
++        defensiveFamiliarity = plan.defensiveFamiliarity
++    }
++}
++
++struct SchemeInstallation {
++    struct Unit {
++        let familiarity: Double?
++        let label: String
++
++        init<S: Equatable>(_ proposed: S, current: S, familiarity: Double?, practiced: S?, previous: Double?) {
++            if proposed == current {
++                self.familiarity = familiarity
++                label = "same scheme"
++            } else if proposed == practiced {
++                self.familiarity = previous
++                label = "returning scheme"
++            } else {
++                self.familiarity = StaffPlan.newSchemeFamiliarity
++                label = "new scheme"
++            }
++        }
++
++        var summary: String { "\(label), \(Int(((familiarity ?? 1) * 100).rounded()))% familiar" }
++    }
++
++    let offense, defense: Unit
++
++    init(from plan: StaffPlan, offense: Attack, defense: Coverage, lastPractice: PracticedSchemes?) {
++        self.offense = Unit(offense, current: plan.offense, familiarity: plan.offensiveFamiliarity,
++                            practiced: lastPractice?.offense, previous: lastPractice?.offensiveFamiliarity)
++        self.defense = Unit(defense, current: plan.defense, familiarity: plan.defensiveFamiliarity,
++                            practiced: lastPractice?.defense, previous: lastPractice?.defensiveFamiliarity)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 2012180..28ac663 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -79,6 +79,7 @@ public struct StaffOffice: Codable, Equatable {
+     public var retired = false
+     public var appointments: [CoachAppointment]?
+     var actingCoordinators: [ActingCoordinator]?
++    var lastPracticeBeforeInstall: [Int: PracticedSchemes]?
+     var creditsGamesAsPlayed: Bool?
+     var creditsPlayoffsAsPlayed: Bool?
+     private var previousDefensiveCallers: [Int: Int]?
+@@ -221,8 +222,21 @@ public extension Career {
+     mutating func refreshScheme(_ id: Int) {
+         guard let head = staffMember(.head, club: id), let caller = staffOffice?.offensiveCaller(at: id),
+               let dc = staffMember(.defense, club: id) else { return }
+-        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
+-        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
++        let before = clubs[id].plan
++        if before.offense != caller.attack || before.defense != dc.defense {
++            let lastPractice = staffOffice?.lastPracticeBeforeInstall?[id]
++            let install = SchemeInstallation(from: before, offense: caller.attack, defense: dc.defense, lastPractice: lastPractice)
++            if let lastPractice {
++                if lastPractice.offense == caller.attack && lastPractice.defense == dc.defense {
++                    staffOffice?.lastPracticeBeforeInstall?.removeValue(forKey: id)
++                }
++            } else {
++                if staffOffice?.lastPracticeBeforeInstall == nil { staffOffice?.lastPracticeBeforeInstall = [:] }
++                staffOffice?.lastPracticeBeforeInstall?[id] = PracticedSchemes(before)
++            }
++            if before.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = install.offense.familiarity }
++            if before.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = install.defense.familiarity }
++        }
+         clubs[id].plan.offense = caller.attack
+         clubs[id].plan.sneakPreference = caller.sneakPreference
+         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index 44c47fe..4f8305b 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -121,7 +121,7 @@ public struct StaffHirePreview {
+     public let replacement: StaffMember?
+     public let replacementClub, blockedClub: String?
+     public let payroll, change, budget: Int
+-    let installedPlan: StaffPlan
++    let install: SchemeInstallation
+     public var canHire: Bool { blockedClub == nil }
+ 
+     public var summary: [String] {
+@@ -131,14 +131,10 @@ public struct StaffHirePreview {
+         if let blockedClub { lines.append("Over budget · \(blockedClub)") }
+         if hire.role == .head || hire.role == .offense {
+             let role = caller.role == .head ? "HC" : "OC"
+-            let change = installedPlan.offense != caller.attack
+-            let install = schemeRead(changing: change, familiarity: installedPlan.offensiveFamiliarity)
+-            lines.append("Offense · \(caller.attack.rawValue) (\(install)) · \(role) \(caller.name) calls plays")
++            lines.append("Offense · \(caller.attack.rawValue) (\(install.offense.summary)) · \(role) \(caller.name) calls plays")
+         }
+         if hire.role == .head || hire.role == .defense {
+-            let change = installedPlan.defense != defensiveCoordinator.defense
+-            let install = schemeRead(changing: change, familiarity: installedPlan.defensiveFamiliarity)
+-            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install)) · DC \(defensiveCoordinator.name)")
++            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install.defense.summary)) · DC \(defensiveCoordinator.name)")
+         }
+         if let replacement, let replacementClub {
+             lines.append("\(replacement.role.rawValue) · \(replacement.name) at \(replacementClub)")
+@@ -146,10 +142,6 @@ public struct StaffHirePreview {
+         return lines
+     }
+ 
+-    private func schemeRead(changing: Bool, familiarity: Double?) -> String {
+-        let start = changing ? StaffPlan.newSchemeFamiliarity : familiarity ?? 1
+-        return "\(changing ? "new scheme" : "same scheme"), \(percent(start)) familiar"
+-    }
+ }
+ 
+ extension Career {
+@@ -183,9 +175,11 @@ extension Career {
+               let caller = plan.office.offensiveCaller(at: club),
+               let dc = plan.office.activeMember(.defense, at: club) else { return nil }
+         let payroll = plan.office.payroll(at: club)
++        let install = SchemeInstallation(from: clubs[club].plan, offense: caller.attack, defense: dc.defense,
++                                         lastPractice: front.lastPracticeBeforeInstall?[club])
+         return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
+             replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },
+-            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], installedPlan: clubs[club].plan)
++            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], install: install)
+     }
+ 
+     public mutating func fillStaffJob(_ route: StaffHireRoute) throws {
+diff --git a/Tests/PersonnelCoreTests/SchemeInstallationTests.swift b/Tests/PersonnelCoreTests/SchemeInstallationTests.swift
+new file mode 100644
+index 0000000..bde7b2f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SchemeInstallationTests.swift
+@@ -0,0 +1,98 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SchemeInstallationTests: XCTestCase {
++    func testTwoUnpracticedChangesRestoreTheActualPartialFamiliarityAfterReload() throws {
++        var game = Career(seed: 52917)
++        let club = game.openings[1]
++        try game.acceptJob(club)
++        let incumbent = try XCTUnwrap(game.staffMember(.defense, club: club))
++        let candidates = try XCTUnwrap(game.staffOffice?.candidates)
++        let first = try XCTUnwrap(candidates.first { $0.role == .defense && $0.defense == .disguise })
++        let second = try XCTUnwrap(candidates.first { $0.role == .defense && $0.defense == .quarters })
++        XCTAssertEqual(incumbent.defense, .press)
++        game.clubs[club].plan.defensiveFamiliarity = 0.68
++        for coach in [first, second] {
++            let offer = StaffHireRoute.available(coach.id, as: .defense)
++            XCTAssertTrue(try XCTUnwrap(game.previewStaffHire(offer)).summary.contains { $0.contains("new scheme, 40% familiar") })
++            try game.fillStaffJob(offer)
++            XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity, 0.4)
++        }
++        var reopened = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++        XCTAssertEqual(reopened.staffOffice?.lastPracticeBeforeInstall?.keys.sorted(), [club])
++        let returning = StaffHireRoute.available(incumbent.id, as: .defense)
++        XCTAssertTrue(try XCTUnwrap(reopened.previewStaffHire(returning)).summary.contains { $0.contains("returning scheme, 68% familiar") })
++        try reopened.fillStaffJob(returning)
++        XCTAssertEqual(reopened.clubs[club].plan.defensiveFamiliarity, 0.68)
++        XCTAssertNil(reopened.staffOffice?.lastPracticeBeforeInstall?[club])
++    }
++
++    func testOffenseAndDefenseEachRecoverTheirPracticedSchemeUnderTheActualCaller() throws {
++        var game = Career(seed: 76122)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let originalHead = try XCTUnwrap(game.staffMember(.head, club: club))
++        let originalDC = try XCTUnwrap(game.staffMember(.defense, club: club))
++        let candidates = try XCTUnwrap(game.staffOffice?.candidates)
++        let head = try XCTUnwrap(candidates.first {
++            guard $0.role == .head, let offer = game.previewStaffHire(.available($0.id, as: .head)) else { return false }
++            return offer.canHire && offer.caller.attack != originalHead.attack
++        })
++        let dc = try XCTUnwrap(candidates.first { $0.role == .defense && $0.defense != originalDC.defense })
++        game.clubs[club].plan.offensiveFamiliarity = 0.75
++        try game.hire(head.id, for: .head)
++        try game.hire(dc.id, for: .defense)
++        try game.hire(originalDC.id, for: .defense)
++        XCTAssertEqual(game.clubs[club].plan.offensiveFamiliarity, 0.4)
++        XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity ?? 1, 1)
++        let returnHead = StaffHireRoute.available(originalHead.id, as: .head)
++        let original = try XCTUnwrap(game.previewStaffHire(returnHead))
++        XCTAssertTrue(original.summary.contains { $0.contains("returning scheme, 75% familiar") && $0.contains(originalHead.name) })
++        try game.fillStaffJob(returnHead)
++        XCTAssertEqual(game.clubs[club].plan.offensiveFamiliarity, 0.75)
++        XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity ?? 1, 1)
++    }
++
++    func testActualSeasonPracticeAndExhibitionsEachEndTheUnpracticedInterval() throws {
++        var start = Career(seed: 76122)
++        let club = start.openings[0]
++        try start.acceptJob(club)
++        let original = try XCTUnwrap(start.staffMember(.defense, club: club))
++        let replacement = try XCTUnwrap(start.staffOffice?.candidates.first { $0.role == .defense && $0.defense != original.defense })
++        try start.hire(replacement.id, for: .defense)
++        for camp in [false, true] {
++            var game = start
++            if camp {
++                game.market?.phase = .camp
++                try game.playPreseason()
++            } else {
++                try game.advanceWeek()
++            }
++            XCTAssertNil(game.staffOffice?.lastPracticeBeforeInstall)
++            XCTAssertEqual(try XCTUnwrap(game.clubs[club].plan.defensiveFamiliarity), 0.47, accuracy: 0.00001)
++            let returnOffer = StaffHireRoute.available(original.id, as: .defense)
++            XCTAssertTrue(try XCTUnwrap(game.previewStaffHire(returnOffer)).summary.contains { $0.contains("new scheme, 40% familiar") })
++            try game.fillStaffJob(returnOffer)
++            XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity, 0.4)
++        }
++    }
++
++    func testOldAppointmentWithoutAPracticeRecordKeepsOnlyItsKnownFamiliarity() throws {
++        var game = Career(seed: 76122)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let original = try XCTUnwrap(game.staffMember(.defense, club: club))
++        let replacement = try XCTUnwrap(game.staffOffice?.candidates.first { $0.role == .defense && $0.defense != original.defense })
++        try game.hire(replacement.id, for: .defense)
++        let encoded = try JSONEncoder().encode(XCTUnwrap(game.staffOffice))
++        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
++        old.removeValue(forKey: "lastPracticeBeforeInstall")
++        game.staffOffice = try JSONDecoder().decode(StaffOffice.self, from: JSONSerialization.data(withJSONObject: old))
++        let route = StaffHireRoute.available(original.id, as: .defense)
++        XCTAssertTrue(try XCTUnwrap(game.previewStaffHire(route)).summary.contains { $0.contains("new scheme, 40% familiar") })
++        try game.fillStaffJob(route)
++        XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity, 0.4)
++        let back = StaffHireRoute.available(replacement.id, as: .defense)
++        XCTAssertTrue(try XCTUnwrap(game.previewStaffHire(back)).summary.contains { $0.contains("returning scheme, 40% familiar") })
++    }
++}
+diff --git a/Windows/test-staff-scheme-return.py b/Windows/test-staff-scheme-return.py
+new file mode 100644
+index 0000000..8a34212
+--- /dev/null
++++ b/Windows/test-staff-scheme-return.py
+@@ -0,0 +1,72 @@
++"""Replay three same-week North Sound hires and one completed practice on Windows."""
++import argparse
++from pathlib import Path
++import runpy
++import shutil
++from tempfile import TemporaryDirectory
++
++support = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine, read_career = support["engine"], support["read_career"]
++
++
++def hire(send, person, expected):
++    board = send("view", screen="Staff")
++    row = next(r for r in board["rows"] if r["key"] == str(person["id"]))
++    action = next(a for a in row["actions"] if a["code"] == "hire" and a["option"] == person["role"])
++    quote = next(line for line in row["detail"].splitlines() if line.startswith("Defense · "))
++    assert expected in quote and person["name"] in quote, quote
++    send(action["code"], screen="Staff", key=row["key"], option=action["option"])
++    return quote
++
++
++def trial(executable, work):
++    untouched = work / "untouched"
++    untouched.mkdir()
++    with engine(executable, untouched) as send:
++        offer = send("new", seed=76122)
++        send("job", key=offer["rows"][0]["key"])
++        original = untouched / (offer["careerID"] + ".career")
++    before = read_career(original, include_history=False)
++    club = before["userClub"]
++    role = "Defensive coordinator"
++    incumbent = next(c for c in before["staffOffice"]["staffs"][club] if c["role"] == role)
++    candidates = [c for c in before["staffOffice"]["candidates"] if c["role"] == role]
++    for branch in ["different", "same", "keep", "play"]:
++        directory = work / branch
++        directory.mkdir()
++        save = directory / original.name
++        shutil.copyfile(original, save)
++        with engine(executable, directory) as send:
++            send("load", key=save.stem)
++            quote = "Kept the original staff"
++            if branch != "keep":
++                changed = branch != "same"
++                candidate = next(c for c in candidates if (c["defense"] != incumbent["defense"]) == changed)
++                hire(send, candidate, "new scheme, 40%" if changed else "same scheme, 100%")
++                if branch == "play":
++                    send("week")
++                send("load", key=save.stem)
++                expected = {"same": "same scheme, 100%", "different": "returning scheme, 100%", "play": "new scheme, 40%"}
++                quote = hire(send, incumbent, expected[branch])
++            send("load", key=save.stem)
++            after = read_career(save, include_history=False)
++            staff = after["staffOffice"]["staffs"][club]
++            assert [c["id"] for c in staff] == [c["id"] for c in before["staffOffice"]["staffs"][club]]
++            if branch != "play":
++                assert staff == before["staffOffice"]["staffs"][club]
++                assert after["clubs"][club]["players"] == before["clubs"][club]["players"]
++            assert after["week"] == before["week"] + int(branch == "play")
++            plan = after["clubs"][club]["plan"]
++            familiarity = plan.get("defensiveFamiliarity", 1)
++            assert plan["defense"] == incumbent["defense"] and familiarity == (0.4 if branch == "play" else 1)
++            current = next(r for r in send("view", screen="Staff")["rows"] if r["key"] == str(incumbent["id"]))
++            assert f"{round(familiarity * 100)}% familiar" in current["detail"].splitlines()[0]
++            print(branch, quote, "· filed", current["detail"].splitlines()[0])
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("executable", type=Path)
++    args = parser.parse_args()
++    with TemporaryDirectory() as tmp:
++        trial(args.executable, Path(tmp))
+-- 
+2.51.0.windows.1
+

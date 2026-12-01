@@ -1,0 +1,539 @@
+diff --git a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+index 814d813..8d80e35 100644
+--- a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
++++ b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+@@ -23,3 +23,25 @@ In Buffalo’s opener, Gregory Rousseau was 5.34 yards from Matthew Stafford at
+ ```text
+ python crossing.py NFL_2022_TRACKING_PARQUET_FOLDER play_by_play_2022.csv.gz tracked-line-crossings.json
+ ```
++
++## The pocket before the quarterback commits
++
++The NFL’s 2021 pass-rush tracking and PFF’s scouting file capture all eleven defenders on every frame from the snap to the tagged run on 382 official scrambles, covering 122 games. Twenty of the 408 eligible scrambles had no scouting rows and six more lacked a usable snap-to-run sequence. All defensive participants had a recorded hurry, hit and sack flag on the 382 matched plays. [Competition data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2023/data) · [Matched counts and plays](tracks-before-the-run.json)
++
++| Measured at the tagged run | No defender credited with pressure | Defender credited with pressure |
++| --- | ---: | ---: |
++| Scrambles | 183 | 199 |
++| Median time since snap | 4.0 s | 4.3 s |
++| Median depth behind line | 4.74 yd | 5.25 yd |
++| Median nearest defender | 3.77 yd | 2.67 yd |
++| Nearest defender under 2 yd | 13 | 59 |
++| Nearest defender at least 4 yd away | 82 | 49 |
++| All defenders at least 2.5 yd away on every post-snap frame through the run | 70 | 18 |
++
++Josh Allen ran for eleven against Pittsburgh after 2.4 seconds, with Tyson Alualu 4.35 yards away. Dak Prescott gained one against Tampa Bay after six seconds, with Shaquil Barrett 1.04 yards away. For 129 of the 183 runs without credited pressure, the run tag came at least 3.5 seconds after the snap. PFF assigns pressure from the play. Distance on the tagged frame also depends on how the quarterback moved beforehand. [Named gamebook and tracking matches](tracks-before-the-run.json)
++
++The two simulator calendars had 941 clean, covered progressions with a held or covered outlet. On 539 the quarterback already took his normal action before 2.5 seconds, on 290 from 2.5 to under 3.5 seconds, and on 112 at or after 3.5. If he delayed a completed progression, 341 of those 941 would still precede the first modeled threat at four seconds. The pocket clocks alone cannot identify how many of those quarterbacks could have left safely. A trial should preserve real throws, measure when the passer gives up waiting and check whether his particular escape path stays clear. [Recorded decisions and pocket clocks](covered-before-pressure.json)
++
++```text
++python snap_to_run.py NFL_2021_TRACKING_BY_GAME_FOLDER play_by_play_2021.csv.gz roster_2021.csv tracks-before-the-run.json
++```
+diff --git a/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json b/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json
+index 775356d..aecc72d 100644
+--- a/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json
++++ b/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json
+@@ -1,5 +1,10 @@
+ {
+   "616121" : {
++    "actualActionTime" : {
++      "2.5 to <3.5" : 162,
++      "3.5+" : 69,
++      "under 2.5" : 278
++    },
+     "actualDecision" : {
+       "caught" : 155,
+       "incomplete" : 200,
+@@ -30,10 +35,20 @@
+       "Pressure man" : 100,
+       "Split safeties" : 118
+     },
++    "stillClearAt" : {
++      "2.5 seconds" : 239,
++      "3.5 seconds" : 249,
++      "4.0 seconds" : 196
++    },
+     "unchartedOutlet" : 0,
+     "unpressuredRuns" : 0
+   },
+   "84217" : {
++    "actualActionTime" : {
++      "2.5 to <3.5" : 128,
++      "3.5+" : 43,
++      "under 2.5" : 261
++    },
+     "actualDecision" : {
+       "caught" : 141,
+       "incomplete" : 139,
+@@ -64,6 +79,11 @@
+       "Pressure man" : 122,
+       "Split safeties" : 92
+     },
++    "stillClearAt" : {
++      "2.5 seconds" : 222,
++      "3.5 seconds" : 184,
++      "4.0 seconds" : 145
++    },
+     "unchartedOutlet" : 0,
+     "unpressuredRuns" : 0
+   }
+diff --git a/Tools/Experiments/MobilePasserCareer/covered.swift b/Tools/Experiments/MobilePasserCareer/covered.swift
+index 3219aeb..0afcc45 100644
+--- a/Tools/Experiments/MobilePasserCareer/covered.swift
++++ b/Tools/Experiments/MobilePasserCareer/covered.swift
+@@ -6,6 +6,7 @@ struct Opportunities: Encodable {
+     var screens = 0, lateDownMustThrow = 0, openFirst = 0, openSecond = 0, secondUnresolved = 0
+     var openOutlet = 0, unchartedOutlet = 0, namedClosedOutlet = 0, heldIn = 0
+     var remaining: [String: Int] = [:], actualDecision: [String: Int] = [:], shells: [String: Int] = [:]
++    var actualActionTime: [String: Int] = [:], stillClearAt: [String: Int] = [:]
+ }
+ 
+ var seasons: [Int: Opportunities] = [:]
+@@ -43,6 +44,11 @@ for seed in [616121,84217] {
+             } else { counts.unchartedOutlet += 1; continue }
+             let availableSeconds = pass.pressureTime - pass.actionTime
+             counts.remaining["all", default: 0] += 1
++            let timeBin = pass.actionTime < 2.5 ? "under 2.5" : pass.actionTime < 3.5 ? "2.5 to <3.5" : "3.5+"
++            counts.actualActionTime[timeBin, default: 0] += 1
++            for when in [2.5, 3.5, 4.0] where pass.actionTime <= when && when < pass.pressureTime {
++                counts.stillClearAt["\(when) seconds", default: 0] += 1
++            }
+             for gap in [0.25,0.40,0.60] where availableSeconds >= gap {
+                 counts.remaining["at least \(gap) seconds", default: 0] += 1
+             }
+diff --git a/Tools/Experiments/MobilePasserCareer/snap_to_run.py b/Tools/Experiments/MobilePasserCareer/snap_to_run.py
+new file mode 100644
+index 0000000..e10dbc0
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/snap_to_run.py
+@@ -0,0 +1,148 @@
++"""Join actual 2021 QB scrambles, PFF rush grades and tracked snap-to-run approach distances."""
++
++import argparse
++from collections import Counter
++import csv
++import json
++from pathlib import Path
++from statistics import median
++
++import duckdb
++from nfl import gamebook
++
++
++def quoted(path):
++    return str(path).replace("'", "''")
++
++
++def analyze(tracking, pbp, roster):
++    db = duckdb.connect()
++    db.execute("SET threads=3")
++    plays = gamebook(pbp)
++    with roster.open(encoding="utf-8-sig", newline="") as source:
++        names = {int(r["gsis_it_id"]): r["full_name"] for r in csv.DictReader(source) if r["gsis_it_id"]}
++    db.execute("CREATE TABLE official (gameId BIGINT, playId BIGINT)")
++    db.executemany("INSERT INTO official VALUES (?,?)", list(plays))
++    # A rusher can be credited with a hurry without ever being physically close at the run tag.
++    # Coverage players who earn a rush grade are included in the grading denominator.
++    db.execute(f"""
++        CREATE TABLE duties AS
++        SELECT gameId, playId, cast(p.nflId AS BIGINT) id, pff_role role,
++               try_cast(pff_hit AS INTEGER) AS hit, try_cast(pff_hurry AS INTEGER) AS hurry,
++               try_cast(pff_sack AS INTEGER) AS sack
++        FROM read_csv_auto('{quoted(tracking / 'scouting.csv.gz')}') p JOIN official USING (gameId,playId)
++    """)
++    db.execute("""
++        CREATE TABLE grades AS
++        SELECT gameId,playId,count(*) FILTER (WHERE role='Pass Rush') rushers,
++               count(*) FILTER (WHERE role IN ('Pass Rush','Coverage') AND hit IS NOT NULL
++                  AND hurry IS NOT NULL AND sack IS NOT NULL) graded,
++               count(*) FILTER (WHERE role IN ('Pass Rush','Coverage')) chartedDefense,
++               bool_or(hit=1 OR hurry=1 OR sack=1) AS defensivePressure,
++               max(id) FILTER (WHERE role='Pass') AS qb
++        FROM duties GROUP BY gameId,playId
++    """)
++    paths = sorted(tracking.glob("tracking_*.csv.gz"))
++    schedule = {int(p.name.split("_")[-1].split(".")[0]) for p in paths}
++    counts = Counter()
++    for game, _ in plays:
++        if game in schedule:
++            counts["eligibleGamebook"] += 1
++    counts["calendarGames"] = len(paths)
++    counts["playsWithSomePffRoles"] = db.sql("SELECT count(*) FROM grades").fetchall()[0][0]
++    db.execute(f"""
++        CREATE TABLE track AS
++        SELECT t.gameId,t.playId,try_cast(t.nflId AS BIGINT) AS id, frameId, playDirection, x,y,event
++        FROM read_csv_auto('{quoted(tracking / "tracking_*.csv.gz")}', types={{'nflId':'VARCHAR'}}, sample_size=32) t
++        JOIN grades g USING (gameId,playId)
++    """)
++    db.execute("""
++        CREATE TABLE timeline AS
++        SELECT gameId,playId,min(frameId) FILTER (WHERE event='ball_snap') AS snap,
++               min(frameId) FILTER (WHERE event='autoevent_ballsnap') AS autoSnap,
++               min(frameId) FILTER (WHERE event='run') AS run
++        FROM track GROUP BY gameId,playId
++    """)
++    db.execute("""
++        CREATE TABLE film AS
++        SELECT t.gameId,t.playId,coalesce(snap,autoSnap) AS snap,run,t.frameId,g.defensivePressure,
++               g.rushers,g.graded,g.chartedDefense,t.id,t.playDirection,t.x,t.y
++        FROM track t JOIN timeline USING (gameId,playId) JOIN grades g USING (gameId,playId)
++        WHERE t.id=g.qb AND t.frameId BETWEEN coalesce(snap,autoSnap) AND run
++    """)
++    db.execute("""
++        CREATE TABLE nearest AS
++        SELECT q.*,r.id defender, d.role, sqrt(pow(r.x-q.x,2)+pow(r.y-q.y,2)) AS distance,
++               count(*) OVER (PARTITION BY q.gameId,q.playId,q.frameId) AS observedDefense
++        FROM film q JOIN track r USING (gameId,playId,frameId)
++        JOIN duties d ON q.gameId=d.gameId AND q.playId=d.playId AND r.id=d.id
++        WHERE d.role IN ('Pass Rush','Coverage')
++        QUALIFY row_number() OVER (PARTITION BY q.gameId,q.playId,q.frameId ORDER BY distance,r.id)=1
++    """)
++    sql = db.sql("""
++        WITH line AS (
++          SELECT m.gameId,m.playId,t.x FROM timeline m JOIN track t USING(gameId,playId)
++          WHERE t.id IS NULL AND t.frameId=coalesce(m.snap,m.autoSnap)
++        ), history AS (
++          SELECT gameId,playId,min(distance) FILTER (WHERE frameId>snap) AS nearestBeforeOrAtRun,
++                 min(observedDefense) AS defendersEveryFrame,count(*) AS observedFrames
++          FROM nearest GROUP BY gameId,playId
++        ), pairs AS (
++          SELECT n.*, (n.x-l.x)*(CASE WHEN n.playDirection='left' THEN -1 ELSE 1 END) AS depth,
++                 nearestBeforeOrAtRun, defendersEveryFrame, observedFrames,
++                 earlier.defender AS earlierDefender
++          FROM nearest n JOIN line l USING(gameId,playId) JOIN history USING (gameId,playId)
++          LEFT JOIN nearest earlier ON earlier.gameId=n.gameId AND earlier.playId=n.playId AND earlier.frameId=n.frameId-5
++          WHERE n.run=n.frameId
++        )
++        SELECT gameId,playId,snap,run,id,defender,role,defensivePressure,rushers,graded,chartedDefense,
++               distance,depth,nearestBeforeOrAtRun,defendersEveryFrame,observedFrames,earlierDefender
++        FROM pairs ORDER BY gameId,playId
++    """)
++    columns = sql.columns
++    records = [dict(zip(columns,row)) for row in sql.fetchall()]
++    counts["withSnapAndRun"] = len(records)
++    counts["completeElevenAndEveryFrame"] = sum(r["defendersEveryFrame"] == 11 and
++        r["observedFrames"] == r["run"]-r["snap"]+1 for r in records)
++    summary = {}
++    for label, group in (
++        ("noChartedPressure", [r for r in records if r["defensivePressure"] is False and r["graded"] == r["chartedDefense"]]),
++        ("chartedPressure", [r for r in records if r["defensivePressure"] is True]),
++        ("unknownPressure", [r for r in records if r["defensivePressure"] is None or
++                             (not r["defensivePressure"] and r["graded"] < r["chartedDefense"])]),
++    ):
++        if not group:
++            summary[label] = {"count": 0}
++            continue
++        samples = []
++        for r in group[:8]:
++            book = plays[r["gameId"],r["playId"]]
++            samples.append({"game":r["gameId"], "play":r["playId"], "passer":names.get(r["id"], book["rusher_player_name"]),
++                            "quarter":int(book["qtr"]), "clock":book["time"], "gain":int(book["yards_gained"]),
++                            "nearestID":r["defender"], "nearestName":names.get(r["defender"]),
++                            "role":r["role"], "nearestAtRun":round(r["distance"],2),
++                            "depthAtRun":round(r["depth"],2), "snapToRunSeconds":round((r["run"]-r["snap"])/10,1)})
++        summary[label] = {
++            "count":len(group), "medianSnapToRunSeconds":median((r["run"]-r["snap"])/10 for r in group),
++            "medianQBDepthAtRun":round(median(r["depth"] for r in group),2),
++            "medianNearestAtRun":round(median(r["distance"] for r in group),2),
++            "nearestAtRunUnder2":sum(r["distance"]<2 for r in group),
++            "nearestAtRunAtLeast4":sum(r["distance"]>=4 for r in group),
++            "stayedAtLeast2_5ThroughRun":sum(r["nearestBeforeOrAtRun"]>=2.5 for r in group),
++            "stayedAtLeast4ThroughRun":sum(r["nearestBeforeOrAtRun"]>=4 for r in group),
++            "nearestAtRunWasCover":sum(r["role"]=="Coverage" for r in group),
++            "changedNearestDuringLastHalfSecond":sum(r["earlierDefender"] is not None and
++                r["earlierDefender"] != r["defender"] for r in group),
++            "timeBinsSeconds":dict(Counter("under 2.5" if (r["run"]-r["snap"])<25 else
++                "2.5 to <3.5" if (r["run"]-r["snap"])<35 else "3.5+" for r in group)),
++            "examples":samples,
++        }
++    return {"counts":dict(counts),"rushGrades":summary}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("tracking", "gamebook", "roster", "output"):
++        parser.add_argument(name,type=Path)
++    args = parser.parse_args()
++    args.output.write_text(json.dumps(analyze(args.tracking,args.gamebook,args.roster),indent=2))
+diff --git a/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json b/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json
+new file mode 100644
+index 0000000..d8c0e2c
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/tracks-before-the-run.json
+@@ -0,0 +1,276 @@
++{
++  "counts": {
++    "eligibleGamebook": 408,
++    "calendarGames": 122,
++    "playsWithSomePffRoles": 388,
++    "withSnapAndRun": 382,
++    "completeElevenAndEveryFrame": 382
++  },
++  "rushGrades": {
++    "noChartedPressure": {
++      "count": 183,
++      "medianSnapToRunSeconds": 4.0,
++      "medianQBDepthAtRun": -4.74,
++      "medianNearestAtRun": 3.77,
++      "nearestAtRunUnder2": 13,
++      "nearestAtRunAtLeast4": 82,
++      "stayedAtLeast2_5ThroughRun": 70,
++      "stayedAtLeast4ThroughRun": 15,
++      "nearestAtRunWasCover": 10,
++      "changedNearestDuringLastHalfSecond": 55,
++      "timeBinsSeconds": {
++        "2.5 to <3.5": 45,
++        "under 2.5": 9,
++        "3.5+": 129
++      },
++      "examples": [
++        {
++          "game": 2021091200,
++          "play": 2214,
++          "passer": "Jalen Hurts",
++          "quarter": 2,
++          "clock": "00:48",
++          "gain": 9,
++          "nearestID": 44893,
++          "nearestName": "Fabian Moreau",
++          "role": "Pass Rush",
++          "nearestAtRun": 1.52,
++          "depthAtRun": -5.07,
++          "snapToRunSeconds": 3.4
++        },
++        {
++          "game": 2021091201,
++          "play": 2983,
++          "passer": "Josh Allen",
++          "quarter": 3,
++          "clock": "00:24",
++          "gain": 11,
++          "nearestID": 35449,
++          "nearestName": "Tyson Alualu",
++          "role": "Pass Rush",
++          "nearestAtRun": 4.35,
++          "depthAtRun": -6.81,
++          "snapToRunSeconds": 2.4
++        },
++        {
++          "game": 2021091201,
++          "play": 3756,
++          "passer": "Ben Roethlisberger",
++          "quarter": 4,
++          "clock": "03:58",
++          "gain": 8,
++          "nearestID": 53459,
++          "nearestName": "Gregory Rousseau",
++          "role": "Pass Rush",
++          "nearestAtRun": 2.59,
++          "depthAtRun": -4.27,
++          "snapToRunSeconds": 4.3
++        },
++        {
++          "game": 2021091204,
++          "play": 2652,
++          "passer": "Jared Goff",
++          "quarter": 3,
++          "clock": "07:54",
++          "gain": 3,
++          "nearestID": 46156,
++          "nearestName": "Arden Key",
++          "role": "Pass Rush",
++          "nearestAtRun": 4.19,
++          "depthAtRun": -5.18,
++          "snapToRunSeconds": 4.8
++        },
++        {
++          "game": 2021091204,
++          "play": 4135,
++          "passer": "Jared Goff",
++          "quarter": 4,
++          "clock": "01:29",
++          "gain": 10,
++          "nearestID": 48123,
++          "nearestName": "Kevin Givens",
++          "role": "Pass Rush",
++          "nearestAtRun": 4.25,
++          "depthAtRun": -8.37,
++          "snapToRunSeconds": 3.2
++        },
++        {
++          "game": 2021091205,
++          "play": 2097,
++          "passer": "Tyrod Taylor",
++          "quarter": 2,
++          "clock": "01:09",
++          "gain": 5,
++          "nearestID": 43333,
++          "nearestName": "Jihad Ward",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.64,
++          "depthAtRun": -1.53,
++          "snapToRunSeconds": 4.5
++        },
++        {
++          "game": 2021091206,
++          "play": 439,
++          "passer": "Russell Wilson",
++          "quarter": 1,
++          "clock": "04:54",
++          "gain": 2,
++          "nearestID": 45009,
++          "nearestName": "Al-Quadin Muhammad",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.58,
++          "depthAtRun": -1.48,
++          "snapToRunSeconds": 5.5
++        },
++        {
++          "game": 2021091207,
++          "play": 1792,
++          "passer": "Kyler Murray",
++          "quarter": 2,
++          "clock": "05:13",
++          "gain": 8,
++          "nearestID": 46110,
++          "nearestName": "Harold Landry",
++          "role": "Pass Rush",
++          "nearestAtRun": 2.41,
++          "depthAtRun": -7.05,
++          "snapToRunSeconds": 2.9
++        }
++      ]
++    },
++    "chartedPressure": {
++      "count": 199,
++      "medianSnapToRunSeconds": 4.3,
++      "medianQBDepthAtRun": -5.25,
++      "medianNearestAtRun": 2.67,
++      "nearestAtRunUnder2": 59,
++      "nearestAtRunAtLeast4": 49,
++      "stayedAtLeast2_5ThroughRun": 18,
++      "stayedAtLeast4ThroughRun": 4,
++      "nearestAtRunWasCover": 10,
++      "changedNearestDuringLastHalfSecond": 56,
++      "timeBinsSeconds": {
++        "3.5+": 150,
++        "2.5 to <3.5": 41,
++        "under 2.5": 8
++      },
++      "examples": [
++        {
++          "game": 2021090900,
++          "play": 2330,
++          "passer": "Dak Prescott",
++          "quarter": 2,
++          "clock": "00:28",
++          "gain": 1,
++          "nearestID": 41915,
++          "nearestName": "Shaquil Barrett",
++          "role": "Pass Rush",
++          "nearestAtRun": 1.04,
++          "depthAtRun": -2.8,
++          "snapToRunSeconds": 6.0
++        },
++        {
++          "game": 2021091200,
++          "play": 843,
++          "passer": "Matt Ryan",
++          "quarter": 1,
++          "clock": "02:51",
++          "gain": 8,
++          "nearestID": 38542,
++          "nearestName": "Fletcher Cox",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.48,
++          "depthAtRun": -0.1,
++          "snapToRunSeconds": 5.2
++        },
++        {
++          "game": 2021091200,
++          "play": 2063,
++          "passer": "Jalen Hurts",
++          "quarter": 2,
++          "clock": "01:14",
++          "gain": 4,
++          "nearestID": 42346,
++          "nearestName": "Dante Fowler",
++          "role": "Pass Rush",
++          "nearestAtRun": 2.76,
++          "depthAtRun": -3.57,
++          "snapToRunSeconds": 4.1
++        },
++        {
++          "game": 2021091200,
++          "play": 2145,
++          "passer": "Jalen Hurts",
++          "quarter": 2,
++          "clock": "01:02",
++          "gain": 11,
++          "nearestID": 46269,
++          "nearestName": "Foyesade Oluokun",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.01,
++          "depthAtRun": -7.37,
++          "snapToRunSeconds": 4.7
++        },
++        {
++          "game": 2021091204,
++          "play": 1979,
++          "passer": "Jimmy Garoppolo",
++          "quarter": 2,
++          "clock": "00:28",
++          "gain": 3,
++          "nearestID": 42444,
++          "nearestName": "Trey Flowers",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.13,
++          "depthAtRun": -5.31,
++          "snapToRunSeconds": 3.3
++        },
++        {
++          "game": 2021091204,
++          "play": 4581,
++          "passer": "Jared Goff",
++          "quarter": 4,
++          "clock": "00:27",
++          "gain": 1,
++          "nearestID": 42360,
++          "nearestName": "Arik Armstead",
++          "role": "Pass Rush",
++          "nearestAtRun": 4.93,
++          "depthAtRun": -10.03,
++          "snapToRunSeconds": 4.6
++        },
++        {
++          "game": 2021091206,
++          "play": 269,
++          "passer": "Carson Wentz",
++          "quarter": 1,
++          "clock": "09:42",
++          "gain": 8,
++          "nearestID": 40825,
++          "nearestName": "Benson Mayowa",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.89,
++          "depthAtRun": 0.18,
++          "snapToRunSeconds": 5.7
++        },
++        {
++          "game": 2021091206,
++          "play": 506,
++          "passer": "Russell Wilson",
++          "quarter": 1,
++          "clock": "04:11",
++          "gain": 11,
++          "nearestID": 46133,
++          "nearestName": "Tyquan Lewis",
++          "role": "Pass Rush",
++          "nearestAtRun": 3.4,
++          "depthAtRun": -3.55,
++          "snapToRunSeconds": 3.4
++        }
++      ]
++    },
++    "unknownPressure": {
++      "count": 0
++    }
++  }
++}
+\ No newline at end of file
