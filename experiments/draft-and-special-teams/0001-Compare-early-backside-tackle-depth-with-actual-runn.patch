@@ -1,0 +1,120 @@
+From 52eb1739082720a459d6b8187bba1dbf91f0fb87 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:51:27 -0600
+Subject: [PATCH] Compare early backside tackle depth with actual runner
+ reversals
+
+---
+ .../InteriorStyle/README.md                   |  6 ++
+ .../InteriorStyle/nfl-runner-reversals.json   | 23 ++++++++
+ .../InteriorStyle/nfl_runner_reversals.py     | 57 +++++++++++++++++++
+ 3 files changed, 86 insertions(+)
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl-runner-reversals.json
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl_runner_reversals.py
+
+diff --git a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md
+index fda6733d1aa56a63daa763d604b76a7ae52a9b88..20f8b7d9fcea7322d9872bbac75a0f9938feb168 100644
+--- a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md
++++ b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md
+@@ -7,3 +7,9 @@ Between his 2026 Fox River file and his 2027 Columbia Narrows file, Salazar reta
+ The comparison isolates normal interior work on these real rosters. It does not establish what would happen when a DT takes an emergency job at another position, or that every defender should receive a universal version of the QB’s three preferences. The current scout report grades different DT capabilities, while the coach and actual opponent still affect the assignment and result.
+ 
+ [Two possible interior playing styles and their tradeoffs](https://github.com/MPags02/sunday-personnel/issues/132)
++
++## NFL runner direction
++
++`python nfl_runner_reversals.py PARQUET_DIRECTORY` uses the NFL’s 2024 Big Data Bowl tracking from the first nine weeks of 2022. A qualifying running back covered at least 0.45 lateral yards in the 0.3 seconds after a marked handoff and had at least 0.6 seconds before first contact. The defender must be a DT/NT lined up on the other side of the ball within 1.5 lateral yards of a guard. This uses actual player positions. The dataset provides no assigned gap, preferred technique or charted wide-zone call.
++
++Of 2,575 eligible plays, 115 backs reversed at least 0.75 lateral yards from their early path before first contact. Rates were 2/40 with the backside DT more than half a yard into the backfield at 0.5 seconds, 66/1,500 near the line and 47/1,035 on the defensive side. The depth split does not establish a relationship between shooting a gap and allowing a cutback. Testing a tendency needs the guard’s leverage on the actual defender, the runner’s choice and the eventual fit. [NFL description of the sample](https://www.nfl.com/news/nfl-announces-finalists-for-sixth-annual-big-data-bowl)
+diff --git a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl-runner-reversals.json b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl-runner-reversals.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..cda5f12077b57cecd9560b763a1db31b2b89669e
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl-runner-reversals.json
+@@ -0,0 +1,23 @@
++[
++  {
++    "depthAtHalf": "over 0.5 yd in backfield",
++    "runs": 40,
++    "reversed": 2,
++    "medianLateralAfterPress": 3.935000419616699,
++    "medianFirstThreeFrames": 1.2899999618530273
++  },
++  {
++    "depthAtHalf": "over 0.5 yd on defense side",
++    "runs": 1035,
++    "reversed": 47,
++    "medianLateralAfterPress": 2.6200008392333984,
++    "medianFirstThreeFrames": 0.9900016784667969
++  },
++  {
++    "depthAtHalf": "within 0.5 yd of line",
++    "runs": 1500,
++    "reversed": 66,
++    "medianLateralAfterPress": 3.1800003051757812,
++    "medianFirstThreeFrames": 1.0699996948242188
++  }
++]
+diff --git a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl_runner_reversals.py b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl_runner_reversals.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cfb459b64a9f964f976ec34e9a17238f73d24c73
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/nfl_runner_reversals.py
+@@ -0,0 +1,57 @@
++"""Measure direction reversals on marked RB handoffs. No scheme/assignment inferred."""
++import argparse
++import json
++from pathlib import Path
++import duckdb
++
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("directory", type=Path)
++args = parser.parse_args()
++db = duckdb.connect()
++db.execute("set threads=2")
++for name, filename in [("tracking", "tracking_all_weeks.parq"), ("people", "players.parq"), ("plays", "plays.parq")]:
++    db.read_parquet(str(args.directory / filename)).create_view(name)
++sql="""
++with clocks as (
++ select p.gameId,p.playId,p.ballCarrierId,p.absoluteYardlineNumber los,p.defensiveTeam,
++        min(t.frameId) filter(where t.event='ball_snap') snap,
++        min(t.frameId) filter(where t.event='handoff') mesh,
++        min(t.frameId) filter(where t.event='first_contact') hit
++ from plays p join people r on r.nflId=p.ballCarrierId join tracking t
++      on t.gameId=p.gameId and t.playId=p.playId and t.nflId=r.nflId
++ where r.position='RB' and p.passResult is null and p.foulName1 is null and
++       t.event in ('ball_snap','handoff','first_contact')
++ group by all
++), tracks as (
++ select c.*,ball.y midline,first.y meshY,press.y pressY,late.y contactY,
++        sign(press.y-first.y) calledSide, case when press.playDirection='right' then 1 else -1 end dir
++ from clocks c join tracking first on first.gameId=c.gameId and first.playId=c.playId
++      and first.nflId=c.ballCarrierId and first.frameId=c.mesh
++ join tracking press on press.gameId=c.gameId and press.playId=c.playId and press.nflId=c.ballCarrierId and press.frameId=c.mesh+3
++ join tracking late on late.gameId=c.gameId and late.playId=c.playId and late.nflId=c.ballCarrierId and late.frameId=c.hit
++ join tracking ball on ball.gameId=c.gameId and ball.playId=c.playId and lower(ball.displayName)='football' and ball.frameId=c.snap
++ where c.mesh>c.snap+5 and c.hit>=c.mesh+6 and abs(press.y-first.y)>=0.45
++), matched as (
++ select tr.*,d.nflId did
++ from tracks tr join tracking d on d.gameId=tr.gameId and d.playId=tr.playId and d.frameId=tr.snap and d.club=tr.defensiveTeam
++ join people player on player.nflId=d.nflId and player.position in ('DT','NT')
++ join tracking g on g.gameId=tr.gameId and g.playId=tr.playId and g.frameId=tr.snap and g.club<>d.club
++ join people guardPlayer on guardPlayer.nflId=g.nflId and guardPlayer.position in ('G','OG')
++ where (d.y-tr.midline)*tr.calledSide between -4 and -0.2 and abs(d.x-tr.los)<=2
++       and (g.y-tr.midline)*tr.calledSide<0 and abs(g.y-d.y)<=1.5
++ qualify row_number() over(partition by tr.gameId,tr.playId order by abs(g.y-d.y),abs(d.y-tr.midline),d.nflId,g.nflId)=1
++), measured as (
++ select m.*,(df.x-m.los)*m.dir upfieldAtHalf,
++    (m.contactY-m.pressY)*m.calledSide afterPress, (m.pressY-m.meshY)*m.calledSide atPress
++ from matched m
++ join tracking df on df.gameId=m.gameId and df.playId=m.playId and df.frameId=m.snap+5 and df.nflId=m.did
++
++)
++select case when upfieldAtHalf< -0.5 then 'over 0.5 yd in backfield' when upfieldAtHalf<=0.5 then 'within 0.5 yd of line' else 'over 0.5 yd on defense side' end depthAtHalf,
++     count(*) runs,count(*) filter(where afterPress< -0.75) reversed,
++     quantile_cont(afterPress,0.5) medianLateralAfterPress,
++     quantile_cont(atPress,0.5) medianFirstThreeFrames
++from measured group by all order by 1
++"""
++query = db.execute(sql)
++print(json.dumps([dict(zip((x[0] for x in query.description), row)) for row in query.fetchall()], indent=2))

@@ -1,0 +1,272 @@
+From c7e5b15925180d63c90694484195ef72a5c5aef7 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:01:26 -0600
+Subject: [PATCH] Test shallow catch leverage against 612 games and record the
+ unsuccessful result
+
+---
+ .../Football/FieldCatchPoint.swift            |  7 +-
+ Sources/PersonnelCore/Football/PassPlay.swift | 13 ++-
+ Tools/Experiments/QuickCatchTackles/README.md | 17 ++++
+ .../QuickCatchTackles/catch-and-tackler.swift | 35 +++++++
+ .../example-from-reopened-film.json           | 16 +++
+ .../QuickCatchTackles/outcomes.json           | 99 +++++++++++++++++++
+ 6 files changed, 180 insertions(+), 7 deletions(-)
+ create mode 100644 Tools/Experiments/QuickCatchTackles/README.md
+ create mode 100644 Tools/Experiments/QuickCatchTackles/catch-and-tackler.swift
+ create mode 100644 Tools/Experiments/QuickCatchTackles/example-from-reopened-film.json
+ create mode 100644 Tools/Experiments/QuickCatchTackles/outcomes.json
+
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+index 8be40cf..d65e241 100644
+--- a/Sources/PersonnelCore/Football/FieldCatchPoint.swift
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -59,9 +59,10 @@ enum FieldCatchPoint {
+     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
+                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
+                                 lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
+-                                bracket: ReceiverBracket? = nil) -> Arrival? {
++                                bracket: ReceiverBracket? = nil, includeShortTackle: Bool = false) -> Arrival? {
+         let bracketed = bracket?.receiver.id == receiver.id
+-        guard bracketed || (air >= 6 && air < goal && (receiver.position == .wr || receiver.position == .te)) else { return nil }
++        let minimumDepth = includeShortTackle ? 1 : 6
++        guard bracketed || (air >= minimumDepth && air < goal && (receiver.position == .wr || receiver.position == .te)) else { return nil }
+         let depth = Double(air)
+         // Start from the first defender’s leverage at release. The relative speed and the
+         // defender’s view of the ball determine whether that window widens during the throw.
+@@ -117,7 +118,7 @@ enum FieldCatchPoint {
+             }
+             if helpRoom < room { room = helpRoom; nearest = helper }
+         }
+-        guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
++        guard room < 2, includeShortTackle || bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
+         return Arrival(defender: nearest, distance: room)
+     }
+ 
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 8a56447..12c4841 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -641,11 +641,14 @@ public enum Passing {
+         let outletRead = outlet ? matchup.duties?.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed) : nil
+         let lead = outletRead?.lead ?? (secondTarget == nil ? separation - separationDraw : next?.lead ?? 0)
+         let targetMarker = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
+-        if (!outlet || targetBracket != nil) && matchup.screen == nil, let defender = targetMarker {
++        func nearbyDefender(_ defender: Athlete, forShortTackle: Bool = false) -> FieldCatchPoint.Arrival? {
+             let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+-            arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
++            return FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
+                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+-                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
++                lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket, includeShortTackle: forShortTackle)
++        }
++        if (!outlet || targetBracket != nil) && matchup.screen == nil, let defender = targetMarker {
++            arrival = nearbyDefender(defender)
+         }
+         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
+@@ -721,7 +724,9 @@ public enum Passing {
+             let firstTackler = catchDefender ?? assignedDefender
+             let safety = support?.defender.id == firstTackler.id ? nil : support
+             let approach: RouteCatchRun.Contact?
+-            if let arrival, arrival.defender.id == assignedDefender.id {
++            // A defender who could not contest a quick throw can still meet the receiver as he turns.
++            let tackleArrival = arrival ?? (air < 10 ? nearbyDefender(assignedDefender, forShortTackle: true) : nil)
++            if let arrival = tackleArrival, arrival.defender.id == assignedDefender.id {
+                 let pattern = (secondTarget == nil ? primary : secondary)?.pattern
+                 approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
+                                                   vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
+diff --git a/Tools/Experiments/QuickCatchTackles/README.md b/Tools/Experiments/QuickCatchTackles/README.md
+new file mode 100644
+index 0000000..ed0c820
+--- /dev/null
++++ b/Tools/Experiments/QuickCatchTackles/README.md
+@@ -0,0 +1,17 @@
++# A shallow completion with a nearby defender
++
++The game lets too many receivers reach the line to gain after catching the ball one to three yards short on second-and-6 through second-and-9. In twelve new careers, 160 such completions identified a receiver and none recorded a primary catch-point defender. One example is included with its seed, week and snap.
++
++This experimental branch computes a potential nearby tackle for a primary defender on short completions. It keeps the throw and catch decision intact on that snap. Playing entire schedules again changes later possessions, so the two columns describe distributions and contain different individual catches.
++
++| Across 612 games per version | Before | Trial | Five NFL regular seasons |
++| --- | ---: | ---: | ---: |
++| First down after the catch 1–3 yards short | 299/469 (63.8%) | 294/428 (68.7%) | 751/1,507 (49.8%) |
++| Zero or fewer yards after these catches | 22.6% | 19.4% | 30.5% |
++| Third-and-one snaps per game | 2.20 | 2.08 | 3.14 |
++
++We kept the existing game behavior. Assigning the nearby tackle through this path moved all three measures farther from the NFL sample. The next comparison should hold the receiver, ball flight and defender fixed on an individual catch and inspect his approach angle before changing how tackles resolve.
++
++## Reproduction
++
++Use the [existing season observer and NFL comparison](https://github.com/MPags02/sunday-personnel/tree/1f1ecf094123a18c7fb7fbb79f640d9753bc79cd/Tools/Experiments/ScoringAcrossTheLeague/SecondDown) on this branch and on its parent. Repeat the original 24 jobs starting with seed 812471 and 12 new jobs starting with seed 917323. Both sequences advance by 157 and cycle through all three job offers. The optional catch observer in this directory uses the same first two arguments and writes the selected events as JSON. The totals and exact denominators are in [outcomes.json](outcomes.json).
+diff --git a/Tools/Experiments/QuickCatchTackles/catch-and-tackler.swift b/Tools/Experiments/QuickCatchTackles/catch-and-tackler.swift
+new file mode 100644
+index 0000000..0e50507
+--- /dev/null
++++ b/Tools/Experiments/QuickCatchTackles/catch-and-tackler.swift
+@@ -0,0 +1,35 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Witness: Encodable {
++    let seed, week, snap, toGo, air, gain: Int
++    let receiver, position, target: String
++    let defender, tackler, screen, backRead, leverage: String?
++    let first, open, helpTackle, beatFirst: Bool
++}
++let args=CommandLine.arguments
++var rows=[Witness]()
++for i in 0..<Int(args[1])! {
++    let seed=Int(args[2])!+157*i
++    var game=Career(seed:UInt64(seed))
++    let job=game.openings[i%3]
++    try game.acceptJob(job)
++    while game.week<=18 {
++        let week=game.week
++        let played=game.schedule.contains{$0.week==week && $0.includes(job)}
++        let who=Dictionary(uniqueKeysWithValues:game.clubs.flatMap(\.players).map{($0.id,$0)})
++        try game.advanceWeek()
++        guard played,let event=game.latestGame else {continue}
++        for play in event.events where play.down==2 && (6...9).contains(play.toGo) && play.kind == .completion {
++            guard let pass=play.pass,let air=pass.targetAirYards,(1...3).contains(play.toGo-air),
++                  let receiverID=play.targetID,let receiver=who[receiverID] else {continue}
++            rows.append(Witness(seed:seed,week:week,snap:play.id,toGo:play.toGo,air:air,gain:play.yards,
++                receiver:receiver.name,position:receiver.position.rawValue,target:pass.target?.rawValue ?? "unfiled",
++                defender:pass.catchPointDefenderID.flatMap{who[$0]?.name},tackler:(play.tackle?.playerID).flatMap{who[$0]?.name},
++                screen:pass.screen?.rawValue,backRead:pass.backReadAlignment?.rawValue,leverage:pass.catchLeverage?.rawValue,
++                first:play.firstDown || (play.points>=6 && play.scoringTeam==play.offenseID),open:pass.separated,
++                helpTackle:pass.catchPursuit?.supportTacklerID != nil,beatFirst:pass.catchPursuit?.beatenDefenderID != nil))
++        }
++    }
++}
++try JSONEncoder().encode(rows).write(to:URL(fileURLWithPath:args[3]))
+diff --git a/Tools/Experiments/QuickCatchTackles/example-from-reopened-film.json b/Tools/Experiments/QuickCatchTackles/example-from-reopened-film.json
+new file mode 100644
+index 0000000..a9275ad
+--- /dev/null
++++ b/Tools/Experiments/QuickCatchTackles/example-from-reopened-film.json
+@@ -0,0 +1,16 @@
++{
++  "open": true,
++  "gain": 10,
++  "week": 4,
++  "position": "WR",
++  "toGo": 8,
++  "seed": 917323,
++  "air": 5,
++  "beatFirst": false,
++  "helpTackle": false,
++  "target": "underneath",
++  "first": true,
++  "snap": 50,
++  "receiver": "Patrick Cobb",
++  "tackler": "Gregory Bryant"
++}
+diff --git a/Tools/Experiments/QuickCatchTackles/outcomes.json b/Tools/Experiments/QuickCatchTackles/outcomes.json
+new file mode 100644
+index 0000000..80793bc
+--- /dev/null
++++ b/Tools/Experiments/QuickCatchTackles/outcomes.json
+@@ -0,0 +1,99 @@
++{
++  "first24Jobs": {
++    "before": {
++      "games": 408,
++      "secondDownCompletions": 1636,
++      "secondDownCompletionsConverting": 1033,
++      "oneToThreeShort": {
++        "catches": 309,
++        "leftOne": 49,
++        "converted": 197,
++        "medianYac": 3,
++        "stoppedAtCatch": 72
++      },
++      "thirdAndOne": 904
++    },
++    "trial": {
++      "games": 408,
++      "secondDownCompletions": 1659,
++      "secondDownCompletionsConverting": 1080,
++      "oneToThreeShort": {
++        "catches": 278,
++        "leftOne": 51,
++        "converted": 179,
++        "medianYac": 3.0,
++        "stoppedAtCatch": 61
++      },
++      "thirdAndOne": 871
++    }
++  },
++  "twelveFreshJobs": {
++    "before": {
++      "games": 204,
++      "secondDownCompletions": 837,
++      "secondDownCompletionsConverting": 565,
++      "oneToThreeShort": {
++        "catches": 160,
++        "leftOne": 29,
++        "converted": 102,
++        "medianYac": 3.0,
++        "stoppedAtCatch": 34
++      },
++      "thirdAndOne": 443
++    },
++    "trial": {
++      "games": 204,
++      "secondDownCompletions": 857,
++      "secondDownCompletionsConverting": 569,
++      "oneToThreeShort": {
++        "catches": 150,
++        "leftOne": 14,
++        "converted": 115,
++        "medianYac": 3.0,
++        "stoppedAtCatch": 22
++      },
++      "thirdAndOne": 404
++    }
++  },
++  "all36Jobs": {
++    "before": {
++      "games": 612,
++      "secondDownCompletions": 2473,
++      "secondDownCompletionsConverting": 1598,
++      "oneToThreeShort": {
++        "catches": 469,
++        "leftOne": 78,
++        "converted": 299,
++        "medianYac": 3,
++        "stoppedAtCatch": 106
++      },
++      "thirdAndOne": 1347
++    },
++    "trial": {
++      "games": 612,
++      "secondDownCompletions": 2516,
++      "secondDownCompletionsConverting": 1649,
++      "oneToThreeShort": {
++        "catches": 428,
++        "leftOne": 65,
++        "converted": 294,
++        "medianYac": 3.0,
++        "stoppedAtCatch": 83
++      },
++      "thirdAndOne": 1275
++    }
++  },
++  "nflFiveRegularSeasons": {
++    "games": 1359,
++    "secondDownCompletions": 7288,
++    "secondDownCompletionsConverting": 3967,
++    "oneToThreeShort": {
++      "catches": 1507,
++      "leftOne": 351,
++      "converted": 751,
++      "medianYac": 2,
++      "stoppedAtCatch": 460
++    },
++    "thirdAndOne": 4271
++  }
++}
+-- 
+2.51.0.windows.1
+

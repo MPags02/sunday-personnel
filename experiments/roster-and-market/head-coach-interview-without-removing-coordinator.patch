@@ -1,0 +1,217 @@
+From d5924a799c4595befcccabc9c6471ac9dff46bc0 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 20:54:59 -0600
+Subject: [PATCH] Interview an available coordinator directly for head coach
+
+---
+ App/FrontOfficeRooms.swift             | 20 ++++++
+ Windows/Engine/Pages.swift             | 30 ++++++++-
+ Windows/Engine/main.swift              |  1 +
+ Windows/test-available-head-coaches.py | 90 ++++++++++++++++++++++++++
+ 4 files changed, 139 insertions(+), 2 deletions(-)
+ create mode 100644 Windows/test-available-head-coaches.py
+
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 479e133..717bc56 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -71,6 +71,26 @@ private struct StaffSearch: View {
+                     }
+                 }
+                 Section("Available candidates") {
++                    if role == .head {
++                        NavigationLink("Interview available coordinators") {
++                            List {
++                                ForEach(front.candidates.filter { $0.role != .head }) { person in
++                                    let route = StaffHireRoute.available(person.id, as: .head)
++                                    if let preview = career.previewStaffHire(route) {
++                                        NavigationLink {
++                                            StaffHireReview(person: person, route: route)
++                                        } label: {
++                                            VStack(alignment: .leading) {
++                                                Text(person.name)
++                                                Text("\(person.role.rawValue) · \(money(preview.hire.salary))/yr as head coach")
++                                                    .font(.caption).foregroundStyle(.secondary)
++                                            }
++                                        }
++                                    }
++                                }
++                            }.navigationTitle("Available coordinators")
++                        }
++                    }
+                     ForEach(front.candidates.filter { $0.role == role }) { candidate in
+                         NavigationLink {
+                             StaffHireReview(person: candidate, route: .available(candidate.id, as: role))
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index f306653..512897a 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -81,6 +81,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
+     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
+     case "Staff": p = staffPage(g, t, m)
++    case "Head coach interviews": p = availableHeadCoachPage(g)
+     case "Trade calls": p = tradePage(g, t)
+     case "Waiver wire report": p = weeklyWaiverPage(g, t)
+     case let route where route.hasPrefix("Waiver/") || route.hasPrefix("Waiver report/"):
+@@ -718,6 +719,7 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     var p = Page(screen: "Staff", title: "Football staff", subtitle: "", columns: ["Name", "Job", "Employer", "Salary"])
+     guard let office = g.staffOffice else { return p }
+     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
++    p.actions = [Choice("navigate", "Available head coaches", option: "Head coach interviews")]
+     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
+         let preview = route.flatMap { g.previewStaffHire($0) }
+         var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
+@@ -738,8 +740,14 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         p.rows.append(entry(member, employer: "Your club", route: coordinators.contains(member.role) ? .promotion(member.id, from: t.id) : nil, action: promote))
+     }
+     for member in office.candidates {
+-        p.rows.append(entry(member, employer: "Available", route: .available(member.id, as: member.role),
+-                            action: Choice("hire", "Hire for this job", option: member.role.rawValue, confirm: "Replace your \(member.role.rawValue.lowercased()) with \(member.name)?")))
++        var row = entry(member, employer: "Available", route: .available(member.id, as: member.role),
++                        action: Choice("hire", "Hire for this job", option: member.role.rawValue, confirm: "Replace your \(member.role.rawValue.lowercased()) with \(member.name)?"))
++        if coordinators.contains(member.role) {
++            var interview = Choice("focus", "Head-coach interview", option: "Head coach interviews")
++            interview.focusKey = String(member.id)
++            row.actions.append(interview)
++        }
++        p.rows.append(row)
+     }
+     if [.retention,.freeAgency,.draft,.camp].contains(m.phase) {
+         for rival in g.clubs where rival.id != t.id {
+@@ -752,6 +760,24 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     return p
+ }
+ 
++private func availableHeadCoachPage(_ game: Career) -> Page {
++    var page = Page(screen: "Head coach interviews", title: "Available head coaches", subtitle: "",
++                    columns: ["Candidate", "Background", "Offense", "Head salary"])
++    page.actions = [Choice("navigate", "Back to staff", option: "Staff")]
++    guard let staff = game.staffOffice, let club = game.userClub else { return page }
++    if let head = game.staffMember(.head, club: club) { page.subtitle = "Current head coach · " + head.name }
++    for candidate in staff.candidates {
++        guard let preview = game.previewStaffHire(.available(candidate.id, as: .head)) else { continue }
++        let title = preview.caller.id == candidate.id ? "Calls plays" : "Delegates to OC"
++        let action = Choice("hire", "Appoint head coach", option: StaffRole.head.rawValue,
++                            confirm: "Appoint \(candidate.name) as head coach for \(money(preview.hire.salary))/yr?")
++        page.rows.append(Entry(key: String(candidate.id), cells: [candidate.name, candidate.role.rawValue, title, money(preview.hire.salary)],
++                               detail: (preview.summary + [candidate.recordSummary]).joined(separator: "\n"),
++                               actions: preview.canHire ? [action] : []))
++    }
++    return page
++}
++
+ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
+     var p = Page(screen: "Trade calls", title: "Trade calls", subtitle: g.tradeWindowOpen ? "Review incoming calls and your club's remaining draft capital." : "The trade window is closed.", columns: ["Desk", "Source", "Package"])
+     for player in g.recentTradeArrivals {
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 89239d8..c2eadf5 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -378,6 +378,7 @@ func respond(_ r: Request) throws -> Page {
+     case "hire":
+         guard let role = StaffRole(rawValue: r.option ?? "") else { throw StaffError.unavailable }
+         try game.hire(id, for: role)
++        if destination == "Head coach interviews" { destination = "Staff" }
+     case "headCoach":
+         guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
+         try game.appointHeadCoach(id, from: source)
+diff --git a/Windows/test-available-head-coaches.py b/Windows/test-available-head-coaches.py
+new file mode 100644
+index 0000000..990852e
+--- /dev/null
++++ b/Windows/test-available-head-coaches.py
+@@ -0,0 +1,90 @@
++"""Check available head-coach interviews and the retained coordinator on real Windows saves."""
++import argparse
++from pathlib import Path
++import runpy
++from tempfile import TemporaryDirectory
++
++support = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine = support["engine"]
++read_career = support["read_career"]
++HEAD = "Head coach"
++COORDINATORS = {"Offensive coordinator", "Defensive coordinator", "Special teams"}
++
++
++def staff(career, club):
++    return {member["role"]: member for member in career["staffOffice"]["staffs"][club]}
++
++
++def review(executable, directory, seed, offer, coach, predecessor, scheme):
++    directory.mkdir()
++    with engine(executable, directory) as send:
++        jobs = send("new", seed=seed)
++        identifier = jobs["careerID"]
++        path = directory / (identifier + ".career")
++        send("job", key=jobs["rows"][offer]["key"])
++        before = read_career(path, include_history=False)
++        club = before["userClub"]
++        roster = staff(before, club)
++        available = {c["id"]: c for c in before["staffOffice"]["candidates"]}
++        old = roster["Offensive coordinator"]
++        assert old["name"] == predecessor
++        ordinary = send("view", screen="Staff")
++        index = next(a for a in ordinary["actions"] if a.get("option") == "Head coach interviews")
++        selected = next(r for r in ordinary["rows"] if r["cells"][0] == coach)
++        direct = next(a for a in selected["actions"] if a.get("focusKey") == selected["key"])
++        assert direct["option"] == index["option"]
++        assert any(a["code"] == "hire" and a["option"] == "Offensive coordinator" for a in selected["actions"])
++        board = send("view", screen=direct["option"])
++        eligible = {str(c["id"]) for c in available.values() if c["role"] in COORDINATORS | {HEAD}}
++        assert {r["key"] for r in board["rows"]} == eligible
++        assert len(board["rows"]) == len(eligible)
++        row = next(r for r in board["rows"] if r["key"] == direct["focusKey"])
++        assert row["cells"][2] == "Delegates to OC"
++        assert predecessor in row["detail"] and scheme in row["detail"]
++        action = next(a for a in row["actions"] if a["option"] == HEAD)
++        for r in board["rows"]:
++            if "Over budget" in r["detail"]:
++                assert not r["actions"]
++        unchanged = read_career(path, include_history=False)
++        assert roster == staff(unchanged, club)
++        result = send(action["code"], key=row["key"], option=action["option"], screen=board["screen"])
++        assert result["screen"] == "Staff"
++        send("load", key=identifier)
++        after = read_career(path, include_history=False)
++        installed = staff(after, club)
++        assert installed[HEAD]["id"] == int(selected["key"])
++        assert installed["Offensive coordinator"] == old
++        assert all(installed[r] == m for r, m in roster.items() if r != HEAD)
++        assert after["clubs"][club]["plan"]["offense"] == scheme
++        assert after["clubs"][club]["players"] == before["clubs"][club]["players"]
++        assert selected["key"] not in {r["key"] for r in send("view", screen=board["screen"])["rows"]}
++        print(coach, row["cells"][3], "appointed,", predecessor, "retained with", scheme)
++
++
++def check_budget(executable, directory):
++    directory.mkdir()
++    with engine(executable, directory) as send:
++        jobs = send("new", seed=774301)
++        identifier = jobs["careerID"]
++        send("job", key=jobs["rows"][0]["key"])
++        for coach in (234, 246, 239, 242):
++            row = next(r for r in send("view", screen="Staff")["rows"] if r["key"] == str(coach))
++            hire = next(a for a in row["actions"] if a["code"] == "hire")
++            send("hire", key=row["key"], option=hire["option"], screen="Staff")
++        send("load", key=identifier)
++        board = send("view", screen="Head coach interviews")
++        row = next(r for r in board["rows"] if r["cells"][0] == "Tristan Fields")
++        assert "Over budget · Golden Gate Seals" in row["detail"]
++        assert "$12.94M / $12.90M" in row["detail"]
++        assert not row["actions"]
++        print("Golden Gate kept its interview and withheld an appointment $39,000 over budget")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    args = parser.parse_args()
++    with TemporaryDirectory() as storage:
++        review(args.engine, Path(storage) / "north", 76122, 0, "Dominic Ingram", "Joshua Dawson", "Max protection")
++        review(args.engine, Path(storage) / "magnolia", 52917, 1, "Micah Greene", "Christian Chang", "Max protection")
++        check_budget(args.engine, Path(storage) / "budget")
+-- 
+2.51.0.windows.1
+

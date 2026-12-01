@@ -1,0 +1,434 @@
+From 7f271d79aa4fd17ed0d01e0f32fff17078ff110f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:55:59 -0600
+Subject: [PATCH] Keep matched handoff checks and four reopened seasons for the
+ recognition trial
+
+---
+ .../RecognitionTrial/README.md                |   5 +
+ .../RecognitionTrial/matched-games.json       |  62 ++++
+ .../RecognitionTrial/matched-handoffs.json    | 290 ++++++++++++++++++
+ .../RecognitionTrial/reopened-seasons.json    |  34 ++
+ 4 files changed, 391 insertions(+)
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/RecognitionTrial/README.md
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-games.json
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-handoffs.json
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/RecognitionTrial/reopened-seasons.json
+
+diff --git a/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/README.md b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e47b7e6d93a4ea9a5a6602d41d5d7376da4a3b23
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/README.md
+@@ -0,0 +1,5 @@
++# Recognition trial checks
++
++Compile the parent directory’s fixed-draw and complete-game observer against [the variable-step candidate](https://github.com/MPags02/sunday-personnel/commit/158962acb4ae92aaa193d42af9d0d8f3ce3c3527). The release and trial used the same opening rosters and 192 seed sequences in each of five arms. The unit and historical-film suite passed 25 of 25 tests with the authentic 2026 retention file present. The historical Windows career played through the draft and reopened 16 named first contacts in Week 1.
++
++The four independent 2027 Windows results came from resuming the four existing opening-day saves, playing all 17 fixtures, finishing the season and reopening the roster card. All four players remained DT2. Seasonal sacks and pressures are contextual outcomes of divergent schedules and events. The matched isolated handoff controls separately measure the effect of recognition. The same protocol works with pre-change college and professional files; no earlier technique or reaction has been reconstructed.
+diff --git a/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-games.json b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-games.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3165ad6af49e61cf57a7f7f3217b587435792e1
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-games.json
+@@ -0,0 +1,62 @@
++{
++  "original" : {
++    "acrossAtMesh" : 37,
++    "carries" : 4080,
++    "explosives" : 439,
++    "first" : 179,
++    "games" : 192,
++    "held" : 165,
++    "losses" : 281,
++    "onField" : 3601,
++    "pointsAllowed" : 3883,
++    "yards" : 17927
++  },
++  "recognition45" : {
++    "acrossAtMesh" : 34,
++    "carries" : 4064,
++    "explosives" : 436,
++    "first" : 176,
++    "games" : 192,
++    "held" : 163,
++    "losses" : 277,
++    "onField" : 3580,
++    "pointsAllowed" : 3900,
++    "yards" : 17958
++  },
++  "recognition95" : {
++    "acrossAtMesh" : 36,
++    "carries" : 4065,
++    "explosives" : 437,
++    "first" : 176,
++    "games" : 192,
++    "held" : 162,
++    "losses" : 283,
++    "onField" : 3591,
++    "pointsAllowed" : 3854,
++    "yards" : 17862
++  },
++  "strength45" : {
++    "acrossAtMesh" : 8,
++    "carries" : 4053,
++    "explosives" : 427,
++    "first" : 135,
++    "games" : 192,
++    "held" : 118,
++    "losses" : 259,
++    "onField" : 3545,
++    "pointsAllowed" : 3859,
++    "yards" : 18293
++  },
++  "strength95" : {
++    "acrossAtMesh" : 53,
++    "carries" : 4044,
++    "explosives" : 421,
++    "first" : 186,
++    "games" : 192,
++    "held" : 168,
++    "losses" : 308,
++    "onField" : 3543,
++    "pointsAllowed" : 3712,
++    "yards" : 17371
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-handoffs.json b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-handoffs.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba08a4416caa135ca6ac2accf0db89b1dfb55c27
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/matched-handoffs.json
+@@ -0,0 +1,290 @@
++{
++  "recognition\/opposite\/downhill\/center" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "recognition\/opposite\/downhill\/gun" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "recognition\/opposite\/downhill\/option" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "recognition\/opposite\/wide\/center" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "recognition\/opposite\/wide\/gun" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "recognition\/opposite\/wide\/option" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "recognition\/playside\/downhill\/center" : {
++    "chances" : 4096,
++    "different" : 552,
++    "highAcross" : 181,
++    "highBeforeLine" : 2679,
++    "highDepth" : -4703.12699370758,
++    "highFirst" : 2807,
++    "lowAcross" : 178,
++    "lowBeforeLine" : 2647,
++    "lowDepth" : -4611.247485444862,
++    "lowFirst" : 2775
++  },
++  "recognition\/playside\/downhill\/gun" : {
++    "chances" : 4096,
++    "different" : 550,
++    "highAcross" : 41,
++    "highBeforeLine" : 2662,
++    "highDepth" : -4182.524811461916,
++    "highFirst" : 2801,
++    "lowAcross" : 40,
++    "lowBeforeLine" : 2629,
++    "lowDepth" : -4101.2693787201315,
++    "lowFirst" : 2771
++  },
++  "recognition\/playside\/downhill\/option" : {
++    "chances" : 4096,
++    "different" : 691,
++    "highAcross" : 51,
++    "highBeforeLine" : 3554,
++    "highDepth" : -4845.278252193841,
++    "highFirst" : 3901,
++    "lowAcross" : 49,
++    "lowBeforeLine" : 3535,
++    "lowDepth" : -4793.781612095697,
++    "lowFirst" : 3889
++  },
++  "recognition\/playside\/wide\/center" : {
++    "chances" : 4096,
++    "different" : 466,
++    "highAcross" : 74,
++    "highBeforeLine" : 1768,
++    "highDepth" : -3565.156206494941,
++    "highFirst" : 1796,
++    "lowAcross" : 69,
++    "lowBeforeLine" : 1720,
++    "lowDepth" : -3443.6368174973823,
++    "lowFirst" : 1750
++  },
++  "recognition\/playside\/wide\/gun" : {
++    "chances" : 4096,
++    "different" : 466,
++    "highAcross" : 18,
++    "highBeforeLine" : 1767,
++    "highDepth" : -3255.150223564427,
++    "highFirst" : 1796,
++    "lowAcross" : 18,
++    "lowBeforeLine" : 1720,
++    "lowDepth" : -3143.759737932149,
++    "lowFirst" : 1749
++  },
++  "recognition\/playside\/wide\/option" : {
++    "chances" : 4096,
++    "different" : 699,
++    "highAcross" : 51,
++    "highBeforeLine" : 3699,
++    "highDepth" : -5493.9391484481175,
++    "highFirst" : 3962,
++    "lowAcross" : 49,
++    "lowBeforeLine" : 3690,
++    "lowDepth" : -5441.189821531193,
++    "lowFirst" : 3956
++  },
++  "strength\/opposite\/downhill\/center" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "strength\/opposite\/downhill\/gun" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "strength\/opposite\/downhill\/option" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "strength\/opposite\/wide\/center" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "strength\/opposite\/wide\/gun" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "strength\/opposite\/wide\/option" : {
++    "chances" : 4096,
++    "different" : 0,
++    "highAcross" : 0,
++    "highBeforeLine" : 0,
++    "highDepth" : 0,
++    "highFirst" : 0,
++    "lowAcross" : 0,
++    "lowBeforeLine" : 0,
++    "lowDepth" : 0,
++    "lowFirst" : 0
++  },
++  "strength\/playside\/downhill\/center" : {
++    "chances" : 4096,
++    "different" : 2907,
++    "highAcross" : 257,
++    "highBeforeLine" : 2793,
++    "highDepth" : -5029.669649825414,
++    "highFirst" : 2907,
++    "lowAcross" : 54,
++    "lowBeforeLine" : 2400,
++    "lowDepth" : -3983.2302507472746,
++    "lowFirst" : 2545
++  },
++  "strength\/playside\/downhill\/gun" : {
++    "chances" : 4096,
++    "different" : 2899,
++    "highAcross" : 77,
++    "highBeforeLine" : 2764,
++    "highDepth" : -4477.452185942998,
++    "highFirst" : 2899,
++    "lowAcross" : 9,
++    "lowBeforeLine" : 2386,
++    "lowDepth" : -3498.0656117032977,
++    "lowFirst" : 2546
++  },
++  "strength\/playside\/downhill\/option" : {
++    "chances" : 4096,
++    "different" : 3947,
++    "highAcross" : 94,
++    "highBeforeLine" : 3640,
++    "highDepth" : -5166.45922769,
++    "highFirst" : 3947,
++    "lowAcross" : 10,
++    "lowBeforeLine" : 3347,
++    "lowDepth" : -4172.136168635571,
++    "lowFirst" : 3775
++  },
++  "strength\/playside\/wide\/center" : {
++    "chances" : 4096,
++    "different" : 1894,
++    "highAcross" : 127,
++    "highBeforeLine" : 1868,
++    "highDepth" : -3834.021828716782,
++    "highFirst" : 1894,
++    "lowAcross" : 24,
++    "lowBeforeLine" : 1520,
++    "lowDepth" : -2911.3076624728383,
++    "lowFirst" : 1554
++  },
++  "strength\/playside\/wide\/gun" : {
++    "chances" : 4096,
++    "different" : 1895,
++    "highAcross" : 36,
++    "highBeforeLine" : 1865,
++    "highDepth" : -3510.178387820243,
++    "highFirst" : 1895,
++    "lowAcross" : 3,
++    "lowBeforeLine" : 1518,
++    "lowDepth" : -2649.776678785456,
++    "lowFirst" : 1551
++  },
++  "strength\/playside\/wide\/option" : {
++    "chances" : 4096,
++    "different" : 3990,
++    "highAcross" : 94,
++    "highBeforeLine" : 3759,
++    "highDepth" : -5809.629185034778,
++    "highFirst" : 3990,
++    "lowAcross" : 10,
++    "lowBeforeLine" : 3531,
++    "lowDepth" : -4833.060736525844,
++    "lowFirst" : 3863
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/reopened-seasons.json b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/reopened-seasons.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ae242ab0e003c3250409035264c992cecc82546e
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/RecognitionTrial/reopened-seasons.json
+@@ -0,0 +1,34 @@
++{
++  "draft-Lewis": [
++    "2027 regular season · 5 sacks · 9 pressures",
++    "665 defense · 41 special teams snaps",
++    "Recorded tackles · 21 · 20 solo · 1 with help",
++    "16/24 first-contact stops",
++    "165 charted pass rushes · 9 first pressures vs 15.0 expected on 165 comparable snaps",
++    "on defense for 268 designed runs (59 wide zone)"
++  ],
++  "draft-Ross": [
++    "2027 regular season · 13.5 sacks · 33 pressures",
++    "863 defense · 61 special teams snaps",
++    "Recorded tackles · 38 · 32 solo · 3 with help · 3 assists",
++    "22/30 first-contact stops",
++    "257 charted pass rushes · 4 additional pressures · 29 first pressures vs 23.9 expected on 257 comparable snaps",
++    "on defense for 317 designed runs (84 wide zone)"
++  ],
++  "retain": [
++    "2027 regular season · 4 sacks · 18 pressures",
++    "663 defense · 59 special teams snaps",
++    "Recorded tackles · 27 · 27 solo",
++    "23/28 first-contact stops",
++    "174 charted pass rushes · 2 additional pressures · 16 first pressures vs 16.6 expected on 174 comparable snaps",
++    "on defense for 284 designed runs (68 wide zone)"
++  ],
++  "sign": [
++    "2027 regular season · 10 sacks · 33 pressures",
++    "876 defense · 68 special teams snaps",
++    "Recorded tackles · 31 · 30 solo · 1 assist",
++    "21/28 first-contact stops",
++    "253 charted pass rushes · 2 additional pressures · 31 first pressures vs 23.1 expected on 253 comparable snaps",
++    "on defense for 353 designed runs (90 wide zone)"
++  ]
++}

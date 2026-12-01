@@ -1,0 +1,28 @@
+From 13324df40fc11e69496a2c38d76e87f156484c26 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:47:24 -0600
+Subject: [PATCH] Compare the technique actually trained by different
+ linebacker roles
+
+---
+ Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift b/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift
+index 26948bc..c34f68c 100644
+--- a/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift
+@@ -46,8 +46,8 @@ final class SplitRoleDevelopmentTests: XCTestCase {
+         let onlyNext = PlayerInstruction(terms: [.init(staff: next, weeks: 18)], earlierWeeks: 0)
+         let lateWork = train(work, nil, onlyNext)
+         let divided = train(half, [early.id: half, late.id: half], both)
+-        XCTAssertNotEqual(lateWork.skills.power, completed.skills.power)
+-        XCTAssertEqual(divided.skills.power, (lateWork.skills.power + completed.skills.power) / 2, accuracy: 0.000001)
++        XCTAssertNotEqual(lateWork.skills.technique, completed.skills.technique)
++        XCTAssertEqual(divided.skills.technique, (lateWork.skills.technique + completed.skills.technique) / 2, accuracy: 0.000001)
+         let incomplete = PlayerInstruction(terms: both.terms, earlierWeeks: 7)
+         XCTAssertEqual(train(coverageUnit, lines, incomplete).skills, train(coverageUnit, nil, incomplete).skills)
+         let single = PlayerSeason(year: 2027, club: early.id, line: work)
+-- 
+2.51.0.windows.1
+
