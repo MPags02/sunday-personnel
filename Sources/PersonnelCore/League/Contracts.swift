@@ -492,10 +492,8 @@ public enum Evaluation {
                 running.append("Uncharted carries \(film.rushes - charted.carries) for \(film.rushYards - charted.yards) yd")
             }
             evidence = running.isEmpty ? passing : passing + "\n" + running.joined(separator: " · ")
-        } else if player.position == .rb && film.rushes > 0 {
-            sample = min(1, Double(film.rushes) / 100)
-            performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
-            evidence = "\(film.rushYards) yards on \(film.rushes) carries."
+        } else if player.position == .rb && (film.rushes > 0 || film.targets > 0) {
+            (performance, sample, evidence) = backfieldProduction(film)
         } else if let chart = film.film, (chart.coverageReads ?? 0) + (chart.assignments?.secondCoverage?.reads ?? 0) + (chart.assignments?.checkdowns?.targets ?? 0) > 0 {
             let reads = chart.coverageReads ?? 0, openings = chart.openWindowsAllowed ?? 0
             let outlets = chart.assignments?.checkdowns
@@ -569,8 +567,31 @@ public enum Evaluation {
         let blockWeight = roleWeight * pickupSample
         let otherWeight = (1 - blockWeight) * sample
         let confidence = blockWeight + otherWeight
-        let note = (sample > 0 ? evidence + " " : "") + work.summary
+        let separator = player.position == .rb && film.targets > 0 ? "\n" : " "
+        let note = (sample > 0 ? evidence + separator : "") + work.summary
         return (confidence > 0 ? (pickupGrade * blockWeight + performance * otherWeight) / confidence : 0, confidence, note)
+    }
+
+    private static func backfieldProduction(_ film: PlayerLine) -> (change: Double, sample: Double, evidence: String) {
+        let carries = Double(film.rushes)
+        let runGrade = min(6, max(-6, (Double(film.rushYards) / max(1, carries) - 4) * 2))
+        let chart = film.matchedCatchability
+        // About 82% of charted RB targets were catchable in three league seasons.
+        // A missed throw gives no evidence against the back. Older targets retain the box-score baseline.
+        let receivingOpportunities = Double(film.targets - chart.targets) + Double(chart.catchable) / 0.82
+        let work = carries + receivingOpportunities
+        // Six yards per RB target is close to the modern league rate. Use the same relative
+        // efficiency scale as four yards per carry, with each duty bounded independently.
+        let receivingGrade = min(6, max(-6, 8 * (Double(film.receivingYards) / max(1, receivingOpportunities) / 6 - 1)))
+        let change = (runGrade * carries + receivingGrade * receivingOpportunities) / max(1, work)
+        var facts: [String] = []
+        if film.rushes > 0 { facts.append("\(film.rushYards) yards on \(film.rushes) carries.") }
+        if film.targets > 0 {
+            var receiving = "\(film.catches)/\(film.targets) rec/tgt · \(film.receivingYards) rec yd"
+            if chart.targets > 0 { receiving += " · \(chart.catchable)/\(chart.targets) catchable" }
+            facts.append(receiving + ".")
+        }
+        return (change, min(1, work / 100), facts.joined(separator: "\n"))
     }
 
     public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {
