@@ -1,0 +1,26 @@
+{
+  "source": "f957191b402f825b4ec0a40b9771b397a66309ce",
+  "windowsZipSha256": "229b9e0f37573dda6b602416b5cb124cfb8829e0dceb8060ab0ad8f09896964e",
+  "spring": {
+    "punter": "Julián O’Brien",
+    "season": 2027,
+    "openedIn": 2028,
+    "punts": 14,
+    "netAverage": 41.1,
+    "insideTwenty": 3,
+    "datedFiles": 60
+  },
+  "tackle": {
+    "player": "Noel Ellington",
+    "sacksAllowed": 0,
+    "passBlocks": 19
+  },
+  "historicalExportHadNoRemainingExhibitionRecord": true,
+  "desktop": "Windows desktop controls passed through 8 club picks, camp, a saved relaunch and retirement: Sun Valley Kestrels   /   2027   /   Week 1   /   $40.00M cap room",
+  "visibleHeadlines": [
+    "Free agents Reserve workload · 2027 preseason · 14 punts · 41.1 net avg · 3 inside the 20 bottom 756 inside pane 775",
+    "Roster 2027 preseason · 0 sacks allowed · 19 charted pass blocks bottom 756 inside pane 775"
+  ],
+  "nativePassed": 40,
+  "appleFilesParsed": 24
+}
