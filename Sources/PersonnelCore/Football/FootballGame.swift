@@ -273,7 +273,7 @@ public struct FootballGame {
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
-            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
                 && !(event.kind == .run && event.tackle?.assistID != nil)
             let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
             if outOfBounds { event.ranOutOfBounds = true }
@@ -465,6 +465,10 @@ public struct FootballGame {
         matchup.bracket = bracket
         let margin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         matchup.finalPassingChance = down == 4 || (quarter >= 4 && seconds <= 6 && margin <= 0)
+        let endsHalf = quarter == 2 || quarter >= 4
+        let needsClock = quarter == 2 || margin <= 0
+        let mustKeepGoing = endsHalf && needsClock && seconds <= 15 && (seconds <= 6 || timeouts[side] == 0)
+        matchup.scrambleSituation = ScrambleSituation(down: down, distance: event.toGo, mustKeepGoing: mustKeepGoing)
         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
                                                         rushing: blitzer?.rusher.id, bracket: bracket)
         matchup.secondRoute = second
@@ -536,7 +540,7 @@ public struct FootballGame {
         case .scrambled:
             event.kind = .scramble
             event.carrierID = group.passer.id
-            description = "\(group.passer.name) scrambled"
+            description = pass.scrambleSlide == true ? "\(group.passer.name) scrambled and slid" : "\(group.passer.name) scrambled"
         }
         event.detail = description + ". " + pass.observation
         if let read = pass.secondRead, read.open == false && !read.targeted {

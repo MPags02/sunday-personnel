@@ -13,7 +13,7 @@ enum InGameInjury {
             case .sack: involved = passer
             default: involved = nil
             }
-            if let involved { exposure[involved] = play.readOption?.slid == true ? 0.85 : 2.5 }
+            if let involved { exposure[involved] = play.readOption?.slid == true || play.pass?.scrambleSlide == true ? 0.85 : 2.5 }
         } else if let contact = play.firstRunContact {
             exposure[contact.defenderID] = 1.65
         } else if let defender = play.defenderID, [.sack, .fumble, .interception].contains(play.kind) {

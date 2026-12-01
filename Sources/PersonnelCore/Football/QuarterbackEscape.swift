@@ -1,3 +1,21 @@
+struct ScrambleSituation {
+    let down, distance: Int
+    let mustKeepGoing: Bool
+
+    func slideSpot(before meeting: Int, goal: Int, quarterback: Athlete, defender: Athlete, seed: UInt64) -> Int? {
+        // Give up a yard while the defender is still closing. A slide is dead inbounds.
+        let spot = meeting - 1
+        guard !mustKeepGoing, spot >= 3, meeting < goal, goal - spot > 2 else { return nil }
+        let madeLine = spot >= distance
+        if !madeLine && (down == 4 || (down == 3 && distance - spot <= 2)) { return nil }
+        let situation = madeLine ? 0.39 : (down == 3 ? 0.09 : 0.23)
+        let recognition = (quarterback.skills.awareness - 70) * 0.003
+        let footrace = (quarterback.skills.speed - defender.skills.speed) * 0.002
+        var choice = RandomSource(seed: seed ^ UInt64(defender.id) &* 0xd6e8feb86659fd93)
+        return choice.unit() < chance(situation + recognition - footrace) ? spot : nil
+    }
+}
+
 /// The QB must clear the first defender before another rush lane closes.
 struct QuarterbackEscape {
     let lane: RushLane
@@ -28,29 +46,35 @@ struct QuarterbackEscape {
     }
 
     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
-              seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?) {
+              situation: ScrambleSituation? = nil, seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
         let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
         let first = max(1, Int((cushion + min(1.7, room) + draw.unit() * 5.2 - rally).rounded(.down)))
+        if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
+            return (spot, nil, true)
+        }
         let pursuit = cover?.skills.speed ?? firstPursuit
         let speedEdge = qb.skills.speed - pursuit
         let outside = lane == .edge ? 0.065 : 0.0
         guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else {
             if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
-            return (min(distanceToGoal, first), nil)
+            return (min(distanceToGoal, first), nil, false)
         }
         let stride = draw.unit()
         let openGain = first + 2 + Int(stride * stride * max(9, 21 + speedEdge * 0.14))
         let freeRun = draw.unit() < chance(0.075 + speedEdge * 0.003)
             ? openGain + draw.integer(8...38) : openGain
-        guard let safety, safety.id != cover?.id else { return (min(distanceToGoal, freeRun), nil) }
+        guard let safety, safety.id != cover?.id else { return (min(distanceToGoal, freeRun), nil, false) }
         // The high safety reads the keeper, drives downhill and meets him upfield.
         let downhill = (safety.skills.awareness - 68) * 0.065 + (safety.skills.speed - qb.skills.speed) * 0.055
         let depth = shell == .quarters ? 13 : shell == .disguise ? 15 : 17
         let meeting = max(first + 1, depth + Int((draw.unit() * 6 - 2 - downhill).rounded()))
-        guard meeting < min(freeRun, distanceToGoal) else { return (min(distanceToGoal, freeRun), nil) }
+        guard meeting < min(freeRun, distanceToGoal) else { return (min(distanceToGoal, freeRun), nil, false) }
+        if let spot = situation?.slideSpot(before: meeting, goal: distanceToGoal, quarterback: qb, defender: safety, seed: seed) {
+            return (spot, nil, true)
+        }
         let tackle = chance(0.82 + (safety.skills.technique - qb.skills.power) * 0.004)
-        return draw.unit() < tackle ? (meeting, safety.id) : (min(distanceToGoal, freeRun), nil)
+        return draw.unit() < tackle ? (meeting, safety.id, false) : (min(distanceToGoal, freeRun), nil, false)
     }
 }
