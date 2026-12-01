@@ -1,0 +1,87 @@
+import Foundation
+
+/// A second-level block on an ordinary handoff. Older gamebooks did not chart this assignment.
+public struct ClimbingRunBlock: Codable, Equatable {
+    public let blockerID, linebackerID: Int
+    public let blockerSealed: Bool
+    /// Times from the snap to the mesh and to the carrier's first contact. A seal has no linebacker contact.
+    public let exchangeTenths: Int
+    public let contactTenths: Int?
+}
+
+struct HandoffGapRead {
+    let arrival: RunFitArrival
+    let chart: ClimbingRunBlock
+    let depth: Double
+
+    init?(in group: Formation, combination: RunFrontContact.Combination, approach: HandoffApproach,
+          read: RunRead, zone: Bool, safetyDown: Bool, front: RunFrontContact?, random: inout RandomSource) {
+        guard front?.acrossAtExchange != true else { return nil }
+        let track: RunFitArrival.Track = zone && approach.width > 3.5 ? .outside : .inside
+        arrival = RunFitArrival(in: group, track: track, space: 0, safetyDown: safetyDown, scraping: nil,
+                                landmarkWidth: approach.width, draw: &random)
+        let defender = arrival.defender
+        guard arrival.linebackerAssignment, defender.position == .lb else { return nil }
+        let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
+        let fitWidth = arrival.fitWidth * side, fitDepth = arrival.fitDepth
+        let trigger = max(0.30, 0.48 + (70 - defender.skills.awareness) * 0.012 + random.unit() * 0.88)
+        let speed = 3.5 + defender.skills.speed * 0.035
+        let runnerSpeed = approach.upfield(pressed: read.pressed)
+        func distance(_ time: Double) -> Double {
+            // Accelerate from the initial read to downhill speed over the first 0.65 seconds.
+            let t = max(0, time - trigger), accelerating = min(0.65, t)
+            return speed * (0.5 * accelerating * accelerating / 0.65 + max(0, t - 0.65))
+        }
+        func back(_ time: Double) -> (depth: Double, width: Double) {
+            let travel = max(0, time - approach.time) * runnerSpeed
+            let width = approach.meshWidth + travel / approach.depth * (approach.width - approach.meshWidth)
+            return (travel - approach.depth, width)
+        }
+        // Stop at the line or at a front defender's earlier contact. A later chase already has its own fit.
+        var low = approach.time
+        var high = min(approach.time + approach.depth / runnerSpeed, (front?.contactTime ?? .infinity) - 0.10)
+        func canReach(_ time: Double) -> Bool {
+            let runner = back(time)
+            return distance(time) >= hypot(fitDepth - runner.depth, fitWidth - runner.width)
+        }
+        guard high > low, canReach(high) else { return nil }
+        for _ in 0..<8 {
+            let mid = (low + high) * 0.5
+            if canReach(mid) { high = mid } else { low = mid }
+        }
+        let meeting = back(high)
+        guard meeting.depth < -0.5 else { return nil }
+        depth = meeting.depth
+
+        // The opposite member of the actual interior combination climbs to the linebacker.
+        // They have to get to the same shoulder. Clearing the nose first costs the blocker time.
+        let gateDepth = 1.6
+        let fraction = (fitDepth - gateDepth) / (fitDepth - meeting.depth)
+        let gateWidth = fitWidth + fraction * (meeting.width - fitWidth)
+        let toGate = hypot(fitDepth - gateDepth, fitWidth - gateWidth)
+        let accelerationDistance = 0.5 * speed * 0.65
+        let linebackerTime = trigger + (toGate < accelerationDistance
+            ? sqrt(2 * toGate * 0.65 / speed) : 0.325 + toGate / speed)
+        let blocker = combination.climber
+        let hold = (combination.tackle.skills.power - combination.anchor.skills.power) * 0.008
+        let release = max(0.18, 0.34 + random.unit() * 0.91 + hold + (70 - blocker.skills.awareness) * 0.007)
+        let climbSpeed = 2.6 + blocker.skills.speed * 0.023
+        let reach = 0.47 + blocker.skills.technique * 0.0035
+        let blockerTime = release + max(0, hypot(gateDepth, gateWidth - combination.climbWidth) - reach) / climbSpeed
+        let sealed = blockerTime <= linebackerTime
+        chart = ClimbingRunBlock(blockerID: blocker.id, linebackerID: defender.id, blockerSealed: sealed,
+            exchangeTenths: Int((approach.time * 10).rounded()), contactTenths: sealed ? nil : Int((high * 10).rounded()))
+    }
+
+    func finish(runner: Athlete, approach: HandoffApproach, pressed: Bool, zone: Bool,
+                tired: Double, wrap: Double, random: inout RandomSource) -> (yards: Double, escaped: Bool) {
+        let fit = LinebackerRunFit(runnerAwareness: runner.skills.awareness, runnerPower: runner.skills.power,
+                                   defender: arrival.defender.skills)
+        let contact = fit.carryThroughContact(space: 0, stride: wrap, angle: random.unit(), tired: tired)
+        let escaped = random.unit() < fit.escapeChance(space: 0, zone: zone, tired: tired)
+        if escaped { return (depth + contact.gained + 4 + 7 * wrap * wrap, true) }
+        let travel = arrival.travelThroughBackfieldWrap(at: depth, ordinary: contact.gained, approach: approach,
+            runner: runner, pressed: pressed, tired: tired, seed: random.state)
+        return (depth + travel, false)
+    }
+}

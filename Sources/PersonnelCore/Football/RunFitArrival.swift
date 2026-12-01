@@ -35,7 +35,7 @@ struct RunFitArrival {
     }
 
     init(in group: Formation, track: Track, space: Double, safetyDown: Bool, scraping: Int?,
-         draw: inout RandomSource) {
+         landmarkWidth: Double? = nil, draw: inout RandomSource) {
         self.track = track
         let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
         let width: Double
@@ -44,7 +44,7 @@ struct RunFitArrival {
         case .outside: width = 4.6 + draw.unit() * 2.4
         case .cutback: width = -(1.0 + draw.unit() * 2.2)
         }
-        let landmark = width * side
+        let landmark = (landmarkWidth ?? width) * side
         trackWidth = landmark
         let depth = 1.0 + min(1, max(0, space)) * 3.0
         var earliest = Double.infinity, winner = group.defense[4]
