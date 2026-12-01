@@ -1,0 +1,604 @@
+{
+  "calendarOffsets": [
+    0,
+    28523,
+    51499,
+    90719,
+    117353,
+    130021,
+    206209,
+    778831
+  ],
+  "fitOffsets": [
+    0,
+    51499
+  ],
+  "throwDepth": {
+    "depth": {
+      "behind line": {
+        "released": {
+          "targets": 22687,
+          "catches": 18508,
+          "breakups": 1062,
+          "interceptions": 331
+        },
+        "NFL": {
+          "targets": 15071,
+          "catches": 12496,
+          "breakups": 1154,
+          "interceptions": 117
+        }
+      },
+      "0-5": {
+        "released": {
+          "targets": 52773,
+          "catches": 37933,
+          "breakups": 2636,
+          "interceptions": 1064
+        },
+        "NFL": {
+          "targets": 30195,
+          "catches": 23010,
+          "breakups": 2449,
+          "interceptions": 344
+        }
+      },
+      "6-12": {
+        "released": {
+          "targets": 50010,
+          "breakups": 2234,
+          "catches": 30950,
+          "interceptions": 1207
+        },
+        "NFL": {
+          "targets": 19893,
+          "breakups": 2411,
+          "catches": 12855,
+          "interceptions": 488
+        }
+      },
+      "13-19": {
+        "released": {
+          "targets": 6039,
+          "catches": 2774,
+          "breakups": 215,
+          "interceptions": 281
+        },
+        "NFL": {
+          "targets": 11255,
+          "catches": 6283,
+          "breakups": 1460,
+          "interceptions": 449
+        }
+      },
+      "20+": {
+        "released": {
+          "targets": 11009,
+          "catches": 3514,
+          "interceptions": 665,
+          "breakups": 318
+        },
+        "NFL": {
+          "targets": 10054,
+          "catches": 3735,
+          "interceptions": 616,
+          "breakups": 1601
+        }
+      }
+    },
+    "fieldDepth": {
+      "behind line": {
+        "released": {
+          "targets": 22687,
+          "catches": 18508,
+          "breakups": 1062,
+          "interceptions": 331
+        },
+        "NFL": {
+          "targets": 15071,
+          "catches": 12496,
+          "breakups": 1154,
+          "interceptions": 117
+        }
+      },
+      "0-5": {
+        "released": {
+          "targets": 52134,
+          "catches": 37547,
+          "breakups": 2594,
+          "interceptions": 1041
+        },
+        "NFL": {
+          "targets": 28423,
+          "catches": 22125,
+          "breakups": 2148,
+          "interceptions": 304
+        }
+      },
+      "6-12": {
+        "released": {
+          "targets": 47306,
+          "breakups": 2040,
+          "catches": 29475,
+          "interceptions": 1111
+        },
+        "NFL": {
+          "targets": 18254,
+          "breakups": 2084,
+          "catches": 12251,
+          "interceptions": 429
+        }
+      },
+      "13-19": {
+        "released": {
+          "targets": 5789,
+          "catches": 2665,
+          "breakups": 206,
+          "interceptions": 267
+        },
+        "NFL": {
+          "targets": 10234,
+          "catches": 5947,
+          "breakups": 1278,
+          "interceptions": 405
+        }
+      },
+      "20+": {
+        "released": {
+          "targets": 9646,
+          "catches": 3081,
+          "interceptions": 589,
+          "breakups": 281
+        },
+        "NFL": {
+          "targets": 8845,
+          "catches": 3400,
+          "interceptions": 547,
+          "breakups": 1378
+        }
+      }
+    }
+  },
+  "opportunitySweep": {
+    "eligible": 212,
+    "eligible hands sum": 15916.0,
+    "old picks": 155,
+    "offset 0 picks": 170,
+    "offset 4 picks": 165,
+    "offset 8 picks": 161,
+    "offset 12 picks": 157,
+    "offset 16 picks": 155,
+    "offset 20 picks": 152
+  },
+  "league": {
+    "released": {
+      "fixtures": [
+        272,
+        272,
+        272,
+        272,
+        272,
+        272,
+        272,
+        272
+      ],
+      "throws": [
+        12940,
+        13232,
+        13138,
+        13165,
+        13132,
+        13100,
+        13188,
+        13178
+      ],
+      "weak intercepted": [
+        334,
+        314,
+        342,
+        339,
+        315,
+        304,
+        332,
+        328
+      ],
+      "strong intercepted": [
+        334,
+        314,
+        342,
+        339,
+        315,
+        304,
+        332,
+        328
+      ],
+      "weak caught": [
+        8347,
+        8580,
+        8483,
+        8438,
+        8557,
+        8355,
+        8564,
+        8492
+      ],
+      "strong caught": [
+        8347,
+        8580,
+        8483,
+        8438,
+        8557,
+        8355,
+        8564,
+        8492
+      ],
+      "league INT": [
+        468,
+        414,
+        463,
+        440,
+        438,
+        427,
+        467,
+        431
+      ],
+      "league PBU": [
+        793,
+        809,
+        830,
+        834,
+        821,
+        782,
+        797,
+        799
+      ],
+      "league attempts": [
+        18739,
+        18980,
+        18886,
+        18863,
+        18828,
+        18892,
+        18885,
+        18843
+      ],
+      "league points": [
+        9512,
+        10034,
+        9522,
+        9566,
+        9971,
+        9638,
+        9867,
+        9917
+      ],
+      "league passing yards": [
+        113684,
+        119265,
+        114305,
+        115752,
+        118123,
+        115269,
+        116925,
+        117150
+      ],
+      "league passing TD": [
+        601,
+        652,
+        594,
+        617,
+        613,
+        590,
+        619,
+        631
+      ]
+    },
+    "candidate": {
+      "fixtures": [
+        272,
+        272,
+        272,
+        272,
+        272,
+        272,
+        272,
+        272
+      ],
+      "throws": [
+        12952,
+        13215,
+        13182,
+        13163,
+        13141,
+        13126,
+        13205,
+        13165
+      ],
+      "weak intercepted": [
+        328,
+        306,
+        330,
+        338,
+        296,
+        296,
+        322,
+        318
+      ],
+      "strong intercepted": [
+        350,
+        333,
+        353,
+        372,
+        330,
+        317,
+        340,
+        351
+      ],
+      "weak caught": [
+        8354,
+        8576,
+        8505,
+        8439,
+        8547,
+        8384,
+        8569,
+        8492
+      ],
+      "strong caught": [
+        8354,
+        8576,
+        8505,
+        8439,
+        8547,
+        8384,
+        8569,
+        8492
+      ],
+      "league INT": [
+        473,
+        428,
+        474,
+        468,
+        446,
+        433,
+        472,
+        450
+      ],
+      "league PBU": [
+        814,
+        827,
+        860,
+        861,
+        850,
+        804,
+        824,
+        831
+      ],
+      "league attempts": [
+        18757,
+        18960,
+        18946,
+        18843,
+        18839,
+        18909,
+        18906,
+        18832
+      ],
+      "league points": [
+        9518,
+        10028,
+        9572,
+        9668,
+        9924,
+        9687,
+        9846,
+        9925
+      ],
+      "league passing yards": [
+        113838,
+        119218,
+        114238,
+        115752,
+        117833,
+        115442,
+        117182,
+        117497
+      ],
+      "league passing TD": [
+        604,
+        649,
+        599,
+        615,
+        609,
+        594,
+        623,
+        639
+      ]
+    }
+  },
+  "ordinarySeasons": {
+    "released": [
+      {
+        "team": "Fox River Pilots",
+        "promoted": false,
+        "corners": {
+          "Victor Collins": {
+            "snaps": 1067,
+            "interceptionsMade": 1,
+            "passBreakups": 5
+          },
+          "Felix Smith": {
+            "snaps": 576,
+            "interceptionsMade": 1,
+            "passBreakups": 1
+          }
+        },
+        "teamINT": 15,
+        "leagueINT": 491,
+        "opponentYards": 3516
+      },
+      {
+        "team": "Fox River Pilots",
+        "promoted": true,
+        "corners": {
+          "Victor Collins": {
+            "snaps": 1082,
+            "interceptionsMade": 2,
+            "passBreakups": 1
+          },
+          "Felix Smith": {
+            "snaps": 1082,
+            "interceptionsMade": 5,
+            "passBreakups": 8
+          }
+        },
+        "teamINT": 15,
+        "leagueINT": 469,
+        "opponentYards": 3468
+      },
+      {
+        "team": "Silver Basin Comets",
+        "promoted": false,
+        "corners": {
+          "Jacob Coleman": {
+            "snaps": 692,
+            "interceptionsMade": 0,
+            "passBreakups": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 1076,
+            "interceptionsMade": 5,
+            "passBreakups": 3
+          }
+        },
+        "teamINT": 15,
+        "leagueINT": 481,
+        "opponentYards": 4345
+      },
+      {
+        "team": "Silver Basin Comets",
+        "promoted": true,
+        "corners": {
+          "Jacob Coleman": {
+            "snaps": 619,
+            "interceptionsMade": 1,
+            "passBreakups": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 1051,
+            "interceptionsMade": 1,
+            "passBreakups": 0
+          }
+        },
+        "teamINT": 16,
+        "leagueINT": 496,
+        "opponentYards": 4432
+      }
+    ],
+    "candidate": [
+      {
+        "team": "Fox River Pilots",
+        "promoted": false,
+        "corners": {
+          "Victor Collins": {
+            "snaps": 765,
+            "interceptionsMade": 1,
+            "passBreakups": 4
+          },
+          "Felix Smith": {
+            "snaps": 1143,
+            "interceptionsMade": 5,
+            "passBreakups": 3
+          }
+        },
+        "teamINT": 14,
+        "leagueINT": 499,
+        "opponentYards": 3488
+      },
+      {
+        "team": "Fox River Pilots",
+        "promoted": true,
+        "corners": {
+          "Victor Collins": {
+            "snaps": 1160,
+            "interceptionsMade": 1,
+            "passBreakups": 3
+          },
+          "Felix Smith": {
+            "snaps": 1164,
+            "interceptionsMade": 4,
+            "passBreakups": 6
+          }
+        },
+        "teamINT": 15,
+        "leagueINT": 507,
+        "opponentYards": 3820
+      },
+      {
+        "team": "Silver Basin Comets",
+        "promoted": false,
+        "corners": {
+          "Jacob Coleman": {
+            "snaps": 1087,
+            "interceptionsMade": 1,
+            "passBreakups": 2
+          },
+          "Gregory Fisher": {
+            "snaps": 1062,
+            "interceptionsMade": 1,
+            "passBreakups": 1
+          }
+        },
+        "teamINT": 11,
+        "leagueINT": 467,
+        "opponentYards": 4355
+      },
+      {
+        "team": "Silver Basin Comets",
+        "promoted": true,
+        "corners": {
+          "Jacob Coleman": {
+            "snaps": 1123,
+            "interceptionsMade": 2,
+            "passBreakups": 1
+          },
+          "Gregory Fisher": {
+            "snaps": 1096,
+            "interceptionsMade": 5,
+            "passBreakups": 2
+          }
+        },
+        "teamINT": 16,
+        "leagueINT": 475,
+        "opponentYards": 4409
+      }
+    ]
+  },
+  "sameThrows": {
+    "candidate": {
+      "0": {
+        "before": 1247,
+        "after": 1252,
+        "matched": 1230,
+        "outcomes": {
+          "caught to caught": 472,
+          "incomplete to incomplete": 675,
+          "intercepted to intercepted": 75,
+          "incomplete to intercepted": 8
+        }
+      },
+      "51499": {
+        "before": 1226,
+        "after": 1237,
+        "matched": 1209,
+        "outcomes": {
+          "caught to caught": 480,
+          "incomplete to incomplete": 641,
+          "intercepted to intercepted": 79,
+          "incomplete to intercepted": 8,
+          "intercepted to incomplete": 1
+        }
+      }
+    }
+  }
+}
