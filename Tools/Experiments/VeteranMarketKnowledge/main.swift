@@ -22,7 +22,7 @@ struct Veteran: Encodable {
 
 let directory = URL(fileURLWithPath: CommandLine.arguments[1])
 let disk = CareerDisk(directory: directory)
-let saves = disk.ids()
+let saves = try disk.ids()
 precondition(saves.count == 1)
 let career = try disk.load(saves[0])
 let players: [Veteran] = (career.market?.freeAgents ?? []).map { player in
