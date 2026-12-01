@@ -211,7 +211,7 @@ public struct FootballGame {
             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange)
-            var interiorRunBlock: RushAssignment?
+            var frontRunBlock: RushAssignment?
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
@@ -237,9 +237,9 @@ public struct FootballGame {
             } else {
                 event.attack = strength.offense
                 event.shortYardage = shortFront
-                resolveRun(group, safetyDown: safetyDown, interiorBlock: &interiorRunBlock, event: &event)
+                resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
             }
-            if !enforceLiveFoul(group, interiorRunBlock: interiorRunBlock, event: &event) {
+            if !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
                 if safetyDown {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
@@ -621,7 +621,7 @@ public struct FootballGame {
         return false
     }
 
-    private mutating func resolveRun(_ group: Formation, safetyDown: Bool, interiorBlock: inout RushAssignment?,
+    private mutating func resolveRun(_ group: Formation, safetyDown: Bool, frontBlock: inout RushAssignment?,
                                      event: inout PlayEvent) {
         let zone = group.runConcept == .wideZone
         let back = group.back
@@ -695,12 +695,11 @@ public struct FootballGame {
             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
             tired: tired, random: &frontDraw) : nil
         let combination = approach.map { _ in RunFrontContact.Combination(in: group, random: &frontDraw) }
-        if let combination {
-            interiorBlock = RushAssignment(blockerID: combination.anchor.id, rusherID: combination.tackle.id)
-        }
         let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
             optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead,
-            combination: combination, random: &frontDraw) }
+            combination: combination, onFirstThreat: { blocker, defender in
+                frontBlock = RushAssignment(blockerID: blocker.id, rusherID: defender.id)
+            }, random: &frontDraw) }
         if frontContact?.acrossAtExchange == true { read = earlyRead }
         let timingGain = read.timingYards(zone: zone)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
@@ -889,7 +888,7 @@ public struct FootballGame {
         }
     }
 
-    private mutating func enforceLiveFoul(_ group: Formation, interiorRunBlock: RushAssignment?,
+    private mutating func enforceLiveFoul(_ group: Formation, frontRunBlock: RushAssignment?,
                                           event: inout PlayEvent) -> Bool {
         let originalKind = event.kind
         guard [.run,.completion,.incompletion,.sack,.scramble,.fumble,.interception].contains(originalKind) else { return false }
@@ -899,7 +898,7 @@ public struct FootballGame {
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
-            let call = OffensiveHolding(on: event, interiorRunBlock: interiorRunBlock, draw: contact / holding)
+            let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, draw: contact / holding)
             event.offensiveHolding = call
             let offender = call.block.flatMap { block in group.offense.first { $0.id == block.blockerID } }
             if down == 4 && spot + event.yards < lineToGain {

@@ -9,11 +9,11 @@ public struct OffensiveHolding: Codable, Equatable {
 
     public let block: Block?
 
-    init(on snap: PlayEvent, interiorRunBlock: RushAssignment?, draw: Double) {
+    init(on snap: PlayEvent, frontRunBlock: RushAssignment?, draw: Double) {
         if let pass = snap.pass {
             block = Self.passBlock(on: snap, pass: pass, draw: draw)
         } else {
-            block = Self.runBlock(on: snap, interior: interiorRunBlock, draw: draw)
+            block = Self.runBlock(on: snap, front: frontRunBlock, draw: draw)
         }
     }
 
@@ -47,7 +47,7 @@ public struct OffensiveHolding: Codable, Equatable {
         return eligible.last?.block
     }
 
-    private static func runBlock(on snap: PlayEvent, interior: RushAssignment?, draw: Double) -> Block? {
+    private static func runBlock(on snap: PlayEvent, front: RushAssignment?, draw: Double) -> Block? {
         if let sweep = snap.receiverMotion, sweep.handoff, let lead = sweep.blockerID, let force = sweep.forceID {
             return Block(blockerID: lead, defenderID: force, duty: "Perimeter lead")
         }
@@ -68,8 +68,8 @@ public struct OffensiveHolding: Codable, Equatable {
         if read?.fitTrack == .cutback, let back = read?.backsideBlock {
             return Block(blockerID: back.guardID, defenderID: back.tackleID, duty: "Cutback block")
         }
-        if let interior {
-            return Block(blockerID: interior.blockerID, defenderID: interior.rusherID, duty: "Interior combination")
+        if let front {
+            return Block(blockerID: front.blockerID, defenderID: front.rusherID, duty: "Front-side block")
         }
         return nil
     }
