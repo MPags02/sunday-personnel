@@ -24,6 +24,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var runSupportID: Int?
     public var injuredID, recoveryWeeks: Int?
     public var returnerID, returnYards: Int?
+    var interceptionRun: InterceptionRun?
     public var puntStopID: Int?
     public var tackle: TackleCredit?
     public var ranOutOfBounds: Bool?

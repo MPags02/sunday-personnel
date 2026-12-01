@@ -244,7 +244,7 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                handleBall(&event)
+                handleBall(&event, group: group)
                 if !kneel {
                     let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
                     if safetyDown && event.kind == .completion && event.pass?.target == .downfield && event.yards >= 15 {
@@ -278,7 +278,12 @@ public struct FootballGame {
         }
 
         let change = originalSide != side
-        let liveSeconds = event.spike == true ? 1 : random.integer(4...9)
+        var liveSeconds = event.spike == true ? 1 : random.integer(4...9)
+        if let run = event.interceptionRun, let pass = event.pass {
+            let flight = 0.25 + Double(abs(pass.targetAirYards ?? 0)) / 18.5
+            let untilDown = pass.actionTime + flight + Double(run.returnTenths) / 10
+            liveSeconds = max(liveSeconds, Int(untilDown.rounded(.up)))
+        }
         var elapsed = liveSeconds
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
@@ -503,6 +508,9 @@ public struct FootballGame {
         observePass?(event.offenseID, event.id, matchup, draw)
         var pass = Passing.resolve(matchup, seed: draw) { player in
             event.tackle = TackleCredit(playerID: player)
+        }
+        if pass.result == .intercepted, 100 - spot - (pass.targetAirYards ?? 0) <= 4 {
+            pass.interceptedScreenEscort = matchup.screen?.blocker.id
         }
         let firstDuel = pass.rushLane == .interior ? inside : outside
         let opposite = pass.rushLane == .interior ? outside : inside
@@ -858,9 +866,38 @@ public struct FootballGame {
         }
     }
 
-    private mutating func handleBall(_ event: inout PlayEvent) {
+    private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
         if event.kind == .interception {
             let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
+            let own = min(100, max(-9, 100 - spot - depth))
+            if own <= 4, let interceptor = group.defense.first(where: { $0.id == event.defenderID }) {
+                var fielding = RandomSource(seed: random.state ^ 0xb56b00a1dc7e93ef)
+                let geometry = fielding.next()
+                let chase = fielding.next()
+                let lead = side == 0 ? record.awayPoints - record.homePoints : record.homePoints - record.awayPoints
+                let situation = InterceptionSituation(quarter: quarter, seconds: seconds, defensiveLead: lead,
+                    opponentsTimeouts: timeouts[side])
+                let returned = InterceptionPursuit.run(interceptor, offense: group.offense, event: event,
+                    own: own, catchSeed: geometry, chaseSeed: chase, screenEscort: event.pass?.interceptedScreenEscort,
+                    situation: situation)
+                if own <= 0 || returned.chart.returnFrom != nil {
+                    event.interceptionRun = returned.chart
+                    if returned.chart.finish == .touchback || returned.chart.finish == .momentum {
+                        changePossession(at: returned.chart.finish == .momentum ? own : 20)
+                        return
+                    }
+                    event.returnerID = interceptor.id
+                    event.returnYards = returned.yards
+                    if returned.chart.finish == .touchdown {
+                        event.detail += " Returned for a defensive touchdown."
+                        touchdown(for: 1 - side, event: &event)
+                    } else {
+                        if returned.chart.finish == .sideline { event.ranOutOfBounds = true }
+                        changePossession(at: (returned.chart.returnFrom ?? own) + returned.yards)
+                    }
+                    return
+                }
+            }
             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
             if catchSpot >= 100 { changePossession(at: 20) }
             else {

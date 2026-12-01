@@ -27,6 +27,16 @@ class RecordedTackleAuditTests(unittest.TestCase):
             recorded_tackle_credits({**punt, "puntFairCatch": {"receiverID": 12}})
         self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
 
+    def test_interception_return_uses_the_actual_pursuer_from_the_original_offense(self):
+        pick = {"id": 8, "kind": "interception", "offensiveUnit": [13, 19], "defensiveUnit": [24],
+                "defenderID": 24, "returnerID": 24, "interceptionRun": {"finish": "tackled", "pursuerID": 13},
+                "tackle": {"playerID": 13}}
+        self.assertEqual(recorded_tackle_credits(pick), ((13, "solo"),))
+        for change in ({"tackle": {"playerID": 24}}, {"tackle": None}, {"interceptionRun": None},
+                       {"interceptionRun": {"finish": "touchdown", "pursuerID": 13}}, {"points": 6}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**pick, **change})
+
     def test_forced_exit_belongs_to_the_defender_who_removed_the_runner_from_the_field(self):
         play = {"id": 12, "kind": "run", "defensiveUnit": [7, 9], "carrierID": 14,
                 "ranOutOfBounds": True, "tackle": {"playerID": 9},
