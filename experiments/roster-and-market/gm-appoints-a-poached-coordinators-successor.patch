@@ -1,0 +1,819 @@
+From 75b292b30dc2f0d72e248425134d72bc46edf036 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 21:12:57 -0600
+Subject: [PATCH] Let the GM appoint a permanent successor when a coordinator
+ leaves
+
+---
+ App/ClubTabs.swift                            |   3 +
+ App/FrontOfficeRooms.swift                    |  78 +++++++---
+ .../League/ActingCoordinator.swift            |  66 ++++++++
+ Sources/PersonnelCore/League/Staff.swift      |   9 +-
+ .../PersonnelCore/League/StaffHiring.swift    |  26 +++-
+ .../ActingCoordinatorTests.swift              | 145 ++++++++++++++++++
+ Windows/Engine/CoordinatorOpeningPage.swift   |  36 +++++
+ Windows/Engine/Pages.swift                    |  15 +-
+ Windows/Engine/main.swift                     |   6 +
+ Windows/test-acting-coordinators.py           | 119 ++++++++++++++
+ 10 files changed, 469 insertions(+), 34 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/ActingCoordinator.swift
+ create mode 100644 Tests/PersonnelCoreTests/ActingCoordinatorTests.swift
+ create mode 100644 Windows/Engine/CoordinatorOpeningPage.swift
+ create mode 100644 Windows/test-acting-coordinators.py
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 8487e6a..3a111c4 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -140,6 +140,9 @@ struct ClubTabs: View {
+                             Button("Open retention period") { store.edit { try $0.openRetention() } }
+                         case .retention:
+                             let review = market.retentionReview(for: team)
++                            ForEach(career.actingCoordinatorJobs.filter { $0.year == career.year }) { job in
++                                CoordinatorOpeningLink(game: career, job: job)
++                            }
+                             Text(review.deadline)
+                             NavigationLink("Review expiring contracts") { ExpiringContractsRoom(club: club) }
+                             Button("Open free agency") { store.edit { try $0.openFreeAgency() } }
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 479e133..1366fe4 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -11,12 +11,16 @@ struct StaffRoom: View {
+                     LabeledContent("Owner's budget", value: money(office.budgets[club]))
+                 }
+                 ForEach(office.staffs[club]) { member in
+-                    NavigationLink {
+-                        StaffSearch(club: club, role: member.role)
+-                    } label: {
+-                        VStack(alignment: .leading) {
+-                            Text(member.name).font(.headline)
+-                            Text(member.role.rawValue).foregroundStyle(.secondary)
++                    if let job = career.actingCoordinatorJobs.first(where: { $0.interim == member.id }) {
++                        CoordinatorOpeningLink(game: career, job: job)
++                    } else {
++                        NavigationLink {
++                            StaffSearch(club: club, role: member.role)
++                        } label: {
++                            VStack(alignment: .leading) {
++                                Text(member.name).font(.headline)
++                                Text(member.role.rawValue).foregroundStyle(.secondary)
++                            }
+                         }
+                     }
+                 }
+@@ -25,6 +29,21 @@ struct StaffRoom: View {
+     }
+ }
+ 
++struct CoordinatorOpeningLink: View {
++    let game: Career
++    let job: ActingCoordinator
++    var body: some View {
++        NavigationLink {
++            StaffSearch(club: job.club, role: job.role)
++        } label: {
++            VStack(alignment: .leading) {
++                Text("\(job.abbreviation) opening").font(.headline)
++                Text(job.departure(in: game)).foregroundStyle(.secondary)
++            }
++        }
++    }
++}
++
+ private struct StaffSearch: View {
+     @EnvironmentObject var store: FrontOffice
+     let club: Int
+@@ -33,8 +52,16 @@ private struct StaffSearch: View {
+         List {
+             if let career = store.career, let front = career.staffOffice,
+                let incumbent = career.staffMember(role, club: club) {
+-                Section("Under contract") {
+-                    Text(incumbent.name).font(.title2.bold())
++                let job = career.actingCoordinatorJobs.first { $0.role == role }
++                Section(job == nil ? "Under contract" : "Interim appointment") {
++                    if let job, let acting = front.staffs[club].first(where: { $0.id == job.interim }) {
++                        Text(job.coverage(in: career))
++                        NavigationLink("Review permanent appointment") {
++                            StaffHireReview(person: acting, route: .confirmActing(acting.id, as: role))
++                        }
++                    } else {
++                        Text(incumbent.name).font(.title2.bold())
++                    }
+                     Text(career.staffProfile(for: incumbent, at: club))
+                     Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
+                     LabeledContent("Salary", value: money(incumbent.salary))
+@@ -50,7 +77,7 @@ private struct StaffSearch: View {
+                         }
+                     }
+                     if [.retention,.freeAgency,.draft,.camp].contains(career.market?.phase ?? .season) {
+-                        NavigationLink("Interview other clubs’ coordinators") {
++                        NavigationLink("Interview other clubsâ€™ coordinators") {
+                             List {
+                                 ForEach(career.clubs.filter { $0.id != club }) { other in
+                                     Section(other.name) {
+@@ -60,7 +87,7 @@ private struct StaffSearch: View {
+                                             } label: {
+                                                 VStack(alignment: .leading) {
+                                                     Text(coach.name).font(.headline)
+-                                                    Text("\(coach.role.rawValue) · \(coach.recordSummary)")
++                                                    Text("\(coach.role.rawValue) Â· \(coach.recordSummary)")
+                                                 }
+                                             }
+                                         }
+@@ -78,7 +105,7 @@ private struct StaffSearch: View {
+                             VStack(alignment: .leading, spacing: 5) {
+                                 Text(candidate.name).font(.headline)
+                                 Text(candidate.jobProfile)
+-                                Text("\(money(candidate.salary))/yr · \(candidate.recordSummary)")
++                                Text("\(money(candidate.salary))/yr Â· \(candidate.recordSummary)")
+                                     .font(.caption).foregroundStyle(.secondary)
+                             }
+                         }
+@@ -97,6 +124,7 @@ private struct StaffHireReview: View {
+     let route: StaffHireRoute
+     private var appointed: Bool {
+         guard let game = store.career, let club = game.userClub else { return false }
++        if case .confirmActing = route, game.actingCoordinatorJobs.contains(where: { $0.interim == person.id }) { return false }
+         return game.staffMember(route.role, club: club)?.id == person.id
+     }
+ 
+@@ -110,8 +138,12 @@ private struct StaffHireReview: View {
+                     }.disabled(!preview.canHire)
+                 }
+                 Section("Current job") {
+-                    Text(person.role.rawValue)
+-                    Text(person.jobProfile)
++                    if let job = game.actingCoordinatorJobs.first(where: { $0.interim == person.id }) {
++                        Text(job.coverage(in: game))
++                    } else {
++                        Text(person.role.rawValue)
++                        Text(person.jobProfile)
++                    }
+                     Text(person.recordSummary)
+                     DefensiveCallHistory(records: game.recordedDefense(for: person))
+                 }
+@@ -291,7 +323,7 @@ private struct AssetPicker: View {
+                             else { assets.picks.append(p.id) }
+                         } label: {
+                             VStack(alignment: .leading, spacing: 3) {
+-                                LabeledContent(game.pickLabel(p) + " · " + game.clubs[p.original].name,
++                                LabeledContent(game.pickLabel(p) + " Â· " + game.clubs[p.original].name,
+                                                value: assets.picks.contains(p.id) ? "Selected" : "")
+                                 if let quote = game.knownDraftSlot(p) { Text(quote.terms).font(.caption).foregroundStyle(.secondary) }
+                             }
+@@ -357,7 +389,7 @@ struct LeagueHistoryRoom: View {
+                                 } label: {
+                                     VStack(alignment: .leading) {
+                                         Text(game.clubs[tenure.club].name).font(.headline)
+-                                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
++                                        Text("\(tenure.years) Â· Regular season \(tenure.regularSeason)").font(.subheadline)
+                                         if let titles = tenure.championships { Text(titles).font(.caption) }
+                                     }
+                                 }
+@@ -384,12 +416,12 @@ struct LeagueHistoryRoom: View {
+                     NavigationLink("Coaching history") {
+                         List(Array(changes.reversed().enumerated()), id: \.offset) { _, move in
+                             VStack(alignment: .leading) {
+-                                Text("\(move.name) · \(move.role.rawValue)").font(.headline)
+-                                Text("\(String(move.year)) · \(game.clubs[move.club].name)")
++                                Text("\(move.name) Â· \(move.jobTitle)").font(.headline)
++                                Text("\(String(move.year)) Â· \(game.clubs[move.club].name)")
+                                 if let source = move.previousClub, source != move.club {
+                                     Text("Joined from \(game.clubs[source].name)").font(.caption)
+                                 }
+-                                if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
++                                if let mentor = move.mentor { Text("Previously on \(mentor)â€™s staff").font(.caption) }
+                             }
+                         }.navigationTitle("Coaching history")
+                     }
+@@ -426,7 +458,7 @@ private struct RetirementDirectoryRoom: View {
+                 } label: {
+                     VStack(alignment: .leading) {
+                         Text(player.athlete.name).font(.headline)
+-                        Text("\(player.athlete.position.rawValue) · \(game.retirementClub(player)) · \(String(player.year))")
++                        Text("\(player.athlete.position.rawValue) Â· \(game.retirementClub(player)) Â· \(String(player.year))")
+                             .font(.subheadline).foregroundStyle(.secondary)
+                     }
+                 }
+@@ -478,7 +510,7 @@ private struct SeasonHistoryLink: View {
+                 ForEach(0..<8) { division in
+                     let conference = division < 4 ? "Continental" : "Federation"
+                     let region = ["North","East","South","West"][division % 4]
+-                    Section(conference + " · " + region) {
++                    Section(conference + " Â· " + region) {
+                         ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
+                             LabeledContent(game.clubs[row.id].name, value: row.label)
+                         }
+@@ -487,8 +519,8 @@ private struct SeasonHistoryLink: View {
+             }.navigationTitle("\(String(season.year)) season")
+         } label: {
+             VStack(alignment: .leading) {
+-                Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
+-                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
++                Text("\(String(season.year)) Â· \(game.clubs[season.champion].name)").font(.headline)
++                Text("Runner-up Â· \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+             }
+         }.accessibilityIdentifier("season-history-\(season.year)")
+     }
+@@ -575,7 +607,7 @@ private struct AwardSeasonFile: View {
+                         }
+                     }
+                 } else {
+-                    Text("\(String(year)) · Season statistics unavailable").foregroundStyle(.secondary)
++                    Text("\(String(year)) Â· Season statistics unavailable").foregroundStyle(.secondary)
+                 }
+             }
+             if let player {
+diff --git a/Sources/PersonnelCore/League/ActingCoordinator.swift b/Sources/PersonnelCore/League/ActingCoordinator.swift
+new file mode 100644
+index 0000000..139b3df
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ActingCoordinator.swift
+@@ -0,0 +1,66 @@
++/// An external head-coach appointment left the GM with an interim OC or DC.
++public struct ActingCoordinator: Codable, Equatable, Identifiable {
++    public let club, destination, year, interim: Int
++    public let departedName: String
++    public let role: StaffRole
++    let offense: Attack
++    let defense: Coverage
++
++    public var id: Int { interim }
++    public var abbreviation: String { role == .offense ? "OC" : "DC" }
++
++    public func departure(in career: Career) -> String {
++        "\(departedName) left for the head job at \(career.clubs[destination].name)"
++    }
++
++    public func coverage(in career: Career) -> String {
++        guard let caretaker = career.staffMember(role, club: club) else { return "" }
++        let staff = career.staffOffice
++        if role == .offense, let head = staff?.offensiveCaller(at: club), head.role == .head {
++            return "Acting OC · \(caretaker.name)\nHC \(head.name) calls \(head.attack.rawValue)"
++        }
++        let scheme = role == .offense ? caretaker.attack.rawValue : caretaker.defense.rawValue
++        return "Acting \(abbreviation) · \(caretaker.name)\nCurrent scheme · \(scheme)"
++    }
++}
++
++extension StaffOffice {
++    func activeMember(_ role: StaffRole, at club: Int) -> StaffMember? {
++        guard var member = staffs[club].first(where: { $0.role == role }) else { return nil }
++        if let job = actingCoordinators?.first(where: { $0.club == club && $0.interim == member.id }) {
++            if role == .offense { member.attack = job.offense }
++            if role == .defense { member.defense = job.defense }
++        }
++        return member
++    }
++
++    mutating func coverDeparture(of coach: StaffMember, from club: Int, to destination: Int, year: Int, plan: StaffPlan) {
++        guard [.offense, .defense].contains(coach.role), club != destination,
++              let replacement = staffs[club].first(where: { $0.role == coach.role }),
++              let record = appointments?.lastIndex(where: {
++                  $0.year == year && $0.club == club && $0.person == replacement.id && $0.role == coach.role
++              }) else { return }
++        appointments?[record].acting = true
++        if actingCoordinators == nil { actingCoordinators = [] }
++        actingCoordinators?.removeAll { $0.club == club && $0.role == coach.role }
++        actingCoordinators?.append(ActingCoordinator(club: club, destination: destination, year: year, interim: replacement.id,
++            departedName: coach.name, role: coach.role, offense: plan.offense, defense: plan.defense))
++    }
++
++    /// On dismissal the club can continue with its existing, funded staff.
++    mutating func takeOverActingAppointments(at club: Int, year: Int) {
++        for job in (actingCoordinators ?? []) where job.club == club {
++            if let member = staffs[club].first(where: { $0.id == job.interim }) {
++                record(member, at: club, from: nil, year: year)
++            }
++        }
++        actingCoordinators?.removeAll { $0.club == club }
++    }
++}
++
++public extension Career {
++    var actingCoordinatorJobs: [ActingCoordinator] {
++        guard let club = userClub, let office = staffOffice, !office.retired else { return [] }
++        return (office.actingCoordinators ?? []).filter { $0.club == club }
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 37f48ca..2012180 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -78,6 +78,7 @@ public struct StaffOffice: Codable, Equatable {
+     public var secureJob = false
+     public var retired = false
+     public var appointments: [CoachAppointment]?
++    var actingCoordinators: [ActingCoordinator]?
+     var creditsGamesAsPlayed: Bool?
+     var creditsPlayoffsAsPlayed: Bool?
+     private var previousDefensiveCallers: [Int: Int]?
+@@ -189,6 +190,8 @@ public struct CoachAppointment: Codable, Equatable {
+     public let name: String
+     public let role: StaffRole
+     public let mentor: String?
++    public internal(set) var acting: Bool?
++    public var jobTitle: String { acting == true ? "Acting " + role.rawValue.lowercased() : role.rawValue }
+ }
+ 
+ public enum StaffError: String, LocalizedError {
+@@ -199,7 +202,7 @@ public enum StaffError: String, LocalizedError {
+ 
+ public extension Career {
+     func staffMember(_ role: StaffRole, club: Int) -> StaffMember? {
+-        staffOffice?.staffs[club].first { $0.role == role }
++        staffOffice?.activeMember(role, at: club)
+     }
+ 
+     mutating func hire(_ candidate: Int, for role: StaffRole) throws {
+@@ -308,6 +311,7 @@ public extension Career {
+             }
+         }
+         if vacancies.contains(user) {
++            front.takeOverActingAppointments(at: user, year: year)
+             front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
+             changeScoutingOffice(to: nil, previous: user)
+             userClub = nil
+@@ -326,6 +330,9 @@ public extension Career {
+                 let role: StaffRole = random.unit() < 0.5 ? .offense : .defense
+                 if let assistant = front.staffs[source].first(where: { $0.role == role }),
+                    front.promote(assistant.id, from: source, to: id, year: year) {
++                    if source == userClub {
++                        front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
++                    }
+                     changed.insert(source)
+                     continue
+                 }
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index f7eff3e..f3b9034 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -43,10 +43,13 @@ public extension StaffMember {
+ public enum StaffHireRoute {
+     case available(Int, as: StaffRole)
+     case promotion(Int, from: Int)
++    case confirmActing(Int, as: StaffRole)
+ 
+     public var role: StaffRole {
+-        if case let .available(_, as: role) = self { return role }
+-        return .head
++        switch self {
++        case let .available(_, role), let .confirmActing(_, role): return role
++        case .promotion: return .head
++        }
+     }
+ 
+     var source: Int? {
+@@ -67,7 +70,7 @@ extension StaffOffice {
+ 
+     func offensiveCaller(at club: Int) -> StaffMember? {
+         guard let head = staffs[club].first(where: { $0.role == .head }) else { return nil }
+-        return head.callsOffense ? head : staffs[club].first { $0.role == .offense }
++        return head.callsOffense ? head : activeMember(.offense, at: club)
+     }
+ 
+     func appointment(_ route: StaffHireRoute, at club: Int, year: Int) -> PlannedStaffAppointment? {
+@@ -81,12 +84,17 @@ extension StaffOffice {
+             guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
+             hire.role = role
+             next.candidates.remove(at: i)
++        case let .confirmActing(id, role):
++            guard actingCoordinators?.contains(where: { $0.club == club && $0.role == role && $0.interim == id }) == true,
++                  let caretaker = staffs[club].first(where: { $0.id == id && $0.role == role }) else { return nil }
++            hire = caretaker
+         case let .promotion(id, source):
+             guard staffs.indices.contains(source), let i = staffs[source].firstIndex(where: { $0.id == id }),
+                   [.offense, .defense, .special].contains(staffs[source][i].role),
+                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
+             hire = staffs[source][i]
+             guard let assistant = candidates.filter({ $0.role == hire.role }).min(by: { $0.salary < $1.salary }) else { return nil }
++            next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
+             next.staffs[source][i] = assistant
+             next.candidates.removeAll { $0.id == assistant.id }
+             replacement = assistant
+@@ -95,7 +103,9 @@ extension StaffOffice {
+             hire.mentor = head.name
+         }
+         guard let slot = staffs[club].firstIndex(where: { $0.role == hire.role }) else { return nil }
+-        next.candidates.append(staffs[club][slot])
++        next.actingCoordinators?.removeAll { $0.club == club && $0.role == hire.role }
++        let outgoing = staffs[club][slot]
++        if outgoing.id != hire.id { next.candidates.append(outgoing) }
+         next.staffs[club][slot] = hire
+         next.record(hire, at: club, from: route.source, year: year)
+         if let source = route.source, let replacement { next.record(replacement, at: source, from: nil, year: year) }
+@@ -148,14 +158,14 @@ extension Career {
+             let base = coach.defensiveProfile(scheme: plan.defense, blitz: plan.baseBlitzRate, nickel: plan.baseNickelRate)
+             return "\(base) · \(percent(plan.defensiveFamiliarity ?? 1)) familiar"
+         }
+-        if front.offensiveCaller(at: club)?.id == coach.id {
+-            return "\(coach.jobProfile) · \(percent(plan.offensiveFamiliarity ?? 1)) familiar"
++        if let caller = front.offensiveCaller(at: club), caller.id == coach.id {
++            return "\(caller.jobProfile) · \(percent(plan.offensiveFamiliarity ?? 1)) familiar"
+         }
+         return coach.jobProfile
+     }
+ 
+     private func plannedStaffJob(_ route: StaffHireRoute) throws -> PlannedStaffAppointment {
+-        guard let club = userClub, let front = staffOffice else { throw StaffError.unavailable }
++        guard let club = userClub, let front = staffOffice, !front.retired else { throw StaffError.unavailable }
+         if let source = route.source {
+             guard clubs.indices.contains(source),
+                   source == club || [.retention, .freeAgency, .draft, .camp].contains(market?.phase ?? .season) else { throw StaffError.unavailable }
+@@ -169,7 +179,7 @@ extension Career {
+     public func previewStaffHire(_ route: StaffHireRoute) -> StaffHirePreview? {
+         guard let club = userClub, let front = staffOffice, let plan = try? plannedStaffJob(route),
+               let caller = plan.office.offensiveCaller(at: club),
+-              let dc = plan.office.staffs[club].first(where: { $0.role == .defense }) else { return nil }
++              let dc = plan.office.activeMember(.defense, at: club) else { return nil }
+         let payroll = plan.office.payroll(at: club)
+         return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
+             replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },
+diff --git a/Tests/PersonnelCoreTests/ActingCoordinatorTests.swift b/Tests/PersonnelCoreTests/ActingCoordinatorTests.swift
+new file mode 100644
+index 0000000..333e42e
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ActingCoordinatorTests.swift
+@@ -0,0 +1,145 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ActingCoordinatorTests: XCTestCase {
++    private func loss(_ role: StaffRole, headCalls: Bool) throws -> (Career, ActingCoordinator, StaffMember) {
++        for seed in UInt64(710)...760 {
++            var career = Career(seed: seed)
++            try career.acceptJob(career.openings[0])
++            let club = try XCTUnwrap(career.userClub)
++            guard career.staffMember(.head, club: club)?.callsOffense == headCalls else { continue }
++            let departed = try XCTUnwrap(career.staffMember(role, club: club))
++            let plan = career.clubs[club].plan
++            for site in career.clubs.indices where site != club {
++                var front = try XCTUnwrap(career.staffOffice)
++                guard front.promote(departed.id, from: club, to: site, year: career.year) else { continue }
++                let caretaker = try XCTUnwrap(front.staffs[club].first { $0.role == role })
++                let changed = role == .offense ? caretaker.attack != plan.offense : caretaker.defense != plan.defense
++                if !changed { continue }
++                front.coverDeparture(of: departed, from: club, to: site, year: career.year, plan: plan)
++                career.staffOffice = front
++                career.refreshScheme(club)
++                career.refreshScheme(site)
++                return (career, try XCTUnwrap(career.actingCoordinatorJobs.first), caretaker)
++            }
++        }
++        throw StaffError.unavailable
++    }
++
++    func testActingDefenderKeepsInstalledDefenseAndGetsHisOwnGameCredit() throws {
++        var (career, job, caretaker) = try loss(.defense, headCalls: false)
++        let club = job.club
++        let initial = career.clubs[club].plan
++        let payroll = try XCTUnwrap(career.staffOffice).payroll(at: club)
++        XCTAssertNotEqual(caretaker.defense, initial.defense)
++        XCTAssertEqual(job.defense, initial.defense)
++        XCTAssertTrue(job.coverage(in: career).contains(initial.defense.rawValue))
++        XCTAssertTrue(job.departure(in: career).contains(career.clubs[job.destination].name))
++        XCTAssertEqual(career.staffOffice?.appointments?.last?.acting, true)
++        XCTAssertEqual(career.staffMember(.head, club: job.destination)?.name, job.departedName)
++
++        let unchangedCoach = try XCTUnwrap(career.staffOffice?.candidates.first {
++            $0.role == .medical && career.previewStaffHire(.available($0.id, as: .medical))?.canHire == true
++        })
++        try career.hire(unchangedCoach.id, for: .medical)
++        XCTAssertEqual(career.actingCoordinatorJobs.map(\.id), [caretaker.id])
++        XCTAssertEqual(career.clubs[club].plan.defensiveFamiliarity, initial.defensiveFamiliarity)
++        try career.advanceWeek()
++        let saved = try JSONEncoder().encode(career)
++        career = try JSONDecoder().decode(Career.self, from: saved)
++        XCTAssertEqual(career.staffMember(.defense, club: club)?.games, caretaker.games + 1)
++        XCTAssertEqual(career.clubs[club].plan.defense, job.defense)
++        let employee = try XCTUnwrap(career.staffOffice?.staffs[club].first { $0.role == .defense })
++        XCTAssertEqual(employee.defense, caretaker.defense)
++        let route = StaffHireRoute.confirmActing(caretaker.id, as: .defense)
++        let quote = try XCTUnwrap(career.previewStaffHire(route))
++        XCTAssertTrue(quote.canHire)
++        XCTAssertEqual(quote.change, 0)
++        XCTAssertTrue(quote.summary.contains { $0.contains("new scheme, 40% familiar") })
++        try career.fillStaffJob(route)
++        XCTAssertEqual(career.clubs[club].plan.defense, caretaker.defense)
++        XCTAssertEqual(career.clubs[club].plan.defensiveFamiliarity, 0.4)
++        XCTAssertTrue(career.actingCoordinatorJobs.isEmpty)
++        XCTAssertThrowsError(try career.fillStaffJob(route))
++        let office = try XCTUnwrap(career.staffOffice)
++        XCTAssertEqual(office.payroll(at: club), quote.payroll)
++        XCTAssertLessThanOrEqual(payroll, office.budgets[club])
++        XCTAssertEqual((office.staffs.flatMap { $0 } + office.candidates).filter { $0.id == caretaker.id }.count, 1)
++        XCTAssertEqual(office.appointments?.filter { $0.person == caretaker.id }.map(\.acting), [true, nil])
++    }
++
++    func testBothOffensiveCallingArrangementsAndSelectingAnotherCoordinator() throws {
++        for headCalls in [false, true] {
++            var (career, job, caretaker) = try loss(.offense, headCalls: headCalls)
++            let club = job.club
++            let before = career.clubs[club].plan
++            let head = try XCTUnwrap(career.staffMember(.head, club: club))
++            let preview = try XCTUnwrap(career.previewStaffHire(.confirmActing(caretaker.id, as: .offense)))
++            XCTAssertEqual(career.staffOffice?.offensiveCaller(at: club)?.id, headCalls ? head.id : caretaker.id)
++            XCTAssertEqual(career.clubs[club].plan.offense, job.offense)
++            XCTAssertEqual(preview.caller.attack, headCalls ? head.attack : caretaker.attack)
++            XCTAssertTrue(job.coverage(in: career).contains(headCalls ? head.name : caretaker.name))
++            let candidate = try XCTUnwrap(career.staffOffice?.candidates.first {
++                $0.role == .offense && career.previewStaffHire(.available($0.id, as: .offense))?.canHire == true
++            })
++            let forecast = try XCTUnwrap(career.previewStaffHire(.available(candidate.id, as: .offense)))
++            try career.hire(candidate.id, for: .offense)
++            XCTAssertEqual(career.staffMember(.offense, club: club)?.id, candidate.id)
++            XCTAssertEqual(career.clubs[club].plan.offense, forecast.caller.attack)
++            XCTAssertEqual(career.clubs[club].plan.offensiveFamiliarity, before.offense == forecast.caller.attack ? before.offensiveFamiliarity : 0.4)
++            XCTAssertEqual(career.staffOffice?.candidates.filter { $0.id == caretaker.id }.count, 1)
++            XCTAssertTrue(career.actingCoordinatorJobs.isEmpty)
++            XCTAssertNil(career.previewStaffHire(.confirmActing(caretaker.id, as: .offense)))
++        }
++    }
++
++    func testChoosingOneOfTwoOpenJobsLeavesTheOtherInterimInPlace() throws {
++        var (career, defense, _) = try loss(.defense, headCalls: false)
++        let club = defense.club
++        let departed = try XCTUnwrap(career.staffMember(.offense, club: club))
++        let previous = career.clubs[club].plan
++        var office = try XCTUnwrap(career.staffOffice)
++        let destination = try XCTUnwrap(career.clubs.indices.first { id in
++            id != club && id != defense.destination && office.promote(departed.id, from: club, to: id, year: career.year)
++        })
++        office.coverDeparture(of: departed, from: club, to: destination, year: career.year, plan: previous)
++        career.staffOffice = office
++        career.refreshScheme(club)
++        let pending = career.actingCoordinatorJobs
++        XCTAssertEqual(Set(pending.map(\.role)), [.offense, .defense])
++        let attack = try XCTUnwrap(pending.first { $0.role == .offense })
++        try career.fillStaffJob(.confirmActing(attack.interim, as: .offense))
++        XCTAssertEqual(career.actingCoordinatorJobs.map(\.interim), [defense.interim])
++        XCTAssertEqual(career.clubs[club].plan.defense, defense.defense)
++        XCTAssertTrue(career.previewStaffHire(.confirmActing(defense.interim, as: .defense))?.canHire == true)
++        career.retireGM()
++        XCTAssertTrue(career.actingCoordinatorJobs.isEmpty)
++        XCTAssertNil(career.previewStaffHire(.confirmActing(defense.interim, as: .defense)))
++    }
++
++    func testOlderPermanentAppointmentAndFormerEmployerRemainDistinct() throws {
++        var (career, job, caretaker) = try loss(.defense, headCalls: true)
++        // Earlier saves recorded a permanent replacement without an interim appointment.
++        var old = try XCTUnwrap(career.staffOffice)
++        old.actingCoordinators = nil
++        let previous = try XCTUnwrap(old.appointments?.indices.last)
++        old.appointments?[previous].acting = nil
++        var historical = career
++        historical.staffOffice = old
++        historical.refreshScheme(job.club)
++        let loaded = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(historical))
++        XCTAssertTrue(loaded.actingCoordinatorJobs.isEmpty)
++        XCTAssertEqual(loaded.clubs[job.club].plan.defense, caretaker.defense)
++        XCTAssertNil(loaded.previewStaffHire(.confirmActing(caretaker.id, as: .defense)))
++
++        career.staffOffice?.takeOverActingAppointments(at: job.club, year: career.year)
++        career.userClub = nil
++        career.refreshScheme(job.club)
++        let other = (job.club + 1) % career.clubs.count
++        career.openings = [other]
++        try career.acceptJob(other)
++        XCTAssertTrue(career.actingCoordinatorJobs.isEmpty)
++        XCTAssertNil(career.previewStaffHire(.confirmActing(caretaker.id, as: .defense)))
++        XCTAssertEqual(career.clubs[job.club].plan.defense, caretaker.defense)
++    }
++}
+diff --git a/Windows/Engine/CoordinatorOpeningPage.swift b/Windows/Engine/CoordinatorOpeningPage.swift
+new file mode 100644
+index 0000000..583f672
+--- /dev/null
++++ b/Windows/Engine/CoordinatorOpeningPage.swift
+@@ -0,0 +1,36 @@
++import Foundation
++
++
++func coordinatorOpeningRow(_ job: ActingCoordinator, game: Career, cells: [String]) -> Entry {
++    Entry(key: "Opening/\(job.interim)", cells: cells,
++          detail: job.departure(in: game) + "\n" + job.coverage(in: game),
++          actions: [Choice("navigate", "Review coordinator job", option: "Coordinator opening/\(job.interim)")])
++}
++
++func coordinatorOpeningPage(_ game: Career, screen: String) -> Page {
++    var page = Page(screen: screen, title: "Coordinator opening", subtitle: "",
++                    columns: ["Candidate", "Status", "Permanent salary"])
++    page.actions = [Choice("navigate", "Back to staff", option: "Staff")]
++    guard let id = screen.split(separator: "/").last.flatMap({ Int($0) }),
++          let job = game.actingCoordinatorJobs.first(where: { $0.interim == id }),
++          let office = game.staffOffice,
++          let acting = office.staffs[job.club].first(where: { $0.id == id }) else {
++        page.subtitle = "This job has been filled."
++        return page
++    }
++    page.title = job.role.rawValue
++    page.subtitle = job.departure(in: game)
++    let candidates = [acting] + office.candidates.filter { $0.role == job.role }
++    for person in candidates {
++        let current = person.id == id
++        let route: StaffHireRoute = current ? .confirmActing(id, as: job.role) : .available(person.id, as: job.role)
++        guard let preview = game.previewStaffHire(route) else { continue }
++        let detail = [job.coverage(in: game), "If appointed"] + preview.summary
++        let action = Choice("chooseCoordinator", "Appoint permanently", option: String(id),
++                            confirm: "Appoint \(person.name) as permanent \(job.role.rawValue.lowercased())?")
++        page.rows.append(Entry(key: String(person.id),
++                               cells: [person.name, current ? "Acting" : "Available", money(person.salary)],
++                               detail: detail.joined(separator: "\n"), actions: preview.canHire ? [action] : []))
++    }
++    return page
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index f306653..0702bde 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -1,6 +1,6 @@
+ import Foundation
+ 
+-private func money(_ thousands: Int) -> String {
++func money(_ thousands: Int) -> String {
+     String(format: "$%.2fM", Double(thousands) / 1000)
+ }
+ 
+@@ -81,6 +81,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
+     case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
+     case "Staff": p = staffPage(g, t, m)
++    case let route where route.hasPrefix("Coordinator opening/"): p = coordinatorOpeningPage(g, screen: route)
+     case "Trade calls": p = tradePage(g, t)
+     case "Waiver wire report": p = weeklyWaiverPage(g, t)
+     case let route where route.hasPrefix("Waiver/") || route.hasPrefix("Waiver report/"):
+@@ -376,6 +377,12 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+                                 actions: [Choice("navigate", "Open game", option: "Archive/\(last.id)")]), at: 0)
+         }
+     }
++    if m.phase == .retention {
++        let openings = g.actingCoordinatorJobs.filter { $0.year == g.year }
++        p.rows.insert(contentsOf: openings.map { job in
++            coordinatorOpeningRow(job, game: g, cells: ["\(job.abbreviation) opening", job.departure(in: g)])
++        }, at: 0)
++    }
+     if let events = g.calendarEvents {
+         p.rows = events.enumerated().map { index, event in
+             let target: (String, String)
+@@ -732,10 +739,14 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+                      detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [],
+                      additionalStats: calls.isEmpty ? nil : calls)
+     }
++    for job in g.actingCoordinatorJobs {
++        p.rows.append(coordinatorOpeningRow(job, game: g, cells: ["Review \(job.abbreviation) opening", job.role.rawValue, "Your club", ""]))
++    }
+     let coordinators: [StaffRole] = [.offense, .defense, .special]
+     for member in office.staffs[t.id] {
+         let promote = Choice("headCoach", "Promote to head coach", option: String(t.id), confirm: "Promote \(member.name) to head coach?")
+-        p.rows.append(entry(member, employer: "Your club", route: coordinators.contains(member.role) ? .promotion(member.id, from: t.id) : nil, action: promote))
++        let employer = g.actingCoordinatorJobs.contains { $0.interim == member.id } ? "Acting" : "Your club"
++        p.rows.append(entry(member, employer: employer, route: coordinators.contains(member.role) ? .promotion(member.id, from: t.id) : nil, action: promote))
+     }
+     for member in office.candidates {
+         p.rows.append(entry(member, employer: "Available", route: .available(member.id, as: member.role),
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 89239d8..279f24e 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -381,6 +381,12 @@ func respond(_ r: Request) throws -> Page {
+     case "headCoach":
+         guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
+         try game.appointHeadCoach(id, from: source)
++    case "chooseCoordinator":
++        guard let interim = r.option.flatMap(Int.init), destination == "Coordinator opening/\(interim)",
++              let job = game.actingCoordinatorJobs.first(where: { $0.interim == interim }) else { throw StaffError.unavailable }
++        let route: StaffHireRoute = id == interim ? .confirmActing(interim, as: job.role) : .available(id, as: job.role)
++        try game.fillStaffJob(route)
++        destination = "Staff"
+     case "acceptTrade", "declineTrade":
+         guard let call = game.tradeInbox?.first(where: { String($0.id) == r.key && $0.seller == game.userClub }) else { throw TradeError.ownership }
+         if r.action == "acceptTrade" { try game.submitTrade(call) }
+diff --git a/Windows/test-acting-coordinators.py b/Windows/test-acting-coordinators.py
+new file mode 100644
+index 0000000..5662b17
+--- /dev/null
++++ b/Windows/test-acting-coordinators.py
+@@ -0,0 +1,119 @@
++"""Replay a real GM's coordinator departure on Windows. The input is an untouched season-review career."""
++import argparse
++from pathlib import Path
++import runpy
++import shutil
++from tempfile import TemporaryDirectory
++
++support = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine, read_career = support["engine"], support["read_career"]
++
++
++def copy_career(source, directory):
++    directory.mkdir()
++    live = read_career(source, include_history=False)
++    path = directory / (live["id"] + ".career")
++    shutil.copyfile(source, path)
++    return path
++
++
++def opening(send, path):
++    before = read_career(path, include_history=False)
++    send("load", key=path.stem)
++    office = send("retention")
++    row = next(row for row in office["rows"] if row["key"].startswith("Opening/"))
++    screen = row["actions"][0]["option"]
++    result = send("view", screen=screen)
++    acting = result["rows"][0]
++    assert acting["cells"][1] == "Acting"
++    assert "If appointed" in acting["detail"]
++    assert row["cells"][1] == result["subtitle"]
++    send("load", key=path.stem)
++    live = read_career(path, include_history=False)
++    club = live["userClub"]
++    job = next(j for j in live["staffOffice"]["actingCoordinators"] if str(j["interim"]) == acting["key"])
++    assert job["departedName"] in result["subtitle"] and live["clubs"][job["destination"]]["name"] in result["subtitle"]
++    unit = "offense" if job["role"] == "Offensive coordinator" else "defense"
++    known = "offensiveFamiliarity" if unit == "offense" else "defensiveFamiliarity"
++    old_plan = before["clubs"][club]["plan"]
++    plan = live["clubs"][club]["plan"]
++    assert (plan[unit], plan.get(known)) == (old_plan[unit], old_plan.get(known))
++    assert next(p for p in live["staffOffice"]["staffs"][job["destination"]] if p["role"] == "Head coach")["name"] == job["departedName"]
++    assert any(r["key"] == row["key"] for r in send("view", screen="Staff")["rows"])
++    print(result["subtitle"], acting["cells"][0], "kept", plan[unit], plan.get(known, 1), flush=True)
++    return club, job, result, unit, known
++
++
++def replay(executable, source, directory, choice):
++    path = copy_career(source, directory)
++    with engine(executable, directory) as send:
++        club, job, report, unit, known = opening(send, path)
++        actor = report["rows"][0]
++        if choice == "wait":
++            send("freeAgency")
++            draft = send("draft")
++            while draft["phase"] == "Draft":
++                draft = send("pick", screen="Scouting", key=draft["rows"][0]["key"])
++            send("finishPreseason")
++            send("camp")
++            send("next")
++            send("week")
++            office = send("load", key=path.stem)
++            assert not any(row["key"].startswith("Opening/") for row in office["rows"])
++            reopened = send("view", screen=report["screen"])
++            assert reopened["rows"][0]["key"] == actor["key"]
++            live = read_career(path, include_history=False)
++            staff = next(p for p in live["staffOffice"]["staffs"][club] if p["role"] == job["role"])
++            assert staff["id"] == job["interim"] and staff["games"] > 0
++            assert live["clubs"][club]["plan"][unit] == job[unit]
++            print("Acting through camp and first game", staff["name"], staff["games"], live["clubs"][club]["plan"][unit], flush=True)
++            return
++
++        row = actor if choice == "confirm" else next(r for r in report["rows"][1:] if
++            r["actions"] and any("same scheme" in line for line in r["detail"].splitlines()))
++        action = row["actions"][0]
++        result = send(action["code"], screen=report["screen"], key=row["key"], option=action["option"])
++        assert result["screen"] == "Staff"
++        send("load", key=path.stem)
++        assert not send("view", screen=report["screen"])["rows"]
++        after = read_career(path, include_history=False)
++        remaining = after["staffOffice"].get("actingCoordinators", [])
++        assert not any(j["interim"] == job["interim"] for j in remaining)
++        people = after["staffOffice"]["staffs"][club]
++        candidate = next(p for p in people if p["role"] == job["role"])
++        assert candidate["id"] == int(row["key"])
++        assert after["clubs"][club]["plan"][unit] in row["detail"]
++        assert after["staffOffice"]["appointments"][-1].get("acting") is None
++        print("Appointed", candidate["name"], after["clubs"][club]["plan"][unit],
++              after["clubs"][club]["plan"].get(known, 1), flush=True)
++
++
++def historical(released, candidate, source, directory):
++    path = copy_career(source, directory)
++    with engine(released, directory) as send:
++        send("load", key=path.stem)
++        send("retention")
++    old = read_career(path, include_history=False)
++    with engine(candidate, directory) as send:
++        office = send("load", key=path.stem)
++        assert not any(row["key"].startswith("Opening/") for row in office["rows"])
++        assert not any(row["key"].startswith("Opening/") for row in send("view", screen="Staff")["rows"])
++    new = read_career(path, include_history=False)
++    club = old["userClub"]
++    assert new["staffOffice"]["staffs"][club] == old["staffOffice"]["staffs"][club]
++    assert new["clubs"][club]["plan"] == old["clubs"][club]["plan"]
++    print("Previously permanent staff and installed scheme survived reload", flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("review", type=Path)
++    parser.add_argument("--released-engine", type=Path)
++    args = parser.parse_args()
++    with TemporaryDirectory() as storage:
++        root = Path(storage)
++        for choice in ("confirm", "alternative", "wait"):
++            replay(args.engine, args.review, root / choice, choice)
++        if args.released_engine:
++            historical(args.released_engine, args.engine, args.review, root / "previous")
+-- 
+2.51.0.windows.1
+

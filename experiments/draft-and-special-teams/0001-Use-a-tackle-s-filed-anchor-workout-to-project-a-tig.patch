@@ -1,0 +1,238 @@
+From abf3278319bb8afc7cf39c18f27249b65bfc09f7 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:35:30 -0600
+Subject: [PATCH] Use a tackle's filed anchor workout to project a tight
+ outside rush
+
+---
+ .../Football/PersonnelGroup.swift             |  5 +-
+ .../PersonnelCore/Football/PlayerRole.swift   | 12 ++--
+ .../League/CollegeAssignment.swift            | 13 ++---
+ .../League/ProspectScoutingBrief.swift        | 58 ++++++++++++++-----
+ .../ProspectScoutingBriefTests.swift          | 34 ++++++++++-
+ 5 files changed, 90 insertions(+), 32 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 790daef3b93680a73ab663fe3726e5eabcaa6901..ba4557b0c980084f1186e79d4f0c3680ac9a4025 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -263,17 +263,18 @@ extension Skills {
+ 
+     // OL movement is on the common skill scale; their typical movement is below their anchor.
+     static let lineMovementOffset = 15.0
++    static let edgePhysicalShare = 0.35
+ 
+     static func mirrorShare(width: Double, speedAdvantage: Double) -> Double {
+         let speedThreat = min(1, max(0, 0.5 + speedAdvantage / 40))
+-        return 0.35 * min(1, max(0, width)) * speedThreat
++        return edgePhysicalShare * min(1, max(0, width)) * speedThreat
+     }
+ 
+     func edgeProtection(width: Double = 0.5, speedAdvantage: Double = 0) -> Double {
+         // A wide speed rush tests the kick slide and ability to keep the outside shoulder.
+         // The closer the defender plays to the blocker's chest, the more a firm anchor matters.
+         let mirror = Self.mirrorShare(width: width, speedAdvantage: speedAdvantage)
+-        return 0.65 * technique + (0.35 - mirror) * power + mirror * (speed + Self.lineMovementOffset)
++        return 0.65 * technique + (Self.edgePhysicalShare - mirror) * power + mirror * (speed + Self.lineMovementOffset)
+     }
+ 
+     static let interiorAnchorShare = 0.38
+diff --git a/Sources/PersonnelCore/Football/PlayerRole.swift b/Sources/PersonnelCore/Football/PlayerRole.swift
+index c4376ee717f04d5efc5e1292b67d0339d8ea703d..6d143891aa5b36335f2c5998b557c97a6b25f0b5 100644
+--- a/Sources/PersonnelCore/Football/PlayerRole.swift
++++ b/Sources/PersonnelCore/Football/PlayerRole.swift
+@@ -30,12 +30,14 @@ public struct PlayerRole {
+ 
+     /// A workout can inform a solo set even though the college hand/recognition cues
+     /// did not measure an athletic trait. Use neutral opponent alignment for a draft grade.
+-    func protectionWorkout(at position: Position) -> (skill: PersonnelSkill, offset: Double, share: Double)? {
+-        guard name == "Pass protector" else { return nil }
++    func protectionWorkout(at position: Position) -> [(skill: PersonnelSkill, offset: Double, share: Double)] {
++        guard name == "Pass protector" else { return [] }
+         switch position {
+-        case .ot: return (.speed, Skills.lineMovementOffset, Skills.mirrorShare(width: 0.5, speedAdvantage: 0))
+-        case .og, .c: return (.power, 0, Skills.interiorAnchorShare)
+-        default: return nil
++        case .ot:
++            let mirror = Skills.mirrorShare(width: 0.5, speedAdvantage: 0)
++            return [(.speed, Skills.lineMovementOffset, mirror), (.power, 0, Skills.edgePhysicalShare - mirror)]
++        case .og, .c: return [(.power, 0, Skills.interiorAnchorShare)]
++        default: return []
+         }
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/CollegeAssignment.swift b/Sources/PersonnelCore/League/CollegeAssignment.swift
+index 3dc3e80131785fe74654a34b057fdfcf3f48e817..f28ad9e1e61b4c80ff0b703fc6ef37c9aa7f0863 100644
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -238,17 +238,16 @@ extension Prospect {
+         } else { fit = role.tendencyFit(athlete) }
+         var grade = base + fit
+         var measured = 0.0
+-        let workout = role.protectionWorkout(at: athlete.position).flatMap { trait in
+-            measurements.contains { $0.id == trait.skill.rawValue && $0.low != nil } ? trait : nil
++        let workout = role.protectionWorkout(at: athlete.position).filter { trait in
++            measurements.contains { $0.id == trait.skill.rawValue && $0.low != nil && $0.high != nil }
+         }
++        let filmShare = 1 - workout.reduce(0) { $0 + $1.share }
+         for rating in measurements {
+             guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { continue }
+             let precision = 1 / (1 + pow(Double(high - low) / 34, 2))
+-            var weight = role.contribution(of: skill), offset = 0.0
+-            if let workout {
+-                if skill == workout.skill { weight = workout.share; offset = workout.offset }
+-                else { weight *= 1 - workout.share }
+-            }
++            let trait = workout.first { $0.skill == skill }
++            let weight = trait?.share ?? role.contribution(of: skill) * filmShare
++            let offset = trait?.offset ?? 0
+             let share = weight * precision
+             grade += 0.70 * share * (Double(low + high) / 2 + offset - base)
+             measured += share
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index f91f2b9dec1757a5995182d3abbf27e0fbfccdcb..c58dd90a7b6f104776caf25f6d6cdd9cd97def9d 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -7,6 +7,30 @@ public struct ProspectScoutingBrief: Encodable, Equatable {
+     public var source: String
+ }
+ 
++private struct ProtectionDrill {
++    let strong: Bool
++    let projection, drill, detail: String
++
++    init?(rating: ScoutedRating, skill: PersonnelSkill, offset: Double, position: Position) {
++        guard let low = rating.low, let high = rating.high else { return nil }
++        let benchmark = 66 - Int(offset)
++        guard low > benchmark || high < benchmark else { return nil }
++        strong = low > benchmark
++        if skill == .speed {
++            projection = strong ? "Has the feet to mirror a wide rusher." : "Speed off the edge could give him trouble."
++            drill = strong ? "Quick feet" : "Slow feet"
++        } else {
++            if position == .ot {
++                projection = strong ? "Can hold his ground against a tight rush." : "A tight rush could drive him back."
++            } else {
++                projection = strong ? "Can anchor against inside power." : "An inside power rush could move him."
++            }
++            drill = strong ? "Strong anchor" : "Weak anchor"
++        }
++        detail = projection + " Workout · \(rating.label.lowercased()) \(low)–\(high)"
++    }
++}
++
+ private extension PlayerRole {
+     func quickRead(for skill: PersonnelSkill, strength: Bool) -> String {
+         let primary: (String, String), supporting: (String, String)
+@@ -228,34 +252,36 @@ public extension Prospect {
+         }
+         // Workout and interview may have contributed to the ranges even when film is available.
+         var protectionWorkout: ScoutVisit?
+-        if let trait = role.protectionWorkout(at: athlete.position), studied != nil,
+-           let workout = visits.last(where: { $0.method == .workout }) {
+-            let edge = trait.skill == .speed
+-            let benchmark = 66 - Int(trait.offset)
++        let traits = role.protectionWorkout(at: athlete.position)
++        if studied != nil, !traits.isEmpty, let workout = visits.last(where: { $0.method == .workout }) {
+             let testing = individualRatings(observer: observer, using: [workout])
+-            if let rating = testing.first(where: { $0.id == trait.skill.rawValue }), let low = rating.low, let high = rating.high,
+-               low > benchmark || high < benchmark {
++            let drills = traits.compactMap { trait -> ProtectionDrill? in
++                guard let rating = testing.first(where: { $0.id == trait.skill.rawValue }) else { return nil }
++                return ProtectionDrill(rating: rating, skill: trait.skill, offset: trait.offset, position: athlete.position)
++            }
++            if let first = drills.first {
+                 protectionWorkout = workout
+-                let strong = low > benchmark
+-                let phrase = edge ? (strong ? "Has the feet to mirror a wide rusher." : "Speed off the edge could give him trouble.")
+-                                  : (strong ? "Can anchor against inside power." : "An inside power rush could move him.")
+-                let detail = phrase + " Workout · \(rating.label.lowercased()) \(low)–\(high)"
++                let opposing = drills.first { $0.strong != first.strong }
++                let findings = [first, opposing].compactMap { $0 }
+                 if file?.limitedSoloSets == true {
+-                    let drill = edge ? (strong ? "Quick feet in drills." : "Slow feet in drills.")
+-                                     : (strong ? "Strong anchor in drills." : "His anchor tested poorly.")
+-                    brief.takeaway = drill + " Few solo pass sets on film."
++                    let drill = first.drill + (opposing.map { " but " + $0.drill.lowercased() } ?? "")
++                    brief.takeaway = drill + " in drills. Few solo pass sets on film."
+                     brief.question = "How does he hold up on more solo sets?"
++                } else if opposing != nil {
++                    brief.takeaway = findings.map(\.projection).joined(separator: " ")
+                 } else {
+                     // Prefer the contrasting cue when his film and workout point in different directions.
+-                    let useStrength = best != nil && (!strong || risk == nil)
++                    let useStrength = best != nil && (!first.strong || risk == nil)
+                     let film = useStrength ? best : risk
+                     let cue = film.map { cue in
+                         cue.skill == .technique && cue.observedOnFilm ?
+                             (useStrength ? "Uses his hands well." : "His hands need work.") : cue.short
+                     }
+-                    brief.takeaway = [cue, phrase].compactMap { $0 }.joined(separator: " ")
++                    brief.takeaway = [cue, first.projection].compactMap { $0 }.joined(separator: " ")
++                }
++                for finding in findings {
++                    if finding.strong { brief.strength = finding.detail } else { brief.concern = finding.detail }
+                 }
+-                if strong { brief.strength = detail } else { brief.concern = detail }
+             }
+         }
+         if studied != nil, protectionWorkout == nil, file?.limitedSoloSets == true {
+diff --git a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+index 1a4f94b497fae6ac53da3ea4439fccac69882b7b..72b5510d5a3a91587f7f471d6ab4821028bcb34f 100644
+--- a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
++++ b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+@@ -70,7 +70,7 @@ final class ProspectScoutingBriefTests: XCTestCase {
+         XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
+     }
+ 
+-    func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAnInteriorAnchor() throws {
++    func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAFirmAnchor() throws {
+         for wins in [0, 360] {
+             let full = CollegeAssignment(roleName: "Pass protector", unit: "unassisted pass sets", reps: 360,
+                                          wins: wins, primaryWins: wins, supportingWins: wins)
+@@ -98,7 +98,10 @@ final class ProspectScoutingBriefTests: XCTestCase {
+             let low = try XCTUnwrap(rating.low), high = try XCTUnwrap(rating.high)
+             let brief = filed.scoutingBrief(for: role, observer: club)
+             guard low > benchmark || high < benchmark else {
+-                XCTAssertFalse(brief.source.contains("Position workout"))
++                let power = try XCTUnwrap(filed.individualRatings(observer: club).first { $0.id == PersonnelSkill.power.rawValue })
++                let anchorLow = try XCTUnwrap(power.low), anchorHigh = try XCTUnwrap(power.high)
++                let showsTackleAnchor = edge && (anchorLow > 66 || anchorHigh < 66)
++                XCTAssertEqual(brief.source.contains("Position workout"), showsTackleAnchor)
+                 continue
+             }
+             let strong = low > benchmark
+@@ -127,6 +130,33 @@ final class ProspectScoutingBriefTests: XCTestCase {
+         XCTAssertEqual(jobs, ["edge-strong", "edge-weak", "inside-strong", "inside-weak"])
+     }
+ 
++    func testAnOutsideSetUsesTheFiledAnchorWhenTheTacklesFeetAreStillUncertain() throws {
++        var game = Career(seed: 106724)
++        let club = 2
++        try game.acceptJob(club)
++        let role = PlayerRole.options(at: .ot)[0]
++        let id = try XCTUnwrap(game.draft?.board.first { $0.athlete.name == "Russell Dennis" }).id
++        try game.scout(id, method: .film, roleName: role.name)
++        let untested = try XCTUnwrap(game.draft?.board.first { $0.id == id })
++        XCTAssertFalse(untested.scoutingBrief(for: role, observer: club).source.contains("Position workout"))
++        try game.scout(id, method: .workout)
++        let filed = try XCTUnwrap(game.draft?.board.first { $0.id == id })
++        let brief = filed.scoutingBrief(for: role, observer: club)
++        XCTAssertTrue(brief.takeaway.contains("hold his ground against a tight rush"), brief.takeaway)
++        XCTAssertFalse(brief.takeaway.contains("wide rusher"))
++        XCTAssertTrue(brief.strength?.contains("Workout · anchor strength") == true)
++        XCTAssertTrue(brief.source.contains("Position workout"))
++        let weak = ScoutedRating(id: PersonnelSkill.power.rawValue, label: "Anchor strength", low: 40, high: 54, evidence: "Workout")
++        let strong = ScoutedRating(id: PersonnelSkill.power.rawValue, label: "Anchor strength", low: 76, high: 90, evidence: "Workout")
++        let weakRead = filed.initialRoleReading(role, observer: club, measurements: [weak])
++        let strongRead = filed.initialRoleReading(role, observer: club, measurements: [strong])
++        XCTAssertGreaterThan(strongRead.center, weakRead.center)
++        XCTAssertEqual(strongRead.variance, weakRead.variance)
++        XCTAssertEqual(filed.collegeAssignments, untested.collegeAssignments)
++        let saved = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(filed))
++        XCTAssertEqual(saved.scoutingBrief(for: role, observer: club), brief)
++    }
++
+     func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
+         var game = Career(seed: 6026)
+         let club = try XCTUnwrap(game.openings.first)

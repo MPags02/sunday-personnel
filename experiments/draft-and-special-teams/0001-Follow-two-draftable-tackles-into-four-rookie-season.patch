@@ -1,0 +1,1637 @@
+From 1ca0fb8ddcb2574fd512ec4c23431aadc9592300 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:39:02 -0600
+Subject: [PATCH] Follow two draftable tackles into four rookie seasons and
+ matched edge sets
+
+---
+ .../Experiments/OutsideTackleAnchor/README.md |  48 +++
+ .../OutsideTackleAnchor/compact.ps1           |  54 +++
+ .../OutsideTackleAnchor/files.swift           |  36 ++
+ .../OutsideTackleAnchor/four-classes.json     | 209 ++++++++++++
+ .../OutsideTackleAnchor/main.swift            |  71 ++++
+ .../OutsideTackleAnchor/matched.json          | 322 ++++++++++++++++++
+ .../OutsideTackleAnchor/old-saves.json        | 308 +++++++++++++++++
+ .../Experiments/OutsideTackleAnchor/reopen.py |  46 +++
+ .../OutsideTackleAnchor/rookie-seasons.json   | 300 ++++++++++++++++
+ .../OutsideTackleAnchor/windows.py            | 152 +++++++++
+ 10 files changed, 1546 insertions(+)
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/README.md
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/compact.ps1
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/files.swift
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/four-classes.json
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/main.swift
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/matched.json
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/old-saves.json
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/reopen.py
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/rookie-seasons.json
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/windows.py
+
+diff --git a/Tools/Experiments/OutsideTackleAnchor/README.md b/Tools/Experiments/OutsideTackleAnchor/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b241987615716334b887184abeb006eb6c5bce6
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/README.md
+@@ -0,0 +1,48 @@
++# Choosing between two tackles at the same pick
++
++Seed 106724 placed Dallas Fox and Russell Dennis on the board together at pick 60 for Cedar Falls and pick 42 for Bayou Port. Cedar Falls kept the GM who scouted these players. Channel Bay let him go. After taking the Bayou Port job he filed fresh film and workouts with the new staff. The first season ran on published source c33a4df and the two old boards were reopened on the [review source for issue 137](https://github.com/MPags02/sunday-personnel/commit/abf3278319bb8afc7cf39c18f27249b65bfc09f7).
++
++### What the GM could know
++
++Cedar Falls saw Fox use his hands well and test well enough to mirror a wide rusher. Dennis’s school provided help on 348 of 390 pass sets. His scout graded 29 of 42 solo sets as wins. The 25 pressures allowed covered the whole season. College sacks allowed were uncharted. Dennis’s workout put his anchor at 75–95 and his movement at 43–63. His original pass-protection takeaway asked whether he could block alone and credited only the film scout.
++
++The review build projects that Dennis can hold his ground against a tight rush. His report names workout scout Theo Fowler and preserves the actual evidence and its uncertainty. The Cedar Falls role range moves from 62–80 to 63–81. Bayou Port independently measured a strong anchor. Fox’s wide-rush projection survives on both boards. At 760 × 545 the player’s complete takeaway, Draft player and Individual ratings were visible without scrolling on the Cedar Falls board. [Saved reports](old-saves.json)
++
++These assignments also appear separately in real scouting. Lance Zierlein described Kelvin Banks’ slide quickness against speed and his need to improve his anchor against power. On Sunday Personnel’s edge set, the rusher’s width and speed advantage determine how much of the outside block tests the tackle's feet versus his base. The scout uses a neutral opponent for his role range. The exact matchup comes from the game. [NFL.com prospect report](https://www.nfl.com/draft/tracker/2025/prospects/ot_texas)
++
++### What happened in the rookie seasons
++
++The GM placed his selected player at OT2 in each timeline. Both completed all 17 regular-season games. Each season and the quarterback’s record were independently replayed from the original job offer and reopened.
++
++| Club and scheme | RT | Sacks allowed | Pressures allowed / charted matchups | Team sacks / charted dropbacks |
++|---|---|---:|---:|---:|
++| Cedar Falls, spread vertical | Fox | 10 | 46 / 406 | 42 / 763 |
++| Cedar Falls, spread vertical | Dennis | 7 | 42 / 358 | 38 / 682 |
++| Bayou Port, wide zone | Fox | 6 | 30 / 302 | 26 / 572 |
++| Bayou Port, wide zone | Dennis | 6 | 43 / 295 | 26 / 550 |
++
++Cedar Falls QB Kareem Chapman threw for 4,072 yards with Fox and 4,085 with Dennis. Backup Louis Cooper attempted 97 passes in the Fox career and nine in the Dennis career. Quarterback Emerson Robinson took 26 sacks in each Bayou Port career. The full records preserve each quarterback, the individual lineman’s available protection, chip work and named opponents. [Four reopened rookie seasons](rookie-seasons.json)
++
++### Same teammate and opponent controls
++
++The complete-game observer replaced only the starting right tackle in each club’s frozen Fox opening lineup. It used the same 96 seeds with two actual fronts. Separate controls gave Dennis an anchor of 45 or 95 with all his other abilities fixed. There are 1,536 games across two clubs, two opponents and four tackle versions. A named matchup requires the game's actual blocker and rusher assignment. Pressures include the first or additional recorded threat. Mean release time counts completed, incomplete and intercepted passes.
++
++| Club | Named rusher | Pressures / matchups with anchor 45 | With anchor 95 |
++|---|---|---:|---:|
++| Cedar Falls | Edwin Francis, Prairie City | 171 / 1,688 | 144 / 1,728 |
++| Bayou Port | Edwin Francis | 118 / 1,281 | 98 / 1,266 |
++| Cedar Falls | Casey Lane, Cypress City | 413 / 1,616 | 352 / 1,581 |
++| Bayou Port | Casey Lane | 305 / 1,214 | 310 / 1,241 |
++
++For the Bayou offense, changing the anchor reduced Francis's named pressure rate from 9.2% to 7.7%. Against the faster, wider Lane it was approximately flat. The tackle’s measured skill can inform a selection without guaranteeing a season sack total. The paired gamebook rows include total release seconds and the number of throws with a measured release. [Matched football results](matched.json)
++
++### Other tackle profiles
++
++Four draft classes produced 98 film-and-workout files. Twenty-nine tackles had a directionally clear anchor and uncertain movement. Two had opposite findings. Franklin Torres could mirror a wide rush but risked being driven back. Brett Serrano could hold his ground but risked losing outside to speed. With only 36 solo sets, Jacob Romero’s report credited the anchor shown in drills and retained the limited-film qualification. Twenty files had inconclusive measurements for both athletic assignments. [Class audit](four-classes.json)
++
++### Repeat the comparison
++
++1. Build the Windows engine on c33a4df. From this directory run <code>python windows.py BASE/engine/PersonnelEngine.exe ORIGINAL</code> with a new output directory. This replays both job offers, scouting visits, four drafts, all four rookie seasons and the reopened roster files. It also preserves the two opening personnel groups and two real opposing fronts.
++2. Build the linked review commit. Run <code>python reopen.py REVIEW/engine/PersonnelEngine.exe ORIGINAL NEW_REPORTS</code>. To reproduce the original reports use the same command with the baseline engine and a separate output directory.
++3. To repeat the 1,536 complete games, compile <code>main.swift</code> by itself against the optimized, testable PersonnelCore module for c33a4df. Run <code>match.exe ORIGINAL 96 RESULT.json</code>. Compile <code>files.swift</code> separately against each version and run <code>files.exe CLASS_FILES.json</code> for the four-class check.
++4. To check both on-clock cards on a nonvisible Windows desktop, run <code>.\compact.ps1 -Executable REVIEW/SundayPersonnel.exe -ClubSaveDirectory ORIGINAL/club2 -PrivateDesktopSource PATH/PrivateQaDesktop.cs -Log review.log</code>. Use the baseline executable with the additional <code>-Baseline</code> switch for the original behavior. The script verifies the private desktop before starting the game. [Shared private-desktop helper](https://github.com/MPags02/sunday-personnel/blob/161453dee84e61bed6c09a0b2c4e5bcaee8c4de6/Tools/Experiments/InteriorRunRecognition/InteriorStyle/Field/PrivateQaDesktop.cs)
+diff --git a/Tools/Experiments/OutsideTackleAnchor/compact.ps1 b/Tools/Experiments/OutsideTackleAnchor/compact.ps1
+new file mode 100644
+index 0000000000000000000000000000000000000000..3023fd43a0a7c38af066aab3e865118420412ccb
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/compact.ps1
+@@ -0,0 +1,54 @@
++param(
++    [Parameter(Mandatory)][string]$Executable,
++    [Parameter(Mandatory)][string]$ClubSaveDirectory,
++    [Parameter(Mandatory)][string]$PrivateDesktopSource,
++    [Parameter(Mandatory)][string]$Log,
++    [switch]$Baseline, [switch]$OnPrivate
++)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path -LiteralPath $Executable).Path
++$club = (Resolve-Path -LiteralPath $ClubSaveDirectory).Path
++$desktopSource = (Resolve-Path -LiteralPath $PrivateDesktopSource).Path
++$logFile = [IO.Path]::GetFullPath($Log)
++Add-Type -Path $desktopSource
++if (!$OnPrivate) {
++    $env:SUNDAY_TRADE_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $arguments = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -OnPrivate -Executable "' + $exe +
++        '" -ClubSaveDirectory "' + $club + '" -PrivateDesktopSource "' + $desktopSource + '" -Log "' + $logFile + '"'
++    if ($Baseline) { $arguments += ' -Baseline' }
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $arguments, $env:SUNDAY_TRADE_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_TRADE_QA)
++Add-Type -AssemblyName PresentationFramework
++$harness = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../../Windows/test-desktop.ps1'))
++$split = [regex]::Match($harness, '(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'Existing desktop helper preamble missing.' }
++$header = $harness.Substring(0, $split.Index)
++$career = @(Get-ChildItem -LiteralPath $club -Filter '*.career' | Where-Object { $_.BaseName -match '^[a-fA-F0-9-]{36}$' })
++if ($career.Count -ne 1) { throw 'Supply the Cedar Falls club2 directory from windows.py.' }
++$body = {
++    New-Item -ItemType Directory -Path $isolated | Out-Null
++    Copy-Item -LiteralPath (Join-Path $club 'pick.career') -Destination (Join-Path $isolated $career[0].Name)
++    try {
++        $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_TRADE_QA, $exe)
++        Click load
++        ResizeDesktop 760 545
++        Click room-Scouting
++        $read = if ($Baseline) { 'Can he hold up alone in pass protection?' } else { 'Can hold his ground against a tight rush.' }
++        foreach ($item in @(@('Dallas Fox', 'Uses his hands well. Has the feet to mirror a wide rusher.'), @('Russell Dennis', $read))) {
++            SearchBoard $item[0]
++            $tip = (WaitControl $item[1] -ByName).Current
++            $window = (WindowRoot).Current.BoundingRectangle
++            foreach ($control in $tip, (WaitControl pick).Current, (WaitControl individual-ratings).Current) {
++                $b = $control.BoundingRectangle
++                if ($control.IsOffscreen -or $b.Top -lt $window.Top -or $b.Bottom -gt $window.Bottom) { throw ($control.Name + ' is outside the window.') }
++            }
++            Write-Output ($item[0] + ' / ' + $tip.Name + ' / takeaway bottom ' + $tip.BoundingRectangle.Bottom + ' of ' + $window.Bottom)
++        }
++    } finally {
++        if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++        $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++    }
++}
++try { & ([scriptblock]::Create($header + $body.ToString())) -Executable $exe *> $logFile }
++catch { ($_ | Out-String) | Add-Content -LiteralPath $logFile; exit 1 }
+diff --git a/Tools/Experiments/OutsideTackleAnchor/files.swift b/Tools/Experiments/OutsideTackleAnchor/files.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..87b1efd466aba0da7ec5c7b2ceb1c5b859282879
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/files.swift
+@@ -0,0 +1,36 @@
++import Foundation
++@testable import PersonnelCore
++
++struct File: Encodable {
++    let seed, id, rank: Int
++    let name, read, strength, concern, source: String
++    let anchor, feet: [Int]
++    let soloSets: Int
++    let few: Bool
++}
++var files: [File] = []
++for seed in [106724, 106753, 106801, 106859] {
++    var base = Career(seed: UInt64(seed))
++    let club = base.openings.first!
++    try base.acceptJob(club)
++    let role = PlayerRole.options(at: .ot)[0]
++    for prospect in base.draft!.board where prospect.athlete.position == .ot {
++        var career = base
++        try career.scout(prospect.id, method: .film, roleName: role.name)
++        try career.scout(prospect.id, method: .workout)
++        let filed = career.draft!.board.first { $0.id == prospect.id }!
++        let readings = filed.individualRatings(observer: club)
++        let report = filed.scoutingBrief(for: role, observer: club)
++        func range(_ skill: PersonnelSkill) -> [Int] {
++            let rating = readings.first { $0.id == skill.rawValue }!
++            return [rating.low!, rating.high!]
++        }
++        let tape = filed.assignment(for: role)!
++        files.append(File(seed:seed,id:prospect.id,rank:prospect.publicRank!,name:prospect.athlete.name,
++                          read:report.takeaway,strength:report.strength ?? "",concern:report.concern ?? "",
++                          source:report.source,anchor:range(.power),feet:range(.speed),soloSets:tape.reps,few:tape.limitedSoloSets))
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(files).write(to:URL(fileURLWithPath:CommandLine.arguments[1]))
+diff --git a/Tools/Experiments/OutsideTackleAnchor/four-classes.json b/Tools/Experiments/OutsideTackleAnchor/four-classes.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..50f70bb5233addc6cbca8463510d96303c2396a6
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/four-classes.json
+@@ -0,0 +1,209 @@
++{
++  "summary": {
++    "total": 98,
++    "changed": 31,
++    "firstCreditedWorkout": 29,
++    "anchorOnly": 29,
++    "opposed": 2,
++    "sparseWithAnchor": 1,
++    "sparseTotal": 6,
++    "noDecisiveDrill": 20
++  },
++  "examples": [
++    {
++      "seed": 106724,
++      "id": 3027010,
++      "name": "Santiago Pierce",
++      "read": "His hands need work. Speed off the edge could give him trouble.",
++      "soloSets": 141,
++      "anchor": [
++        50,
++        74
++      ],
++      "feet": [
++        25,
++        47
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027011,
++      "name": "Samir Dennis",
++      "read": "Holds up alone as a pass blocker.",
++      "soloSets": 282,
++      "anchor": [
++        48,
++        72
++      ],
++      "feet": [
++        42,
++        66
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027012,
++      "name": "Felix Salazar",
++      "read": "His hands need work. A tight rush could drive him back.",
++      "soloSets": 100,
++      "anchor": [
++        26,
++        46
++      ],
++      "feet": [
++        38,
++        58
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027046,
++      "name": "Chris Watson",
++      "read": "His hands need work. Speed off the edge could give him trouble.",
++      "soloSets": 201,
++      "anchor": [
++        42,
++        62
++      ],
++      "feet": [
++        26,
++        46
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027094,
++      "name": "Kurt Blackwell",
++      "read": "Uses his hands well. Has the feet to mirror a wide rusher.",
++      "soloSets": 142,
++      "anchor": [
++        48,
++        72
++      ],
++      "feet": [
++        57,
++        81
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027128,
++      "name": "Hunter Acosta",
++      "read": "Uses his hands well. Can hold his ground against a tight rush.",
++      "soloSets": 445,
++      "anchor": [
++        69,
++        93
++      ],
++      "feet": [
++        39,
++        63
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027165,
++      "name": "Diego Bryant",
++      "read": "Few solo pass sets on film.",
++      "soloSets": 36,
++      "anchor": [
++        51,
++        75
++      ],
++      "feet": [
++        28,
++        52
++      ]
++    },
++    {
++      "seed": 106724,
++      "id": 3027194,
++      "name": "Jack Ahmed",
++      "read": "Uses his hands well. Has the feet to mirror a wide rusher.",
++      "soloSets": 210,
++      "anchor": [
++        74,
++        98
++      ],
++      "feet": [
++        64,
++        88
++      ]
++    },
++    {
++      "seed": 106801,
++      "id": 3027243,
++      "name": "Franklin Torres",
++      "read": "Has the feet to mirror a wide rusher. A tight rush could drive him back.",
++      "soloSets": 515,
++      "anchor": [
++        43,
++        61
++      ],
++      "feet": [
++        58,
++        76
++      ]
++    },
++    {
++      "seed": 106859,
++      "id": 3027010,
++      "name": "Abraham Ortiz",
++      "read": "Quick feet in drills. Few solo pass sets on film.",
++      "soloSets": 40,
++      "anchor": [
++        75,
++        97
++      ],
++      "feet": [
++        71,
++        93
++      ]
++    },
++    {
++      "seed": 106859,
++      "id": 3027011,
++      "name": "Jacob Romero",
++      "read": "Strong anchor in drills. Few solo pass sets on film.",
++      "soloSets": 36,
++      "anchor": [
++        78,
++        99
++      ],
++      "feet": [
++        46,
++        68
++      ]
++    },
++    {
++      "seed": 106859,
++      "id": 3027134,
++      "name": "Felix Garza",
++      "read": "Slow feet in drills. Few solo pass sets on film.",
++      "soloSets": 26,
++      "anchor": [
++        52,
++        74
++      ],
++      "feet": [
++        25,
++        47
++      ]
++    },
++    {
++      "seed": 106859,
++      "id": 3027199,
++      "name": "Brett Serrano",
++      "read": "Speed off the edge could give him trouble. Can hold his ground against a tight rush.",
++      "soloSets": 50,
++      "anchor": [
++        70,
++        90
++      ],
++      "feet": [
++        29,
++        49
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/OutsideTackleAnchor/main.swift b/Tools/Experiments/OutsideTackleAnchor/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..584f6ca825143d6d27f2edfde17ebef9c12341a4
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/main.swift
+@@ -0,0 +1,71 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Arm: Codable {
++    let label, offense, opponent, quarterback, tackle, rusher: String
++    var games = 0, blocks = 0, pressuresAllowed = 0, sacksAllowed = 0
++    var namedBlocks = 0, namedPressures = 0, namedSacks = 0
++    var dropbacks = 0, teamPressures = 0, teamSacks = 0, releases = 0
++    var releaseSeconds = 0.0
++}
++
++let args = CommandLine.arguments
++let root = URL(fileURLWithPath: args[1], isDirectory: true)
++func club(_ path: String) throws -> GameClub {
++    try JSONDecoder().decode(GameClub.self, from: Data(contentsOf: root.appendingPathComponent(path)))
++}
++let matchedGames = Int(args[2])!
++var result = [Arm]()
++for clubFolder in ["2", "31"] {
++    let base = try club("\(clubFolder)-3027260/opening-club.json")
++    let alternate = try club("\(clubFolder)-3027129/opening-club.json")
++    let fox = base.players.first { $0.id == 3027260 }!
++    let dennis = alternate.players.first { $0.id == 3027129 }!
++    let right = base.players.firstIndex { $0.id == fox.id }!
++    precondition(base.depth(at: .ot)[1].id == fox.id && !base.players.contains { $0.id == dennis.id })
++    var lower = dennis, higher = dennis
++    lower.skills.power = 45
++    higher.skills.power = 95
++    let subjects = [("Fox",fox), ("Dennis",dennis), ("Dennis anchor 45",lower), ("Dennis anchor 95",higher)]
++    for opponentPath in ["tight-defense.json", "wide-defense.json"] {
++        let opponent = try club(opponentPath)
++        let rusher = opponent.depth(at: .edge).first { $0.weeksOut == 0 }!
++        for (label, tackle) in subjects {
++            var roster = base
++            roster.players[right] = tackle
++            var arm = Arm(label: label, offense: base.name, opponent: opponent.name,
++                          quarterback: base.depth(at: .qb)[0].name, tackle: tackle.name, rusher: rusher.name)
++            for i in 0..<matchedGames {
++                var game = try FootballGame(home: roster, away: opponent, seed: UInt64(10672400 + i))
++                let record = game.finish()
++                arm.games += 1
++                let line = record.players[tackle.id]
++                arm.blocks += line?.film?.passBlocks ?? 0
++                arm.pressuresAllowed += line?.film?.pressuresAllowed ?? 0
++                arm.sacksAllowed += line?.sacksAllowed ?? 0
++                for event in record.events where event.offenseID == base.id {
++                    guard let pass = event.pass else { continue }
++                    arm.dropbacks += 1
++                    if pass.pressured { arm.teamPressures += 1 }
++                    if event.kind == .sack { arm.teamSacks += 1 }
++                    if [.completion, .incompletion, .interception].contains(event.kind) {
++                        arm.releases += 1
++                        arm.releaseSeconds += pass.actionTime
++                    }
++                    let first = event.blockerID == tackle.id && event.rusherID == rusher.id
++                    let other = pass.otherRush?.blockerID == tackle.id && pass.otherRush?.rusherID == rusher.id
++                    guard first || other else { continue }
++                    precondition(event.defensiveUnit.contains(rusher.id) && event.offensiveUnit.contains(tackle.id))
++                    arm.namedBlocks += 1
++                    let joined = pass.additionalPressures?.contains { $0.rusherID == rusher.id } == true
++                    if (first && pass.pressured) || joined { arm.namedPressures += 1 }
++                    if event.sackAllowedBy == tackle.id && first { arm.namedSacks += 1 }
++                }
++            }
++            result.append(arm)
++        }
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
++try encoder.encode(result).write(to: URL(fileURLWithPath: args[3]))
+diff --git a/Tools/Experiments/OutsideTackleAnchor/matched.json b/Tools/Experiments/OutsideTackleAnchor/matched.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..d9d1885778b31beb4181a850773e086181995701
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/matched.json
+@@ -0,0 +1,322 @@
++[
++  {
++    "blocks" : 2290,
++    "dropbacks" : 4459,
++    "games" : 96,
++    "label" : "Fox",
++    "namedBlocks" : 1725,
++    "namedPressures" : 130,
++    "namedSacks" : 19,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 176,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 8140.237644047988,
++    "releases" : 4008,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 26,
++    "tackle" : "Dallas Fox",
++    "teamPressures" : 1132,
++    "teamSacks" : 317
++  },
++  {
++    "blocks" : 2248,
++    "dropbacks" : 4433,
++    "games" : 96,
++    "label" : "Dennis",
++    "namedBlocks" : 1710,
++    "namedPressures" : 151,
++    "namedSacks" : 21,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 200,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 8099.024431518943,
++    "releases" : 3996,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 29,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 1135,
++    "teamSacks" : 299
++  },
++  {
++    "blocks" : 2229,
++    "dropbacks" : 4451,
++    "games" : 96,
++    "label" : "Dennis anchor 45",
++    "namedBlocks" : 1688,
++    "namedPressures" : 171,
++    "namedSacks" : 26,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 247,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 8137.017259243408,
++    "releases" : 4001,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 42,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 1153,
++    "teamSacks" : 305
++  },
++  {
++    "blocks" : 2285,
++    "dropbacks" : 4502,
++    "games" : 96,
++    "label" : "Dennis anchor 95",
++    "namedBlocks" : 1728,
++    "namedPressures" : 144,
++    "namedSacks" : 25,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 191,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 8264.024385667955,
++    "releases" : 4059,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 32,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 1102,
++    "teamSacks" : 308
++  },
++  {
++    "blocks" : 2011,
++    "dropbacks" : 3977,
++    "games" : 96,
++    "label" : "Fox",
++    "namedBlocks" : 1646,
++    "namedPressures" : 340,
++    "namedSacks" : 78,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 370,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 7312.846014404752,
++    "releases" : 3621,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 82,
++    "tackle" : "Dallas Fox",
++    "teamPressures" : 955,
++    "teamSacks" : 268
++  },
++  {
++    "blocks" : 1993,
++    "dropbacks" : 3976,
++    "games" : 96,
++    "label" : "Dennis",
++    "namedBlocks" : 1605,
++    "namedPressures" : 358,
++    "namedSacks" : 75,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 399,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 7214.30210366967,
++    "releases" : 3616,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 80,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 1005,
++    "teamSacks" : 269
++  },
++  {
++    "blocks" : 1932,
++    "dropbacks" : 3878,
++    "games" : 96,
++    "label" : "Dennis anchor 45",
++    "namedBlocks" : 1616,
++    "namedPressures" : 413,
++    "namedSacks" : 82,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 445,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 7057.468538675222,
++    "releases" : 3523,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 87,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 994,
++    "teamSacks" : 256
++  },
++  {
++    "blocks" : 1976,
++    "dropbacks" : 3923,
++    "games" : 96,
++    "label" : "Dennis anchor 95",
++    "namedBlocks" : 1581,
++    "namedPressures" : 352,
++    "namedSacks" : 69,
++    "offense" : "Cedar Falls Elk",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 392,
++    "quarterback" : "Kareem Chapman",
++    "releaseSeconds" : 7137.211516798082,
++    "releases" : 3561,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 74,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 1002,
++    "teamSacks" : 268
++  },
++  {
++    "blocks" : 1694,
++    "dropbacks" : 3318,
++    "games" : 96,
++    "label" : "Fox",
++    "namedBlocks" : 1254,
++    "namedPressures" : 92,
++    "namedSacks" : 13,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 126,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 5911.879748306161,
++    "releases" : 2959,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 17,
++    "tackle" : "Dallas Fox",
++    "teamPressures" : 695,
++    "teamSacks" : 192
++  },
++  {
++    "blocks" : 1706,
++    "dropbacks" : 3326,
++    "games" : 96,
++    "label" : "Dennis",
++    "namedBlocks" : 1290,
++    "namedPressures" : 96,
++    "namedSacks" : 15,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 133,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 5974.287479170879,
++    "releases" : 2986,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 19,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 702,
++    "teamSacks" : 196
++  },
++  {
++    "blocks" : 1734,
++    "dropbacks" : 3350,
++    "games" : 96,
++    "label" : "Dennis anchor 45",
++    "namedBlocks" : 1281,
++    "namedPressures" : 118,
++    "namedSacks" : 14,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 157,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 6055.568516668512,
++    "releases" : 3017,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 23,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 705,
++    "teamSacks" : 179
++  },
++  {
++    "blocks" : 1715,
++    "dropbacks" : 3365,
++    "games" : 96,
++    "label" : "Dennis anchor 95",
++    "namedBlocks" : 1266,
++    "namedPressures" : 98,
++    "namedSacks" : 12,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Prairie City Bison",
++    "pressuresAllowed" : 139,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 6065.333848439827,
++    "releases" : 3017,
++    "rusher" : "Edwin Francis",
++    "sacksAllowed" : 19,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 728,
++    "teamSacks" : 195
++  },
++  {
++    "blocks" : 1540,
++    "dropbacks" : 3022,
++    "games" : 96,
++    "label" : "Fox",
++    "namedBlocks" : 1219,
++    "namedPressures" : 260,
++    "namedSacks" : 40,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 280,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 5312.678514108437,
++    "releases" : 2702,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 45,
++    "tackle" : "Dallas Fox",
++    "teamPressures" : 710,
++    "teamSacks" : 187
++  },
++  {
++    "blocks" : 1530,
++    "dropbacks" : 2963,
++    "games" : 96,
++    "label" : "Dennis",
++    "namedBlocks" : 1217,
++    "namedPressures" : 304,
++    "namedSacks" : 56,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 334,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 5163.733152853674,
++    "releases" : 2629,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 61,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 731,
++    "teamSacks" : 198
++  },
++  {
++    "blocks" : 1509,
++    "dropbacks" : 2975,
++    "games" : 96,
++    "label" : "Dennis anchor 45",
++    "namedBlocks" : 1214,
++    "namedPressures" : 305,
++    "namedSacks" : 56,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 333,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 5185.839392808277,
++    "releases" : 2648,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 58,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 756,
++    "teamSacks" : 204
++  },
++  {
++    "blocks" : 1553,
++    "dropbacks" : 2970,
++    "games" : 96,
++    "label" : "Dennis anchor 95",
++    "namedBlocks" : 1241,
++    "namedPressures" : 310,
++    "namedSacks" : 49,
++    "offense" : "Bayou Port Egrets",
++    "opponent" : "Cypress City Kings",
++    "pressuresAllowed" : 344,
++    "quarterback" : "Emerson Robinson",
++    "releaseSeconds" : 5163.747063844098,
++    "releases" : 2641,
++    "rusher" : "Casey Lane",
++    "sacksAllowed" : 52,
++    "tackle" : "Russell Dennis",
++    "teamPressures" : 742,
++    "teamSacks" : 190
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/OutsideTackleAnchor/old-saves.json b/Tools/Experiments/OutsideTackleAnchor/old-saves.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..3b948572a6e6dfc56abf9b568b689481a4a90d41
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/old-saves.json
+@@ -0,0 +1,308 @@
++{
++  "2 Dallas Fox": {
++    "original": {
++      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
++      "role": "Pass protector",
++      "source": "Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
++      "question": "How often did a lost set lead to a sack?",
++      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 53–73"
++    },
++    "review": {
++      "question": "How often did a lost set lead to a sack?",
++      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 53–73",
++      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
++      "source": "Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
++      "role": "Pass protector"
++    },
++    "priorRoleRange": [
++      65,
++      81
++    ],
++    "newRoleRange": [
++      65,
++      79
++    ],
++    "individual": [
++      {
++        "label": "Anchor strength",
++        "id": 0,
++        "low": 49,
++        "high": 69,
++        "evidence": "Position workout"
++      },
++      {
++        "low": 74,
++        "id": 2,
++        "high": 88,
++        "evidence": "Pass protector film (122 reps)",
++        "label": "Hand technique"
++      },
++      {
++        "label": "Pressure recognition",
++        "high": 82,
++        "low": 66,
++        "id": 3,
++        "evidence": "Pass protector film (122 reps)"
++      },
++      {
++        "low": 53,
++        "label": "Movement speed",
++        "id": 1,
++        "high": 73,
++        "evidence": "Position workout"
++      },
++      {
++        "label": "Stamina",
++        "id": 5,
++        "low": 56,
++        "high": 80,
++        "evidence": "Position workout"
++      }
++    ],
++    "visits": [
++      {
++        "finding": "Unassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
++        "roleName": "Pass protector",
++        "filedOn": "2026 · Week 1",
++        "source": "Landon Bishop",
++        "method": "Game film"
++      },
++      {
++        "method": "Position workout",
++        "source": "Theo Fowler",
++        "finding": "Speed and strength are still uncertain.",
++        "filedOn": "2026 · Week 1"
++      }
++    ],
++    "collegeProduction": "7 pressures allowed · 251 run-blocking snaps"
++  },
++  "2 Russell Dennis": {
++    "original": {
++      "role": "Pass protector",
++      "takeaway": "Can he hold up alone in pass protection?",
++      "question": "How often did a lost set lead to a sack?",
++      "source": "Game film · Landon Bishop · 2026 · Week 2"
++    },
++    "review": {
++      "strength": "Can hold his ground against a tight rush. Workout · anchor strength 75–95",
++      "role": "Pass protector",
++      "takeaway": "Can hold his ground against a tight rush.",
++      "question": "How often did a lost set lead to a sack?",
++      "source": "Game film · Landon Bishop · 2026 · Week 2\nPosition workout · Theo Fowler · 2026 · Week 2"
++    },
++    "priorRoleRange": [
++      62,
++      80
++    ],
++    "newRoleRange": [
++      63,
++      81
++    ],
++    "individual": [
++      {
++        "label": "Anchor strength",
++        "id": 0,
++        "low": 75,
++        "evidence": "Position workout",
++        "high": 95
++      },
++      {
++        "low": 57,
++        "id": 2,
++        "label": "Hand technique",
++        "evidence": "Pass protector film (42 reps)",
++        "high": 75
++      },
++      {
++        "low": 57,
++        "id": 3,
++        "label": "Pressure recognition",
++        "evidence": "Pass protector film (42 reps)",
++        "high": 79
++      },
++      {
++        "low": 43,
++        "evidence": "Position workout",
++        "id": 1,
++        "label": "Movement speed",
++        "high": 63
++      },
++      {
++        "evidence": "Position workout",
++        "low": 49,
++        "label": "Stamina",
++        "high": 73,
++        "id": 5
++      }
++    ],
++    "visits": [
++      {
++        "finding": "Unassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
++        "roleName": "Pass protector",
++        "method": "Game film",
++        "source": "Landon Bishop",
++        "filedOn": "2026 · Week 2"
++      },
++      {
++        "method": "Position workout",
++        "source": "Theo Fowler",
++        "finding": "Anchor strength stood out more than speed.",
++        "filedOn": "2026 · Week 2"
++      }
++    ],
++    "collegeProduction": "25 pressures allowed · 397 run-blocking snaps"
++  },
++  "31 Dallas Fox": {
++    "original": {
++      "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
++      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
++      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 60–76",
++      "role": "Pass protector",
++      "question": "How often did a lost set lead to a sack?"
++    },
++    "review": {
++      "role": "Pass protector",
++      "strength": "Has the feet to mirror a wide rusher. Workout · movement speed 60–76",
++      "question": "How often did a lost set lead to a sack?",
++      "takeaway": "Uses his hands well. Has the feet to mirror a wide rusher.",
++      "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft"
++    },
++    "priorRoleRange": [
++      67,
++      81
++    ],
++    "newRoleRange": [
++      67,
++      81
++    ],
++    "individual": [
++      {
++        "high": 78,
++        "low": 62,
++        "evidence": "Position workout",
++        "id": 0,
++        "label": "Anchor strength"
++      },
++      {
++        "high": 83,
++        "low": 69,
++        "evidence": "Pass protector film (122 reps)",
++        "id": 2,
++        "label": "Hand technique"
++      },
++      {
++        "high": 78,
++        "evidence": "Pass protector film (122 reps)",
++        "id": 3,
++        "low": 62,
++        "label": "Pressure recognition"
++      },
++      {
++        "high": 76,
++        "evidence": "Position workout",
++        "id": 1,
++        "low": 60,
++        "label": "Movement speed"
++      },
++      {
++        "high": 82,
++        "evidence": "Position workout",
++        "id": 5,
++        "low": 62,
++        "label": "Stamina"
++      }
++    ],
++    "visits": [
++      {
++        "source": "Diego Clay",
++        "method": "Game film",
++        "roleName": "Pass protector",
++        "filedOn": "2027 · Draft",
++        "finding": "Unassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122"
++      },
++      {
++        "source": "Joel Allen",
++        "method": "Position workout",
++        "finding": "Speed and strength are still uncertain.",
++        "filedOn": "2027 · Draft"
++      }
++    ],
++    "collegeProduction": "7 pressures allowed · 251 run-blocking snaps"
++  },
++  "31 Russell Dennis": {
++    "original": {
++      "source": "Game film · Diego Clay · 2027 · Draft",
++      "question": "How often did a lost set lead to a sack?",
++      "takeaway": "Can he hold up alone in pass protection?",
++      "role": "Pass protector"
++    },
++    "review": {
++      "strength": "Can hold his ground against a tight rush. Workout · anchor strength 83–99",
++      "question": "How often did a lost set lead to a sack?",
++      "source": "Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
++      "role": "Pass protector",
++      "takeaway": "Can hold his ground against a tight rush."
++    },
++    "priorRoleRange": [
++      64,
++      82
++    ],
++    "newRoleRange": [
++      66,
++      82
++    ],
++    "individual": [
++      {
++        "label": "Anchor strength",
++        "id": 0,
++        "low": 83,
++        "evidence": "Position workout",
++        "high": 99
++      },
++      {
++        "label": "Hand technique",
++        "id": 2,
++        "low": 58,
++        "evidence": "Pass protector film (42 reps)",
++        "high": 76
++      },
++      {
++        "evidence": "Pass protector film (42 reps)",
++        "label": "Pressure recognition",
++        "low": 60,
++        "high": 80,
++        "id": 3
++      },
++      {
++        "evidence": "Position workout",
++        "label": "Movement speed",
++        "low": 49,
++        "high": 65,
++        "id": 1
++      },
++      {
++        "evidence": "Position workout",
++        "label": "Stamina",
++        "low": 48,
++        "high": 68,
++        "id": 5
++      }
++    ],
++    "visits": [
++      {
++        "finding": "Unassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
++        "filedOn": "2027 · Draft",
++        "method": "Game film",
++        "roleName": "Pass protector",
++        "source": "Diego Clay"
++      },
++      {
++        "finding": "Anchor strength stood out more than speed.",
++        "filedOn": "2027 · Draft",
++        "method": "Position workout",
++        "source": "Joel Allen"
++      }
++    ],
++    "collegeProduction": "25 pressures allowed · 397 run-blocking snaps"
++  }
++}
+diff --git a/Tools/Experiments/OutsideTackleAnchor/reopen.py b/Tools/Experiments/OutsideTackleAnchor/reopen.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0eda5e3da6b72a6e0324745645f7b715a0909398
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/reopen.py
+@@ -0,0 +1,46 @@
++"""Reopen both older draft-day saves and compare the two filed pass-protection reports."""
++import argparse
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import read_career, save_json, session
++from windows import SUBJECTS, row, study
++
++
++def reports(engine, original, folder):
++    folder.mkdir()
++    career = read_career(original, include_history=False)["id"]
++    shutil.copyfile(original, folder / (career + ".career"))
++    with session(engine, folder, career) as send:
++        board = send("view", screen="Scouting")
++        results = []
++        for key in SUBJECTS:
++            board = study(send, board, key)
++            scouted = row(board, key)["scouting"]
++            role = next(role for role in scouted["roles"] if role["name"] == "Pass protector")
++            results.append({"name": scouted["name"], "brief": scouted["brief"], "ratings": scouted["ratings"],
++                            "role": role, "filed": scouted["visits"], "production": scouted["production"]})
++    with session(engine, folder, career) as send:
++        board = send("view", screen="Scouting")
++        for key, filed in zip(SUBJECTS, results):
++            assert row(board, key)["scouting"]["brief"] == filed["brief"]
++    save_json(folder / "reports.json", results)
++    return [(r["name"], r["brief"]["takeaway"], r["role"]["low"], r["role"]["high"]) for r in results]
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("before", type=Path, help="Directory produced by windows.py on the baseline")
++    parser.add_argument("output", type=Path, help="A new private directory")
++    args = parser.parse_args()
++    engine, out = args.engine.resolve(), args.output.resolve()
++    out.mkdir()
++    for club in (2, 31):
++        print(club, reports(engine, args.before / f"club{club}" / "pick.career", out / f"club{club}"), flush=True)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Experiments/OutsideTackleAnchor/rookie-seasons.json b/Tools/Experiments/OutsideTackleAnchor/rookie-seasons.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..c5391e45eed5fa40b8219b8ef75a7b243918ab02
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/rookie-seasons.json
+@@ -0,0 +1,300 @@
++{
++  "2-3027260": {
++    "rookie": [
++      "Dallas Fox",
++      "OT2",
++      "71",
++      "23",
++      "4 yr · $1.17M/yr"
++    ],
++    "card": [
++      "2027 regular season · 10 sacks allowed · 406 charted pass blocks",
++      "1118 offense · 63 special teams · 763 recorded in pass protection",
++      "46 pressures allowed on 406 charted pass blocks · 3 after the first threat · 43 first pressures vs 59.3 expected on 406 comparable snaps",
++      "323 run-blocking snaps (100 wide zone)",
++      "348/406 charted pass sets without chip contact · 28 missed chips"
++    ],
++    "club": "Cedar Falls Elk",
++    "scheme": "Spread vertical",
++    "regularGames": 17,
++    "team": {
++      "chartedDropbacks": 763,
++      "teamSacks": 42,
++      "teamPressures": 173
++    },
++    "quarterbacks": {
++      "Kareem Chapman": {
++        "attempts": 608,
++        "completions": 366,
++        "passYards": 4072,
++        "sacksTaken": 36,
++        "passTD": 18,
++        "interceptions": 14
++      },
++      "Louis Cooper": {
++        "attempts": 97,
++        "completions": 53,
++        "passYards": 563,
++        "sacksTaken": 6,
++        "passTD": 2,
++        "interceptions": 3
++      }
++    },
++    "draftSlot": 60,
++    "namedMatchups": [
++      [
++        "Pedro Hansen",
++        {
++          "duels": 24,
++          "firstPressures": 7,
++          "sacksBeforeFirstRead": 1
++        }
++      ],
++      [
++        "Jackson Cook",
++        {
++          "duels": 15,
++          "firstPressures": 3,
++          "sacksBeforeFirstRead": 1
++        }
++      ],
++      [
++        "Jared Carey",
++        {
++          "duels": 15,
++          "firstPressures": 2
++        }
++      ],
++      [
++        "Bennett Guzmán",
++        {
++          "duels": 13,
++          "firstPressures": 3
++        }
++      ]
++    ]
++  },
++  "2-3027129": {
++    "rookie": [
++      "Russell Dennis",
++      "OT2",
++      "73",
++      "23",
++      "4 yr · $1.17M/yr"
++    ],
++    "card": [
++      "2027 regular season · 7 sacks allowed · 358 charted pass blocks",
++      "1057 offense · 69 special teams · 682 recorded in pass protection",
++      "42 pressures allowed on 358 charted pass blocks · 1 after the first threat · 41 first pressures vs 50.2 expected on 358 comparable snaps",
++      "341 run-blocking snaps (85 wide zone)",
++      "288/358 charted pass sets without chip contact · 31 missed chips"
++    ],
++    "club": "Cedar Falls Elk",
++    "scheme": "Spread vertical",
++    "regularGames": 17,
++    "team": {
++      "chartedDropbacks": 682,
++      "teamSacks": 38,
++      "teamPressures": 137
++    },
++    "quarterbacks": {
++      "Kareem Chapman": {
++        "attempts": 622,
++        "completions": 375,
++        "passYards": 4085,
++        "sacksTaken": 38,
++        "passTD": 29,
++        "interceptions": 10
++      },
++      "Louis Cooper": {
++        "attempts": 9,
++        "completions": 4,
++        "passYards": 34,
++        "sacksTaken": 0,
++        "passTD": 0,
++        "interceptions": 1
++      }
++    },
++    "draftSlot": 60,
++    "namedMatchups": [
++      [
++        "Bennett Guzmán",
++        {
++          "duels": 20,
++          "firstPressures": 6
++        }
++      ],
++      [
++        "Pedro Hansen",
++        {
++          "duels": 17,
++          "firstPressures": 3,
++          "sacksBeforeFirstRead": 1
++        }
++      ],
++      [
++        "Devin Bates",
++        {
++          "duels": 16,
++          "firstPressures": 2,
++          "sacksBeforeFirstRead": 1
++        }
++      ],
++      [
++        "Jackson Cook",
++        {
++          "duels": 13,
++          "firstPressures": 4,
++          "sacksBeforeFirstRead": 1
++        }
++      ]
++    ]
++  },
++  "31-3027260": {
++    "rookie": [
++      "Dallas Fox",
++      "OT2",
++      "71",
++      "23",
++      "4 yr · $1.70M/yr"
++    ],
++    "card": [
++      "2027 regular season · 6 sacks allowed · 302 charted pass blocks",
++      "1114 offense · 57 special teams · 572 recorded in pass protection",
++      "30 pressures allowed on 302 charted pass blocks · 5 after the first threat · 25 first pressures vs 36.7 expected on 302 comparable snaps",
++      "518 run-blocking snaps (137 wide zone)",
++      "237/302 charted pass sets without chip contact · 26 missed chips"
++    ],
++    "club": "Bayou Port Egrets",
++    "scheme": "Wide zone",
++    "regularGames": 17,
++    "team": {
++      "chartedDropbacks": 572,
++      "teamSacks": 26,
++      "teamPressures": 106
++    },
++    "quarterbacks": {
++      "Emerson Robinson": {
++        "attempts": 520,
++        "completions": 334,
++        "passYards": 3076,
++        "sacksTaken": 26,
++        "passTD": 17,
++        "interceptions": 14
++      },
++      "Lance Okafor": {
++        "attempts": 4,
++        "completions": 3,
++        "passYards": 23,
++        "sacksTaken": 0,
++        "passTD": 0,
++        "interceptions": 0
++      }
++    },
++    "draftSlot": 42,
++    "namedMatchups": [
++      [
++        "Casey Lane",
++        {
++          "duels": 23,
++          "firstPressures": 4,
++          "sacksBeforeFirstRead": 2
++        }
++      ],
++      [
++        "Nelson Cortez",
++        {
++          "duels": 20
++        }
++      ],
++      [
++        "Trevor Conley",
++        {
++          "duels": 19,
++          "firstPressures": 3
++        }
++      ],
++      [
++        "Troy Cook",
++        {
++          "duels": 10
++        }
++      ]
++    ]
++  },
++  "31-3027129": {
++    "rookie": [
++      "Russell Dennis",
++      "OT2",
++      "73",
++      "23",
++      "4 yr · $1.70M/yr"
++    ],
++    "card": [
++      "2027 regular season · 6 sacks allowed · 295 charted pass blocks",
++      "1049 offense · 58 special teams · 550 recorded in pass protection",
++      "43 pressures allowed on 295 charted pass blocks · 3 after the first threat · 40 first pressures vs 38.7 expected on 295 comparable snaps",
++      "475 run-blocking snaps (117 wide zone)",
++      "248/295 charted pass sets without chip contact · 27 missed chips"
++    ],
++    "club": "Bayou Port Egrets",
++    "scheme": "Wide zone",
++    "regularGames": 17,
++    "team": {
++      "chartedDropbacks": 550,
++      "teamSacks": 26,
++      "teamPressures": 126
++    },
++    "quarterbacks": {
++      "Emerson Robinson": {
++        "attempts": 479,
++        "completions": 288,
++        "passYards": 2847,
++        "sacksTaken": 26,
++        "passTD": 14,
++        "interceptions": 13
++      },
++      "Lance Okafor": {
++        "attempts": 16,
++        "completions": 5,
++        "passYards": 63,
++        "sacksTaken": 0,
++        "passTD": 0,
++        "interceptions": 1
++      }
++    },
++    "draftSlot": 42,
++    "namedMatchups": [
++      [
++        "Nelson Cortez",
++        {
++          "duels": 24,
++          "firstPressures": 5,
++          "sacksBeforeFirstRead": 2
++        }
++      ],
++      [
++        "Casey Lane",
++        {
++          "duels": 23,
++          "firstPressures": 5
++        }
++      ],
++      [
++        "Trevor Conley",
++        {
++          "duels": 17,
++          "firstPressures": 6,
++          "sacksBeforeFirstRead": 1
++        }
++      ],
++      [
++        "Troy Cook",
++        {
++          "duels": 12,
++          "firstPressures": 1
++        }
++      ]
++    ]
++  }
++}
+diff --git a/Tools/Experiments/OutsideTackleAnchor/windows.py b/Tools/Experiments/OutsideTackleAnchor/windows.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7b89ad6ac44cc84dd2e45b52762d72a16d93434
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/windows.py
+@@ -0,0 +1,152 @@
++"""Replay the two real draft boards, four rookie seasons and saved tackle reports."""
++import argparse
++from collections import Counter
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import choose, pickable, prospects, read_career, save_json, session
++
++FOX, DENNIS = "3027260", "3027129"
++SUBJECTS = (FOX, DENNIS)
++PASS = "Pass protector"
++
++
++def row(page, key):
++    return next(item for item in page["rows"] if item["key"] == key)
++
++
++def study(send, board, key, *, advance=False):
++    board = send("boardRole", screen="Scouting", key=key, option=PASS)
++    for method, visit in (("film", "Game film"), ("workout", "Position workout")):
++        current = row(board, key)
++        if any(v["method"] == visit and (method != "film" or v.get("roleName") == PASS)
++               for v in current["scouting"]["visits"]):
++            continue
++        if advance and not any(a["code"] == method for a in current["actions"]):
++            send("week")
++        board = send(method, screen="Scouting", key=key, **({"option": PASS} if method == "film" else {}))
++    return board
++
++
++def prepare(engine, output, club):
++    folder = output / f"club{club}"
++    folder.mkdir()
++    with session(engine, folder) as send:
++        jobs = send("new", seed=106724)
++        career = jobs["careerID"]
++        save = folder / (career + ".career")
++        send("job", key=str(club))
++        board = send("view", screen="Scouting")
++        ranks = {42, 66, 67, 68, 69, 81, 106, 115}
++        targets = [p for p in prospects(board) if p["scouting"]["position"] == "OT" and p["scouting"]["rank"] in ranks]
++        for prospect in targets:
++            board = study(send, board, prospect["key"], advance=True)
++        send("seasonEnd")
++        retention = send("retention")
++        if not retention.get("phase"):
++            send("job", key=retention["rows"][0]["key"])
++        send("freeAgency")
++        for _ in range(6):
++            send("resolve")
++        clock = send("draft")
++        first = choose(pickable(clock), ("WR", "CB"))
++        board = send("pick", screen="Scouting", key=first["key"])
++        for key in SUBJECTS:
++            assert any(p["key"] == key for p in pickable(board))
++    shutil.copyfile(save, folder / "pick.career")
++    return career, folder / "pick.career"
++
++
++def play(engine, output, club, career, original, subject):
++    folder = output / f"{club}-{subject}"
++    folder.mkdir()
++    save = folder / (career + ".career")
++    shutil.copyfile(original, save)
++    with session(engine, folder, career) as send:
++        board = send("view", screen="Scouting")
++        for key in SUBJECTS:
++            board = study(send, board, key)
++        save_json(folder / "board.json", {"date": board["subtitle"], "choices": [row(board, key) for key in SUBJECTS]})
++        board = send("pick", screen="Scouting", key=subject)
++        while board.get("phase") == "Draft":
++            choice = choose(pickable(board), ("CB", "WR", "LB"))
++            board = send("pick", screen="Scouting", key=choice["key"])
++        cut = send("finishPreseason")
++        if row(cut, subject)["cells"][2] == "Release":
++            send("protect", screen="Cutdown", key=subject)
++        send("camp")
++        send("next")
++        roster = send("view", screen="Roster")
++        while (rank := int(row(roster, subject)["cells"][1][2:])) != 2:
++            roster = send("raise" if rank > 2 else "lower", screen="Roster", key=subject)
++        opening = read_career(save, include_history=False)
++        own = opening["userClub"]
++        save_json(folder / "opening-club.json", opening["clubs"][own])
++        weeks, totals, quarterbacks = set(), Counter(), {}
++        for _ in range(18):
++            send("week")
++            data = read_career(save, include_history=False)
++            game = data.get("latestGame", {})
++            stamp = game.get("playedFixture", {}).get("scheduled", {})
++            week = stamp.get("week")
++            if not week or week in weeks or stamp["year"] != 2027:
++                continue
++            weeks.add(week)
++            events = [e for e in game["events"] if e["offenseID"] == own and e.get("pass")]
++            totals["chartedDropbacks"] += len(events)
++            totals["teamSacks"] += sum(e["kind"] == "sack" for e in events)
++            totals["teamPressures"] += sum(e["pass"]["pressured"] for e in events)
++            for passer in data["clubs"][own]["players"]:
++                line = game["players"].get(str(passer["id"]))
++                if passer["position"] != "QB" or not line:
++                    continue
++                qb = quarterbacks.setdefault(passer["name"], Counter())
++                for stat in ("attempts", "completions", "passYards", "sacksTaken", "passTD", "interceptions"):
++                    qb[stat] += line.get(stat, 0)
++        assert len(weeks) == 17, weeks
++        send("seasonEnd")
++    with session(engine, folder, career) as send:
++        closed = row(send("view", screen="Roster"), subject)
++    result = {"rookie": closed["cells"], "card": closed["reports"]["seasonStats"],
++              "club": opening["clubs"][own]["name"], "scheme": opening["clubs"][own]["plan"]["offense"],
++              "regularGames": len(weeks), "team": totals, "quarterbacks": quarterbacks}
++    save_json(folder / "reopened.json", result)
++    print(result, flush=True)
++
++
++def defenses(original, output):
++    clubs = read_career(original, include_history=False)["clubs"]
++    candidates = []
++    for club in clubs:
++        edges = [p for p in club["players"] if p["position"] == "EDGE" and p["weeksOut"] == 0]
++        if club["id"] in (2, 31) or len(edges) < 2:
++            continue
++        edge = edges[0]
++        width = edge["style"]["vertical"]
++        speed = edge["skills"]["speed"] - edge["skills"]["power"]
++        candidates.append((width * max(0, min(1, 0.5 + speed / 40)), width, club))
++    tight = min((item for item in candidates if item[1] < 0.2), key=lambda item: item[0])
++    wide = max((item for item in candidates if item[1] > 0.75), key=lambda item: item[0])
++    save_json(output / "tight-defense.json", tight[2])
++    save_json(output / "wide-defense.json", wide[2])
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("output", type=Path, help="New directory for private careers and reports")
++    args = parser.parse_args()
++    engine, output = args.engine.resolve(), args.output.resolve()
++    output.mkdir()
++    for club in (2, 31):
++        career, original = prepare(engine, output, club)
++        if club == 2:
++            defenses(original, output)
++        for subject in SUBJECTS:
++            play(engine, output, club, career, original, subject)
++
++
++if __name__ == "__main__":
++    main()

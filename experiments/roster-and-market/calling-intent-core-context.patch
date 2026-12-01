@@ -1,0 +1,28 @@
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index f7eff3e..ca97faf 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -79,7 +79,6 @@ extension StaffOffice {
+             guard let i = candidates.firstIndex(where: { $0.id == id }) else { return nil }
+             hire = candidates[i]
+             guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
+-            hire.role = role
+             next.candidates.remove(at: i)
+         case let .promotion(id, source):
+             guard staffs.indices.contains(source), let i = staffs[source].firstIndex(where: { $0.id == id }),
+@@ -90,10 +89,13 @@ extension StaffOffice {
+             next.staffs[source][i] = assistant
+             next.candidates.removeAll { $0.id == assistant.id }
+             replacement = assistant
+-            hire.callsOffense = hire.role == .offense
+-            hire.role = .head
+             hire.mentor = head.name
+         }
++        if route.role == .head, hire.role != .head, hire.role != .offense {
++            let coachedOffense = appointments?.contains { $0.person == hire.id && $0.role == .offense } == true
++            hire.callsOffense = hire.callsOffense && coachedOffense
++        }
++        hire.role = route.role
+         guard let slot = staffs[club].firstIndex(where: { $0.role == hire.role }) else { return nil }
+         next.candidates.append(staffs[club][slot])
+         next.staffs[club][slot] = hire

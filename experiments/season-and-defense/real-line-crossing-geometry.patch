@@ -1,0 +1,449 @@
+diff --git a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+index 2dd91e2..814d813 100644
+--- a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
++++ b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+@@ -13,3 +13,13 @@ python clean.py NFL_PBP_CSV_GZ_FOLDER NFL_PARTICIPATION_PARQUET_FOLDER pressure-
+ ```
+ 
+ Compile `covered.swift` against testable PersonnelCore symbols at `3771efd`. Run the executable with an output filename. It replays both full calendars and records the staff’s called routes, actual named defenders, outlet status and pressure timing on each legal snap.
++
++## Where the defender was when the quarterback started running
++
++The NFL’s 2022 Weeks 1–9 tracking captured the tagged run and the quarterback’s first crossing of the line of scrimmage on 415 penalty-free official scrambles. At the tagged run the passer was a median 5.56 yards behind the line. The nearest defender was under two yards away on 86 plays and at least four yards away on 132. At the line, the split was 116 and 139. A different defender became closest on 225 of 415 runs. The sample includes 199 plays going left and 216 going right. [NFL tracking data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data) · [Frame counts and named witnesses](tracked-line-crossings.json)
++
++In Buffalo’s opener, Gregory Rousseau was 5.34 yards from Matthew Stafford at the tagged run and 2.16 away when Stafford crossed on a two-yard scramble with 39 seconds left in the half. On Josh Allen’s eight-yard scramble at 10:34 in the third, Bobby Wagner’s separation grew from 1.26 to 4.00 yards. Nick Scott eventually pushed Allen out. The tracking clips omit the snap on all 415 scrambles, and the 2022 participation file omits the pressure flag. These distances support testing a changing lane and closing defender. Earlier pass pressure remains unknown in this sample. [Named plays and frames](tracked-line-crossings.json)
++
++```text
++python crossing.py NFL_2022_TRACKING_PARQUET_FOLDER play_by_play_2022.csv.gz tracked-line-crossings.json
++```
+diff --git a/Tools/Experiments/MobilePasserCareer/crossing.py b/Tools/Experiments/MobilePasserCareer/crossing.py
+new file mode 100644
+index 0000000..99a404f
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/crossing.py
+@@ -0,0 +1,106 @@
++"""Measure tracked run and line-crossing frames without assigning an earlier pressure flag."""
++
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++from statistics import median
++
++import duckdb
++from nfl import gamebook
++
++
++def witness(tracking, pbp):
++    plays = gamebook(pbp)
++    db = duckdb.connect()
++    db.execute("CREATE TABLE official(gameId BIGINT, playId INTEGER)")
++    db.executemany("INSERT INTO official VALUES (?, ?)", list(plays))
++    folder = tracking.as_posix().replace("'", "''")
++    chart = db.sql(f"""
++        WITH runners AS (
++            SELECT p.gameId, p.playId, p.ballCarrierDisplayName AS passer, p.defensiveTeam,
++                   t.playDirection, t.frameId, t.event, t.x, t.y,
++                   (t.x - p.absoluteYardlineNumber) *
++                      (CASE WHEN t.playDirection = 'left' THEN -1 ELSE 1 END) AS depth,
++                   bool_or(t.event = 'ball_snap') OVER (PARTITION BY p.gameId, p.playId) AS sawSnap
++            FROM read_parquet('{folder}/plays.parq') p
++            JOIN official USING (gameId, playId)
++            JOIN read_parquet('{folder}/tracking_all_weeks.parq') t USING (gameId, playId)
++            WHERE p.foulName1 IS NULL AND t.nflId = p.ballCarrierId
++        ), steps AS (
++            SELECT *, lag(depth) OVER (PARTITION BY gameId, playId ORDER BY frameId) AS previous
++            FROM runners
++        ), moments AS (
++            SELECT *, 'crossing' AS moment FROM steps WHERE depth >= 0 AND previous < 0
++            UNION ALL
++            SELECT *, 'run' AS moment FROM steps WHERE event = 'run'
++        ), nearest AS (
++            SELECT m.gameId, m.playId, m.moment, m.passer, m.sawSnap, m.playDirection,
++                   m.frameId, m.depth, t.displayName AS defender, a.position,
++                   sqrt(pow(t.x - m.x, 2) + pow(t.y - m.y, 2)) AS distance
++            FROM moments m
++            JOIN read_parquet('{folder}/tracking_all_weeks.parq') t USING (gameId, playId, frameId)
++            JOIN read_parquet('{folder}/players.parq') a USING (nflId)
++            WHERE t.club = m.defensiveTeam
++            QUALIFY row_number() OVER (
++                PARTITION BY m.gameId, m.playId, m.moment ORDER BY m.frameId, distance, t.nflId
++            ) = 1
++        )
++        SELECT * FROM nearest ORDER BY gameId, playId, moment
++    """)
++    fields = chart.columns
++    records = [dict(zip(fields, row)) for row in chart.fetchall()]
++    summary = {}
++    for moment in ("crossing", "run"):
++        group = [row for row in records if row["moment"] == moment]
++        gaps = [row["distance"] for row in group]
++        summary[moment] = {
++            "count": len(group),
++            "sawASnap": sum(bool(row["sawSnap"]) for row in group),
++            "fieldDirection": dict(Counter(row["playDirection"] for row in group)),
++            "medianNearestDefenderYards": round(median(gaps), 2),
++            "nearestUnderTwoYards": sum(gap < 2 for gap in gaps),
++            "nearestAtLeastFourYards": sum(gap >= 4 for gap in gaps),
++            "medianDepthRelativeToLine": round(median(row["depth"] for row in group), 2),
++            "nearestPosition": dict(Counter(row["position"] for row in group)),
++        }
++    tracked = {}
++    for row in records:
++        key = row["gameId"], row["playId"]
++        tracked.setdefault(key, {})[row["moment"]] = row
++    pairs = [moments for moments in tracked.values() if "run" in moments and "crossing" in moments]
++    frames = [pair["crossing"]["frameId"] - pair["run"]["frameId"] for pair in pairs]
++    summary["observedBoth"] = {
++        "count": len(pairs),
++        "runEventBeforeCrossing": sum(delay > 0 for delay in frames),
++        "runEventAtCrossing": sum(delay == 0 for delay in frames),
++        "runEventAfterCrossing": sum(delay < 0 for delay in frames),
++        "sameNearestDefender": sum(p["run"]["defender"] == p["crossing"]["defender"] for p in pairs),
++        "nearestWentFromUnderTwoToAtLeastFour": sum(
++            p["run"]["distance"] < 2 and p["crossing"]["distance"] >= 4 for p in pairs
++        ),
++        "nearestWentFromAtLeastFourToUnderTwo": sum(
++            p["run"]["distance"] >= 4 and p["crossing"]["distance"] < 2 for p in pairs
++        ),
++        "examples": [],
++    }
++    for pair in pairs[:12]:
++        crossing = pair["crossing"]
++        book = plays[(crossing["gameId"], crossing["playId"])]
++        summary["observedBoth"]["examples"].append({
++            "game": crossing["gameId"], "play": crossing["playId"],
++            "passer": crossing["passer"], "direction": crossing["playDirection"],
++            "quarter": int(book["qtr"]), "clock": book["time"], "gain": int(book["yards_gained"]),
++            **{kind: {"frame": row["frameId"], "depth": round(row["depth"], 2),
++                      "nearest": row["defender"], "distance": round(row["distance"], 2)}
++               for kind, row in pair.items()},
++        })
++    return summary
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("tracking", "gamebook", "output"):
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args()
++    args.output.write_text(json.dumps(witness(args.tracking, args.gamebook), indent=2))
+diff --git a/Tools/Experiments/MobilePasserCareer/tracked-line-crossings.json b/Tools/Experiments/MobilePasserCareer/tracked-line-crossings.json
+new file mode 100644
+index 0000000..08bb11e
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/tracked-line-crossings.json
+@@ -0,0 +1,312 @@
++{
++  "crossing": {
++    "count": 415,
++    "sawASnap": 0,
++    "fieldDirection": {
++      "left": 199,
++      "right": 216
++    },
++    "medianNearestDefenderYards": 3.06,
++    "nearestUnderTwoYards": 116,
++    "nearestAtLeastFourYards": 139,
++    "medianDepthRelativeToLine": 0.25,
++    "nearestPosition": {
++      "NT": 10,
++      "DE": 85,
++      "ILB": 68,
++      "OLB": 109,
++      "SS": 11,
++      "DT": 93,
++      "CB": 26,
++      "FS": 10,
++      "MLB": 2,
++      "DB": 1
++    }
++  },
++  "run": {
++    "count": 415,
++    "sawASnap": 0,
++    "fieldDirection": {
++      "left": 199,
++      "right": 216
++    },
++    "medianNearestDefenderYards": 3.05,
++    "nearestUnderTwoYards": 86,
++    "nearestAtLeastFourYards": 132,
++    "medianDepthRelativeToLine": -5.56,
++    "nearestPosition": {
++      "NT": 21,
++      "DE": 124,
++      "ILB": 24,
++      "DT": 123,
++      "OLB": 105,
++      "SS": 4,
++      "FS": 6,
++      "CB": 7,
++      "MLB": 1
++    }
++  },
++  "observedBoth": {
++    "count": 415,
++    "runEventBeforeCrossing": 404,
++    "runEventAtCrossing": 6,
++    "runEventAfterCrossing": 5,
++    "sameNearestDefender": 190,
++    "nearestWentFromUnderTwoToAtLeastFour": 19,
++    "nearestWentFromAtLeastFourToUnderTwo": 22,
++    "examples": [
++      {
++        "game": 2022090800,
++        "play": 80,
++        "passer": "Josh Allen",
++        "direction": "left",
++        "quarter": 1,
++        "clock": "14:29",
++        "gain": 7,
++        "crossing": {
++          "frame": 13,
++          "depth": 0.1,
++          "nearest": "Greg Gaines",
++          "distance": 1.61
++        },
++        "run": {
++          "frame": 6,
++          "depth": -2.85,
++          "nearest": "Greg Gaines",
++          "distance": 2.47
++        }
++      },
++      {
++        "game": 2022090800,
++        "play": 1757,
++        "passer": "Matthew Stafford",
++        "direction": "left",
++        "quarter": 2,
++        "clock": "00:39",
++        "gain": 2,
++        "crossing": {
++          "frame": 22,
++          "depth": 0.44,
++          "nearest": "Gregory Rousseau",
++          "distance": 2.16
++        },
++        "run": {
++          "frame": 6,
++          "depth": -5.16,
++          "nearest": "Gregory Rousseau",
++          "distance": 5.34
++        }
++      },
++      {
++        "game": 2022090800,
++        "play": 2137,
++        "passer": "Josh Allen",
++        "direction": "left",
++        "quarter": 3,
++        "clock": "10:34",
++        "gain": 8,
++        "crossing": {
++          "frame": 17,
++          "depth": 0.15,
++          "nearest": "Bobby Wagner",
++          "distance": 4.0
++        },
++        "run": {
++          "frame": 6,
++          "depth": -5.6,
++          "nearest": "Bobby Wagner",
++          "distance": 1.26
++        }
++      },
++      {
++        "game": 2022090800,
++        "play": 2464,
++        "passer": "Josh Allen",
++        "direction": "left",
++        "quarter": 3,
++        "clock": "05:11",
++        "gain": 8,
++        "crossing": {
++          "frame": 11,
++          "depth": 0.09,
++          "nearest": "Ernest Jones",
++          "distance": 2.79
++        },
++        "run": {
++          "frame": 6,
++          "depth": -2.39,
++          "nearest": "Jonah Williams",
++          "distance": 4.18
++        }
++      },
++      {
++        "game": 2022090800,
++        "play": 2755,
++        "passer": "Josh Allen",
++        "direction": "right",
++        "quarter": 4,
++        "clock": "13:34",
++        "gain": 4,
++        "crossing": {
++          "frame": 10,
++          "depth": 0.03,
++          "nearest": "Bobby Wagner",
++          "distance": 3.25
++        },
++        "run": {
++          "frame": 6,
++          "depth": -1.3,
++          "nearest": "Leonard Floyd",
++          "distance": 3.95
++        }
++      },
++      {
++        "game": 2022090800,
++        "play": 3262,
++        "passer": "Josh Allen",
++        "direction": "right",
++        "quarter": 4,
++        "clock": "06:58",
++        "gain": 13,
++        "crossing": {
++          "frame": 20,
++          "depth": 0.14,
++          "nearest": "Justin Hollins",
++          "distance": 1.92
++        },
++        "run": {
++          "frame": 6,
++          "depth": -7.53,
++          "nearest": "Justin Hollins",
++          "distance": 3.66
++        }
++      },
++      {
++        "game": 2022091100,
++        "play": 57,
++        "passer": "Marcus Mariota",
++        "direction": "right",
++        "quarter": 1,
++        "clock": "15:00",
++        "gain": 11,
++        "crossing": {
++          "frame": 27,
++          "depth": 0.35,
++          "nearest": "Justin Evans",
++          "distance": 2.68
++        },
++        "run": {
++          "frame": 6,
++          "depth": -5.97,
++          "nearest": "Justin Evans",
++          "distance": 3.3
++        }
++      },
++      {
++        "game": 2022091100,
++        "play": 322,
++        "passer": "Jameis Winston",
++        "direction": "left",
++        "quarter": 1,
++        "clock": "10:10",
++        "gain": 6,
++        "crossing": {
++          "frame": 15,
++          "depth": 0.08,
++          "nearest": "Adetokunbo Ogundeji",
++          "distance": 1.68
++        },
++        "run": {
++          "frame": 6,
++          "depth": -2.8,
++          "nearest": "Grady Jarrett",
++          "distance": 1.6
++        }
++      },
++      {
++        "game": 2022091100,
++        "play": 1191,
++        "passer": "Jameis Winston",
++        "direction": "right",
++        "quarter": 2,
++        "clock": "11:02",
++        "gain": 3,
++        "crossing": {
++          "frame": 32,
++          "depth": 0.28,
++          "nearest": "Grady Jarrett",
++          "distance": 2.99
++        },
++        "run": {
++          "frame": 6,
++          "depth": -9.21,
++          "nearest": "Grady Jarrett",
++          "distance": 3.21
++        }
++      },
++      {
++        "game": 2022091100,
++        "play": 1587,
++        "passer": "Marcus Mariota",
++        "direction": "left",
++        "quarter": 2,
++        "clock": "03:18",
++        "gain": 6,
++        "crossing": {
++          "frame": 14,
++          "depth": 0.25,
++          "nearest": "Kentavius Street",
++          "distance": 2.03
++        },
++        "run": {
++          "frame": 6,
++          "depth": -3.93,
++          "nearest": "Kentavius Street",
++          "distance": 2.84
++        }
++      },
++      {
++        "game": 2022091100,
++        "play": 2683,
++        "passer": "Marcus Mariota",
++        "direction": "right",
++        "quarter": 3,
++        "clock": "03:23",
++        "gain": 9,
++        "crossing": {
++          "frame": 22,
++          "depth": 0.47,
++          "nearest": "David Onyemata",
++          "distance": 5.68
++        },
++        "run": {
++          "frame": 6,
++          "depth": -6.64,
++          "nearest": "Marcus Davenport",
++          "distance": 4.06
++        }
++      },
++      {
++        "game": 2022091100,
++        "play": 3736,
++        "passer": "Marcus Mariota",
++        "direction": "left",
++        "quarter": 4,
++        "clock": "03:38",
++        "gain": 7,
++        "crossing": {
++          "frame": 15,
++          "depth": 0.19,
++          "nearest": "Cameron Jordan",
++          "distance": 3.21
++        },
++        "run": {
++          "frame": 6,
++          "depth": -5.28,
++          "nearest": "Cameron Jordan",
++          "distance": 5.81
++        }
++      }
++    ]
++  }
++}
+\ No newline at end of file

@@ -1,0 +1,1540 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f215b8b..b69bb8f 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -273,7 +273,7 @@ public struct FootballGame {
+         let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+         if !deadBall {
+             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+-            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
++            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
+                 && !(event.kind == .run && event.tackle?.assistID != nil)
+             let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
+             if outOfBounds { event.ranOutOfBounds = true }
+@@ -465,6 +465,10 @@ public struct FootballGame {
+         matchup.bracket = bracket
+         let margin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         matchup.finalPassingChance = down == 4 || (quarter >= 4 && seconds <= 6 && margin <= 0)
++        let endsHalf = quarter == 2 || quarter >= 4
++        let needsClock = quarter == 2 || margin <= 0
++        let mustKeepGoing = endsHalf && needsClock && seconds <= 15 && (seconds <= 6 || timeouts[side] == 0)
++        matchup.scrambleSituation = ScrambleSituation(down: down, distance: event.toGo, mustKeepGoing: mustKeepGoing)
+         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
+                                                         rushing: blitzer?.rusher.id, bracket: bracket)
+         matchup.secondRoute = second
+@@ -536,7 +540,7 @@ public struct FootballGame {
+         case .scrambled:
+             event.kind = .scramble
+             event.carrierID = group.passer.id
+-            description = "\(group.passer.name) scrambled"
++            description = pass.scrambleSlide == true ? "\(group.passer.name) scrambled and slid" : "\(group.passer.name) scrambled"
+         }
+         event.detail = description + ". " + pass.observation
+         if let read = pass.secondRead, read.open == false && !read.targeted {
+diff --git a/Sources/PersonnelCore/Football/InGameInjury.swift b/Sources/PersonnelCore/Football/InGameInjury.swift
+index 0456998..0ab8ce8 100644
+--- a/Sources/PersonnelCore/Football/InGameInjury.swift
++++ b/Sources/PersonnelCore/Football/InGameInjury.swift
+@@ -13,7 +13,7 @@ enum InGameInjury {
+             case .sack: involved = passer
+             default: involved = nil
+             }
+-            if let involved { exposure[involved] = play.readOption?.slid == true ? 0.85 : 2.5 }
++            if let involved { exposure[involved] = play.readOption?.slid == true || play.pass?.scrambleSlide == true ? 0.85 : 2.5 }
+         } else if let contact = play.firstRunContact {
+             exposure[contact.defenderID] = 1.65
+         } else if let defender = play.defenderID, [.sack, .fumble, .interception].contains(play.kind) {
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 422ac6d..06a1f33 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -137,6 +137,8 @@ public struct PassEvidence: Codable, Equatable {
+     public var releasedUnderPressure: Bool?
+     public var scrambleLane: RushLane?
+     public var scrambleTacklerID: Int?
++    /// Earlier gamebooks did not chart a scramble slide.
++    public var scrambleSlide: Bool?
+     public var catchable: Bool?
+     public var drop: Bool?
+     public var matchupNote: String?
+@@ -229,6 +231,7 @@ public struct PassMatchup {
+     var interiorShade: Bool?
+     var rushPersonnel: (edge: Athlete, inside: Athlete)?
+     var scrambleSupport: (edge: Athlete, middle: Athlete)?
++    var scrambleSituation: ScrambleSituation?
+     var highSafeties: [Athlete] = []
+     var blitz: Blitz?
+     var duties: CoverageDuties?
+@@ -471,6 +474,7 @@ public enum Passing {
+         var targetAirYards: Int?
+         var scrambleLane: RushLane?
+         var scrambleTackler: Int?
++        var slid = false
+         var arrival: FieldCatchPoint.Arrival?
+         var catchDefender: Athlete? { arrival?.defender }
+         func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
+@@ -500,6 +504,7 @@ public enum Passing {
+             play.catchPointDefenderID = catchDefender?.id
+             play.scrambleLane = scrambleLane
+             play.scrambleTacklerID = scrambleTackler
++            if slid { play.scrambleSlide = true }
+             play.backReadAlignment = matchup.backReadAlignment
+             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
+             if result == .sacked {
+@@ -583,8 +588,10 @@ public enum Passing {
+                 let high = matchup.highSafeties.first {
+                     $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
+                 }
+-                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal, seed: seed, onFirstTackle: onTackle)
++                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell,
++                                    distanceToGoal: matchup.yardsToGoal, situation: matchup.scrambleSituation, seed: seed, onFirstTackle: onTackle)
+                 scrambleTackler = run.tackler
++                slid = run.slid
+                 return outcome(.scrambled, run.yards)
+             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
+                 if let read = next?.read {
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index a8799ae..74ff016 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -66,7 +66,7 @@ public extension PlayEvent {
+             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
+             case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
+             case .sacked: film.result = "Sack · loss of \(distance)"
+-            case .scrambled: film.result = "QB scramble · \(distance)"
++            case .scrambled: film.result = pass.scrambleSlide == true ? "QB scramble · \(distance) · slide" : "QB scramble · \(distance)"
+             case .intercepted: film.result = "Interception"
+             case .thrownAway: film.result = "Throwaway"
+             }
+diff --git a/Sources/PersonnelCore/Football/QuarterbackEscape.swift b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+index e69b571..9b0ab21 100644
+--- a/Sources/PersonnelCore/Football/QuarterbackEscape.swift
++++ b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+@@ -1,3 +1,22 @@
++struct ScrambleSituation {
++    let down, distance: Int
++    let mustKeepGoing: Bool
++
++    func slideSpot(before meeting: Int, goal: Int, quarterback: Athlete, defender: Athlete, seed: UInt64) -> Int? {
++        // Give up a yard while the defender is still closing. A slide is dead inbounds.
++        let spot = meeting - 1
++        guard !mustKeepGoing, spot >= 3, meeting < goal, goal - spot > 2 else { return nil }
++        let madeLine = spot >= distance
++        if !madeLine && (down == 4 || (down == 3 && distance - spot <= 2)) { return nil }
++        let situation = madeLine ? 0.47 : (down == 3 ? 0.10 : 0.32)
++        let recognition = (quarterback.skills.awareness - 70) * 0.003
++        let footrace = (quarterback.skills.speed - defender.skills.speed) * 0.002
++        let roomToSettle = !madeLine && spot < 5 ? 0.60 : 1.0
++        var choice = RandomSource(seed: seed ^ UInt64(truncatingIfNeeded: defender.id) &* 0xd6e8feb86659fd93)
++        return choice.unit() < chance((situation + recognition - footrace) * roomToSettle) ? spot : nil
++    }
++}
++
+ /// The QB must clear the first defender before another rush lane closes.
+ struct QuarterbackEscape {
+     let lane: RushLane
+@@ -28,7 +47,7 @@ struct QuarterbackEscape {
+     }
+ 
+     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
+-              seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?) {
++              situation: ScrambleSituation? = nil, seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
+         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
+         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
+         let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
+@@ -37,20 +56,28 @@ struct QuarterbackEscape {
+         let speedEdge = qb.skills.speed - pursuit
+         let outside = lane == .edge ? 0.065 : 0.0
+         guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else {
++            // The underneath defender has closed the lane. Once the QB gains the edge,
++            // that beaten defender is no longer a reason to give himself up.
++            if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
++                return (spot, nil, true)
++            }
+             if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
+-            return (min(distanceToGoal, first), nil)
++            return (min(distanceToGoal, first), nil, false)
+         }
+         let stride = draw.unit()
+         let openGain = first + 2 + Int(stride * stride * max(9, 21 + speedEdge * 0.14))
+         let freeRun = draw.unit() < chance(0.075 + speedEdge * 0.003)
+             ? openGain + draw.integer(8...38) : openGain
+-        guard let safety, safety.id != cover?.id else { return (min(distanceToGoal, freeRun), nil) }
++        guard let safety, safety.id != cover?.id else { return (min(distanceToGoal, freeRun), nil, false) }
+         // The high safety reads the keeper, drives downhill and meets him upfield.
+         let downhill = (safety.skills.awareness - 68) * 0.065 + (safety.skills.speed - qb.skills.speed) * 0.055
+         let depth = shell == .quarters ? 13 : shell == .disguise ? 15 : 17
+         let meeting = max(first + 1, depth + Int((draw.unit() * 6 - 2 - downhill).rounded()))
+-        guard meeting < min(freeRun, distanceToGoal) else { return (min(distanceToGoal, freeRun), nil) }
++        guard meeting < min(freeRun, distanceToGoal) else { return (min(distanceToGoal, freeRun), nil, false) }
++        if let spot = situation?.slideSpot(before: meeting, goal: distanceToGoal, quarterback: qb, defender: safety, seed: seed) {
++            return (spot, nil, true)
++        }
+         let tackle = chance(0.82 + (safety.skills.technique - qb.skills.power) * 0.004)
+-        return draw.unit() < tackle ? (meeting, safety.id) : (min(distanceToGoal, freeRun), nil)
++        return draw.unit() < tackle ? (meeting, safety.id, false) : (min(distanceToGoal, freeRun), nil, false)
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/TackleCredit.swift b/Sources/PersonnelCore/Football/TackleCredit.swift
+index ff9778c..0f8544e 100644
+--- a/Sources/PersonnelCore/Football/TackleCredit.swift
++++ b/Sources/PersonnelCore/Football/TackleCredit.swift
+@@ -54,7 +54,7 @@ extension PlayerLine {
+ 
+ extension PlayEvent {
+     var tackleEligible: Bool {
+-        guard points == 0, readOption?.slid != true else { return false }
++        guard points == 0, readOption?.slid != true, pass?.scrambleSlide != true else { return false }
+         if ranOutOfBounds == true {
+             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
+                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }
+diff --git a/Tests/PersonnelCoreTests/ScrambleSlideTests.swift b/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
+new file mode 100644
+index 0000000..77ebf12
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
+@@ -0,0 +1,89 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ScrambleSlideTests: XCTestCase {
++    func testClearingTheFirstDefenderPreservesTheOpenRunway() throws {
++        let clubs = Career(seed: 72251).clubs
++        let qb = try XCTUnwrap(clubs[22].depth(at: .qb).first)
++        let cover = try XCTUnwrap(clubs[15].depth(at: .lb).first)
++        let look = PassMatchup(quarterback: qb, receiver: clubs[22].depth(at: .wr)[0], outlet: clubs[22].depth(at: .rb)[0],
++                               protection: 70, rush: 75, coverage: 70, attack: .spread, shell: .quarters)
++        let path = QuarterbackEscape(interiorFirst: true, edge: 3.9, inside: 2.0, extra: .infinity, pressure: 2.0,
++                                     matchup: look, firstRusher: nil)
++        let situation = ScrambleSituation(down: 1, distance: 10, mustKeepGoing: false)
++        var cleared = 0, avoided = 0, hit = 0
++        for seed in UInt64(0)..<600 {
++            var priorContact: Int?, contact: Int?
++            let prior = path.gain(qb: qb, cover: cover, safety: nil, shell: .quarters, distanceToGoal: 70, seed: seed) { priorContact = $0 }
++            let run = path.gain(qb: qb, cover: cover, safety: nil, shell: .quarters, distanceToGoal: 70, situation: situation, seed: seed) { contact = $0 }
++            if priorContact == nil {
++                cleared += 1; XCTAssertFalse(run.slid); XCTAssertEqual(run.yards, prior.yards)
++            } else if run.slid {
++                avoided += 1; XCTAssertEqual(run.yards, prior.yards - 1); XCTAssertNil(contact)
++            } else {
++                hit += 1; XCTAssertEqual(contact, cover.id); XCTAssertEqual(run.yards, prior.yards)
++            }
++        }
++        XCTAssertGreaterThan(cleared, 0); XCTAssertGreaterThan(avoided, 0); XCTAssertGreaterThan(hit, 0)
++    }
++
++    func testQuarterbackNeedsRoomAndCanFightForTheMarkerOrClock() throws {
++        let club = Career(seed: 72251).clubs[22]
++        let quarterback = try XCTUnwrap(club.depth(at: .qb).first)
++        let defender = try XCTUnwrap(club.depth(at: .lb).first)
++        func spots(_ down: Int, _ needed: Int, _ before: Int, _ goal: Int = 50, clock: Bool = false) -> [Int] {
++            let situation = ScrambleSituation(down: down, distance: needed, mustKeepGoing: clock)
++            return (0..<256).compactMap {
++                situation.slideSpot(before: before, goal: goal, quarterback: quarterback, defender: defender, seed: UInt64($0))
++            }
++        }
++        let converted = spots(3, 6, 8), earlyDown = spots(1, 10, 8), wellShort = spots(3, 12, 8)
++        XCTAssertEqual(Set(converted), [7]); XCTAssertGreaterThan(converted.count, earlyDown.count)
++        XCTAssertGreaterThan(earlyDown.count, wellShort.count); XCTAssertGreaterThan(wellShort.count, 0)
++        XCTAssertTrue(spots(3, 8, 8).isEmpty); XCTAssertTrue(spots(4, 12, 8).isEmpty)
++        XCTAssertFalse(spots(4, 6, 8).isEmpty)
++        XCTAssertTrue(spots(1, 10, 3).isEmpty); XCTAssertTrue(spots(1, 10, 8, 9).isEmpty)
++        XCTAssertTrue(spots(1, 10, 8, clock: true).isEmpty)
++        var guest = defender
++        guest.id = -1
++        let practice = ScrambleSituation(down: 1, distance: 5, mustKeepGoing: false)
++        let safeSpots = (0..<128).compactMap { practice.slideSpot(before: 8, goal: 50, quarterback: quarterback, defender: guest, seed: UInt64($0)) }
++        XCTAssertEqual(Set(safeSpots), [7])
++    }
++
++    func testActualScrambleSlideIsAnInboundsRushWithoutATackleAfterReload() throws {
++        let career = Career(seed: 72251)
++        var slides = 0, tackles = 0, sideline = 0
++        for fixture in career.schedule.prefix(36) {
++            var match = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away], seed: UInt64(9256 + fixture.id))
++            let book = match.finish()
++            for play in book.events where play.kind == .scramble {
++                guard play.pass?.scrambleSlide == true else {
++                    if play.tackle != nil { tackles += 1 }
++                    if play.ranOutOfBounds == true { sideline += 1 }
++                    continue
++                }
++                let restored = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
++                XCTAssertEqual(restored, play)
++                XCTAssertNil(restored.ranOutOfBounds); XCTAssertNil(restored.tackle); XCTAssertNil(restored.pass?.scrambleTacklerID)
++                XCTAssertEqual(restored.points, 0); XCTAssertEqual(restored.rushingType, .scramble)
++                XCTAssertTrue(restored.pass?.pressured == true); XCTAssertEqual(restored.carrierID, restored.passerID)
++                XCTAssertEqual(restored.firstDown, restored.yards >= restored.toGo)
++                XCTAssertEqual(restored.film(name: career.filmNameLookup()).result, "QB scramble · \(restored.yards) yards · slide")
++                let id = try XCTUnwrap(play.carrierID)
++                let offense = career.clubs[play.offenseID]
++                let players = play.offensiveUnit.compactMap { slot in offense.players.first { $0.id == slot } }
++                func carrierExposure(_ event: PlayEvent) -> Int {
++                    (0..<100).filter { InGameInjury.player(in: players, offense: true, passer: id, play: event, draw: Double($0)/100).id == id }.count
++                }
++                var old = restored
++                old.pass?.scrambleSlide = nil
++                XCTAssertGreaterThan(carrierExposure(old), carrierExposure(restored))
++                let decodedOld = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(old))
++                XCTAssertFalse(decodedOld.film(name: career.filmNameLookup()).result.contains("slide"))
++                slides += 1
++            }
++        }
++        XCTAssertGreaterThan(slides, 0); XCTAssertGreaterThan(tackles, 0); XCTAssertGreaterThan(sideline, 0)
++    }
++}
+diff --git a/Tools/Experiments/MobilePasserCareer/README.md b/Tools/Experiments/MobilePasserCareer/README.md
+index 5b04d77..b639b8f 100644
+--- a/Tools/Experiments/MobilePasserCareer/README.md
++++ b/Tools/Experiments/MobilePasserCareer/README.md
+@@ -28,3 +28,22 @@ python nfl.py NFL_TRACKING_PARQUET_FOLDER NFL_PBP_CSV_GZ_FOLDER PARTICIPATION_PA
+ ```
+ 
+ For `main.swift`, build PersonnelCore with testable symbols and link the study against that module. Copy `2026-opening.checkpoint` to an empty directory under the career’s original `UUID.career` filename. Run the executable with that directory, the quarterback’s ID, the later speed and patience from `public-careers.json`, and an output JSON filename. The runner stops if even one featured play differs from its normal saved gamebook. The season simulator for the published controls was `3771efd`.
++
++Hart took a sack on 25.3% of his charted pressures at his original speed and 26.3% at his later speed. The median loss stayed six yards and the 90th percentile stayed nine. The early-outlet and patient arms produced 18.2% and 24.8% sacks per pressure. Powell’s two speeds both produced 13.2%, and Chang’s decline moved his rate from 23.7% to 24.2%. The raw loss histograms are in each passer’s matched file above.
++
++## Testing the finish of a scramble
++
++The first trial allowed a slide on seeing the nearest defender approach, including plays where the runner already had the edge. Across 544 games it surrendered eight of 24 potential scramble scores and 74 of 521 first downs. The revised decision uses the defender’s actual closing angle. A QB who clears the underneath defender keeps his runway. A high safety who reaches the path farther downfield presents another decision. The quarterback can stay up near the marker or goal line or when an inbounds finish would consume the final clock. [First trial](projected-first-defender-trial.json) · [Revised trial](closed-lane-finishes.json)
++
++In two calendars the revised version produced 305 slides on 1,488 scrambles (20.5%). Its median slide gained six yards. Across all 40,134 matched passing plays, the release time, pressure time, passing decision and scramble decision remained identical. The quarterback gave up 448 total scramble yards compared with running on, including 13 first downs, all on first or second down, and two touchdowns. The same snap comparisons preserved 2,785 sacks for 16,625 yards. Each slide ended inbounds with no credited physical tackle and lower contact exposure for the passer. [Per-season and per-down results](closed-lane-finishes.json)
++
++Reopening the Windows gamebook showed Big Bend’s Eric Hart sliding for 19 yards on third-and-one in the fourth quarter. Film, his individual snap list and the team rushing box all showed the finish in their result column. The same package reopened an older seven-yard Hart scramble with its original description on all three screens. [Slide on the three screens](reopened-scramble-slide.json) · [Older game](reopened-historical-scramble.json)
++
++The three complete four-season Windows replays produced 113 slides on 587 scrambles (19.3%) across 204 featured games, alongside 296 named tackles, 52 sideline exits and 207 slides on 774 designed keeps. Nineteen of 25 third-down slides converted and both fourth-down slides converted. All 113 remained inbounds without a score or contact tackle. The original careers had no scramble slides on 594 plays. The two career sets took different paths after plays changed field position and exposure, so the exact same-call comparison above measures the effect of the finish itself. [All twelve reopened seasons](slide-careers.json)
++
++```text
++python film.py ENGINE WEEK_ONE_FILE NEW_DIRECTORY rendered-slide.json --slide
++python film.py ENGINE OLD_GAMEBOOK NEW_DIRECTORY rendered-old.json --reopen-only
++```
++
++Compile `postescape.swift` against testable PersonnelCore symbols from the candidate. Give the executable an output JSON filename. Each completed dropback reuses the same ball seed, personnel and play call with and without the slide choice. The 2024 participation pressure flags cited above are courtesy of FTN Data via nflverse. The 2022 participation flags are courtesy of NFL Next Gen Stats via nflverse. [Data attribution](https://nflreadr.nflverse.com/reference/load_participation.html)
+diff --git a/Tools/Experiments/MobilePasserCareer/closed-lane-finishes.json b/Tools/Experiments/MobilePasserCareer/closed-lane-finishes.json
+new file mode 100644
+index 0000000..4f95840
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/closed-lane-finishes.json
+@@ -0,0 +1,91 @@
++{
++  "616121" : {
++    "actualScrambleTackles" : 415,
++    "afterYards" : 6277,
++    "beforeYards" : 6535,
++    "dropbacks" : 19879,
++    "exits" : 79,
++    "games" : 272,
++    "lossesByDown" : {
++      "2" : 8
++    },
++    "newConversions" : 299,
++    "newScores" : 12,
++    "oldConversions" : 307,
++    "oldScores" : 13,
++    "pressures" : 5046,
++    "sackYards" : 7688,
++    "sacks" : 1279,
++    "scrambles" : 817,
++    "slideGain" : {
++      "11" : 2,
++      "12" : 3,
++      "13" : 5,
++      "14" : 5,
++      "15" : 8,
++      "16" : 8,
++      "17" : 6,
++      "18" : 4,
++      "19" : 2,
++      "3" : 22,
++      "4" : 22,
++      "5" : 33,
++      "6" : 17,
++      "7" : 15,
++      "8" : 3
++    },
++    "slides" : 155,
++    "slidesByDown" : {
++      "1" : 66,
++      "2" : 44,
++      "3" : 44,
++      "4" : 1
++    }
++  },
++  "84217" : {
++    "actualScrambleTackles" : 354,
++    "afterYards" : 5041,
++    "beforeYards" : 5231,
++    "dropbacks" : 20255,
++    "exits" : 65,
++    "games" : 272,
++    "lossesByDown" : {
++      "1" : 3,
++      "2" : 2
++    },
++    "newConversions" : 224,
++    "newScores" : 8,
++    "oldConversions" : 229,
++    "oldScores" : 9,
++    "pressures" : 5415,
++    "sackYards" : 8937,
++    "sacks" : 1506,
++    "scrambles" : 671,
++    "slideGain" : {
++      "10" : 1,
++      "11" : 1,
++      "12" : 2,
++      "13" : 6,
++      "14" : 5,
++      "15" : 7,
++      "16" : 7,
++      "17" : 2,
++      "18" : 4,
++      "19" : 4,
++      "3" : 14,
++      "4" : 23,
++      "5" : 29,
++      "6" : 31,
++      "7" : 11,
++      "8" : 2,
++      "9" : 1
++    },
++    "slides" : 150,
++    "slidesByDown" : {
++      "1" : 56,
++      "2" : 57,
++      "3" : 34,
++      "4" : 3
++    }
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/MobilePasserCareer/film.py b/Tools/Experiments/MobilePasserCareer/film.py
+new file mode 100644
+index 0000000..02e562c
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/film.py
+@@ -0,0 +1,50 @@
++"""Reopen a real game and match its three Windows film entry points to the QB's actual finish."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++
++from career import engine, read_career
++
++
++def review(executable, source, directory, seek_slide, existing=False):
++    directory.mkdir(parents=True)
++    file = directory / source.name
++    shutil.copyfile(source, file)
++    with engine(executable, directory) as send:
++        send('load', key=file.stem)
++        for week in ([None] if existing else range(1, 19)):
++            if week is not None:
++                send('week')
++            game = read_career(file, include_history=False).get('latestGame') or {}
++            current = (game.get('playedFixture') or {}).get('scheduled', {})
++            if week is not None and current.get('week') != week:
++                continue
++            for event in game['events']:
++                if event['kind'] != 'scramble' or event.get('passerID') != 2201 or ('scrambleSlide' in event['pass']) != seek_slide:
++                    continue
++                send('load', key=file.stem)
++                pages = ['Film', 'Box/22/player/2201', 'Box/22/stat/Rushing yards']
++                rows = []
++                for page in pages:
++                    response = send('view', screen=page)
++                    row = next(r for r in response['rows'] if r['key'] == str(event['id']))
++                    assert ('slide' in row['cells'][2]) == seek_slide
++                    assert 'scramble' in row['cells'][2].lower()
++                    assert event.get('carrierID') == 2201 and event['pass']['pressured']
++                    if seek_slide:
++                        assert event.get('ranOutOfBounds') is None and event.get('tackle') is None and event['points'] == 0
++                    rows.append({'screen': page, 'columns': response['columns'], 'cells': row['cells']})
++                return {'week': current['week'], 'fixture': current['fixture'], 'play': event['id'], 'down': event['down'], 'toGo': event['toGo'], 'spot': event['spot'], 'yards': event['yards'], 'firstDown': event['firstDown'], 'rows': rows}
++    raise ValueError('No qualifying legal scramble across the full regular season')
++
++
++if __name__ == '__main__':
++    p = argparse.ArgumentParser(description=__doc__)
++    for arg in ('engine','opening_save','new_directory','output'):
++        p.add_argument(arg, type=Path)
++    p.add_argument('--slide', action='store_true')
++    p.add_argument('--reopen-only', action='store_true')
++    a = p.parse_args()
++    a.output.write_text(json.dumps(review(a.engine,a.opening_save,a.new_directory,a.slide,a.reopen_only), indent=2))
+diff --git a/Tools/Experiments/MobilePasserCareer/postescape.swift b/Tools/Experiments/MobilePasserCareer/postescape.swift
+new file mode 100644
+index 0000000..e5e01a7
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/postescape.swift
+@@ -0,0 +1,53 @@
++import Foundation
++@testable import PersonnelCore
++
++struct FinishCounts: Encodable {
++    var games = 0, dropbacks = 0, pressures = 0, sacks = 0, sackYards = 0
++    var scrambles = 0, slides = 0, beforeYards = 0, afterYards = 0, oldConversions = 0, newConversions = 0
++    var oldScores = 0, newScores = 0, actualScrambleTackles = 0, exits = 0
++    var lossesByDown: [Int: Int] = [:], slidesByDown: [Int: Int] = [:], slideGain: [Int: Int] = [:]
++}
++
++var report: [Int: FinishCounts] = [:]
++for seed in [616121, 84217] {
++    let league = Career(seed: UInt64(seed))
++    var n = FinishCounts()
++    for fixture in league.schedule {
++        var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: UInt64(seed * 1000 + fixture.id))
++        var calls: [Int: (PassMatchup, UInt64)] = [:]
++        match.observePass = { _, id, look, draw in calls[id] = (look, draw) }
++        let book = match.finish()
++        n.games += 1
++        for event in book.events {
++            guard let play = event.pass, let (actual, draw) = calls[event.id] else { continue }
++            var look = actual
++            precondition(look.scrambleSituation != nil)
++            look.scrambleSituation = nil
++            let prior = Passing.resolve(look, seed: draw)
++            // Finish the exact same dropback without its slide decision.
++            precondition(play.result == prior.result && play.pressured == prior.pressured && play.pressureTime == prior.pressureTime)
++            precondition(play.target == prior.target && play.actionTime == prior.actionTime)
++            n.dropbacks += 1
++            if play.pressured { n.pressures += 1 }
++            if play.result == .sacked { n.sacks += 1; n.sackYards -= event.yards }
++            guard play.result == .scrambled else { precondition(play.yards == prior.yards); continue }
++            n.scrambles += 1
++            n.beforeYards += prior.yards; n.afterYards += event.yards
++            if prior.yards >= event.toGo { n.oldConversions += 1 }
++            if event.yards >= event.toGo { n.newConversions += 1 }
++            if prior.yards >= 100 - event.spot { n.oldScores += 1 }
++            if event.yards >= 100 - event.spot { n.newScores += 1 }
++            if event.tackle != nil { n.actualScrambleTackles += 1 }
++            if event.ranOutOfBounds == true { n.exits += 1 }
++            guard play.scrambleSlide == true else { precondition(prior.yards == event.yards); continue }
++            precondition(event.ranOutOfBounds != true && event.tackle == nil && event.points == 0)
++            n.slides += 1
++            n.slidesByDown[event.down, default: 0] += 1; n.slideGain[event.yards, default: 0] += 1
++            if prior.yards >= event.toGo && event.yards < event.toGo { n.lossesByDown[event.down, default: 0] += 1 }
++        }
++    }
++    report[seed] = n
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(report).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+diff --git a/Tools/Experiments/MobilePasserCareer/projected-first-defender-trial.json b/Tools/Experiments/MobilePasserCareer/projected-first-defender-trial.json
+new file mode 100644
+index 0000000..d5e6a74
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/projected-first-defender-trial.json
+@@ -0,0 +1,92 @@
++{
++  "616121" : {
++    "actualScrambleTackles" : 408,
++    "afterYards" : 5563,
++    "beforeYards" : 6391,
++    "dropbacks" : 19847,
++    "exits" : 71,
++    "games" : 272,
++    "lossesByDown" : {
++      "1" : 18,
++      "2" : 17,
++      "3" : 7
++    },
++    "newConversions" : 254,
++    "newScores" : 10,
++    "oldConversions" : 296,
++    "oldScores" : 15,
++    "pressures" : 5071,
++    "sackYards" : 7664,
++    "sacks" : 1280,
++    "scrambles" : 808,
++    "slideGain" : {
++      "11" : 2,
++      "12" : 2,
++      "13" : 3,
++      "14" : 2,
++      "15" : 5,
++      "16" : 6,
++      "17" : 4,
++      "18" : 2,
++      "3" : 40,
++      "4" : 45,
++      "5" : 45,
++      "6" : 29,
++      "7" : 17,
++      "8" : 4
++    },
++    "slides" : 206,
++    "slidesByDown" : {
++      "1" : 86,
++      "2" : 57,
++      "3" : 56,
++      "4" : 7
++    }
++  },
++  "84217" : {
++    "actualScrambleTackles" : 362,
++    "afterYards" : 4556,
++    "beforeYards" : 5211,
++    "dropbacks" : 20227,
++    "exits" : 60,
++    "games" : 272,
++    "lossesByDown" : {
++      "1" : 19,
++      "2" : 11,
++      "3" : 2
++    },
++    "newConversions" : 193,
++    "newScores" : 6,
++    "oldConversions" : 225,
++    "oldScores" : 9,
++    "pressures" : 5438,
++    "sackYards" : 8975,
++    "sacks" : 1508,
++    "scrambles" : 675,
++    "slideGain" : {
++      "10" : 1,
++      "12" : 1,
++      "13" : 4,
++      "14" : 2,
++      "15" : 4,
++      "16" : 4,
++      "17" : 3,
++      "18" : 3,
++      "19" : 2,
++      "3" : 26,
++      "4" : 32,
++      "5" : 41,
++      "6" : 35,
++      "7" : 14,
++      "8" : 3,
++      "9" : 1
++    },
++    "slides" : 176,
++    "slidesByDown" : {
++      "1" : 72,
++      "2" : 68,
++      "3" : 33,
++      "4" : 3
++    }
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/MobilePasserCareer/reopened-historical-scramble.json b/Tools/Experiments/MobilePasserCareer/reopened-historical-scramble.json
+new file mode 100644
+index 0000000..914cd64
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/reopened-historical-scramble.json
+@@ -0,0 +1,57 @@
++{
++  "week": 1,
++  "fixture": 11,
++  "play": 36,
++  "down": 1,
++  "toGo": 10,
++  "spot": 60,
++  "yards": 7,
++  "firstDown": false,
++  "rows": [
++    {
++      "screen": "Film",
++      "columns": [
++        "Quarter",
++        "Club",
++        "Result",
++        "Yards"
++      ],
++      "cells": [
++        "Q1 0:25",
++        "Big Bend Rooks",
++        "QB scramble \u00b7 7 yards",
++        "7"
++      ]
++    },
++    {
++      "screen": "Box/22/player/2201",
++      "columns": [
++        "Quarter",
++        "Club",
++        "Result",
++        "Yards"
++      ],
++      "cells": [
++        "Q1 0:25",
++        "Big Bend Rooks",
++        "QB scramble \u00b7 7 yards",
++        "7"
++      ]
++    },
++    {
++      "screen": "Box/22/stat/Rushing yards",
++      "columns": [
++        "Quarter",
++        "Club",
++        "Result",
++        "Yards"
++      ],
++      "cells": [
++        "Q1 0:25",
++        "Big Bend Rooks",
++        "QB scramble \u00b7 7 yards",
++        "7"
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/MobilePasserCareer/reopened-scramble-slide.json b/Tools/Experiments/MobilePasserCareer/reopened-scramble-slide.json
+new file mode 100644
+index 0000000..e46c8e3
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/reopened-scramble-slide.json
+@@ -0,0 +1,57 @@
++{
++  "week": 1,
++  "fixture": 11,
++  "play": 117,
++  "down": 3,
++  "toGo": 1,
++  "spot": 76,
++  "yards": 19,
++  "firstDown": true,
++  "rows": [
++    {
++      "screen": "Film",
++      "columns": [
++        "Quarter",
++        "Club",
++        "Result",
++        "Yards"
++      ],
++      "cells": [
++        "Q4 12:51",
++        "Big Bend Rooks",
++        "QB scramble \u00b7 19 yards \u00b7 slide",
++        "19"
++      ]
++    },
++    {
++      "screen": "Box/22/player/2201",
++      "columns": [
++        "Quarter",
++        "Club",
++        "Result",
++        "Yards"
++      ],
++      "cells": [
++        "Q4 12:51",
++        "Big Bend Rooks",
++        "QB scramble \u00b7 19 yards \u00b7 slide",
++        "19"
++      ]
++    },
++    {
++      "screen": "Box/22/stat/Rushing yards",
++      "columns": [
++        "Quarter",
++        "Club",
++        "Result",
++        "Yards"
++      ],
++      "cells": [
++        "Q4 12:51",
++        "Big Bend Rooks",
++        "QB scramble \u00b7 19 yards \u00b7 slide",
++        "19"
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/MobilePasserCareer/slide-careers.json b/Tools/Experiments/MobilePasserCareer/slide-careers.json
+new file mode 100644
+index 0000000..3164d5b
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/slide-careers.json
+@@ -0,0 +1,781 @@
++{
++  "seasons": [
++    {
++      "seed": "seed-29426",
++      "year": 2026,
++      "passer": "Zachary Chang",
++      "age": 34,
++      "openingClub": "Cascade Ridge Stags",
++      "playedFor": [
++        "Cascade Ridge Stags"
++      ],
++      "GMClub": 18,
++      "openingSpeed": 69.0,
++      "openingAwareness": 71.0,
++      "openingPatience": 0.3436246259216822,
++      "downfieldPreference": 0.5886676582911845,
++      "pressure": 111,
++      "sacks": 33,
++      "attempts": 479,
++      "spikes": 3,
++      "firstReads": {
++        "deep": 83,
++        "short": 435,
++        "deepPressures": 45,
++        "shortPressures": 66,
++        "attempts": 476
++      },
++      "carries": {
++        "Kneels": {
++          "carries": 8,
++          "yards": -8,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 8,
++          "yards": 37,
++          "firstDowns": 4,
++          "touchdowns": 1,
++          "contacts": 6
++        },
++        "Scrambles": {
++          "carries": 9,
++          "yards": 64,
++          "firstDowns": 4,
++          "touchdowns": 0,
++          "contacts": 0
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-29426",
++      "year": 2027,
++      "passer": "Zachary Chang",
++      "age": 35,
++      "openingClub": "Cascade Ridge Stags",
++      "playedFor": [
++        "Cascade Ridge Stags"
++      ],
++      "GMClub": 18,
++      "openingSpeed": 68.0928030951833,
++      "openingAwareness": 74.52387565799103,
++      "openingPatience": 0.3342177620163568,
++      "downfieldPreference": 0.5629444898335367,
++      "pressure": 119,
++      "sacks": 26,
++      "attempts": 482,
++      "spikes": 3,
++      "firstReads": {
++        "deep": 81,
++        "short": 437,
++        "deepPressures": 48,
++        "shortPressures": 71,
++        "attempts": 479
++      },
++      "carries": {
++        "Scrambles": {
++          "carries": 13,
++          "yards": 75,
++          "firstDowns": 3,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Kneels": {
++          "carries": 5,
++          "yards": -5,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 5,
++          "yards": 16,
++          "firstDowns": 1,
++          "touchdowns": 0,
++          "contacts": 3
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-29426",
++      "year": 2028,
++      "passer": "Zachary Chang",
++      "age": 36,
++      "openingClub": null,
++      "playedFor": [],
++      "GMClub": 18,
++      "openingSpeed": 65.73549248244748,
++      "openingAwareness": 78.00445661917671,
++      "openingPatience": 0.33005416651946706,
++      "downfieldPreference": 0.5395957676950565,
++      "pressure": 0,
++      "sacks": 0,
++      "attempts": 0,
++      "spikes": 0,
++      "firstReads": null,
++      "carries": {},
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-29426",
++      "year": 2029,
++      "passer": "Zachary Chang",
++      "age": 37,
++      "openingClub": null,
++      "playedFor": [],
++      "GMClub": 18,
++      "openingSpeed": 64.18260067959987,
++      "openingAwareness": 78.19157486966547,
++      "openingPatience": 0.33005416651946706,
++      "downfieldPreference": 0.5395957676950565,
++      "pressure": 0,
++      "sacks": 0,
++      "attempts": 0,
++      "spikes": 0,
++      "firstReads": null,
++      "carries": {},
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-46351",
++      "year": 2026,
++      "passer": "Edgar Powell",
++      "age": 23,
++      "openingClub": "Laurel City Swifts",
++      "playedFor": [
++        "Laurel City Swifts"
++      ],
++      "GMClub": 27,
++      "openingSpeed": 94.0,
++      "openingAwareness": 91.0,
++      "openingPatience": 0.5017968327086705,
++      "downfieldPreference": 0.8267713628685435,
++      "pressure": 191,
++      "sacks": 29,
++      "attempts": 643,
++      "spikes": 4,
++      "firstReads": {
++        "deep": 247,
++        "short": 462,
++        "deepPressures": 130,
++        "shortPressures": 61,
++        "attempts": 639
++      },
++      "carries": {
++        "Kneels": {
++          "carries": 10,
++          "yards": -10,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 75,
++          "yards": 444,
++          "firstDowns": 23,
++          "touchdowns": 2,
++          "contacts": 55
++        },
++        "Scrambles": {
++          "carries": 41,
++          "yards": 369,
++          "firstDowns": 22,
++          "touchdowns": 2,
++          "contacts": 0
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-46351",
++      "year": 2027,
++      "passer": "Edgar Powell",
++      "age": 24,
++      "openingClub": "Laurel City Swifts",
++      "playedFor": [
++        "Laurel City Swifts"
++      ],
++      "GMClub": 27,
++      "openingSpeed": 95.13075040874712,
++      "openingAwareness": 92.99768862430024,
++      "openingPatience": 0.4872055040373418,
++      "downfieldPreference": 0.8177604905706563,
++      "pressure": 173,
++      "sacks": 27,
++      "attempts": 539,
++      "spikes": 1,
++      "firstReads": {
++        "deep": 186,
++        "short": 418,
++        "deepPressures": 103,
++        "shortPressures": 70,
++        "attempts": 538
++      },
++      "carries": {
++        "Designed keeps": {
++          "carries": 61,
++          "yards": 429,
++          "firstDowns": 21,
++          "touchdowns": 2,
++          "contacts": 38
++        },
++        "Kneels": {
++          "carries": 8,
++          "yards": -8,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Scrambles": {
++          "carries": 39,
++          "yards": 307,
++          "firstDowns": 16,
++          "touchdowns": 1,
++          "contacts": 0
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-46351",
++      "year": 2028,
++      "passer": "Edgar Powell",
++      "age": 25,
++      "openingClub": "Red Mesa Bighorns",
++      "playedFor": [
++        "Red Mesa Bighorns"
++      ],
++      "GMClub": 27,
++      "openingSpeed": 95.36124715736037,
++      "openingAwareness": 94.737566477451,
++      "openingPatience": 0.4848118287155016,
++      "downfieldPreference": 0.8096853627037035,
++      "pressure": 101,
++      "sacks": 15,
++      "attempts": 583,
++      "spikes": 5,
++      "firstReads": {
++        "deep": 137,
++        "short": 475,
++        "deepPressures": 57,
++        "shortPressures": 44,
++        "attempts": 578
++      },
++      "carries": {
++        "Kneels": {
++          "carries": 12,
++          "yards": -12,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 79,
++          "yards": 519,
++          "firstDowns": 27,
++          "touchdowns": 3,
++          "contacts": 52
++        },
++        "Scrambles": {
++          "carries": 19,
++          "yards": 119,
++          "firstDowns": 7,
++          "touchdowns": 1,
++          "contacts": 0
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-46351",
++      "year": 2029,
++      "passer": "Edgar Powell",
++      "age": 26,
++      "openingClub": "Tidewater Ospreys",
++      "playedFor": [
++        "Tidewater Ospreys"
++      ],
++      "GMClub": 27,
++      "openingSpeed": 95.40379731362248,
++      "openingAwareness": 96.33271899109269,
++      "openingPatience": 0.506642447892651,
++      "downfieldPreference": 0.7797042409414813,
++      "pressure": 144,
++      "sacks": 22,
++      "attempts": 634,
++      "spikes": 4,
++      "firstReads": {
++        "deep": 238,
++        "short": 439,
++        "deepPressures": 101,
++        "shortPressures": 43,
++        "attempts": 630
++      },
++      "carries": {
++        "Scrambles": {
++          "carries": 25,
++          "yards": 181,
++          "firstDowns": 12,
++          "touchdowns": 2,
++          "contacts": 0
++        },
++        "Kneels": {
++          "carries": 15,
++          "yards": -15,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 83,
++          "yards": 487,
++          "firstDowns": 31,
++          "touchdowns": 3,
++          "contacts": 48
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-72251",
++      "year": 2026,
++      "passer": "Eric Hart",
++      "age": 32,
++      "openingClub": "Big Bend Rooks",
++      "playedFor": [
++        "Big Bend Rooks"
++      ],
++      "GMClub": 22,
++      "openingSpeed": 95.0,
++      "openingAwareness": 73.0,
++      "openingPatience": 0.8863851954304407,
++      "downfieldPreference": 0.5791875449259497,
++      "pressure": 198,
++      "sacks": 57,
++      "attempts": 584,
++      "spikes": 8,
++      "firstReads": {
++        "deep": 127,
++        "short": 559,
++        "deepPressures": 75,
++        "shortPressures": 123,
++        "attempts": 576
++      },
++      "carries": {
++        "Kneels": {
++          "carries": 9,
++          "yards": -9,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Scrambles": {
++          "carries": 53,
++          "yards": 519,
++          "firstDowns": 26,
++          "touchdowns": 3,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 88,
++          "yards": 500,
++          "firstDowns": 31,
++          "touchdowns": 2,
++          "contacts": 68
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-72251",
++      "year": 2027,
++      "passer": "Eric Hart",
++      "age": 33,
++      "openingClub": "Big Bend Rooks",
++      "playedFor": [
++        "Big Bend Rooks"
++      ],
++      "GMClub": 22,
++      "openingSpeed": 93.84886780480663,
++      "openingAwareness": 74.6772227703787,
++      "openingPatience": 0.8600727972403954,
++      "downfieldPreference": 0.590135162059837,
++      "pressure": 193,
++      "sacks": 53,
++      "attempts": 581,
++      "spikes": 1,
++      "firstReads": {
++        "deep": 159,
++        "short": 521,
++        "deepPressures": 103,
++        "shortPressures": 90,
++        "attempts": 580
++      },
++      "carries": {
++        "Designed keeps": {
++          "carries": 73,
++          "yards": 414,
++          "firstDowns": 22,
++          "touchdowns": 3,
++          "contacts": 52
++        },
++        "Kneels": {
++          "carries": 3,
++          "yards": -3,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Scrambles": {
++          "carries": 47,
++          "yards": 332,
++          "firstDowns": 17,
++          "touchdowns": 2,
++          "contacts": 0
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-72251",
++      "year": 2028,
++      "passer": "Eric Hart",
++      "age": 34,
++      "openingClub": "Big Bend Rooks",
++      "playedFor": [
++        "Big Bend Rooks"
++      ],
++      "GMClub": 22,
++      "openingSpeed": 93.0086067331215,
++      "openingAwareness": 76.63279646926625,
++      "openingPatience": 0.86167711751885,
++      "downfieldPreference": 0.600337499104225,
++      "pressure": 197,
++      "sacks": 52,
++      "attempts": 607,
++      "spikes": 4,
++      "firstReads": {
++        "deep": 151,
++        "short": 541,
++        "deepPressures": 91,
++        "shortPressures": 106,
++        "attempts": 603
++      },
++      "carries": {
++        "Scrambles": {
++          "carries": 37,
++          "yards": 255,
++          "firstDowns": 12,
++          "touchdowns": 0,
++          "contacts": 0
++        },
++        "Designed keeps": {
++          "carries": 68,
++          "yards": 439,
++          "firstDowns": 27,
++          "touchdowns": 3,
++          "contacts": 49
++        },
++        "Kneels": {
++          "carries": 2,
++          "yards": -2,
++          "firstDowns": 0,
++          "touchdowns": 0,
++          "contacts": 0
++        }
++      },
++      "featuredBooks": 17
++    },
++    {
++      "seed": "seed-72251",
++      "year": 2029,
++      "passer": "Eric Hart",
++      "age": 35,
++      "openingClub": null,
++      "playedFor": [],
++      "GMClub": 22,
++      "openingSpeed": 91.25449104171105,
++      "openingAwareness": 78.52612054176149,
++      "openingPatience": 0.8494943090126882,
++      "downfieldPreference": 0.6098452924344373,
++      "pressure": 0,
++      "sacks": 0,
++      "attempts": 0,
++      "spikes": 0,
++      "firstReads": null,
++      "carries": {},
++      "featuredBooks": 17
++    }
++  ],
++  "featuredGames": 204,
++  "featuredGameTotals": {
++    "scrambles": 587,
++    "pressuredScrambles": 587,
++    "scrambleYards": 4686,
++    "scrambleSlides": 113,
++    "scrambleTackles": 296,
++    "scrambleExits": 52,
++    "scrambleConversions": 244,
++    "sacks": 809,
++    "sackYardsLost": 4877,
++    "optionKeeps": 774,
++    "optionSlides": 207,
++    "slideYards": 921,
++    "slidesOnDown2": 38,
++    "convertedSlidesOnDown2": 19,
++    "slidesOnDown3": 25,
++    "convertedSlidesOnDown3": 19,
++    "slidesOnDown1": 48,
++    "slidesOnDown4": 2,
++    "convertedSlidesOnDown4": 2,
++    "convertedSlidesOnDown1": 22
++  },
++  "perFeaturedSeason": {
++    "seed-29426 2026": {
++      "scrambles": 32,
++      "pressuredScrambles": 32,
++      "scrambleYards": 242,
++      "scrambleSlides": 6,
++      "scrambleTackles": 19,
++      "scrambleExits": 3,
++      "scrambleConversions": 10,
++      "sacks": 73,
++      "sackYardsLost": 463,
++      "optionKeeps": 32,
++      "optionSlides": 6,
++      "slideYards": 52,
++      "slidesOnDown2": 1,
++      "convertedSlidesOnDown2": 1,
++      "slidesOnDown3": 2,
++      "convertedSlidesOnDown3": 1,
++      "slidesOnDown1": 2,
++      "convertedSlidesOnDown1": 0,
++      "slidesOnDown4": 1,
++      "convertedSlidesOnDown4": 1
++    },
++    "seed-29426 2027": {
++      "sacks": 73,
++      "sackYardsLost": 431,
++      "scrambles": 36,
++      "pressuredScrambles": 36,
++      "scrambleYards": 242,
++      "scrambleSlides": 7,
++      "scrambleTackles": 21,
++      "scrambleExits": 2,
++      "scrambleConversions": 11,
++      "slideYards": 39,
++      "slidesOnDown1": 4,
++      "convertedSlidesOnDown1": 1,
++      "optionKeeps": 23,
++      "optionSlides": 7,
++      "slidesOnDown2": 2,
++      "convertedSlidesOnDown2": 0,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1
++    },
++    "seed-29426 2028": {
++      "sacks": 67,
++      "sackYardsLost": 410,
++      "optionKeeps": 60,
++      "optionSlides": 12,
++      "scrambles": 32,
++      "pressuredScrambles": 32,
++      "scrambleYards": 237,
++      "scrambleSlides": 4,
++      "scrambleTackles": 19,
++      "scrambleExits": 3,
++      "scrambleConversions": 15,
++      "slideYards": 22,
++      "slidesOnDown1": 1,
++      "convertedSlidesOnDown1": 0,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1,
++      "slidesOnDown2": 2,
++      "convertedSlidesOnDown2": 2
++    },
++    "seed-29426 2029": {
++      "scrambles": 30,
++      "pressuredScrambles": 30,
++      "scrambleYards": 220,
++      "scrambleSlides": 7,
++      "scrambleTackles": 16,
++      "scrambleExits": 2,
++      "scrambleConversions": 12,
++      "slideYards": 43,
++      "slidesOnDown3": 3,
++      "convertedSlidesOnDown3": 2,
++      "sacks": 31,
++      "sackYardsLost": 193,
++      "optionKeeps": 35,
++      "optionSlides": 9,
++      "slidesOnDown2": 2,
++      "convertedSlidesOnDown2": 0,
++      "slidesOnDown1": 2,
++      "convertedSlidesOnDown1": 1
++    },
++    "seed-46351 2026": {
++      "sacks": 75,
++      "sackYardsLost": 425,
++      "optionKeeps": 89,
++      "optionSlides": 21,
++      "scrambles": 71,
++      "pressuredScrambles": 71,
++      "scrambleYards": 595,
++      "scrambleSlides": 14,
++      "scrambleTackles": 29,
++      "scrambleExits": 7,
++      "scrambleConversions": 34,
++      "slideYards": 97,
++      "slidesOnDown1": 5,
++      "convertedSlidesOnDown1": 2,
++      "slidesOnDown2": 8,
++      "convertedSlidesOnDown2": 6,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1
++    },
++    "seed-46351 2027": {
++      "sacks": 56,
++      "sackYardsLost": 342,
++      "scrambles": 57,
++      "pressuredScrambles": 57,
++      "scrambleYards": 498,
++      "scrambleSlides": 10,
++      "scrambleTackles": 28,
++      "scrambleExits": 4,
++      "scrambleConversions": 25,
++      "slideYards": 104,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1,
++      "optionKeeps": 88,
++      "optionSlides": 30,
++      "slidesOnDown1": 4,
++      "convertedSlidesOnDown1": 3,
++      "slidesOnDown2": 4,
++      "convertedSlidesOnDown2": 2,
++      "slidesOnDown4": 1,
++      "convertedSlidesOnDown4": 1
++    },
++    "seed-46351 2028": {
++      "sacks": 49,
++      "sackYardsLost": 304,
++      "scrambles": 40,
++      "pressuredScrambles": 40,
++      "scrambleYards": 311,
++      "scrambleSlides": 7,
++      "scrambleTackles": 21,
++      "scrambleExits": 4,
++      "scrambleConversions": 18,
++      "optionKeeps": 38,
++      "optionSlides": 12,
++      "slideYards": 68,
++      "slidesOnDown1": 3,
++      "convertedSlidesOnDown1": 3,
++      "slidesOnDown3": 4,
++      "convertedSlidesOnDown3": 4
++    },
++    "seed-46351 2029": {
++      "scrambles": 38,
++      "pressuredScrambles": 38,
++      "scrambleYards": 318,
++      "scrambleSlides": 12,
++      "scrambleTackles": 20,
++      "scrambleExits": 1,
++      "scrambleConversions": 17,
++      "optionKeeps": 31,
++      "optionSlides": 9,
++      "slideYards": 108,
++      "slidesOnDown2": 5,
++      "convertedSlidesOnDown2": 4,
++      "slidesOnDown1": 6,
++      "convertedSlidesOnDown1": 2,
++      "sacks": 40,
++      "sackYardsLost": 227,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1
++    },
++    "seed-72251 2026": {
++      "sacks": 90,
++      "sackYardsLost": 559,
++      "optionKeeps": 115,
++      "optionSlides": 29,
++      "scrambles": 78,
++      "pressuredScrambles": 78,
++      "scrambleYards": 706,
++      "scrambleSlides": 13,
++      "scrambleTackles": 31,
++      "scrambleExits": 16,
++      "scrambleConversions": 34,
++      "slideYards": 132,
++      "slidesOnDown3": 4,
++      "convertedSlidesOnDown3": 1,
++      "slidesOnDown1": 5,
++      "convertedSlidesOnDown1": 5,
++      "slidesOnDown2": 4,
++      "convertedSlidesOnDown2": 2
++    },
++    "seed-72251 2027": {
++      "scrambles": 64,
++      "pressuredScrambles": 64,
++      "scrambleYards": 452,
++      "scrambleSlides": 14,
++      "scrambleTackles": 36,
++      "scrambleExits": 1,
++      "scrambleConversions": 25,
++      "sacks": 82,
++      "sackYardsLost": 510,
++      "optionKeeps": 108,
++      "optionSlides": 30,
++      "slideYards": 113,
++      "slidesOnDown1": 7,
++      "convertedSlidesOnDown1": 2,
++      "slidesOnDown3": 5,
++      "convertedSlidesOnDown3": 4,
++      "slidesOnDown2": 2,
++      "convertedSlidesOnDown2": 1
++    },
++    "seed-72251 2028": {
++      "sacks": 76,
++      "sackYardsLost": 447,
++      "scrambles": 54,
++      "pressuredScrambles": 54,
++      "scrambleYards": 460,
++      "scrambleSlides": 7,
++      "scrambleTackles": 28,
++      "scrambleExits": 4,
++      "scrambleConversions": 25,
++      "optionKeeps": 90,
++      "optionSlides": 24,
++      "slideYards": 56,
++      "slidesOnDown2": 3,
++      "convertedSlidesOnDown2": 1,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1,
++      "slidesOnDown1": 3,
++      "convertedSlidesOnDown1": 1
++    },
++    "seed-72251 2029": {
++      "sacks": 97,
++      "sackYardsLost": 566,
++      "optionKeeps": 65,
++      "optionSlides": 18,
++      "scrambles": 55,
++      "pressuredScrambles": 55,
++      "scrambleYards": 405,
++      "scrambleSlides": 12,
++      "scrambleTackles": 28,
++      "scrambleExits": 5,
++      "scrambleConversions": 18,
++      "slideYards": 87,
++      "slidesOnDown2": 5,
++      "convertedSlidesOnDown2": 0,
++      "slidesOnDown1": 6,
++      "convertedSlidesOnDown1": 2,
++      "slidesOnDown3": 1,
++      "convertedSlidesOnDown3": 1
++    }
++  }
++}
+\ No newline at end of file

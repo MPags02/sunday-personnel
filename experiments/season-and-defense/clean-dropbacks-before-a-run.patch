@@ -1,0 +1,812 @@
+diff --git a/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+new file mode 100644
+index 0000000..2dd91e2
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/CLEAN-POCKET.md
+@@ -0,0 +1,15 @@
++# When the quarterback can leave a clean pocket
++
++From 2023–25, 1,713 of 41,846 dropbacks with no charted pressure ended in an official scramble. Those runs gained 12,876 yards, 709 first downs and 72 touchdowns. Under charted pressure there were 1,313 scrambles on 17,789 dropbacks. In 111 of 117 passer-seasons with at least 200 charted dropbacks, the same quarterback scrambled from both situations. Both man and zone coverage produced unpressured runs in all three years. The sample excludes penalties, kneels, spikes and conversion tries. The 2022 file marks all 857 eligible scrambles and all 1,286 sacks as unknown for pressure, so its dropbacks remain separate. The providers’ pressure definitions are independent of the game’s timing model. The two unusual sacks under a false pressure flag in 2023–24 retain their original classification. [Counts by year, coverage and down](pressure-and-coverage.json)
++
++Participation data for 2023–25 are courtesy of **FTN Data via nflverse**. The earlier participation file is **NFL Next Gen Stats via nflverse**. These files are distributed under CC BY-SA 4.0. The published analysis uses aggregate counts. [Dataset, attribution and license](https://nflreadr.nflverse.com/reference/load_participation.html) · [NFL Next Gen Stats on how pressure develops over a dropback](https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability)
++
++Two simulator seasons on public `3771efd` produced 40,230 actual passing plays across 544 games. The quarterbacks scrambled on 1,481 of 10,500 pressured dropbacks and on zero of 29,730 clean ones. To inspect feasible decisions, the replay removed screens, last-chance calls, open first or second reads, unresolved second reads and available underneath outlets. This left 941 legal plays where the first and second windows were covered, and the back either stayed to protect or had a named defender closing the outlet. On 713 there was at least 0.4 seconds between the passer’s action and the first modeled threat. An extra 0.25 and 0.6 seconds left 802 and 609 cases respectively. Those are timing margins, with no guarantee of a runnable lane. [Two calendar controls](covered-before-pressure.json)
++
++The original quarterbacks completed 296 of these 941 plays and threw 45 interceptions. A blanket rule converting the entire group to runs would erase their throws, including viable tight-window passes, and would conflate defender position with coverage assignment. A subsequent trial needs an actual path out of the pocket and a check on the linebacker or safety who can close it. The decision to give oneself up after the line of scrimmage is covered in its own study. [Open-lane issue](https://github.com/MPags02/sunday-personnel/issues/136) · [Scramble finishes](https://github.com/MPags02/sunday-personnel/issues/135)
++
++```text
++python clean.py NFL_PBP_CSV_GZ_FOLDER NFL_PARTICIPATION_PARQUET_FOLDER pressure-and-coverage.json
++```
++
++Compile `covered.swift` against testable PersonnelCore symbols at `3771efd`. Run the executable with an output filename. It replays both full calendars and records the staff’s called routes, actual named defenders, outlet status and pressure timing on each legal snap.
+diff --git a/Tools/Experiments/MobilePasserCareer/clean.py b/Tools/Experiments/MobilePasserCareer/clean.py
+new file mode 100644
+index 0000000..6755c9e
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/clean.py
+@@ -0,0 +1,52 @@
++"""Count genuine scrambles per eligible dropback under the same FTN pressure flag and missing-data rules."""
++
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++
++import duckdb
++
++
++def study(books, charts):
++    db = duckdb.connect()
++    report = {}
++    for file in sorted(charts.glob('pbp_participation_*.parquet')):
++        year = int(file.stem.split('_')[-1])
++        reads = {(int(g), int(p)): (pressure, coverage, rushers, time) for g,p,pressure,coverage,rushers,time in db.sql(
++            'select old_game_id,play_id,was_pressure,defense_man_zone_type,number_of_pass_rushers,time_to_throw from read_parquet(?)', params=[str(file)]).fetchall()}
++        total, by_cover, by_down, passers = Counter(), defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
++        with gzip.open(books / f'play_by_play_{year}.csv.gz', 'rt', encoding='utf-8-sig') as stream:
++            for play in csv.DictReader(stream):
++                if (play['season_type'] != 'REG' or play['qb_dropback'] != '1' or play['penalty'] != '0' or
++                    play['two_point_attempt'] != '0' or play['qb_spike'] == '1' or play['qb_kneel'] == '1' or
++                    play['play_type'] not in ('run', 'pass')):
++                    continue
++                is_run = play['qb_scramble'] == '1' and play['play_type'] == 'run'
++                label = 'scrambles' if is_run else ('sacks' if play['sack'] == '1' else 'passes')
++                pressure, coverage, rushers, time = reads.get((int(play['old_game_id']), int(play['play_id'])), (None,None,None,None))
++                status = 'unknown' if pressure is None else ('pressure' if pressure else 'noPressure')
++                athlete = str((play['rusher_player_id'] if is_run else play['passer_id']) or 'unknown')
++                for row in (total, by_cover[coverage or 'unknown'], by_down[play['down']], passers[athlete]):
++                    row[f'{status}Dropbacks'] += 1
++                    row[f'{status}_{label}'] += 1
++                    if is_run:
++                        row[f'{status}_rushYards'] += int(play['yards_gained'])
++                        row[f'{status}_rushFirstDowns'] += play['first_down_rush'] == '1'
++                        row[f'{status}_rushTouchdowns'] += play['rush_touchdown'] == '1'
++                        row[f'{status}_scramblesWithThrowTime'] += time is not None and time > 0
++                        row[f'{status}_scramblesWithRushCount'] += rushers is not None
++        qualifying = [r for pid,r in passers.items() if pid != 'unknown' and r['noPressureDropbacks']+r['pressureDropbacks'] >= 200]
++        report[year] = {'all': total, 'byCoverage': by_cover, 'byDown': by_down, '200DropbackPassers': len(qualifying),
++                        'qualifyingPassersWithScramblesFromBoth': sum(bool(r['noPressure_scrambles'] and r['pressure_scrambles']) for r in qualifying)}
++    return report
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ('play_by_play','participation','output'):
++        parser.add_argument(name,type=Path)
++    a = parser.parse_args()
++    a.output.write_text(json.dumps(study(a.play_by_play,a.participation),indent=2,sort_keys=True))
+diff --git a/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json b/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json
+new file mode 100644
+index 0000000..775356d
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/covered-before-pressure.json
+@@ -0,0 +1,70 @@
++{
++  "616121" : {
++    "actualDecision" : {
++      "caught" : 155,
++      "incomplete" : 200,
++      "intercepted" : 25,
++      "thrownAway" : 129
++    },
++    "clean" : 14853,
++    "drops" : 19916,
++    "games" : 272,
++    "heldIn" : 284,
++    "lateDownMustThrow" : 264,
++    "namedClosedOutlet" : 225,
++    "openFirst" : 8808,
++    "openOutlet" : 544,
++    "openSecond" : 982,
++    "pressured" : 5063,
++    "pressuredRuns" : 808,
++    "remaining" : {
++      "all" : 509,
++      "at least 0.25 seconds" : 426,
++      "at least 0.4 seconds" : 383,
++      "at least 0.6 seconds" : 334
++    },
++    "screens" : 1880,
++    "secondUnresolved" : 1866,
++    "shells" : {
++      "Disguised zone" : 291,
++      "Pressure man" : 100,
++      "Split safeties" : 118
++    },
++    "unchartedOutlet" : 0,
++    "unpressuredRuns" : 0
++  },
++  "84217" : {
++    "actualDecision" : {
++      "caught" : 141,
++      "incomplete" : 139,
++      "intercepted" : 20,
++      "thrownAway" : 132
++    },
++    "clean" : 14877,
++    "drops" : 20314,
++    "games" : 272,
++    "heldIn" : 257,
++    "lateDownMustThrow" : 215,
++    "namedClosedOutlet" : 175,
++    "openFirst" : 9070,
++    "openOutlet" : 385,
++    "openSecond" : 815,
++    "pressured" : 5437,
++    "pressuredRuns" : 673,
++    "remaining" : {
++      "all" : 432,
++      "at least 0.25 seconds" : 376,
++      "at least 0.4 seconds" : 330,
++      "at least 0.6 seconds" : 275
++    },
++    "screens" : 1883,
++    "secondUnresolved" : 2077,
++    "shells" : {
++      "Disguised zone" : 218,
++      "Pressure man" : 122,
++      "Split safeties" : 92
++    },
++    "unchartedOutlet" : 0,
++    "unpressuredRuns" : 0
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/MobilePasserCareer/covered.swift b/Tools/Experiments/MobilePasserCareer/covered.swift
+new file mode 100644
+index 0000000..3219aeb
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/covered.swift
+@@ -0,0 +1,57 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Opportunities: Encodable {
++    var games = 0, drops = 0, clean = 0, pressured = 0, unpressuredRuns = 0, pressuredRuns = 0
++    var screens = 0, lateDownMustThrow = 0, openFirst = 0, openSecond = 0, secondUnresolved = 0
++    var openOutlet = 0, unchartedOutlet = 0, namedClosedOutlet = 0, heldIn = 0
++    var remaining: [String: Int] = [:], actualDecision: [String: Int] = [:], shells: [String: Int] = [:]
++}
++
++var seasons: [Int: Opportunities] = [:]
++for seed in [616121,84217] {
++    let league = Career(seed: UInt64(seed))
++    var counts = Opportunities()
++    for fixture in league.schedule {
++        var match = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: UInt64(seed * 1000 + fixture.id))
++        var calls: [Int: (PassMatchup, UInt64)] = [:]
++        match.observePass = { _, id, matchup, ball in calls[id] = (matchup, ball) }
++        let book = match.finish()
++        counts.games += 1
++        for event in book.events {
++            guard let pass = event.pass, let (look, seed) = calls[event.id] else { continue }
++            counts.drops += 1
++            if pass.pressured {
++                counts.pressured += 1
++                if pass.result == .scrambled { counts.pressuredRuns += 1 }
++                continue
++            }
++            counts.clean += 1
++            if pass.result == .scrambled { counts.unpressuredRuns += 1 }
++            if look.screen != nil { counts.screens += 1; continue }
++            if look.finalPassingChance { counts.lateDownMustThrow += 1; continue }
++            if pass.separated { counts.openFirst += 1; continue }
++            guard let secondIsOpen = pass.secondRead?.open else { counts.secondUnresolved += 1; continue }
++            if secondIsOpen { counts.openSecond += 1; continue }
++            if look.holdsOutlet == true {
++                counts.heldIn += 1
++            } else if let duty = look.duties {
++                if duty.outletRead(receiver: look.outlet, shell: look.shell, learning: look.coverageLearning, seed: seed).chart.open {
++                    counts.openOutlet += 1; continue
++                }
++                counts.namedClosedOutlet += 1
++            } else { counts.unchartedOutlet += 1; continue }
++            let availableSeconds = pass.pressureTime - pass.actionTime
++            counts.remaining["all", default: 0] += 1
++            for gap in [0.25,0.40,0.60] where availableSeconds >= gap {
++                counts.remaining["at least \(gap) seconds", default: 0] += 1
++            }
++            counts.actualDecision[pass.result.rawValue, default: 0] += 1
++            counts.shells[look.shell.rawValue, default: 0] += 1
++        }
++    }
++    seasons[seed] = counts
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(seasons).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+diff --git a/Tools/Experiments/MobilePasserCareer/pressure-and-coverage.json b/Tools/Experiments/MobilePasserCareer/pressure-and-coverage.json
+new file mode 100644
+index 0000000..57c3192
+--- /dev/null
++++ b/Tools/Experiments/MobilePasserCareer/pressure-and-coverage.json
+@@ -0,0 +1,586 @@
++{
++  "2022": {
++    "200DropbackPassers": 33,
++    "all": {
++      "noPressureDropbacks": 12648,
++      "noPressure_passes": 12648,
++      "pressureDropbacks": 5135,
++      "pressure_passes": 5135,
++      "unknownDropbacks": 2143,
++      "unknown_rushFirstDowns": 346,
++      "unknown_rushTouchdowns": 28,
++      "unknown_rushYards": 6314,
++      "unknown_sacks": 1286,
++      "unknown_scrambles": 857,
++      "unknown_scramblesWithRushCount": 833,
++      "unknown_scramblesWithThrowTime": 0
++    },
++    "byCoverage": {
++      "MAN_COVERAGE": {
++        "noPressureDropbacks": 3434,
++        "noPressure_passes": 3434,
++        "pressureDropbacks": 1668,
++        "pressure_passes": 1668
++      },
++      "ZONE_COVERAGE": {
++        "noPressureDropbacks": 9191,
++        "noPressure_passes": 9191,
++        "pressureDropbacks": 3463,
++        "pressure_passes": 3463
++      },
++      "unknown": {
++        "noPressureDropbacks": 23,
++        "noPressure_passes": 23,
++        "pressureDropbacks": 4,
++        "pressure_passes": 4,
++        "unknownDropbacks": 2143,
++        "unknown_rushFirstDowns": 346,
++        "unknown_rushTouchdowns": 28,
++        "unknown_rushYards": 6314,
++        "unknown_sacks": 1286,
++        "unknown_scrambles": 857,
++        "unknown_scramblesWithRushCount": 833,
++        "unknown_scramblesWithThrowTime": 0
++      }
++    },
++    "byDown": {
++      "1": {
++        "noPressureDropbacks": 4868,
++        "noPressure_passes": 4868,
++        "pressureDropbacks": 1711,
++        "pressure_passes": 1711,
++        "unknownDropbacks": 636,
++        "unknown_rushFirstDowns": 58,
++        "unknown_rushTouchdowns": 3,
++        "unknown_rushYards": 1872,
++        "unknown_sacks": 362,
++        "unknown_scrambles": 274,
++        "unknown_scramblesWithRushCount": 261,
++        "unknown_scramblesWithThrowTime": 0
++      },
++      "2": {
++        "noPressureDropbacks": 4580,
++        "noPressure_passes": 4580,
++        "pressureDropbacks": 1620,
++        "pressure_passes": 1620,
++        "unknownDropbacks": 647,
++        "unknown_rushFirstDowns": 117,
++        "unknown_rushTouchdowns": 8,
++        "unknown_rushYards": 1971,
++        "unknown_sacks": 371,
++        "unknown_scrambles": 276,
++        "unknown_scramblesWithRushCount": 269,
++        "unknown_scramblesWithThrowTime": 0
++      },
++      "3": {
++        "noPressureDropbacks": 2921,
++        "noPressure_passes": 2921,
++        "pressureDropbacks": 1670,
++        "pressure_passes": 1670,
++        "unknownDropbacks": 805,
++        "unknown_rushFirstDowns": 147,
++        "unknown_rushTouchdowns": 13,
++        "unknown_rushYards": 2307,
++        "unknown_sacks": 526,
++        "unknown_scrambles": 279,
++        "unknown_scramblesWithRushCount": 277,
++        "unknown_scramblesWithThrowTime": 0
++      },
++      "4": {
++        "noPressureDropbacks": 279,
++        "noPressure_passes": 279,
++        "pressureDropbacks": 134,
++        "pressure_passes": 134,
++        "unknownDropbacks": 55,
++        "unknown_rushFirstDowns": 24,
++        "unknown_rushTouchdowns": 4,
++        "unknown_rushYards": 164,
++        "unknown_sacks": 27,
++        "unknown_scrambles": 28,
++        "unknown_scramblesWithRushCount": 26,
++        "unknown_scramblesWithThrowTime": 0
++      }
++    },
++    "qualifyingPassersWithScramblesFromBoth": 0
++  },
++  "2023": {
++    "200DropbackPassers": 39,
++    "all": {
++      "noPressureDropbacks": 14427,
++      "noPressure_passes": 13921,
++      "noPressure_rushFirstDowns": 201,
++      "noPressure_rushTouchdowns": 20,
++      "noPressure_rushYards": 3621,
++      "noPressure_sacks": 1,
++      "noPressure_scrambles": 505,
++      "noPressure_scramblesWithRushCount": 505,
++      "noPressure_scramblesWithThrowTime": 41,
++      "pressureDropbacks": 5962,
++      "pressure_passes": 4086,
++      "pressure_rushFirstDowns": 174,
++      "pressure_rushTouchdowns": 8,
++      "pressure_rushYards": 3330,
++      "pressure_sacks": 1400,
++      "pressure_scrambles": 476,
++      "pressure_scramblesWithRushCount": 476,
++      "pressure_scramblesWithThrowTime": 40
++    },
++    "byCoverage": {
++      "MAN_COVERAGE": {
++        "noPressureDropbacks": 5806,
++        "noPressure_passes": 5620,
++        "noPressure_rushFirstDowns": 88,
++        "noPressure_rushTouchdowns": 14,
++        "noPressure_rushYards": 1396,
++        "noPressure_scrambles": 186,
++        "noPressure_scramblesWithRushCount": 186,
++        "noPressure_scramblesWithThrowTime": 12,
++        "pressureDropbacks": 2564,
++        "pressure_passes": 1760,
++        "pressure_rushFirstDowns": 92,
++        "pressure_rushTouchdowns": 5,
++        "pressure_rushYards": 1516,
++        "pressure_sacks": 605,
++        "pressure_scrambles": 199,
++        "pressure_scramblesWithRushCount": 199,
++        "pressure_scramblesWithThrowTime": 13
++      },
++      "ZONE_COVERAGE": {
++        "noPressureDropbacks": 8578,
++        "noPressure_passes": 8266,
++        "noPressure_rushFirstDowns": 111,
++        "noPressure_rushTouchdowns": 6,
++        "noPressure_rushYards": 2176,
++        "noPressure_scrambles": 312,
++        "noPressure_scramblesWithRushCount": 312,
++        "noPressure_scramblesWithThrowTime": 29,
++        "pressureDropbacks": 3360,
++        "pressure_passes": 2314,
++        "pressure_rushFirstDowns": 81,
++        "pressure_rushTouchdowns": 3,
++        "pressure_rushYards": 1789,
++        "pressure_sacks": 775,
++        "pressure_scrambles": 271,
++        "pressure_scramblesWithRushCount": 271,
++        "pressure_scramblesWithThrowTime": 27
++      },
++      "unknown": {
++        "noPressureDropbacks": 43,
++        "noPressure_passes": 35,
++        "noPressure_rushFirstDowns": 2,
++        "noPressure_rushTouchdowns": 0,
++        "noPressure_rushYards": 49,
++        "noPressure_sacks": 1,
++        "noPressure_scrambles": 7,
++        "noPressure_scramblesWithRushCount": 7,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 38,
++        "pressure_passes": 12,
++        "pressure_rushFirstDowns": 1,
++        "pressure_rushTouchdowns": 0,
++        "pressure_rushYards": 25,
++        "pressure_sacks": 20,
++        "pressure_scrambles": 6,
++        "pressure_scramblesWithRushCount": 6,
++        "pressure_scramblesWithThrowTime": 0
++      }
++    },
++    "byDown": {
++      "1": {
++        "noPressureDropbacks": 5461,
++        "noPressure_passes": 5288,
++        "noPressure_rushFirstDowns": 42,
++        "noPressure_rushTouchdowns": 3,
++        "noPressure_rushYards": 1199,
++        "noPressure_scrambles": 173,
++        "noPressure_scramblesWithRushCount": 173,
++        "noPressure_scramblesWithThrowTime": 20,
++        "pressureDropbacks": 1966,
++        "pressure_passes": 1395,
++        "pressure_rushFirstDowns": 35,
++        "pressure_rushTouchdowns": 3,
++        "pressure_rushYards": 1057,
++        "pressure_sacks": 403,
++        "pressure_scrambles": 168,
++        "pressure_scramblesWithRushCount": 168,
++        "pressure_scramblesWithThrowTime": 16
++      },
++      "2": {
++        "noPressureDropbacks": 4967,
++        "noPressure_passes": 4810,
++        "noPressure_rushFirstDowns": 64,
++        "noPressure_rushTouchdowns": 3,
++        "noPressure_rushYards": 1127,
++        "noPressure_scrambles": 157,
++        "noPressure_scramblesWithRushCount": 157,
++        "noPressure_scramblesWithThrowTime": 9,
++        "pressureDropbacks": 1777,
++        "pressure_passes": 1277,
++        "pressure_rushFirstDowns": 47,
++        "pressure_rushTouchdowns": 3,
++        "pressure_rushYards": 876,
++        "pressure_sacks": 377,
++        "pressure_scrambles": 123,
++        "pressure_scramblesWithRushCount": 123,
++        "pressure_scramblesWithThrowTime": 11
++      },
++      "3": {
++        "noPressureDropbacks": 3649,
++        "noPressure_passes": 3490,
++        "noPressure_rushFirstDowns": 81,
++        "noPressure_rushTouchdowns": 14,
++        "noPressure_rushYards": 1171,
++        "noPressure_sacks": 1,
++        "noPressure_scrambles": 158,
++        "noPressure_scramblesWithRushCount": 158,
++        "noPressure_scramblesWithThrowTime": 12,
++        "pressureDropbacks": 2045,
++        "pressure_passes": 1296,
++        "pressure_rushFirstDowns": 83,
++        "pressure_rushTouchdowns": 1,
++        "pressure_rushYards": 1279,
++        "pressure_sacks": 579,
++        "pressure_scrambles": 170,
++        "pressure_scramblesWithRushCount": 170,
++        "pressure_scramblesWithThrowTime": 13
++      },
++      "4": {
++        "noPressureDropbacks": 350,
++        "noPressure_passes": 333,
++        "noPressure_rushFirstDowns": 14,
++        "noPressure_rushTouchdowns": 0,
++        "noPressure_rushYards": 124,
++        "noPressure_scrambles": 17,
++        "noPressure_scramblesWithRushCount": 17,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 174,
++        "pressure_passes": 118,
++        "pressure_rushFirstDowns": 9,
++        "pressure_rushTouchdowns": 1,
++        "pressure_rushYards": 118,
++        "pressure_sacks": 41,
++        "pressure_scrambles": 15,
++        "pressure_scramblesWithRushCount": 15,
++        "pressure_scramblesWithThrowTime": 0
++      }
++    },
++    "qualifyingPassersWithScramblesFromBoth": 37
++  },
++  "2024": {
++    "200DropbackPassers": 40,
++    "all": {
++      "noPressureDropbacks": 13743,
++      "noPressure_passes": 13182,
++      "noPressure_rushFirstDowns": 242,
++      "noPressure_rushTouchdowns": 23,
++      "noPressure_rushYards": 4403,
++      "noPressure_sacks": 1,
++      "noPressure_scrambles": 560,
++      "noPressure_scramblesWithRushCount": 560,
++      "noPressure_scramblesWithThrowTime": 7,
++      "pressureDropbacks": 6083,
++      "pressure_passes": 4328,
++      "pressure_rushFirstDowns": 190,
++      "pressure_rushTouchdowns": 15,
++      "pressure_rushYards": 3503,
++      "pressure_sacks": 1304,
++      "pressure_scrambles": 451,
++      "pressure_scramblesWithRushCount": 451,
++      "pressure_scramblesWithThrowTime": 4
++    },
++    "byCoverage": {
++      "MAN_COVERAGE": {
++        "noPressureDropbacks": 6483,
++        "noPressure_passes": 6199,
++        "noPressure_rushFirstDowns": 144,
++        "noPressure_rushTouchdowns": 15,
++        "noPressure_rushYards": 2524,
++        "noPressure_sacks": 1,
++        "noPressure_scrambles": 283,
++        "noPressure_scramblesWithRushCount": 283,
++        "noPressure_scramblesWithThrowTime": 3,
++        "pressureDropbacks": 3072,
++        "pressure_passes": 2220,
++        "pressure_rushFirstDowns": 108,
++        "pressure_rushTouchdowns": 9,
++        "pressure_rushYards": 1888,
++        "pressure_sacks": 634,
++        "pressure_scrambles": 218,
++        "pressure_scramblesWithRushCount": 218,
++        "pressure_scramblesWithThrowTime": 2
++      },
++      "ZONE_COVERAGE": {
++        "noPressureDropbacks": 7236,
++        "noPressure_passes": 6966,
++        "noPressure_rushFirstDowns": 98,
++        "noPressure_rushTouchdowns": 8,
++        "noPressure_rushYards": 1855,
++        "noPressure_scrambles": 270,
++        "noPressure_scramblesWithRushCount": 270,
++        "noPressure_scramblesWithThrowTime": 4,
++        "pressureDropbacks": 2992,
++        "pressure_passes": 2105,
++        "pressure_rushFirstDowns": 80,
++        "pressure_rushTouchdowns": 6,
++        "pressure_rushYards": 1591,
++        "pressure_sacks": 657,
++        "pressure_scrambles": 230,
++        "pressure_scramblesWithRushCount": 230,
++        "pressure_scramblesWithThrowTime": 2
++      },
++      "unknown": {
++        "noPressureDropbacks": 24,
++        "noPressure_passes": 17,
++        "noPressure_rushFirstDowns": 0,
++        "noPressure_rushTouchdowns": 0,
++        "noPressure_rushYards": 24,
++        "noPressure_scrambles": 7,
++        "noPressure_scramblesWithRushCount": 7,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 19,
++        "pressure_passes": 3,
++        "pressure_rushFirstDowns": 2,
++        "pressure_rushTouchdowns": 0,
++        "pressure_rushYards": 24,
++        "pressure_sacks": 13,
++        "pressure_scrambles": 3,
++        "pressure_scramblesWithRushCount": 3,
++        "pressure_scramblesWithThrowTime": 0
++      }
++    },
++    "byDown": {
++      "1": {
++        "noPressureDropbacks": 5215,
++        "noPressure_passes": 5029,
++        "noPressure_rushFirstDowns": 40,
++        "noPressure_rushTouchdowns": 4,
++        "noPressure_rushYards": 1248,
++        "noPressure_sacks": 1,
++        "noPressure_scrambles": 185,
++        "noPressure_scramblesWithRushCount": 185,
++        "noPressure_scramblesWithThrowTime": 4,
++        "pressureDropbacks": 1930,
++        "pressure_passes": 1451,
++        "pressure_rushFirstDowns": 38,
++        "pressure_rushTouchdowns": 5,
++        "pressure_rushYards": 1096,
++        "pressure_sacks": 344,
++        "pressure_scrambles": 135,
++        "pressure_scramblesWithRushCount": 135,
++        "pressure_scramblesWithThrowTime": 2
++      },
++      "2": {
++        "noPressureDropbacks": 4850,
++        "noPressure_passes": 4659,
++        "noPressure_rushFirstDowns": 86,
++        "noPressure_rushTouchdowns": 11,
++        "noPressure_rushYards": 1572,
++        "noPressure_scrambles": 191,
++        "noPressure_scramblesWithRushCount": 191,
++        "noPressure_scramblesWithThrowTime": 1,
++        "pressureDropbacks": 1964,
++        "pressure_passes": 1420,
++        "pressure_rushFirstDowns": 68,
++        "pressure_rushTouchdowns": 3,
++        "pressure_rushYards": 1130,
++        "pressure_sacks": 400,
++        "pressure_scrambles": 144,
++        "pressure_scramblesWithRushCount": 144,
++        "pressure_scramblesWithThrowTime": 1
++      },
++      "3": {
++        "noPressureDropbacks": 3375,
++        "noPressure_passes": 3208,
++        "noPressure_rushFirstDowns": 101,
++        "noPressure_rushTouchdowns": 6,
++        "noPressure_rushYards": 1434,
++        "noPressure_scrambles": 167,
++        "noPressure_scramblesWithRushCount": 167,
++        "noPressure_scramblesWithThrowTime": 1,
++        "pressureDropbacks": 2007,
++        "pressure_passes": 1323,
++        "pressure_rushFirstDowns": 70,
++        "pressure_rushTouchdowns": 3,
++        "pressure_rushYards": 1172,
++        "pressure_sacks": 527,
++        "pressure_scrambles": 157,
++        "pressure_scramblesWithRushCount": 157,
++        "pressure_scramblesWithThrowTime": 1
++      },
++      "4": {
++        "noPressureDropbacks": 303,
++        "noPressure_passes": 286,
++        "noPressure_rushFirstDowns": 15,
++        "noPressure_rushTouchdowns": 2,
++        "noPressure_rushYards": 149,
++        "noPressure_scrambles": 17,
++        "noPressure_scramblesWithRushCount": 17,
++        "noPressure_scramblesWithThrowTime": 1,
++        "pressureDropbacks": 182,
++        "pressure_passes": 134,
++        "pressure_rushFirstDowns": 14,
++        "pressure_rushTouchdowns": 4,
++        "pressure_rushYards": 105,
++        "pressure_sacks": 33,
++        "pressure_scrambles": 15,
++        "pressure_scramblesWithRushCount": 15,
++        "pressure_scramblesWithThrowTime": 0
++      }
++    },
++    "qualifyingPassersWithScramblesFromBoth": 38
++  },
++  "2025": {
++    "200DropbackPassers": 38,
++    "all": {
++      "noPressureDropbacks": 13676,
++      "noPressure_passes": 13028,
++      "noPressure_rushFirstDowns": 266,
++      "noPressure_rushTouchdowns": 29,
++      "noPressure_rushYards": 4852,
++      "noPressure_scrambles": 648,
++      "noPressure_scramblesWithRushCount": 648,
++      "noPressure_scramblesWithThrowTime": 2,
++      "pressureDropbacks": 5744,
++      "pressure_passes": 4079,
++      "pressure_rushFirstDowns": 146,
++      "pressure_rushTouchdowns": 16,
++      "pressure_rushYards": 2846,
++      "pressure_sacks": 1279,
++      "pressure_scrambles": 386,
++      "pressure_scramblesWithRushCount": 386,
++      "pressure_scramblesWithThrowTime": 1
++    },
++    "byCoverage": {
++      "MAN_COVERAGE": {
++        "noPressureDropbacks": 3982,
++        "noPressure_passes": 3786,
++        "noPressure_rushFirstDowns": 109,
++        "noPressure_rushTouchdowns": 19,
++        "noPressure_rushYards": 1598,
++        "noPressure_scrambles": 196,
++        "noPressure_scramblesWithRushCount": 196,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 1993,
++        "pressure_passes": 1467,
++        "pressure_rushFirstDowns": 65,
++        "pressure_rushTouchdowns": 11,
++        "pressure_rushYards": 1154,
++        "pressure_sacks": 407,
++        "pressure_scrambles": 119,
++        "pressure_scramblesWithRushCount": 119,
++        "pressure_scramblesWithThrowTime": 1
++      },
++      "ZONE_COVERAGE": {
++        "noPressureDropbacks": 9682,
++        "noPressure_passes": 9232,
++        "noPressure_rushFirstDowns": 157,
++        "noPressure_rushTouchdowns": 10,
++        "noPressure_rushYards": 3241,
++        "noPressure_scrambles": 450,
++        "noPressure_scramblesWithRushCount": 450,
++        "noPressure_scramblesWithThrowTime": 2,
++        "pressureDropbacks": 3746,
++        "pressure_passes": 2609,
++        "pressure_rushFirstDowns": 81,
++        "pressure_rushTouchdowns": 5,
++        "pressure_rushYards": 1692,
++        "pressure_sacks": 870,
++        "pressure_scrambles": 267,
++        "pressure_scramblesWithRushCount": 267,
++        "pressure_scramblesWithThrowTime": 0
++      },
++      "unknown": {
++        "noPressureDropbacks": 12,
++        "noPressure_passes": 10,
++        "noPressure_rushFirstDowns": 0,
++        "noPressure_rushTouchdowns": 0,
++        "noPressure_rushYards": 13,
++        "noPressure_scrambles": 2,
++        "noPressure_scramblesWithRushCount": 2,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 5,
++        "pressure_passes": 3,
++        "pressure_sacks": 2
++      }
++    },
++    "byDown": {
++      "1": {
++        "noPressureDropbacks": 5118,
++        "noPressure_passes": 4889,
++        "noPressure_rushFirstDowns": 51,
++        "noPressure_rushTouchdowns": 5,
++        "noPressure_rushYards": 1601,
++        "noPressure_scrambles": 229,
++        "noPressure_scramblesWithRushCount": 229,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 1872,
++        "pressure_passes": 1396,
++        "pressure_rushFirstDowns": 34,
++        "pressure_rushTouchdowns": 5,
++        "pressure_rushYards": 848,
++        "pressure_sacks": 351,
++        "pressure_scrambles": 125,
++        "pressure_scramblesWithRushCount": 125,
++        "pressure_scramblesWithThrowTime": 1
++      },
++      "2": {
++        "noPressureDropbacks": 4771,
++        "noPressure_passes": 4570,
++        "noPressure_rushFirstDowns": 81,
++        "noPressure_rushTouchdowns": 11,
++        "noPressure_rushYards": 1551,
++        "noPressure_scrambles": 201,
++        "noPressure_scramblesWithRushCount": 201,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 1823,
++        "pressure_passes": 1318,
++        "pressure_rushFirstDowns": 37,
++        "pressure_rushTouchdowns": 4,
++        "pressure_rushYards": 830,
++        "pressure_sacks": 382,
++        "pressure_scrambles": 123,
++        "pressure_scramblesWithRushCount": 123,
++        "pressure_scramblesWithThrowTime": 0
++      },
++      "3": {
++        "noPressureDropbacks": 3425,
++        "noPressure_passes": 3223,
++        "noPressure_rushFirstDowns": 119,
++        "noPressure_rushTouchdowns": 11,
++        "noPressure_rushYards": 1580,
++        "noPressure_scrambles": 202,
++        "noPressure_scramblesWithRushCount": 202,
++        "noPressure_scramblesWithThrowTime": 2,
++        "pressureDropbacks": 1830,
++        "pressure_passes": 1206,
++        "pressure_rushFirstDowns": 67,
++        "pressure_rushTouchdowns": 5,
++        "pressure_rushYards": 1067,
++        "pressure_sacks": 498,
++        "pressure_scrambles": 126,
++        "pressure_scramblesWithRushCount": 126,
++        "pressure_scramblesWithThrowTime": 0
++      },
++      "4": {
++        "noPressureDropbacks": 362,
++        "noPressure_passes": 346,
++        "noPressure_rushFirstDowns": 15,
++        "noPressure_rushTouchdowns": 2,
++        "noPressure_rushYards": 120,
++        "noPressure_scrambles": 16,
++        "noPressure_scramblesWithRushCount": 16,
++        "noPressure_scramblesWithThrowTime": 0,
++        "pressureDropbacks": 219,
++        "pressure_passes": 159,
++        "pressure_rushFirstDowns": 8,
++        "pressure_rushTouchdowns": 2,
++        "pressure_rushYards": 101,
++        "pressure_sacks": 48,
++        "pressure_scrambles": 12,
++        "pressure_scramblesWithRushCount": 12,
++        "pressure_scramblesWithThrowTime": 0
++      }
++    },
++    "qualifyingPassersWithScramblesFromBoth": 36
++  }
++}
+\ No newline at end of file

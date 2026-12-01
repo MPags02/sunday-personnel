@@ -1,0 +1,29 @@
+diff --git a/Sources/PersonnelCore/Football/QuarterbackEscape.swift b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+index 76cc9ad..9b0ab21 100644
+--- a/Sources/PersonnelCore/Football/QuarterbackEscape.swift
++++ b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+@@ -12,7 +12,7 @@ struct ScrambleSituation {
+         let recognition = (quarterback.skills.awareness - 70) * 0.003
+         let footrace = (quarterback.skills.speed - defender.skills.speed) * 0.002
+         let roomToSettle = !madeLine && spot < 5 ? 0.60 : 1.0
+-        var choice = RandomSource(seed: seed ^ UInt64(defender.id) &* 0xd6e8feb86659fd93)
++        var choice = RandomSource(seed: seed ^ UInt64(truncatingIfNeeded: defender.id) &* 0xd6e8feb86659fd93)
+         return choice.unit() < chance((situation + recognition - footrace) * roomToSettle) ? spot : nil
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/ScrambleSlideTests.swift b/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
+index 4f660d5..77ebf12 100644
+--- a/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
++++ b/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
+@@ -44,6 +44,11 @@ final class ScrambleSlideTests: XCTestCase {
+         XCTAssertFalse(spots(4, 6, 8).isEmpty)
+         XCTAssertTrue(spots(1, 10, 3).isEmpty); XCTAssertTrue(spots(1, 10, 8, 9).isEmpty)
+         XCTAssertTrue(spots(1, 10, 8, clock: true).isEmpty)
++        var guest = defender
++        guest.id = -1
++        let practice = ScrambleSituation(down: 1, distance: 5, mustKeepGoing: false)
++        let safeSpots = (0..<128).compactMap { practice.slideSpot(before: 8, goal: 50, quarterback: quarterback, defender: guest, seed: UInt64($0)) }
++        XCTAssertEqual(Set(safeSpots), [7])
+     }
+ 
+     func testActualScrambleSlideIsAnInboundsRushWithoutATackleAfterReload() throws {

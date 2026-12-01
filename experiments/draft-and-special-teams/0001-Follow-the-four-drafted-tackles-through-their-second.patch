@@ -1,0 +1,228 @@
+From d41c3c9ad2bac2062c99e1e9cf5c9210d12f8249 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:42:00 -0600
+Subject: [PATCH] Follow the four drafted tackles through their second regular
+ season
+
+---
+ .../Experiments/OutsideTackleAnchor/README.md |   5 +
+ .../OutsideTackleAnchor/second-seasons.json   | 102 ++++++++++++++++++
+ .../OutsideTackleAnchor/second_year.py        |  80 ++++++++++++++
+ 3 files changed, 187 insertions(+)
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/second-seasons.json
+ create mode 100644 Tools/Experiments/OutsideTackleAnchor/second_year.py
+
+diff --git a/Tools/Experiments/OutsideTackleAnchor/README.md b/Tools/Experiments/OutsideTackleAnchor/README.md
+index 9b241987615716334b887184abeb006eb6c5bce6..f3d849111b1ae98d32718768a9fde234d7e89bc0 100644
+--- a/Tools/Experiments/OutsideTackleAnchor/README.md
++++ b/Tools/Experiments/OutsideTackleAnchor/README.md
+@@ -23,6 +23,10 @@ The GM placed his selected player at OT2 in each timeline. Both completed all 17
+ 
+ Cedar Falls QB Kareem Chapman threw for 4,072 yards with Fox and 4,085 with Dennis. Backup Louis Cooper attempted 97 passes in the Fox career and nine in the Dennis career. Quarterback Emerson Robinson took 26 sacks in each Bayou Port career. The full records preserve each quarterback, the individual lineman’s available protection, chip work and named opponents. [Four reopened rookie seasons](rookie-seasons.json)
+ 
++### The following season
++
++All four rookie seasons were resumed on the review build. The GM made no further depth moves for these tackles. In 2028, Cedar Falls’ Fox allowed 7 sacks and 23 pressures on 300 matchups. He left the Week 9 game, missed three competitive games, and José Hart played 169 scrimmage snaps in his place. Dennis allowed 7 sacks and 38 pressures on 331 matchups in the other career. On Bayou Port’s rival club reports, Fox allowed 4 sacks and 12 pressures on 104 matchups after opening at OT2. Dennis opened at OT1 and allowed 1 sack and 17 pressures on 132. Each career file was reopened and its headline reconciled against the season ledger. [Four second-year files](second-seasons.json)
++
+ ### Same teammate and opponent controls
+ 
+ The complete-game observer replaced only the starting right tackle in each club’s frozen Fox opening lineup. It used the same 96 seeds with two actual fronts. Separate controls gave Dennis an anchor of 45 or 95 with all his other abilities fixed. There are 1,536 games across two clubs, two opponents and four tackle versions. A named matchup requires the game's actual blocker and rusher assignment. Pressures include the first or additional recorded threat. Mean release time counts completed, incomplete and intercepted passes.
+@@ -46,3 +50,4 @@ Four draft classes produced 98 film-and-workout files. Twenty-nine tackles had a
+ 2. Build the linked review commit. Run <code>python reopen.py REVIEW/engine/PersonnelEngine.exe ORIGINAL NEW_REPORTS</code>. To reproduce the original reports use the same command with the baseline engine and a separate output directory.
+ 3. To repeat the 1,536 complete games, compile <code>main.swift</code> by itself against the optimized, testable PersonnelCore module for c33a4df. Run <code>match.exe ORIGINAL 96 RESULT.json</code>. Compile <code>files.swift</code> separately against each version and run <code>files.exe CLASS_FILES.json</code> for the four-class check.
+ 4. To check both on-clock cards on a nonvisible Windows desktop, run <code>.\compact.ps1 -Executable REVIEW/SundayPersonnel.exe -ClubSaveDirectory ORIGINAL/club2 -PrivateDesktopSource PATH/PrivateQaDesktop.cs -Log review.log</code>. Use the baseline executable with the additional <code>-Baseline</code> switch for the original behavior. The script verifies the private desktop before starting the game. [Shared private-desktop helper](https://github.com/MPags02/sunday-personnel/blob/161453dee84e61bed6c09a0b2c4e5bcaee8c4de6/Tools/Experiments/InteriorRunRecognition/InteriorStyle/Field/PrivateQaDesktop.cs)
++5. Run <code>python second_year.py REVIEW/engine/PersonnelEngine.exe ORIGINAL YEAR_TWO</code> to play and reopen the four following seasons, including the cases where the GM has to follow his earlier player on a rival club report.
+diff --git a/Tools/Experiments/OutsideTackleAnchor/second-seasons.json b/Tools/Experiments/OutsideTackleAnchor/second-seasons.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d536ba283551ca2a23040a8ac9fc26f728935e3
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/second-seasons.json
+@@ -0,0 +1,102 @@
++{
++  "2-3027129": {
++    "year": 2028,
++    "startClub": "Cedar Falls Elk",
++    "openingSlot": 2,
++    "finishClub": "Cedar Falls Elk",
++    "regularSeason": {
++      "sets": 331,
++      "sacksAllowed": 7
++    },
++    "pressures": 38,
++    "linePassSnaps": 655,
++    "actualCard": [
++      "2028 regular season · 7 sacks allowed · 331 charted pass blocks",
++      "1005 offense · 65 special teams · 655 recorded in pass protection",
++      "38 pressures allowed on 331 charted pass blocks · 2 after the first threat · 36 first pressures vs 48.9 expected on 331 comparable snaps",
++      "328 run-blocking snaps (77 wide zone)",
++      "270/331 charted pass sets without chip contact · 24 missed chips"
++    ],
++    "careerNotes": [
++      "2027 · Draft · Pick 60: Cedar Falls Elk selected Russell Dennis, OT.",
++      "Drafted #60 by Cedar Falls Elk out of Sagebrush State.",
++      "2028 · Cedar Falls Elk\n7 sacks allowed · 331 charted pass blocks · 1005 offense · 65 special teams · 655 recorded in pass protection",
++      "2027 · Cedar Falls Elk\n7 sacks allowed · 358 charted pass blocks · 1057 offense · 69 special teams · 682 recorded in pass protection\nImproved · Pressure recognition\nTheo Fowler · pass protector\n358 charted pass blocks on season film.\n69 of 1126 snaps came on special teams.\n341 run-blocking snaps (85 wide zone)\n288/358 charted pass sets without chip contact · 31 missed chips"
++    ]
++  },
++  "2-3027260": {
++    "year": 2028,
++    "startClub": "Cedar Falls Elk",
++    "openingSlot": 2,
++    "finishClub": "Cedar Falls Elk",
++    "regularSeason": {
++      "sets": 300,
++      "sacksAllowed": 7
++    },
++    "pressures": 23,
++    "linePassSnaps": 567,
++    "actualCard": [
++      "2028 regular season · 7 sacks allowed · 300 charted pass blocks",
++      "842 offense · 51 special teams · 567 recorded in pass protection",
++      "23 pressures allowed on 300 charted pass blocks · 1 after the first threat · 22 first pressures vs 41.9 expected on 300 comparable snaps",
++      "246 run-blocking snaps (68 wide zone)",
++      "257/300 charted pass sets without chip contact · 18 missed chips"
++    ],
++    "careerNotes": [
++      "2028 · Week 9 · Cedar Falls Elk\nExit play · Q1 5:13\nNext at OT · José Hart\nOpening estimate · 4 weeks out\nCleared · After 2028 Week 12 · 3 weeks out\n3 competitive games missed with Cedar Falls Elk.\nOT cover during absence · José Hart 169 (scrimmage snaps)",
++      "2027 · Draft · Pick 60: Cedar Falls Elk selected Dallas Fox, OT.",
++      "Drafted #60 by Cedar Falls Elk out of Canyon Fork.",
++      "2028 · Cedar Falls Elk\n7 sacks allowed · 300 charted pass blocks · 842 offense · 51 special teams · 567 recorded in pass protection",
++      "2027 · Cedar Falls Elk\n10 sacks allowed · 406 charted pass blocks · 1118 offense · 63 special teams · 763 recorded in pass protection\nImproved · Hand technique\nTheo Fowler · pass protector\n406 charted pass blocks on season film.\n63 of 1181 snaps came on special teams.\n323 run-blocking snaps (100 wide zone)\n348/406 charted pass sets without chip contact · 28 missed chips"
++    ]
++  },
++  "31-3027129": {
++    "year": 2028,
++    "startClub": "Bayou Port Egrets",
++    "openingSlot": 1,
++    "finishClub": "Bayou Port Egrets",
++    "regularSeason": {
++      "sets": 132,
++      "sacksAllowed": 1
++    },
++    "pressures": 17,
++    "linePassSnaps": 263,
++    "actualCard": [
++      "2028 regular season · 1 sack allowed · 132 charted pass blocks",
++      "568 offense · 45 special teams · 263 recorded in pass protection",
++      "17 pressures allowed on 132 charted pass blocks · 2 after the first threat · 15 first pressures vs 16.7 expected on 132 comparable snaps",
++      "283 run-blocking snaps (80 wide zone)",
++      "104/132 charted pass sets without chip contact · 15 missed chips"
++    ],
++    "careerNotes": [
++      "2027 · Preseason 1 · Bayou Port Egrets\nExit play · Q3 11:11 · Out for this game only\nNext at OT · Arthur Kim",
++      "2027 · Draft · Pick 42: Bayou Port Egrets selected Russell Dennis, OT.",
++      "2028 · 613 snaps",
++      "2027 · 1107 snaps\n475 run-blocking snaps (117 wide zone)\n58 of 1107 snaps came on special teams.\n248/295 charted pass sets without chip contact · 27 missed chips"
++    ]
++  },
++  "31-3027260": {
++    "year": 2028,
++    "startClub": "Bayou Port Egrets",
++    "openingSlot": 2,
++    "finishClub": "Bayou Port Egrets",
++    "regularSeason": {
++      "sets": 104,
++      "sacksAllowed": 4
++    },
++    "pressures": 12,
++    "linePassSnaps": 212,
++    "actualCard": [
++      "2028 regular season · 4 sacks allowed · 104 charted pass blocks",
++      "428 offense · 85 special teams · 212 recorded in pass protection",
++      "12 pressures allowed on 104 charted pass blocks · 12 first pressures vs 13.8 expected on 104 comparable snaps",
++      "200 run-blocking snaps (79 wide zone)",
++      "78/104 charted pass sets without chip contact · 9 missed chips"
++    ],
++    "careerNotes": [
++      "2027 · Draft · Pick 42: Bayou Port Egrets selected Dallas Fox, OT.",
++      "2028 · 513 snaps",
++      "2027 · 1171 snaps\n518 run-blocking snaps (137 wide zone)\n57 of 1171 snaps came on special teams.\n237/302 charted pass sets without chip contact · 26 missed chips"
++    ]
++  }
++}
+diff --git a/Tools/Experiments/OutsideTackleAnchor/second_year.py b/Tools/Experiments/OutsideTackleAnchor/second_year.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..750c9a3c9c0b8a566d488d9d811a9b65a010db28
+--- /dev/null
++++ b/Tools/Experiments/OutsideTackleAnchor/second_year.py
+@@ -0,0 +1,80 @@
++"""Leave each 2027 selection on his depth chart, then follow his next regular season."""
++import argparse
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import advance_market, choose, pickable, read_career, save_json, session
++from windows import SUBJECTS
++
++
++def club_for(state, subject):
++    return next((c for c in state["clubs"] if any(s["id"] == int(subject) for s in c["players"])), None)
++
++
++def reopened_card(engine, folder, save, subject):
++    final = read_career(save, include_history=False)
++    year_club = club_for(final, subject)
++    if year_club is None:
++        return None
++    room = "Roster" if year_club["id"] == final["userClub"] else f"Club/{year_club['id']}"
++    with session(engine, folder, final["id"]) as send:
++        page = send("view", screen=room)
++        return next(r for r in page["rows"] if r["key"] == subject)
++
++
++def follow(engine, source, folder, subject):
++    original, = source.glob("*.career")
++    career = original.stem
++    folder.mkdir()
++    save = folder / original.name
++    shutil.copyfile(original, save)
++    with session(engine, folder, career) as send:
++        advance_market(send)
++        picks = send("draft")
++        while picks.get("phase") == "Draft":
++            choice = choose(pickable(picks), ("CB", "WR", "LB"))
++            picks = send("pick", screen="Scouting", key=choice["key"])
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        opening = read_career(save, include_history=False)
++        club = club_for(opening, subject)
++        tackles = [s for s in club["players"] if s["position"] == "OT"] if club else []
++        slot = next((i + 1 for i, tackle in enumerate(tackles) if tackle["id"] == int(subject)), None)
++        send("seasonEnd")
++    row = reopened_card(engine, folder, save, subject)
++    final = read_career(save, include_history=False)
++    final_club = club_for(final, subject)
++    line = final["statistics"].get(subject, {})
++    film = line.get("film", {})
++    chart = film.get("sackProtection", {})
++    stats = row["reports"].get("seasonStats", []) if row else []
++    if stats and chart:
++        assert f"{chart['sacksAllowed']} sack" in stats[0]
++        assert f"{chart['sets']} charted" in stats[0]
++    result = {"year": final["year"], "startClub": club["name"] if club else None, "openingSlot": slot,
++              "finishClub": final_club["name"] if final_club else None, "regularSeason": chart,
++              "pressures": film.get("pressuresAllowed"), "linePassSnaps": line.get("linePassSnaps"),
++              "actualCard": stats, "careerNotes": row.get("careerNotes", []) if row else None}
++    save_json(folder / "second-year.json", result)
++    print(source.name, result["year"], result["openingSlot"], chart, result["pressures"], flush=True)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("rookies", type=Path, help="Four completed first-season folders from windows.py")
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    out = args.output.resolve()
++    out.mkdir()
++    for club in (2, 31):
++        for subject in SUBJECTS:
++            tag = f"{club}-{subject}"
++            follow(args.engine.resolve(), args.rookies / tag, out / tag, subject)
++
++
++if __name__ == "__main__":
++    main()

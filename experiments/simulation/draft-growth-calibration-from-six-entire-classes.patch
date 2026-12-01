@@ -1,0 +1,691 @@
+From 6a59502297f16e8d34f3d51e19636fc415af069c Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:30:35 -0600
+Subject: [PATCH] Measure two-year skill projections across six independent
+ full draft classes
+
+---
+ .../Experiments/DraftGrowthForecast/README.md |  42 ++
+ .../DraftGrowthForecast/compare.py            | 104 +++++
+ .../held-out-draft-results.json               | 415 ++++++++++++++++++
+ .../Experiments/DraftGrowthForecast/record.py |  86 ++++
+ 4 files changed, 647 insertions(+)
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/README.md
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/compare.py
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/held-out-draft-results.json
+ create mode 100644 Tools/Experiments/DraftGrowthForecast/record.py
+
+diff --git a/Tools/Experiments/DraftGrowthForecast/README.md b/Tools/Experiments/DraftGrowthForecast/README.md
+new file mode 100644
+index 0000000..1a8912d
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/README.md
+@@ -0,0 +1,42 @@
++# What can a GM project on draft night?
++
++Six ordinary Windows careers each produced a 224-player draft. We followed all 1,344 selections through two offseason reviews. Three draft classes supplied the comparison groups. We then made forecasts for the other 672 players without using their future depth chart, health, skill values or development reviews. All 1,344 players could be located at both reviews.
++
++| Forecast of change over two years | Average absolute error, rating points | Observations inside a nominal 60% range |
++| --- | ---: | ---: |
++| Typical gain for that skill across the league | 1.07 | 61.5% |
++| Add the position group | 1.05 | 62.0% |
++| Add age and public draft-board rank | 0.98 | 58.6% |
++| Use position and the playing time that ultimately happened | 0.84 | 58.8% |
++
++Each held-out player contributed six observed skill changes. For each skill, the forecast uses the median change of comparable trainees. The range spans their 20th through 80th percentiles. Age and rank reduced average error in each of the three unseen drafts. The final row measures how much the eventual workload helps explain. Its inputs become available after the draft.
++
++### What happened to the linemen
++
++| Recorded offensive snaps over two seasons | Offensive linemen | Median technique gain | Median awareness gain |
++| --- | ---: | ---: | ---: |
++| Under 100 | 44 | +1.51 | +0.91 |
++| 100–799 | 13 | +2.66 | +2.36 |
++| 800 or more | 69 | +5.00 | +4.64 |
++
++These players earned their opportunities in separate careers with different coaches, injuries and competitors. The differences describe those outcomes. For a controlled example of changing one player’s starting opportunities, see the [three-season linebacker replay](https://github.com/MPags02/sunday-personnel/tree/5215b57da2de4575d5319f811c06b7655ec9bfb3/Tools/Experiments/ThreeSpringRoles).
++
++Cam Jurgens offers a real example of why the type of opportunity belongs in a scouting projection. His line coach Jeff Stoutland described how playing guard beside Jason Kelce let Jurgens hear live protection adjustments before he became the starting center. Bucky Brooks described how scouts use film and coached workouts to evaluate which limitations a tackle can improve. [Stoutland interview](https://www.philadelphiaeagles.com/news/3-and-out-jeff-stoutland-explains-why-cam-jurgens-was-able-to-replace-jason-kelce-at-center) · [Brooks on tackle evaluation](https://www.nfl.com/news/tricky-part-of-ot-evaluation-is-production-vs-potential-09000d5d81eead0b)
++
++**Design implication.** A draft file can name a skill, the evidence for it and an opportunity that could develop it. The next experiment should estimate that opportunity using only the roster available when the GM makes the pick, then check later outcomes. An exact future overall would imply substantially more information than this study measured.
++
++### Reproduce
++
++Build the Windows game at `a848904`. Use a new output directory. Each job advances the regular season, accepts an available job if needed, drafts from the normal board and reopens both spring reviews. The same pick policy is used in all six careers.
++
++```text
++python record.py PersonnelEngine.exe career-output 621157 0
++python record.py PersonnelEngine.exe career-output 621269 1
++python record.py PersonnelEngine.exe career-output 621383 2
++python record.py PersonnelEngine.exe career-output 735283 1
++python record.py PersonnelEngine.exe career-output 735397 2
++python record.py PersonnelEngine.exe career-output 735511 0
++python compare.py career-output held-out-draft-results.json
++```
++
++Skill values at entry and after the second season supply the outcome that the study scores. The draft-time predictors use only public rank, position group and age. The rank groups split at 64 and the age groups at 22. Groups with fewer than 20 training players fall back to their broader group. The workload diagnostic uses charted offensive or defensive scheme snaps, which excludes kicking and special-teams work. The receipt breaks out every skill, every held-out class and the first tackle drafted after pick 96 in each class. [Complete results](held-out-draft-results.json)
+diff --git a/Tools/Experiments/DraftGrowthForecast/compare.py b/Tools/Experiments/DraftGrowthForecast/compare.py
+new file mode 100644
+index 0000000..44caae0
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/compare.py
+@@ -0,0 +1,104 @@
++"""Compare forecasts derived from older classes with two-year outcomes in three unseen classes."""
++import argparse
++from collections import Counter, defaultdict
++import json
++from pathlib import Path
++from statistics import mean, median, quantiles
++
++TRAIN=(621157,621269,621383)
++HELD_OUT=(735283,735397,735511)
++SKILLS=('power','speed','technique','awareness','hands','stamina')
++FAMILIES={'QB':'QB','RB':'RB','WR':'WR','TE':'TE','C':'OL','OG':'OL','OT':'OL',
++          'DT':'DL','EDGE':'DL','LB':'LB','CB':'DB','S':'DB','K':'Specialist','P':'Specialist'}
++
++
++def cohort(root,seeds):
++    players=[]
++    statuses=Counter()
++    for seed in seeds:
++        doc=json.loads((root/str(seed)/'cohort.json').read_bytes())
++        assert doc['seed']==seed and len(doc['players'])==224
++        for row in doc['players']:
++            status=tuple(s['status'] for s in row['springs'])
++            statuses['/'.join(status)]+=1
++            if status!=('activeOrAvailable','activeOrAvailable'):
++                continue
++            players.append(dict(row,seed=seed))
++    return players,dict(statuses)
++
++
++def change(row,skill):
++    return row['springs'][1]['skills'][skill]-row['entrySkills'][skill]
++
++
++def groups(row, model):
++    family=FAMILIES[row['position']]
++    if model=='league':return [('league',)]
++    if model=='position':return [(family,),('league',)]
++    if model=='publicDraftInformation':
++        rank='top64' if row['publicRank']<=64 else 'later'
++        age='22orUnder' if row['age']<=22 else 'older'
++        return [(family,rank,age),(family,rank),(family,),('league',)]
++    # Diagnostic using information that becomes available only AFTER the draft.
++    snaps=sum(s['positionSnaps'] for s in row['springs'])
++    work='under100' if snaps<100 else '100to799' if snaps<800 else '800plus'
++    return [(family,work),(family,),('league',)]
++
++
++def forecast(training,held,model):
++    by_group=defaultdict(list)
++    for row in training:
++        for key in groups(row,model):by_group[key].append(row)
++    summaries={}
++    for key,players in by_group.items():
++        if len(players)<20:continue
++        for skill in SKILLS:
++            values=[change(row,skill) for row in players]
++            bounds=quantiles(values,n=5,method='inclusive')
++            summaries[key,skill]=(bounds[0],median(values),bounds[-1])
++    scored=defaultdict(list)
++    for row in held:
++        for skill in SKILLS:
++            low,central,high=next(summaries[key,skill] for key in groups(row,model) if (key,skill) in summaries)
++            value=change(row,skill)
++            scored[skill].append((row['seed'],abs(value-central),int(low<=value<=high),high-low))
++
++    def summarize(rows):
++        return dict(n=len(rows),medianPredictionMAE=round(mean(r[1] for r in rows),3),
++                    insideMiddle60Percent=round(mean(r[2] for r in rows),3),
++                    averageWidth=round(mean(r[3] for r in rows),3))
++    flat=[r for rows in scored.values() for r in rows]
++    return dict(allSkills=summarize(flat),bySkill={k:summarize(v) for k,v in scored.items()},
++                byClass={s:summarize([r for r in flat if r[0]==s]) for s in HELD_OUT})
++
++
++def main(root,output):
++    train,train_status=cohort(root,TRAIN)
++    held,held_status=cohort(root,HELD_OUT)
++    models={m:forecast(train,held,m) for m in ('league','position','publicDraftInformation','actualFutureWorkDiagnostic')}
++    examples=[]
++    for seed in HELD_OUT:
++        later=[p for p in held if p['seed']==seed and p['position']=='OT' and p['draftSlot']>96]
++        p=min(later,key=lambda x:x['draftSlot'])
++        examples.append(dict(seed=seed,name=p['name'],draftSlot=p['draftSlot'],age=p['age'],publicRank=p['publicRank'],
++            positionSnapsInEachSeason=[s['positionSnaps'] for s in p['springs']],
++            observedChanges={k:round(change(p,k),2) for k in SKILLS}))
++    held_work={}
++    for group,selection in [('all',held),('offensiveLine',[p for p in held if FAMILIES[p['position']]=='OL'])]:
++        held_work[group]={}
++        for label,lo,hi in [('under100',0,100),('100to799',100,800),('800plus',800,float('inf'))]:
++            players=[p for p in selection if lo<=sum(s['positionSnaps'] for s in p['springs'])<hi]
++            held_work[group][label]=dict(players=len(players),medianTwoYearChanges={
++                k:round(median(change(p,k) for p in players),2) for k in SKILLS})
++    out=dict(trainingSeeds=TRAIN,heldOutSeeds=HELD_OUT,trainingStatus=train_status,heldOutStatus=held_status,
++             forecasts=models,observedWorkInHeldOutCareers=held_work,firstTackleTakenAfterPick96InEachHeldOutDraft=examples)
++    output.write_text(json.dumps(out,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
++    for model,result in models.items():print(model,result['allSkills'])
++
++
++if __name__=='__main__':
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('cohort_directory',type=Path)
++    parser.add_argument('output',type=Path)
++    args=parser.parse_args()
++    main(args.cohort_directory,args.output)
+diff --git a/Tools/Experiments/DraftGrowthForecast/held-out-draft-results.json b/Tools/Experiments/DraftGrowthForecast/held-out-draft-results.json
+new file mode 100644
+index 0000000..8e8f977
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/held-out-draft-results.json
+@@ -0,0 +1,415 @@
++{
++  "trainingSeeds": [
++    621157,
++    621269,
++    621383
++  ],
++  "heldOutSeeds": [
++    735283,
++    735397,
++    735511
++  ],
++  "trainingStatus": {
++    "activeOrAvailable/activeOrAvailable": 672
++  },
++  "heldOutStatus": {
++    "activeOrAvailable/activeOrAvailable": 672
++  },
++  "forecasts": {
++    "league": {
++      "allSkills": {
++        "n": 4032,
++        "medianPredictionMAE": 1.066,
++        "insideMiddle60Percent": 0.615,
++        "averageWidth": 2.398
++      },
++      "bySkill": {
++        "power": {
++          "n": 672,
++          "medianPredictionMAE": 0.848,
++          "insideMiddle60Percent": 0.625,
++          "averageWidth": 1.859
++        },
++        "speed": {
++          "n": 672,
++          "medianPredictionMAE": 0.729,
++          "insideMiddle60Percent": 0.597,
++          "averageWidth": 1.487
++        },
++        "technique": {
++          "n": 672,
++          "medianPredictionMAE": 1.807,
++          "insideMiddle60Percent": 0.613,
++          "averageWidth": 4.214
++        },
++        "awareness": {
++          "n": 672,
++          "medianPredictionMAE": 1.548,
++          "insideMiddle60Percent": 0.612,
++          "averageWidth": 3.8
++        },
++        "hands": {
++          "n": 672,
++          "medianPredictionMAE": 0.7,
++          "insideMiddle60Percent": 0.615,
++          "averageWidth": 1.244
++        },
++        "stamina": {
++          "n": 672,
++          "medianPredictionMAE": 0.764,
++          "insideMiddle60Percent": 0.626,
++          "averageWidth": 1.787
++        }
++      },
++      "byClass": {
++        "735283": {
++          "n": 1344,
++          "medianPredictionMAE": 1.069,
++          "insideMiddle60Percent": 0.61,
++          "averageWidth": 2.398
++        },
++        "735397": {
++          "n": 1344,
++          "medianPredictionMAE": 1.095,
++          "insideMiddle60Percent": 0.615,
++          "averageWidth": 2.398
++        },
++        "735511": {
++          "n": 1344,
++          "medianPredictionMAE": 1.034,
++          "insideMiddle60Percent": 0.619,
++          "averageWidth": 2.398
++        }
++      }
++    },
++    "position": {
++      "allSkills": {
++        "n": 4032,
++        "medianPredictionMAE": 1.048,
++        "insideMiddle60Percent": 0.62,
++        "averageWidth": 2.396
++      },
++      "bySkill": {
++        "power": {
++          "n": 672,
++          "medianPredictionMAE": 0.841,
++          "insideMiddle60Percent": 0.619,
++          "averageWidth": 1.877
++        },
++        "speed": {
++          "n": 672,
++          "medianPredictionMAE": 0.72,
++          "insideMiddle60Percent": 0.585,
++          "averageWidth": 1.422
++        },
++        "technique": {
++          "n": 672,
++          "medianPredictionMAE": 1.809,
++          "insideMiddle60Percent": 0.615,
++          "averageWidth": 4.129
++        },
++        "awareness": {
++          "n": 672,
++          "medianPredictionMAE": 1.536,
++          "insideMiddle60Percent": 0.61,
++          "averageWidth": 3.693
++        },
++        "hands": {
++          "n": 672,
++          "medianPredictionMAE": 0.629,
++          "insideMiddle60Percent": 0.638,
++          "averageWidth": 1.466
++        },
++        "stamina": {
++          "n": 672,
++          "medianPredictionMAE": 0.752,
++          "insideMiddle60Percent": 0.65,
++          "averageWidth": 1.792
++        }
++      },
++      "byClass": {
++        "735283": {
++          "n": 1344,
++          "medianPredictionMAE": 1.067,
++          "insideMiddle60Percent": 0.612,
++          "averageWidth": 2.403
++        },
++        "735397": {
++          "n": 1344,
++          "medianPredictionMAE": 1.067,
++          "insideMiddle60Percent": 0.618,
++          "averageWidth": 2.388
++        },
++        "735511": {
++          "n": 1344,
++          "medianPredictionMAE": 1.009,
++          "insideMiddle60Percent": 0.629,
++          "averageWidth": 2.399
++        }
++      }
++    },
++    "publicDraftInformation": {
++      "allSkills": {
++        "n": 4032,
++        "medianPredictionMAE": 0.984,
++        "insideMiddle60Percent": 0.586,
++        "averageWidth": 2.097
++      },
++      "bySkill": {
++        "power": {
++          "n": 672,
++          "medianPredictionMAE": 0.824,
++          "insideMiddle60Percent": 0.582,
++          "averageWidth": 1.73
++        },
++        "speed": {
++          "n": 672,
++          "medianPredictionMAE": 0.689,
++          "insideMiddle60Percent": 0.567,
++          "averageWidth": 1.304
++        },
++        "technique": {
++          "n": 672,
++          "medianPredictionMAE": 1.724,
++          "insideMiddle60Percent": 0.565,
++          "averageWidth": 3.699
++        },
++        "awareness": {
++          "n": 672,
++          "medianPredictionMAE": 1.396,
++          "insideMiddle60Percent": 0.573,
++          "averageWidth": 3.031
++        },
++        "hands": {
++          "n": 672,
++          "medianPredictionMAE": 0.589,
++          "insideMiddle60Percent": 0.601,
++          "averageWidth": 1.269
++        },
++        "stamina": {
++          "n": 672,
++          "medianPredictionMAE": 0.683,
++          "insideMiddle60Percent": 0.625,
++          "averageWidth": 1.546
++        }
++      },
++      "byClass": {
++        "735283": {
++          "n": 1344,
++          "medianPredictionMAE": 1.027,
++          "insideMiddle60Percent": 0.577,
++          "averageWidth": 2.086
++        },
++        "735397": {
++          "n": 1344,
++          "medianPredictionMAE": 1.003,
++          "insideMiddle60Percent": 0.58,
++          "averageWidth": 2.068
++        },
++        "735511": {
++          "n": 1344,
++          "medianPredictionMAE": 0.922,
++          "insideMiddle60Percent": 0.6,
++          "averageWidth": 2.136
++        }
++      }
++    },
++    "actualFutureWorkDiagnostic": {
++      "allSkills": {
++        "n": 4032,
++        "medianPredictionMAE": 0.842,
++        "insideMiddle60Percent": 0.588,
++        "averageWidth": 1.759
++      },
++      "bySkill": {
++        "power": {
++          "n": 672,
++          "medianPredictionMAE": 0.768,
++          "insideMiddle60Percent": 0.576,
++          "averageWidth": 1.562
++        },
++        "speed": {
++          "n": 672,
++          "medianPredictionMAE": 0.628,
++          "insideMiddle60Percent": 0.571,
++          "averageWidth": 1.303
++        },
++        "technique": {
++          "n": 672,
++          "medianPredictionMAE": 1.538,
++          "insideMiddle60Percent": 0.583,
++          "averageWidth": 3.248
++        },
++        "awareness": {
++          "n": 672,
++          "medianPredictionMAE": 1.035,
++          "insideMiddle60Percent": 0.574,
++          "averageWidth": 2.134
++        },
++        "hands": {
++          "n": 672,
++          "medianPredictionMAE": 0.544,
++          "insideMiddle60Percent": 0.6,
++          "averageWidth": 1.181
++        },
++        "stamina": {
++          "n": 672,
++          "medianPredictionMAE": 0.539,
++          "insideMiddle60Percent": 0.621,
++          "averageWidth": 1.126
++        }
++      },
++      "byClass": {
++        "735283": {
++          "n": 1344,
++          "medianPredictionMAE": 0.865,
++          "insideMiddle60Percent": 0.593,
++          "averageWidth": 1.748
++        },
++        "735397": {
++          "n": 1344,
++          "medianPredictionMAE": 0.843,
++          "insideMiddle60Percent": 0.597,
++          "averageWidth": 1.763
++        },
++        "735511": {
++          "n": 1344,
++          "medianPredictionMAE": 0.818,
++          "insideMiddle60Percent": 0.573,
++          "averageWidth": 1.767
++        }
++      }
++    }
++  },
++  "observedWorkInHeldOutCareers": {
++    "all": {
++      "under100": {
++        "players": 190,
++        "medianTwoYearChanges": {
++          "power": 0.74,
++          "speed": 0.54,
++          "technique": 1.86,
++          "awareness": 1.05,
++          "hands": 0.46,
++          "stamina": 0.66
++        }
++      },
++      "100to799": {
++        "players": 147,
++        "medianTwoYearChanges": {
++          "power": 1.27,
++          "speed": 0.9,
++          "technique": 2.82,
++          "awareness": 2.27,
++          "hands": 0.78,
++          "stamina": 1.37
++        }
++      },
++      "800plus": {
++        "players": 335,
++        "medianTwoYearChanges": {
++          "power": 1.79,
++          "speed": 1.61,
++          "technique": 4.72,
++          "awareness": 4.35,
++          "hands": 1.1,
++          "stamina": 2.3
++        }
++      }
++    },
++    "offensiveLine": {
++      "under100": {
++        "players": 44,
++        "medianTwoYearChanges": {
++          "power": 0.6,
++          "speed": 0.45,
++          "technique": 1.51,
++          "awareness": 0.91,
++          "hands": 0.38,
++          "stamina": 0.51
++        }
++      },
++      "100to799": {
++        "players": 13,
++        "medianTwoYearChanges": {
++          "power": 1.16,
++          "speed": 0.97,
++          "technique": 2.66,
++          "awareness": 2.36,
++          "hands": 0.52,
++          "stamina": 1.19
++        }
++      },
++      "800plus": {
++        "players": 69,
++        "medianTwoYearChanges": {
++          "power": 1.82,
++          "speed": 1.49,
++          "technique": 5.0,
++          "awareness": 4.64,
++          "hands": 0.95,
++          "stamina": 2.24
++        }
++      }
++    }
++  },
++  "firstTackleTakenAfterPick96InEachHeldOutDraft": [
++    {
++      "seed": 735283,
++      "name": "Benjamin Hernández",
++      "draftSlot": 142,
++      "age": 24,
++      "publicRank": 186,
++      "positionSnapsInEachSeason": [
++        0,
++        0
++      ],
++      "observedChanges": {
++        "power": 0.41,
++        "speed": 0.31,
++        "technique": 1.03,
++        "awareness": 0.71,
++        "hands": 0.26,
++        "stamina": 0.42
++      }
++    },
++    {
++      "seed": 735397,
++      "name": "Corey Dalton",
++      "draftSlot": 100,
++      "age": 24,
++      "publicRank": 118,
++      "positionSnapsInEachSeason": [
++        1122,
++        39
++      ],
++      "observedChanges": {
++        "power": 1.65,
++        "speed": 1.91,
++        "technique": 2.0,
++        "awareness": 2.94,
++        "hands": 0.5,
++        "stamina": 1.4
++      }
++    },
++    {
++      "seed": 735511,
++      "name": "Micah Bellamy",
++      "draftSlot": 115,
++      "age": 23,
++      "publicRank": 92,
++      "positionSnapsInEachSeason": [
++        1125,
++        0
++      ],
++      "observedChanges": {
++        "power": 0.51,
++        "speed": 0.39,
++        "technique": 2.32,
++        "awareness": 3.46,
++        "hands": 0.32,
++        "stamina": 1.02
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/DraftGrowthForecast/record.py b/Tools/Experiments/DraftGrowthForecast/record.py
+new file mode 100644
+index 0000000..d191fda
+--- /dev/null
++++ b/Tools/Experiments/DraftGrowthForecast/record.py
+@@ -0,0 +1,86 @@
++"""Follow one full draft class across two seasons on the ordinary Windows career path."""
++import argparse
++import json
++from pathlib import Path
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / 'Tools/Experiments/ThreeSpringRoles'))
++from cohort import engine, read_career, spring
++
++
++def players_by_id(career):
++    players = {p['id']: p for club in career['clubs'] for p in club['players']}
++    players.update({p['id']: p for p in career['market']['freeAgents']})
++    reserves = career['market'].get('reserves') or {}
++    for roster in ('injured', 'practice'):
++        players.update({p['id']:p for group in reserves.get(roster, {}).values() for p in group})
++    players.update({row['athlete']['id']:row['athlete'] for row in reserves.get('waivers', [])})
++    return players
++
++
++def select_job(send, office):
++    if not office.get('phase'):
++        send('job', key=office['rows'][0]['key'])
++
++
++def record(executable, output, seed, offer):
++    directory = output / str(seed)
++    directory.mkdir(parents=True)
++    with engine(executable.resolve(), directory.resolve()) as send:
++        office = send('new', seed=seed)
++        cid = office['careerID']
++        save = directory / (cid + '.career')
++        send('job', key=office['rows'][offer]['key'])
++        send('seasonEnd')
++        select_job(send, send('retention'))
++        spring(send)
++        send('load', key=cid)
++        opening = read_career(save, include_history=False)
++        assert opening['week'] == 1
++        year = opening['year']
++        rows = {}
++        for file in opening['draftArchive'].values():
++            if file.get('collegeClassYear') != year or file.get('draftSlot') is None:
++                continue
++            player = file['athlete']
++            rows[player['id']] = {
++                'name': player['name'], 'age': player['age'], 'position': player['position'],
++                'draftSlot': file['draftSlot'], 'publicRank': file['publicRank'],
++                'collegeSnaps': file['collegeSnaps'], 'entrySkills': player['skills'], 'springs': [],
++            }
++        assert len(rows) >= 220 and len({p['draftSlot'] for p in rows.values()}) == len(rows)
++        for season in (year, year + 1):
++            send('seasonEnd')
++            office = send('retention')
++            send('load', key=cid)
++            career = read_career(save)
++            assert career['week'] == 23 and career['year'] == season
++            active = players_by_id(career)
++            retirees = {r['athlete']['id']: r['athlete'] for r in career.get('retirees', [])}
++            for pid, row in rows.items():
++                player = active.get(pid) or retirees.get(pid)
++                line = next((s['line'] for s in career['playerHistory'].get(str(pid), []) if s['year'] == season), {})
++                row['springs'].append({
++                    'status': 'activeOrAvailable' if pid in active else 'retired' if pid in retirees else 'absent',
++                    'skills': player['skills'] if player else None, 'snaps': line.get('snaps', 0),
++                    'positionSnaps': sum(count for role,count in line.get('schemeSnaps', {}).items()
++                                         if role.startswith(('defense/', 'offense/'))),
++                })
++            print(f'{seed}: followed {len(rows)} drafted players through {season}', flush=True)
++            if season == year:
++                select_job(send, office)
++                spring(send)
++                send('load', key=cid)
++    (directory / 'cohort.json').write_text(json.dumps({'seed':seed,'offer':offer,'draftYear':year,
++        'players':list(rows.values())},ensure_ascii=False)+'\n',encoding='utf8')
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('engine', type=Path)
++    parser.add_argument('directory', type=Path)
++    parser.add_argument('seed', type=int)
++    parser.add_argument('offer', type=int, choices=(0,1,2))
++    args = parser.parse_args()
++    record(args.engine, args.directory, args.seed, args.offer)
+-- 
+2.51.0.windows.1
+

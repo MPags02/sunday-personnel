@@ -1,0 +1,38 @@
+From c5e13776e9f5f507b5a492f477f958b738cb40bf Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:10:53 -0600
+Subject: [PATCH] Keep an established tackle style beside the season headline
+
+---
+ Sources/PersonnelCore/Football/PlayerSupportingFacts.swift | 2 +-
+ Tests/PersonnelCoreTests/InteriorRunStyleTests.swift       | 5 +++--
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+index f4f33b1a9496cbe19a8b754065fde3fb46e5a7a0..147d08b3112a72eba747cafffe40c69495146f5e 100644
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -15,7 +15,7 @@ public extension PlayerLine {
+         } else {
+             facts.insert(snapSummary(at: position), at: 0)
+         }
+-        if position == .dt, let note = interiorRunWork?.styleNote { facts.append(note) }
++        if position == .dt, let note = interiorRunWork?.styleNote { facts.insert(note, at: 0) }
+         return facts
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/InteriorRunStyleTests.swift b/Tests/PersonnelCoreTests/InteriorRunStyleTests.swift
+index f2bdc6f8449719a12f4bbc883fe64ab4c591b47f..b35c3f626f4e5e80cfd7f14b4050da97c0c8fed9 100644
+--- a/Tests/PersonnelCoreTests/InteriorRunStyleTests.swift
++++ b/Tests/PersonnelCoreTests/InteriorRunStyleTests.swift
+@@ -78,7 +78,8 @@ final class InteriorRunStyleTests: XCTestCase {
+         old.add(new)
+         let reopened = try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(old))
+         XCTAssertEqual(reopened.interiorRunWork?.styleNote, "Shoots gaps · shot the gap on 8/9 backside blocks")
+-        XCTAssertTrue(reopened.supportingFacts(at: .dt).contains(reopened.interiorRunWork!.styleNote!))
+-        XCTAssertFalse(reopened.supportingFacts(at: .edge).contains(reopened.interiorRunWork!.styleNote!))
++        let note = try XCTUnwrap(reopened.interiorRunWork?.styleNote)
++        XCTAssertEqual(reopened.supportingFacts(at: .dt).first, note)
++        XCTAssertFalse(reopened.supportingFacts(at: .edge).contains(note))
+     }
+ }
