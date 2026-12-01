@@ -97,7 +97,7 @@ struct DesktopTradeBuilder {
                 let grade = game.displayedProGrade(player, observer: proposal.buyer)
                 let agreed = game.market?.extensions[player.id].map { "\n" + $0.tradeExtensionLabel } ?? ""
                 let detail = "\(player.position.rawValue) · Age \(player.age) · \(grade.label) \(grade.grade)\n\n\(offerText(deal))" + agreed
-                page.rows.append(row("player", player.id, player.name, detail,
+                page.rows.append(row("player", player.id, game.nameWithOverall(player, observer: proposal.buyer), detail,
                                      value: game.tradeValue(ofPlayer: player.id, from: owner, for: proposal.seller),
                                      selected: assets.players.contains(player.id)))
             }
@@ -143,7 +143,7 @@ struct DesktopTradeBuilder {
             let ratings = prospect.individualRatings(observer: buyer).map {
                 "\($0.label) · \($0.originalEstimate ?? "Unscouted")"
             }
-            return Entry(key: String(prospect.id), cells: ["\(prospect.athlete.position.rawValue) · \(prospect.athlete.name)", role.name],
+            return Entry(key: String(prospect.id), cells: [prospect.marketLine(observer: buyer).text, role.name],
                          detail: "\(brief.takeaway)\n\(estimate.confidence) · \(estimate.low)–\(estimate.high)", additionalStats: ratings)
         }
         return page

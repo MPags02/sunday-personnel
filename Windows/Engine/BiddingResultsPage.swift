@@ -24,7 +24,7 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
         if current && entry.canRevisitInterest(in: career.market) {
             actions.append(Choice("focus", "Review free agent", option: "Free agents"))
         }
-        return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,
+        return Entry(key: String(entry.id), cells: [career.nameWithOverall(entry.player, observer: club.id), entry.player.position.rawValue, result,
             entry.signing.map { String($0.reportedBidderCount) } ?? "—", salary],
             detail: ([depth?.current].compactMap { $0 } + entry.report(clubs: career.clubs, showBid: ours)).joined(separator: "\n\n"), actions: actions,
             card: entry.card(in: career, year: round.year, observer: club.id, showBid: ours))
@@ -52,7 +52,7 @@ func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarke
         let card = PlayerCardFace(player, career: career.id, affiliation: "Free agent", edition: "Contract offer",
             grade: grade.grade, gradeLabel: grade.label, context: salary, contextLabel: "Offered per year")
         let release = bid.releasing.map { id in club.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable." }
-        return Entry(key: String(player.id), cells: [player.name, String(index + 1), player.position.rawValue, kind, salary],
+        return Entry(key: String(player.id), cells: [career.nameWithOverall(player, observer: club.id), String(index + 1), player.position.rawValue, kind, salary],
             detail: [bid.deal.marketSummary + " · " + bid.deal.shape.rawValue, release].compactMap { $0 }.joined(separator: "\n"), actions: actions, card: card)
     }
     if !offers.isEmpty { page.actions.append(Choice("resolve", "Resolve bidding round")) }

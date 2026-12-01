@@ -24,13 +24,14 @@ func injuryReturnPage(_ game: Career, club: GameClub, route: String) -> Page {
     }
     page.rows = (all ? review.options : same).map { exit in
         let outgoing = exit.release.player
-        let title = "Release \(outgoing.name) and activate \(player.name)"
+        let name = "\(outgoing.name) · \(exit.release.overall)"
+        let title = "Release \(name) and activate \(player.name)"
         let resulting = "\(player.name) returns at \(exit.returnSlot)"
         let moneyLine = "Retained guarantee · \(contractDollars(exit.guarantee))\nCap room after · \(contractDollars(exit.roomAfter))"
         let depth = "Depth after · \(exit.depthAfter)"
         let detail = [resulting, depth, moneyLine].joined(separator: "\n")
         let action = Choice("returnFromIR", "Release and activate", option: String(id), confirm: "\(title)?\n\(detail)")
-        return Entry(key: String(exit.id), cells: [outgoing.name, "\(outgoing.position.rawValue)\(exit.release.rank)",
+        return Entry(key: String(exit.id), cells: [name, "\(outgoing.position.rawValue)\(exit.release.rank)",
                                                   contractDollars(exit.guarantee), contractDollars(exit.roomAfter)],
                      detail: detail, actions: exit.roomAfter >= 0 ? [action] : [])
     }

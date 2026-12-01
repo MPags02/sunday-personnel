@@ -184,7 +184,7 @@ def test_spring_offer_describes_the_coachs_actual_opening(send):
             continue
         incumbent = incumbent_line.removeprefix("Coach leans toward ")
         choices = send("releaseOptions", key=player["key"])["rows"]
-        release = next((choice for choice in choices if choice["cells"][0].endswith(" · " + incumbent)), None)
+        release = next((choice for choice in choices if f" · {incumbent} · " in choice["cells"][0]), None)
         if not release:
             continue
         promotion = send("previewTerms", **terms, releasing=int(release["key"]))["context"].splitlines()
@@ -403,7 +403,7 @@ def test(engine, saves):
             link, = row["actions"]
             assert link["code"] == "focus" and link["option"] == destination
             player = next(p for p in send("view", screen=destination)["rows"] if p["key"] == row["key"])
-            assert player["card"]["name"] == row["cells"][1]
+            assert row["cells"][1].startswith(player["card"]["name"] + " · ")
         assert "Planned extra protection" in matchups["Our offense"]["detail"]
         assert "Base blitz calls" in matchups["Their defense"]["detail"]
         free = send("view", screen="Free agents")["rows"][0]
@@ -451,7 +451,7 @@ def test(engine, saves):
         assert any(r["key"] == "Draft capital" for r in club["rows"])
         target = next(r for r in club["rows"] if "card" in r)
         draft_offer = send("tradeTarget", screen=club["screen"], option=str(rival), key=target["key"])
-        assert any(r["cells"][2] == "Receive" and target["card"]["name"] == r["cells"][0] for r in draft_offer["rows"])
+        assert any(r["cells"][2] == "Receive" and r["cells"][0].startswith(target["card"]["name"] + " · ") for r in draft_offer["rows"])
         send("removeTradeAsset", screen=route, key=f"{rival}/player/{target['key']}")
         picks = send("view", screen=route)["rows"]
         def pick(owner, rd):

@@ -11,7 +11,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
                     Choice("navigate", "Opponent report", option: "Club/\(opponent.id)")]
 
     func player(_ athlete: Athlete, role: String, file: String, facts: [String]) -> Entry {
-        Entry(key: String(athlete.id), cells: [role, athlete.name], detail: facts.joined(separator: "\n"),
+        Entry(key: String(athlete.id), cells: [role, game.nameWithOverall(athlete, observer: club.id)], detail: facts.joined(separator: "\n"),
               actions: [Choice("focus", "Open \(athlete.name)’s file", option: file)])
     }
     let rivalFile = "Club/\(opponent.id)"

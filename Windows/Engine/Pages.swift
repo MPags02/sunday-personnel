@@ -61,7 +61,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = Page(screen: room, title: room, subtitle: "From \(Career.weekName(g.week - 1))", columns: ["Starter", "Position", "Recovery"])
         p.actions = [Choice("navigate", "Back to Office", option: "Office")]
         p.rows = (g.weeklyStarterInjuries(for: id)?.players ?? []).map { player in
-            Entry(key: String(player.id), cells: [player.name, player.position.rawValue, WeeklyStarterInjuries.absence(player)],
+            Entry(key: String(player.id), cells: [g.nameWithOverall(player, observer: id), player.position.rawValue, WeeklyStarterInjuries.absence(player)],
                   detail: WeeklyStarterInjuries.absence(player), actions: [Choice("focus", "Open player file", option: "Roster")])
         }
     case let room where room.hasPrefix("Return depth/"):
@@ -81,7 +81,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         do {
             let plan = try g.campProjection(for: t.id)
             p.rows = plan.protectionChanges.map { change in
-                Entry(key: change.id, cells: [change.athlete.name, change.athlete.position.rawValue, change.decision.rawValue], detail: change.summary)
+                Entry(key: change.id, cells: [g.nameWithOverall(change.athlete, observer: t.id), change.athlete.position.rawValue, change.decision.rawValue], detail: change.summary)
             }
         } catch { p.subtitle = error.localizedDescription }
     case "Scouting", "Undrafted rookies":
@@ -134,7 +134,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                     actions.append(Choice("releasePractice", "Release from practice squad", confirm: "Release \(a.name) from the practice squad?"))
                 }
                 let grade = g.displayedProGrade(a, observer: t.id)
-                p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue], detail: detail, actions: actions,
+                p.rows.append(Entry(key: String(a.id), cells: [g.nameWithOverall(a, observer: t.id),label,a.position.rawValue], detail: detail, actions: actions,
                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
                                         grade: grade.grade, gradeLabel: grade.label, context: label, contextLabel: "Status"),
                                     careerNotes: g.medicalHistory(for: a.id), reports: PlayerReports(g, player: a, observer: t.id)))
@@ -143,7 +143,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         for waiver in m.reserves?.waivers ?? [] {
             let grade = g.displayedProGrade(waiver.athlete, observer: t.id, onMarket: true)
             let claimed = waiver.claims.contains(t.id)
-            p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", "\(waiver.athlete.position.rawValue) · \(grade.grade) OVR"],
+            p.rows.append(Entry(key: String(waiver.id), cells: [g.nameWithOverall(waiver.athlete, observer: t.id), "Waivers", waiver.athlete.position.rawValue],
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
                                 actions: waiver.formerClub == t.id ? [] : [Choice("navigate", claimed ? "Review filed claim" : "Review claim", option: "Waiver/\(waiver.id)")],
                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
@@ -308,7 +308,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             }
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
-            page.rows.append(Entry(key: String(p.id), cells: [p.name,rank,availability], detail: detail, actions: actions, card: face,
+            page.rows.append(Entry(key: String(p.id), cells: [g.nameWithOverall(p, observer: observer),rank,availability], detail: detail, actions: actions, card: face,
                                    careerNotes: g.awardHistory(for: p.id) + g.medicalHistory(for: p.id) + (moves[p.id] ?? []) + seasons,
                                    reports: PlayerReports(g, player: p, observer: g.userClub)))
         }
@@ -461,14 +461,14 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
             let football = p.position == .k
                 ? "\(item.evidence)\n\n\(item.role) · \(item.rosterNote)"
                 : "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
-            return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
+            return Entry(key: String(p.id), cells: [g.nameWithOverall(p, observer: team.id),item.positionLabel,status,money(item.capHit)],
                          detail: "\(football)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
                          actions: actions, card: face)
         }
     } catch {
         page.subtitle = error.localizedDescription
         page.rows = team.players.filter { g.campProtected?.contains($0.id) == true }.map { p in
-            Entry(key: String(p.id), cells: [p.name,p.position.rawValue,"Protected",""], detail: "Release this protection to revise the projection.",
+            Entry(key: String(p.id), cells: [g.nameWithOverall(p, observer: team.id),p.position.rawValue,"Protected",""], detail: "Release this protection to revise the projection.",
                   actions: [Choice("unprotect", "Let staff decide")])
         }
     }
@@ -493,7 +493,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
         let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
                                   grade: grade.grade, gradeLabel: grade.label,
                                   context: money(value.estimate), contextLabel: "Club estimate / yr")
-        page.rows.append(Entry(key: String(player.id), cells: [player.name, player.position.rawValue, workload, money(value.estimate)],
+        page.rows.append(Entry(key: String(player.id), cells: [career.nameWithOverall(player, observer: team.id), player.position.rawValue, workload, money(value.estimate)],
                                detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")],
                                card: face, franchiseTag: tag?.summary))
     }
@@ -606,7 +606,7 @@ private func returnDepthPage(_ career: Career, _ club: GameClub, _ duty: ReturnD
     page.rows = career.returnDepthCandidates(duty, for: club.id).map { candidate in
         let player = candidate.player
         let canSelect = player.weeksOut == 0 && player.id != club.returnerID(for: duty)
-        return Entry(key: String(player.id), cells: [player.name, candidate.depth, candidate.evidence],
+        return Entry(key: String(player.id), cells: [career.nameWithOverall(player, observer: club.id), candidate.depth, candidate.evidence],
                      detail: (["\(candidate.depth) · \(candidate.evidence)"] + [candidate.otherReturnEvidence, candidate.workload].compactMap { $0 }).joined(separator: "\n"),
                      actions: canSelect ? [Choice("setReturner", "Set \(duty.rawValue)1", option: duty.rawValue)] : [])
     }
@@ -867,7 +867,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     for player in g.recentTradeArrivals {
         guard let depth = g.tradeDepth(for: player.id) else { continue }
         let move = depth.placement.map { Choice("placeTradeArrival", $0.action, option: $0.key) }
-        p.rows.append(Entry(key: String(player.id), cells: ["Acquired", player.name, depth.current],
+        p.rows.append(Entry(key: String(player.id), cells: ["Acquired", g.nameWithOverall(player, observer: t.id), depth.current],
                             detail: "\(player.name) · \(depth.current)",
                             actions: [move].compactMap { $0 } + [Choice("navigate", "Open depth chart", option: "Roster")], clubID: t.id))
     }
@@ -880,7 +880,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     }
     func assets(_ assets: TradeAssets, club: Int, slots: [Int: String] = [:]) -> String {
         let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map { player in
-            player.name + (slots[player.id].map { " (enters at \($0))" } ?? "")
+            g.nameWithOverall(player, observer: t.id) + (slots[player.id].map { " (enters at \($0))" } ?? "")
         }
         let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map(g.tradeOfferPickLabel)
         return (names + picks).joined(separator: ", ")
@@ -960,7 +960,7 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
             rating.originalEstimate.map { "\(rating.label) · \($0)" }
         }
         let detail = (["#\(slot) · \(game.clubs[owner].name)"] + prospect.originalScoutingNotes + ratings).joined(separator: "\n")
-        page.rows.append(Entry(key: String(prospect.id), cells: ["\(athlete.position.rawValue) · \(athlete.name)", "#\(slot)",
+        page.rows.append(Entry(key: String(prospect.id), cells: [prospect.marketLine(observer: club.id).text, "#\(slot)",
             game.clubs[owner].name, interest ?? ""], detail: detail,
             card: PlayerCardFace(prospect: prospect, career: game, observer: club.id, draftYear: board.year)))
     }
@@ -1000,7 +1000,7 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
                                   grade: grade.grade, gradeLabel: grade.label,
                                   context: prospect.school, contextLabel: "College")
         let notes = [prospect.pinned ? "Pinned on our board" : nil, prospect.boardRole]
-        return Entry(key: String(rookie.id), cells: [player.name, player.position.rawValue, rookie.status, prospect.school],
+        return Entry(key: String(rookie.id), cells: [game.nameWithOverall(player, observer: team.id), player.position.rawValue, rookie.status, prospect.school],
                      detail: notes.compactMap { $0 }.joined(separator: "\n"), actions: actions, card: face,
                      careerNotes: game.medicalHistory(for: rookie.id) + (moves[rookie.id] ?? []),
                      reports: PlayerReports(game, player: player, observer: team.id))
@@ -1088,7 +1088,7 @@ private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueM
     let saved = w.releasing(for: club.id)
     let options = game.releaseOptions(for: w.athlete, club: club.id)
     let priority = (game.waiverPriority.firstIndex(of: club.id) ?? 0) + 1
-    page.title = "Claim \(w.athlete.name)"
+    page.title = "Claim \(game.nameWithOverall(w.athlete, observer: club.id))"
     page.subtitle = "Priority \(priority) of \(game.clubs.count)   ·   \(money(w.remainingGuarantee)) inherited guarantee"
     page.columns = ["Release if awarded", "Guaranteed", "Depth after"]
     if filed {
