@@ -254,6 +254,11 @@ func respond(_ r: Request) throws -> Page {
     }
     if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
     if r.action == "tradeCurrentPick" { destination = "Trade/" + (r.key ?? "") }
+    if r.action == "view", destination.hasPrefix("Draft trade pins/") {
+        guard let buyer = game.userClub, let seller = Int(destination.dropFirst("Draft trade pins/".count)),
+              let builder = tradeBuilder, builder.matches(game, buyer: buyer, seller: seller) else { return desktopPage(game, "Scouting") }
+        return builder.pinnedProspects(in: game)
+    }
     if destination.hasPrefix("Trade/") {
         guard let buyer = game.userClub, let seller = Int(destination.dropFirst(6)), game.clubs.indices.contains(seller),
               buyer != seller, game.tradeWindowOpen else { throw TradeError.deadline }

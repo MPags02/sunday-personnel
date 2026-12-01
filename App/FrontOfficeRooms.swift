@@ -212,6 +212,29 @@ struct DraftTradePartnersRoom: View {
     }
 }
 
+private struct DraftTradePinsRoom: View {
+    let pins: [Prospect]
+    let club: GameClub
+
+    var body: some View {
+        List(pins) { prospect in
+            let role = prospect.evaluationRole(in: club.plan)
+            let brief = prospect.scoutingBrief(for: role, observer: club.id)
+            let estimate = prospect.scoutingEstimate(observer: club.id, role: role)
+            NavigationLink {
+                ProspectRatings(prospect: prospect, observer: club.id)
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(prospect.athlete.position.rawValue) · \(prospect.athlete.name)").font(.headline)
+                    Text(brief.takeaway)
+                    Text("\(role.name) · \(estimate.confidence) · \(estimate.low)–\(estimate.high)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }.accessibilityHint("Opens individual ratings")
+        }.navigationTitle("Pinned prospects").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct TradeDesk: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
@@ -277,6 +300,11 @@ struct TradeDesk: View {
                         let offer = TradeProposal(id: 0, buyer: club, seller: partner, offered: sending,
                                                   wanted: asking, year: game.year, week: game.week)
                         Section("Build a proposal") {
+                            if draftPartner != nil, let pins = game.draft?.availableTradePins(for: club), !pins.isEmpty {
+                                NavigationLink("Pinned prospects (\(pins.count))") {
+                                    DraftTradePinsRoom(pins: pins, club: game.clubs[club])
+                                }.accessibilityIdentifier("trade-pinned-prospects")
+                            }
                             NavigationLink {
                                 AssetPicker(owner: club, assets: $sending)
                             } label: { LabeledContent("Send", value: assetNames(sending, owner: club, in: game)) }

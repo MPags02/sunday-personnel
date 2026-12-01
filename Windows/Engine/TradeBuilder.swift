@@ -64,6 +64,9 @@ struct DesktopTradeBuilder {
         page.rows = []
         page.actions = [fromDraftBoard ? Choice("navigate", "Back to trade partners", option: "Draft trade")
                                       : Choice("navigate", "Back to trade calls", option: "Trade calls")]
+        if fromDraftBoard, let pins = game.draft?.availableTradePins(for: proposal.buyer), !pins.isEmpty {
+            page.actions.append(Choice("navigate", "Pinned prospects (\(pins.count))", option: "Draft trade pins/\(proposal.seller)"))
+        }
         var summaries: [String] = []
         let slots = game.tradeArrivalSlots(proposal, for: proposal.buyer)
         for owner in [proposal.buyer, proposal.seller] {
@@ -112,6 +115,29 @@ struct DesktopTradeBuilder {
                     page.actions.insert(Choice("tradeCounter", "Review counteroffer"), at: 0)
                 }
             } catch { page.subtitle = error.localizedDescription + "\n" + page.subtitle }
+        }
+        return page
+    }
+
+    func pinnedProspects(in game: Career) -> Page {
+        let buyer = proposal.buyer
+        guard fromDraftBoard, game.userClub == buyer, let draft = game.draft,
+              draft.onClock?.owner == buyer else { return desktopPage(game, "Scouting") }
+        var page = desktopPage(game, "Draft trade")
+        page.screen = "Draft trade pins/\(proposal.seller)"
+        page.title = "Pinned prospects"
+        page.subtitle = "Offer with " + game.clubs[proposal.seller].name
+        page.columns = ["Prospect", "Board role"]
+        page.actions = [Choice("navigate", "Back to offer", option: "Trade/\(proposal.seller)")]
+        page.rows = draft.availableTradePins(for: buyer).map { prospect in
+            let role = prospect.evaluationRole(in: game.clubs[buyer].plan)
+            let brief = prospect.scoutingBrief(for: role, observer: buyer)
+            let estimate = prospect.scoutingEstimate(observer: buyer, role: role)
+            let ratings = prospect.individualRatings(observer: buyer).map {
+                "\($0.label) · \($0.originalEstimate ?? "Unscouted")"
+            }
+            return Entry(key: String(prospect.id), cells: ["\(prospect.athlete.position.rawValue) · \(prospect.athlete.name)", role.name],
+                         detail: "\(brief.takeaway)\n\(estimate.confidence) · \(estimate.low)–\(estimate.high)", additionalStats: ratings)
         }
         return page
     }
