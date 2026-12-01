@@ -237,6 +237,11 @@ public extension PlayEvent {
                     let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
                     film.chart.append(FilmFact(label: "Blocking", value: block))
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
+                    if let block = read.receiverBlock {
+                        let outcome = read.firstContact?.defenderID == block.cornerID ? "corner shed to reach runner" : "delayed pursuit"
+                        film.chart.append(FilmFact(label: "Perimeter block", value:
+                            "\(name(block.receiverID)) vs \(name(block.cornerID)) · \(outcome)"))
+                    }
                     if let climb = read.climbingBlock {
                         let result = climb.blockerSealed ? "sealed the gap" : "beat the climb"
                         let winner = climb.blockerSealed ? climb.blockerID : climb.linebackerID

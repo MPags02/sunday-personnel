@@ -75,6 +75,11 @@ public struct RunRead: Codable, Equatable {
         var block: Block?
     }
     public internal(set) var firstContact: Contact?
+    /// A receiver delayed an outside corner who had a path to this runner.
+    struct ReceiverBlock: Codable, Equatable {
+        let receiverID, cornerID: Int
+    }
+    var receiverBlock: ReceiverBlock?
     var fitTrack: RunFitArrival.Track?
     public internal(set) var climbingBlock: ClimbingRunBlock?
     var backsideBlock: BacksideRunBlock?
