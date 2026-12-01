@@ -1,0 +1,893 @@
+{
+  "splits": {
+    "field": {
+      "7–13": 198,
+      "0": 592,
+      "20+": 306,
+      "14–19": 127,
+      "1–6": 278,
+      "score": 167,
+      "negative": 12
+    },
+    "field / 20+ air": {
+      "7–13": 41,
+      "0": 258,
+      "20+": 104,
+      "14–19": 52,
+      "1–6": 43,
+      "score": 3,
+      "negative": 4
+    },
+    "field / other named pursuer": {
+      "7–13": 146,
+      "0": 90,
+      "20+": 267,
+      "14–19": 104,
+      "1–6": 133,
+      "negative": 6
+    },
+    "field / FS": {
+      "7–13": 33,
+      "20+": 84,
+      "score": 18,
+      "0": 116,
+      "14–19": 33,
+      "1–6": 43,
+      "negative": 3
+    },
+    "field / 20+ air / FS": {
+      "7–13": 14,
+      "20+": 42,
+      "1–6": 15,
+      "0": 69,
+      "14–19": 16,
+      "negative": 2
+    },
+    "field tackler positions": {
+      "RB": 197,
+      "TE": 232,
+      "WR": 676,
+      "G": 106,
+      "FB": 18,
+      "T": 103,
+      "QB": 75,
+      "C": 52,
+      "CB": 1,
+      "ILB": 1
+    },
+    "field / ILB": {
+      "0": 50,
+      "score": 15,
+      "14–19": 12,
+      "1–6": 29,
+      "20+": 32,
+      "7–13": 24
+    },
+    "field / 20+ air / ILB": {
+      "0": 6,
+      "20+": 1,
+      "7–13": 1,
+      "1–6": 1
+    },
+    "end zone": {
+      "touchback": 158,
+      "20+": 22,
+      "14–19": 9,
+      "1–6": 8,
+      "7–13": 12,
+      "score": 2
+    },
+    "end zone / 0–9 air": {
+      "touchback": 58,
+      "1–6": 1,
+      "14–19": 4,
+      "7–13": 5,
+      "20+": 6,
+      "score": 2
+    },
+    "end zone / no credited offensive tackler": {
+      "touchback": 158,
+      "7–13": 2,
+      "1–6": 4,
+      "score": 2
+    },
+    "end zone / CB": {
+      "touchback": 69,
+      "20+": 8,
+      "1–6": 5,
+      "7–13": 8,
+      "14–19": 2,
+      "score": 1
+    },
+    "end zone / 0–9 air / CB": {
+      "touchback": 23,
+      "1–6": 1,
+      "7–13": 4,
+      "20+": 1,
+      "score": 1
+    },
+    "end zone / 1–4 deep": {
+      "touchback": 75,
+      "14–19": 7,
+      "20+": 13,
+      "1–6": 3,
+      "7–13": 6,
+      "score": 1
+    },
+    "end zone / 5+ deep": {
+      "touchback": 76,
+      "20+": 6,
+      "7–13": 4,
+      "1–6": 2
+    },
+    "field / 10–19 air": {
+      "0": 164,
+      "20+": 122,
+      "14–19": 44,
+      "1–6": 106,
+      "7–13": 76,
+      "score": 26,
+      "negative": 4
+    },
+    "field / target joined tackle": {
+      "0": 410,
+      "1–6": 108,
+      "14–19": 20,
+      "7–13": 44,
+      "20+": 34,
+      "negative": 5
+    },
+    "field / CB": {
+      "0": 269,
+      "20+": 103,
+      "14–19": 44,
+      "1–6": 96,
+      "7–13": 78,
+      "score": 78,
+      "negative": 5
+    },
+    "field / 10–19 air / CB": {
+      "0": 84,
+      "14–19": 19,
+      "1–6": 40,
+      "7–13": 32,
+      "20+": 46,
+      "score": 14,
+      "negative": 2
+    },
+    "field / 0–9 air": {
+      "0": 144,
+      "20+": 70,
+      "score": 109,
+      "1–6": 92,
+      "14–19": 27,
+      "7–13": 71,
+      "negative": 4
+    },
+    "field / 0–9 air / CB": {
+      "0": 61,
+      "20+": 22,
+      "1–6": 40,
+      "score": 57,
+      "7–13": 25,
+      "negative": 2,
+      "14–19": 6
+    },
+    "end zone / 20+ air": {
+      "20+": 8,
+      "14–19": 4,
+      "touchback": 57,
+      "7–13": 5,
+      "1–6": 4
+    },
+    "end zone / other named pursuer": {
+      "20+": 22,
+      "14–19": 7,
+      "1–6": 3,
+      "7–13": 7
+    },
+    "end zone / 20+ air / CB": {
+      "20+": 5,
+      "touchback": 28,
+      "7–13": 3,
+      "1–6": 1,
+      "14–19": 1
+    },
+    "end zone / final minute of half": {
+      "20+": 3,
+      "touchback": 41,
+      "7–13": 1,
+      "1–6": 5
+    },
+    "end zone tackler positions": {
+      "G": 6,
+      "TE": 5,
+      "WR": 17,
+      "T": 6,
+      "C": 1,
+      "RB": 7,
+      "FB": 2,
+      "QB": 3
+    },
+    "field / SS": {
+      "20+": 53,
+      "7–13": 32,
+      "score": 23,
+      "0": 98,
+      "1–6": 49,
+      "14–19": 26,
+      "negative": 3
+    },
+    "field / 10–19 air / SS": {
+      "20+": 24,
+      "7–13": 15,
+      "1–6": 29,
+      "0": 21,
+      "14–19": 6,
+      "negative": 1,
+      "score": 5
+    },
+    "field / no credited offensive tackler": {
+      "1–6": 37,
+      "score": 167,
+      "0": 92,
+      "14–19": 3,
+      "20+": 5,
+      "7–13": 8,
+      "negative": 1
+    },
+    "field / OLB": {
+      "1–6": 23,
+      "20+": 16,
+      "score": 22,
+      "7–13": 18,
+      "0": 28,
+      "14–19": 2
+    },
+    "field / 10–19 air / OLB": {
+      "1–6": 4,
+      "20+": 4,
+      "7–13": 3,
+      "0": 7,
+      "14–19": 2,
+      "score": 1
+    },
+    "field / 0–9 air / OLB": {
+      "score": 12,
+      "1–6": 11,
+      "7–13": 10,
+      "0": 11,
+      "20+": 9
+    },
+    "field / 0–9 air / FS": {
+      "score": 11,
+      "1–6": 9,
+      "14–19": 5,
+      "20+": 12,
+      "0": 15,
+      "7–13": 6
+    },
+    "field / 0–9 air / ILB": {
+      "score": 11,
+      "14–19": 9,
+      "1–6": 15,
+      "0": 29,
+      "7–13": 12,
+      "20+": 15
+    },
+    "field / behind line air": {
+      "1–6": 37,
+      "0": 26,
+      "score": 29,
+      "20+": 10,
+      "7–13": 10,
+      "14–19": 4
+    },
+    "field / DT": {
+      "1–6": 11,
+      "0": 10,
+      "score": 2,
+      "7–13": 2
+    },
+    "field / behind line air / DT": {
+      "1–6": 10,
+      "0": 6,
+      "score": 1,
+      "7–13": 1
+    },
+    "field / 20+ air / CB": {
+      "20+": 35,
+      "0": 120,
+      "14–19": 19,
+      "7–13": 21,
+      "1–6": 13,
+      "negative": 1
+    },
+    "end zone / SS": {
+      "touchback": 33,
+      "14–19": 3,
+      "20+": 2,
+      "score": 1,
+      "7–13": 2,
+      "1–6": 1
+    },
+    "end zone / 0–9 air / SS": {
+      "touchback": 16,
+      "14–19": 1,
+      "score": 1,
+      "7–13": 1,
+      "20+": 1
+    },
+    "field / 10–19 air / ILB": {
+      "1–6": 10,
+      "20+": 15,
+      "0": 13,
+      "14–19": 2,
+      "7–13": 10,
+      "score": 1
+    },
+    "field / MLB": {
+      "0": 13,
+      "1–6": 14,
+      "14–19": 5,
+      "20+": 10,
+      "negative": 1,
+      "7–13": 7,
+      "score": 4
+    },
+    "field / 10–19 air / MLB": {
+      "0": 7,
+      "1–6": 5,
+      "7–13": 2,
+      "14–19": 2,
+      "20+": 3,
+      "score": 1
+    },
+    "field / 0–9 air / SS": {
+      "score": 13,
+      "20+": 4,
+      "14–19": 4,
+      "0": 17,
+      "7–13": 12,
+      "1–6": 6,
+      "negative": 1
+    },
+    "end zone / 20+ air / SS": {
+      "14–19": 2,
+      "touchback": 9,
+      "1–6": 1
+    },
+    "field / 20+ air / SS": {
+      "0": 60,
+      "1–6": 14,
+      "14–19": 16,
+      "20+": 25,
+      "7–13": 5,
+      "score": 3,
+      "negative": 1
+    },
+    "end zone / FS": {
+      "20+": 9,
+      "touchback": 42,
+      "7–13": 2,
+      "1–6": 1,
+      "14–19": 2
+    },
+    "end zone / 20+ air / FS": {
+      "20+": 2,
+      "touchback": 19,
+      "7–13": 2,
+      "1–6": 1,
+      "14–19": 1
+    },
+    "field / 10–19 air / FS": {
+      "20+": 30,
+      "7–13": 13,
+      "0": 31,
+      "14–19": 12,
+      "1–6": 16,
+      "score": 4,
+      "negative": 1
+    },
+    "field / behind line air / CB": {
+      "0": 4,
+      "score": 7,
+      "1–6": 3
+    },
+    "field / 0–9 air / MLB": {
+      "14–19": 2,
+      "1–6": 9,
+      "20+": 6,
+      "negative": 1,
+      "7–13": 5,
+      "score": 3,
+      "0": 4
+    },
+    "field / DE": {
+      "1–6": 11,
+      "20+": 6,
+      "7–13": 2,
+      "score": 5,
+      "14–19": 5,
+      "0": 7
+    },
+    "field / behind line air / DE": {
+      "1–6": 9,
+      "20+": 5,
+      "7–13": 2,
+      "score": 4,
+      "14–19": 3,
+      "0": 3
+    },
+    "end zone / 0–9 air / FS": {
+      "touchback": 11,
+      "20+": 2,
+      "14–19": 1
+    },
+    "field / behind line air / OLB": {
+      "1–6": 8,
+      "0": 8,
+      "20+": 3,
+      "7–13": 5,
+      "score": 9
+    },
+    "end zone / 10–19 air": {
+      "20+": 8,
+      "touchback": 43,
+      "7–13": 2,
+      "1–6": 3,
+      "14–19": 1
+    },
+    "end zone / 10–19 air / FS": {
+      "20+": 5,
+      "touchback": 12
+    },
+    "end zone / 10–19 air / CB": {
+      "touchback": 18,
+      "20+": 2,
+      "7–13": 1,
+      "1–6": 3,
+      "14–19": 1
+    },
+    "field / behind line air / ILB": {
+      "1–6": 3,
+      "20+": 1,
+      "score": 3,
+      "14–19": 1,
+      "0": 2,
+      "7–13": 1
+    },
+    "end zone / 10–19 air / SS": {
+      "touchback": 8,
+      "20+": 1,
+      "7–13": 1
+    },
+    "field / NT": {
+      "0": 1,
+      "1–6": 2,
+      "7–13": 1,
+      "20+": 1
+    },
+    "field / behind line air / NT": {
+      "0": 1,
+      "1–6": 1,
+      "7–13": 1,
+      "20+": 1
+    },
+    "end zone / target joined tackle": {
+      "7–13": 3,
+      "14–19": 2,
+      "1–6": 1
+    },
+    "end zone / ILB": {
+      "14–19": 2,
+      "touchback": 6,
+      "1–6": 1
+    },
+    "end zone / 0–9 air / ILB": {
+      "14–19": 2,
+      "touchback": 4
+    },
+    "end zone / goal line": {
+      "14–19": 2,
+      "7–13": 2,
+      "touchback": 7,
+      "1–6": 3,
+      "20+": 3,
+      "score": 1
+    },
+    "field / 20+ air / OLB": {
+      "0": 2
+    },
+    "field / behind line air / SS": {
+      "score": 2
+    },
+    "field / 0–9 air / DT": {
+      "0": 3,
+      "1–6": 1,
+      "score": 1,
+      "7–13": 1
+    },
+    "end zone / DE": {
+      "touchback": 1
+    },
+    "end zone / 0–9 air / DE": {
+      "touchback": 1
+    },
+    "field / 0–9 air / DE": {
+      "20+": 1,
+      "score": 1,
+      "0": 4,
+      "14–19": 1
+    },
+    "field / 20+ air / MLB": {
+      "20+": 1,
+      "0": 1,
+      "14–19": 1
+    },
+    "end zone / 10–19 air / ILB": {
+      "touchback": 2
+    },
+    "field / behind line air / FS": {
+      "score": 3,
+      "1–6": 3,
+      "0": 1
+    },
+    "field / LB": {
+      "7–13": 1,
+      "20+": 1
+    },
+    "field / 10–19 air / LB": {
+      "7–13": 1
+    },
+    "field / 0–9 air / LB": {
+      "20+": 1
+    },
+    "field / 10–19 air / DE": {
+      "1–6": 2,
+      "14–19": 1
+    },
+    "end zone / OLB": {
+      "20+": 1,
+      "touchback": 5
+    },
+    "end zone / 20+ air / OLB": {
+      "20+": 1,
+      "touchback": 1
+    },
+    "field / behind line air / MLB": {
+      "0": 1
+    },
+    "field / 10–19 air / DT": {
+      "0": 1
+    },
+    "end zone / 10–19 air / OLB": {
+      "touchback": 3
+    },
+    "end zone / DT": {
+      "20+": 1
+    },
+    "end zone / 0–9 air / DT": {
+      "20+": 1
+    },
+    "end zone / MLB": {
+      "20+": 1,
+      "touchback": 2
+    },
+    "end zone / 0–9 air / MLB": {
+      "20+": 1,
+      "touchback": 2
+    },
+    "end zone / 20+ air / ILB": {
+      "1–6": 1
+    },
+    "field / 0–9 air / NT": {
+      "1–6": 1
+    },
+    "end zone / 0–9 air / OLB": {
+      "touchback": 1
+    }
+  },
+  "examples": [
+    {
+      "game": "2021_01_ARI_TEN",
+      "play": "2503",
+      "fielded": 56,
+      "yards": 12,
+      "interceptor": "K.Byard",
+      "intended": "D.Harris",
+      "stopper_group": "other named pursuer",
+      "description": "(13:54) (Shotgun) 1-K.Murray pass deep left intended for 86-D.Harris INTERCEPTED by 31-K.Byard at ARI 44. 31-K.Byard to ARI 32 for 12 yards (2-C.Edmonds; 87-M.Williams)."
+    },
+    {
+      "game": "2021_01_ARI_TEN",
+      "play": "2901",
+      "fielded": 47,
+      "yards": 0,
+      "interceptor": "I.Simmons",
+      "intended": "J.Jones",
+      "stopper_group": "other named pursuer",
+      "description": "(9:29) (Shotgun) 17-R.Tannehill pass deep middle intended for 2-J.Jones INTERCEPTED by 9-I.Simmons [99-J.Watt] at ARI 47. 9-I.Simmons to ARI 47 for no gain (11-A.Brown)."
+    },
+    {
+      "game": "2021_01_BAL_LV",
+      "play": "4608",
+      "fielded": -3,
+      "yards": 0,
+      "interceptor": "A.Averett",
+      "intended": "W.Snead",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(6:19) (Shotgun) 4-D.Carr pass short left intended for 17-W.Snead INTERCEPTED by 23-A.Averett [99-O.Oweh] at BAL -3. Touchback."
+    },
+    {
+      "game": "2021_01_CLE_KC",
+      "play": "3793",
+      "fielded": 42,
+      "yards": 0,
+      "interceptor": "M.Hughes",
+      "intended": "H.Bryant",
+      "stopper_group": "target joined tackle",
+      "description": "(1:16) (No Huddle, Shotgun) 6-B.Mayfield pass short left intended for 88-H.Bryant INTERCEPTED by 21-M.Hughes [49-D.Sorensen] at KC 42. 21-M.Hughes to KC 42 for no gain (88-H.Bryant)."
+    },
+    {
+      "game": "2021_01_DAL_TB",
+      "play": "2441",
+      "fielded": -8,
+      "yards": 66,
+      "interceptor": "J.Lewis",
+      "intended": "",
+      "stopper_group": "other named pursuer",
+      "description": "(:06) (Shotgun) 12-T.Brady pass deep right INTERCEPTED by 26-J.Lewis at DAL -8. 26-J.Lewis to TB 42 for 66 yards (74-A.Marpet)."
+    },
+    {
+      "game": "2021_01_GB_NO",
+      "play": "1979",
+      "fielded": 7,
+      "yards": 33,
+      "interceptor": "P.Adebo",
+      "intended": "D.Adams",
+      "stopper_group": "other named pursuer",
+      "description": "(9:41) (Shotgun) 12-Aa.Rodgers pass short left intended for 17-D.Adams INTERCEPTED by 29-P.Adebo [70-C.Ringo] at NO 7. 29-P.Adebo to NO 40 for 33 yards (74-E.Jenkins)."
+    },
+    {
+      "game": "2021_01_JAX_HOU",
+      "play": "1924",
+      "fielded": 75,
+      "yards": 18,
+      "interceptor": "V.Hargreaves",
+      "intended": "D.Chark",
+      "stopper_group": "other named pursuer",
+      "description": "(2:32) (Shotgun) 16-T.Lawrence pass deep left intended for 17-D.Chark INTERCEPTED by 26-V.Hargreaves at JAX 25. 26-V.Hargreaves pushed ob at JAX 7 for 18 yards (25-J.Robinson)."
+    },
+    {
+      "game": "2021_01_JAX_HOU",
+      "play": "3886",
+      "fielded": 23,
+      "yards": 1,
+      "interceptor": "C.Kirksey",
+      "intended": "L.Shenault",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(9:47) (No Huddle, Shotgun) 16-T.Lawrence pass short middle intended for 10-L.Shenault INTERCEPTED by 58-C.Kirksey at HOU 23. 58-C.Kirksey to HOU 24 for 1 yard."
+    },
+    {
+      "game": "2021_01_SF_DET",
+      "play": "1670",
+      "fielded": 61,
+      "yards": 39,
+      "interceptor": "D.Greenlaw",
+      "intended": "T.Hockenson",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(1:20) (Shotgun) 16-J.Goff pass short middle intended for 88-T.Hockenson INTERCEPTED by 57-D.Greenlaw [55-D.Ford] at DET 39. 57-D.Greenlaw for 39 yards, TOUCHDOWN."
+    },
+    {
+      "game": "2021_02_ATL_TB",
+      "play": "2287",
+      "fielded": 79,
+      "yards": 3,
+      "interceptor": "S.Barrett",
+      "intended": "R.Gage",
+      "stopper_group": "other named pursuer",
+      "description": "(14:26) (No Huddle) 2-M.Ryan pass short right intended for 14-R.Gage INTERCEPTED by 58-S.Barrett (50-V.Vea) at ATL 21. 58-S.Barrett to ATL 18 for 3 yards (40-K.Smith)."
+    },
+    {
+      "game": "2021_02_BUF_MIA",
+      "play": "1521",
+      "fielded": 75,
+      "yards": 1,
+      "interceptor": "X.Howard",
+      "intended": "S.Diggs",
+      "stopper_group": "target joined tackle",
+      "description": "(7:54) (Shotgun) 17-J.Allen pass short middle intended for 14-S.Diggs INTERCEPTED by 25-X.Howard at BUF 25. 25-X.Howard to BUF 24 for 1 yard (14-S.Diggs)."
+    },
+    {
+      "game": "2021_02_CIN_CHI",
+      "play": "3691",
+      "fielded": 75,
+      "yards": 18,
+      "interceptor": "L.Wilson",
+      "intended": "M.Goodwin",
+      "stopper_group": "target joined tackle",
+      "description": "(3:50) (Shotgun) 1-J.Fields pass short middle intended for 84-M.Goodwin INTERCEPTED by 55-L.Wilson [30-J.Bates] at CHI 25. 55-L.Wilson to CHI 7 for 18 yards (8-D.Williams; 84-M.Goodwin)."
+    },
+    {
+      "game": "2021_02_HOU_CLE",
+      "play": "2444",
+      "fielded": 82,
+      "yards": 0,
+      "interceptor": "M.Smith",
+      "intended": "A.Roberts",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(6:27) (Shotgun) 10-D.Mills pass short middle intended for 19-A.Roberts INTERCEPTED by 56-M.Smith at HOU 18. 56-M.Smith to HOU 18 for no gain."
+    },
+    {
+      "game": "2021_02_KC_BAL",
+      "play": "780",
+      "fielded": -2,
+      "yards": 16,
+      "interceptor": "T.Mathieu",
+      "intended": "M.Brown",
+      "stopper_group": "other named pursuer",
+      "description": "(1:24) (Shotgun) 8-L.Jackson pass deep middle intended for 5-M.Brown INTERCEPTED by 32-T.Mathieu at KC -2. 32-T.Mathieu to KC 14 for 16 yards (89-M.Andrews)."
+    },
+    {
+      "game": "2021_02_LV_PIT",
+      "play": "497",
+      "fielded": 43,
+      "yards": 18,
+      "interceptor": "T.Mullen",
+      "intended": "D.Johnson",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(5:59) (Shotgun) 7-B.Roethlisberger pass deep left intended for 18-D.Johnson INTERCEPTED by 27-T.Mullen [98-M.Crosby] at LV 43. 27-T.Mullen to PIT 39 for 18 yards."
+    },
+    {
+      "game": "2021_03_ARI_JAX",
+      "play": "1029",
+      "fielded": 7,
+      "yards": 7,
+      "interceptor": "B.Murphy",
+      "intended": "J.Hollister",
+      "stopper_group": "target joined tackle",
+      "description": "(12:26) (Shotgun) 16-T.Lawrence pass short middle intended for 86-J.Hollister INTERCEPTED by 7-B.Murphy (58-J.Hicks) at ARI 7. 7-B.Murphy to ARI 14 for 7 yards (86-J.Hollister)."
+    },
+    {
+      "game": "2021_03_GB_SF",
+      "play": "1007",
+      "fielded": 38,
+      "yards": 30,
+      "interceptor": "J.Alexander",
+      "intended": "G.Kittle",
+      "stopper_group": "target joined tackle",
+      "description": "(13:51) (Shotgun) 10-J.Garoppolo pass deep middle intended for 85-G.Kittle INTERCEPTED by 23-J.Alexander [53-J.Garvin] at GB 38. 23-J.Alexander to SF 32 for 30 yards (85-G.Kittle)."
+    },
+    {
+      "game": "2021_06_ARI_CLE",
+      "play": "1545",
+      "fielded": 49,
+      "yards": 23,
+      "interceptor": "R.Alford",
+      "intended": "R.Higgins",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(11:39) (Shotgun) 6-B.Mayfield pass deep right intended for 82-R.Higgins INTERCEPTED by 23-R.Alford at ARI 49. 23-R.Alford to CLE 4 for 47 yards (77-W.Teller; 30-D.Johnson). The Replay Official reviewed the runner was inbounds ruling, and the play was REVERSED. (Shotgun) 6-B.Mayfield pass deep right intended for 82-R.Higgins INTERCEPTED by 23-R.Alford at ARI 49. 23-R.Alford ran ob at CLE 28 for 23 yards."
+    },
+    {
+      "game": "2021_07_PHI_LV",
+      "play": "569",
+      "fielded": 5,
+      "yards": -1,
+      "interceptor": "A.Maddox",
+      "intended": "J.Richard",
+      "stopper_group": "other named pursuer",
+      "description": "(4:48) (Shotgun) 4-D.Carr pass short middle intended for 30-J.Richard INTERCEPTED by 29-A.Maddox at PHI 5. 29-A.Maddox to PHI 4 for -1 yards (70-A.Leatherwood; 89-B.Edwards)."
+    },
+    {
+      "game": "2021_13_SF_SEA",
+      "play": "2506",
+      "fielded": -1,
+      "yards": 4,
+      "interceptor": "K.Williams",
+      "intended": "G.Everett",
+      "stopper_group": "other named pursuer",
+      "description": "(12:02) (Shotgun) 3-R.Wilson pass short left intended for 81-G.Everett INTERCEPTED by 24-K.Williams at SF -1. 24-K.Williams to SF 3 for 4 yards (74-J.Curhan)."
+    },
+    {
+      "game": "2021_14_LA_ARI",
+      "play": "2357",
+      "fielded": 70,
+      "yards": 11,
+      "interceptor": "L.Floyd",
+      "intended": "Z.Ertz",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(13:14) (No Huddle, Shotgun) 1-K.Murray pass short left intended for 86-Z.Ertz INTERCEPTED by 54-L.Floyd at ARI 30. 54-L.Floyd ran ob at ARI 19 for 11 yards."
+    },
+    {
+      "game": "2021_16_LAC_HOU",
+      "play": "1470",
+      "fielded": -1,
+      "yards": 7,
+      "interceptor": "J.Owens",
+      "intended": "J.Palmer",
+      "stopper_group": "target joined tackle",
+      "description": "(4:07) 10-J.Herbert pass deep middle intended for 5-J.Palmer INTERCEPTED by 36-J.Owens at HOU -1. 36-J.Owens to HOU 6 for 7 yards (5-J.Palmer)."
+    },
+    {
+      "game": "2021_16_LA_MIN",
+      "play": "776",
+      "fielded": -2,
+      "yards": 19,
+      "interceptor": "T.Howard",
+      "intended": "K.Osborn",
+      "stopper_group": "target joined tackle",
+      "description": "(:17) (Shotgun) 8-K.Cousins pass short left intended for 17-K.Osborn INTERCEPTED by 32-T.Howard (11-D.Williams) at LA -2. 32-T.Howard pushed ob at LA 17 for 19 yards (17-K.Osborn)."
+    },
+    {
+      "game": "2021_18_WAS_NYG",
+      "play": "3635",
+      "fielded": 0,
+      "yards": 9,
+      "interceptor": "B.McCain",
+      "intended": "D.Sills",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(:09) (No Huddle, Shotgun) 17-J.Fromm pass deep middle intended for 84-D.Sills INTERCEPTED by 20-B.McCain at WAS 0. 20-B.McCain to WAS 9 for 9 yards."
+    },
+    {
+      "game": "2022_01_CLE_CAR",
+      "play": "1166",
+      "fielded": 62,
+      "yards": -4,
+      "interceptor": "G.Delpit",
+      "intended": "S.Smith",
+      "stopper_group": "target joined tackle",
+      "description": "(12:33) (No Huddle, Shotgun) 6-B.Mayfield pass deep middle intended for 12-S.Smith INTERCEPTED by 22-G.Delpit at CAR 38. 22-G.Delpit to CAR 42 for -4 yards (12-S.Smith)."
+    },
+    {
+      "game": "2022_02_SEA_SF",
+      "play": "1461",
+      "fielded": -2,
+      "yards": 9,
+      "interceptor": "C.Ward",
+      "intended": "D.Metcalf",
+      "stopper_group": "other named pursuer",
+      "description": "(4:19) (Shotgun) Direct snap to 9-K.Walker. 31-D.Dallas pass short right intended for 14-D.Metcalf INTERCEPTED by 7-C.Ward at SF -2. 7-C.Ward pushed ob at SF 7 for 9 yards (31-D.Dallas)."
+    },
+    {
+      "game": "2022_10_DEN_TEN",
+      "play": "4337",
+      "fielded": 0,
+      "yards": 1,
+      "interceptor": "T.Mitchell",
+      "intended": "C.Sutton",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(:20) (Shotgun) 3-R.Wilson pass deep middle intended for 14-C.Sutton INTERCEPTED by 39-T.Mitchell (28-J.Kalu) [94-M.Edwards] at TEN 0. 39-T.Mitchell to TEN 1 for 1 yard."
+    },
+    {
+      "game": "2022_15_ARI_DEN",
+      "play": "3964",
+      "fielded": 66,
+      "yards": -3,
+      "interceptor": "P.Surtain",
+      "intended": "D.Hopkins",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(1:03) (No Huddle, Shotgun) 19-T.McSorley pass deep left intended for 10-D.Hopkins INTERCEPTED by 2-P.Surtain at ARI 34. 2-P.Surtain to ARI 37 for -3 yards."
+    },
+    {
+      "game": "2023_03_BUF_WAS",
+      "play": "2268",
+      "fielded": -1,
+      "yards": 2,
+      "interceptor": "T.White",
+      "intended": "C.Samuel",
+      "stopper_group": "target joined tackle",
+      "description": "(9:17) (Shotgun) 14-S.Howell pass deep right intended for 4-C.Samuel INTERCEPTED by 27-T.White [90-S.Lawson] at BUF -1. 27-T.White to BUF 1 for 2 yards (4-C.Samuel)."
+    },
+    {
+      "game": "2023_05_NYG_MIA",
+      "play": "1755",
+      "fielded": -2,
+      "yards": 102,
+      "interceptor": "J.Pinnock",
+      "intended": "J.Waddle",
+      "stopper_group": "no credited offensive tackler",
+      "description": "(1:55) (Shotgun) 1-T.Tagovailoa pass short left intended for 17-J.Waddle INTERCEPTED by 27-J.Pinnock (58-B.Okereke) at NYG -2. 27-J.Pinnock for 102 yards, TOUCHDOWN."
+    }
+  ]
+}
