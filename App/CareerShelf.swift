@@ -57,6 +57,8 @@ struct CareerShelf: View {
                         VStack(alignment: .leading, spacing: 4) { careerActions }
                     }
                     .buttonStyle(.borderless)
+                    // The automatic style drops the titles in this row on iOS 26.
+                    .labelStyle(.titleAndIcon)
                     NavigationLink("Game guide") { GameGuide() }
                 }
                 if !store.saves.isEmpty {

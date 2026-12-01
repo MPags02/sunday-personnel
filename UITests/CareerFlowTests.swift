@@ -161,19 +161,20 @@ final class CareerFlowTests: XCTestCase {
             field.tap()
         }
         openSearch()
-        field.typeText("diego ward")
+        field.typeText("nolan caldwell")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
-        let prospect = rows.matching(NSPredicate(format: "label CONTAINS 'Diego Ward'")).firstMatch
+        let prospect = rows.matching(NSPredicate(format: "label CONTAINS 'Nolan Caldwell'")).firstMatch
         XCTAssertTrue(prospect.waitForExistence(timeout: 10))
         XCTAssertEqual(rows.count, 1)
         XCTAssertTrue(prospect.isHittable)
+        XCTAssertTrue(prospect.label.contains("Rounds 6"), prospect.label)
         capture("Find a late-round prospect", in: app)
         prospect.tap()
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
         app.buttons["Back to board"].tap()
         XCTAssertTrue(prospect.waitForExistence(timeout: 10))
         XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(field.value as? String, "diego ward")
+        XCTAssertEqual(field.value as? String, "nolan caldwell")
         field.tap()
         app.buttons["clear-prospect-query"].tap()
         field.typeText("st. arden")
@@ -185,7 +186,7 @@ final class CareerFlowTests: XCTestCase {
         pinned.tap()
         XCTAssertTrue(pinned.isSelected)
         openSearch()
-        field.typeText("diego ward")
+        field.typeText("nolan caldwell")
         XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
                       "Searching a pinned board must exclude unpinned prospects.")
         XCTAssertFalse(prospect.exists)
@@ -511,7 +512,11 @@ final class CareerFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
-        app.buttons["Start a career"].tap()
+        let start = app.buttons["Start a career"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(start.frame.width, start.frame.height * 2, "Show the button's title beside its icon.")
+        capture("Start a career", in: app)
+        start.tap()
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 30))
         let offers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'"))
