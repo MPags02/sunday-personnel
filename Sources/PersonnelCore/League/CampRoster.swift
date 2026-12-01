@@ -294,6 +294,7 @@ public extension Career {
             if let rushes = f.rushOpportunities, rushes > 0 { notes.append("\(line.pressures) pressures on \(rushes) rushes") }
         }
         if let returns = line.returns, returns > 0 { notes.append("\(line.returnYards ?? 0) yd on \(returns) returns") }
+        if let downed = line.downedPuntFact { notes.append(downed) }
         if let stops = line.puntStops, stops > 0 { notes.append("\(stops) punt coverage stops under 10 yards") }
         if let punting = line.punting { notes.append(punting.summary) }
         if line.fieldGoalAttempts > 0 { notes.append("\(line.fieldGoals)/\(line.fieldGoalAttempts) field goals") }
