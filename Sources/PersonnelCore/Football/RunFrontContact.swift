@@ -1,5 +1,30 @@
 import Foundation
 
+/// The same exchange and initial approach feed the line battle and the runner's first fit.
+struct HandoffApproach {
+    let time, depth, stride, width, meshWidth, crossfield: Double
+
+    init(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, tired: Double,
+         random: inout RandomSource) {
+        let gun = optionGive || underCenter == false
+        let knownAlignment = gun || underCenter == true
+        let meshTime = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
+        time = meshTime + (random.unit() - 0.5) * 0.43
+        depth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
+        stride = max(2, (gun ? 3.85 : 4.75) + (group.back.skills.speed - 65) * 0.021
+                     + (random.unit() - 0.5) * 1.65 - tired * 0.4)
+        width = optionGive ? 0.9 + random.unit() * 1.4
+            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
+        let path = random.unit()
+        crossfield = width + path * (zone ? 5.8 : 4.1)
+        meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - path * (gun ? 2.7 : 3.6)
+    }
+
+    func upfield(pressed: Bool) -> Double {
+        (stride - (pressed ? 0.46 : 0)) * depth / hypot(depth, crossfield)
+    }
+}
+
 /// The front can disrupt a handoff only when a defender clears his blocker and
 /// reaches the runner's track before the runner gets beyond the line.
 struct RunFrontContact {
@@ -15,23 +40,19 @@ struct RunFrontContact {
 
     init?(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, read: RunRead, earlyRead: RunRead? = nil,
           tired: Double, random: inout RandomSource) {
+        let approach = HandoffApproach(in: group, zone: zone, optionGive: optionGive, underCenter: underCenter,
+                                      tired: tired, random: &random)
+        self.init(in: group, zone: zone, optionGive: optionGive, approach: approach, read: read,
+                  earlyRead: earlyRead, random: &random)
+    }
+
+    init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
+          earlyRead: RunRead?, random: inout RandomSource) {
         let left = group.tackle.id == group.offense[2].id
         let guardPlayer = group.offense[left ? 3 : 5]
         let tackle = group.defense[left ? 2 : 1]
-        // An ordinary uncharted snap uses a range of exchange depths. An option
-        // give comes from the gun, with its earlier exchange and slower approach.
-        let gun = optionGive || underCenter == false
-        let knownAlignment = gun || underCenter == true
-        let meshCenter = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
-        exchangeTime = meshCenter + (random.unit() - 0.5) * 0.43
-        let exchangeDepth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
-        let runner = group.back.skills
-        let stride = max(2, (gun ? 3.85 : 4.75) + (runner.speed - 65) * 0.021
-                         + (random.unit() - 0.5) * 1.65 - tired * 0.4)
-        let width = optionGive ? 0.9 + random.unit() * 1.4
-            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
-        let pathDraw = random.unit()
-        let crossfield = width + pathDraw * (zone ? 5.8 : 4.1)
+        exchangeTime = approach.time
+        let exchangeDepth = approach.depth, width = approach.width
         let shade = 0.7 + random.unit() * 2.0
         var blockRead = RandomSource(seed: random.state ^ 0xb630f2a18d9749cd)
 
@@ -64,13 +85,12 @@ struct RunFrontContact {
         acrossAtExchange = frontAtExchange < -0.5 && gap <= 3
         // A defender in the backfield at the exchange has to follow the carrier
         // across his face. He cannot keep his full downhill speed while turning.
-        let meshWidth = (gun ? 1.2 : (knownAlignment ? 3.7 : 3.0)) - pathDraw * (gun ? 2.7 : 3.6)
-        let lateral = abs(width - meshWidth)
+        let lateral = abs(width - approach.meshWidth)
         let turn = Self.turnAtExchange(downhill: downhill, lateralDistance: lateral)
         cutAngle = acrossAtExchange ? turn.angle : 0
         let contactSpeed = acrossAtExchange ? turn.downhill : downhill
         let runnerRead = acrossAtExchange ? (earlyRead ?? read) : read
-        upfieldSpeed = (stride - (runnerRead.pressed ? 0.46 : 0)) * exchangeDepth / hypot(exchangeDepth, crossfield)
+        upfieldSpeed = approach.upfield(pressed: runnerRead.pressed)
         let pursuitStart = max(exchangeTime, first.arrival)
         let backDepth = -exchangeDepth + (pursuitStart - exchangeTime) * upfieldSpeed
         let defenderDepth = 0.5 - (pursuitStart - first.arrival) * downhill

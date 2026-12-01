@@ -657,9 +657,11 @@ public struct FootballGame {
         let unblockedTrack = read.lane == .open
         let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
         var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
-        let frontContact = event.shortYardage == nil ? RunFrontContact(in: group, zone: zone,
+        let approach = event.shortYardage == nil ? HandoffApproach(in: group, zone: zone,
             optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
-            read: read, earlyRead: earlyRead, tired: tired, random: &frontDraw) : nil
+            tired: tired, random: &frontDraw) : nil
+        let frontContact = approach.flatMap { RunFrontContact(in: group, zone: zone,
+            optionGive: event.readOption != nil, approach: $0, read: read, earlyRead: earlyRead, random: &frontDraw) }
         if frontContact?.acrossAtExchange == true { read = earlyRead }
         let timingGain = read.timingYards(zone: zone)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
@@ -751,7 +753,10 @@ public struct FootballGame {
                         jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
                     }
                 } else if event.readOption == nil, event.shortYardage == nil {
-                    if Int(fittedDepth.rounded()) < 100 - spot {
+                    if fittedDepth < 0, let approach {
+                        wrap.gained = arrival.travelThroughBackfieldWrap(at: fittedDepth, ordinary: wrap.gained,
+                            approach: approach, runner: back, pressed: read.pressed, tired: tired, seed: random.state)
+                    } else if Int(fittedDepth.rounded()) < 100 - spot {
                         wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
                                                             tired: tired, pressed: read.pressed, seed: random.state)
                     }
