@@ -1,0 +1,230 @@
+[
+  {
+    "carries" : 3,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "Big Bend Rooks",
+      "interview" : 1,
+      "seed" : 91100
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 300,
+    "otherYards" : 1164,
+    "pointsAgainst" : 401,
+    "pointsFor" : 309,
+    "touchdowns" : 0,
+    "yards" : 10
+  },
+  {
+    "carries" : 2,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Port Union Beacons",
+      "interview" : 1,
+      "seed" : 91101
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 309,
+    "otherYards" : 1604,
+    "pointsAgainst" : 546,
+    "pointsFor" : 252,
+    "touchdowns" : 0,
+    "yards" : 6
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Rain City Cedars",
+      "interview" : 1,
+      "seed" : 91102
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 259,
+    "otherYards" : 883,
+    "pointsAgainst" : 304,
+    "pointsFor" : 250,
+    "touchdowns" : 0,
+    "yards" : 2
+  },
+  {
+    "carries" : 8,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Pacific Point Terns",
+      "interview" : 1,
+      "seed" : 91103
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 395,
+    "otherYards" : 1692,
+    "pointsAgainst" : 399,
+    "pointsFor" : 504,
+    "touchdowns" : 0,
+    "yards" : 19
+  },
+  {
+    "carries" : 11,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "High Desert Owls",
+      "interview" : 1,
+      "seed" : 91104
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 385,
+    "otherYards" : 1362,
+    "pointsAgainst" : 323,
+    "pointsFor" : 300,
+    "touchdowns" : 0,
+    "yards" : 15
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Cascade Ridge Stags",
+      "interview" : 1,
+      "seed" : 91105
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 400,
+    "otherYards" : 1164,
+    "pointsAgainst" : 441,
+    "pointsFor" : 242,
+    "touchdowns" : 0,
+    "yards" : 3
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Gulf Landing Skippers",
+      "interview" : 1,
+      "seed" : 91106
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 473,
+    "otherYards" : 1740,
+    "pointsAgainst" : 326,
+    "pointsFor" : 222,
+    "touchdowns" : 1,
+    "yards" : 6
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Eastgate Foxes",
+      "interview" : 1,
+      "seed" : 91107
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 406,
+    "otherYards" : 1508,
+    "pointsAgainst" : 407,
+    "pointsFor" : 398,
+    "touchdowns" : 0,
+    "yards" : -3
+  },
+  {
+    "carries" : 0,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Flint Hills Copperheads",
+      "interview" : 1,
+      "seed" : 91108
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 353,
+    "otherYards" : 1298,
+    "pointsAgainst" : 330,
+    "pointsFor" : 202,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Golden Gate Seals",
+      "interview" : 1,
+      "seed" : 91110
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 476,
+    "otherYards" : 1938,
+    "pointsAgainst" : 304,
+    "pointsFor" : 215,
+    "touchdowns" : 0,
+    "yards" : 2
+  },
+  {
+    "carries" : 14,
+    "firstDowns" : 7,
+    "games" : 17,
+    "job" : {
+      "club" : "Port Union Beacons",
+      "interview" : 3,
+      "seed" : 91111
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 333,
+    "otherYards" : 1434,
+    "pointsAgainst" : 429,
+    "pointsFor" : 203,
+    "touchdowns" : 0,
+    "yards" : 54
+  },
+  {
+    "carries" : 6,
+    "firstDowns" : 6,
+    "games" : 17,
+    "job" : {
+      "club" : "Blue Ridge Lanterns",
+      "interview" : 2,
+      "seed" : 91113
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 407,
+    "otherYards" : 2030,
+    "pointsAgainst" : 415,
+    "pointsFor" : 299,
+    "touchdowns" : 1,
+    "yards" : 26
+  }
+]

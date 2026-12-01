@@ -1,0 +1,62 @@
+[
+  {
+    "seed": 630101,
+    "interview": 1,
+    "club": "Fox River Pilots"
+  },
+  {
+    "seed": 630220,
+    "interview": 2,
+    "club": "Laurel City Swifts"
+  },
+  {
+    "seed": 630339,
+    "interview": 3,
+    "club": "Cypress City Kings"
+  },
+  {
+    "seed": 630458,
+    "interview": 1,
+    "club": "Silver Basin Comets"
+  },
+  {
+    "seed": 630577,
+    "interview": 2,
+    "club": "Blue Ridge Lanterns"
+  },
+  {
+    "seed": 630696,
+    "interview": 3,
+    "club": "Cascade Ridge Stags"
+  },
+  {
+    "seed": 630815,
+    "interview": 1,
+    "club": "Fox River Pilots"
+  },
+  {
+    "seed": 630934,
+    "interview": 2,
+    "club": "High Desert Owls"
+  },
+  {
+    "seed": 631053,
+    "interview": 3,
+    "club": "Atlantic Reach Sailors"
+  },
+  {
+    "seed": 631172,
+    "interview": 1,
+    "club": "Flint Hills Copperheads"
+  },
+  {
+    "seed": 631291,
+    "interview": 2,
+    "club": "Cascade Ridge Stags"
+  },
+  {
+    "seed": 631410,
+    "interview": 3,
+    "club": "Magnolia Forge"
+  }
+]

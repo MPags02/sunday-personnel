@@ -26,3 +26,17 @@ Compile main.swift against a testing-enabled PersonnelCore, then run:
 On an ordinary short-yardage handoff to the outside from two-tight-end personnel, the playside attached end can be assigned the playside shoulder defender. The tackle still handles the defensive end. The additional matchup weighs whether the tight end can establish outside leverage, using his strength, technique and speed against the force defender. The resulting adjustment to the lane is signed and bounded. The relative influence is an experimental tuning choice. The optional film item names both players. An older gamebook without the assignment keeps its original chart.
 
 The candidate uses the existing two-tight-end lineup. Test the effect of the block on the field before judging a separate personnel substitution. The ClubSeasons observer uses the same ordinary interview offers as the availability study. It measures gains and conversions on charted outside runs, checks all named players were on the proper units, and records the rest of the carries and team scoring. [Open playtest](https://github.com/MPags02/sunday-personnel/issues/111)
+
+## What changed on the field
+
+In 3,200 new pairs on the trial engine, changing only the second tight ends’ power from 50 to 90 changed the gain on 52 of 520 marked outside runs. The released engine produced identical events on all 540 such runs in its own 3,200 pairs. Each pair stops at its first different play. The two builds therefore have different numbers of comparable snaps. In the trial, the studied end was the recorded blocker on 251 of the 520 runs. [Released pairs](released-blocking-power-with-different-handoffs.json) · [Trial pairs](final-proposed-blocking-power.json)
+
+The table follows three sets of GMs from opening day through their actual 17-game seasons. Each entry reads released game → trial. The final twelve careers used new seeds and rotated through the first, second and third interview offers before any outcomes were inspected.
+
+| Careers | Outside carries | Yards | Converted | TD | Club points, all plays |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Eight initial offers](ClubSeasons/released-openings.json) · [trial](ClubSeasons/final-openings.json) | 74 → 64 | 173 → 133 | 29 → 31 | 3 → 6 | 2,545 → 2,493 |
+| [Twelve across four schemes](ClubSeasons/released-all-schemes.json) · [trial](ClubSeasons/final-all-schemes.json) | 57 → 50 | 140 → 118 | 27 → 23 | 2 → 2 | 3,396 → 3,258 |
+| [Twelve fresh offers](ClubSeasons/released-holdout.json) · [trial](ClubSeasons/final-holdout.json) | 33 → 62 | 132 → 212 | 19 → 31 | 0 → 1 | 3,645 → 3,582 |
+
+The trial identified both players on 174 of the 176 outside carries. The observer checked every named blocker and defender against their units. Two plays had no additional assignment. Across the 544 team games, the trial clubs scored 253 fewer points. After an early play changes, later drives can begin with different field position, personnel and scores. That season-level scoring difference deserves another check before changing the released engine. [Holdout starting jobs](ClubSeasons/jobs-holdout.json)

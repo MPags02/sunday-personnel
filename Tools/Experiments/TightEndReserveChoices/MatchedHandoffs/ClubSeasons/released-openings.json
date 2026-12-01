@@ -1,0 +1,154 @@
+[
+  {
+    "carries" : 0,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Golden Gate Seals",
+      "interview" : 1,
+      "seed" : 76214
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 313,
+    "otherYards" : 1083,
+    "pointsAgainst" : 406,
+    "pointsFor" : 286,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 15,
+    "firstDowns" : 11,
+    "games" : 17,
+    "job" : {
+      "club" : "Magnolia Forge",
+      "interview" : 1,
+      "seed" : 80856
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 501,
+    "otherYards" : 2719,
+    "pointsAgainst" : 247,
+    "pointsFor" : 402,
+    "touchdowns" : 0,
+    "yards" : 85
+  },
+  {
+    "carries" : 2,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Port Union Beacons",
+      "interview" : 1,
+      "seed" : 68112
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 250,
+    "otherYards" : 775,
+    "pointsAgainst" : 416,
+    "pointsFor" : 269,
+    "touchdowns" : 0,
+    "yards" : 4
+  },
+  {
+    "carries" : 10,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "Golden Gate Seals",
+      "interview" : 1,
+      "seed" : 95179
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 372,
+    "otherYards" : 1653,
+    "pointsAgainst" : 358,
+    "pointsFor" : 257,
+    "touchdowns" : 0,
+    "yards" : 12
+  },
+  {
+    "carries" : 5,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Channel Bay Otters",
+      "interview" : 1,
+      "seed" : 44851
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 277,
+    "otherYards" : 879,
+    "pointsAgainst" : 260,
+    "pointsFor" : 236,
+    "touchdowns" : 0,
+    "yards" : -4
+  },
+  {
+    "carries" : 8,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Port Union Beacons",
+      "interview" : 1,
+      "seed" : 51902
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 377,
+    "otherYards" : 1464,
+    "pointsAgainst" : 359,
+    "pointsFor" : 287,
+    "touchdowns" : 0,
+    "yards" : 12
+  },
+  {
+    "carries" : 13,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Redwood City Lynx",
+      "interview" : 1,
+      "seed" : 83610
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 492,
+    "otherYards" : 2561,
+    "pointsAgainst" : 268,
+    "pointsFor" : 367,
+    "touchdowns" : 0,
+    "yards" : 4
+  },
+  {
+    "carries" : 21,
+    "firstDowns" : 12,
+    "games" : 17,
+    "job" : {
+      "club" : "Prairie City Bison",
+      "interview" : 1,
+      "seed" : 71264
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 410,
+    "otherYards" : 2440,
+    "pointsAgainst" : 337,
+    "pointsFor" : 441,
+    "touchdowns" : 3,
+    "yards" : 60
+  }
+]

@@ -1,0 +1,230 @@
+[
+  {
+    "carries" : 2,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Fox River Pilots",
+      "interview" : 1,
+      "seed" : 630101
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 380,
+    "otherYards" : 1354,
+    "pointsAgainst" : 245,
+    "pointsFor" : 284,
+    "touchdowns" : 0,
+    "yards" : 21
+  },
+  {
+    "carries" : 2,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Laurel City Swifts",
+      "interview" : 2,
+      "seed" : 630220
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 268,
+    "otherYards" : 1388,
+    "pointsAgainst" : 405,
+    "pointsFor" : 367,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 2,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Cypress City Kings",
+      "interview" : 3,
+      "seed" : 630339
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 576,
+    "otherYards" : 2456,
+    "pointsAgainst" : 147,
+    "pointsFor" : 333,
+    "touchdowns" : 0,
+    "yards" : 4
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Silver Basin Comets",
+      "interview" : 1,
+      "seed" : 630458
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 478,
+    "otherYards" : 1584,
+    "pointsAgainst" : 287,
+    "pointsFor" : 262,
+    "touchdowns" : 0,
+    "yards" : 6
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Blue Ridge Lanterns",
+      "interview" : 2,
+      "seed" : 630577
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 369,
+    "otherYards" : 1557,
+    "pointsAgainst" : 438,
+    "pointsFor" : 335,
+    "touchdowns" : 0,
+    "yards" : -1
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Cascade Ridge Stags",
+      "interview" : 3,
+      "seed" : 630696
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 285,
+    "otherYards" : 1026,
+    "pointsAgainst" : 414,
+    "pointsFor" : 254,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Fox River Pilots",
+      "interview" : 1,
+      "seed" : 630815
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 421,
+    "otherYards" : 1736,
+    "pointsAgainst" : 383,
+    "pointsFor" : 249,
+    "touchdowns" : 0,
+    "yards" : 8
+  },
+  {
+    "carries" : 9,
+    "firstDowns" : 8,
+    "games" : 17,
+    "job" : {
+      "club" : "High Desert Owls",
+      "interview" : 2,
+      "seed" : 630934
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 416,
+    "otherYards" : 2576,
+    "pointsAgainst" : 335,
+    "pointsFor" : 364,
+    "touchdowns" : 0,
+    "yards" : 89
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Atlantic Reach Sailors",
+      "interview" : 3,
+      "seed" : 631053
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 304,
+    "otherYards" : 1444,
+    "pointsAgainst" : 333,
+    "pointsFor" : 403,
+    "touchdowns" : 0,
+    "yards" : 4
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Flint Hills Copperheads",
+      "interview" : 1,
+      "seed" : 631172
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 462,
+    "otherYards" : 1808,
+    "pointsAgainst" : 309,
+    "pointsFor" : 338,
+    "touchdowns" : 0,
+    "yards" : 2
+  },
+  {
+    "carries" : 5,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Cascade Ridge Stags",
+      "interview" : 2,
+      "seed" : 631291
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 377,
+    "otherYards" : 1176,
+    "pointsAgainst" : 318,
+    "pointsFor" : 197,
+    "touchdowns" : 0,
+    "yards" : 3
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Magnolia Forge",
+      "interview" : 3,
+      "seed" : 631410
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 324,
+    "otherYards" : 1223,
+    "pointsAgainst" : 405,
+    "pointsFor" : 259,
+    "touchdowns" : 0,
+    "yards" : -4
+  }
+]

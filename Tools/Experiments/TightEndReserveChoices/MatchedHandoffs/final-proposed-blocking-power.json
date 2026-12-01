@@ -1,0 +1,2009 @@
+{
+  "commonSnaps" : 170705,
+  "differentHandoffs" : [
+    {
+      "away" : "North Sound Orcas",
+      "higherPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1606,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          1527,
+          1534,
+          1532,
+          1529,
+          1537,
+          1538,
+          1545,
+          1543,
+          1542,
+          1550,
+          1549
+        ],
+        "detail" : "Kenneth Cobb met penetration behind the line.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Wide zone",
+        "id" : 38,
+        "kind" : "run",
+        "offenseID" : 16,
+        "offensiveUnit" : [
+          1601,
+          1606,
+          1617,
+          1622,
+          1626,
+          1623,
+          1618,
+          1608,
+          1611,
+          1616,
+          1614
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : false
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 1527,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "seconds" : 7,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1618,
+          "defenderID" : 1527,
+          "perimeterBlock" : {
+            "blockerID" : 1614,
+            "defenderID" : 1537
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 53
+        },
+        "spot" : 47,
+        "tackle" : {
+          "playerID" : 1527
+        },
+        "toGo" : 2,
+        "yards" : -2
+      },
+      "home" : "High Desert Owls",
+      "lowerPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1606,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          1527,
+          1534,
+          1532,
+          1529,
+          1537,
+          1538,
+          1545,
+          1543,
+          1542,
+          1550,
+          1549
+        ],
+        "detail" : "Kenneth Cobb met penetration behind the line.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Wide zone",
+        "id" : 38,
+        "kind" : "run",
+        "offenseID" : 16,
+        "offensiveUnit" : [
+          1601,
+          1606,
+          1617,
+          1622,
+          1626,
+          1623,
+          1618,
+          1608,
+          1611,
+          1616,
+          1614
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : false
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 1527,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "seconds" : 7,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1618,
+          "defenderID" : 1527,
+          "perimeterBlock" : {
+            "blockerID" : 1614,
+            "defenderID" : 1537
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 53
+        },
+        "spot" : 47,
+        "tackle" : {
+          "playerID" : 1527
+        },
+        "toGo" : 2,
+        "yards" : -3
+      },
+      "seed" : 5901202,
+      "tightEnd" : "Thomas Reynolds"
+    },
+    {
+      "away" : "Gulf Landing Skippers",
+      "higherPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1006,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          828,
+          832,
+          834,
+          829,
+          839,
+          837,
+          836,
+          845,
+          842,
+          851,
+          849
+        ],
+        "detail" : "Darnell O'Neill got downhill immediately. Touchdown and two-point conversion.",
+        "down" : 2,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 123,
+        "kind" : "run",
+        "offenseID" : 10,
+        "offensiveUnit" : [
+          1003,
+          1006,
+          1017,
+          1021,
+          1025,
+          1022,
+          1019,
+          1010,
+          1012,
+          1014,
+          1015
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true
+        },
+        "points" : 8,
+        "quarter" : 4,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 836,
+            "escaped" : false,
+            "yardsFromLine" : 0
+          },
+          "fitTrack" : "Outside",
+          "lane" : 2,
+          "pressed" : false
+        },
+        "scoringSeconds" : 611,
+        "scoringTeam" : 10,
+        "scrimmageTry" : {
+          "defense" : [
+            827,
+            833,
+            835,
+            831,
+            839,
+            837,
+            836,
+            845,
+            842,
+            851,
+            849
+          ],
+          "finisherID" : 1005,
+          "offense" : [
+            1003,
+            1005,
+            1017,
+            1021,
+            1025,
+            1022,
+            1019,
+            1012,
+            1009,
+            1015,
+            1016
+          ],
+          "personnel" : {
+            "nickel" : false,
+            "twoTightEnds" : true
+          }
+        },
+        "seconds" : 617,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1019,
+          "defenderID" : 828,
+          "perimeterBlock" : {
+            "blockerID" : 1015,
+            "defenderID" : 836
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 4
+        },
+        "spot" : 96,
+        "toGo" : 4,
+        "tryCall" : {
+          "afterSix" : 12,
+          "goForTwo" : true
+        },
+        "yards" : 4
+      },
+      "home" : "Bayou Port Egrets",
+      "lowerPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1006,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          828,
+          832,
+          834,
+          829,
+          839,
+          837,
+          836,
+          845,
+          842,
+          851,
+          849
+        ],
+        "detail" : "Darnell O'Neill got downhill immediately. Touchdown and two-point conversion.",
+        "down" : 2,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 123,
+        "kind" : "run",
+        "offenseID" : 10,
+        "offensiveUnit" : [
+          1003,
+          1006,
+          1017,
+          1021,
+          1025,
+          1022,
+          1019,
+          1010,
+          1012,
+          1014,
+          1015
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true
+        },
+        "points" : 8,
+        "quarter" : 4,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 836,
+            "escaped" : false,
+            "yardsFromLine" : 1
+          },
+          "fitTrack" : "Outside",
+          "lane" : 2,
+          "pressed" : false
+        },
+        "scoringSeconds" : 610,
+        "scoringTeam" : 10,
+        "scrimmageTry" : {
+          "defense" : [
+            827,
+            833,
+            835,
+            831,
+            839,
+            837,
+            843,
+            845,
+            842,
+            851,
+            849
+          ],
+          "finisherID" : 1005,
+          "offense" : [
+            1003,
+            1005,
+            1017,
+            1021,
+            1025,
+            1022,
+            1019,
+            1008,
+            1009,
+            1015,
+            1012
+          ],
+          "personnel" : {
+            "nickel" : true,
+            "twoTightEnds" : false
+          }
+        },
+        "seconds" : 617,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1019,
+          "defenderID" : 828,
+          "perimeterBlock" : {
+            "blockerID" : 1015,
+            "defenderID" : 836
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 4
+        },
+        "spot" : 96,
+        "toGo" : 4,
+        "tryCall" : {
+          "afterSix" : 12,
+          "goForTwo" : true
+        },
+        "yards" : 4
+      },
+      "seed" : 5903177,
+      "tightEnd" : "Brandon Gates"
+    },
+    {
+      "away" : "Flint Hills Copperheads",
+      "higherPower" : {
+        "attack" : "Quick game",
+        "carrierID" : 2105,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          1827,
+          1832,
+          1833,
+          1828,
+          1839,
+          1838,
+          1836,
+          1843,
+          1842,
+          1848,
+          1849
+        ],
+        "detail" : "Brandon Khan met penetration behind the line.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 6,
+        "kind" : "run",
+        "offenseID" : 21,
+        "offensiveUnit" : [
+          2103,
+          2105,
+          3117,
+          2123,
+          2125,
+          2122,
+          2118,
+          2110,
+          2108,
+          2116,
+          2114
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true,
+          "underCenter" : false
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 1827,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "seconds" : 691,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2118,
+          "defenderID" : 1827,
+          "perimeterBlock" : {
+            "blockerID" : 2114,
+            "defenderID" : 1836
+          },
+          "pinched" : false,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 56
+        },
+        "spot" : 44,
+        "tackle" : {
+          "playerID" : 1827
+        },
+        "toGo" : 1,
+        "yards" : -3
+      },
+      "home" : "Cascade Ridge Stags",
+      "lowerPower" : {
+        "attack" : "Quick game",
+        "carrierID" : 2105,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          1827,
+          1832,
+          1833,
+          1828,
+          1839,
+          1838,
+          1836,
+          1843,
+          1842,
+          1848,
+          1849
+        ],
+        "detail" : "Brandon Khan met penetration behind the line.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 6,
+        "kind" : "run",
+        "offenseID" : 21,
+        "offensiveUnit" : [
+          2103,
+          2105,
+          3117,
+          2123,
+          2125,
+          2122,
+          2118,
+          2110,
+          2108,
+          2116,
+          2114
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true,
+          "underCenter" : false
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 1827,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "seconds" : 691,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2118,
+          "defenderID" : 1827,
+          "perimeterBlock" : {
+            "blockerID" : 2114,
+            "defenderID" : 1836
+          },
+          "pinched" : false,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 56
+        },
+        "spot" : 44,
+        "tackle" : {
+          "playerID" : 1827
+        },
+        "toGo" : 1,
+        "yards" : -4
+      },
+      "seed" : 5906495,
+      "tightEnd" : "Kenneth Fields"
+    },
+    {
+      "away" : "Cedar Falls Elk",
+      "higherPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 2704,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          227,
+          235,
+          232,
+          230,
+          239,
+          238,
+          244,
+          242,
+          243,
+          248,
+          249
+        ],
+        "detail" : "Keith Liu pressed the block before cutting upfield.",
+        "down" : 1,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 131,
+        "kind" : "run",
+        "offenseID" : 27,
+        "offensiveUnit" : [
+          2702,
+          2704,
+          2717,
+          2721,
+          2725,
+          2722,
+          2718,
+          2711,
+          2709,
+          2716,
+          2714
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true
+        },
+        "points" : 0,
+        "quarter" : 4,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 239,
+            "escaped" : false,
+            "yardsFromLine" : 5
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : true
+        },
+        "seconds" : 69,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2718,
+          "defenderID" : 227,
+          "perimeterBlock" : {
+            "blockerID" : 2714,
+            "defenderID" : 239
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 7
+        },
+        "spot" : 93,
+        "tackle" : {
+          "playerID" : 239
+        },
+        "timeoutTeam" : 2,
+        "toGo" : 7,
+        "yards" : 5
+      },
+      "home" : "Laurel City Swifts",
+      "lowerPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 2704,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          227,
+          235,
+          232,
+          230,
+          239,
+          238,
+          244,
+          242,
+          243,
+          248,
+          249
+        ],
+        "detail" : "Keith Liu pressed the block before cutting upfield.",
+        "down" : 1,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 131,
+        "kind" : "run",
+        "offenseID" : 27,
+        "offensiveUnit" : [
+          2702,
+          2704,
+          2717,
+          2721,
+          2725,
+          2722,
+          2718,
+          2711,
+          2709,
+          2716,
+          2714
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true
+        },
+        "points" : 0,
+        "quarter" : 4,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 239,
+            "escaped" : false,
+            "yardsFromLine" : 4
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : true
+        },
+        "seconds" : 69,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2718,
+          "defenderID" : 227,
+          "perimeterBlock" : {
+            "blockerID" : 2714,
+            "defenderID" : 239
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 7
+        },
+        "spot" : 93,
+        "tackle" : {
+          "playerID" : 239
+        },
+        "timeoutTeam" : 2,
+        "toGo" : 7,
+        "yards" : 5
+      },
+      "seed" : 5917318,
+      "tightEnd" : "Brian Porter"
+    },
+    {
+      "away" : "Gulf Landing Skippers",
+      "higherPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1005,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          131,
+          130,
+          135,
+          129,
+          138,
+          151,
+          143,
+          142,
+          144,
+          148,
+          149
+        ],
+        "detail" : "Carson O'Brien cleared Kenneth McBride's first pursuit angle.",
+        "down" : 3,
+        "firstDown" : true,
+        "handoffConcept" : "Wide zone",
+        "id" : 80,
+        "kind" : "run",
+        "offenseID" : 10,
+        "offensiveUnit" : [
+          1003,
+          1005,
+          1017,
+          1021,
+          1025,
+          1022,
+          1019,
+          1010,
+          1009,
+          1014,
+          1015
+        ],
+        "personnel" : {
+          "dimeBack" : "S",
+          "insideEdge" : "offensiveRight",
+          "nickel" : true,
+          "twoTightEnds" : true
+        },
+        "points" : 0,
+        "quarter" : 2,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 142,
+            "escaped" : false,
+            "yardsFromLine" : 12
+          },
+          "lane" : 2,
+          "openStop" : {
+            "defenderID" : 142,
+            "forcedOut" : false
+          },
+          "pressed" : false
+        },
+        "seconds" : 10,
+        "spot" : 50,
+        "tackle" : {
+          "playerID" : 142
+        },
+        "toGo" : 6,
+        "yards" : 13
+      },
+      "home" : "Iron Harbor Riveters",
+      "lowerPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1005,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          131,
+          130,
+          135,
+          129,
+          138,
+          151,
+          143,
+          142,
+          144,
+          148,
+          149
+        ],
+        "detail" : "Carson O'Brien cleared Kenneth McBride's first pursuit angle.",
+        "down" : 3,
+        "firstDown" : true,
+        "handoffConcept" : "Wide zone",
+        "id" : 80,
+        "kind" : "run",
+        "offenseID" : 10,
+        "offensiveUnit" : [
+          1003,
+          1005,
+          1017,
+          1021,
+          1025,
+          1022,
+          1019,
+          1010,
+          1009,
+          1014,
+          1015
+        ],
+        "personnel" : {
+          "dimeBack" : "S",
+          "insideEdge" : "offensiveRight",
+          "nickel" : true,
+          "twoTightEnds" : true
+        },
+        "points" : 0,
+        "quarter" : 2,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 143,
+            "escaped" : false,
+            "yardsFromLine" : 10
+          },
+          "lane" : 2,
+          "openStop" : {
+            "defenderID" : 143,
+            "forcedOut" : false
+          },
+          "pressed" : false
+        },
+        "seconds" : 10,
+        "spot" : 50,
+        "tackle" : {
+          "playerID" : 143
+        },
+        "toGo" : 6,
+        "yards" : 13
+      },
+      "seed" : 5920320,
+      "tightEnd" : "Brandon Gates"
+    },
+    {
+      "away" : "Laurel City Swifts",
+      "higherPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 1804,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          2731,
+          2732,
+          2733,
+          2729,
+          2736,
+          2738,
+          2740,
+          2744,
+          2743,
+          2748,
+          2749
+        ],
+        "detail" : "Quentin Bernard pressed the block before cutting upfield.",
+        "down" : 4,
+        "firstDown" : true,
+        "handoffConcept" : "Downhill",
+        "id" : 7,
+        "kind" : "run",
+        "offenseID" : 18,
+        "offensiveUnit" : [
+          1803,
+          1804,
+          1819,
+          1821,
+          1826,
+          1822,
+          1820,
+          1812,
+          1810,
+          1814,
+          1815
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 2740,
+            "escaped" : false,
+            "yardsFromLine" : 2
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : true
+        },
+        "seconds" : 729,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1820,
+          "defenderID" : 2731,
+          "perimeterBlock" : {
+            "blockerID" : 1815,
+            "defenderID" : 2740
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 54
+        },
+        "spot" : 46,
+        "tackle" : {
+          "playerID" : 2740
+        },
+        "toGo" : 2,
+        "yards" : 2
+      },
+      "home" : "Cascade Ridge Stags",
+      "lowerPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 1804,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          2731,
+          2732,
+          2733,
+          2729,
+          2736,
+          2738,
+          2740,
+          2744,
+          2743,
+          2748,
+          2749
+        ],
+        "detail" : "Quentin Bernard met penetration behind the line. Turnover on downs.",
+        "down" : 4,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 7,
+        "kind" : "run",
+        "offenseID" : 18,
+        "offensiveUnit" : [
+          1803,
+          1804,
+          1819,
+          1821,
+          1826,
+          1822,
+          1820,
+          1812,
+          1810,
+          1814,
+          1815
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 2731,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : false
+        },
+        "seconds" : 729,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1820,
+          "defenderID" : 2731,
+          "perimeterBlock" : {
+            "blockerID" : 1815,
+            "defenderID" : 2740
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 54
+        },
+        "spot" : 46,
+        "tackle" : {
+          "playerID" : 2731
+        },
+        "toGo" : 2,
+        "yards" : 0
+      },
+      "seed" : 5921663,
+      "tightEnd" : "Dominic Ortiz"
+    },
+    {
+      "away" : "Pacific Point Terns",
+      "higherPower" : {
+        "attack" : "Spread vertical",
+        "carrierID" : 2007,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          2927,
+          2935,
+          2932,
+          2928,
+          2937,
+          2939,
+          2940,
+          2942,
+          2946,
+          2949,
+          2948
+        ],
+        "detail" : "Devon Douglas got downhill immediately.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 94,
+        "kind" : "run",
+        "offenseID" : 20,
+        "offensiveUnit" : [
+          2002,
+          2007,
+          2017,
+          2023,
+          2026,
+          2022,
+          2019,
+          2009,
+          2013,
+          2015,
+          2016
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true,
+          "underCenter" : false
+        },
+        "points" : 0,
+        "quarter" : 3,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 2940,
+            "escaped" : false,
+            "yardsFromLine" : -1
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : false
+        },
+        "seconds" : 484,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2019,
+          "defenderID" : 2927,
+          "perimeterBlock" : {
+            "blockerID" : 2016,
+            "defenderID" : 2940
+          },
+          "pinched" : false,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 2
+        },
+        "spot" : 98,
+        "tackle" : {
+          "playerID" : 2940
+        },
+        "toGo" : 2,
+        "yards" : 0
+      },
+      "home" : "Prairie City Bison",
+      "lowerPower" : {
+        "attack" : "Spread vertical",
+        "carrierID" : 2007,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          2927,
+          2935,
+          2932,
+          2928,
+          2937,
+          2939,
+          2940,
+          2942,
+          2946,
+          2949,
+          2948
+        ],
+        "detail" : "Devon Douglas got downhill immediately.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 94,
+        "kind" : "run",
+        "offenseID" : 20,
+        "offensiveUnit" : [
+          2002,
+          2007,
+          2017,
+          2023,
+          2026,
+          2022,
+          2019,
+          2009,
+          2013,
+          2015,
+          2016
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true,
+          "underCenter" : false
+        },
+        "points" : 0,
+        "quarter" : 3,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 2940,
+            "escaped" : false,
+            "yardsFromLine" : -2
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : false
+        },
+        "seconds" : 484,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2019,
+          "defenderID" : 2927,
+          "perimeterBlock" : {
+            "blockerID" : 2016,
+            "defenderID" : 2940
+          },
+          "pinched" : false,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 2
+        },
+        "spot" : 98,
+        "tackle" : {
+          "playerID" : 2940
+        },
+        "toGo" : 2,
+        "yards" : 0
+      },
+      "seed" : 5921821,
+      "tightEnd" : "Remy Carter"
+    },
+    {
+      "away" : "Blue Ridge Lanterns",
+      "higherPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 1305,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          2427,
+          2433,
+          2434,
+          2428,
+          2436,
+          2437,
+          2439,
+          2444,
+          2443,
+          2448,
+          2451
+        ],
+        "detail" : "Nico Ortiz pressed the block before cutting upfield. Touchdown and extra point.",
+        "down" : 2,
+        "extraPointKickerID" : 1352,
+        "extraPointPersonnel" : {
+          "kicking" : [
+            1352,
+            1353,
+            1326,
+            1321,
+            1323,
+            1318,
+            1320,
+            1317,
+            1324,
+            1315,
+            1314
+          ],
+          "rushing" : [
+            2433,
+            2432,
+            2427,
+            2428,
+            2436,
+            2437,
+            2439,
+            2448,
+            2451,
+            2444,
+            2443
+          ]
+        },
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 29,
+        "kind" : "run",
+        "offenseID" : 13,
+        "offensiveUnit" : [
+          1303,
+          1305,
+          1318,
+          1321,
+          1325,
+          1323,
+          1320,
+          1308,
+          1309,
+          1315,
+          1314
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true
+        },
+        "points" : 7,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 2439,
+            "escaped" : false,
+            "yardsFromLine" : -2
+          },
+          "fitTrack" : "Outside",
+          "lane" : 2,
+          "pressed" : true
+        },
+        "scoringSeconds" : 128,
+        "scoringTeam" : 13,
+        "seconds" : 135,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1320,
+          "defenderID" : 2427,
+          "perimeterBlock" : {
+            "blockerID" : 1314,
+            "defenderID" : 2439
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 1
+        },
+        "spot" : 99,
+        "toGo" : 1,
+        "yards" : 1
+      },
+      "home" : "Silver Basin Comets",
+      "lowerPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 1305,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          2427,
+          2433,
+          2434,
+          2428,
+          2436,
+          2437,
+          2439,
+          2444,
+          2443,
+          2448,
+          2451
+        ],
+        "detail" : "Nico Ortiz pressed the block before cutting upfield. Touchdown and extra point.",
+        "down" : 2,
+        "extraPointKickerID" : 1352,
+        "extraPointPersonnel" : {
+          "kicking" : [
+            1352,
+            1353,
+            1326,
+            1321,
+            1323,
+            1318,
+            1320,
+            1317,
+            1324,
+            1315,
+            1314
+          ],
+          "rushing" : [
+            2433,
+            2432,
+            2427,
+            2428,
+            2436,
+            2437,
+            2439,
+            2448,
+            2451,
+            2444,
+            2443
+          ]
+        },
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 29,
+        "kind" : "run",
+        "offenseID" : 13,
+        "offensiveUnit" : [
+          1303,
+          1305,
+          1318,
+          1321,
+          1325,
+          1323,
+          1320,
+          1308,
+          1309,
+          1315,
+          1314
+        ],
+        "personnel" : {
+          "nickel" : false,
+          "twoTightEnds" : true
+        },
+        "points" : 7,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 2439,
+            "escaped" : false,
+            "yardsFromLine" : -2
+          },
+          "fitTrack" : "Outside",
+          "lane" : 2,
+          "pressed" : true
+        },
+        "scoringSeconds" : 130,
+        "scoringTeam" : 13,
+        "seconds" : 135,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1320,
+          "defenderID" : 2427,
+          "perimeterBlock" : {
+            "blockerID" : 1314,
+            "defenderID" : 2439
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 1
+        },
+        "spot" : 99,
+        "toGo" : 1,
+        "yards" : 1
+      },
+      "seed" : 5926324,
+      "tightEnd" : "Devin Felton"
+    },
+    {
+      "away" : "Channel Bay Otters",
+      "higherPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1906,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          3127,
+          3133,
+          3134,
+          3129,
+          3137,
+          3140,
+          3144,
+          3145,
+          3142,
+          3148,
+          3150
+        ],
+        "detail" : "Alonzo Gallagher pressed the block before cutting upfield.",
+        "down" : 3,
+        "firstDown" : true,
+        "handoffConcept" : "Wide zone",
+        "id" : 50,
+        "kind" : "run",
+        "offenseID" : 19,
+        "offensiveUnit" : [
+          1902,
+          1906,
+          1919,
+          1921,
+          1925,
+          1922,
+          1917,
+          1910,
+          1908,
+          1915,
+          1914
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 2,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 3137,
+            "escaped" : false,
+            "yardsFromLine" : 1
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : true
+        },
+        "seconds" : 397,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1917,
+          "defenderID" : 3127,
+          "perimeterBlock" : {
+            "blockerID" : 1914,
+            "defenderID" : 3137
+          },
+          "pinched" : false,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 52
+        },
+        "spot" : 48,
+        "tackle" : {
+          "playerID" : 3137
+        },
+        "toGo" : 1,
+        "yards" : 2
+      },
+      "home" : "Columbia Narrows",
+      "lowerPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1906,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          3127,
+          3133,
+          3134,
+          3129,
+          3137,
+          3140,
+          3144,
+          3145,
+          3142,
+          3148,
+          3150
+        ],
+        "detail" : "Alonzo Gallagher met penetration behind the line.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Wide zone",
+        "id" : 50,
+        "kind" : "run",
+        "offenseID" : 19,
+        "offensiveUnit" : [
+          1902,
+          1906,
+          1919,
+          1921,
+          1925,
+          1922,
+          1917,
+          1910,
+          1908,
+          1915,
+          1914
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 2,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 3127,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "seconds" : 397,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1917,
+          "defenderID" : 3127,
+          "perimeterBlock" : {
+            "blockerID" : 1914,
+            "defenderID" : 3137
+          },
+          "pinched" : false,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 52
+        },
+        "spot" : 48,
+        "tackle" : {
+          "playerID" : 3127
+        },
+        "toGo" : 1,
+        "yards" : 0
+      },
+      "seed" : 5929326,
+      "tightEnd" : "DeAndre Daniels"
+    },
+    {
+      "away" : "Magnolia Forge",
+      "higherPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1104,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          3127,
+          3133,
+          3134,
+          3129,
+          3137,
+          3140,
+          3144,
+          3145,
+          3142,
+          3148,
+          3150
+        ],
+        "detail" : "Gavin Clay filled the crease before Ellis Fernández could clear the line. Gavin Clay stepped forward after repeated gains on the ground.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Wide zone",
+        "id" : 80,
+        "kind" : "run",
+        "offenseID" : 11,
+        "offensiveUnit" : [
+          1101,
+          1104,
+          1119,
+          1121,
+          1126,
+          1122,
+          1117,
+          1108,
+          1110,
+          1115,
+          1116
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 3,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 3148,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "runSupportID" : 3148,
+        "seconds" : 818,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1117,
+          "defenderID" : 3127,
+          "perimeterBlock" : {
+            "blockerID" : 1116,
+            "defenderID" : 3137
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 67
+        },
+        "spot" : 33,
+        "tackle" : {
+          "playerID" : 3148
+        },
+        "toGo" : 2,
+        "yards" : -2
+      },
+      "home" : "Channel Bay Otters",
+      "lowerPower" : {
+        "attack" : "Wide zone",
+        "carrierID" : 1104,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          3127,
+          3133,
+          3134,
+          3129,
+          3137,
+          3140,
+          3144,
+          3145,
+          3142,
+          3148,
+          3150
+        ],
+        "detail" : "Ellis Fernández met penetration behind the line. Gavin Clay stepped forward after repeated gains on the ground.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Wide zone",
+        "id" : 80,
+        "kind" : "run",
+        "offenseID" : 11,
+        "offensiveUnit" : [
+          1101,
+          1104,
+          1119,
+          1121,
+          1126,
+          1122,
+          1117,
+          1108,
+          1110,
+          1115,
+          1116
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 3,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 3127,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : true
+        },
+        "runSupportID" : 3148,
+        "seconds" : 818,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1117,
+          "defenderID" : 3127,
+          "perimeterBlock" : {
+            "blockerID" : 1116,
+            "defenderID" : 3137
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 67
+        },
+        "spot" : 33,
+        "tackle" : {
+          "playerID" : 3127
+        },
+        "toGo" : 2,
+        "yards" : -4
+      },
+      "seed" : 5930274,
+      "tightEnd" : "Victor Hansen"
+    },
+    {
+      "away" : "Sun Valley Kestrels",
+      "higherPower" : {
+        "attack" : "Quick game",
+        "carrierID" : 1405,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          28,
+          32,
+          34,
+          30,
+          36,
+          38,
+          43,
+          45,
+          44,
+          48,
+          51
+        ],
+        "detail" : "Leo Reid pressed the block before cutting upfield.",
+        "down" : 3,
+        "firstDown" : true,
+        "handoffConcept" : "Wide zone",
+        "id" : 37,
+        "kind" : "run",
+        "offenseID" : 14,
+        "offensiveUnit" : [
+          1401,
+          1405,
+          1417,
+          1421,
+          1425,
+          1422,
+          1418,
+          1413,
+          1409,
+          1414,
+          1416
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 2,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 36,
+            "escaped" : false,
+            "yardsFromLine" : 1
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : true
+        },
+        "seconds" : 851,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1418,
+          "defenderID" : 28,
+          "perimeterBlock" : {
+            "blockerID" : 1416,
+            "defenderID" : 36
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 49
+        },
+        "spot" : 51,
+        "tackle" : {
+          "playerID" : 36
+        },
+        "toGo" : 1,
+        "yards" : 3
+      },
+      "home" : "Lake City Herons",
+      "lowerPower" : {
+        "attack" : "Quick game",
+        "carrierID" : 1405,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          28,
+          32,
+          34,
+          30,
+          36,
+          38,
+          43,
+          45,
+          44,
+          48,
+          51
+        ],
+        "detail" : "Leo Reid met penetration behind the line.",
+        "down" : 3,
+        "firstDown" : false,
+        "handoffConcept" : "Wide zone",
+        "id" : 37,
+        "kind" : "run",
+        "offenseID" : 14,
+        "offensiveUnit" : [
+          1401,
+          1405,
+          1417,
+          1421,
+          1425,
+          1422,
+          1418,
+          1413,
+          1409,
+          1414,
+          1416
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true,
+          "underCenter" : true
+        },
+        "points" : 0,
+        "quarter" : 2,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 28,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : false
+        },
+        "seconds" : 851,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 1418,
+          "defenderID" : 28,
+          "perimeterBlock" : {
+            "blockerID" : 1416,
+            "defenderID" : 36
+          },
+          "pinched" : true,
+          "shortDown" : true,
+          "track" : "Outside",
+          "yardsToGoal" : 49
+        },
+        "spot" : 51,
+        "tackle" : {
+          "playerID" : 28
+        },
+        "toGo" : 1,
+        "yards" : -1
+      },
+      "seed" : 5932881,
+      "tightEnd" : "Everett Bradford"
+    },
+    {
+      "away" : "Mill Creek Foundry",
+      "higherPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 2306,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          831,
+          833,
+          832,
+          828,
+          839,
+          837,
+          842,
+          845,
+          843,
+          851,
+          849
+        ],
+        "detail" : "Cole Fuller got downhill immediately.",
+        "down" : 1,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 13,
+        "kind" : "run",
+        "offenseID" : 23,
+        "offensiveUnit" : [
+          2303,
+          2306,
+          2319,
+          2323,
+          2326,
+          2322,
+          2317,
+          2313,
+          2311,
+          2315,
+          2314
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 839,
+            "escaped" : false,
+            "yardsFromLine" : -4
+          },
+          "fitTrack" : "Outside",
+          "lane" : 1,
+          "pressed" : false
+        },
+        "seconds" : 531,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2317,
+          "defenderID" : 831,
+          "perimeterBlock" : {
+            "blockerID" : 2314,
+            "defenderID" : 839
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 7
+        },
+        "spot" : 93,
+        "tackle" : {
+          "playerID" : 839
+        },
+        "toGo" : 7,
+        "yards" : 0
+      },
+      "home" : "Bayou Port Egrets",
+      "lowerPower" : {
+        "attack" : "Max protection",
+        "carrierID" : 2306,
+        "chartedHandoff" : true,
+        "defensiveUnit" : [
+          831,
+          833,
+          832,
+          828,
+          839,
+          837,
+          842,
+          845,
+          843,
+          851,
+          849
+        ],
+        "detail" : "Cole Fuller met penetration behind the line.",
+        "down" : 1,
+        "firstDown" : false,
+        "handoffConcept" : "Downhill",
+        "id" : 13,
+        "kind" : "run",
+        "offenseID" : 23,
+        "offensiveUnit" : [
+          2303,
+          2306,
+          2319,
+          2323,
+          2326,
+          2322,
+          2317,
+          2313,
+          2311,
+          2315,
+          2314
+        ],
+        "personnel" : {
+          "nickel" : true,
+          "twoTightEnds" : true
+        },
+        "points" : 0,
+        "quarter" : 1,
+        "runRead" : {
+          "firstContact" : {
+            "defenderID" : 831,
+            "escaped" : false
+          },
+          "lane" : 0,
+          "pressed" : false
+        },
+        "seconds" : 531,
+        "shortYardage" : {
+          "adjusted" : false,
+          "blockerID" : 2317,
+          "defenderID" : 831,
+          "perimeterBlock" : {
+            "blockerID" : 2314,
+            "defenderID" : 839
+          },
+          "pinched" : true,
+          "shortDown" : false,
+          "track" : "Outside",
+          "yardsToGoal" : 7
+        },
+        "spot" : 93,
+        "tackle" : {
+          "playerID" : 831
+        },
+        "toGo" : 7,
+        "yards" : 1
+      },
+      "seed" : 5936041,
+      "tightEnd" : "Christian Nelson"
+    }
+  ],
+  "divergentGames" : 2682,
+  "games" : 3200,
+  "groups" : {
+    "Handoffs" : {
+      "changedCarrier" : 0,
+      "changedYards" : 53,
+      "identicalEvents" : 13306,
+      "namedAsBlocker" : 251,
+      "opportunities" : 13385
+    },
+    "Marked outside short-yardage handoffs" : {
+      "changedCarrier" : 0,
+      "changedYards" : 52,
+      "identicalEvents" : 444,
+      "namedAsBlocker" : 251,
+      "opportunities" : 520
+    },
+    "Named pass protection by this end" : {
+      "changedCarrier" : 18,
+      "changedYards" : 31,
+      "identicalEvents" : 463,
+      "namedAsBlocker" : 832,
+      "opportunities" : 832
+    },
+    "Passes" : {
+      "changedCarrier" : 47,
+      "changedYards" : 243,
+      "identicalEvents" : 17916,
+      "namedAsBlocker" : 832,
+      "opportunities" : 20074
+    },
+    "Short yardage or inside five handoffs" : {
+      "changedCarrier" : 0,
+      "changedYards" : 43,
+      "identicalEvents" : 1630,
+      "namedAsBlocker" : 186,
+      "opportunities" : 1695
+    },
+    "Wide zone handoffs" : {
+      "changedCarrier" : 0,
+      "changedYards" : 22,
+      "identicalEvents" : 3740,
+      "namedAsBlocker" : 98,
+      "opportunities" : 3774
+    }
+  }
+}

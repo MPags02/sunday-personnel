@@ -1,0 +1,237 @@
+[
+  {
+    "carries" : 2,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Big Bend Rooks",
+      "interview" : 1,
+      "seed" : 91100
+    },
+    "namedBlocks" : {
+      "Casey Duncan" : 2
+    },
+    "otherCarries" : 283,
+    "otherYards" : 843,
+    "pointsAgainst" : 486,
+    "pointsFor" : 265,
+    "touchdowns" : 0,
+    "yards" : 9
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Port Union Beacons",
+      "interview" : 1,
+      "seed" : 91101
+    },
+    "namedBlocks" : {
+      "Abraham Graham" : 1
+    },
+    "otherCarries" : 300,
+    "otherYards" : 1521,
+    "pointsAgainst" : 512,
+    "pointsFor" : 222,
+    "touchdowns" : 0,
+    "yards" : 7
+  },
+  {
+    "carries" : 4,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Rain City Cedars",
+      "interview" : 1,
+      "seed" : 91102
+    },
+    "namedBlocks" : {
+      "Francisco Byrd" : 4
+    },
+    "otherCarries" : 266,
+    "otherYards" : 1014,
+    "pointsAgainst" : 285,
+    "pointsFor" : 278,
+    "touchdowns" : 0,
+    "yards" : 8
+  },
+  {
+    "carries" : 6,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "Pacific Point Terns",
+      "interview" : 1,
+      "seed" : 91103
+    },
+    "namedBlocks" : {
+      "Jamal Quinn" : 5,
+      "Noah Ross" : 1
+    },
+    "otherCarries" : 345,
+    "otherYards" : 1534,
+    "pointsAgainst" : 387,
+    "pointsFor" : 441,
+    "touchdowns" : 1,
+    "yards" : 13
+  },
+  {
+    "carries" : 11,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "High Desert Owls",
+      "interview" : 1,
+      "seed" : 91104
+    },
+    "namedBlocks" : {
+      "Brian Dawson" : 1,
+      "Colby Burton" : 5,
+      "Keane Chapman" : 5
+    },
+    "otherCarries" : 359,
+    "otherYards" : 1287,
+    "pointsAgainst" : 281,
+    "pointsFor" : 288,
+    "touchdowns" : 0,
+    "yards" : 18
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Cascade Ridge Stags",
+      "interview" : 1,
+      "seed" : 91105
+    },
+    "namedBlocks" : {
+      "Clayton Coleman" : 2,
+      "Malcolm Kaur" : 1
+    },
+    "otherCarries" : 422,
+    "otherYards" : 1394,
+    "pointsAgainst" : 473,
+    "pointsFor" : 220,
+    "touchdowns" : 0,
+    "yards" : 3
+  },
+  {
+    "carries" : 6,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "Gulf Landing Skippers",
+      "interview" : 1,
+      "seed" : 91106
+    },
+    "namedBlocks" : {
+      "Gabriel Aguilar" : 3,
+      "Jay Bellamy" : 3
+    },
+    "otherCarries" : 506,
+    "otherYards" : 1759,
+    "pointsAgainst" : 257,
+    "pointsFor" : 215,
+    "touchdowns" : 0,
+    "yards" : 15
+  },
+  {
+    "carries" : 1,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Eastgate Foxes",
+      "interview" : 1,
+      "seed" : 91107
+    },
+    "namedBlocks" : {
+      "Silas Baptiste" : 1
+    },
+    "otherCarries" : 397,
+    "otherYards" : 1651,
+    "pointsAgainst" : 328,
+    "pointsFor" : 443,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 0,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Flint Hills Copperheads",
+      "interview" : 1,
+      "seed" : 91108
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 356,
+    "otherYards" : 1348,
+    "pointsAgainst" : 343,
+    "pointsFor" : 215,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 0,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Golden Gate Seals",
+      "interview" : 1,
+      "seed" : 91110
+    },
+    "namedBlocks" : {
+
+    },
+    "otherCarries" : 432,
+    "otherYards" : 1704,
+    "pointsAgainst" : 325,
+    "pointsFor" : 206,
+    "touchdowns" : 0,
+    "yards" : 0
+  },
+  {
+    "carries" : 11,
+    "firstDowns" : 7,
+    "games" : 17,
+    "job" : {
+      "club" : "Port Union Beacons",
+      "interview" : 3,
+      "seed" : 91111
+    },
+    "namedBlocks" : {
+      "Miles Salazar" : 7,
+      "Quentin Fowler" : 4
+    },
+    "otherCarries" : 332,
+    "otherYards" : 1506,
+    "pointsAgainst" : 451,
+    "pointsFor" : 189,
+    "touchdowns" : 1,
+    "yards" : 34
+  },
+  {
+    "carries" : 5,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Blue Ridge Lanterns",
+      "interview" : 2,
+      "seed" : 91113
+    },
+    "namedBlocks" : {
+      "Griffin Patterson" : 3,
+      "Jonathan Ford" : 2
+    },
+    "otherCarries" : 417,
+    "otherYards" : 1956,
+    "pointsAgainst" : 362,
+    "pointsFor" : 276,
+    "touchdowns" : 0,
+    "yards" : 11
+  }
+]

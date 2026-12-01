@@ -1,0 +1,243 @@
+[
+  {
+    "carries" : 3,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Fox River Pilots",
+      "interview" : 1,
+      "seed" : 630101
+    },
+    "namedBlocks" : {
+      "Bradley Ramírez" : 3
+    },
+    "otherCarries" : 402,
+    "otherYards" : 1438,
+    "pointsAgainst" : 217,
+    "pointsFor" : 297,
+    "touchdowns" : 0,
+    "yards" : 1
+  },
+  {
+    "carries" : 2,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Laurel City Swifts",
+      "interview" : 2,
+      "seed" : 630220
+    },
+    "namedBlocks" : {
+      "Anthony Richardson" : 1,
+      "Connor Watson" : 1
+    },
+    "otherCarries" : 235,
+    "otherYards" : 1237,
+    "pointsAgainst" : 388,
+    "pointsFor" : 296,
+    "touchdowns" : 0,
+    "yards" : 8
+  },
+  {
+    "carries" : 4,
+    "firstDowns" : 3,
+    "games" : 17,
+    "job" : {
+      "club" : "Cypress City Kings",
+      "interview" : 3,
+      "seed" : 630339
+    },
+    "namedBlocks" : {
+      "Aidan Martin" : 3,
+      "Micah Esparza" : 1
+    },
+    "otherCarries" : 545,
+    "otherYards" : 2583,
+    "pointsAgainst" : 168,
+    "pointsFor" : 314,
+    "touchdowns" : 0,
+    "yards" : 10
+  },
+  {
+    "carries" : 3,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Silver Basin Comets",
+      "interview" : 1,
+      "seed" : 630458
+    },
+    "namedBlocks" : {
+      "Colby Byrd" : 1,
+      "Paul Young" : 2
+    },
+    "otherCarries" : 511,
+    "otherYards" : 1716,
+    "pointsAgainst" : 243,
+    "pointsFor" : 296,
+    "touchdowns" : 0,
+    "yards" : 4
+  },
+  {
+    "carries" : 6,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Blue Ridge Lanterns",
+      "interview" : 2,
+      "seed" : 630577
+    },
+    "namedBlocks" : {
+      "Anton Nash" : 3,
+      "Diego Choi" : 3
+    },
+    "otherCarries" : 372,
+    "otherYards" : 1717,
+    "pointsAgainst" : 441,
+    "pointsFor" : 370,
+    "touchdowns" : 0,
+    "yards" : 4
+  },
+  {
+    "carries" : 2,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Cascade Ridge Stags",
+      "interview" : 3,
+      "seed" : 630696
+    },
+    "namedBlocks" : {
+      "Jacob Blake" : 2
+    },
+    "otherCarries" : 292,
+    "otherYards" : 1008,
+    "pointsAgainst" : 379,
+    "pointsFor" : 283,
+    "touchdowns" : 0,
+    "yards" : -1
+  },
+  {
+    "carries" : 4,
+    "firstDowns" : 4,
+    "games" : 17,
+    "job" : {
+      "club" : "Fox River Pilots",
+      "interview" : 1,
+      "seed" : 630815
+    },
+    "namedBlocks" : {
+      "Aidan Aguilar" : 2,
+      "Ellis Hale" : 1,
+      "Spencer Allen" : 1
+    },
+    "otherCarries" : 420,
+    "otherYards" : 1744,
+    "pointsAgainst" : 366,
+    "pointsFor" : 296,
+    "touchdowns" : 0,
+    "yards" : 11
+  },
+  {
+    "carries" : 14,
+    "firstDowns" : 11,
+    "games" : 17,
+    "job" : {
+      "club" : "High Desert Owls",
+      "interview" : 2,
+      "seed" : 630934
+    },
+    "namedBlocks" : {
+      "Dorian Adeyemi" : 2,
+      "José Lewis" : 6,
+      "Luis Hines" : 6
+    },
+    "otherCarries" : 398,
+    "otherYards" : 2497,
+    "pointsAgainst" : 474,
+    "pointsFor" : 371,
+    "touchdowns" : 0,
+    "yards" : 99
+  },
+  {
+    "carries" : 4,
+    "firstDowns" : 1,
+    "games" : 17,
+    "job" : {
+      "club" : "Atlantic Reach Sailors",
+      "interview" : 3,
+      "seed" : 631053
+    },
+    "namedBlocks" : {
+      "Felix Reynolds" : 2,
+      "Garrett Pierce" : 2
+    },
+    "otherCarries" : 303,
+    "otherYards" : 1379,
+    "pointsAgainst" : 365,
+    "pointsFor" : 384,
+    "touchdowns" : 0,
+    "yards" : 13
+  },
+  {
+    "carries" : 4,
+    "firstDowns" : 0,
+    "games" : 17,
+    "job" : {
+      "club" : "Flint Hills Copperheads",
+      "interview" : 1,
+      "seed" : 631172
+    },
+    "namedBlocks" : {
+      "Asher Walker" : 1,
+      "Christian Park" : 3
+    },
+    "otherCarries" : 446,
+    "otherYards" : 1620,
+    "pointsAgainst" : 378,
+    "pointsFor" : 245,
+    "touchdowns" : 0,
+    "yards" : 12
+  },
+  {
+    "carries" : 12,
+    "firstDowns" : 6,
+    "games" : 17,
+    "job" : {
+      "club" : "Cascade Ridge Stags",
+      "interview" : 2,
+      "seed" : 631291
+    },
+    "namedBlocks" : {
+      "Arthur Benton" : 3,
+      "Daniel Bradford" : 9
+    },
+    "otherCarries" : 375,
+    "otherYards" : 1169,
+    "pointsAgainst" : 328,
+    "pointsFor" : 249,
+    "touchdowns" : 1,
+    "yards" : 46
+  },
+  {
+    "carries" : 4,
+    "firstDowns" : 2,
+    "games" : 17,
+    "job" : {
+      "club" : "Magnolia Forge",
+      "interview" : 3,
+      "seed" : 631410
+    },
+    "namedBlocks" : {
+      "Colby Aguilar" : 1,
+      "Hugo Gates" : 1,
+      "Jabari Bellamy" : 2
+    },
+    "otherCarries" : 330,
+    "otherYards" : 1153,
+    "pointsAgainst" : 346,
+    "pointsFor" : 181,
+    "touchdowns" : 0,
+    "yards" : 5
+  }
+]
