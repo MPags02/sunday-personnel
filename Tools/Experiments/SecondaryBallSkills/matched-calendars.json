@@ -414,6 +414,128 @@
         623,
         639
       ]
+    },
+    "secure": {
+      "fixtures": [
+        272,
+        272,
+        272,
+        272,
+        272,
+        272,
+        272,
+        272
+      ],
+      "throws": [
+        12953,
+        13251,
+        13163,
+        13149,
+        13110,
+        13163,
+        13192,
+        13157
+      ],
+      "weak intercepted": [
+        312,
+        300,
+        318,
+        319,
+        291,
+        280,
+        308,
+        306
+      ],
+      "strong intercepted": [
+        343,
+        323,
+        353,
+        353,
+        322,
+        310,
+        334,
+        341
+      ],
+      "weak caught": [
+        8359,
+        8588,
+        8488,
+        8440,
+        8530,
+        8410,
+        8566,
+        8475
+      ],
+      "strong caught": [
+        8359,
+        8588,
+        8488,
+        8440,
+        8530,
+        8410,
+        8566,
+        8475
+      ],
+      "league INT": [
+        467,
+        415,
+        466,
+        449,
+        436,
+        424,
+        462,
+        437
+      ],
+      "league PBU": [
+        828,
+        847,
+        864,
+        880,
+        855,
+        815,
+        842,
+        833
+      ],
+      "league attempts": [
+        18750,
+        19003,
+        18908,
+        18858,
+        18795,
+        18941,
+        18907,
+        18835
+      ],
+      "league points": [
+        9546,
+        10002,
+        9575,
+        9606,
+        9959,
+        9709,
+        9830,
+        9902
+      ],
+      "league passing yards": [
+        113781,
+        119410,
+        114034,
+        115595,
+        117742,
+        115444,
+        116942,
+        117137
+      ],
+      "league passing TD": [
+        604,
+        653,
+        598,
+        616,
+        614,
+        593,
+        617,
+        634
+      ]
     }
   },
   "ordinarySeasons": {
@@ -572,6 +694,84 @@
         "leagueINT": 475,
         "opponentYards": 4409
       }
+    ],
+    "secure": [
+      {
+        "team": "Fox River Pilots",
+        "promoted": false,
+        "corners": {
+          "Victor Collins": {
+            "snaps": 642,
+            "interceptionsMade": 1,
+            "passBreakups": 4
+          },
+          "Felix Smith": {
+            "snaps": 1118,
+            "interceptionsMade": 4,
+            "passBreakups": 3
+          }
+        },
+        "teamINT": 15,
+        "leagueINT": 495,
+        "opponentYards": 3421
+      },
+      {
+        "team": "Fox River Pilots",
+        "promoted": true,
+        "corners": {
+          "Victor Collins": {
+            "snaps": 851,
+            "interceptionsMade": 2,
+            "passBreakups": 2
+          },
+          "Felix Smith": {
+            "snaps": 1101,
+            "interceptionsMade": 5,
+            "passBreakups": 6
+          }
+        },
+        "teamINT": 16,
+        "leagueINT": 447,
+        "opponentYards": 3724
+      },
+      {
+        "team": "Silver Basin Comets",
+        "promoted": false,
+        "corners": {
+          "Jacob Coleman": {
+            "snaps": 1104,
+            "interceptionsMade": 0,
+            "passBreakups": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 925,
+            "interceptionsMade": 1,
+            "passBreakups": 3
+          }
+        },
+        "teamINT": 7,
+        "leagueINT": 461,
+        "opponentYards": 4400
+      },
+      {
+        "team": "Silver Basin Comets",
+        "promoted": true,
+        "corners": {
+          "Jacob Coleman": {
+            "snaps": 875,
+            "interceptionsMade": 4,
+            "passBreakups": 1
+          },
+          "Gregory Fisher": {
+            "snaps": 1054,
+            "interceptionsMade": 1,
+            "passBreakups": 2
+          }
+        },
+        "teamINT": 12,
+        "leagueINT": 508,
+        "opponentYards": 4552
+      }
     ]
   },
   "sameThrows": {
@@ -581,8 +781,8 @@
         "after": 1252,
         "matched": 1230,
         "outcomes": {
-          "caught to caught": 472,
           "incomplete to incomplete": 675,
+          "caught to caught": 472,
           "intercepted to intercepted": 75,
           "incomplete to intercepted": 8
         }
@@ -595,8 +795,34 @@
           "caught to caught": 480,
           "incomplete to incomplete": 641,
           "intercepted to intercepted": 79,
-          "incomplete to intercepted": 8,
-          "intercepted to incomplete": 1
+          "intercepted to incomplete": 1,
+          "incomplete to intercepted": 8
+        }
+      }
+    },
+    "secure": {
+      "0": {
+        "before": 1247,
+        "after": 1249,
+        "matched": 1238,
+        "outcomes": {
+          "incomplete to incomplete": 686,
+          "caught to caught": 473,
+          "intercepted to intercepted": 73,
+          "intercepted to incomplete": 4,
+          "incomplete to intercepted": 2
+        }
+      },
+      "51499": {
+        "before": 1226,
+        "after": 1231,
+        "matched": 1211,
+        "outcomes": {
+          "caught to caught": 482,
+          "incomplete to incomplete": 643,
+          "intercepted to intercepted": 78,
+          "intercepted to incomplete": 3,
+          "incomplete to intercepted": 5
         }
       }
     }

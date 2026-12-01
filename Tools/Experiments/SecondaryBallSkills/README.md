@@ -36,3 +36,16 @@ To reproduce `matched-calendars.json`, supply original and candidate observer ou
 ```text
 python compare.py RESULTS_DIRECTORY matched-calendars.json
 ```
+
+## Calibrated trial and reopened game film
+
+In the six held-out calendars, interceptions went from 2,617 in the release to 2,623. The first trial had 2,697. Over all eight calendars the calibrated trial recorded 3,556 interceptions on 150,997 official attempts (release 3,548/150,916), 6,764 other broken passes (6,465), and 78,129 points (78,027). Those 299 additional credited breakups still leave a substantial league-level shortfall. The separate depth study is in issue #128.
+
+On 105,138 throws replayed within the calibrated engine, the 45-hands defender intercepted 2,434 and the 90-hands defender intercepted 2,679. Both variants allowed the exact same 67,856 receiver catches. In the two calibration calendars, 2,449 separately identified full matchups and ball seeds could also be paired between the release and final trial. Seven incomplete passes became interceptions, seven interceptions became incompletions, and all 955 completed balls remained catches. A change to a possession can alter subsequent game states, so the remaining throws on the two builds cannot be paired this way.
+
+Four normal Windows seasons reconciled every club's interceptions with its opponents' quarterback lines and reopened the selected player's final card. Felix Smith in the promoted Fox River career knocked down Seth Mercer's 24-yard target with 9:25 left in the fourth at Bayou Port and secured Jeremiah Khan's 42-yard target with 8:34 left in the second at Gulf Landing. Both appear in selected-snap details and count for their correct defender. A 149-play game from the release contained two recorded interceptions and no retroactively assigned interception chances. Eight selected native tests of ball skills, catcher attribution and bracket assignments passed. The production delta uses one optional event field. The same shared film fact is consumed by both clients. These runs used the packaged Windows engine, and no Apple device build was exercised.
+
+```text
+python compare.py RESULTS_DIRECTORY matched-calendars.json --arms candidate secure
+python film.py CALIBRATED_ENGINE NEW_DIRECTORY film.json --legacy RELEASED_FOX_FINALE.career
+```
