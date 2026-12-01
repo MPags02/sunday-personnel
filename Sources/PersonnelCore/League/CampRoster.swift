@@ -173,8 +173,9 @@ extension Career {
             let value = buyer.evaluation(of: player, for: club.id)
             let annual = min(budget, value.estimate)
             let terms = try value.undraftedOffer ?? Deal(annual: annual, years: 1, guaranteed: annual / 4, shape: .even)
-            guard terms.current <= budget, terms.fits(room: funding),
-                  Evaluation.appeal(of: terms, to: player, club: club, value: value) >= ledger.acceptanceTarget(for: value) else { continue }
+            guard terms.current <= budget, terms.fits(room: funding) else { continue }
+            let personal = buyer.agentEvaluation(of: player, for: club.id)
+            guard Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= ledger.acceptanceTarget(for: personal) else { continue }
             if let best, (terms.current, terms.guaranteed) >= (best.terms.current, best.terms.guaranteed) { continue }
             best = (candidate.index, terms, candidate.merit)
         }

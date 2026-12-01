@@ -231,14 +231,15 @@ extension Career {
                         let value = recalculate ? evaluation(of: player, for: club.id, releasing: exit.player.id) : currentAssessment(player)
                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
                         let salary = min(funds[0], value.estimate)
+                        let personal = agentEvaluation(of: player, for: club.id, releasing: exit.player.id)
                         if value.undraftedOffer == nil {
                             // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
                             let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
-                            guard Evaluation.appeal(of: maximum, to: player, club: opening.club, value: value) >= ledger.acceptanceTarget(for: value) else { continue }
+                            guard Evaluation.appeal(of: maximum, to: player, club: opening.club, value: personal) >= ledger.acceptanceTarget(for: personal) else { continue }
                         }
                         let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
                         let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
-                            gradeOfIncumbent: adjustedIncumbent, value: value,
+                            gradeOfIncumbent: adjustedIncumbent, value: value, agent: personal,
                             funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
                         guard proposal.priority > 0 else { continue }
                         if standardExit { fundedAtPosition.insert(player.id) }

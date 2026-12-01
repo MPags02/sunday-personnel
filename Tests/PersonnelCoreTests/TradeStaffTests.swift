@@ -364,7 +364,7 @@ final class TradeStaffTests: XCTestCase {
         let opening = try Deal(annual: 1_000, years: 3, guaranteed: 1_500, shape: .even)
         let room = [15_000, 750, 750, 750]
         let offer = RivalMarketSearch.startingOffer(opening, player: player, club: club, gradeOfIncumbent: 67,
-                                                   value: value, funding: room, market: market)
+                                                   value: value, agent: value, funding: room, market: market)
         let target = market.acceptanceTarget(for: value)
         XCTAssertEqual(offer.deal.years, 1)
         XCTAssertEqual(offer.deal.guaranteed, offer.deal.salaries[0])
@@ -377,11 +377,11 @@ final class TradeStaffTests: XCTestCase {
         let below = try Deal(annual: cheaper, years: 1, guaranteed: cheaper, shape: .even)
         XCTAssertLessThan(Evaluation.appeal(of: below, to: player, club: club, value: value), target)
         let competitive = RivalMarketSearch.startingOffer(offer.deal, player: player, club: club, gradeOfIncumbent: 67,
-                                                         value: value, funding: room, market: market)
+                                                         value: value, agent: value, funding: room, market: market)
         XCTAssertEqual(competitive.deal, offer.deal)
         XCTAssertNil(competitive.note)
         let depth = RivalMarketSearch.startingOffer(opening, player: player, club: club, gradeOfIncumbent: 86,
-                                                   value: value, funding: room, market: market)
+                                                   value: value, agent: value, funding: room, market: market)
         XCTAssertEqual(depth.deal, opening)
         XCTAssertEqual(depth.priority, 0)
     }

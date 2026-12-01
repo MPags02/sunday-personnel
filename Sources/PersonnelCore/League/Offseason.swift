@@ -226,15 +226,16 @@ public extension Career {
                     let available = funding.min() ?? 0
                     let annual = available >= 750 ? min(salary, available) : salary
                     let opening = try Deal(annual: annual, years: years, guaranteed: annual * years / 2, shape: .even)
-                    let threshold = Double(value.estimate) * 1.02
+                    let personal = agentEvaluation(of: p, for: id, extensionMarket: m)
+                    let threshold = Double(personal.estimate) * 1.02
                     let terms: Deal?
-                    if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: value) >= threshold {
+                    if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: personal) >= threshold {
                         terms = opening
                     } else {
-                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: value, target: threshold, cap: m.cap)?.terms
+                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: personal, target: threshold, cap: m.cap)?.terms
                     }
                     if let terms, let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[id],
-                        value: value, target: threshold, maximumAnnual: salary * 110 / 100,
+                        value: personal, target: threshold, maximumAnnual: salary * 110 / 100,
                         room: (0..<terms.years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
                         m.contracts[p.id] = funded
                         m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id])

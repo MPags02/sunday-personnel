@@ -361,6 +361,15 @@ public extension Career {
     }
 
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
+        contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club)
+    }
+
+    /// The agent's price of this job uses public film, signed comparables and actual roster competition.
+    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
+        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
+    }
+
+    private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves)
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
@@ -386,7 +395,7 @@ public extension Career {
         }
         let current = statistics[p.id]
         let evidence = recentContractFilm(p.id)
-        let quality = proScoutQuality(for: p.position, club: club)
+        let quality = scout.map { proScoutQuality(for: p.position, club: $0) } ?? 65
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
@@ -395,7 +404,8 @@ public extension Career {
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      scoutQuality: quality,
                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
-                                     quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: club, quality: quality).assessment)
+                                     quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: scout, quality: quality).assessment,
+                                     depthObserver: scout ?? Evaluation.independentObserver)
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
@@ -464,7 +474,7 @@ public extension Career {
         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
         guard try contractOutlook(for: p, club: id, deal: deal, extending: true).fitsCap else { throw DealError.overCap }
-        let value = evaluation(of: p, for: id, extensionMarket: market)
+        let value = agentEvaluation(of: p, for: id, extensionMarket: market)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
         let reservation = extensionReservation(for: p, club: clubs[id], value: value, market: m)
         guard appeal >= reservation.target else { throw NegotiationError.moreSecurity }
@@ -498,7 +508,7 @@ public extension Career {
             guard let id = userClub, var m = market, let player = clubs[id].players.first(where: { $0.id == playerID }) else {
                 throw DealError.notEligible
             }
-            let value = evaluation(of: player, for: id, extensionMarket: m)
+            let value = agentEvaluation(of: player, for: id, extensionMarket: m)
             let reservation = extensionReservation(for: player, club: clubs[id], value: value, market: m)
             guard let counter = Evaluation.counter(to: deal, player: player, club: clubs[id], value: value,
                                                    target: reservation.target, cap: m.cap) else {
@@ -705,7 +715,8 @@ public extension Career {
             let starters = player.position.startingJobs(in: club.plan)
             let grades = depth.map { evaluation(of: $0, for: club.id).projectedGrade }.sorted(by: >)
             guard value.expectedRole >= 0.6, grades.count < starters || value.projectedGrade >= grades[starters - 1] + 5 else { continue }
-            let possible = Evaluation.appeal(of: inquiry.deal, to: player, club: club, value: value) * discount
+            let personal = agentEvaluation(of: player, for: club.id)
+            let possible = Evaluation.appeal(of: inquiry.deal, to: player, club: club, value: personal) * discount
             if possible > best { best = possible; interestedClub = club.id }
         }
         return interestedClub
@@ -734,7 +745,7 @@ public extension Career {
             }
             offer.deal = payable
             if ours { userOutcome = .declined }
-            let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
+            let value = agentEvaluation(of: p, for: club.id, releasing: offer.releasing)
             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
                                               meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
@@ -809,7 +820,7 @@ public extension Career {
         } else if filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
         } else if let declined = viable.first(where: { $0.clubID == user }) {
-            let value = evaluation(of: p, for: user, releasing: declined.releasing)
+            let value = agentEvaluation(of: p, for: user, releasing: declined.releasing)
             if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
                                                 target: m.acceptanceTarget(for: value), cap: m.cap, signingWeek: regularSigningWeek) {
                 if m.counters == nil { m.counters = [:] }

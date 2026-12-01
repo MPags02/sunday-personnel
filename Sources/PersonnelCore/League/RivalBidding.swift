@@ -42,20 +42,20 @@ extension Deal {
 
 extension RivalMarketSearch {
     /// A concrete reserve search uses the same club evaluation and agent response as an offer from the GM.
-    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation,
+    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation, personal: Valuation,
                              market: LeagueMarket, funding: [Int], budget: Int) -> (terms: Deal, priority: Double, note: String?)? {
         guard let room = funding.first, initial.fits(room: funding) else { return nil }
-        let target = market.acceptanceTarget(for: value)
+        let target = market.acceptanceTarget(for: personal)
         let ceiling = min(market.cap, budget, value.estimate)
         func acceptable(_ terms: Deal) -> Bool {
-            Evaluation.appeal(of: terms, to: player, club: club, value: value) >= target
+            Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
         }
         let deal: Deal
         let note: String?
         if acceptable(initial) {
             deal = initial
             note = nil
-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: value, target: target, cap: ceiling),
+        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: ceiling),
                   counter.terms.fits(room: funding),
                   acceptable(counter.terms) {
             deal = counter.terms
@@ -74,20 +74,21 @@ extension RivalMarketSearch {
     }
 
     static func startingOffer(_ initial: Deal, player: Athlete, club: GameClub, gradeOfIncumbent: Double,
-                              value: Valuation, funding: [Int], market: LeagueMarket) -> (deal: Deal, priority: Double, note: String?) {
+                              value: Valuation, agent: @autoclosure () -> Valuation, funding: [Int], market: LeagueMarket) -> (deal: Deal, priority: Double, note: String?) {
         let upgrade = value.projectedGrade - gradeOfIncumbent
         guard upgrade >= 5, value.expectedRole >= 0.6, let room = funding.first, room >= 750 else { return (initial, 0, nil) }
-        let ceiling = min(room, value.estimate), target = market.acceptanceTarget(for: value)
+        let personal = agent()
+        let ceiling = min(room, value.estimate), target = market.acceptanceTarget(for: personal)
         func acceptable(_ terms: Deal) -> Bool {
             terms.originalAnnual <= ceiling && terms.fits(room: funding) &&
-                Evaluation.appeal(of: terms, to: player, club: club, value: value) >= target
+                Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
         }
         let deal: Deal
         let note: String?
         if acceptable(initial) {
             deal = initial
             note = nil
-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: value, target: target, cap: market.cap),
+        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: market.cap),
                   acceptable(counter.terms) {
             deal = counter.terms
             note = "The club met his agent's counter. " + counter.reason
@@ -113,7 +114,8 @@ struct SpringReserveCandidate {
 
 extension RivalMarketSearch {
     static func alternatives(_ offers: [MarketOffer], for club: GameClub, reserves: [Int: SpringReserveCandidate],
-                             market: LeagueMarket, funding: [Int], openings: Int) -> [MarketOffer] {
+                             market: LeagueMarket, funding: [Int], openings: Int,
+                             agentValue: (Athlete) -> Valuation) -> [MarketOffer] {
         let limit = openings * 6
         guard openings == 1, let first = offers.first, reserves[first.playerID] != nil else {
             return Array(offers.prefix(limit))
@@ -121,7 +123,7 @@ extension RivalMarketSearch {
         var funded: [(priority: Double, offer: MarketOffer)] = []
         for var offer in offers {
             guard let candidate = reserves[offer.playerID],
-                  let result = reserveOffer(offer.deal, player: candidate.player, club: club, value: candidate.value,
+                  let result = reserveOffer(offer.deal, player: candidate.player, club: club, value: candidate.value, personal: agentValue(candidate.player),
                                             market: market, funding: funding, budget: candidate.budget) else { continue }
             offer.deal = result.terms
             offer.negotiationNote = result.note
@@ -217,7 +219,7 @@ extension Career {
                 var negotiation: String?
                 if let incumbent, let limits = funding[p.position] {
                     (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
-                                                                         value: value, funding: limits, market: m)
+                                                                         value: value, agent: agentEvaluation(of: p, for: id), funding: limits, market: m)
                 }
                 let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
@@ -256,7 +258,9 @@ extension Career {
                 }
                 if let count = selected[pos] {
                     let alternatives = RivalMarketSearch.alternatives(Array(candidates.map(\.offer)), for: club, reserves: reserves,
-                                                                     market: m, funding: funding[pos] ?? [], openings: count)
+                                                                     market: m, funding: funding[pos] ?? [], openings: count) {
+                        agentEvaluation(of: $0, for: id)
+                    }
                     plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: alternatives, openings: count))
                 }
             }

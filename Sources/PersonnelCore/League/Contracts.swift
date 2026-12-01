@@ -210,6 +210,9 @@ struct OfferAppeal {
 }
 
 public enum Evaluation {
+    // Club IDs start at zero. The agent keeps one independent reading from publicly observed work.
+    static let independentObserver = -1
+
     /// Search the negotiation increments, including the exact remaining room at the top.
     static func leastExpensiveTerms(upTo ceiling: Int, terms: (Int) -> Deal, accepted: (Deal) -> Bool) -> Deal? {
         guard ceiling >= 750, accepted(terms(ceiling)) else { return nil }
@@ -314,12 +317,12 @@ public enum Evaluation {
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
-                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil) -> Valuation {
+                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
         let depth = projectedDepth ?? club.depth(at: player.position)
-        let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: club.id)) }
+        let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: depthObserver ?? club.id)) }
         func role(after weeks: Int) -> Double {
             let available = peers.lazy.filter { $0.player.weeksOut <= weeks }.prefix(seats)
             guard available.count == seats else { return min(1, max(0.15, 0.83 + (observed - 45) * 0.032)) }
