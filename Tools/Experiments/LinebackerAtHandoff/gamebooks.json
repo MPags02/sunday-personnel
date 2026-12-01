@@ -1,0 +1,1968 @@
+[
+  {
+    "games" : 272,
+    "groups" : {
+      "RB \/ more than two to go" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 406,
+          "-2" : 149,
+          "-3" : 34,
+          "-4" : 1,
+          "0" : 774,
+          "1" : 1051,
+          "2" : 1089,
+          "3" : 924,
+          "4" : 554,
+          "5" : 239,
+          "6" : 46
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 1,
+          "-2" : 3,
+          "-3" : 3
+        },
+        "firstContactBehindLine" : {
+          "CB" : 6,
+          "DT" : 1364,
+          "EDGE" : 839,
+          "LB" : 794,
+          "S" : 6
+        },
+        "firstContactPosition" : {
+          "CB" : 191,
+          "DT" : 1652,
+          "EDGE" : 981,
+          "LB" : 7405,
+          "S" : 397
+        },
+        "linebackerContactDepth" : {
+          "-1" : 548,
+          "-2" : 201,
+          "-3" : 44,
+          "-4" : 1,
+          "0" : 1047,
+          "1" : 1464,
+          "2" : 1561,
+          "3" : 1314,
+          "4" : 809,
+          "5" : 346,
+          "6" : 67,
+          "7" : 2
+        },
+        "lossFinishers" : {
+          "CB" : 1,
+          "DT" : 468,
+          "EDGE" : 245,
+          "LB" : 7,
+          "S" : 57
+        },
+        "losses" : 922,
+        "lostYards" : 1398,
+        "namedLosses" : 778,
+        "plays" : 11195
+      },
+      "all runs" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 472,
+          "-2" : 182,
+          "-3" : 48,
+          "-4" : 7,
+          "-5" : 1,
+          "0" : 895,
+          "1" : 1186,
+          "2" : 1198,
+          "3" : 1023,
+          "4" : 598,
+          "5" : 254,
+          "6" : 49
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 6,
+          "-2" : 9,
+          "-3" : 5,
+          "-4" : 5,
+          "-5" : 1
+        },
+        "firstContactBehindLine" : {
+          "CB" : 6,
+          "DT" : 1412,
+          "EDGE" : 872,
+          "LB" : 982,
+          "S" : 8
+        },
+        "firstContactPosition" : {
+          "CB" : 193,
+          "DT" : 1859,
+          "EDGE" : 1118,
+          "LB" : 8350,
+          "S" : 434
+        },
+        "linebackerContactDepth" : {
+          "-1" : 654,
+          "-2" : 252,
+          "-3" : 68,
+          "-4" : 7,
+          "-5" : 1,
+          "0" : 1221,
+          "1" : 1666,
+          "2" : 1717,
+          "3" : 1447,
+          "4" : 873,
+          "5" : 369,
+          "6" : 72,
+          "7" : 2
+        },
+        "lossFinishers" : {
+          "CB" : 2,
+          "DT" : 534,
+          "EDGE" : 326,
+          "LB" : 43,
+          "S" : 62
+        },
+        "losses" : 1144,
+        "lostYards" : 1783,
+        "namedLosses" : 967,
+        "plays" : 13643
+      },
+      "option give" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 28,
+          "-2" : 10,
+          "-3" : 2,
+          "0" : 54,
+          "1" : 69,
+          "2" : 75,
+          "3" : 83,
+          "4" : 54,
+          "5" : 16,
+          "6" : 4
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 119,
+          "EDGE" : 1,
+          "LB" : 54,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "CB" : 3,
+          "DT" : 157,
+          "EDGE" : 1,
+          "LB" : 563,
+          "S" : 16
+        },
+        "linebackerContactDepth" : {
+          "-1" : 39,
+          "-2" : 13,
+          "-3" : 2,
+          "0" : 70,
+          "1" : 94,
+          "2" : 106,
+          "3" : 129,
+          "4" : 74,
+          "5" : 27,
+          "6" : 8
+        },
+        "lossFinishers" : {
+          "DT" : 42,
+          "S" : 4
+        },
+        "losses" : 56,
+        "lostYards" : 84,
+        "namedLosses" : 46,
+        "plays" : 784
+      },
+      "option give \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 19,
+          "-2" : 8,
+          "-3" : 2,
+          "0" : 34,
+          "1" : 40,
+          "2" : 25,
+          "3" : 36,
+          "4" : 27,
+          "5" : 7
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 40,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "CB" : 2,
+          "LB" : 288,
+          "S" : 4
+        },
+        "linebackerContactDepth" : {
+          "-1" : 27,
+          "-2" : 11,
+          "-3" : 2,
+          "0" : 44,
+          "1" : 56,
+          "2" : 44,
+          "3" : 57,
+          "4" : 36,
+          "5" : 10
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 1,
+        "lostYards" : 1,
+        "namedLosses" : 0,
+        "plays" : 294
+      },
+      "option give \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 9,
+          "-2" : 2,
+          "0" : 20,
+          "1" : 29,
+          "2" : 50,
+          "3" : 47,
+          "4" : 27,
+          "5" : 9,
+          "6" : 4
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 14
+        },
+        "firstContactPosition" : {
+          "CB" : 1,
+          "LB" : 275,
+          "S" : 4
+        },
+        "linebackerContactDepth" : {
+          "-1" : 12,
+          "-2" : 2,
+          "0" : 26,
+          "1" : 38,
+          "2" : 62,
+          "3" : 72,
+          "4" : 38,
+          "5" : 17,
+          "6" : 8
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 318
+      },
+      "option give \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 119,
+          "EDGE" : 1
+        },
+        "firstContactPosition" : {
+          "DT" : 157,
+          "EDGE" : 1,
+          "S" : 8
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 42,
+          "S" : 4
+        },
+        "losses" : 55,
+        "lostYards" : 83,
+        "namedLosses" : 46,
+        "plays" : 172
+      },
+      "ordinary" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 364,
+          "-2" : 129,
+          "-3" : 28,
+          "0" : 710,
+          "1" : 990,
+          "2" : 1025,
+          "3" : 875,
+          "4" : 510,
+          "5" : 228,
+          "6" : 43
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 1,
+          "-2" : 3
+        },
+        "firstContactBehindLine" : {
+          "CB" : 5,
+          "DT" : 1293,
+          "EDGE" : 871,
+          "LB" : 703,
+          "S" : 5
+        },
+        "firstContactPosition" : {
+          "CB" : 188,
+          "DT" : 1473,
+          "EDGE" : 979,
+          "LB" : 6851,
+          "S" : 379
+        },
+        "linebackerContactDepth" : {
+          "-1" : 490,
+          "-2" : 177,
+          "-3" : 36,
+          "0" : 959,
+          "1" : 1374,
+          "2" : 1457,
+          "3" : 1221,
+          "4" : 745,
+          "5" : 329,
+          "6" : 61,
+          "7" : 2
+        },
+        "lossFinishers" : {
+          "DT" : 414,
+          "EDGE" : 238,
+          "LB" : 4,
+          "S" : 51
+        },
+        "losses" : 838,
+        "lostYards" : 1262,
+        "namedLosses" : 707,
+        "plays" : 10378
+      },
+      "ordinary \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 285,
+          "-2" : 112,
+          "-3" : 28,
+          "0" : 506,
+          "1" : 575,
+          "2" : 561,
+          "3" : 440,
+          "4" : 224,
+          "5" : 81,
+          "6" : 8
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 1,
+          "-2" : 3
+        },
+        "firstContactBehindLine" : {
+          "CB" : 4,
+          "LB" : 564,
+          "S" : 4
+        },
+        "firstContactPosition" : {
+          "CB" : 60,
+          "LB" : 3836,
+          "S" : 94
+        },
+        "linebackerContactDepth" : {
+          "-1" : 377,
+          "-2" : 151,
+          "-3" : 36,
+          "0" : 647,
+          "1" : 780,
+          "2" : 790,
+          "3" : 606,
+          "4" : 321,
+          "5" : 116,
+          "6" : 12
+        },
+        "lossFinishers" : {
+          "LB" : 4
+        },
+        "losses" : 6,
+        "lostYards" : 7,
+        "namedLosses" : 4,
+        "plays" : 3990
+      },
+      "ordinary \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 79,
+          "-2" : 17,
+          "0" : 204,
+          "1" : 415,
+          "2" : 464,
+          "3" : 435,
+          "4" : 286,
+          "5" : 147,
+          "6" : 35
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 139,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "CB" : 128,
+          "LB" : 3015,
+          "S" : 145
+        },
+        "linebackerContactDepth" : {
+          "-1" : 113,
+          "-2" : 26,
+          "0" : 312,
+          "1" : 594,
+          "2" : 667,
+          "3" : 615,
+          "4" : 424,
+          "5" : 213,
+          "6" : 49,
+          "7" : 2
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 3719
+      },
+      "ordinary \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 1293,
+          "EDGE" : 871
+        },
+        "firstContactPosition" : {
+          "DT" : 1473,
+          "EDGE" : 979,
+          "S" : 140
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 414,
+          "EDGE" : 238,
+          "S" : 51
+        },
+        "losses" : 832,
+        "lostYards" : 1255,
+        "namedLosses" : 703,
+        "plays" : 2669
+      },
+      "short front" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 80,
+          "-2" : 43,
+          "-3" : 18,
+          "-4" : 7,
+          "-5" : 1,
+          "0" : 131,
+          "1" : 127,
+          "2" : 98,
+          "3" : 65,
+          "4" : 34,
+          "5" : 10,
+          "6" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 5,
+          "-2" : 6,
+          "-3" : 5,
+          "-4" : 5,
+          "-5" : 1
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 225,
+          "S" : 2
+        },
+        "firstContactPosition" : {
+          "CB" : 2,
+          "DT" : 229,
+          "EDGE" : 138,
+          "LB" : 936,
+          "S" : 39
+        },
+        "linebackerContactDepth" : {
+          "-1" : 125,
+          "-2" : 62,
+          "-3" : 30,
+          "-4" : 7,
+          "-5" : 1,
+          "0" : 192,
+          "1" : 198,
+          "2" : 154,
+          "3" : 97,
+          "4" : 54,
+          "5" : 13,
+          "6" : 3
+        },
+        "lossFinishers" : {
+          "CB" : 1,
+          "DT" : 78,
+          "EDGE" : 50,
+          "LB" : 22,
+          "S" : 7
+        },
+        "losses" : 185,
+        "lostYards" : 305,
+        "namedLosses" : 158,
+        "plays" : 1471
+      },
+      "short front \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 63,
+          "-2" : 36,
+          "-3" : 17,
+          "-4" : 7,
+          "-5" : 1,
+          "0" : 76,
+          "1" : 79,
+          "2" : 57,
+          "3" : 30,
+          "4" : 16,
+          "5" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 5,
+          "-2" : 6,
+          "-3" : 5,
+          "-4" : 5,
+          "-5" : 1
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 174,
+          "S" : 2
+        },
+        "firstContactPosition" : {
+          "CB" : 1,
+          "LB" : 553,
+          "S" : 13
+        },
+        "linebackerContactDepth" : {
+          "-1" : 87,
+          "-2" : 52,
+          "-3" : 27,
+          "-4" : 7,
+          "-5" : 1,
+          "0" : 102,
+          "1" : 117,
+          "2" : 89,
+          "3" : 44,
+          "4" : 25,
+          "5" : 2
+        },
+        "lossFinishers" : {
+          "CB" : 1,
+          "LB" : 22
+        },
+        "losses" : 27,
+        "lostYards" : 33,
+        "namedLosses" : 23,
+        "plays" : 597
+      },
+      "short front \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 17,
+          "-2" : 7,
+          "-3" : 1,
+          "0" : 55,
+          "1" : 48,
+          "2" : 41,
+          "3" : 35,
+          "4" : 18,
+          "5" : 8,
+          "6" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 51
+        },
+        "firstContactPosition" : {
+          "CB" : 1,
+          "LB" : 383,
+          "S" : 5
+        },
+        "linebackerContactDepth" : {
+          "-1" : 38,
+          "-2" : 10,
+          "-3" : 3,
+          "0" : 90,
+          "1" : 81,
+          "2" : 65,
+          "3" : 53,
+          "4" : 29,
+          "5" : 11,
+          "6" : 3
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 476
+      },
+      "short front \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+
+        },
+        "firstContactPosition" : {
+          "DT" : 229,
+          "EDGE" : 138,
+          "S" : 21
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 78,
+          "EDGE" : 50,
+          "S" : 7
+        },
+        "losses" : 158,
+        "lostYards" : 272,
+        "namedLosses" : 135,
+        "plays" : 398
+      }
+    },
+    "points" : 10884,
+    "rushingYards" : 60011,
+    "seed" : 28501
+  },
+  {
+    "games" : 272,
+    "groups" : {
+      "RB \/ more than two to go" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 393,
+          "-2" : 117,
+          "-3" : 13,
+          "-4" : 1,
+          "0" : 763,
+          "1" : 1090,
+          "2" : 1195,
+          "3" : 998,
+          "4" : 642,
+          "5" : 298,
+          "6" : 66,
+          "7" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 2,
+          "-2" : 6,
+          "-3" : 4,
+          "-4" : 1
+        },
+        "firstContactBehindLine" : {
+          "CB" : 8,
+          "DT" : 1243,
+          "EDGE" : 732,
+          "LB" : 711,
+          "S" : 16
+        },
+        "firstContactPosition" : {
+          "CB" : 210,
+          "DT" : 1517,
+          "EDGE" : 863,
+          "LB" : 7711,
+          "S" : 534
+        },
+        "linebackerContactDepth" : {
+          "-1" : 519,
+          "-2" : 168,
+          "-3" : 23,
+          "-4" : 1,
+          "0" : 1052,
+          "1" : 1462,
+          "2" : 1673,
+          "3" : 1402,
+          "4" : 904,
+          "5" : 410,
+          "6" : 93,
+          "7" : 3
+        },
+        "lossFinishers" : {
+          "DT" : 429,
+          "EDGE" : 194,
+          "LB" : 13,
+          "S" : 75
+        },
+        "losses" : 823,
+        "lostYards" : 1222,
+        "namedLosses" : 711,
+        "plays" : 11457
+      },
+      "all runs" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 461,
+          "-2" : 143,
+          "-3" : 17,
+          "-4" : 4,
+          "-5" : 2,
+          "0" : 851,
+          "1" : 1195,
+          "2" : 1285,
+          "3" : 1101,
+          "4" : 692,
+          "5" : 327,
+          "6" : 75,
+          "7" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 9,
+          "-2" : 10,
+          "-3" : 6,
+          "-4" : 4,
+          "-5" : 2
+        },
+        "firstContactBehindLine" : {
+          "CB" : 9,
+          "DT" : 1295,
+          "EDGE" : 758,
+          "LB" : 882,
+          "S" : 21
+        },
+        "firstContactPosition" : {
+          "CB" : 216,
+          "DT" : 1756,
+          "EDGE" : 990,
+          "LB" : 8611,
+          "S" : 605
+        },
+        "linebackerContactDepth" : {
+          "-1" : 628,
+          "-2" : 211,
+          "-3" : 33,
+          "-4" : 8,
+          "-5" : 2,
+          "0" : 1198,
+          "1" : 1626,
+          "2" : 1812,
+          "3" : 1547,
+          "4" : 987,
+          "5" : 451,
+          "6" : 104,
+          "7" : 3
+        },
+        "lossFinishers" : {
+          "DT" : 501,
+          "EDGE" : 290,
+          "LB" : 46,
+          "S" : 90
+        },
+        "losses" : 1056,
+        "lostYards" : 1658,
+        "namedLosses" : 927,
+        "plays" : 13798
+      },
+      "option give" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 25,
+          "-2" : 11,
+          "-3" : 1,
+          "0" : 51,
+          "1" : 70,
+          "2" : 74,
+          "3" : 83,
+          "4" : 42,
+          "5" : 24,
+          "6" : 7
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "DT" : 124,
+          "EDGE" : 2,
+          "LB" : 51,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "CB" : 3,
+          "DT" : 155,
+          "EDGE" : 2,
+          "LB" : 547,
+          "S" : 16
+        },
+        "linebackerContactDepth" : {
+          "-1" : 35,
+          "-2" : 15,
+          "-3" : 1,
+          "0" : 65,
+          "1" : 98,
+          "2" : 108,
+          "3" : 111,
+          "4" : 70,
+          "5" : 34,
+          "6" : 10
+        },
+        "lossFinishers" : {
+          "DT" : 42,
+          "EDGE" : 1,
+          "S" : 5
+        },
+        "losses" : 55,
+        "lostYards" : 82,
+        "namedLosses" : 48,
+        "plays" : 767
+      },
+      "option give \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 21,
+          "-2" : 10,
+          "-3" : 1,
+          "0" : 39,
+          "1" : 45,
+          "2" : 38,
+          "3" : 34,
+          "4" : 20,
+          "5" : 10
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 43,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "CB" : 2,
+          "LB" : 307,
+          "S" : 3
+        },
+        "linebackerContactDepth" : {
+          "-1" : 28,
+          "-2" : 14,
+          "-3" : 1,
+          "0" : 47,
+          "1" : 65,
+          "2" : 57,
+          "3" : 49,
+          "4" : 31,
+          "5" : 15
+        },
+        "lossFinishers" : {
+          "S" : 1
+        },
+        "losses" : 1,
+        "lostYards" : 1,
+        "namedLosses" : 1,
+        "plays" : 312
+      },
+      "option give \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 4,
+          "-2" : 1,
+          "0" : 12,
+          "1" : 25,
+          "2" : 36,
+          "3" : 49,
+          "4" : 22,
+          "5" : 14,
+          "6" : 7
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 8
+        },
+        "firstContactPosition" : {
+          "CB" : 1,
+          "LB" : 240,
+          "S" : 4
+        },
+        "linebackerContactDepth" : {
+          "-1" : 7,
+          "-2" : 1,
+          "0" : 18,
+          "1" : 33,
+          "2" : 51,
+          "3" : 62,
+          "4" : 39,
+          "5" : 19,
+          "6" : 10
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 283
+      },
+      "option give \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 124,
+          "EDGE" : 2
+        },
+        "firstContactPosition" : {
+          "DT" : 155,
+          "EDGE" : 2,
+          "S" : 9
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 42,
+          "EDGE" : 1,
+          "S" : 4
+        },
+        "losses" : 54,
+        "lostYards" : 81,
+        "namedLosses" : 47,
+        "plays" : 172
+      },
+      "ordinary" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 352,
+          "-2" : 100,
+          "-3" : 10,
+          "0" : 688,
+          "1" : 1013,
+          "2" : 1125,
+          "3" : 923,
+          "4" : 614,
+          "5" : 286,
+          "6" : 66,
+          "7" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 2,
+          "-2" : 6,
+          "-3" : 3
+        },
+        "firstContactBehindLine" : {
+          "CB" : 7,
+          "DT" : 1171,
+          "EDGE" : 756,
+          "LB" : 619,
+          "S" : 13
+        },
+        "firstContactPosition" : {
+          "CB" : 206,
+          "DT" : 1329,
+          "EDGE" : 841,
+          "LB" : 7130,
+          "S" : 515
+        },
+        "linebackerContactDepth" : {
+          "-1" : 457,
+          "-2" : 145,
+          "-3" : 17,
+          "0" : 954,
+          "1" : 1342,
+          "2" : 1572,
+          "3" : 1298,
+          "4" : 858,
+          "5" : 394,
+          "6" : 89,
+          "7" : 3
+        },
+        "lossFinishers" : {
+          "DT" : 368,
+          "EDGE" : 188,
+          "LB" : 11,
+          "S" : 70
+        },
+        "losses" : 729,
+        "lostYards" : 1065,
+        "namedLosses" : 637,
+        "plays" : 10585
+      },
+      "ordinary \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 259,
+          "-2" : 88,
+          "-3" : 10,
+          "0" : 467,
+          "1" : 585,
+          "2" : 595,
+          "3" : 457,
+          "4" : 270,
+          "5" : 93,
+          "6" : 15
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 2,
+          "-2" : 6,
+          "-3" : 3
+        },
+        "firstContactBehindLine" : {
+          "CB" : 6,
+          "LB" : 481,
+          "S" : 6
+        },
+        "firstContactPosition" : {
+          "CB" : 78,
+          "LB" : 3796,
+          "S" : 117
+        },
+        "linebackerContactDepth" : {
+          "-1" : 339,
+          "-2" : 125,
+          "-3" : 17,
+          "0" : 632,
+          "1" : 756,
+          "2" : 801,
+          "3" : 615,
+          "4" : 364,
+          "5" : 128,
+          "6" : 18
+        },
+        "lossFinishers" : {
+          "LB" : 11,
+          "S" : 1
+        },
+        "losses" : 13,
+        "lostYards" : 13,
+        "namedLosses" : 12,
+        "plays" : 3991
+      },
+      "ordinary \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 93,
+          "-2" : 12,
+          "0" : 221,
+          "1" : 428,
+          "2" : 530,
+          "3" : 466,
+          "4" : 344,
+          "5" : 193,
+          "6" : 51,
+          "7" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 138,
+          "S" : 7
+        },
+        "firstContactPosition" : {
+          "CB" : 128,
+          "LB" : 3334,
+          "S" : 185
+        },
+        "linebackerContactDepth" : {
+          "-1" : 118,
+          "-2" : 20,
+          "0" : 322,
+          "1" : 586,
+          "2" : 771,
+          "3" : 683,
+          "4" : 494,
+          "5" : 266,
+          "6" : 71,
+          "7" : 3
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 4153
+      },
+      "ordinary \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 1171,
+          "EDGE" : 756
+        },
+        "firstContactPosition" : {
+          "DT" : 1329,
+          "EDGE" : 841,
+          "S" : 213
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 368,
+          "EDGE" : 188,
+          "S" : 69
+        },
+        "losses" : 716,
+        "lostYards" : 1052,
+        "namedLosses" : 625,
+        "plays" : 2441
+      },
+      "short front" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 84,
+          "-2" : 32,
+          "-3" : 6,
+          "-4" : 4,
+          "-5" : 2,
+          "0" : 112,
+          "1" : 112,
+          "2" : 86,
+          "3" : 95,
+          "4" : 36,
+          "5" : 17,
+          "6" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 7,
+          "-2" : 4,
+          "-3" : 3,
+          "-4" : 4,
+          "-5" : 2
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 212,
+          "S" : 7
+        },
+        "firstContactPosition" : {
+          "CB" : 7,
+          "DT" : 272,
+          "EDGE" : 147,
+          "LB" : 934,
+          "S" : 74
+        },
+        "linebackerContactDepth" : {
+          "-1" : 136,
+          "-2" : 51,
+          "-3" : 15,
+          "-4" : 8,
+          "-5" : 2,
+          "0" : 179,
+          "1" : 186,
+          "2" : 132,
+          "3" : 138,
+          "4" : 59,
+          "5" : 23,
+          "6" : 5
+        },
+        "lossFinishers" : {
+          "DT" : 91,
+          "EDGE" : 50,
+          "LB" : 20,
+          "S" : 15
+        },
+        "losses" : 199,
+        "lostYards" : 347,
+        "namedLosses" : 176,
+        "plays" : 1559
+      },
+      "short front \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 57,
+          "-2" : 26,
+          "-3" : 5,
+          "-4" : 4,
+          "-5" : 2,
+          "0" : 76,
+          "1" : 68,
+          "2" : 43,
+          "3" : 46,
+          "4" : 15,
+          "5" : 5
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 7,
+          "-2" : 4,
+          "-3" : 2,
+          "-4" : 4,
+          "-5" : 2
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 151,
+          "S" : 7
+        },
+        "firstContactPosition" : {
+          "CB" : 4,
+          "LB" : 534,
+          "S" : 20
+        },
+        "linebackerContactDepth" : {
+          "-1" : 88,
+          "-2" : 39,
+          "-3" : 14,
+          "-4" : 8,
+          "-5" : 2,
+          "0" : 118,
+          "1" : 104,
+          "2" : 66,
+          "3" : 62,
+          "4" : 26,
+          "5" : 6,
+          "6" : 1
+        },
+        "lossFinishers" : {
+          "LB" : 19
+        },
+        "losses" : 21,
+        "lostYards" : 27,
+        "namedLosses" : 19,
+        "plays" : 589
+      },
+      "short front \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 27,
+          "-2" : 6,
+          "-3" : 1,
+          "0" : 36,
+          "1" : 44,
+          "2" : 43,
+          "3" : 49,
+          "4" : 21,
+          "5" : 12,
+          "6" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-3" : 1
+        },
+        "firstContactBehindLine" : {
+          "LB" : 61
+        },
+        "firstContactPosition" : {
+          "CB" : 3,
+          "LB" : 400,
+          "S" : 5
+        },
+        "linebackerContactDepth" : {
+          "-1" : 48,
+          "-2" : 12,
+          "-3" : 1,
+          "0" : 61,
+          "1" : 82,
+          "2" : 66,
+          "3" : 76,
+          "4" : 33,
+          "5" : 17,
+          "6" : 4
+        },
+        "lossFinishers" : {
+          "LB" : 1
+        },
+        "losses" : 1,
+        "lostYards" : 1,
+        "namedLosses" : 1,
+        "plays" : 484
+      },
+      "short front \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+
+        },
+        "firstContactPosition" : {
+          "DT" : 272,
+          "EDGE" : 147,
+          "S" : 49
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 91,
+          "EDGE" : 50,
+          "S" : 15
+        },
+        "losses" : 177,
+        "lostYards" : 319,
+        "namedLosses" : 156,
+        "plays" : 486
+      }
+    },
+    "points" : 10867,
+    "rushingYards" : 62318,
+    "seed" : 71318
+  },
+  {
+    "games" : 272,
+    "groups" : {
+      "RB \/ more than two to go" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 351,
+          "-2" : 116,
+          "-3" : 20,
+          "-4" : 1,
+          "0" : 684,
+          "1" : 1032,
+          "2" : 1066,
+          "3" : 942,
+          "4" : 507,
+          "5" : 245,
+          "6" : 62,
+          "7" : 3
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 6,
+          "-2" : 2,
+          "-3" : 4,
+          "-4" : 1
+        },
+        "firstContactBehindLine" : {
+          "CB" : 2,
+          "DT" : 1097,
+          "EDGE" : 647,
+          "LB" : 666,
+          "S" : 11
+        },
+        "firstContactPosition" : {
+          "CB" : 100,
+          "DT" : 1375,
+          "EDGE" : 775,
+          "LB" : 6982,
+          "S" : 453
+        },
+        "linebackerContactDepth" : {
+          "-1" : 472,
+          "-2" : 163,
+          "-3" : 29,
+          "-4" : 2,
+          "0" : 932,
+          "1" : 1412,
+          "2" : 1476,
+          "3" : 1287,
+          "4" : 767,
+          "5" : 355,
+          "6" : 80,
+          "7" : 6
+        },
+        "lossFinishers" : {
+          "DT" : 393,
+          "EDGE" : 189,
+          "LB" : 13,
+          "S" : 38
+        },
+        "losses" : 757,
+        "lostYards" : 1177,
+        "namedLosses" : 633,
+        "plays" : 10219
+      },
+      "all runs" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 413,
+          "-2" : 155,
+          "-3" : 29,
+          "-4" : 5,
+          "0" : 786,
+          "1" : 1155,
+          "2" : 1181,
+          "3" : 1038,
+          "4" : 567,
+          "5" : 264,
+          "6" : 69,
+          "7" : 5
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 7,
+          "-2" : 8,
+          "-3" : 7,
+          "-4" : 5
+        },
+        "firstContactBehindLine" : {
+          "CB" : 3,
+          "DT" : 1155,
+          "EDGE" : 683,
+          "LB" : 837,
+          "S" : 15
+        },
+        "firstContactPosition" : {
+          "CB" : 108,
+          "DT" : 1620,
+          "EDGE" : 894,
+          "LB" : 7914,
+          "S" : 493
+        },
+        "linebackerContactDepth" : {
+          "-1" : 573,
+          "-2" : 213,
+          "-3" : 44,
+          "-4" : 7,
+          "0" : 1087,
+          "1" : 1594,
+          "2" : 1638,
+          "3" : 1424,
+          "4" : 850,
+          "5" : 385,
+          "6" : 90,
+          "7" : 8
+        },
+        "lossFinishers" : {
+          "DT" : 479,
+          "EDGE" : 257,
+          "LB" : 42,
+          "S" : 48
+        },
+        "losses" : 980,
+        "lostYards" : 1554,
+        "namedLosses" : 826,
+        "plays" : 12559
+      },
+      "option give" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 24,
+          "-2" : 6,
+          "-3" : 3,
+          "0" : 38,
+          "1" : 62,
+          "2" : 63,
+          "3" : 54,
+          "4" : 36,
+          "5" : 20,
+          "6" : 7,
+          "7" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 93,
+          "LB" : 38,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "DT" : 112,
+          "LB" : 455,
+          "S" : 15
+        },
+        "linebackerContactDepth" : {
+          "-1" : 27,
+          "-2" : 8,
+          "-3" : 3,
+          "0" : 52,
+          "1" : 96,
+          "2" : 89,
+          "3" : 80,
+          "4" : 56,
+          "5" : 34,
+          "6" : 8,
+          "7" : 2
+        },
+        "lossFinishers" : {
+          "DT" : 28,
+          "S" : 1
+        },
+        "losses" : 36,
+        "lostYards" : 52,
+        "namedLosses" : 29,
+        "plays" : 630
+      },
+      "option give \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 21,
+          "-2" : 3,
+          "-3" : 3,
+          "0" : 24,
+          "1" : 34,
+          "2" : 35,
+          "3" : 27,
+          "4" : 16,
+          "5" : 7,
+          "6" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 32
+        },
+        "firstContactPosition" : {
+          "LB" : 226,
+          "S" : 2
+        },
+        "linebackerContactDepth" : {
+          "-1" : 24,
+          "-2" : 5,
+          "-3" : 3,
+          "0" : 30,
+          "1" : 47,
+          "2" : 48,
+          "3" : 36,
+          "4" : 21,
+          "5" : 10,
+          "6" : 2
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 228
+      },
+      "option give \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 3,
+          "-2" : 3,
+          "0" : 14,
+          "1" : 28,
+          "2" : 28,
+          "3" : 27,
+          "4" : 20,
+          "5" : 13,
+          "6" : 5,
+          "7" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 6,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "LB" : 229,
+          "S" : 4
+        },
+        "linebackerContactDepth" : {
+          "-1" : 3,
+          "-2" : 3,
+          "0" : 22,
+          "1" : 49,
+          "2" : 41,
+          "3" : 44,
+          "4" : 35,
+          "5" : 24,
+          "6" : 6,
+          "7" : 2
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 276
+      },
+      "option give \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 93
+        },
+        "firstContactPosition" : {
+          "DT" : 112,
+          "S" : 9
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 28,
+          "S" : 1
+        },
+        "losses" : 36,
+        "lostYards" : 52,
+        "namedLosses" : 29,
+        "plays" : 126
+      },
+      "ordinary" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 317,
+          "-2" : 103,
+          "-3" : 11,
+          "0" : 648,
+          "1" : 965,
+          "2" : 1026,
+          "3" : 907,
+          "4" : 491,
+          "5" : 231,
+          "6" : 59,
+          "7" : 3
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 4,
+          "-2" : 1,
+          "-3" : 2
+        },
+        "firstContactBehindLine" : {
+          "CB" : 2,
+          "DT" : 1062,
+          "EDGE" : 683,
+          "LB" : 597,
+          "S" : 9
+        },
+        "firstContactPosition" : {
+          "CB" : 107,
+          "DT" : 1235,
+          "EDGE" : 753,
+          "LB" : 6553,
+          "S" : 430
+        },
+        "linebackerContactDepth" : {
+          "-1" : 431,
+          "-2" : 145,
+          "-3" : 21,
+          "0" : 877,
+          "1" : 1296,
+          "2" : 1411,
+          "3" : 1230,
+          "4" : 729,
+          "5" : 331,
+          "6" : 75,
+          "7" : 6
+        },
+        "lossFinishers" : {
+          "DT" : 352,
+          "EDGE" : 179,
+          "LB" : 7,
+          "S" : 35
+        },
+        "losses" : 685,
+        "lostYards" : 1059,
+        "namedLosses" : 573,
+        "plays" : 9558
+      },
+      "ordinary \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 231,
+          "-2" : 85,
+          "-3" : 11,
+          "0" : 425,
+          "1" : 597,
+          "2" : 566,
+          "3" : 448,
+          "4" : 185,
+          "5" : 95,
+          "6" : 11
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 4,
+          "-2" : 1,
+          "-3" : 2
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 460,
+          "S" : 8
+        },
+        "firstContactPosition" : {
+          "CB" : 29,
+          "LB" : 3562,
+          "S" : 128
+        },
+        "linebackerContactDepth" : {
+          "-1" : 317,
+          "-2" : 122,
+          "-3" : 21,
+          "0" : 562,
+          "1" : 786,
+          "2" : 738,
+          "3" : 594,
+          "4" : 276,
+          "5" : 131,
+          "6" : 14
+        },
+        "lossFinishers" : {
+          "LB" : 7
+        },
+        "losses" : 7,
+        "lostYards" : 7,
+        "namedLosses" : 7,
+        "plays" : 3719
+      },
+      "ordinary \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 86,
+          "-2" : 18,
+          "0" : 223,
+          "1" : 368,
+          "2" : 460,
+          "3" : 459,
+          "4" : 306,
+          "5" : 136,
+          "6" : 48,
+          "7" : 3
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 137,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "CB" : 78,
+          "LB" : 2991,
+          "S" : 197
+        },
+        "linebackerContactDepth" : {
+          "-1" : 114,
+          "-2" : 23,
+          "0" : 315,
+          "1" : 510,
+          "2" : 673,
+          "3" : 636,
+          "4" : 453,
+          "5" : 200,
+          "6" : 61,
+          "7" : 6
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 3697
+      },
+      "ordinary \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "DT" : 1062,
+          "EDGE" : 683
+        },
+        "firstContactPosition" : {
+          "DT" : 1235,
+          "EDGE" : 753,
+          "S" : 105
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 352,
+          "EDGE" : 179,
+          "S" : 35
+        },
+        "losses" : 678,
+        "lostYards" : 1052,
+        "namedLosses" : 566,
+        "plays" : 2142
+      },
+      "short front" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 72,
+          "-2" : 46,
+          "-3" : 15,
+          "-4" : 5,
+          "0" : 100,
+          "1" : 128,
+          "2" : 92,
+          "3" : 77,
+          "4" : 40,
+          "5" : 13,
+          "6" : 3
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 3,
+          "-2" : 7,
+          "-3" : 5,
+          "-4" : 5
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 202,
+          "S" : 5
+        },
+        "firstContactPosition" : {
+          "CB" : 1,
+          "DT" : 273,
+          "EDGE" : 141,
+          "LB" : 906,
+          "S" : 48
+        },
+        "linebackerContactDepth" : {
+          "-1" : 115,
+          "-2" : 60,
+          "-3" : 20,
+          "-4" : 7,
+          "0" : 158,
+          "1" : 202,
+          "2" : 138,
+          "3" : 114,
+          "4" : 65,
+          "5" : 20,
+          "6" : 7
+        },
+        "lossFinishers" : {
+          "DT" : 99,
+          "EDGE" : 53,
+          "LB" : 20,
+          "S" : 10
+        },
+        "losses" : 205,
+        "lostYards" : 324,
+        "namedLosses" : 182,
+        "plays" : 1489
+      },
+      "short front \/ Block developing" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 59,
+          "-2" : 36,
+          "-3" : 13,
+          "-4" : 5,
+          "0" : 69,
+          "1" : 70,
+          "2" : 45,
+          "3" : 33,
+          "4" : 16,
+          "5" : 7,
+          "6" : 1
+        },
+        "creditedLinebackerLossByDepth" : {
+          "-1" : 3,
+          "-2" : 7,
+          "-3" : 5,
+          "-4" : 5
+        },
+        "firstContactBehindLine" : {
+          "CB" : 1,
+          "LB" : 154,
+          "S" : 4
+        },
+        "firstContactPosition" : {
+          "CB" : 1,
+          "LB" : 510,
+          "S" : 11
+        },
+        "linebackerContactDepth" : {
+          "-1" : 83,
+          "-2" : 47,
+          "-3" : 17,
+          "-4" : 7,
+          "0" : 100,
+          "1" : 114,
+          "2" : 64,
+          "3" : 47,
+          "4" : 21,
+          "5" : 9,
+          "6" : 1
+        },
+        "lossFinishers" : {
+          "LB" : 20
+        },
+        "losses" : 23,
+        "lostYards" : 28,
+        "namedLosses" : 20,
+        "plays" : 552
+      },
+      "short front \/ Crease open" : {
+        "creditedLinebackerDepth" : {
+          "-1" : 13,
+          "-2" : 10,
+          "-3" : 2,
+          "0" : 31,
+          "1" : 58,
+          "2" : 47,
+          "3" : 44,
+          "4" : 24,
+          "5" : 6,
+          "6" : 2
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+          "LB" : 48,
+          "S" : 1
+        },
+        "firstContactPosition" : {
+          "LB" : 396,
+          "S" : 12
+        },
+        "linebackerContactDepth" : {
+          "-1" : 32,
+          "-2" : 13,
+          "-3" : 3,
+          "0" : 58,
+          "1" : 88,
+          "2" : 74,
+          "3" : 67,
+          "4" : 44,
+          "5" : 11,
+          "6" : 6
+        },
+        "lossFinishers" : {
+
+        },
+        "losses" : 0,
+        "lostYards" : 0,
+        "namedLosses" : 0,
+        "plays" : 484
+      },
+      "short front \/ Early penetration" : {
+        "creditedLinebackerDepth" : {
+
+        },
+        "creditedLinebackerLossByDepth" : {
+
+        },
+        "firstContactBehindLine" : {
+
+        },
+        "firstContactPosition" : {
+          "DT" : 273,
+          "EDGE" : 141,
+          "S" : 25
+        },
+        "linebackerContactDepth" : {
+
+        },
+        "lossFinishers" : {
+          "DT" : 99,
+          "EDGE" : 53,
+          "S" : 10
+        },
+        "losses" : 182,
+        "lostYards" : 296,
+        "namedLosses" : 162,
+        "plays" : 453
+      }
+    },
+    "points" : 11836,
+    "rushingYards" : 55633,
+    "seed" : 843917
+  }
+]
