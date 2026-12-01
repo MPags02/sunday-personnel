@@ -1,0 +1,522 @@
+{
+  "base": "f6279d8bcd43824dbeef4eddd1c76dc600fc44d4",
+  "windowsEngineSHA256": "f1746ba9238759f07ed0fe1029346e5f11e76d7f2a5955348290e76d56842ac6",
+  "careers": [
+    {
+      "seed": 73511,
+      "job": 0,
+      "firstJob": "Iron Harbor Riveters",
+      "prioritizeDefensiveBacks": false,
+      "draftPicks": [
+        {
+          "id": 3027202,
+          "player": "Eric Mitchell",
+          "overallPick": 143,
+          "roleAtPick": "Man coverage",
+          "takeawayAtPick": "No film study yet.",
+          "availablePlayers": [
+            "QB Ian James",
+            "TE Esteban Alexander",
+            "LB Theo Jennings"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "High Desert Owls",
+              "totalSnaps": 326,
+              "specialTeamsSnapsAsRecorded": 304,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Man coverage",
+                "No film study yet.",
+                "2027 regular season · Man first reads · 0 of 2 stayed covered"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "High Desert Owls",
+              "totalSnaps": 303,
+              "specialTeamsSnapsAsRecorded": 288,
+              "originalScoutingFileOnThisCard": [
+                "Pick #143 · High Desert Owls · Gulf Landing",
+                "2027 regular season · 2/3 first-contact stops · 0 INT · 0 PD"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        },
+        {
+          "id": 3027262,
+          "player": "Kurt Gray",
+          "overallPick": 175,
+          "roleAtPick": "Pass rusher",
+          "takeawayAtPick": "No film study yet.",
+          "availablePlayers": [
+            "LB Jabari Beasley",
+            "RB Blake Roberts",
+            "QB Gregory Bishop"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "High Desert Owls",
+              "totalSnaps": 57,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Pass rusher",
+                "No film study yet.",
+                "2027 regular season · 1 pressure on 17 charted rushes"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": null,
+              "totalSnaps": 0,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": null
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        }
+      ]
+    },
+    {
+      "seed": 73515,
+      "job": 1,
+      "firstJob": "Gulf Landing Skippers",
+      "prioritizeDefensiveBacks": false,
+      "draftPicks": [
+        {
+          "id": 3027048,
+          "player": "Charles Esparza",
+          "overallPick": 160,
+          "roleAtPick": "Run defender",
+          "takeawayAtPick": "Can be late to read the run.",
+          "availablePlayers": [
+            "OG Desmond Lowe",
+            "TE Logan Beck",
+            "QB Ellis Allen"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Gulf Landing Skippers",
+              "totalSnaps": 482,
+              "specialTeamsSnapsAsRecorded": 48,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Run defender",
+                "Can be late to read the run.",
+                "2027 regular season · 17/20 first-contact stops against the run"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "Gulf Landing Skippers",
+              "totalSnaps": 2,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": [
+                "Pick #160 · Gulf Landing Skippers · Piedmont A&M",
+                "2027 regular season · 0 sacks · 9 pressures"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        }
+      ]
+    },
+    {
+      "seed": 73518,
+      "job": 2,
+      "firstJob": "Magnolia Forge",
+      "prioritizeDefensiveBacks": false,
+      "draftPicks": [
+        {
+          "id": 3027087,
+          "player": "Heath Aguilar",
+          "overallPick": 150,
+          "roleAtPick": "Pass rusher",
+          "takeawayAtPick": "Can be slow to reach the quarterback.",
+          "availablePlayers": [
+            "DT Warren Ellis",
+            "TE Micah Albright",
+            "DT Orlando Thompson"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Magnolia Forge",
+              "totalSnaps": 558,
+              "specialTeamsSnapsAsRecorded": 241,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Pass rusher",
+                "Can be slow to reach the quarterback.",
+                "2027 regular season · 3 pressures on 86 charted rushes"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": null,
+              "totalSnaps": 0,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": null
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        },
+        {
+          "id": 3027052,
+          "player": "Warren Ellis",
+          "overallPick": 182,
+          "roleAtPick": "Run defender",
+          "takeawayAtPick": "Can lose his gap against the run.",
+          "availablePlayers": [
+            "LB Leon Daniels",
+            "TE Tyler Hansen",
+            "OG Lorenzo Vega"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Magnolia Forge",
+              "totalSnaps": 74,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Run defender",
+                "Can lose his gap against the run.",
+                "2027 regular season · 1/1 first-contact stops against the run"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": null,
+              "totalSnaps": 0,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": null
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        }
+      ]
+    },
+    {
+      "seed": 73521,
+      "job": 1,
+      "firstJob": "Gulf Landing Skippers",
+      "prioritizeDefensiveBacks": true,
+      "draftPicks": [
+        {
+          "id": 3027107,
+          "player": "Devon Butler",
+          "overallPick": 169,
+          "roleAtPick": "Man coverage",
+          "takeawayAtPick": "Can he carry a receiver in man coverage?",
+          "availablePlayers": [
+            "LB Ronan Austin",
+            "DT Nico Williams",
+            "S Lincoln Fields"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Gulf Landing Skippers",
+              "totalSnaps": 70,
+              "specialTeamsSnapsAsRecorded": 69,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Man coverage",
+                "Can he carry a receiver in man coverage?",
+                "2027 regular season · No first-read coverage charted"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "Gulf Landing Skippers",
+              "totalSnaps": 21,
+              "specialTeamsSnapsAsRecorded": 21,
+              "originalScoutingFileOnThisCard": [
+                "Pick #169 · Gulf Landing Skippers · Columbia Heights",
+                "2027 regular season · 1 defense · 69 special teams snaps"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        },
+        {
+          "id": 3027103,
+          "player": "Nico Williams",
+          "overallPick": 201,
+          "roleAtPick": "Run defender",
+          "takeawayAtPick": "Can lose his gap against the run.",
+          "availablePlayers": [
+            "DT Jared Davis",
+            "DT William Porter",
+            "DT Cecil Ingram"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Gulf Landing Skippers",
+              "totalSnaps": 896,
+              "specialTeamsSnapsAsRecorded": 83,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Run defender",
+                "Can lose his gap against the run.",
+                "2027 regular season · 8/13 first-contact stops against the run"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": null,
+              "totalSnaps": 0,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": null
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        }
+      ]
+    },
+    {
+      "seed": 73527,
+      "job": 2,
+      "firstJob": "North Sound Orcas",
+      "prioritizeDefensiveBacks": true,
+      "draftPicks": [
+        {
+          "id": 3027139,
+          "player": "Jamal Jones",
+          "overallPick": 156,
+          "roleAtPick": "Man coverage",
+          "takeawayAtPick": "Can he carry a receiver in man coverage?",
+          "availablePlayers": [
+            "EDGE Russell Greene",
+            "S Jabari Felton",
+            "DT Dominic Chang"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "North Sound Orcas",
+              "totalSnaps": 33,
+              "specialTeamsSnapsAsRecorded": 1,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Man coverage",
+                "Can he carry a receiver in man coverage?",
+                "2027 regular season · Man first reads · 1 of 2 stayed covered"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "North Sound Orcas",
+              "totalSnaps": 122,
+              "specialTeamsSnapsAsRecorded": 52,
+              "originalScoutingFileOnThisCard": [
+                "Pick #156 · North Sound Orcas · Palmetto Bay",
+                "2027 regular season · 0 INT · 0 PD"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        },
+        {
+          "id": 3027043,
+          "player": "Jabari Felton",
+          "overallPick": 188,
+          "roleAtPick": "Zone coverage",
+          "takeawayAtPick": "Can he recognize routes entering his zone?",
+          "availablePlayers": [
+            "DT Dominic Chang",
+            "CB Seth Burns",
+            "S Manuel Murphy"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "North Sound Orcas",
+              "totalSnaps": 317,
+              "specialTeamsSnapsAsRecorded": 291,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can he recognize routes entering his zone?",
+                "2027 regular season · No first-read coverage charted"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "North Sound Orcas",
+              "totalSnaps": 803,
+              "specialTeamsSnapsAsRecorded": 313,
+              "originalScoutingFileOnThisCard": [
+                "Pick #188 · North Sound Orcas · Port Union",
+                "2027 regular season · 0 INT · 0 PD"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": null
+        }
+      ]
+    },
+    {
+      "seed": 73534,
+      "job": 2,
+      "firstJob": "Port Union Beacons",
+      "prioritizeDefensiveBacks": true,
+      "draftPicks": [
+        {
+          "id": 3027160,
+          "player": "Cedric Bradford",
+          "overallPick": 148,
+          "roleAtPick": "Zone coverage",
+          "takeawayAtPick": "Can he recognize routes entering his zone?",
+          "availablePlayers": [
+            "EDGE Pablo Sawyer",
+            "DT Rory Nash",
+            "CB Leo Moore"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Port Union Beacons",
+              "totalSnaps": 472,
+              "specialTeamsSnapsAsRecorded": 201,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can he recognize routes entering his zone?",
+                "2027 regular season · Zone first reads · 1 of 4 stayed covered"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "Port Union Beacons",
+              "totalSnaps": 1181,
+              "specialTeamsSnapsAsRecorded": 138,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can he recognize routes entering his zone?",
+                "2027 regular season · Zone first reads · 1 of 4 stayed covered"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": "Keep"
+        },
+        {
+          "id": 3027088,
+          "player": "Alexander Taylor",
+          "overallPick": 180,
+          "roleAtPick": "Zone coverage",
+          "takeawayAtPick": "Can lose a receiver between zones.",
+          "availablePlayers": [
+            "EDGE Pablo Sawyer",
+            "DT Rory Nash",
+            "QB Devin Clemons"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Port Union Beacons",
+              "totalSnaps": 150,
+              "specialTeamsSnapsAsRecorded": 111,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can lose a receiver between zones.",
+                "2027 regular season · Zone first reads · 1 of 2 stayed covered"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "Port Union Beacons",
+              "totalSnaps": 828,
+              "specialTeamsSnapsAsRecorded": 52,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can lose a receiver between zones.",
+                "2027 regular season · Zone first reads · 1 of 2 stayed covered"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": "Keep"
+        }
+      ]
+    },
+    {
+      "seed": 73539,
+      "job": 0,
+      "firstJob": "Rain City Cedars",
+      "prioritizeDefensiveBacks": true,
+      "draftPicks": [
+        {
+          "id": 3027263,
+          "player": "Taylor Gibson",
+          "overallPick": 145,
+          "roleAtPick": "Zone coverage",
+          "takeawayAtPick": "Can lose a receiver between zones.",
+          "availablePlayers": [
+            "LB Fernando Fernández",
+            "EDGE Carson López",
+            "DT Jamal Greene"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Rain City Cedars",
+              "totalSnaps": 239,
+              "specialTeamsSnapsAsRecorded": 219,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can lose a receiver between zones.",
+                "2027 regular season · No first-read coverage charted"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "Rain City Cedars",
+              "totalSnaps": 1152,
+              "specialTeamsSnapsAsRecorded": 73,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can lose a receiver between zones.",
+                "2027 regular season · No first-read coverage charted"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": "Keep"
+        },
+        {
+          "id": 3027262,
+          "player": "Jalen Brown",
+          "overallPick": 177,
+          "roleAtPick": "Zone coverage",
+          "takeawayAtPick": "Can be late to recognize a route.",
+          "availablePlayers": [
+            "LB Fernando Fernández",
+            "C Jonah Shah",
+            "OG Ahmad Norris"
+          ],
+          "seasons": [
+            {
+              "year": 2027,
+              "activeClub": "Rain City Cedars",
+              "totalSnaps": 2,
+              "specialTeamsSnapsAsRecorded": null,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can be late to recognize a route.",
+                "2027 regular season · No first-read coverage charted"
+              ]
+            },
+            {
+              "year": 2028,
+              "activeClub": "Rain City Cedars",
+              "totalSnaps": 430,
+              "specialTeamsSnapsAsRecorded": 356,
+              "originalScoutingFileOnThisCard": [
+                "2027 draft · Zone coverage",
+                "Can be late to recognize a route.",
+                "2027 regular season · No first-read coverage charted"
+              ]
+            }
+          ],
+          "secondCampInSameGMRoom": "Keep"
+        }
+      ]
+    }
+  ]
+}
