@@ -56,6 +56,7 @@ public struct CollegeAssignment: Codable, Equatable {
     let wins, primaryWins, supportingWins: Int
     var linebackerRuns: LinebackerRunTape?
     var receiving: CollegeReceivingTape?
+    var backfieldProtection: BackfieldProtectionTape?
 
     var chartsReceivingHands: Bool { roleName == "Possession receiver" || roleName == "Receiving tight end" }
 
@@ -110,6 +111,10 @@ public struct CollegeAssignment: Codable, Equatable {
         var reader = RandomSource(seed: UInt64(playerID) &* 31_337 &+ UInt64(observer + 1) &* 7919
                                   &+ UInt64((skill?.rawValue ?? 7) + 1) &* 401)
         let impression = (reader.unit() - reader.unit()) * interpretation * 2
+        if let backfieldProtection {
+            let observation = backfieldProtection.reading
+            return Reading(center: observation.center + impression, variance: observation.variance + interpretation * interpretation)
+        }
         if let linebackerRuns {
             let measured = linebackerRuns.reading(recognitionOnly: skill == .awareness)
             return Reading(center: measured.center + impression, variance: measured.variance + interpretation * interpretation)
@@ -132,6 +137,7 @@ public struct CollegeAssignment: Codable, Equatable {
     }
 
     func finding(role: PlayerRole, position: Position) -> String {
+        if let backfieldProtection { return backfieldProtection.finding }
         if let linebackerRuns { return linebackerRuns.finding(reps: reps) }
         if position == .rb {
             var lines = ["\(role.name) · \(wins)/\(reps) carries graded as wins"]

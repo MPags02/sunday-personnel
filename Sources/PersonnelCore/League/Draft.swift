@@ -114,7 +114,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
     }
 
     public func scoutingEstimate(observer: Int, role: PlayerRole? = nil, professionalReps: Int = 0) -> ScoutingEstimate {
-        if let role, assignment(for: role) != nil {
+        if let role, assignment(for: role) != nil || role.chartsBackfieldProtection {
             return collegeProjection(role, observer: observer, professionalReps: professionalReps)
         }
         let relevant = visits.filter { role == nil || $0.roleName == nil || $0.roleName == role?.name }
@@ -420,12 +420,12 @@ public extension Career {
             signal = read.center
             visit.finding = file.finding(role: focus, position: p.position)
             visit.contactEvidence = file.linebackerRuns?.evidence
-            if p.position == .rb {
+            if p.position == .rb && !focus.chartsBackfieldProtection {
                 visit.runTiming = RunningBackTape(prospect: prospect, assignment: file,
                                                   zone: focus.name == PlayerRole.options(at: .rb)[0].name)
             }
         } else if let focus {
-            guard !focus.chartsRunFits else { throw DraftError.noFilm }
+            guard !focus.chartsRunFits, !focus.chartsBackfieldProtection else { throw DraftError.noFilm }
             let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
             signal = focus.execution(on: p) + Double(observed - p.grade)
             visit.finding = focus.filmFinding(observed: signal)

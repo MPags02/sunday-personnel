@@ -82,6 +82,8 @@ public struct ProtectionPickup: Codable, Equatable {
     let expectedContact: Int
     var opponentID: Int?
     var lane: RushLane?
+
+    static func contactChance(advantage: Double) -> Double { chance(0.76 + advantage * 0.009) }
 }
 
 public struct OutletCoverage: Codable, Equatable {
@@ -407,7 +409,7 @@ public enum Passing {
         let frontOpponent = helpsInside ? (matchup.interiorRush?.rush ?? matchup.rush) : matchup.rush
         let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? frontOpponent
         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
-        let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
+        let contacted = maxProtect && pickup.unit() < ProtectionPickup.contactChance(advantage: matchupEdge)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
@@ -539,7 +541,7 @@ public enum Passing {
                 play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(neutralSeparation + safetyStep) * 100).rounded()) : 0
             }
             if maxProtect {
-                let neutral = chance(0.76 + (70 - opponentRush - (blitz ? 4 : 0)) * 0.009)
+                let neutral = ProtectionPickup.contactChance(advantage: 70 - opponentRush - (blitz ? 4 : 0))
                 play.pickup = ProtectionPickup(playerID: matchup.outlet.id, madeContact: contacted,
                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
                                                expectedContact: Int((neutral * 100).rounded()),

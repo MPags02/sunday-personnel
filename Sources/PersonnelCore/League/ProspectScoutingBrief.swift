@@ -133,6 +133,24 @@ private extension PlayerRole {
 public extension Prospect {
     func scoutingBrief(for role: PlayerRole, observer: Int) -> ProspectScoutingBrief {
         let file = assignment(for: role)
+        if role.chartsBackfieldProtection {
+            let visit = visits.last { $0.method == .film && $0.roleName == role.name }
+            guard let tape = file?.backfieldProtection, tape.assignments > 0, let visit else {
+                let available = file?.backfieldProtection?.assignments
+                let source = available.map { "\(school) · \($0) assigned pickups on film" }
+                    ?? "\(school) · No college protection chart on file"
+                return .init(role: role.name,
+                             takeaway: (available ?? 0) > 0 ? "No film study yet." : "No college pickups to evaluate.",
+                             question: "Can he get in front of the rusher?", source: source)
+            }
+            let detail = "\(tape.finding) \(tape.protectionSnaps) pass-protection snaps."
+            let read = tape.assessment
+            return .init(role: role.name, takeaway: read.rawValue,
+                         strength: read == .strong ? "Met more assigned rushers than expected against this competition." : nil,
+                         concern: read == .concern ? "Missed more assigned rushers than expected against this competition." : nil,
+                         question: read == .mixed || read == .sparse ? "Can he handle a larger protection role?" : nil,
+                         source: "\(detail) · \(visit.source) · \(visit.dateLabel)")
+        }
         let measurements = PersonnelSkill.report(at: athlete.position).filter { role.contribution(of: $0.0) > 0 }
         let relevant = visits.filter { visit in
             if visit.method == .film { return visit.roleName == role.name }

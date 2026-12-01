@@ -94,6 +94,14 @@ public extension Prospect {
         case (.te, "In-line blocker"):
             guard let work = duties?.pickups else { return nil }
             return "\(work.contacts)/\(work.sets) pass-protection pickups made"
+        case (.rb, PlayerRole.backfieldProtection.name):
+            if let work = duties?.pickups, work.sets > 0 {
+                sample = "Contact on \(work.contacts)/\(work.sets) assigned pickups"
+            } else if line.snaps > 0, line.specialSnaps == line.snaps {
+                sample = "No offensive snaps"
+            } else {
+                sample = "No pass-protection pickups recorded"
+            }
         case (.rb, "Zone runner"), (.rb, "Power runner"):
             guard let duties, duties.blocks == 0, duties.runsFaced == 0,
                   duties.carries > 0, duties.wideZone <= duties.carries else {

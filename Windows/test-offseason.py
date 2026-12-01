@@ -505,8 +505,14 @@ def test(engine, saves):
         def ratings(card):
             return {r["label"]: r for r in card["ratings"] if "low" in r}
         assert all(not ratings(r["scouting"]) for r in board)
-        assert all("reps" in role and role["inventory"].startswith(str(role["reps"]) + " ")
-                   for row in board for role in row["scouting"]["roles"])
+        for row in board:
+            for role in row["scouting"]["roles"]:
+                if role["name"] == "Backfield protection":
+                    # The immutable 2026 scenario predates charting college pickups.
+                    assert row["scouting"]["position"] == "RB" and "reps" not in role and "inventory" not in role
+                    assert not any(a["code"] == "film" and a.get("option") == role["name"] for a in row["actions"])
+                else:
+                    assert role["inventory"].startswith(str(role["reps"]) + " ")
         scheme = next(r for r in card["roles"] if r["teamRole"])
         assert prospect["cells"][3] == f"{scheme['low']}–{scheme['high']}"
         page = send("film", screen="Scouting", key=prospect["key"], option="Vertical passer")
