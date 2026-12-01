@@ -1,0 +1,178 @@
+{
+  "pairedAppointments": [
+    {
+      "seed": 76122,
+      "applicant": "Dominic Ingram",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Curtis Harlan",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Edgar Hughes",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Edgar Hughes",
+      "system": "Spread vertical"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Lorenzo Abbott",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Lorenzo Abbott",
+      "system": "Quick game"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Everett Richardson",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Kwame Burns",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Amir Daniels",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Damon Mercer",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Hassan Bell",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Solomon Owusu",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Jamal O'Brien",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 76122,
+      "applicant": "Jay Kelley",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Joshua Dawson",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Micah Greene",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "James Holland",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Edwin Ross",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Darnell Lowe",
+      "previousRole": "Offensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Laurence Berry",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Micah Howard",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Oliver Lowe",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Kofi Duarte",
+      "previousRole": "Defensive coordinator",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Patrick Griffin",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Marcel Phillips",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Noah Khan",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    },
+    {
+      "seed": 52917,
+      "applicant": "Grant Rivera",
+      "previousRole": "Special teams",
+      "offensiveCaller": "Christian Chang",
+      "system": "Max protection"
+    }
+  ],
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Granite Coast Breakers   /   2027   /   Week 1   /   $26.42M cap room",
+  "focusedNativeChecks": 16,
+  "comparisons": "The normal Windows game checks staff identities and jobs, complete roster, date and staff payroll before comparing each actual caller and offensive system. Both paths reopen their saves.",
+  "source": "20fda36d812cbf2ee36a8c0057ed8dddb927a298",
+  "windowsZipSha256": "80c8469d5be42bb6925d866de9ce5a66300e1977825fa9338a9df4647f65cf6b",
+  "previousWindowsZipSha256": "7c23dd90e3ef02b1e4ea904eb4475c5d4b8cdac5fa36575ec9e00810c7790684"
+}
