@@ -1,11 +1,16 @@
 import Foundation
 
-public struct ScoutedRating: Identifiable, Encodable {
+public struct ScoutedRating: Identifiable, Codable, Equatable {
     public let id: Int
     public let label: String
     public let low, high: Int?
     public let evidence: String
     public internal(set) var twoYearChange: String? = nil
+    public var originalEstimate: String? {
+        guard let low, let high else { return nil }
+        let current = "\(low)–\(high)"
+        return twoYearChange.map { current + " · 2-year change " + $0 } ?? current
+    }
 }
 
 enum PersonnelSkill: Int, Codable {
@@ -76,6 +81,11 @@ public struct ScoutAssignment: Identifiable {
 }
 
 public extension Prospect {
+    func originalSkillRatings(observer: Int) -> [ScoutedRating] {
+        if let filedSkillRatings { return filedSkillRatings[observer] ?? [] }
+        return individualRatings(observer: observer, using: visits).filter { $0.low != nil }
+    }
+
     /// Plan from the public tape inventory and previously filed sources alone.
     var scoutingAssignments: [ScoutAssignment] {
         guard teamID == nil else { return [] }
@@ -117,6 +127,21 @@ public extension Prospect {
 }
 
 extension Prospect {
+    mutating func fileSkillRatings(currentClub: Int?) {
+        guard filedSkillRatings == nil else { return }
+        var observers = Set(otherClubFiles?.keys.map { $0 } ?? [])
+        observers.formUnion(visits.compactMap(\.observingClub))
+        if !visits.isEmpty, let club = workingClub ?? currentClub { observers.insert(club) }
+        var filed: [Int: [ScoutedRating]] = [:]
+        for club in observers {
+            let file = collegeCopy(for: club, previous: currentClub)
+            guard !file.visits.isEmpty else { continue }
+            let observed = file.individualRatings(observer: club).filter { $0.low != nil }
+            if !observed.isEmpty { filed[club] = observed }
+        }
+        if !filed.isEmpty { filedSkillRatings = filed }
+    }
+
     func individualRatings(observer: Int, using visits: [ScoutVisit]) -> [ScoutedRating] {
         let roles = PlayerRole.options(at: athlete.position)
         return PersonnelSkill.report(at: athlete.position).map { rating, label in

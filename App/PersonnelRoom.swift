@@ -809,23 +809,27 @@ private struct ProspectRatings: View {
     @State private var showGrowth = false
 
     var body: some View {
-        let ratings = prospect.individualRatings(observer: observer)
+        let drafted = prospect.draftSlot != nil
+        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.individualRatings(observer: observer)
         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
         List {
             Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
                 if hasGrowth {
                     Picker("Rating view", selection: $showGrowth) {
-                        Text("Today").tag(false)
+                        Text(drafted ? "Draft day" : "Today").tag(false)
                         Text("2-year growth").tag(true)
                     }.pickerStyle(.segmented)
                 }
                 ForEach(ratings) { rating in
                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
-                    let reading = if showGrowth, let change = rating.twoYearChange { "\(estimate) today · \(change)" } else { estimate }
+                    let reading = if showGrowth, let change = rating.twoYearChange {
+                        drafted ? "\(estimate) at draft · \(change)" : "\(estimate) today · \(change)"
+                    } else { estimate }
                     LabeledContent(rating.label, value: reading)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("skill-projection-\(rating.id)")
                 }
+                if drafted && ratings.isEmpty { Text("No individual skills were graded before the pick.") }
                 if showGrowth && hasGrowth {
                     Text("Typical change in rating points. Reps, coaching and health affect growth.")
                         .font(.caption).foregroundStyle(.secondary)

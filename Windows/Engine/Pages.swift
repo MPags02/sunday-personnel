@@ -494,9 +494,8 @@ struct PlayerReports: Encodable {
             var notes = [g.collegeEntry(for: pick)]
             notes += pick.originalScoutingNotes
             if let observer {
-                notes += pick.individualRatings(observer: observer).compactMap { rating in
-                    guard let low = rating.low, let high = rating.high else { return nil }
-                    return "\(rating.label) · \(low)–\(high) · \(rating.evidence)"
+                notes += pick.originalSkillRatings(observer: observer).compactMap { rating in
+                    rating.originalEstimate.map { "\(rating.label) · \($0) · \(rating.evidence)" }
                 }
             }
             if let usage = g.rookieWorkload(for: pick) { notes.append(usage) }
@@ -880,9 +879,8 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
         guard all || interest != nil, let slot = prospect.draftSlot, let owner = prospect.teamID,
               game.clubs.indices.contains(owner) else { continue }
         let athlete = prospect.athlete
-        let ratings = prospect.individualRatings(observer: club.id).compactMap { rating -> String? in
-            guard let low = rating.low, let high = rating.high else { return nil }
-            return "\(rating.label) · \(low)–\(high)"
+        let ratings = prospect.originalSkillRatings(observer: club.id).compactMap { rating in
+            rating.originalEstimate.map { "\(rating.label) · \($0)" }
         }
         let detail = (["#\(slot) · \(game.clubs[owner].name)"] + prospect.originalScoutingNotes + ratings).joined(separator: "\n")
         page.rows.append(Entry(key: String(prospect.id), cells: ["\(athlete.position.rawValue) · \(athlete.name)", "#\(slot)",

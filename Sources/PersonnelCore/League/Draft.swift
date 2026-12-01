@@ -72,6 +72,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var boardRole: String?
     var workingClub: Int?
     var otherClubFiles: [Int: ClubScoutingFile]?
+    var filedSkillRatings: [Int: [ScoutedRating]]?
     var earlierUnverifiedFile: ClubScoutingFile?
     public var collegeSnaps: Int
     public var collegeNote: String
@@ -526,6 +527,7 @@ public extension Career {
         guard var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
               board.cursor < board.order.count, market?.phase == .draft else { throw DraftError.unavailable }
         let pick = board.order[board.cursor]
+        board.board[i].fileSkillRatings(currentClub: userClub)
         board.board[i].teamID = pick.owner
         board.board[i].draftSlot = board.cursor + 1
         let selection = board.board[i]
@@ -590,7 +592,11 @@ public extension Career {
             guard let best else { throw DraftError.unavailable }
             try recordPick(best.id)
         }
-        guard let board = draft else { throw DraftError.unavailable }
+        guard var board = draft else { throw DraftError.unavailable }
+        for index in board.board.indices where board.board[index].teamID == nil {
+            board.board[index].fileSkillRatings(currentClub: userClub)
+        }
+        draft = board
         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
         market?.phase = .camp
         recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")

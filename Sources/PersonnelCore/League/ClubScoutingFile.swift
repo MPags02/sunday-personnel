@@ -47,6 +47,9 @@ extension Prospect {
         }
         copy.otherClubFiles = nil
         copy.earlierUnverifiedFile = nil
+        if let filedSkillRatings {
+            copy.filedSkillRatings = club.flatMap { id in filedSkillRatings[id].map { [id: $0] } } ?? [:]
+        }
         return copy
     }
 

@@ -40,6 +40,16 @@ final class ClubScoutingFileTests: XCTestCase {
         XCTAssertThrowsError(try career.scout(starter.id, method: .film, roleName: role))
         var picked = try prospect(career)
         XCTAssertEqual(picked.visits.first?.observingClub, next)
+        let firstReadings = first.individualRatings(observer: former).filter { $0.low != nil }
+        let nextReadings = picked.individualRatings(observer: next).filter { $0.low != nil }
+        XCTAssertTrue(nextReadings.contains { $0.twoYearChange != nil })
+        let legacy = picked.originalSkillRatings(observer: next)
+        XCTAssertEqual(legacy.map(\.low), nextReadings.map(\.low))
+        XCTAssertTrue(legacy.allSatisfy { $0.twoYearChange == nil })
+        picked.fileSkillRatings(currentClub: next)
+        picked.athlete.age += 10
+        picked.athlete.skills.hands = 30
+        picked.fileSkillRatings(currentClub: next)
         picked.teamID = former
         picked.draftSlot = 1
         picked.selectionRationale = "Our first-round pass catcher."
@@ -52,6 +62,8 @@ final class ClubScoutingFileTests: XCTestCase {
         var reopened = try disk.load(career.id)
         let away = try XCTUnwrap(reopened.collegeFile(for: picked.id))
         XCTAssertEqual(away.visits.map(\.source), picked.visits.map(\.source))
+        XCTAssertEqual(away.originalSkillRatings(observer: next), nextReadings)
+        XCTAssertTrue(away.originalSkillRatings(observer: former).isEmpty)
         XCTAssertNil(away.selectionRationale)
         XCTAssertNil(away.openQuestion)
         XCTAssertNil(away.otherClubFiles)
@@ -65,6 +77,8 @@ final class ClubScoutingFileTests: XCTestCase {
         XCTAssertEqual(returned.visits, first.visits)
         let original = try XCTUnwrap(reopened.collegeFile(for: picked.id))
         XCTAssertEqual(original.visits, first.visits)
+        XCTAssertEqual(original.originalSkillRatings(observer: former), firstReadings)
+        XCTAssertTrue(original.originalSkillRatings(observer: next).isEmpty)
         XCTAssertEqual(original.selectionRationale, picked.selectionRationale)
         XCTAssertEqual(original.draftSlot, away.draftSlot)
     }

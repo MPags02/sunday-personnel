@@ -601,12 +601,12 @@ struct CollegeScoutingFile: View {
                     .accessibilityIdentifier("draft-overview-\(index)")
             }
             if let observer = career.userClub {
-                let observed = prospect.individualRatings(observer: observer).filter { $0.low != nil && $0.high != nil }
+                let observed = prospect.originalSkillRatings(observer: observer)
                 if !observed.isEmpty {
                     DisclosureGroup("Individual ratings") {
                         ForEach(observed) { rating in
-                            if let low = rating.low, let high = rating.high {
-                                LabeledContent(rating.label, value: "\(low)–\(high)")
+                            if let estimate = rating.originalEstimate {
+                                LabeledContent(rating.label, value: estimate)
                                 Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
                             }
                         }
