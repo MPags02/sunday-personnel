@@ -49,7 +49,7 @@ final class CampRosterTests: XCTestCase {
         var younger = old
         younger.id += 20_000
         younger.age = 24
-        younger.skills = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
+        younger.skills = Skills(power: 63, speed: 63, technique: 63, awareness: 63, hands: 63, stamina: 63)
         ledger.freeAgents = [veteran, younger]
         func choose(omitting: Set<Int> = []) throws -> Athlete? {
             let result = try game.campSigning(at: .rb, for: club, ledger: ledger, pool: ledger.freeAgents,
@@ -68,6 +68,8 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(try choose()?.id, veteran.id)
         XCTAssertNil(try choose(omitting: [veteran.id]))
         ledger.freeAgents[1].weeksOut = 0
+        ledger.freeAgents[1].skills = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
+        XCTAssertNil(try choose(omitting: [veteran.id]), "A healthy reserve can decline the unchanged minimum offer.")
         ledger.freeAgents[1].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
         XCTAssertEqual(try choose()?.id, veteran.id, "The highest-rated candidate can decline the funded offer.")
     }
