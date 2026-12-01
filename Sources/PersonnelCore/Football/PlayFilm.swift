@@ -69,6 +69,10 @@ public extension PlayEvent {
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
+            if let id = pass.interceptionAttemptID {
+                let result = pass.result == .intercepted ? "secured" : "knocked away"
+                film.chart.append(FilmFact(label: "Interception chance", value: "\(name(id)) · \(result)"))
+            }
             if let response = pressureResponse {
                 film.chart.append(FilmFact(label: "Protection adjustment", value: response.rawValue))
             }

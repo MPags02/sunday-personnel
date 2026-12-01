@@ -154,6 +154,7 @@ public struct PassEvidence: Codable, Equatable {
     public var bracket: BracketAssignment?
     /// A charted defender within reach of the intended receiver as the ball arrives.
     public var catchPointDefenderID: Int?
+    public var interceptionAttemptID: Int?
     public var breakupByID: Int?
     public var breakupContact: BreakupContact?
     var expectedFirstReadHundredths: Int?
@@ -663,6 +664,26 @@ public enum Passing {
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+            if let arrival, arrival.defender.id == targetMarker?.id {
+                // The throw is off the receiver's line. Only the defender who reached him
+                // can make this play. The harder errors to field can still be knocked away.
+                let ordinaryHold = 0.66
+                let opportunity = min(1, interception / ordinaryHold)
+                if turnover < opportunity {
+                    let grip = (arrival.defender.skills.hands - 65) * 0.006
+                    let reach = (1.0 - arrival.distance) * 0.09
+                    let secure = min(0.94, max(0.28, ordinaryHold + grip + reach))
+                    let caught = turnover < opportunity * secure
+                    var play = outcome(caught ? .intercepted : .incomplete, 0)
+                    play.catchable = false
+                    play.interceptionAttemptID = arrival.defender.id
+                    if !caught {
+                        play.breakupByID = arrival.defender.id
+                        play.breakupContact = .ball
+                    }
+                    return play
+                }
+            }
             var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
             miss.catchable = false
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
