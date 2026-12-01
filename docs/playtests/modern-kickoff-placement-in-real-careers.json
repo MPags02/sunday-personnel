@@ -1,0 +1,109 @@
+{
+  "matchedGameSchedules": {
+    "all": {
+      "original": {
+        "games": 2176,
+        "pointsPerTeamGame": 19.792738970588236,
+        "puntsPerTeamGame": 4.8322610294117645,
+        "cleanKicks": 20135,
+        "averageFirstSnap": 25.030643158678917,
+        "cleanReturns": 6326,
+        "averageFirstSnapAfterReturn": 25.097533986721466,
+        "thirdDownConversions": 22859,
+        "thirdDownPlays": 57848,
+        "kickResults": {
+          "oldTouchback": 13809,
+          "returned": 6413
+        }
+      },
+      "modern": {
+        "games": 2176,
+        "pointsPerTeamGame": 20.490349264705884,
+        "puntsPerTeamGame": 4.6330422794117645,
+        "cleanKicks": 19822,
+        "averageFirstSnap": 30.13010796085158,
+        "cleanReturns": 15034,
+        "averageFirstSnapAfterReturn": 29.36437408540641,
+        "thirdDownConversions": 22963,
+        "thirdDownPlays": 57324,
+        "kickResults": {
+          "returned": 15294,
+          "deepTouchback": 4001,
+          "sideline": 251,
+          "shortOfZone": 381,
+          "bouncedTouchback": 787
+        }
+      },
+      "identicalIsolatedThirdDowns": 8704
+    },
+    "sixNewCareers": {
+      "original": {
+        "games": 1632,
+        "pointsPerTeamGame": 19.634191176470587,
+        "puntsPerTeamGame": 4.916666666666667,
+        "cleanKicks": 15047,
+        "averageFirstSnap": 24.94191533195986,
+        "cleanReturns": 4754,
+        "averageFirstSnapAfterReturn": 24.816154816996214,
+        "thirdDownConversions": 17038,
+        "thirdDownPlays": 43577,
+        "kickResults": {
+          "oldTouchback": 10293,
+          "returned": 4815
+        }
+      },
+      "modern": {
+        "games": 1632,
+        "pointsPerTeamGame": 20.331801470588236,
+        "puntsPerTeamGame": 4.724877450980392,
+        "cleanKicks": 14785,
+        "averageFirstSnap": 29.97876225904633,
+        "cleanReturns": 11223,
+        "averageFirstSnapAfterReturn": 29.170988149336186,
+        "thirdDownConversions": 17148,
+        "thirdDownPlays": 43230,
+        "kickResults": {
+          "returned": 11414,
+          "deepTouchback": 2974,
+          "bouncedTouchback": 588,
+          "shortOfZone": 299,
+          "sideline": 176
+        }
+      },
+      "identicalIsolatedThirdDowns": 6528
+    },
+    "seeds": [
+      118307,
+      118327,
+      930341,
+      930449,
+      930557,
+      930671,
+      930773,
+      930881
+    ]
+  },
+  "ordinaryKickoffs": {
+    "gamebooks": 17,
+    "kickoffs": 144,
+    "outcomes": {
+      "returned": 103,
+      "deepTouchback": 29,
+      "sideline": 2,
+      "bouncedTouchback": 9,
+      "shortOfZone": 1
+    }
+  },
+  "historicGame": {
+    "unchangedFilmRows": 158,
+    "originalKickoffs": 11
+  },
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Magnolia Forge   /   2027   /   Week 1   /   $38.16M cap room",
+  "focusedNativeTestsPassed": 14,
+  "scope": "Ordinary kickoffs from the 35-yard line. Clean starts exclude short and sideline penalties. The field position is measured on the next offensive snap.",
+  "rules": "https://operations.nfl.com/rules-officiating/2026-nfl-rulebook/",
+  "observedNFLAndIndependentSchedules": "https://github.com/MPags02/sunday-personnel/issues/127#issuecomment-7298462225",
+  "source": "f7108e6baa27eabc3fa928e46f2d70b4c34e6cce",
+  "windowsZipSha256": "4d35811ba2529df91742b143ee1f8f222f7dd8f12cc400b6c2cbf52da21f060b",
+  "previousWindowsZipSha256": "4baf03590764b65e3bd8957293db2141f7d909e5e678cf5d86c48d309a138e3a"
+}
