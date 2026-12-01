@@ -23,6 +23,7 @@ draft-and-special-teams/0001-Follow-the-four-drafted-tackles-through-their-secon
 draft-and-special-teams/0001-Follow-two-draftable-tackles-into-four-rookie-season.patch	d2136bf018852d1980596290aacab8ef7f84e097ab36499dcd5f14aedd9bccef	10
 draft-and-special-teams/0001-Forecast-return-work-alongside-the-proposed-scrimmag.patch	118321095c6dc6fb26803dc721a68fa6c6b0f8f144454a9c909241d613c9e97a	3
 draft-and-special-teams/0001-Honor-the-standing-draft-offer-when-rebuilt-with-ide.patch	bcc00d4d36667ccb1c3abef1eebc7cb16eae93037d06f46bd7e0fecc37b767fb	8
+draft-and-special-teams/0001-Identify-ordinary-and-called-screen-quarterback-slid.patch	f1afd81bef37a5ef9c0e59cf6b2af8096f2d9561c92b8b8013a78065d6f248c6	1
 draft-and-special-teams/0001-Isolate-edge-side-deployment-and-the-changed-pressur.patch	dec895b5937274c952902eec1539082b03636cadb4613653725974d71567ba06	5
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Keep-an-established-tackle-style-beside-the-season-h.patch	12c62d550c3acd924ce7ef0431c527e0be9ee61180b76df2df69e23a794a79a1	2
@@ -90,6 +91,7 @@ draft-and-special-teams/0001-Use-the-full-scouting-range-for-both-quarterback-re
 draft-and-special-teams/0001-Value-a-rival-quarterback-prospect-against-funded-re.patch	6d0bd3aa7570f917f3ab1d2f23bf74000e2e29dba58cc7977e49dbf6dc8b4b46	4
 draft-and-special-teams/0001-Value-settled-spring-picks-at-their-recorded-draft-p.patch	072abeb4dbf2c0c52d6665dd95a7ba1ac9dddcde485c742b03e53fd33fe8c69e	4
 draft-and-special-teams/0001-Verify-saved-bye-dates-rivalries-and-trades-across-l.patch	2685574ecfb9bfc618f2fb7b17b050edea9d6429413bbb120f7bfff6d65cf2c6	5
+draft-and-special-teams/0001-Verify-the-called-screen-on-a-quarterback-s-saved-sl.patch	08b3c138d299b294b159f78d669759b0f2adbc75625d9042196eeb5465ddfa92	1
 draft-and-special-teams/0001-Verify-the-next-offensive-unit-after-the-named-retur.patch	bf3c8d423cd0366790e2be5931da0b257e80aa58e5b639af024042483990a44d	2
 draft-and-special-teams/0002-Check-season-bye-timing-for-every-franchise-across-3.patch	ecb13074e76ea9a523a1e5f180e00c418a42212bcf997103416b23985c87a5b2	2
 draft-and-special-teams/0002-Date-joint-protection-from-contact-by-both-linemen.patch	f44b4718288bceca22a9512ca032071ae442470d16efe124b0bb2a24b7788584	3
@@ -353,6 +355,7 @@ season-and-defense/clean-dropbacks-before-a-run.patch	edf6f8dabb5f6a7e0580488333
 season-and-defense/clean-pocket-from-snap-and-pff-grades.patch	4da5cef89e65172231555db62d97557cd7f34bc542a7c3cead2c462f86ac66cf	5
 season-and-defense/clinched-division-and-six-matched-races.patch	408eb7ad44f173f2eec2ebf9b4e4f05059bf925c0a61d61bcbb572f66efb71da	8
 season-and-defense/club-owned-draft-files.patch	05c4f7ed7e2989c1eb84cad25be55cd6862198c8ecede1965ca8c5989c36fae9	7
+season-and-defense/coach-called-wr-jet-handoff.patch	831c4c1841f8cf0841debaf5ca1b59213134658bbdbea3247c937f424a652268	14
 season-and-defense/coach-try-final.patch	2a4dc3d18471860ff90d4e7a90f75a22633803633c4b3b3844fcebb407040e98	8
 season-and-defense/coach-try-preview.patch	d8440a83f794f3847e86cb4a48e71a6249693077d35181c57505ed14820d46fc	8
 season-and-defense/coach-try-release.patch	13843b3692925dfe76f5ea8876174d2c321525f65176defbc5ef2c871eb0c614	8
@@ -522,6 +525,7 @@ simulation/0001-Record-where-twenty-two-tight-end-careers-diverged-f.patch	6f04b
 simulation/0001-Scout-the-two-tight-ends-on-the-field-using-prior-ga.patch	8f39bee11e1e5a00dcd3da48077f3118da4eaf947b8b2bc466315582ec52cedb	10
 simulation/0001-Trial-the-attached-end-against-the-force-defender-on.patch	271e3156de5b5c97615884ca4192806b913b2791024adadd85bc7019dd29c144	5
 simulation/0001-Verify-the-measured-goal-line-in-two-reopened-Window.patch	14c130ace232161bec2ebf3ac20e1003936b3fea6b244cf7172eb1e3d6bc828a	1
+simulation/a-division-finale-after-the-club-keeps-the-roster.patch	2bf0a4bad9613f4d30f2af41b0114f1169b7522372d86cdc1c57c1704a19786b	3
 simulation/actual-draft-card-growth-after-two-more-seasons-and-the-rookie-file.patch	3b9f30175e3d556c242f980cbfad23fc1c95d594adf98bffd2b602edd0884f53	6
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
 simulation/actual-rushing-recoverer-and-forced-fumble-tackles.patch	77676afa2f96c539af677f51b677db6d48ccac1598c62481f424f23efc3fe7cc	15

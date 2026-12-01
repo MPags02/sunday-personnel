@@ -1,0 +1,27 @@
+From b5269524ff723587e4a6c28cb8ebc57b343c0d2f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:16:24 -0600
+Subject: [PATCH] Verify the called screen on a quarterback's saved slide
+
+---
+ Tests/PersonnelCoreTests/ScrambleSlideTests.swift | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Tests/PersonnelCoreTests/ScrambleSlideTests.swift b/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
+index edcf932..cc95d32 100644
+--- a/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
++++ b/Tests/PersonnelCoreTests/ScrambleSlideTests.swift
+@@ -71,7 +71,9 @@ final class ScrambleSlideTests: XCTestCase {
+                 XCTAssertEqual(restored.carrierID, restored.passerID)
+                 XCTAssertEqual(restored.firstDown, restored.yards >= restored.toGo)
+                 let finish = restored.pass?.ranFromCleanPocket == true ? "Clean-pocket scramble" : "QB scramble"
+-                XCTAssertEqual(restored.film(name: career.filmNameLookup()).result, "\(finish) · \(restored.yards) yards · slide")
++                let distance = "\(abs(restored.yards)) " + (abs(restored.yards) == 1 ? "yard" : "yards")
++                let call = play.pass?.screen.map { " · " + $0.rawValue.lowercased() } ?? ""
++                XCTAssertEqual(restored.film(name: career.filmNameLookup()).result, "\(finish) · \(distance) · slide" + call)
+                 let id = try XCTUnwrap(play.carrierID)
+                 let offense = career.clubs[play.offenseID]
+                 let players = play.offensiveUnit.compactMap { slot in offense.players.first { $0.id == slot } }
+-- 
+2.51.0.windows.1
+

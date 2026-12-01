@@ -1,0 +1,662 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 005c92c..d4eef68 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -275,7 +275,8 @@ public struct FootballGame {
+             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
+                 && !(event.kind == .run && event.tackle?.assistID != nil)
+-            let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
++            let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
++                : (event.runRead?.openStop?.forcedOut ?? routineExit)
+             if outOfBounds { event.ranOutOfBounds = true }
+             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
+             if !outOfBounds || !sidelineStopsClock {
+@@ -638,6 +639,28 @@ public struct FootballGame {
+             event.readOption = option
+         } else {
+             event.chartedHandoff = true
++            var motion = RandomSource(seed: random.state ^ 0xeef1a34289d407c1)
++            if let sweep = JetSweep.call(in: group, plan: offense, down: down, toGo: lineToGain - spot,
++                                         wear: wear, random: &motion) {
++                event.receiverMotion = sweep.chart
++                if sweep.handoff {
++                    let under = event.personnel?.underCenter ?? (motion.unit() < (offense.offense == .zone ? 0.62 : 0.35))
++                    event.personnel?.underCenter = under
++                    let result = sweep.carry(underCenter: under, safetyDown: safetyDown,
++                        shell: rosters[1 - side].club.plan.defense, yardsToGoal: 100 - spot, random: &motion)
++                    event.handoffConcept = nil
++                    event.receiverMotion = result.chart
++                    event.carrierID = sweep.receiver.id
++                    event.yards = result.yards
++                    event.kind = .run
++                    event.detail = "\(sweep.receiver.name) took the jet handoff."
++                    if let id = result.chart.finisherID,
++                       let recoverer = group.defense.first(where: { $0.id == id }) {
++                        finishCarry(sweep.receiver, recoverer: recoverer, event: &event)
++                    }
++                    return
++                }
++            }
+             event.shortYardage?.assign(in: group, zone: zone, option: nil, draw: track.unit())
+         }
+         let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
+@@ -720,7 +743,8 @@ public struct FootballGame {
+                 assigned: event.shortYardage != nil || event.readOption != nil, seed: fitDraw.state)
+             read.backsideBlock = backside?.block
+             let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
+-                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside)
++                                                  optionGive: event.readOption != nil, draw: fitDraw.unit(), backside: backside,
++                                                  chasedMotion: event.receiverMotion?.edgeFollowed == true)
+             let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
+                                         scraping: event.readOption?.scrapeID, draw: &fitDraw)
+             func matchup(_ defender: Athlete) -> LinebackerRunFit {
+@@ -858,6 +882,7 @@ public struct FootballGame {
+         event.personnel?.underCenter = nil
+         event.sneak = nil
+         event.chartedHandoff = nil
++        event.receiverMotion = nil
+         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
+         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
+         spot += event.yards
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index b10d518..4d350eb 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -47,6 +47,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var runRead: RunRead?
+     var handoffConcept: HandoffConcept?
+     public var readOption: ReadOption?
++    public var receiverMotion: ReceiverMotion?
+     public var shortYardage: ShortYardageFront?
+     public var sneak: QuarterbackSneak?
+     public var chartedHandoff: Bool?
+@@ -541,7 +542,8 @@ public struct GameRecord: Codable, Equatable {
+                 players[id, default: PlayerLine()].specialSnaps = prior + 1
+             }
+         }
+-        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil || event.sneak != nil {
++        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil
++            || event.sneak != nil || event.receiverMotion?.handoff == true {
+             for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
+                 players[id, default: PlayerLine()].coverageCharted = true
+             }
+@@ -619,8 +621,9 @@ public struct GameRecord: Codable, Equatable {
+         }
+         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
+            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
+-            let wideZone = event.handoffConcept.map { $0 == .wideZone && event.readOption?.kept != true }
+-                ?? (attack == .zone && event.sneak == nil)
++            let wideZone = event.receiverMotion?.handoff != true && (event.handoffConcept.map {
++                $0 == .wideZone && event.readOption?.kept != true
++            } ?? (attack == .zone && event.sneak == nil))
+             let zone = wideZone ? 1 : 0
+             chart(runner) { $0.carries += 1; $0.wideZone += zone }
+             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index af3541e..2cf5207 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -120,6 +120,7 @@ public struct StaffPlan: Equatable, Codable {
+     public var recovery: Double?
+     public var extraProtection: Double?
+     public var sneakPreference: Double?
++    var receiverMotionPreference: Double?
+     var fourthDownWillingness: Double?
+     public var blitzRate: Double?
+     public var nickelRate: Double?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index ec972fe..58877b3 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -194,12 +194,28 @@ public extension PlayEvent {
+             switch kind {
+             case .run, .kneel, .fumble:
+                 let title: String
+-                if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
++                if receiverMotion?.handoff == true { title = kind == .fumble ? "Jet handoff · fumble" : "Jet handoff" }
++                else if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
+                 else if let readOption {
+                     title = (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "")
+                 } else { title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble") }
+                 film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
+                 film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
++                if let motion = receiverMotion {
++                    if motion.handoff, let blocker = motion.blockerID, let force = motion.forceID, let sealed = motion.sealed {
++                        film.chart.append(FilmFact(label: "Perimeter block",
++                            value: "\(name(blocker)) vs \(name(force)) · " + (sealed ? "sealed" : "force stayed outside")))
++                        if let tackle = motion.tackleID, let pinned = motion.edgeSealed {
++                            film.chart.append(FilmFact(label: "Edge block",
++                                value: "\(name(tackle)) vs \(name(motion.edgeID)) · " + (pinned ? "sealed inside" : "edge stayed free")))
++                        }
++                        if let stop = motion.finisherID, stop != motion.firstContact?.defenderID,
++                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop))) }
++                    } else if !motion.handoff {
++                        film.chart.append(FilmFact(label: "Jet fake", value: "\(name(motion.receiverID)) · "
++                            + name(motion.edgeID) + (motion.edgeFollowed ? " widened" : " held the edge")))
++                    }
++                }
+                 if let read = readOption {
+                     film.credits.append(FilmFact(label: "Read defender", value: "\(name(read.edgeID)) · \(read.edge.rawValue)"))
+                     let readResult = read.correct ? "Correct" : "Wrong read"
+diff --git a/Sources/PersonnelCore/Football/ReadOption.swift b/Sources/PersonnelCore/Football/ReadOption.swift
+index 1475ddc..e6e0a22 100644
+--- a/Sources/PersonnelCore/Football/ReadOption.swift
++++ b/Sources/PersonnelCore/Football/ReadOption.swift
+@@ -79,5 +79,7 @@ public struct ReadOption: Codable, Equatable {
+ }
+ 
+ public extension PlayEvent {
+-    var firstRunContact: RunRead.Contact? { sneak?.firstContact ?? runRead?.firstContact ?? readOption?.firstContact }
++    var firstRunContact: RunRead.Contact? {
++        sneak?.firstContact ?? runRead?.firstContact ?? readOption?.firstContact ?? receiverMotion?.firstContact
++    }
+ }
+diff --git a/Sources/PersonnelCore/Football/ReceiverMotion.swift b/Sources/PersonnelCore/Football/ReceiverMotion.swift
+new file mode 100644
+index 0000000..750622f
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ReceiverMotion.swift
+@@ -0,0 +1,186 @@
++import Foundation
++
++/// A receiver crossed the formation before the exchange. A decoy never gains a rushing attempt.
++public struct ReceiverMotion: Equatable, Codable {
++    public let receiverID, edgeID: Int
++    public let handoff, edgeFollowed: Bool
++    public var blockerID, forceID: Int?
++    public var sealed: Bool?
++    public var tackleID: Int?
++    public var edgeSealed: Bool?
++    public var firstContact: RunRead.Contact?
++    public var finisherID: Int?
++    public var leftField: Bool?
++}
++
++extension Athlete {
++    var sweepFit: Double {
++        skills.speed * 0.49 + skills.awareness * 0.23 + skills.power * 0.16 + skills.hands * 0.12
++    }
++}
++
++struct JetSweep {
++    let receiver, lead, force, edge, tackle, support, backside: Athlete
++    let insideFit, farSafety: Athlete
++    let handoff, follows, left: Bool
++
++    /// Align a real receiver off the line on the back's run side. His motion threatens the other edge.
++    static func call(in group: Formation, plan: StaffPlan, down: Int, toGo: Int, wear: [Int: Double],
++                     random: inout RandomSource) -> JetSweep? {
++        guard group.passer.position == .qb, down < 4 || toGo > 1 else { return nil }
++        let left = group.tackle.id == group.offense[6].id
++        let candidates = [group.offense[left ? 8 : 7], group.offense[10]].filter { $0.position == .wr }
++        guard let best = candidates.map(\.sweepFit).max() else { return nil }
++        let practice = plan.receiverMotionPreference ?? 0.5
++        let attack: Double
++        switch plan.offense {
++        case .zone: attack = 1.38
++        case .quick: attack = 1.14
++        case .spread: attack = 0.97
++        case .protected: attack = 0.70
++        }
++        let personnel = exp(min(1.15, max(-1.1, (best - 73) * 0.073)))
++        let motion = min(0.19, 0.047 * attack * (0.27 + 2.25 * practice * practice) * personnel)
++        guard random.unit() < motion else { return nil }
++        let weights = candidates.map {
++            exp(($0.sweepFit - best) * 0.15) * (group.offense[10].id == $0.id ? 1.22 : 1)
++                / (1 + wear[$0.id, default: 0])
++        }
++        let ticket = random.unit() * weights.reduce(0,+)
++        let receiver = ticket < weights[0] ? candidates[0] : candidates[candidates.count - 1]
++        let edge = group.defense[left ? 3 : 0]
++        let gives = random.unit() < 0.32
++        let follows = random.unit() < min(0.72,max(0.16,0.53 + (edge.style.vertical - 0.5) * 0.38
++            - (edge.skills.awareness - 67) * 0.008))
++        let lead = group.offense[left ? 7 : 8]
++        let force = group.defense[left ? 7 : 8]
++        return JetSweep(receiver: receiver, lead: lead, force: force, edge: edge,
++                        tackle: group.offense[left ? 2 : 6], support: group.defense[left ? 9 : 10],
++                        backside: group.defense[left ? 8 : 7],
++                        insideFit: group.defense[left ? 5 : (group.personnel.nickel ? 4 : 6)],
++                        farSafety: group.defense[left ? 10 : 9], handoff: gives, follows: follows, left: left)
++    }
++
++    var chart: ReceiverMotion {
++        ReceiverMotion(receiverID: receiver.id, edgeID: edge.id, handoff: handoff, edgeFollowed: follows)
++    }
++
++    private struct Pursuer {
++        let player: Athlete
++        let width, depth, ready, lateralSpeed, verticalSpeed: Double
++
++        func reaches(_ width: Double, _ depth: Double, at time: Double) -> Bool {
++            guard time >= ready else { return false }
++            let lateral = width - self.width, vertical = depth - self.depth
++            let distance = hypot(lateral, vertical)
++            guard distance > 0.72 else { return true }
++            let initial = (lateral * lateralSpeed + vertical * verticalSpeed) / distance
++            let top = max(5.7, 7.3 + (player.skills.speed - 69) * 0.056)
++            let acceleration = max(2.8, 4.4 + (player.skills.speed - 69) * 0.037)
++            let elapsed = time - ready
++            let building = min(elapsed, (top - initial) / acceleration)
++            let travel = initial * building + 0.5 * acceleration * building * building + top * (elapsed - building)
++            return distance <= 0.72 + travel
++        }
++    }
++
++    /// Race the ball and the actual front, force and pursuit players to the same landmarks.
++    func carry(underCenter: Bool, safetyDown: Bool, shell: Coverage, yardsToGoal: Int,
++               random: inout RandomSource) -> (yards: Int, chart: ReceiverMotion) {
++        var film = chart
++        let exchange = (underCenter ? 0.42 : 0.67) + random.unit() * 0.48
++        let mesh = (underCenter ? 2.30 : 3.55) + random.unit() * 1.10
++        let corner = 7.4 + random.unit() * 4.1
++        let turnDepth = -0.55 + random.unit() * 2.7
++        let diagonally = hypot(corner, turnDepth + mesh)
++        let crossSpeed = max(4, 5.80 + (receiver.skills.speed - 69) * 0.046 + random.unit() * 1.45)
++        let toTurn = diagonally / crossSpeed
++        let upfield = max(4.6, 6.65 + (receiver.skills.speed - 69) * 0.060 + random.unit() * 1.4)
++        let drift = 0.12 + random.unit() * 0.38
++        let sideline = 23.6 + random.unit() * 6.1
++
++        let reach = tackle.skills.technique * 0.55 + tackle.skills.speed * 0.45
++        let shed = edge.skills.technique * 0.57 + edge.skills.power * 0.43
++        // The tackle attempts to get his helmet across the end's outside shoulder.
++        // A defender who takes his first step at the back must redirect before widening.
++        let outsideShoulder = 0.45 + random.unit() * 0.7
++        let tackleTime = 0.13 + (1.05 + outsideShoulder) / (2.55 + reach * 0.016)
++            + random.unit() * 0.23
++        let edgeTime = 0.10 + outsideShoulder / (2.50 + shed * 0.017)
++            + (follows ? 0.09 : 0.37) + random.unit() * 0.53
++        let pinned = tackleTime < edgeTime
++        film.tackleID = tackle.id
++        film.edgeSealed = pinned
++        let edgeDelay = max(0.26, 0.53 + random.unit() * 1.37 + (reach - shed) * 0.016
++                            + (follows ? -0.25 : 0.32))
++        let forceWidth = 7.1 + random.unit() * 4.0
++        let forceDepth = (shell == .press ? 0.5 : 2.4) + random.unit() * 3.9
++        let contact = lead.skills.technique * 0.42 + lead.skills.power * 0.40 + lead.skills.awareness * 0.18
++        let escape = force.skills.technique * 0.45 + force.skills.power * 0.32 + force.skills.awareness * 0.23
++        let seal = random.unit() < min(0.84, max(0.18, 0.59 + (contact - escape) * 0.014))
++        film.blockerID = lead.id
++        film.forceID = force.id
++        film.sealed = seal
++        let rolled = safetyDown && left
++        let safDepth = min(Double(yardsToGoal) + 1, (rolled ? 5.2 : 9.0) + random.unit() * 6)
++        let near = Pursuer(player: edge, width: pinned ? 3.35 : 4.5, depth: follows ? -0.45 : 0.7,
++                           ready: edgeDelay + (pinned ? 1.20 : 0),
++                           lateralSpeed: pinned ? -0.6 : (follows ? 2.1 : 0.25), verticalSpeed: -0.5)
++        let contain = Pursuer(player: force, width: forceWidth, depth: forceDepth,
++                              ready: seal ? 1.68 + random.unit() * 1.6 : 0.42 + random.unit() * 0.7,
++                              lateralSpeed: seal ? -0.3 : 0.6, verticalSpeed: seal ? 0.2 : -0.55)
++        let deep = Pursuer(player: support, width: 4.8 + random.unit() * 5, depth: safDepth,
++                           ready: 1.00 + random.unit() * 0.95 + (74 - support.skills.awareness) * 0.011,
++                           lateralSpeed: 0.5, verticalSpeed: rolled ? -0.9 : 1.2)
++        let chase = Pursuer(player: backside, width: -3.5 - random.unit() * 3.5, depth: 1.5 + random.unit() * 3,
++                            ready: shell == .press ? 0.52 : 1.30,
++                            lateralSpeed: shell == .press ? 2.4 : 0.5, verticalSpeed: 0.2)
++        let scrape = Pursuer(player: insideFit, width: 2.1 + random.unit() * 1.9,
++                             depth: 3.8 + random.unit() * 0.8,
++                             ready: 1.05 + random.unit() * 1.10 + (73 - insideFit.skills.awareness) * 0.011,
++                             lateralSpeed: 0.7, verticalSpeed: -0.5)
++        let farDepth = min(Double(yardsToGoal) + 1, (safetyDown && !left ? 5.8 : 11.2) + random.unit() * 4.6)
++        let cross = Pursuer(player: farSafety, width: -3.5 - random.unit() * 3.5,
++                            depth: farDepth, ready: 1.2 + random.unit() * 0.95,
++                            lateralSpeed: 0.6, verticalSpeed: safetyDown && !left ? -0.8 : 0.9)
++        let pursuit = [near, contain, scrape, deep, chase, cross]
++        var tried = Set<Int>()
++        var time = 0.10
++        while true {
++            let width, depth: Double
++            if time < toTurn {
++                width = corner * time / toTurn
++                depth = -mesh + (turnDepth + mesh) * time / toTurn
++            } else {
++                let past = (time - toTurn) * upfield
++                depth = turnDepth + past
++                width = corner + past * drift
++            }
++            if depth >= Double(yardsToGoal) { return (yardsToGoal, film) }
++            if width >= sideline {
++                film.leftField = true
++                return (min(yardsToGoal - 1, Int(depth.rounded())), film)
++            }
++            for opponent in pursuit where !tried.contains(opponent.player.id) && opponent.reaches(width, depth, at: exchange + time) {
++                let tackler = opponent.player
++                tried.insert(tackler.id)
++                let difference = receiver.skills.power * 0.42 + receiver.skills.speed * 0.38 + receiver.skills.awareness * 0.20
++                    - tackler.skills.technique * 0.52 - tackler.skills.power * 0.27 - tackler.skills.speed * 0.21
++                let beaten = random.unit() < min(0.38, max(0.05, 0.18 + difference * 0.006))
++                if film.firstContact == nil {
++                    let mark = Int(depth.rounded())
++                    film.firstContact = RunRead.Contact(defenderID: tackler.id, escaped: beaten,
++                                                        yardsFromLine: mark >= yardsToGoal - 100 ? mark : nil)
++                }
++                if !beaten {
++                    let forward = time < toTurn ? crossSpeed * (turnDepth + mesh) / diagonally : upfield
++                    let travel = max(0, 0.26 + forward * (0.13 + 0.40 * random.unit()) + difference * 0.019)
++                    let mark = min(yardsToGoal, Int((depth + travel).rounded()))
++                    if mark < yardsToGoal { film.finisherID = tackler.id }
++                    return (mark, film)
++                }
++            }
++            time += 0.10
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/ReceiverRotation.swift b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+index 38ff851..a9a6c3d 100644
+--- a/Sources/PersonnelCore/Football/ReceiverRotation.swift
++++ b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+@@ -98,6 +98,9 @@ extension AvailableRoster {
+ 
+ extension PlayEvent {
+     func receiverExertion(_ id: Int) -> Double {
++        if let motion = receiverMotion, motion.receiverID == id {
++            return motion.handoff ? 0.43 + min(0.18, Double(max(0, yards)) * 0.006) : 0.28
++        }
+         guard let pass else { return 0.21 }
+         // A long-developing play takes more out of every receiver who releases.
+         let time = min(1, max(0, (pass.actionTime - 1.2) / 2))
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index 4f7419b..74184f7 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -12,7 +12,8 @@ struct RunFitArrival {
+     let fitWidth, fitDepth: Double
+ 
+     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
+-                            optionGive: Bool, draw: Double, backside: BacksideRunBlock.Decision? = nil) -> Track {
++                            optionGive: Bool, draw: Double, backside: BacksideRunBlock.Decision? = nil,
++                            chasedMotion: Bool = false) -> Track {
+         if let assigned = front?.track { return assigned == .outside ? .outside : .inside }
+         if optionGive { return .inside }
+         let left = group.tackle.id == group.offense[2].id
+@@ -20,7 +21,11 @@ struct RunFitArrival {
+             let guardSkills = group.offense[left ? 5 : 3].skills, tackle = group.defense[left ? 1 : 2].skills
+             let cutoff = (guardSkills.technique + guardSkills.speed - tackle.power - tackle.technique) / 2
+             let edgeHold = group.edge.skills.power - group.tackle.skills.technique
+-            if draw < chance(0.40 + cutoff * 0.008 + edgeHold * 0.006 + (backside?.cutbackChange ?? 0)) { return .cutback }
++            // When the backside edge follows jet motion, the gap inside him opens for the pressing back.
++            let widenedEdge = chasedMotion ? 0.12 : 0
++            if draw < chance(0.40 + cutoff * 0.008 + edgeHold * 0.006 + (backside?.cutbackChange ?? 0) + widenedEdge) {
++                return .cutback
++            }
+         }
+         if zone, read.lane == .open {
+             let contain = (group.edge.skills.speed + group.edge.skills.power) / 2
+diff --git a/Sources/PersonnelCore/Football/RunRead.swift b/Sources/PersonnelCore/Football/RunRead.swift
+index 9dbb43f..717c5e1 100644
+--- a/Sources/PersonnelCore/Football/RunRead.swift
++++ b/Sources/PersonnelCore/Football/RunRead.swift
+@@ -96,7 +96,8 @@ public struct RunRead: Codable, Equatable {
+ 
+ extension PlayEvent {
+     var carriedTackleAcrossGoal: Bool {
+-        runRead?.firstContact?.yardsFromLine != nil && runRead?.firstContact?.escaped == false
++        let wrap = runRead?.firstContact ?? receiverMotion?.firstContact
++        return wrap?.yardsFromLine != nil && wrap?.escaped == false
+             && kind == .run && scoringTeam == offenseID && points >= 6
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/RushUsage.swift b/Sources/PersonnelCore/Football/RushUsage.swift
+index b710027..d431b0e 100644
+--- a/Sources/PersonnelCore/Football/RushUsage.swift
++++ b/Sources/PersonnelCore/Football/RushUsage.swift
+@@ -30,9 +30,10 @@ public struct RushUsage: Codable, Equatable {
+     public private(set) var contactYards: ContactYards?
+     /// A subset of scrambles, recorded only when the progression and exit were charted.
+     public private(set) var cleanPocketRuns: RushProduction?
++    public private(set) var receiverSweeps: RushProduction?
+     public var runs: [RushingType: RushProduction] = [:]
+     public var reads = 0, gives = 0, right = 0, late = 0
+-    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns }
++    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards, cleanPocketRuns, receiverSweeps }
+     public init() {}
+ 
+     // Older clients can still open a career that contains sneaks. Keep the new
+@@ -41,6 +42,7 @@ public struct RushUsage: Codable, Equatable {
+         let box = try decoder.container(keyedBy: CodingKeys.self)
+         contactYards = try box.decodeIfPresent(ContactYards.self, forKey: .contactYards)
+         cleanPocketRuns = try box.decodeIfPresent(RushProduction.self, forKey: .cleanPocketRuns)
++        receiverSweeps = try box.decodeIfPresent(RushProduction.self, forKey: .receiverSweeps)
+         runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
+         if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
+         reads = try box.decode(Int.self, forKey: .reads)
+@@ -53,6 +55,7 @@ public struct RushUsage: Codable, Equatable {
+         var box = encoder.container(keyedBy: CodingKeys.self)
+         try box.encodeIfPresent(contactYards, forKey: .contactYards)
+         try box.encodeIfPresent(cleanPocketRuns, forKey: .cleanPocketRuns)
++        try box.encodeIfPresent(receiverSweeps, forKey: .receiverSweeps)
+         var earlierTypes = runs
+         try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
+         try box.encode(earlierTypes, forKey: .runs)
+@@ -69,7 +72,7 @@ public struct RushUsage: Codable, Equatable {
+         if option.late { late += 1 }
+     }
+     mutating func recordCarry(_ type: RushingType, play: PlayEvent) {
+-        if let before = play.runRead?.firstContact?.yardsFromLine {
++        if let before = play.runRead?.firstContact?.yardsFromLine ?? play.receiverMotion?.firstContact?.yardsFromLine {
+             var split = contactYards ?? ContactYards()
+             split.add(ContactYards(carries: 1, before: before, after: play.yards - before))
+             contactYards = split
+@@ -78,6 +81,11 @@ public struct RushUsage: Codable, Equatable {
+         let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
+                                     touchdowns: score ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
+         runs[type, default: RushProduction()].add(result)
++        if play.receiverMotion?.handoff == true {
++            var sweeps = receiverSweeps ?? RushProduction()
++            sweeps.add(result)
++            receiverSweeps = sweeps
++        }
+         if type == .scramble, play.pass?.ranFromCleanPocket == true {
+             var work = cleanPocketRuns ?? RushProduction()
+             work.add(result)
+@@ -85,6 +93,11 @@ public struct RushUsage: Codable, Equatable {
+         }
+     }
+     mutating func add(_ other: Self) {
++        if let incoming = other.receiverSweeps {
++            var sweeps = receiverSweeps ?? RushProduction()
++            sweeps.add(incoming)
++            receiverSweeps = sweeps
++        }
+         if let recorded = other.cleanPocketRuns {
+             var work = cleanPocketRuns ?? RushProduction()
+             work.add(recorded)
+@@ -137,6 +150,9 @@ extension PlayerLine {
+     var rushUsageFacts: [String] {
+         guard let usage = rushUsage else { return [] }
+         var facts: [String] = []
++        if let sweeps = usage.receiverSweeps, sweeps.carries > 0 {
++            facts.append("Jet handoffs · \(sweeps.carries) · \(sweeps.firstDowns) first \(sweeps.firstDowns == 1 ? "down" : "downs")")
++        }
+         if let split = usage.contactYards, split.carries > 0 {
+             let count = Double(split.carries)
+             let before = String(format: "%.1f", Double(split.before) / count)
+diff --git a/Sources/PersonnelCore/Football/TackleCredit.swift b/Sources/PersonnelCore/Football/TackleCredit.swift
+index 0f8544e..b0c0eca 100644
+--- a/Sources/PersonnelCore/Football/TackleCredit.swift
++++ b/Sources/PersonnelCore/Football/TackleCredit.swift
+@@ -89,7 +89,7 @@ extension PlayEvent {
+         case .completion:
+             break // The actual receiving-run resolver provided the player who completed the stop.
+         case .run:
+-            let first = runRead?.openStop?.defenderID ?? firstRunTacklerID
++            let first = receiverMotion?.finisherID ?? runRead?.openStop?.defenderID ?? firstRunTacklerID
+             if tackle?.playerID != first { tackle = first.map { TackleCredit(playerID: $0) } }
+         case .scramble:
+             if let id = pass?.scrambleTacklerID { tackle = TackleCredit(playerID: id) }
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 28ac663..289aa3f 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -171,6 +171,11 @@ public struct StaffOffice: Codable, Equatable {
+ }
+ 
+ extension StaffMember {
++    var receiverMotionPreference: Double {
++        var preference = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0x9525072fe8c81e05)
++        return preference.unit()
++    }
++
+     var fourthDownWillingness: Double {
+         var tendency = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0xb63a40eb571fd28c)
+         return tendency.unit()
+@@ -239,6 +244,7 @@ public extension Career {
+         }
+         clubs[id].plan.offense = caller.attack
+         clubs[id].plan.sneakPreference = caller.sneakPreference
++        clubs[id].plan.receiverMotionPreference = caller.receiverMotionPreference
+         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
+         clubs[id].plan.defense = dc.defense
+         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index feabdaf..cbfb3a2 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -29,6 +29,9 @@ public extension Career {
+         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
++        if team.plan.receiverMotionPreference == nil {
++            team.plan.receiverMotionPreference = staffOffice?.offensiveCaller(at: id)?.receiverMotionPreference
++        }
+         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
+         let adjustment = team.plan.adaptation ?? 0.5
+         let coordinator = staffMember(.defense, club: id)
+diff --git a/Tests/PersonnelCoreTests/ReceiverMotionTests.swift b/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
+new file mode 100644
+index 0000000..4c8eabc
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceiverMotionTests.swift
+@@ -0,0 +1,129 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceiverMotionTests: XCTestCase {
++    private func group(seed: UInt64 = 3012, heavy: Bool = false) throws -> Formation {
++        let teams = Career(seed: seed).clubs
++        return Formation(attackers: try AvailableRoster(teams[4]), defenders: try AvailableRoster(teams[10]),
++            nickel: true, heavy: heavy, targetDraw: 0.2, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++    }
++
++    func testCallerSelectsOnlyAvailableReceiversAndARealDestinationBlocker() throws {
++        let three = try group(), heavy = try group(heavy: true)
++        var eager = StaffPlan(offense: .zone, defense: .quarters), sparse = eager
++        eager.receiverMotionPreference = 0.95
++        sparse.receiverMotionPreference = 0.05
++        var many = 0, few = 0, runners = Set<Int>()
++        for seed in UInt64(0)..<9_000 {
++            var a = RandomSource(seed: seed), b = a, c = a
++            if let motion = JetSweep.call(in: three, plan: eager, down: 2, toGo: 8, wear: [:], random: &a) {
++                if motion.handoff { many += 1; runners.insert(motion.receiver.id) }
++                XCTAssertEqual(motion.receiver.position, .wr)
++                XCTAssertTrue(three.offense.contains { $0.id == motion.receiver.id })
++                XCTAssertNotEqual(motion.receiver.id, motion.lead.id)
++                XCTAssertNotEqual(motion.edge.id, motion.force.id)
++            }
++            if JetSweep.call(in: three, plan: sparse, down: 2, toGo: 8, wear: [:], random: &b)?.handoff == true {
++                few += 1
++            }
++            if let motion = JetSweep.call(in: heavy, plan: eager, down: 2, toGo: 8, wear: [:], random: &c) {
++                XCTAssertEqual(motion.receiver.id, heavy.offense[7].id)
++                XCTAssertNotEqual(motion.receiver.id, heavy.offense[10].id)
++            }
++        }
++        XCTAssertGreaterThan(many, few * 3)
++        XCTAssertEqual(runners.count, 2)
++    }
++
++    func testTheOutsideBlockAndTheForcePlayerChangeNetYards() throws {
++        let formation = try group()
++        var draw = RandomSource(seed: 44)
++        let plan = StaffPlan(offense: .zone, defense: .quarters)
++        let motion = try XCTUnwrap((0..<2_000).lazy.compactMap { _ in
++            JetSweep.call(in: formation, plan: plan, down: 1, toGo: 10, wear: [:], random: &draw)
++        }.first(where: \.handoff))
++        func sweep(blocker: Double, force: Double) -> JetSweep {
++            var lead = motion.lead, contain = motion.force
++            lead.skills.technique = blocker; lead.skills.power = blocker
++            contain.skills.technique = force; contain.skills.power = force
++            return JetSweep(receiver: motion.receiver, lead: lead, force: contain, edge: motion.edge,
++                            tackle: motion.tackle, support: motion.support, backside: motion.backside,
++                            insideFit: motion.insideFit, farSafety: motion.farSafety,
++                            handoff: true, follows: motion.follows, left: motion.left)
++        }
++        let won = sweep(blocker: 95,force: 45), lost = sweep(blocker: 45,force: 95)
++        var heldBlocks = 0, lostBlocks = 0, goodYards = 0, badYards = 0
++        for seed in UInt64(0)..<1_000 {
++            var a = RandomSource(seed: seed), b = a
++            let good = won.carry(underCenter: true, safetyDown: false, shell: .quarters, yardsToGoal: 75, random: &a)
++            let bad = lost.carry(underCenter: true, safetyDown: false, shell: .quarters, yardsToGoal: 75, random: &b)
++            heldBlocks += good.chart.sealed == true ? 1 : 0
++            lostBlocks += bad.chart.sealed == true ? 1 : 0
++            goodYards += good.yards
++            badYards += bad.yards
++            XCTAssertEqual(good.chart.blockerID, won.lead.id)
++            XCTAssertEqual(good.chart.forceID, won.force.id)
++            if let id = good.chart.finisherID { XCTAssertTrue(formation.defense.contains { $0.id == id }) }
++        }
++        XCTAssertGreaterThan(heldBlocks, lostBlocks)
++        XCTAssertGreaterThan(goodYards, badYards)
++    }
++
++    func testInjuredReceiverLeavesTheMotionPackageAndOldFilmHasNoNewAssignment() throws {
++        let league = Career(seed: 3012)
++        var offense = league.clubs[4]
++        let original = try group(heavy: true).offense[7]
++        let index = try XCTUnwrap(offense.players.firstIndex { $0.id == original.id })
++        offense.players[index].weeksOut = 4
++        let replacements = Formation(attackers: try AvailableRoster(offense), defenders: try AvailableRoster(league.clubs[10]),
++            nickel: true, heavy: true, targetDraw: 0.2, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++        let relief = replacements.offense[7]
++        XCTAssertNotEqual(relief.id, original.id)
++        var staff = StaffPlan(offense: .zone, defense: .quarters)
++        staff.receiverMotionPreference = 0.99
++        var random = RandomSource(seed: 913)
++        let call = try XCTUnwrap((0..<2_000).lazy.compactMap { _ in
++            JetSweep.call(in: replacements, plan: staff, down: 2, toGo: 8, wear: [:], random: &random)
++        }.first(where: \.handoff))
++        XCTAssertEqual(call.receiver.id, relief.id)
++        let result = call.carry(underCenter: false, safetyDown: false, shell: .press, yardsToGoal: 45, random: &random)
++        let encoded = try JSONEncoder().encode(result.chart)
++        XCTAssertEqual(try JSONDecoder().decode(ReceiverMotion.self, from: encoded), result.chart)
++        var game = try FootballGame(home: offense, away: league.clubs[10], seed: 827)
++        let event = try XCTUnwrap(game.finish().events.first)
++        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String:Any])
++        old.removeValue(forKey: "receiverMotion")
++        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: old))
++        XCTAssertNil(restored.receiverMotion)
++    }
++
++    func testLostReceiverHandoffSurvivesReopeningAndChangesPossessionAtTheBall() throws {
++        let seed: UInt64 = 962003
++        var career = Career(seed: seed)
++        try career.acceptJob(career.openings[0])
++        let date = try XCTUnwrap(career.schedule.first { $0.id == 25 })
++        let home = career.weeklyPlan(for: date.home, against: date.away).team
++        let away = career.weeklyPlan(for: date.away, against: date.home).team
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(date.id))
++        let stored = try JSONEncoder().encode(game.finish())
++        let box = try JSONDecoder().decode(GameRecord.self, from: stored)
++        let index = try XCTUnwrap(box.events.firstIndex { $0.receiverMotion?.handoff == true && $0.kind == .fumble })
++        let play = box.events[index]
++        let runner = try XCTUnwrap(play.carrierID)
++        let motion = try XCTUnwrap(play.receiverMotion)
++        XCTAssertEqual(motion.receiverID, runner)
++        XCTAssertEqual(motion.finisherID, play.defenderID)
++        XCTAssertNotNil(play.defenderID)
++        XCTAssertNil(play.tackle)
++        XCTAssertNil(play.passerID)
++        XCTAssertNil(play.targetID)
++        let next = box.events[index+1]
++        XCTAssertNotEqual(play.offenseID, next.offenseID)
++        XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
++        let runs = box.events.filter { $0.receiverMotion?.handoff == true && $0.carrierID == runner }
++        XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.carries, runs.count)
++        XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.yards, runs.reduce(0) { $0 + $1.yards })
++        XCTAssertTrue(play.film(name: String.init).result.contains("fumble"))
++        XCTAssertFalse(box.events.filter { $0.kind == .offensivePenalty }.contains { $0.receiverMotion != nil })
++    }
++}

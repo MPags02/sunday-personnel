@@ -1,0 +1,44 @@
+From 88cdc89e4692ef63f20bb33cc29094c505157b32 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:20:27 -0600
+Subject: [PATCH] Identify ordinary and called-screen quarterback slides on
+ dated matchups
+
+---
+ .../DeadlineRoles/ObserveSlides.swift         | 24 +++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+ create mode 100644 Tools/Experiments/DeadlineRoles/ObserveSlides.swift
+
+diff --git a/Tools/Experiments/DeadlineRoles/ObserveSlides.swift b/Tools/Experiments/DeadlineRoles/ObserveSlides.swift
+new file mode 100644
+index 0000000..ef7a2e6
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/ObserveSlides.swift
+@@ -0,0 +1,24 @@
++import Foundation
++@testable import PersonnelCore
++
++let career = Career(seed: 72_251)
++var slides = [String: Int]()
++for fixture in career.schedule.prefix(36) {
++    var match = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away],
++                                 seed: UInt64(9_256 + fixture.id))
++    for play in match.finish().events where play.pass?.scrambleSlide == true {
++        let saved = try PropertyListEncoder().encode(play)
++        let restored = try PropertyListDecoder().decode(PlayEvent.self, from: saved)
++        let call = play.pass?.screen?.rawValue ?? "ordinary dropback"
++        let text = restored.film(name: career.filmNameLookup()).result
++        precondition(restored.tackle == nil && restored.ranOutOfBounds != true && text.contains(" · slide"))
++        if let screen = play.pass?.screen { precondition(text.hasSuffix(" · " + screen.rawValue.lowercased())) }
++        if slides[call] == nil {
++            print("Fixture",fixture.id,"quarter",restored.quarter,"clock",restored.seconds,"play",restored.id,
++                  restored.carrierID.flatMap { id in career.clubs.flatMap(\.players).first { $0.id == id }?.name } ?? "unknown",
++                  call,text)
++        }
++        slides[call,default: 0] += 1
++    }
++}
++print("Actual saved slides", slides.sorted { $0.key < $1.key })
+-- 
+2.51.0.windows.1
+
