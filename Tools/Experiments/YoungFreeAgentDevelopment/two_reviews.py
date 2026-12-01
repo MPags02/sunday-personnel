@@ -16,7 +16,7 @@ cases = {
 }
 
 
-def play(executable, fixture, name, promote):
+def play(executable, fixture, name, promote, check_outlook=False):
     player, annual, years, guarantee = cases[name]
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
@@ -30,7 +30,13 @@ def play(executable, fixture, name, promote):
                 return next(entry for entry in send("view", screen=screen)["rows"] if entry["key"] == str(player))
             before = row("Free agents")
             offer = dict(key=str(player), option="Even", annual=annual, years=years, guaranteed=guarantee)
-            assert send("previewTerms", **offer)["offerCheck"]["canSubmit"]
+            preview = send("previewTerms", **offer)["offerCheck"]
+            assert preview["canSubmit"]
+            if check_outlook:
+                has_comparison = name in ("Dixon", "Malone")
+                assert ("two-year median" in preview["summary"]) == has_comparison
+                assert any("two-year median" in text for text in (before["reports"].get("development") or [])) == has_comparison
+            print(preview["summary"])
             send("offer", screen="Free agents", **offer)
             send("resolve")
             receipt = row("Bidding results")
@@ -41,6 +47,7 @@ def play(executable, fixture, name, promote):
                 action = next(a for a in receipt["actions"] if a["code"] == "placeSigning")
                 send("placeSigning", screen="Bidding results", key=str(player), option=action["option"])
                 send("load", key=disk.stem)
+            total_attempts = 0
             for year in range(2):
                 for _ in range(5 if year == 0 else 6):
                     send("resolve")
@@ -53,15 +60,26 @@ def play(executable, fixture, name, promote):
                 send("seasonEnd")
                 end = read(disk, include_history=False)
                 line = end["statistics"].get(str(player), {})
+                total_attempts += line.get("attempts", 0)
                 page = send("retention")
                 current = read(disk, include_history=False)
                 owner = next((c["id"] for c in current["clubs"] if any(p["id"] == player for p in c["players"])), None)
                 view = row("Roster")["reports"].get("development") if owner is not None and owner == current.get("userClub") else None
                 print(json.dumps({"year": end["year"], "snaps": line.get("snaps", 0), "attempts": line.get("attempts", 0),
                                   "targets": line.get("targets", 0), "ownReview": view}, ensure_ascii=False))
+                if current.get("userClub") is None and (year == 0 or check_outlook):
+                    send("job", key=page["rows"][0]["key"])
+                if check_outlook:
+                    send("load", key=disk.stem)
+                    assert owner is not None
+                    club_card = row(f"Club/{owner}")
+                    notes = [text for text in (club_card["reports"].get("development") or []) if "two-year median" in text]
+                    if name in ("Dixon", "Malone"):
+                        assert any("spring 2030" in text and f"{total_attempts} recorded regular-season" in text for text in notes)
+                    else:
+                        assert not notes
+                    print(json.dumps({"year": end["year"], "filedComparison": notes}, ensure_ascii=False))
                 if year == 0:
-                    if current.get("userClub") is None:
-                        send("job", key=page["rows"][0]["key"])
                     send("freeAgency")
 
 
@@ -71,5 +89,6 @@ if __name__ == "__main__":
     parser.add_argument("fixture", type=Path)
     parser.add_argument("player", choices=cases)
     parser.add_argument("--promote", action="store_true")
+    parser.add_argument("--check-outlook", action="store_true", help="Check the optional trial before signing and after each review.")
     args = parser.parse_args()
-    play(args.engine, args.fixture, args.player, args.promote)
+    play(args.engine, args.fixture, args.player, args.promote, args.check_outlook)

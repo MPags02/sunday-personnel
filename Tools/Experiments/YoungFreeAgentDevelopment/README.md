@@ -54,3 +54,19 @@ The seven- or nine-spring collector uses ordinary Windows actions and can replay
 python -B cohorts.py report five-league-quarterbacks.json.xz
 python -B cohorts.py collect C:/game/engine/PersonnelEngine.exe seed-714229.json.xz 714229
 ```
+
+## Reopen the signed comparison
+
+The trial adds the all-QB comparison to the ordinary offer screen and files it only for a completed, eligible spring signing. After each review the file reports the actual number of regular-season attempts across that two-season window. It remains separate from the employer's private review and gives no personal growth estimate at intermediate workloads.
+
+On the source-matched f6279d8 game, Malone accepted two years at $26.30M with $39M guaranteed. He attempted 11 then 21 passes when he stayed at QB2, or 535 then 668 when the GM moved him to QB1. Reopening the second review at another club gave the workload and public film. The previous employer kept its private coaching observations. After omitting only the added signing-comparison record, the complete decoded career matched the unmodified game at all four reviews. This includes every roster, deal, official game book, injury and development finding. The earlier released-game study above used a different version of the on-field simulation.
+
+Dixon again signed for $39.50M per year with $55M guaranteed. Hall drew six bidders and chose Cedar Falls for three years with $76.50M guaranteed. A separate $750,000 Malone proposal drew a counteroffer and left him unsigned. Those three ordinary rounds completed 65, 66 and 64 new signings respectively. The original game and the trial agreed on all bids and executed contracts. On a 410 × 520 Windows offer window all controls fit in the initial view. [Trial source](https://github.com/MPags02/sunday-personnel/commit/fde91e79a49aadbd24b11495d9fb851dd89041c7) · [Actual offers, yearly outcomes and viewport](trial-signing-and-review-receipts.json) · [Complete-career equality check](compare_reviews.swift)
+
+Replay the two seasons on an engine containing the trial, or import the [already completed spring-2030 signing and second review](malone-after-two-reviews.career.xz). Decompress the download to a file with the .career extension. Accept an available job if the save opens at dismissal, then open Cedar Falls, Maxwell Malone and Development. His spring-2030 entry shows 1,203 official attempts.
+
+```powershell
+python -B two_reviews.py C:/game/engine/PersonnelEngine.exe bayou-2030-before-bids.career.xz Malone --promote --check-outlook
+```
+
+The refreshed game with the punter-price and receiver work also replicated the population comparison in the same two held-out leagues. In the 0–50 group 129 young QBs gained a median 0.88 points. Among 60 QBs with at least 400 attempts the median was 4.33 points. Market entrants in those groups numbered 71 and two respectively.

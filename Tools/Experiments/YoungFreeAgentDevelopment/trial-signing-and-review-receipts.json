@@ -1,0 +1,126 @@
+{
+  "QB2": [
+    {
+      "season": 2030,
+      "attempts": 11,
+      "snaps": 31,
+      "club": 2,
+      "gm": 2,
+      "actualReopenedDevelopment": [
+        "2030 season review",
+        "No clear change observed",
+        "Manuel Gates · timing passer",
+        "Club film · 1 second reads · 0 open in a clean pocket · 0 cut short",
+        "11 pass attempts and sacks on season film.",
+        "20 of 31 snaps came on special teams.",
+        "1 progressions · 1 second-read throws · 0 late pressures",
+        "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 11 recorded regular-season attempts"
+      ],
+      "nativeEntireCareerAfterRemovingOnlyComparison": "match"
+    },
+    {
+      "season": 2031,
+      "attempts": 21,
+      "snaps": 25,
+      "club": 2,
+      "gm": 2,
+      "actualReopenedDevelopment": [
+        "2031 season review",
+        "No clear change observed",
+        "Manuel Gates · timing passer",
+        "Club film · 2 second reads · 1 open in a clean pocket · 0 cut short",
+        "22 pass attempts and sacks on season film.",
+        "2 progressions · 1 second-read throws · 0 late pressures",
+        "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 32 recorded regular-season attempts"
+      ],
+      "nativeEntireCareerAfterRemovingOnlyComparison": "match"
+    }
+  ],
+  "GM chose QB1": [
+    {
+      "season": 2030,
+      "attempts": 535,
+      "snaps": 967,
+      "club": 2,
+      "gm": 2,
+      "actualReopenedDevelopment": [
+        "2030 season review",
+        "Improved · Coverage processing",
+        "Manuel Gates · timing passer",
+        "Club film · 39 second reads · 15 open in a clean pocket · 9 cut short",
+        "561 pass attempts and sacks on season film.",
+        "15 designed carries (0 wide zone)",
+        "39 progressions · 25 second-read throws · 9 late pressures",
+        "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 535 recorded regular-season attempts"
+      ],
+      "nativeEntireCareerAfterRemovingOnlyComparison": "match"
+    },
+    {
+      "season": 2031,
+      "attempts": 668,
+      "snaps": 1081,
+      "club": 2,
+      "gm": null,
+      "actualReopenedDevelopment": [
+        "2031 season review",
+        "694 pass attempts and sacks on season film.",
+        "9 designed carries (0 wide zone)",
+        "60 progressions · 33 second-read throws · 16 late pressures",
+        "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 1203 recorded regular-season attempts"
+      ],
+      "nativeEntireCareerAfterRemovingOnlyComparison": "match"
+    }
+  ],
+  "otherOffers": {
+    "same-expensive-Dixon": {
+      "newSigningsThisRound": 65,
+      "result": "Current depth · QB2\n\nSigned with your club · Your offer was 2 years at $39.50M per year, $55.00M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
+      "originalPreview": {
+        "canSubmit": true,
+        "summary": "2030 cap charge $39,500,000 · $103,413,000 signing room left"
+      },
+      "trialPreview": {
+        "summary": "2030 cap charge $39,500,000 · $103,413,000 signing room left\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points",
+        "canSubmit": true
+      }
+    },
+    "returning-WR-Hall": {
+      "newSigningsThisRound": 66,
+      "result": "Current depth · WR2\n\nSigned with your club · Your offer was 3 years at $36.50M per year, $76.50M guaranteed.\n\n6 clubs bid this round. The timing and expected pay per season made this his preferred offer.",
+      "originalPreview": {
+        "canSubmit": true,
+        "summary": "2030 cap charge $36,500,000 · $106,413,000 signing room left"
+      },
+      "trialPreview": {
+        "canSubmit": true,
+        "summary": "2030 cap charge $36,500,000 · $106,413,000 signing room left"
+      }
+    },
+    "underbid-Malone": {
+      "newSigningsThisRound": 64,
+      "result": "Agent countered · Your offer was one year at $0.75M per year, $0.00M guaranteed.\n\nAgent's counter · 3 years at $6.20M per year, $13.39M guaranteed",
+      "originalPreview": {
+        "canSubmit": true,
+        "summary": "2030 cap charge $750,000 · $142,163,000 signing room left"
+      },
+      "trialPreview": {
+        "canSubmit": true,
+        "summary": "2030 cap charge $750,000 · $142,163,000 signing room left\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
+      }
+    }
+  },
+  "WindowsViewport": {
+    "dialog": [
+      410,
+      520
+    ],
+    "ownerHeight": 680,
+    "guaranteeBottom": 118.9,
+    "bodyViewport": 308.0,
+    "lastOfferControlBottom": 304.2,
+    "offerTextBottom": 423.7,
+    "submitBottom": 479.0,
+    "contentBottom": 491.0,
+    "verticalOffset": 0
+  }
+}
