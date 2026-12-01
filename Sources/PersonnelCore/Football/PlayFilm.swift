@@ -422,6 +422,7 @@ public extension PlayEvent {
             film.chart.append(FilmFact(label: "Finish", value: "Out of bounds"))
         }
         if let tackle, tackleEligible {
+            if kind == .interception { film.chart.append(FilmFact(label: "Return tackle", value: name(tackle.playerID))) }
             // Run contact, pursuit stops, sacks and punt coverage already name their finisher.
             if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
                 || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {

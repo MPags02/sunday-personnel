@@ -62,6 +62,9 @@ extension PlayEvent {
         }
         switch kind {
         case .run, .scramble, .completion, .sack, .punt: return true
+        case .interception:
+            guard let id = interceptionRun?.pursuerID else { return false }
+            return interceptionRun?.finish == .tackled && offensiveUnit.contains(id)
         default: return false
         }
     }
@@ -97,6 +100,8 @@ extension PlayEvent {
             if let finish = pass?.sackFinish { tackle = TackleCredit(playerID: finish.firstID, assistID: finish.tackleAssistID ?? finish.sharedID) }
         case .punt:
             if let id = puntStopID, returnerID != nil { tackle = TackleCredit(playerID: id) }
+        case .interception:
+            tackle = interceptionRun?.pursuerID.map { TackleCredit(playerID: $0) }
         default:
             tackle = nil
         }

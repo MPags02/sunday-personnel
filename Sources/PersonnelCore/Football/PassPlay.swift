@@ -131,6 +131,8 @@ public struct PassEvidence: Codable, Equatable {
     public var firstVerticalPattern: VerticalPattern?
     public var firstBreakAtMarker: Int?
     public var screen: ScreenKind?
+    /// The escort was releasing when the screen was intercepted. A block need not have occurred.
+    var interceptedScreenEscort: Int?
     public var screenBlock: ScreenBlock?
     public var catchPursuit: CatchPursuit?
     /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
