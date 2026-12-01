@@ -3,9 +3,9 @@ import XCTest
 
 final class RunFrontContactTests: XCTestCase {
     func testReadingTheBlockOnlyChangesRecoveryOutsideTheTacklesReach() {
-        func travel(_ offset: Double, _ recognition: Double, _ read: Double) -> Double {
+        func travel(_ offset: Double, _ recognition: Double, _ read: Double, _ step: Double = 0.5) -> Double {
             RunFrontContact.falseStepTravel(trackOffset: offset, recognition: recognition,
-                                            blockerTechnique: 75, read: read)
+                                            blockerTechnique: 75, read: read, step: step)
         }
         XCTAssertEqual(travel(0.4, 45, 0.95), 0)
         XCTAssertEqual(travel(-2, 45, 0.60), travel(2, 45, 0.60))
@@ -13,6 +13,8 @@ final class RunFrontContactTests: XCTestCase {
         XCTAssertEqual(travel(2, 45, 0.10), travel(2, 95, 0.10))
         XCTAssertEqual(travel(2, 45, 0.97), travel(2, 95, 0.97))
         XCTAssertGreaterThan(travel(2, 45, 0.97), travel(0.75, 45, 0.97))
+        XCTAssertLessThan(travel(3, 45, 0.97, 0.2), travel(3, 45, 0.97, 0.8))
+        XCTAssertEqual(travel(0.4, 45, 0.97, 0.8), 0)
     }
 
     func testOnlyTheAssignedInteriorDefendersRecognitionCanChangeHisArrival() throws {

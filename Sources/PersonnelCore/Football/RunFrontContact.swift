@@ -44,7 +44,8 @@ struct RunFrontContact {
             let distance = abs(landmark - width)
             let shed = 0.84 + (anchor - rush) * 0.008 + reaction * 1.83
             let recovery = edge ? 0 : Self.falseStepTravel(trackOffset: width - landmark,
-                recognition: front.awareness, blockerTechnique: line.technique, read: blockRead.unit())
+                recognition: front.awareness, blockerTechnique: line.technique,
+                read: blockRead.unit(), step: blockRead.unit())
             let arrival = shed + (distance + recovery) / (3.7 + front.speed * 0.019)
             return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
         }
@@ -82,8 +83,10 @@ struct RunFrontContact {
     /// Work back to the assigned gap if the tackle steps toward the wrong shoulder.
     /// A runner already inside his reach needs no lateral read. A wider track can
     /// cost one wrong step and one step to recover, even after the block is shed.
-    static func falseStepTravel(trackOffset: Double, recognition: Double, blockerTechnique: Double, read: Double) -> Double {
-        let wrongStep = min(0.55, max(0, abs(trackOffset) - 0.5) * 0.40)
+    static func falseStepTravel(trackOffset: Double, recognition: Double, blockerTechnique: Double,
+                                read: Double, step: Double) -> Double {
+        let stepLength = 0.13 + 0.42 * step * step
+        let wrongStep = min(stepLength, max(0, abs(trackOffset) - 0.5) * 0.40)
         let readChance = min(0.95, max(0.30, 0.71 + (recognition - blockerTechnique) * 0.007))
         return read < readChance ? 0 : 2 * wrongStep
     }
