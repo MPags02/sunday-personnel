@@ -62,7 +62,9 @@ final class EndgameTests: XCTestCase {
                         if index + 1 < result.events.count, result.events[index + 1].quarter == 4 {
                             let next = result.events[index + 1]
                             XCTAssertEqual(next.offenseID, kick.recoveringClub)
-                            XCTAssertEqual(next.spot, ours ? 35 + kick.distance : 65 - kick.distance)
+                            let kickFrom = play.safetyKick == nil ? 35 : 20
+                            let recoverySpot = kickFrom + kick.distance
+                            XCTAssertEqual(next.spot, ours ? recoverySpot : 100 - recoverySpot)
                             XCTAssertEqual(next.down, 1)
                             XCTAssertTrue((1...3).contains(play.seconds - next.seconds))
                         }
