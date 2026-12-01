@@ -1,0 +1,48 @@
+{
+  "appointmentsFromTheAvailablePool": [
+    "Dominic Ingram $5.09M appointed, Joshua Dawson retained with Max protection",
+    "Micah Greene $4.55M appointed, Christian Chang retained with Max protection",
+    "Golden Gate kept its interview and withheld an appointment $39,000 over budget"
+  ],
+  "sameClubChoosingADefensiveOrSpecialTeamsCoach": [
+    {
+      "candidate": "Devon Perry",
+      "formerRole": "Defensive coordinator",
+      "calling": "Delegates to OC",
+      "headSalary": "$5.25M",
+      "caller": "George Mack",
+      "system": "Wide zone",
+      "club": "North Sound Orcas",
+      "coordinator": "George Mack",
+      "games": 17,
+      "wins": 5,
+      "points": 295,
+      "offerDetails": "Head coach · $5.25M/yr\nStaff payroll · $11.94M / $13.97M (−$0.05M)\nOffense · Wide zone (same scheme, 100% familiar) · OC George Mack calls plays\nDefense · Disguised zone (same scheme, 100% familiar) · DC Simon Duarte\nNo regular-season games recorded"
+    },
+    {
+      "candidate": "Mateo Serrano",
+      "formerRole": "Special teams",
+      "calling": "Calls plays",
+      "headSalary": "$5.30M",
+      "caller": "Mateo Serrano",
+      "system": "Wide zone",
+      "club": "North Sound Orcas",
+      "coordinator": "George Mack",
+      "games": 17,
+      "wins": 10,
+      "points": 350,
+      "offerDetails": "Head coach · $5.30M/yr\nStaff payroll · $11.99M / $13.97M (no change)\nOffense · Wide zone (same scheme, 100% familiar) · HC Mateo Serrano calls plays\nDefense · Disguised zone (same scheme, 100% familiar) · DC Simon Duarte\nNo regular-season games recorded"
+    }
+  ],
+  "interviewViewports": [
+    "Window 1024x640; scroll at 0; selected Dominic Ingram; appointment button bottom 254.25; final text bottom 408.25; viewport bottom 548.04",
+    "Window 1280x720; scroll at 0; selected Dominic Ingram; appointment button bottom 254.25; final text bottom 387.25; viewport bottom 628.04"
+  ],
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Channel Bay Otters   /   2027   /   Week 1   /   $45.78M cap room",
+  "unchangedCoreTestsPassed": 22,
+  "acceptance": "The two interview choices start from the same original save. Each hire leaves the entire player roster and all six other staff appointments intact. Each season follows the resulting club through all 17 games. The records are observed examples.",
+  "original": "https://github.com/MPags02/sunday-personnel/commit/d5924a799c4595befcccabc9c6471ac9dff46bc0",
+  "source": "2784faae08baa2b2bdace413548cbe32b087c8f5",
+  "windowsZipSha256": "833766d96b33bbcbf647fd349f527e7614c86fdfdeb2a062a3cc46ed1be74064",
+  "previousWindowsZipSha256": "1035b360f8fbdc98a4a572a75d486a38458bf94cd64abb4a09f98c64079e3d70"
+}
