@@ -387,6 +387,9 @@ public extension PlayEvent {
                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
             }
         }
+        if let blocker = declinedHoldingOn {
+            film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
+        }
         if points >= 6 {
             film.result += " · touchdown"
             if let call = tryCall, let purpose = call.purpose {

@@ -893,6 +893,11 @@ public struct FootballGame {
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
+            if down == 4 && spot + event.yards < lineToGain {
+                event.declinedHoldingOn = group.tackle.id
+                event.detail += " Offensive holding on \(group.tackle.name), declined."
+                return false
+            }
             event.kind = .offensivePenalty
             event.yards = -min(10, spot / 2)
             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
