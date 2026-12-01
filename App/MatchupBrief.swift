@@ -12,8 +12,8 @@ struct MatchupBrief: View {
             if let duel = plan.protectionMatchup {
                 Section("Protection") {
                     LabeledContent("Rush lane", value: duel.lane.rawValue)
-                    LabeledContent("Blocker", value: duel.blocker.name)
-                    LabeledContent("Rusher", value: duel.rusher.name)
+                    LabeledContent("Blocker", value: game.nameWithOverall(duel.blocker, observer: club))
+                    LabeledContent("Rusher", value: game.nameWithOverall(duel.rusher, observer: club))
                     if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
                         Text(headline).font(.headline)
                         if let film = line.film {
@@ -28,7 +28,7 @@ struct MatchupBrief: View {
             }
             if let wideout = available(offense, .wr), let corner = available(defense, .cb) {
                 Section("Outside matchup") {
-                    Text("\(wideout.name) against \(corner.name)").font(.headline)
+                    Text("\(game.nameWithOverall(wideout, observer: club)) against \(game.nameWithOverall(corner, observer: club))").font(.headline)
                     Text(defense.plan.defense == .quarters ? "The defense often keeps two safeties high. Watch for the receiver to win underneath." :
                             defense.plan.defense == .press ? "Expect isolated releases when the fifth rusher comes." :
                             "The defense changes the picture after the snap. Watch whether the quarterback moves to his outlet.")
@@ -74,7 +74,7 @@ struct DepthComparison: View {
                 if let p = group.first(where: { $0.id == id }) {
                     let value = career.evaluation(of: p, for: club)
                     Section {
-                        Text(p.name)
+                        Text(career.nameWithOverall(p, observer: club))
                             .font(.title2.bold())
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)

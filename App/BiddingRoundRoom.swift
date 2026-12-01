@@ -66,7 +66,7 @@ struct BiddingRoundRoom: View {
             HStack {
                 PlayerHeadshot(athlete: entry.player, career: career, affiliation: destination)
                 VStack(alignment: .leading) {
-                    Text("\(entry.player.position.rawValue)  \(entry.player.name)").font(.headline)
+                    MarketLineText(line: career.marketLine(for: entry.player, observer: club))
                     if ours, let bid = entry.bid { Text(bid.outcome.rawValue).font(.subheadline) }
                     Text(destination).font(.subheadline).foregroundStyle(.secondary)
                 }

@@ -15,7 +15,7 @@ struct ReserveRoom: View {
                         NavigationLink {
                             AthleteCard(athlete: p, line: career.statistics[p.id])
                         } label: {
-                            LabeledContent(p.name, value: p.weeksOut > 0 ? "\(p.weeksOut) wk" : "Cleared")
+                            LabeledContent(career.marketLine(for: p, observer: club).text, value: p.weeksOut > 0 ? "\(p.weeksOut) wk" : "Cleared")
                         }
                         if p.weeksOut == 0 {
                             if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
@@ -30,7 +30,7 @@ struct ReserveRoom: View {
                     }
                     if m.phase == .season {
                         ForEach(career.clubs[club].players.filter { $0.weeksOut >= 2 }) { p in
-                            Button("Place \(p.name) on IR · \(p.weeksOut) wk") { store.edit { try $0.placeOnIR(p.id) } }
+                            Button("Place \(career.nameWithOverall(p, observer: club)) on IR · \(p.weeksOut) wk") { store.edit { try $0.placeOnIR(p.id) } }
                         }
                     }
                 }
@@ -45,8 +45,8 @@ struct ReserveRoom: View {
                                 AthleteCard(athlete: p, line: career.statistics[p.id])
                             } label: {
                                 VStack(alignment: .leading) {
-                                    Text(p.name)
-                                    Text("\(p.position.rawValue) · \(career.practicePromotionLabel(p.id))\(status)").font(.caption).foregroundStyle(.secondary)
+                                    MarketLineText(line: career.marketLine(for: p, observer: club))
+                                    Text("\(career.practicePromotionLabel(p.id))\(status)").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                             Menu {
@@ -64,7 +64,7 @@ struct ReserveRoom: View {
                                 if !recruitment.waiting.isEmpty {
                                     DisclosureGroup("Waiting for active offers · \(recruitment.waiting.count)") {
                                         ForEach(m.freeAgents.filter { recruitment.waiting.contains($0.id) }.sorted { $0.name < $1.name }) { p in
-                                            LabeledContent(p.name, value: p.position.rawValue)
+                                            MarketLineText(line: career.marketLine(for: p, observer: club))
                                         }
                                     }
                                 }
@@ -72,7 +72,7 @@ struct ReserveRoom: View {
                                     Button {
                                         store.edit { try $0.signPracticePlayer(p.id) }
                                     } label: {
-                                        LabeledContent(p.name, value: "\(p.position.rawValue) · Age \(p.age)")
+                                        LabeledContent(career.marketLine(for: p, observer: club).text, value: "Age \(p.age)")
                                     }
                                 }
                             }.navigationTitle("Practice signings")
@@ -106,7 +106,7 @@ struct InjuryReturnRoom: View {
             if let career = store.career, let review = career.injuryReturn(for: playerID, club: club) {
                 List {
                     Section {
-                        Text(review.player.name).font(.headline)
+                        MarketLineText(line: career.marketLine(for: review.player, observer: club))
                         if let rank = review.priorRank {
                             LabeledContent("Before injury", value: "\(review.player.position.rawValue)\(rank)")
                         }
@@ -247,7 +247,7 @@ private struct WaiverClaimRoom: View {
         let filed = w.claims.contains(club)
         return List {
             Section {
-                NavigationLink(w.athlete.name) { AthleteCard(athlete: w.athlete, line: career.statistics[w.id]) }
+                NavigationLink(career.marketLine(for: w.athlete, observer: club).text) { AthleteCard(athlete: w.athlete, line: career.statistics[w.id]) }
                 if let priority = career.waiverPriority.firstIndex(of: club) {
                     LabeledContent("Waiver priority", value: "\(priority + 1) of \(career.clubs.count)")
                 }

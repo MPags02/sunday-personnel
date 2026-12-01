@@ -56,7 +56,7 @@ struct CutdownRoom: View {
                                         HStack {
                                             PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
                                             VStack(alignment: .leading) {
-                                                Text(item.athlete.name).font(.headline)
+                                                MarketLineText(line: career.marketLine(for: item.athlete, observer: club))
                                                 Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
                                             }
                                         }
@@ -68,7 +68,7 @@ struct CutdownRoom: View {
                 case .failure(let error):
                     Text(error.localizedDescription)
                     ForEach(career.clubs[club].players.filter { career.campProtected?.contains($0.id) == true }) { p in
-                        Button("Remove protection from \(p.name)") { store.edit { try $0.setCampProtection(p.id, keep: false) } }
+                        Button("Remove protection from \(career.nameWithOverall(p, observer: club))") { store.edit { try $0.setCampProtection(p.id, keep: false) } }
                     }
                     NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
                 }

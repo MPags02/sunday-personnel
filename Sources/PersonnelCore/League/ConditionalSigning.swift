@@ -55,8 +55,9 @@ public struct ReleaseOption: Identifiable {
     public let player: Athlete
     public let rank, healthyAfter: Int
     public let charges: [Int]
+    public let overall: String
     public var id: Int { player.id }
-    public var label: String { "\(player.position.rawValue)\(rank) · \(player.name)" }
+    public var label: String { "\(player.position.rawValue)\(rank) · \(player.name) · \(overall)" }
     public var summary: String {
         let guarantee = String(format: "$%.2fM", Double(charges.reduce(0, +)) / 1_000)
         return "\(guarantee) still guaranteed. \(healthyAfter) healthy at \(player.position.rawValue) after the move."
@@ -130,7 +131,7 @@ extension Career {
                 guard let opening = try? signingOpening(in: ledger, club: club, for: incoming, releasing: player.id) else { return nil }
                 let remaining = opening.club.players.filter { $0.position == position && $0.weeksOut == 0 }.count
                 return ReleaseOption(player: player, rank: rank + 1, healthyAfter: remaining + (incoming.position == position && incoming.weeksOut == 0 ? 1 : 0),
-                                     charges: opening.releaseCharges)
+                                     charges: opening.releaseCharges, overall: marketLine(for: player, observer: id).overall)
             }
         }
     }

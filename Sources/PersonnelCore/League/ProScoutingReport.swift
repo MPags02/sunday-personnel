@@ -214,6 +214,11 @@ public extension Career {
         MarketLine(position: player.position, name: player.name, range: proScoutingReport(for: player, observer: observer).range)
     }
 
+    /// A name with the rating shown on this observer's player card. Statistics and play-by-play use the name alone.
+    func nameWithOverall(_ player: Athlete, observer: Int) -> String {
+        "\(player.name) · \(marketLine(for: player, observer: observer).overall)"
+    }
+
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
         let report = proScoutingReport(for: player, observer: observer)
         return (report.range, report.gradeLabel)

@@ -61,7 +61,7 @@ struct DraftTrackerRoom: View {
                             ProspectCard(club: club, prospectID: prospect.id)
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("#\(slot) · \(prospect.athlete.position.rawValue) · \(prospect.athlete.name)").font(.headline)
+                                MarketLineText(line: prospect.marketLine(observer: club), job: "#\(slot) · \(prospect.athlete.position.rawValue)")
                                 Text([career.clubs[owner].name, prospect.draftInterest(for: club)].compactMap { $0 }.joined(separator: " · "))
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
@@ -108,7 +108,7 @@ struct DraftComparisonRoom: View {
                 Section {
                     Picker("Compare with", selection: choice) {
                         ForEach(peers) { p in
-                            Text(p.athlete.name).tag(Optional(p.id))
+                            Text(p.marketLine(observer: club).text).tag(Optional(p.id))
                         }
                     }.accessibilityIdentifier("draft-comparator")
                     ForEach([prospect, rival]) { p in
@@ -117,7 +117,7 @@ struct DraftComparisonRoom: View {
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
-                                Text(p.athlete.name).font(.headline)
+                                MarketLineText(line: p.marketLine(observer: club))
                                 Text(p.scoutingBrief(for: role, observer: club).takeaway)
                                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)

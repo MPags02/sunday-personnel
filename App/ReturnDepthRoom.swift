@@ -27,7 +27,7 @@ struct ReturnDepthRoom: View {
                     ForEach(candidates) { entry in
                         Button { assign(entry.id, for: duty) } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(entry.player.name).font(.headline)
+                                MarketLineText(line: career.marketLine(for: entry.player, observer: club))
                                 Text(entry.depth + " · " + entry.evidence).font(.subheadline).foregroundStyle(.secondary)
                                 if let other = entry.otherReturnEvidence { Text(other).font(.caption).foregroundStyle(.secondary) }
                                 if let workload = entry.workload { Text(workload).font(.caption).foregroundStyle(.secondary) }

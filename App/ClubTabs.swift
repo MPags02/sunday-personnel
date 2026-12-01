@@ -62,7 +62,7 @@ struct ClubTabs: View {
                 NavigationLink {
                     DepthChart(career: career, club: club, editable: true, startingAt: player.position)
                 } label: {
-                    LabeledContent("\(player.position.rawValue) \(player.name)", value: WeeklyStarterInjuries.absence(player))
+                    LabeledContent(career.marketLine(for: player, observer: club).text, value: WeeklyStarterInjuries.absence(player))
                 }
             }.navigationTitle("New starter injuries")
         }
@@ -106,7 +106,7 @@ struct ClubTabs: View {
                     let cleared = career.clearedFromIR(for: club)
                     if let first = cleared.first {
                         if cleared.count == 1 {
-                            NavigationLink("\(first.name) cleared · Review return") { InjuryReturnRoom(playerID: first.id, club: club) }
+                            NavigationLink("\(career.nameWithOverall(first, observer: club)) cleared · Review return") { InjuryReturnRoom(playerID: first.id, club: club) }
                         } else {
                             NavigationLink("\(cleared.count) cleared from IR") { ReserveRoom(club: club) }
                         }
@@ -215,7 +215,7 @@ struct ClubTabs: View {
             if !injured.isEmpty {
                 Section("Medical report") {
                     ForEach(injured) { athlete in
-                        LabeledContent("\(athlete.position.rawValue)  \(athlete.name)", value: "\(athlete.weeksOut) wk")
+                        LabeledContent(career.marketLine(for: athlete, observer: club).text, value: "\(athlete.weeksOut) wk")
                     }
                 }
             }
@@ -267,7 +267,7 @@ private struct CampRoom: View {
                             AthleteCard(athlete: p, line: career.statistics[p.id])
                         } label: {
                             VStack(alignment: .leading) {
-                                Text("\(position.rawValue)\(index + 1) · \(p.name)").font(.headline)
+                                MarketLineText(line: career.marketLine(for: p, observer: club), job: "\(position.rawValue)\(index + 1)")
                                 Text("\(film?.snaps ?? 0) preseason snaps · Age \(p.age)").font(.subheadline)
                             }
                         }
@@ -350,7 +350,7 @@ struct DepthChart: View {
                         HStack {
                             PlayerHeadshot(athlete: player, career: career, affiliation: team.name)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("\(position.rawValue)\(rank + 1)  \(player.name)").font(.headline)
+                                MarketLineText(line: career.marketLine(for: player, observer: career.userClub ?? club), job: "\(position.rawValue)\(rank + 1)")
                                 Text(player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Age \(player.age)")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }

@@ -27,12 +27,12 @@ struct PersonnelRoom: View {
                 if !m.offers.isEmpty {
                     Section("Outstanding offers") {
                         ForEach(Array(m.offers.enumerated()), id: \.element.id) { rank, offer in
-                            let name = m.freeAgents.first { $0.id == offer.playerID }?.name ?? "Free agent"
+                            let name = m.freeAgents.first { $0.id == offer.playerID }.map { career.nameWithOverall($0, observer: club) } ?? "Free agent"
                             VStack(alignment: .leading) {
                                 LabeledContent("\(rank + 1). \(name)", value: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
                                 if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
                                 if let id = offer.releasing {
-                                    Text(career.clubs[club].players.first(where: { $0.id == id }).map { "Release \($0.name) if signed" } ?? "Agreed release unavailable").font(.caption)
+                                    Text(career.clubs[club].players.first(where: { $0.id == id }).map { "Release \(career.nameWithOverall($0, observer: club)) if signed" } ?? "Agreed release unavailable").font(.caption)
                                 }
                                 Menu("Manage offer") {
                                     if rank > 0 { Button("Make first priority") { store.edit { $0.prioritizeOffer(to: offer.playerID) } } }
@@ -49,7 +49,7 @@ struct PersonnelRoom: View {
                 if !replies.isEmpty {
                     Section("Agent counteroffers") {
                         ForEach(replies) { player in
-                            NavigationLink("\(player.position.rawValue) · \(player.name)") {
+                            NavigationLink(career.marketLine(for: player, observer: club).text) {
                                 DealEditor(player: player, club: club, extending: false)
                             }
                         }
@@ -86,7 +86,7 @@ struct ExpiringContractsRoom: View {
                                 HStack {
                                     PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text("\(player.position.rawValue)  \(player.name)").font(.headline)
+                                        MarketLineText(line: career.marketLine(for: player, observer: club))
                                         let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
                                         Text("\(workload) · Club estimate \(money(value.estimate))/yr")
                                             .font(.subheadline).foregroundStyle(.secondary)
@@ -130,7 +130,7 @@ struct PayrollRoom: View {
                         PlayerContract(club: club, playerID: p.id)
                     } label: {
                         HStack {
-                            VStack(alignment: .leading) { Text(p.name); Text(p.position.rawValue).font(.caption) }
+                            MarketLineText(line: career.marketLine(for: p, observer: club))
                             Spacer()
                             Text(money(market.contracts[p.id]?.current ?? 0)).monospacedDigit()
                         }
@@ -224,8 +224,10 @@ struct PlayerContract: View {
 /// Keeps the range with the name when a long name or larger text wraps.
 struct MarketLineText: View {
     let line: MarketLine
+    /// Replaces the position, such as a depth chart job.
+    var job: String? = nil
     var body: some View {
-        Text("\(Text(verbatim: line.player + " · ").foregroundStyle(.primary))\(Text(verbatim: line.overall).foregroundStyle(Color("PitchAccent")))")
+        Text("\(Text(verbatim: (job.map { "\($0) · \(line.name)" } ?? line.player) + " · ").foregroundStyle(.primary))\(Text(verbatim: line.overall).foregroundStyle(Color("PitchAccent")))")
             .font(.headline).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -688,8 +690,8 @@ struct DraftRoom: View {
                     HStack {
                         PlayerHeadshot(athlete: rookie.player, career: career, affiliation: rookie.prospect.school)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(rookie.player.name).font(.headline)
-                            Text("\(rookie.player.position.rawValue) · \(rookie.status)").font(.subheadline)
+                            MarketLineText(line: career.marketLine(for: rookie.player, observer: club))
+                            Text(rookie.status).font(.subheadline)
                             Text([rookie.prospect.school, rookie.prospect.boardRole].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary)
                         }

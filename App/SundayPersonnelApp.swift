@@ -176,9 +176,9 @@ private struct InterviewBrief: View {
                 Section("Roster decisions") {
                     ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
                     if let top = starters.max(by: { career.staffGrade(of: $0, for: club) < career.staffGrade(of: $1, for: club) }) {
-                        Text("The staff's highest-rated starter is \(top.position.rawValue) \(top.name), age \(top.age).")
+                        Text("The staff's highest-rated starter is \(career.marketLine(for: top, observer: club).text), age \(top.age).")
                     }
-                    if let due = expiring.first { Text("\(expiring.count) starters are nearing free agency, including \(due.position.rawValue) \(due.name).") }
+                    if let due = expiring.first { Text("\(expiring.count) starters are nearing free agency, including \(career.marketLine(for: due, observer: club).text).") }
                     let youngest = starters.filter { $0.age <= 24 }.count
                     LabeledContent("Starters age 24 or younger", value: String(youngest))
                 }
@@ -187,7 +187,7 @@ private struct InterviewBrief: View {
                     let large = team.players.sorted { (market.contracts[$0.id]?.current ?? 0) > (market.contracts[$1.id]?.current ?? 0) }
                     ForEach(large.prefix(3)) { p in
                         if let deal = market.contracts[p.id] {
-                            LabeledContent(p.name, value: market.contractLabel(for: p.id, currentTerms: "\(money(deal.current)) · \(deal.years) yr"))
+                            LabeledContent(career.marketLine(for: p, observer: club).text, value: market.contractLabel(for: p.id, currentTerms: "\(money(deal.current)) · \(deal.years) yr"))
                         }
                     }
                 }
