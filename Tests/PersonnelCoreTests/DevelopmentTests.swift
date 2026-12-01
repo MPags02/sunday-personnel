@@ -2,6 +2,39 @@ import XCTest
 @testable import PersonnelCore
 
 final class DevelopmentTests: XCTestCase {
+    func testTightEndLearnsFromEvaluatedSecondReadsEvenWithoutAThrow() throws {
+        let game = Career(seed: 94211)
+        var player = try XCTUnwrap(game.clubs[0].depth(at: .te).first)
+        player.age = 23
+        player.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
+        var film = FilmCounts()
+        film.firstReads = 15
+        film.assignments = ProAssignments()
+        var old = PlayerLine()
+        old.snaps = 370
+        old.specialSnaps = 100
+        old.film = film
+        XCTAssertEqual(DevelopmentWork.assignment(.te, old).count, 15)
+        var charted = old
+        charted.film?.assignments?.secondRoutes = SecondRouteWork(reads: 6, openings: 2)
+        XCTAssertEqual(DevelopmentWork.assignment(.te, charted).count, 21)
+        XCTAssertEqual(DevelopmentWork.assignment(.te, charted).description, "first- and second-read routes")
+        var plan = game.clubs[0].plan
+        plan.extraProtection = 0.20
+        func trained(_ line: PlayerLine, local: PlayerLine) -> Skills {
+            var result = player, random = RandomSource(seed: 94211)
+            DevelopmentWork.train(&result, season: line, local: local, plan: plan, coach: nil,
+                                  shareAway: 0, recovering: false, random: &random)
+            return result.skills
+        }
+        let before = trained(old, local: old), after = trained(charted, local: charted)
+        XCTAssertGreaterThan(after.hands, before.hands)
+        XCTAssertEqual(trained(charted, local: old), before)
+        old.snaps = 1100
+        charted.snaps = 1100
+        XCTAssertEqual(trained(old, local: old), trained(charted, local: charted))
+    }
+
     func testReleasedPlayersKeepAFormerTeachersReviewEvenWithoutGameSnaps() throws {
         var season = Career(seed: 90652)
         let club = try XCTUnwrap(season.openings.first)
