@@ -14,6 +14,17 @@ struct CutdownRoom: View {
                 case .success(let plan):
                     Section {
                         LabeledContent("Projected cap room", value: money(plan.capRoom))
+                        if let summary = plan.protectionSummary {
+                            if plan.protectionChanges.count > 2 {
+                                DisclosureGroup(summary) {
+                                    ForEach(plan.protectionChanges) { change in
+                                        Text("\(change.summary) · \(change.athlete.position.rawValue)")
+                                    }
+                                }
+                            } else {
+                                Text(summary)
+                            }
+                        }
                         Button("Approve proposed 53") { confirm = true }
                         NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                     }
