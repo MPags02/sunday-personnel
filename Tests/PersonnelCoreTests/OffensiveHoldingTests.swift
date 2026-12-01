@@ -2,6 +2,47 @@ import XCTest
 @testable import PersonnelCore
 
 final class OffensiveHoldingTests: XCTestCase {
+    func testFrontSideCanBeInsideOrOutsideButOptionGiveNeverBlocksTheReadEnd() throws {
+        let clubs = Career(seed: 71318).clubs
+        let offense = try AvailableRoster(clubs[6]), defense = try AvailableRoster(clubs[8])
+        for left in [false, true] {
+            let group = Formation(attackers: offense, defenders: defense, nickel: true, heavy: false,
+                targetDraw: 0.31, leftEdge: left, offensiveWear: [:], defensiveWear: [:])
+            var outside = 0, inside = 0, withoutRunnerContact = 0
+            for optionGive in [false, true] {
+                for seed in 1...160 {
+                    var draw = RandomSource(seed: UInt64(seed))
+                    let read = RunRead(space: 0.6, zone: true, back: group.back, draw: 0.36)
+                    let approach = HandoffApproach(in: group, zone: true, optionGive: optionGive,
+                        underCenter: false, tired: 0, random: &draw)
+                    var threat: RushAssignment?
+                    let contact = RunFrontContact(in: group, zone: true, optionGive: optionGive,
+                        approach: approach, read: read, earlyRead: nil, onFirstThreat: { blocker, defender in
+                            threat = RushAssignment(blockerID: blocker.id, rusherID: defender.id)
+                        }, random: &draw)
+                    let assignment = try XCTUnwrap(threat)
+                    if optionGive {
+                        XCTAssertNotEqual(assignment.rusherID, group.edge.id)
+                    } else if assignment.rusherID == group.edge.id {
+                        XCTAssertEqual(assignment.blockerID, group.tackle.id)
+                        outside += 1
+                    } else {
+                        inside += 1
+                    }
+                    if let contact {
+                        XCTAssertEqual(assignment.blockerID, contact.blocker.id)
+                        XCTAssertEqual(assignment.rusherID, contact.defender.id)
+                    } else {
+                        withoutRunnerContact += 1
+                    }
+                }
+            }
+            XCTAssertGreaterThan(outside, 0)
+            XCTAssertGreaterThan(inside, 0)
+            XCTAssertGreaterThan(withoutRunnerContact, 0)
+        }
+    }
+
     func testNamedFlagsReferencePlayersOnOppositeUnitsAndSurviveFilmAndReload() throws {
         let clubs = Career(seed: 310967).clubs
         var roles = Set<String>(), interior = 0, edge = 0, perimeter = 0, help = 0
@@ -37,7 +78,7 @@ final class OffensiveHoldingTests: XCTestCase {
         XCTAssertGreaterThan(perimeter, 0)
         XCTAssertGreaterThan(help, 0)
         XCTAssertTrue(roles.contains("Entry block"))
-        XCTAssertTrue(roles.contains("Interior combination"))
+        XCTAssertTrue(roles.contains("Front-side block"))
         XCTAssertTrue(roles.contains("Pass protection"))
     }
 
@@ -53,16 +94,16 @@ final class OffensiveHoldingTests: XCTestCase {
         pass.pickup = ProtectionPickup(playerID: blocker, madeContact: false, boughtRelease: false,
                                        expectedContact: 50, opponentID: rusher)
         play.pass = pass
-        XCTAssertNil(OffensiveHolding(on: play, interiorRunBlock: nil, draw: 0.5).block)
+        XCTAssertNil(OffensiveHolding(on: play, frontRunBlock: nil, draw: 0.5).block)
 
         play.blockerID = nil
         pass.pickup = nil
         play.pass = pass
-        XCTAssertNil(OffensiveHolding(on: play, interiorRunBlock: nil, draw: 0.5).block)
+        XCTAssertNil(OffensiveHolding(on: play, frontRunBlock: nil, draw: 0.5).block)
         pass.pickup = ProtectionPickup(playerID: blocker, madeContact: true, boughtRelease: false,
                                        expectedContact: 50, opponentID: rusher)
         play.pass = pass
-        let help = try XCTUnwrap(OffensiveHolding(on: play, interiorRunBlock: nil, draw: 0.5).block)
+        let help = try XCTUnwrap(OffensiveHolding(on: play, frontRunBlock: nil, draw: 0.5).block)
         XCTAssertEqual(help.blockerID, blocker)
         XCTAssertEqual(help.defenderID, rusher)
         XCTAssertEqual(help.duty, "Protection help")
@@ -71,7 +112,7 @@ final class OffensiveHoldingTests: XCTestCase {
     func testUnknownEngagementAndLegacyPenaltyKeepTheirActualInformation() throws {
         var play = PlayEvent(id: 18, quarter: 2, seconds: 78, offenseID: 1, down: 4,
                              toGo: 3, spot: 39, kind: .run, yards: 1)
-        let newCall = OffensiveHolding(on: play, interiorRunBlock: nil, draw: 0.3)
+        let newCall = OffensiveHolding(on: play, frontRunBlock: nil, draw: 0.3)
         XCTAssertNil(newCall.block)
         play.offensiveHolding = newCall
         XCTAssertEqual(play.film(name: String.init).chart.first { $0.label == "Penalty declined" }?.value,

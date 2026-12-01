@@ -64,7 +64,8 @@ struct RunFrontContact {
     }
 
     init?(in group: Formation, zone: Bool, optionGive: Bool, approach: HandoffApproach, read: RunRead,
-          earlyRead: RunRead?, combination: Combination? = nil, random: inout RandomSource) {
+          earlyRead: RunRead?, combination: Combination? = nil,
+          onFirstThreat: (Athlete, Athlete) -> Void = { _, _ in }, random: inout RandomSource) {
         exchangeTime = approach.time
         let exchangeDepth = approach.depth, width = approach.width
         let interior = combination ?? Combination(in: group, random: &random)
@@ -89,6 +90,7 @@ struct RunFrontContact {
                           landmark: interior.shade, edge: false, reaction: random.unit())
         let outside = duel(group.tackle, group.edge, landmark: 4.6, edge: true, reaction: random.unit())
         let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
+        onFirstThreat(first.blocker, first.defender)
         blocker = first.blocker
         defender = first.defender
         gap = first.gap
