@@ -1,0 +1,727 @@
+{
+  "filedRatingsCompared": 61693,
+  "unaffectedControls": 59953,
+  "bandsChanged": 1725,
+  "groups": {
+    "All line | All three | 1-30 reps": {
+      "original": {
+        "n": 202,
+        "bias": 2.7723,
+        "mae": 4.2327,
+        "belowRange": 27,
+        "aboveRange": 1,
+        "meanWidth": 15.099
+      },
+      "candidate": {
+        "n": 202,
+        "bias": 0.1832,
+        "mae": 3.6733,
+        "belowRange": 7,
+        "aboveRange": 5,
+        "meanWidth": 15
+      }
+    },
+    "All line | All three | 12+ below usual movement for grade": {
+      "original": {
+        "n": 129,
+        "bias": 4.1434,
+        "mae": 4.5388,
+        "belowRange": 28,
+        "aboveRange": 1,
+        "meanWidth": 12.7829
+      },
+      "candidate": {
+        "n": 129,
+        "bias": 2.2829,
+        "mae": 3.2209,
+        "belowRange": 13,
+        "aboveRange": 1,
+        "meanWidth": 12.6124
+      }
+    },
+    "All line | All three | 150+ reps": {
+      "original": {
+        "n": 252,
+        "bias": 1.4782,
+        "mae": 2.7202,
+        "belowRange": 19,
+        "aboveRange": 2,
+        "meanWidth": 10.8929
+      },
+      "candidate": {
+        "n": 252,
+        "bias": 0.1052,
+        "mae": 2.4107,
+        "belowRange": 9,
+        "aboveRange": 9,
+        "meanWidth": 10.8452
+      }
+    },
+    "All line | All three | 18+ above usual movement for grade": {
+      "original": {
+        "n": 33,
+        "bias": -1.7576,
+        "mae": 3.0303,
+        "belowRange": 0,
+        "aboveRange": 2,
+        "meanWidth": 12.4242
+      },
+      "candidate": {
+        "n": 33,
+        "bias": -3.6364,
+        "mae": 4.0606,
+        "belowRange": 0,
+        "aboveRange": 8,
+        "meanWidth": 12.4242
+      }
+    },
+    "All line | All three | All": {
+      "original": {
+        "n": 870,
+        "bias": 1.9385,
+        "mae": 3.4638,
+        "belowRange": 85,
+        "aboveRange": 12,
+        "meanWidth": 12.7253
+      },
+      "candidate": {
+        "n": 870,
+        "bias": 0.0523,
+        "mae": 3.0362,
+        "belowRange": 33,
+        "aboveRange": 37,
+        "meanWidth": 12.6356
+      }
+    },
+    "All line | Film only | 1-30 reps": {
+      "original": {
+        "n": 202,
+        "bias": 6.4827,
+        "mae": 8.1213,
+        "belowRange": 52,
+        "aboveRange": 0,
+        "meanWidth": 23.0248
+      },
+      "candidate": {
+        "n": 202,
+        "bias": 0.604,
+        "mae": 6.2277,
+        "belowRange": 12,
+        "aboveRange": 9,
+        "meanWidth": 22.4653
+      }
+    },
+    "All line | Film only | 12+ below usual movement for grade": {
+      "original": {
+        "n": 129,
+        "bias": 7.6938,
+        "mae": 8.0659,
+        "belowRange": 44,
+        "aboveRange": 0,
+        "meanWidth": 17.0155
+      },
+      "candidate": {
+        "n": 129,
+        "bias": 4.2171,
+        "mae": 5.1318,
+        "belowRange": 20,
+        "aboveRange": 0,
+        "meanWidth": 16.6822
+      }
+    },
+    "All line | Film only | 150+ reps": {
+      "original": {
+        "n": 252,
+        "bias": 1.9107,
+        "mae": 3.5218,
+        "belowRange": 27,
+        "aboveRange": 1,
+        "meanWidth": 13.0516
+      },
+      "candidate": {
+        "n": 252,
+        "bias": -0.0714,
+        "mae": 3.0913,
+        "belowRange": 11,
+        "aboveRange": 7,
+        "meanWidth": 12.9683
+      }
+    },
+    "All line | Film only | 18+ above usual movement for grade": {
+      "original": {
+        "n": 33,
+        "bias": -2.4242,
+        "mae": 4.7273,
+        "belowRange": 1,
+        "aboveRange": 2,
+        "meanWidth": 16
+      },
+      "candidate": {
+        "n": 33,
+        "bias": -5.4091,
+        "mae": 6.1364,
+        "belowRange": 0,
+        "aboveRange": 9,
+        "meanWidth": 15.8485
+      }
+    },
+    "All line | Film only | All": {
+      "original": {
+        "n": 870,
+        "bias": 3.5115,
+        "mae": 5.5598,
+        "belowRange": 141,
+        "aboveRange": 13,
+        "meanWidth": 17.0529
+      },
+      "candidate": {
+        "n": 870,
+        "bias": 0.0816,
+        "mae": 4.5747,
+        "belowRange": 53,
+        "aboveRange": 56,
+        "meanWidth": 16.7885
+      }
+    },
+    "C | All three | 1-30 reps": {
+      "original": {
+        "n": 36,
+        "bias": 2.9444,
+        "mae": 4.1111,
+        "belowRange": 5,
+        "aboveRange": 0,
+        "meanWidth": 14.8889
+      },
+      "candidate": {
+        "n": 36,
+        "bias": 0.2222,
+        "mae": 3.5,
+        "belowRange": 0,
+        "aboveRange": 1,
+        "meanWidth": 14.8889
+      }
+    },
+    "C | All three | 12+ below usual movement for grade": {
+      "original": {
+        "n": 18,
+        "bias": 3.2778,
+        "mae": 3.6111,
+        "belowRange": 2,
+        "aboveRange": 0,
+        "meanWidth": 12.3333
+      },
+      "candidate": {
+        "n": 18,
+        "bias": 1.5833,
+        "mae": 2.4722,
+        "belowRange": 2,
+        "aboveRange": 0,
+        "meanWidth": 12.1667
+      }
+    },
+    "C | All three | 18+ above usual movement for grade": {
+      "original": {
+        "n": 2,
+        "bias": 0.0,
+        "mae": 1.0,
+        "belowRange": 0,
+        "aboveRange": 0,
+        "meanWidth": 13
+      },
+      "candidate": {
+        "n": 2,
+        "bias": -1.5,
+        "mae": 1.5,
+        "belowRange": 0,
+        "aboveRange": 0,
+        "meanWidth": 13
+      }
+    },
+    "C | All three | All": {
+      "original": {
+        "n": 123,
+        "bias": 2.0325,
+        "mae": 3.3496,
+        "belowRange": 10,
+        "aboveRange": 1,
+        "meanWidth": 12.7642
+      },
+      "candidate": {
+        "n": 123,
+        "bias": 0.1057,
+        "mae": 2.9512,
+        "belowRange": 5,
+        "aboveRange": 3,
+        "meanWidth": 12.6992
+      }
+    },
+    "C | Film only | 1-30 reps": {
+      "original": {
+        "n": 36,
+        "bias": 5.5,
+        "mae": 7.5,
+        "belowRange": 8,
+        "aboveRange": 0,
+        "meanWidth": 22.8333
+      },
+      "candidate": {
+        "n": 36,
+        "bias": -0.2361,
+        "mae": 6.4861,
+        "belowRange": 3,
+        "aboveRange": 1,
+        "meanWidth": 22.4167
+      }
+    },
+    "C | Film only | 12+ below usual movement for grade": {
+      "original": {
+        "n": 18,
+        "bias": 6.6111,
+        "mae": 6.9444,
+        "belowRange": 5,
+        "aboveRange": 0,
+        "meanWidth": 15.5556
+      },
+      "candidate": {
+        "n": 18,
+        "bias": 3.6944,
+        "mae": 4.4722,
+        "belowRange": 3,
+        "aboveRange": 0,
+        "meanWidth": 15.2778
+      }
+    },
+    "C | Film only | 18+ above usual movement for grade": {
+      "original": {
+        "n": 2,
+        "bias": -4.0,
+        "mae": 4.0,
+        "belowRange": 0,
+        "aboveRange": 0,
+        "meanWidth": 17
+      },
+      "candidate": {
+        "n": 2,
+        "bias": -7.5,
+        "mae": 7.5,
+        "belowRange": 0,
+        "aboveRange": 0,
+        "meanWidth": 17
+      }
+    },
+    "C | Film only | All": {
+      "original": {
+        "n": 123,
+        "bias": 3.4593,
+        "mae": 5.4106,
+        "belowRange": 20,
+        "aboveRange": 2,
+        "meanWidth": 17.3252
+      },
+      "candidate": {
+        "n": 123,
+        "bias": -0.1504,
+        "mae": 4.8089,
+        "belowRange": 8,
+        "aboveRange": 4,
+        "meanWidth": 17.0813
+      }
+    },
+    "DT | All three | 12+ below usual movement for grade": {
+      "original": {
+        "n": 33,
+        "bias": 3.0303,
+        "mae": 3.3939,
+        "belowRange": 3,
+        "aboveRange": 0,
+        "meanWidth": 12.303
+      },
+      "candidate": {
+        "n": 33,
+        "bias": 1.3636,
+        "mae": 2.4848,
+        "belowRange": 1,
+        "aboveRange": 0,
+        "meanWidth": 12.1212
+      }
+    },
+    "DT | All three | 18+ above usual movement for grade": {
+      "original": {
+        "n": 12,
+        "bias": -2.25,
+        "mae": 2.4167,
+        "belowRange": 0,
+        "aboveRange": 0,
+        "meanWidth": 11.3333
+      },
+      "candidate": {
+        "n": 12,
+        "bias": -3.9167,
+        "mae": 3.9167,
+        "belowRange": 0,
+        "aboveRange": 3,
+        "meanWidth": 11.3333
+      }
+    },
+    "DT | All three | All": {
+      "original": {
+        "n": 224,
+        "bias": 1.3817,
+        "mae": 2.846,
+        "belowRange": 11,
+        "aboveRange": 1,
+        "meanWidth": 12.1027
+      },
+      "candidate": {
+        "n": 224,
+        "bias": -0.3237,
+        "mae": 2.5781,
+        "belowRange": 3,
+        "aboveRange": 10,
+        "meanWidth": 12.0223
+      }
+    },
+    "DT | Film only | 12+ below usual movement for grade": {
+      "original": {
+        "n": 33,
+        "bias": 4.7879,
+        "mae": 5.3333,
+        "belowRange": 6,
+        "aboveRange": 0,
+        "meanWidth": 15.5152
+      },
+      "candidate": {
+        "n": 33,
+        "bias": 2.2273,
+        "mae": 3.5,
+        "belowRange": 2,
+        "aboveRange": 0,
+        "meanWidth": 15.0606
+      }
+    },
+    "DT | Film only | 18+ above usual movement for grade": {
+      "original": {
+        "n": 12,
+        "bias": -3.0833,
+        "mae": 3.75,
+        "belowRange": 0,
+        "aboveRange": 0,
+        "meanWidth": 14.1667
+      },
+      "candidate": {
+        "n": 12,
+        "bias": -5.3333,
+        "mae": 5.5,
+        "belowRange": 0,
+        "aboveRange": 2,
+        "meanWidth": 14.1667
+      }
+    },
+    "DT | Film only | All": {
+      "original": {
+        "n": 224,
+        "bias": 2.0737,
+        "mae": 3.9978,
+        "belowRange": 16,
+        "aboveRange": 1,
+        "meanWidth": 15.4062
+      },
+      "candidate": {
+        "n": 224,
+        "bias": -0.6183,
+        "mae": 3.4219,
+        "belowRange": 5,
+        "aboveRange": 6,
+        "meanWidth": 15.2188
+      }
+    },
+    "OG | All three | 1-30 reps": {
+      "original": {
+        "n": 99,
+        "bias": 2.9545,
+        "mae": 4.3384,
+        "belowRange": 16,
+        "aboveRange": 0,
+        "meanWidth": 15.2828
+      },
+      "candidate": {
+        "n": 99,
+        "bias": 0.3485,
+        "mae": 3.6818,
+        "belowRange": 5,
+        "aboveRange": 2,
+        "meanWidth": 15.1818
+      }
+    },
+    "OG | All three | 12+ below usual movement for grade": {
+      "original": {
+        "n": 42,
+        "bias": 4.7976,
+        "mae": 5.1071,
+        "belowRange": 12,
+        "aboveRange": 0,
+        "meanWidth": 13.0238
+      },
+      "candidate": {
+        "n": 42,
+        "bias": 2.8333,
+        "mae": 3.5952,
+        "belowRange": 5,
+        "aboveRange": 0,
+        "meanWidth": 12.9048
+      }
+    },
+    "OG | All three | 18+ above usual movement for grade": {
+      "original": {
+        "n": 9,
+        "bias": -2.8889,
+        "mae": 4.2222,
+        "belowRange": 0,
+        "aboveRange": 1,
+        "meanWidth": 12.8889
+      },
+      "candidate": {
+        "n": 9,
+        "bias": -4.8889,
+        "mae": 5.3333,
+        "belowRange": 0,
+        "aboveRange": 3,
+        "meanWidth": 12.8889
+      }
+    },
+    "OG | All three | All": {
+      "original": {
+        "n": 314,
+        "bias": 2.0764,
+        "mae": 3.7548,
+        "belowRange": 40,
+        "aboveRange": 5,
+        "meanWidth": 13.0255
+      },
+      "candidate": {
+        "n": 314,
+        "bias": 0.1067,
+        "mae": 3.3041,
+        "belowRange": 17,
+        "aboveRange": 16,
+        "meanWidth": 12.9331
+      }
+    },
+    "OG | Film only | 1-30 reps": {
+      "original": {
+        "n": 99,
+        "bias": 7.1465,
+        "mae": 8.4495,
+        "belowRange": 27,
+        "aboveRange": 0,
+        "meanWidth": 23.0606
+      },
+      "candidate": {
+        "n": 99,
+        "bias": 1.2323,
+        "mae": 6.1313,
+        "belowRange": 6,
+        "aboveRange": 4,
+        "meanWidth": 22.6667
+      }
+    },
+    "OG | Film only | 12+ below usual movement for grade": {
+      "original": {
+        "n": 42,
+        "bias": 9.3214,
+        "mae": 9.7024,
+        "belowRange": 18,
+        "aboveRange": 0,
+        "meanWidth": 17.9286
+      },
+      "candidate": {
+        "n": 42,
+        "bias": 5.3452,
+        "mae": 6.2024,
+        "belowRange": 9,
+        "aboveRange": 0,
+        "meanWidth": 17.7381
+      }
+    },
+    "OG | Film only | 18+ above usual movement for grade": {
+      "original": {
+        "n": 9,
+        "bias": -3.8889,
+        "mae": 5.0,
+        "belowRange": 0,
+        "aboveRange": 1,
+        "meanWidth": 16.4444
+      },
+      "candidate": {
+        "n": 9,
+        "bias": -7.0,
+        "mae": 7.0,
+        "belowRange": 0,
+        "aboveRange": 5,
+        "meanWidth": 16.4444
+      }
+    },
+    "OG | Film only | All": {
+      "original": {
+        "n": 314,
+        "bias": 4.0637,
+        "mae": 6.2643,
+        "belowRange": 61,
+        "aboveRange": 6,
+        "meanWidth": 17.6242
+      },
+      "candidate": {
+        "n": 314,
+        "bias": 0.371,
+        "mae": 5.0366,
+        "belowRange": 26,
+        "aboveRange": 29,
+        "meanWidth": 17.4108
+      }
+    },
+    "OT | All three | 1-30 reps": {
+      "original": {
+        "n": 67,
+        "bias": 2.4104,
+        "mae": 4.1418,
+        "belowRange": 6,
+        "aboveRange": 1,
+        "meanWidth": 14.9403
+      },
+      "candidate": {
+        "n": 67,
+        "bias": -0.0821,
+        "mae": 3.7537,
+        "belowRange": 2,
+        "aboveRange": 2,
+        "meanWidth": 14.791
+      }
+    },
+    "OT | All three | 12+ below usual movement for grade": {
+      "original": {
+        "n": 36,
+        "bias": 4.8333,
+        "mae": 5.3889,
+        "belowRange": 11,
+        "aboveRange": 1,
+        "meanWidth": 13.1667
+      },
+      "candidate": {
+        "n": 36,
+        "bias": 2.8333,
+        "mae": 3.8333,
+        "belowRange": 5,
+        "aboveRange": 1,
+        "meanWidth": 12.9444
+      }
+    },
+    "OT | All three | 18+ above usual movement for grade": {
+      "original": {
+        "n": 10,
+        "bias": -0.5,
+        "mae": 3.1,
+        "belowRange": 0,
+        "aboveRange": 1,
+        "meanWidth": 13.2
+      },
+      "candidate": {
+        "n": 10,
+        "bias": -2.6,
+        "mae": 3.6,
+        "belowRange": 0,
+        "aboveRange": 2,
+        "meanWidth": 13.2
+      }
+    },
+    "OT | All three | All": {
+      "original": {
+        "n": 209,
+        "bias": 2.2727,
+        "mae": 3.756,
+        "belowRange": 24,
+        "aboveRange": 5,
+        "meanWidth": 12.9187
+      },
+      "candidate": {
+        "n": 209,
+        "bias": 0.3421,
+        "mae": 3.1746,
+        "belowRange": 8,
+        "aboveRange": 8,
+        "meanWidth": 12.8086
+      }
+    },
+    "OT | Film only | 1-30 reps": {
+      "original": {
+        "n": 67,
+        "bias": 6.0299,
+        "mae": 7.9701,
+        "belowRange": 17,
+        "aboveRange": 0,
+        "meanWidth": 23.0746
+      },
+      "candidate": {
+        "n": 67,
+        "bias": 0.1269,
+        "mae": 6.2313,
+        "belowRange": 3,
+        "aboveRange": 4,
+        "meanWidth": 22.194
+      }
+    },
+    "OT | Film only | 12+ below usual movement for grade": {
+      "original": {
+        "n": 36,
+        "bias": 9.0,
+        "mae": 9.2222,
+        "belowRange": 15,
+        "aboveRange": 0,
+        "meanWidth": 18.0556
+      },
+      "candidate": {
+        "n": 36,
+        "bias": 4.9861,
+        "mae": 5.7083,
+        "belowRange": 6,
+        "aboveRange": 0,
+        "meanWidth": 17.6389
+      }
+    },
+    "OT | Film only | 18+ above usual movement for grade": {
+      "original": {
+        "n": 10,
+        "bias": 0.0,
+        "mae": 5.8,
+        "belowRange": 1,
+        "aboveRange": 1,
+        "meanWidth": 17.6
+      },
+      "candidate": {
+        "n": 10,
+        "bias": -3.65,
+        "mae": 5.85,
+        "belowRange": 0,
+        "aboveRange": 2,
+        "meanWidth": 17.1
+      }
+    },
+    "OT | Film only | All": {
+      "original": {
+        "n": 209,
+        "bias": 4.2536,
+        "mae": 6.2632,
+        "belowRange": 44,
+        "aboveRange": 4,
+        "meanWidth": 17.799
+      },
+      "candidate": {
+        "n": 209,
+        "bias": 0.5335,
+        "mae": 4.9785,
+        "belowRange": 14,
+        "aboveRange": 17,
+        "meanWidth": 17.3636
+      }
+    }
+  }
+}
