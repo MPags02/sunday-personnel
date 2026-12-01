@@ -1,0 +1,326 @@
+{
+  "groups": {
+    "21+": {
+      "all": {
+        "plays": 352,
+        "TD": 2
+      },
+      "named underneath DB/LB in corridor": {
+        "plays": 342,
+        "TD": 2
+      },
+      "no DB/LB in corridor": {
+        "plays": 10,
+        "TD": 0
+      }
+    },
+    "1-5": {
+      "all": {
+        "plays": 15,
+        "TD": 10
+      },
+      "named underneath DB/LB in corridor": {
+        "plays": 12,
+        "TD": 9
+      },
+      "no DB/LB in corridor": {
+        "plays": 3,
+        "TD": 1
+      }
+    },
+    "11-20": {
+      "all": {
+        "plays": 41,
+        "TD": 3
+      },
+      "named underneath DB/LB in corridor": {
+        "plays": 35,
+        "TD": 1
+      },
+      "no DB/LB in corridor": {
+        "plays": 6,
+        "TD": 2
+      }
+    },
+    "6-10": {
+      "all": {
+        "plays": 7,
+        "TD": 2
+      },
+      "no DB/LB in corridor": {
+        "plays": 2,
+        "TD": 2
+      },
+      "named underneath DB/LB in corridor": {
+        "plays": 5,
+        "TD": 0
+      }
+    }
+  },
+  "examples": [
+    {
+      "game": 2022090800,
+      "play": 2755,
+      "clock": "13:34",
+      "qb": "Josh Allen",
+      "goal": 4,
+      "gain": 4,
+      "td": true,
+      "defender": "Bobby Wagner",
+      "depth": 3.26,
+      "lateral": 0.38
+    },
+    {
+      "game": 2022091101,
+      "play": 3168,
+      "clock": "12:58",
+      "qb": "Baker Mayfield",
+      "goal": 7,
+      "gain": 7,
+      "td": true,
+      "defender": null,
+      "depth": null,
+      "lateral": null
+    },
+    {
+      "game": 2022091103,
+      "play": 2336,
+      "clock": "05:29",
+      "qb": "Joe Burrow",
+      "goal": 4,
+      "gain": 2,
+      "td": false,
+      "defender": null,
+      "depth": null,
+      "lateral": null
+    },
+    {
+      "game": 2022091104,
+      "play": 1041,
+      "clock": "13:00",
+      "qb": "Jalen Hurts",
+      "goal": 1,
+      "gain": 1,
+      "td": true,
+      "defender": null,
+      "depth": null,
+      "lateral": null
+    },
+    {
+      "game": 2022091104,
+      "play": 1634,
+      "clock": "07:52",
+      "qb": "Jalen Hurts",
+      "goal": 6,
+      "gain": 5,
+      "td": false,
+      "defender": "Alex Anzalone",
+      "depth": 2.32,
+      "lateral": 1.5
+    },
+    {
+      "game": 2022091109,
+      "play": 1544,
+      "clock": "05:50",
+      "qb": "Trevor Lawrence",
+      "goal": 9,
+      "gain": 6,
+      "td": false,
+      "defender": "Cole Holcomb",
+      "depth": 7.01,
+      "lateral": 3.21
+    },
+    {
+      "game": 2022091802,
+      "play": 3603,
+      "clock": "03:08",
+      "qb": "Carson Wentz",
+      "goal": 7,
+      "gain": 5,
+      "td": false,
+      "defender": "Tracy Walker",
+      "depth": 4.71,
+      "lateral": 0.87
+    },
+    {
+      "game": 2022091811,
+      "play": 4076,
+      "clock": "00:05",
+      "qb": "Kyler Murray",
+      "goal": 3,
+      "gain": 3,
+      "td": true,
+      "defender": "Nate Hobbs",
+      "depth": 2.61,
+      "lateral": 3.89
+    },
+    {
+      "game": 2022091812,
+      "play": 2831,
+      "clock": "08:33",
+      "qb": "Justin Fields",
+      "goal": 6,
+      "gain": 5,
+      "td": false,
+      "defender": "Quay Walker",
+      "depth": 1.41,
+      "lateral": 1.32
+    },
+    {
+      "game": 2022092505,
+      "play": 1368,
+      "clock": "06:04",
+      "qb": "Mac Jones",
+      "goal": 3,
+      "gain": 3,
+      "td": true,
+      "defender": "Josh Bynes",
+      "depth": 2.98,
+      "lateral": 2.1
+    },
+    {
+      "game": 2022092506,
+      "play": 2602,
+      "clock": "13:28",
+      "qb": "Joe Burrow",
+      "goal": 10,
+      "gain": 5,
+      "td": false,
+      "defender": "C.J. Mosley",
+      "depth": 7.55,
+      "lateral": 1.91
+    },
+    {
+      "game": 2022100201,
+      "play": 1197,
+      "clock": "07:42",
+      "qb": "Jacoby Brissett",
+      "goal": 4,
+      "gain": 4,
+      "td": true,
+      "defender": "Mykal Walker",
+      "depth": 0.65,
+      "lateral": 1.78
+    },
+    {
+      "game": 2022100202,
+      "play": 3573,
+      "clock": "04:59",
+      "qb": "Lamar Jackson",
+      "goal": 4,
+      "gain": 2,
+      "td": false,
+      "defender": "Damar Hamlin",
+      "depth": 1.21,
+      "lateral": 0.54
+    },
+    {
+      "game": 2022100208,
+      "play": 1348,
+      "clock": "05:24",
+      "qb": "Daniel Jones",
+      "goal": 8,
+      "gain": 8,
+      "td": true,
+      "defender": null,
+      "depth": null,
+      "lateral": null
+    },
+    {
+      "game": 2022100209,
+      "play": 1248,
+      "clock": "09:20",
+      "qb": "Jalen Hurts",
+      "goal": 3,
+      "gain": 3,
+      "td": true,
+      "defender": "Foyesade Oluokun",
+      "depth": 0.57,
+      "lateral": 0.71
+    },
+    {
+      "game": 2022100210,
+      "play": 3214,
+      "clock": "13:41",
+      "qb": "Kenny Pickett",
+      "goal": 2,
+      "gain": 2,
+      "td": true,
+      "defender": "C.J. Mosley",
+      "depth": 0.37,
+      "lateral": 0.55
+    },
+    {
+      "game": 2022100907,
+      "play": 1629,
+      "clock": "02:45",
+      "qb": "Zach Wilson",
+      "goal": 5,
+      "gain": 5,
+      "td": true,
+      "defender": "Jaelan Phillips",
+      "depth": 4.15,
+      "lateral": 3.78
+    },
+    {
+      "game": 2022101300,
+      "play": 951,
+      "clock": "12:06",
+      "qb": "Justin Fields",
+      "goal": 3,
+      "gain": 2,
+      "td": false,
+      "defender": "Bobby McCain",
+      "depth": 0.47,
+      "lateral": 0.49
+    },
+    {
+      "game": 2022101610,
+      "play": 2987,
+      "clock": "03:37",
+      "qb": "Patrick Mahomes",
+      "goal": 5,
+      "gain": 2,
+      "td": false,
+      "defender": null,
+      "depth": null,
+      "lateral": null
+    },
+    {
+      "game": 2022102000,
+      "play": 3803,
+      "clock": "03:40",
+      "qb": "Andy Dalton",
+      "goal": 3,
+      "gain": 2,
+      "td": false,
+      "defender": "Zaven Collins",
+      "depth": 2.6,
+      "lateral": 1.32
+    },
+    {
+      "game": 2022103010,
+      "play": 796,
+      "clock": "00:16",
+      "qb": "Matthew Stafford",
+      "goal": 1,
+      "gain": 1,
+      "td": true,
+      "defender": "Deommodore Lenoir",
+      "depth": 0.65,
+      "lateral": 0.27
+    },
+    {
+      "game": 2022103100,
+      "play": 2286,
+      "clock": "09:05",
+      "qb": "Jacoby Brissett",
+      "goal": 3,
+      "gain": 3,
+      "td": true,
+      "defender": "Logan Wilson",
+      "depth": 0.39,
+      "lateral": 1.15
+    }
+  ]
+}

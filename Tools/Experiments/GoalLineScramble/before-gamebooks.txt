@@ -1,0 +1,12 @@
+Game 120 play 180 2 & Goal · Opponent 6, Q5 69, Christian Hernández (801, QB), 6 yd / 6 points. Prior incomplete 0 yd.
+  disguise Interior lane, 3.3403840286485615s, 3.205741733862198 yd deep. Underneath Leandro Bates (1637, LB). High Micah Price (1649, S).
+  Beat underneath defender? false. Geometric range of estimated first-meeting spot 5–6, goal 6; contact nil
+Game 175 play 41 2 & Goal · Opponent 5, Q2 776, Eric Hart (2201, QB), 5 yd / 7 points. Prior thrownAway 0 yd.
+  quarters Interior lane, 3.5920140329265795s, 5.468047986535881 yd deep. Underneath Garrett Baldwin (1536, LB). High Alexander Mitchell (1549, S).
+  Beat underneath defender? false. Geometric range of estimated first-meeting spot 6–8, goal 5; contact nil
+Game 244 play 130 1 & Goal · Opponent 1, Q4 677, Christian Hernández (801, QB), 1 yd / 6 points. Prior intercepted 0 yd.
+  disguise Interior lane, 3.2729197853367293s, 5.196236931366647 yd deep. Underneath Alonzo Nash (1037, LB). High Spencer Vega (1048, S).
+  Beat underneath defender? true. Geometric range of estimated first-meeting spot 3–5, goal 1; contact nil
+Game 261 play 106 3 & Goal · Opponent 5, Q3 405, Gavin Johnson (901, QB), 4 yd / 0 points. Prior thrownAway 0 yd.
+  press Interior lane, 3.825496711342479s, 3.9910224425720986 yd deep. Underneath Alonzo Nash (1037, LB). High Spencer Vega (1048, S).
+  Beat underneath defender? false. Geometric range of estimated first-meeting spot 2–4, goal 5; contact Optional(PersonnelCore.TackleCredit(playerID: 1037, assistID: nil))

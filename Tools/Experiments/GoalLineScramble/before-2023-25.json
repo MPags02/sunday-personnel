@@ -1,0 +1,86 @@
+{
+  "candidate": {
+    "own-side to opponent 21": {
+      "runs": 125,
+      "td": 0,
+      "firstDowns": 54,
+      "yards": 1025,
+      "median": 6,
+      "zeroOrLoss": 0
+    },
+    "all": {
+      "runs": 156,
+      "td": 13,
+      "firstDowns": 71,
+      "yards": 1207,
+      "median": 6.0,
+      "zeroOrLoss": 0
+    },
+    "opponent 6-10": {
+      "runs": 14,
+      "td": 7,
+      "firstDowns": 9,
+      "yards": 89,
+      "median": 6.0,
+      "zeroOrLoss": 0
+    },
+    "opponent 1-5": {
+      "runs": 7,
+      "td": 6,
+      "firstDowns": 6,
+      "yards": 23,
+      "median": 3,
+      "zeroOrLoss": 0
+    },
+    "opponent 11-20": {
+      "runs": 10,
+      "td": 0,
+      "firstDowns": 2,
+      "yards": 70,
+      "median": 6.5,
+      "zeroOrLoss": 0
+    }
+  },
+  "2023-25 NFL": {
+    "opponent 6-10": {
+      "runs": 72,
+      "td": 27,
+      "firstDowns": 34,
+      "yards": 422,
+      "median": 6.0,
+      "zeroOrLoss": 0
+    },
+    "all": {
+      "runs": 1713,
+      "td": 72,
+      "firstDowns": 709,
+      "yards": 12876,
+      "median": 6,
+      "zeroOrLoss": 1
+    },
+    "own-side to opponent 21": {
+      "runs": 1443,
+      "td": 2,
+      "firstDowns": 591,
+      "yards": 11398,
+      "median": 6,
+      "zeroOrLoss": 1
+    },
+    "opponent 1-5": {
+      "runs": 55,
+      "td": 29,
+      "firstDowns": 31,
+      "yards": 146,
+      "median": 3,
+      "zeroOrLoss": 0
+    },
+    "opponent 11-20": {
+      "runs": 143,
+      "td": 14,
+      "firstDowns": 53,
+      "yards": 910,
+      "median": 5,
+      "zeroOrLoss": 0
+    }
+  }
+}
