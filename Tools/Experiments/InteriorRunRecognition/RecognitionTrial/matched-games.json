@@ -1,0 +1,62 @@
+{
+  "original" : {
+    "acrossAtMesh" : 37,
+    "carries" : 4080,
+    "explosives" : 439,
+    "first" : 179,
+    "games" : 192,
+    "held" : 165,
+    "losses" : 281,
+    "onField" : 3601,
+    "pointsAllowed" : 3883,
+    "yards" : 17927
+  },
+  "recognition45" : {
+    "acrossAtMesh" : 34,
+    "carries" : 4064,
+    "explosives" : 436,
+    "first" : 176,
+    "games" : 192,
+    "held" : 163,
+    "losses" : 277,
+    "onField" : 3580,
+    "pointsAllowed" : 3900,
+    "yards" : 17958
+  },
+  "recognition95" : {
+    "acrossAtMesh" : 36,
+    "carries" : 4065,
+    "explosives" : 437,
+    "first" : 176,
+    "games" : 192,
+    "held" : 162,
+    "losses" : 283,
+    "onField" : 3591,
+    "pointsAllowed" : 3854,
+    "yards" : 17862
+  },
+  "strength45" : {
+    "acrossAtMesh" : 8,
+    "carries" : 4053,
+    "explosives" : 427,
+    "first" : 135,
+    "games" : 192,
+    "held" : 118,
+    "losses" : 259,
+    "onField" : 3545,
+    "pointsAllowed" : 3859,
+    "yards" : 18293
+  },
+  "strength95" : {
+    "acrossAtMesh" : 53,
+    "carries" : 4044,
+    "explosives" : 421,
+    "first" : 186,
+    "games" : 192,
+    "held" : 168,
+    "losses" : 308,
+    "onField" : 3543,
+    "pointsAllowed" : 3712,
+    "yards" : 17371
+  }
+}

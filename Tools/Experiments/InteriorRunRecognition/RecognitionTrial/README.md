@@ -1,0 +1,5 @@
+# Recognition trial checks
+
+Compile the parent directory’s fixed-draw and complete-game observer against [the variable-step candidate](https://github.com/MPags02/sunday-personnel/commit/158962acb4ae92aaa193d42af9d0d8f3ce3c3527). The release and trial used the same opening rosters and 192 seed sequences in each of five arms. The unit and historical-film suite passed 25 of 25 tests with the authentic 2026 retention file present. The historical Windows career played through the draft and reopened 16 named first contacts in Week 1.
+
+The four independent 2027 Windows results came from resuming the four existing opening-day saves, playing all 17 fixtures, finishing the season and reopening the roster card. All four players remained DT2. Seasonal sacks and pressures are contextual outcomes of divergent schedules and events. The matched isolated handoff controls separately measure the effect of recognition. The same protocol works with pre-change college and professional files; no earlier technique or reaction has been reconstructed.
