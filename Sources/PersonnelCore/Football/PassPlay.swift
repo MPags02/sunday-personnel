@@ -235,6 +235,7 @@ public struct PassMatchup {
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
     var scrambleSupport: (edge: Athlete, middle: Athlete)?
+    var scrambleSide: ScrambleCoverageSide?
     var scrambleSituation: ScrambleSituation?
     var highSafeties: [Athlete] = []
     var blitz: Blitz?
@@ -569,8 +570,10 @@ public enum Passing {
             let high = matchup.highSafeties.first {
                 $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
             }
+            let goalPursuit = GoalLineScramblePursuit(matchup: matchup, lane: path.lane, qbDepth: cleanPocketRunDepth ?? depth,
+                                                       firstRead: assigned, firstDeep: deep, cover: support, safety: high, seed: seed)
             let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal,
-                                situation: matchup.scrambleSituation, seed: seed, onFirstTackle: onTackle)
+                                situation: matchup.scrambleSituation, goalPursuit: goalPursuit, seed: seed, onFirstTackle: onTackle)
             scrambleTackler = run.tackler
             slid = run.slid
             return outcome(.scrambled, run.yards)
