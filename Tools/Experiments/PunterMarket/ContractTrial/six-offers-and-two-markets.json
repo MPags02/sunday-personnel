@@ -1,0 +1,1000 @@
+{
+  "candidate-1553-3000": {
+    "player": "Remy Shah",
+    "list": [
+      "Remy Shah",
+      "P",
+      "82–88",
+      "Starter workload",
+      "$3.00M"
+    ],
+    "input": {
+      "key": "1553",
+      "option": "Even",
+      "annual": 3000,
+      "years": 1,
+      "guaranteed": 3000
+    },
+    "check": {
+      "canSubmit": true,
+      "summary": "2029 cap charge $3,000,000 · $79,869,000 signing room left"
+    },
+    "decision": "Current depth · P1\n\nSigned with your club · Your offer was one year at $3.00M per year, $3.00M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
+    "team": "Atlantic Reach Sailors",
+    "signing": {
+      "year": 2028,
+      "week": 23,
+      "club": 4,
+      "bidders": 1,
+      "terms": {
+        "salaries": [
+          3000
+        ],
+        "guaranteed": 3000,
+        "originalAnnual": 3000
+      },
+      "reason": "This was the only cap-backed offer that reached his agent.",
+      "roundBidders": 1
+    }
+  },
+  "candidate-1553-5000": {
+    "player": "Remy Shah",
+    "list": [
+      "Remy Shah",
+      "P",
+      "82–88",
+      "Starter workload",
+      "$3.00M"
+    ],
+    "input": {
+      "key": "1553",
+      "option": "Even",
+      "annual": 5000,
+      "years": 2,
+      "guaranteed": 7000
+    },
+    "check": {
+      "summary": "2029 cap charge $5,000,000 · $77,869,000 signing room left",
+      "canSubmit": true
+    },
+    "decision": "Current depth · P1\n\nSigned with your club · Your offer was 2 years at $5.00M per year, $7.00M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
+    "team": "Atlantic Reach Sailors",
+    "signing": {
+      "year": 2028,
+      "week": 23,
+      "club": 4,
+      "bidders": 1,
+      "terms": {
+        "salaries": [
+          5000,
+          5000
+        ],
+        "guaranteed": 7000,
+        "originalAnnual": 5000
+      },
+      "reason": "This was the only cap-backed offer that reached his agent.",
+      "roundBidders": 1
+    }
+  },
+  "candidate-2953-4200": {
+    "player": "Marcel Austin",
+    "list": [
+      "Marcel Austin",
+      "P",
+      "92–98",
+      "Starter workload",
+      "$3.60M"
+    ],
+    "input": {
+      "key": "2953",
+      "option": "Even",
+      "annual": 4200,
+      "years": 3,
+      "guaranteed": 8700
+    },
+    "check": {
+      "summary": "2029 cap charge $4,200,000 · $78,669,000 signing room left",
+      "canSubmit": true
+    },
+    "decision": "Current depth · P1\n\nSigned with your club · Your offer was 3 years at $4.20M per year, $8.70M guaranteed.\n\n5 clubs bid this round. The timing and expected pay per season made this his preferred offer.",
+    "team": "Atlantic Reach Sailors",
+    "signing": {
+      "year": 2028,
+      "week": 23,
+      "club": 4,
+      "bidders": 5,
+      "terms": {
+        "salaries": [
+          4200,
+          4200,
+          4200
+        ],
+        "guaranteed": 8700,
+        "originalAnnual": 4200
+      },
+      "reason": "The timing and expected pay per season made this his preferred offer.",
+      "roundBidders": 5
+    }
+  },
+  "candidate-2953-750": {
+    "player": "Marcel Austin",
+    "list": [
+      "Marcel Austin",
+      "P",
+      "92–98",
+      "Starter workload",
+      "$3.60M"
+    ],
+    "input": {
+      "key": "2953",
+      "option": "Even",
+      "annual": 750,
+      "years": 1,
+      "guaranteed": 0
+    },
+    "check": {
+      "canSubmit": true,
+      "summary": "2029 cap charge $750,000 · $82,119,000 signing room left"
+    },
+    "decision": "Signed elsewhere · Your offer was one year at $0.75M per year, $0.00M guaranteed.\n\nBlue Ridge Lanterns signed him for 3 years at $3.46M per year, $6.95M guaranteed.\n\n5 clubs bid this round. Your offer fell short of his terms for this job.",
+    "team": "Blue Ridge Lanterns",
+    "signing": {
+      "year": 2028,
+      "week": 23,
+      "club": 24,
+      "bidders": 5,
+      "terms": {
+        "salaries": [
+          3456,
+          3456,
+          3456
+        ],
+        "guaranteed": 6946,
+        "originalAnnual": 3456
+      },
+      "reason": "The $6.95M guarantee gave this offer its strongest advantage.",
+      "roundBidders": 5
+    }
+  },
+  "stock-1553-3000": {
+    "player": "Remy Shah",
+    "list": [
+      "Remy Shah",
+      "P",
+      "82–88",
+      "Starter workload",
+      "$4.50M"
+    ],
+    "input": {
+      "key": "1553",
+      "option": "Even",
+      "annual": 3000,
+      "years": 1,
+      "guaranteed": 3000
+    },
+    "check": {
+      "canSubmit": true,
+      "summary": "2029 cap charge $3,000,000 · $79,869,000 signing room left"
+    },
+    "decision": "Current depth · P1\n\nSigned with your club · Your offer was one year at $3.00M per year, $3.00M guaranteed.\n\n2 clubs bid this round. The timing and expected pay per season made this his preferred offer.",
+    "team": "Atlantic Reach Sailors",
+    "signing": {
+      "year": 2028,
+      "week": 23,
+      "club": 4,
+      "bidders": 2,
+      "terms": {
+        "salaries": [
+          3000
+        ],
+        "guaranteed": 3000,
+        "originalAnnual": 3000
+      },
+      "reason": "The timing and expected pay per season made this his preferred offer.",
+      "roundBidders": 2
+    }
+  },
+  "stock-1553-5000": {
+    "player": "Remy Shah",
+    "list": [
+      "Remy Shah",
+      "P",
+      "82–88",
+      "Starter workload",
+      "$4.50M"
+    ],
+    "input": {
+      "key": "1553",
+      "option": "Even",
+      "annual": 5000,
+      "years": 2,
+      "guaranteed": 7000
+    },
+    "check": {
+      "canSubmit": true,
+      "summary": "2029 cap charge $5,000,000 · $77,869,000 signing room left"
+    },
+    "decision": "Current depth · P1\n\nSigned with your club · Your offer was 2 years at $5.00M per year, $7.00M guaranteed.\n\n2 clubs bid this round. The timing and expected pay per season made this his preferred offer.",
+    "team": "Atlantic Reach Sailors",
+    "signing": {
+      "year": 2028,
+      "week": 23,
+      "club": 4,
+      "bidders": 2,
+      "terms": {
+        "salaries": [
+          5000,
+          5000
+        ],
+        "guaranteed": 7000,
+        "originalAnnual": 5000
+      },
+      "reason": "The timing and expected pay per season made this his preferred offer.",
+      "roundBidders": 2
+    }
+  },
+  "candidate-no-offer": {
+    "opening": {
+      "internalYear": 2028,
+      "marketNewsYear": 2029,
+      "phase": "Free agency",
+      "round": 1,
+      "players": {
+        "2953": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": null
+        },
+        "1553": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 23,
+            "club": 15,
+            "bidders": 3,
+            "terms": {
+              "salaries": [
+                3060,
+                3060
+              ],
+              "guaranteed": 3121,
+              "originalAnnual": 3060
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "roundBidders": 3
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 1,
+            "club": 2,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                1050
+              ],
+              "guaranteed": 525,
+              "originalAnnual": 1050
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Cedar Falls Elk released Santiago Moore to make room.",
+            "releasedPlayerID": 203
+          }
+        },
+        "453": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": null
+        }
+      }
+    },
+    "afterRound1": {
+      "internalYear": 2028,
+      "marketNewsYear": 2029,
+      "phase": "Free agency",
+      "round": 2,
+      "players": {
+        "2953": {
+          "proClub": [
+            24
+          ],
+          "terms": {
+            "salaries": [
+              3456,
+              3456,
+              3456
+            ],
+            "guaranteed": 6946,
+            "originalAnnual": 3456
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 24,
+            "bidders": 4,
+            "terms": {
+              "salaries": [
+                3456,
+                3456,
+                3456
+              ],
+              "guaranteed": 6946,
+              "originalAnnual": 3456
+            },
+            "reason": "The $6.95M guarantee gave this offer its strongest advantage.",
+            "roundBidders": 4
+          }
+        },
+        "1553": {
+          "proClub": [
+            19
+          ],
+          "terms": {
+            "salaries": [
+              2945,
+              2945,
+              2945,
+              2945
+            ],
+            "guaranteed": 6714,
+            "originalAnnual": 2945
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 19,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                2945,
+                2945,
+                2945,
+                2945
+              ],
+              "guaranteed": 6714,
+              "originalAnnual": 2945
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Columbia Narrows turned to Remy Shah after Troy Baldwin signed with Big Bend Rooks.",
+            "roundBidders": 1,
+            "previousTarget": 3053
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 1,
+            "club": 2,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                1050
+              ],
+              "guaranteed": 525,
+              "originalAnnual": 1050
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Cedar Falls Elk released Santiago Moore to make room.",
+            "releasedPlayerID": 203
+          }
+        },
+        "453": {
+          "proClub": [
+            29
+          ],
+          "terms": {
+            "salaries": [
+              2209
+            ],
+            "guaranteed": 795,
+            "originalAnnual": 2209
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 29,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                2209
+              ],
+              "guaranteed": 795,
+              "originalAnnual": 2209
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer. Pacific Point Terns turned to Felix Bryant after Everett Irving signed with Tidewater Ospreys.",
+            "roundBidders": 2,
+            "previousTarget": 1353
+          }
+        }
+      }
+    },
+    "week1": {
+      "internalYear": 2029,
+      "marketNewsYear": 2029,
+      "phase": "Season",
+      "round": 0,
+      "players": {
+        "2953": {
+          "proClub": [
+            24
+          ],
+          "terms": {
+            "salaries": [
+              3456,
+              3456,
+              3456
+            ],
+            "guaranteed": 6946,
+            "originalAnnual": 3456
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 24,
+            "bidders": 4,
+            "terms": {
+              "salaries": [
+                3456,
+                3456,
+                3456
+              ],
+              "guaranteed": 6946,
+              "originalAnnual": 3456
+            },
+            "reason": "The $6.95M guarantee gave this offer its strongest advantage.",
+            "roundBidders": 4
+          }
+        },
+        "1553": {
+          "proClub": [
+            19
+          ],
+          "terms": {
+            "salaries": [
+              2945,
+              2945,
+              2945,
+              2945
+            ],
+            "guaranteed": 6714,
+            "originalAnnual": 2945
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 19,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                2945,
+                2945,
+                2945,
+                2945
+              ],
+              "guaranteed": 6714,
+              "originalAnnual": 2945
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Columbia Narrows turned to Remy Shah after Troy Baldwin signed with Big Bend Rooks.",
+            "roundBidders": 1,
+            "previousTarget": 3053
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [
+            13
+          ],
+          "terms": {
+            "salaries": [
+              750
+            ],
+            "guaranteed": 262,
+            "originalAnnual": 750
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 13,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                750
+              ],
+              "guaranteed": 262,
+              "originalAnnual": 750
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "roundBidders": 2
+          }
+        },
+        "453": {
+          "proClub": [
+            29
+          ],
+          "terms": {
+            "salaries": [
+              2209
+            ],
+            "guaranteed": 795,
+            "originalAnnual": 2209
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 29,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                2209
+              ],
+              "guaranteed": 795,
+              "originalAnnual": 2209
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer. Pacific Point Terns turned to Felix Bryant after Everett Irving signed with Tidewater Ospreys.",
+            "roundBidders": 2,
+            "previousTarget": 1353
+          }
+        }
+      }
+    }
+  },
+  "stock-no-offer": {
+    "opening": {
+      "internalYear": 2028,
+      "marketNewsYear": 2029,
+      "phase": "Free agency",
+      "round": 1,
+      "players": {
+        "2953": {
+          "proClub": [
+            29
+          ],
+          "terms": {
+            "salaries": [
+              8272
+            ],
+            "guaranteed": 8272,
+            "originalAnnual": 8272
+          },
+          "unattached": false,
+          "signing": null
+        },
+        "1553": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 23,
+            "club": 15,
+            "bidders": 3,
+            "terms": {
+              "salaries": [
+                3060,
+                3060
+              ],
+              "guaranteed": 3121,
+              "originalAnnual": 3060
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "roundBidders": 3
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 1,
+            "club": 2,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                1050
+              ],
+              "guaranteed": 525,
+              "originalAnnual": 1050
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Cedar Falls Elk released Santiago Moore to make room.",
+            "releasedPlayerID": 203
+          }
+        },
+        "453": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": null
+        }
+      }
+    },
+    "afterRound1": {
+      "internalYear": 2028,
+      "marketNewsYear": 2029,
+      "phase": "Free agency",
+      "round": 2,
+      "players": {
+        "2953": {
+          "proClub": [
+            29
+          ],
+          "terms": {
+            "salaries": [
+              8272
+            ],
+            "guaranteed": 8272,
+            "originalAnnual": 8272
+          },
+          "unattached": false,
+          "signing": null
+        },
+        "1553": {
+          "proClub": [
+            24
+          ],
+          "terms": {
+            "salaries": [
+              3152
+            ],
+            "guaranteed": 1891,
+            "originalAnnual": 3152
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 24,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                3152
+              ],
+              "guaranteed": 1891,
+              "originalAnnual": 3152
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer. Blue Ridge Lanterns turned to Remy Shah after Troy Baldwin signed with Cedar Falls Elk.",
+            "roundBidders": 2,
+            "previousTarget": 3053
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 1,
+            "club": 2,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                1050
+              ],
+              "guaranteed": 525,
+              "originalAnnual": 1050
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Cedar Falls Elk released Santiago Moore to make room.",
+            "releasedPlayerID": 203
+          }
+        },
+        "453": {
+          "proClub": [
+            22
+          ],
+          "terms": {
+            "salaries": [
+              2450,
+              2450,
+              2450,
+              2450
+            ],
+            "guaranteed": 7056,
+            "originalAnnual": 2450
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 22,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                2450,
+                2450,
+                2450,
+                2450
+              ],
+              "guaranteed": 7056,
+              "originalAnnual": 2450
+            },
+            "reason": "This was the only offer that met his terms for the job. Big Bend Rooks turned to Felix Bryant after Troy Baldwin signed with Cedar Falls Elk.",
+            "roundBidders": 2,
+            "previousTarget": 3053
+          }
+        }
+      }
+    },
+    "week1": {
+      "internalYear": 2029,
+      "marketNewsYear": 2029,
+      "phase": "Season",
+      "round": 0,
+      "players": {
+        "2953": {
+          "proClub": [
+            29
+          ],
+          "terms": {
+            "salaries": [
+              8272
+            ],
+            "guaranteed": 8272,
+            "originalAnnual": 8272
+          },
+          "unattached": false,
+          "signing": null
+        },
+        "1553": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 24,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                3152
+              ],
+              "guaranteed": 1891,
+              "originalAnnual": 3152
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer. Blue Ridge Lanterns turned to Remy Shah after Troy Baldwin signed with Cedar Falls Elk.",
+            "roundBidders": 2,
+            "previousTarget": 3053
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [
+            30
+          ],
+          "terms": {
+            "salaries": [
+              750
+            ],
+            "guaranteed": 270,
+            "originalAnnual": 750
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 30,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                750
+              ],
+              "guaranteed": 270,
+              "originalAnnual": 750
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "roundBidders": 1
+          }
+        },
+        "453": {
+          "proClub": [
+            22
+          ],
+          "terms": {
+            "salaries": [
+              2450,
+              2450,
+              2450,
+              2450
+            ],
+            "guaranteed": 7056,
+            "originalAnnual": 2450
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 22,
+            "bidders": 2,
+            "terms": {
+              "salaries": [
+                2450,
+                2450,
+                2450,
+                2450
+              ],
+              "guaranteed": 7056,
+              "originalAnnual": 2450
+            },
+            "reason": "This was the only offer that met his terms for the job. Big Bend Rooks turned to Felix Bryant after Troy Baldwin signed with Cedar Falls Elk.",
+            "roundBidders": 2,
+            "previousTarget": 3053
+          }
+        }
+      }
+    }
+  }
+}
