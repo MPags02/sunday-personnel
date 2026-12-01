@@ -1,0 +1,42 @@
+{
+  "2" : {
+    "away" : 8,
+    "bookScore" : "20–17",
+    "concedingTeam" : 7,
+    "fixture" : 195,
+    "freeKick" : false,
+    "home" : 7,
+    "nextReceiver" : 8,
+    "period" : 2,
+    "play" : 72,
+    "restart" : "Tariq Holland kicked a touchback to the 35.",
+    "restartPeriod" : 3,
+    "restartSeconds" : 900,
+    "safety" : "Laurence Owusu sacked Fernando Andrade. The rush interrupted the move to the second receiver. Emerson Douglas stayed in and got a hand on Laurence Owusu. Safety.",
+    "safetyTeam" : 8,
+    "scoredAt" : 0,
+    "spot" : 4,
+    "universe" : 774992,
+    "yards" : -4
+  },
+  "3" : {
+    "away" : 19,
+    "bookScore" : "3–19",
+    "concedingTeam" : 19,
+    "fixture" : 107,
+    "freeKick" : true,
+    "home" : 26,
+    "nextReceiver" : 26,
+    "period" : 3,
+    "play" : 112,
+    "restart" : "Drew Little returned the safety kick 29 yards.",
+    "restartPeriod" : 4,
+    "restartSeconds" : 900,
+    "safety" : "Jeremy Archer sacked Julian Bellamy. The rush got home while the quarterback waited on the deep route. Safety.",
+    "safetyTeam" : 26,
+    "scoredAt" : 0,
+    "spot" : 4,
+    "universe" : 60763,
+    "yards" : -4
+  }
+}
