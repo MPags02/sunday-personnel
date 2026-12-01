@@ -2,6 +2,53 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testRunningBackPriceRespondsToReceivingWorkAlongsideCarries() {
+        let game = Career(seed: 67304)
+        let team = game.clubs[0], back = game.clubs[1].depth(at: .rb)[0]
+        func value(_ line: PlayerLine) -> Valuation {
+            Evaluation.value(back, to: team, line: line, cap: LeagueMarket.standardCap, assessedGrade: 85)
+        }
+        var runner = PlayerLine()
+        runner.rushes = 200; runner.rushYards = 800
+        let rushOnly = value(runner)
+        var strong = runner
+        strong.targets = 100; strong.catches = 80; strong.receivingYards = 950
+        var weak = strong; weak.receivingYards = 300
+        XCTAssertGreaterThan(value(strong).estimate, rushOnly.estimate)
+        XCTAssertLessThan(value(weak).estimate, rushOnly.estimate)
+        XCTAssertEqual(value(strong).expectedRole, value(weak).expectedRole)
+        XCTAssertTrue(value(strong).evidence.contains("80/100 rec/tgt · 950 rec yd"))
+        runner.rushYards = 1_000
+        XCTAssertEqual(value(runner).projectedGrade - rushOnly.projectedGrade, 2, accuracy: 0.0001)
+    }
+
+    func testRunningBackPricesSeparateCatchableChancesFromUnknownOrMissedThrows() {
+        let game = Career(seed: 84217)
+        let team = game.clubs[0], back = game.clubs[1].depth(at: .rb)[0]
+        func value(_ line: PlayerLine) -> Valuation {
+            Evaluation.value(back, to: team, line: line, cap: LeagueMarket.standardCap, assessedGrade: 85)
+        }
+        var film = PlayerLine()
+        film.targets = 40; film.catches = 30; film.receivingYards = 300
+        var tape = FilmCounts(); tape.firstReads = 40; tape.catchableTargets = 32
+        film.film = tape
+        var poorPassing = film
+        poorPassing.targets += 40
+        XCTAssertEqual(value(poorPassing).projectedGrade, value(film).projectedGrade, accuracy: 0.0001)
+        XCTAssertTrue(value(poorPassing).evidence.contains("32/80 catchable"))
+        var partial = poorPassing
+        partial.partialCatchability = CatchabilitySample(targets: 40, catchable: 32, drops: 2)
+        var unknown = poorPassing; unknown.film = nil
+        XCTAssertLessThan(value(partial).projectedGrade, value(poorPassing).projectedGrade)
+        XCTAssertTrue(value(partial).evidence.contains("32/40 catchable"))
+        XCTAssertFalse(value(unknown).evidence.contains("catchable"))
+        var noChance = PlayerLine()
+        noChance.targets = 30; noChance.film = FilmCounts(); noChance.film?.firstReads = 30
+        XCTAssertEqual(value(noChance).projectedGrade, value(PlayerLine()).projectedGrade, accuracy: 0.0001)
+        var single = PlayerLine(); single.targets = 1; single.catches = 1; single.receivingYards = 80
+        XCTAssertLessThan(value(single).projectedGrade - value(PlayerLine()).projectedGrade, 0.1)
+    }
+
     func testReceiverAndCornerPayPreservesOrdinaryJobsAndRewardsPremiumFilm() {
         let game = Career(seed: 103)
         for position in [Position.wr, .cb] {
