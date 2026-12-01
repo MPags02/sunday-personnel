@@ -1,0 +1,66 @@
+{
+  "previousLive": {
+    "year": 2027,
+    "filedYear": 2027,
+    "filedGrade": "83",
+    "action": "Move to TE1 ahead of Jack Bates",
+    "orderBefore": [
+      "Jack Bates",
+      "Ethan Stokes",
+      "Devon Tanner"
+    ],
+    "orderAfter": [
+      "Devon Tanner",
+      "Jack Bates",
+      "Ethan Stokes"
+    ]
+  },
+  "candidateLive": {
+    "year": 2027,
+    "filedYear": 2027,
+    "filedGrade": "83",
+    "action": "Move to TE1 ahead of Jack Bates",
+    "orderBefore": [
+      "Jack Bates",
+      "Ethan Stokes",
+      "Devon Tanner"
+    ],
+    "orderAfter": [
+      "Devon Tanner",
+      "Jack Bates",
+      "Ethan Stokes"
+    ]
+  },
+  "previousArchive": {
+    "year": 2028,
+    "filedYear": 2027,
+    "filedGrade": "83",
+    "action": "Move to TE1 ahead of Ethan Stokes",
+    "orderBefore": [
+      "Ethan Stokes",
+      "Devon Tanner"
+    ],
+    "orderAfter": [
+      "Devon Tanner",
+      "Ethan Stokes"
+    ]
+  },
+  "candidateArchive": {
+    "year": 2028,
+    "filedYear": 2027,
+    "filedGrade": "83",
+    "action": null,
+    "orderBefore": [
+      "Ethan Stokes",
+      "Devon Tanner"
+    ],
+    "orderAfter": [
+      "Ethan Stokes",
+      "Devon Tanner"
+    ],
+    "afterCurrentRosterMove": [
+      "Devon Tanner",
+      "Ethan Stokes"
+    ]
+  }
+}
