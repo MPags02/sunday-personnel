@@ -643,5 +643,13 @@
   "nativeChecks": 27,
   "source": "b978dc312ead59f76bd067bc1a69d5ff8c701b15",
   "windowsZipSha256": "b7c1f0b2c3f926dbda106bd69fbf427599605619eff3187d98f41bbe8c863f00",
-  "previousWindowsZipSha256": "db9d59f4837ccdf9b88935b06d23afcdd1f5d7fcde67cfc79a5ae2eeff67b718"
+  "previousWindowsZipSha256": "db9d59f4837ccdf9b88935b06d23afcdd1f5d7fcde67cfc79a5ae2eeff67b718",
+  "completeNativeSuite": {
+    "total": 646,
+    "initiallySkipped": 1,
+    "failures": 0,
+    "compatibilityTest": "CompatibilityTests.testHistoricBinarySourceSaveResumesThroughNextSeason",
+    "historicalSaveSha256": "9972b477976792edb07985dc683711f8afa95dbd36689580085cc59a3eb64262",
+    "compatibilityResult": "Passed separately with the original historical career. Reopened the 2026 retention file, played through the 2027 draft and camp, and saved and reopened Week 2."
+  }
 }
