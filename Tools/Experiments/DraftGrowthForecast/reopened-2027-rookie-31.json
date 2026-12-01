@@ -1,0 +1,62 @@
+{
+  "name": "Russell Dennis",
+  "draftDay": [
+    {
+      "high": 99,
+      "id": 0,
+      "low": 83,
+      "label": "Anchor strength",
+      "evidence": "Position workout",
+      "twoYearChange": "0 to +2"
+    },
+    {
+      "high": 76,
+      "id": 2,
+      "low": 58,
+      "label": "Hand technique",
+      "evidence": "Pass protector film (42 reps)",
+      "twoYearChange": "+2 to +8"
+    },
+    {
+      "id": 3,
+      "label": "Pressure recognition",
+      "low": 60,
+      "high": 80,
+      "twoYearChange": "+2 to +6",
+      "evidence": "Pass protector film (42 reps)"
+    },
+    {
+      "id": 1,
+      "label": "Movement speed",
+      "low": 49,
+      "high": 65,
+      "twoYearChange": "0 to +2",
+      "evidence": "Position workout"
+    },
+    {
+      "id": 5,
+      "label": "Stamina",
+      "low": 48,
+      "high": 68,
+      "twoYearChange": "+1 to +3",
+      "evidence": "Position workout"
+    }
+  ],
+  "reopenedOriginalFile": [
+    "Pick #42 · Bayou Port Egrets · Sagebrush State",
+    "2027 draft-night projection · Pass protector 66–82",
+    "Draft-night source · Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+    "Had protection help on 348 of 390 pass sets. Worked inside combinations in the run game.",
+    "Pass protector · 42 unassisted pass sets on film",
+    "Movement blocker · 104 reach blocks on film",
+    "Pass protector · Diego Clay · 2027 · Draft\nUnassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
+    "Position workout · Joel Allen · 2027 · Draft\nAnchor strength stood out more than speed.",
+    "Anchor strength · 83–99 · Position workout",
+    "Hand technique · 58–76 · Pass protector film (42 reps)",
+    "Pressure recognition · 60–80 · Pass protector film (42 reps)",
+    "Movement speed · 49–65 · Position workout",
+    "Stamina · 48–68 · Position workout"
+  ],
+  "currentRangesRecovered": 5,
+  "growthRangesRecovered": 0
+}

@@ -1,0 +1,62 @@
+{
+  "name": "Dallas Fox",
+  "draftDay": [
+    {
+      "label": "Anchor strength",
+      "twoYearChange": "+1 to +3",
+      "low": 49,
+      "high": 69,
+      "evidence": "Position workout",
+      "id": 0
+    },
+    {
+      "label": "Hand technique",
+      "twoYearChange": "+3 to +7",
+      "low": 74,
+      "high": 88,
+      "evidence": "Pass protector film (122 reps)",
+      "id": 2
+    },
+    {
+      "low": 66,
+      "evidence": "Pass protector film (122 reps)",
+      "high": 82,
+      "twoYearChange": "+4 to +6",
+      "id": 3,
+      "label": "Pressure recognition"
+    },
+    {
+      "twoYearChange": "+1 to +2",
+      "low": 53,
+      "label": "Movement speed",
+      "high": 73,
+      "evidence": "Position workout",
+      "id": 1
+    },
+    {
+      "label": "Stamina",
+      "evidence": "Position workout",
+      "low": 56,
+      "high": 80,
+      "twoYearChange": "+1 to +3",
+      "id": 5
+    }
+  ],
+  "reopenedOriginalFile": [
+    "Pick #60 · Cedar Falls Elk · Canyon Fork",
+    "2027 draft-night projection · Pass protector 65–79",
+    "Draft-night source · Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
+    "Had protection help on 27 of 149 pass sets. Reached defenders laterally in the run game.",
+    "Pass protector · 122 unassisted pass sets on film",
+    "Movement blocker · 180 reach blocks on film",
+    "Pass protector · Landon Bishop · 2026 · Week 1\nUnassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+    "Position workout · Theo Fowler · 2026 · Week 1\nSpeed and strength are still uncertain.",
+    "Anchor strength · 49–69 · Position workout",
+    "Hand technique · 74–88 · Pass protector film (122 reps)",
+    "Pressure recognition · 66–82 · Pass protector film (122 reps)",
+    "Movement speed · 53–73 · Position workout",
+    "Stamina · 56–80 · Position workout"
+  ],
+  "currentRangesRecovered": 5,
+  "growthRangesRecovered": 0
+}
