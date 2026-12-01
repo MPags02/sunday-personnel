@@ -1,0 +1,45 @@
+diff --git a/Tools/Experiments/DeadlineRoles/ObserveByes.swift b/Tools/Experiments/DeadlineRoles/ObserveByes.swift
+new file mode 100644
+index 0000000..0a71081
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/ObserveByes.swift
+@@ -0,0 +1,27 @@
++import Foundation
++import PersonnelCore
++
++// Use the production fixture generator with a different valid division finish each year.
++var byClub = [Int: Set<Int>]()
++var byWeek = [Int: Int]()
++for year in 2026..<2058 {
++    let finish = (0..<32).map { index in
++        let division = index / 4
++        return division * 4 + (index % 4 + division + year) % 4
++    }
++    let games = CalendarMaker.regularSeason(year: year, finish: finish)
++    precondition(games.count == 272)
++    for team in 0..<32 {
++        let gamesPlayed = games.filter { $0.includes(team) }
++        let worked = Set(gamesPlayed.map(\.week))
++        let byes = Set(1...18).subtracting(worked)
++        precondition(gamesPlayed.count == 17 && worked.count == 17 && byes.count == 1)
++        let week = byes.first!
++        byClub[team, default: []].insert(week)
++        byWeek[week, default: 0] += 1
++    }
++}
++print("Team-seasons by bye week", byWeek.sorted { $0.key < $1.key })
++for (club, weeks) in byClub.sorted(by: { $0.key < $1.key }) {
++    print(club, weeks.sorted())
++}
+diff --git a/Tools/Experiments/DeadlineRoles/README.md b/Tools/Experiments/DeadlineRoles/README.md
+index e4b036c..ffd708e 100644
+--- a/Tools/Experiments/DeadlineRoles/README.md
++++ b/Tools/Experiments/DeadlineRoles/README.md
+@@ -19,3 +19,7 @@ On the public 5dc503b game Magnolia's Week 9 Office said the club had no game th
+ Ibrahim's actual split after the sale was 176 defensive snaps, five pressures and 1.5 sacks at Magnolia, then 454 defensive snaps, 17 pressures and six sacks at Pacific Point. Hunter Smith entered the GM's S5 slot; he played two defensive and 128 special-teams snaps after arriving. The wait control produced 656 defensive snaps, 29 pressures and 5.5 sacks for Ibrahim at Magnolia. Week 7 buyer Flint Hills sent reserve WR Asa Knight and its 2027 third for Iron Harbor receiver Luis Young. Young had caught 16 balls for 176 yards before moving. Leaving him in the acquired WR6 slot produced 224 offensive snaps and 11 catches for 87 yards with Flint Hills. Taking the depth-placement action instead produced 649 offensive snaps and 39 catches for 408 yards. Each line comes from the actual club's regular-season record. The remaining schedule and subsequent opportunities can diverge between the alternatives.
+ 
+ The NFL moved the trade deadline to follow the Week 9 games in 2024. [NFL announcement](https://www.nfl.com/news/nfl-owners-extend-trade-deadline-to-follow-week-9-games-of-2024-nfl-season)
++
++## Schedule observation
++
++In all three normal 2026 careers every even-numbered franchise played in Week 9 and every odd-numbered franchise had its bye. `ObserveByes.swift` calls the production `CalendarMaker.regularSeason` for 2026–2057 with valid, changing standings within each division. All 8,704 games preserved 17 distinct weeks for every team. Each of the 16 even-numbered clubs had a Week 8 bye all 32 years. Each of the other 16 took Week 9 all 32 years. Of 1,024 team-seasons, exactly 512 took each week. The [official 2026 NFL bye list](https://www.nfl.com/news/2026-nfl-schedule-release-every-team-bye-week) spans nine weeks from Week 5 to Week 14. [The 2024 release](https://media.nfl.com/football-information/2024/news/2024-nfl-schedule-announced) used the same endpoints. Compile with the matching release PersonnelCore module and library and run without arguments.
