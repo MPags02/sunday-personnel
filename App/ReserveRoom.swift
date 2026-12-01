@@ -254,7 +254,7 @@ private struct WaiverClaimRoom: View {
                 LabeledContent("Inherited guarantee", value: money(w.remainingGuarantee))
                 if filed {
                     let agreed = w.releasing(for: club)
-                    let name = career.clubs[club].players.first { $0.id == agreed }?.name
+                    let name = career.clubs[club].players.first { $0.id == agreed }.map { career.nameWithOverall($0, observer: club) }
                     Text(name.map { "Filed · Release \($0) on award" } ?? (agreed == nil ? "Filed · Open spot" : "Filed · Release unavailable"))
                         .accessibilityIdentifier("filed-waiver-release")
                     Button("Withdraw claim") {

@@ -1092,7 +1092,7 @@ private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueM
     page.subtitle = "Priority \(priority) of \(game.clubs.count)   ·   \(money(w.remainingGuarantee)) inherited guarantee"
     page.columns = ["Release if awarded", "Guaranteed", "Depth after"]
     if filed {
-        let name = saved.flatMap { id in club.players.first { $0.id == id }?.name }
+        let name = saved.flatMap { id in club.players.first { $0.id == id } }.map { game.nameWithOverall($0, observer: club.id) }
         page.subtitle += "   ·   " + (name.map { "Filed · Release \($0) on award" } ?? (saved == nil ? "Filed · Open spot" : "Filed · Release unavailable"))
         page.actions.append(Choice("withdrawClaim", "Withdraw claim"))
     }
