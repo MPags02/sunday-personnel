@@ -1502,13 +1502,20 @@ def recorded_tackle_credits(play):
                 or defender not in unit or (steering is not None and (steering not in unit or steering == defender))
                 or stop["forcedOut"] != bool(play.get("ranOutOfBounds"))):
             raise ValueError(f"Open-field finish disagrees with the recorded run at play {play['id']}")
+    pick = play.get("interceptionRun")
+    if kind == "interception" and pick:
+        who = pick.get("pursuerID")
+        if (who is None) != (chart is None) or (chart and (
+                pick["finish"] != "tackled" or who != chart["playerID"] or chart.get("assistID") is not None)):
+            raise ValueError(f"Return tackle disagrees with the interception at play {play['id']}")
     if chart is None:
         return ()
-    if (kind not in {"run", "scramble", "completion", "sack", "punt"} or play.get("points")
+    if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"} or play.get("points")
+            or (kind == "interception" and pick is None)
             or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
     first, helper = chart["playerID"], chart.get("assistID")
-    unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
+    unit = play.get("offensiveUnit" if kind in {"punt", "interception"} else "defensiveUnit", [])
     if first not in unit or (helper is not None and (helper not in unit or helper == first)):
         raise ValueError(f"Invalid tackle participants at play {play['id']}")
     if kind == "punt":
