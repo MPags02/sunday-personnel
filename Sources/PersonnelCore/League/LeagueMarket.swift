@@ -298,9 +298,8 @@ public extension Career {
             }
             for pick in pickRights ?? [] where pick.owner == club.id && classes.contains(pick.year) && pick.year != pricedClass {
                 rookieCount += 1
-                let slots = draft?.year == pick.year ? draft?.finalFirstRoundSlots : nil
-                let firstRoundSlot = slots.flatMap { $0.indices.contains(pick.original) ? $0[pick.original] : nil } ?? 1
-                pool += RookieScale.annual(slot: (pick.round - 1) * 32 + firstRoundSlot)
+                let slot = draft?.settledSlot(for: pick) ?? ((pick.round - 1) * 32 + 1)
+                pool += RookieScale.annual(slot: slot)
             }
         }
         let openSeats = 53 - ranks.count - 1 - rookieCount

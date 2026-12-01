@@ -7,6 +7,9 @@ final class PostseasonDraftPoolTests: XCTestCase {
         var game = Career(seed: 36_532)
         try game.acceptJob(game.openings[0])
         XCTAssertNil(game.draft?.finalFirstRoundSlots)
+        let forecast = try XCTUnwrap(game.pickRights?.first { $0.year == game.year + 1 })
+        XCTAssertNil(game.knownDraftSlot(forecast))
+        XCTAssertFalse(game.pickLabel(forecast).contains("#"))
         while !game.seasonEnded { try game.advanceWeek() }
         let ranks = game.upcomingDraftPriority
         let late = try XCTUnwrap(ranks.last)
@@ -23,6 +26,13 @@ final class PostseasonDraftPoolTests: XCTestCase {
         var withoutPositions = game
         withoutPositions.draft?.finalFirstRoundSlots = nil
         let owned = try XCTUnwrap(game.pickRights).filter { $0.owner == late && $0.year == classYear }
+        let acquired = try XCTUnwrap(owned.first { $0.original == early && $0.round == 1 })
+        XCTAssertEqual(game.knownDraftSlot(acquired)?.slot, 1)
+        XCTAssertTrue(game.tradeOfferPickLabel(acquired).contains(game.clubs[early].name))
+        let futureRight = try XCTUnwrap(game.pickRights?.first { $0.year == classYear + 1 })
+        XCTAssertNil(game.knownDraftSlot(futureRight))
+        let rookieQuotes = try owned.map { try XCTUnwrap(game.knownDraftSlot($0)) }
+        let tradePrices = owned.map { game.expectedPickValue($0) }
         let expected = owned.reduce(0) { amount, pick in
             let start = (pick.round - 1) * 32
             return amount + RookieScale.annual(slot: start + 1) - RookieScale.annual(slot: start + slots[pick.original])
@@ -43,6 +53,7 @@ final class PostseasonDraftPoolTests: XCTestCase {
         let reopened = try saves.load(game.id)
         XCTAssertEqual(reopened.draft?.finalFirstRoundSlots, slots)
         XCTAssertNil(reopened.draft?.onClock)
+        XCTAssertEqual(reopened.knownDraftSlot(acquired), game.knownDraftSlot(acquired))
         XCTAssertEqual(reopened.signingRoom(ledger, club: reopened.clubs[late], signing: .rb),
                        game.signingRoom(ledger, club: game.clubs[late], signing: .rb))
 
@@ -56,9 +67,58 @@ final class PostseasonDraftPoolTests: XCTestCase {
         for (index, right) in opened.order.enumerated() {
             XCTAssertEqual(index + 1, (right.round - 1) * 32 + slots[right.original])
         }
+        XCTAssertEqual(try owned.map { try XCTUnwrap(game.knownDraftSlot($0)) }, rookieQuotes)
+        XCTAssertEqual(owned.map { game.expectedPickValue($0) }, tradePrices)
+        XCTAssertNil(game.knownDraftSlot(futureRight))
         // The draft may automatically take opposing picks before the GM is on the clock.
         var notYetPicked = game
         notYetPicked.draft?.cursor = 0
         XCTAssertEqual(notYetPicked.signingRoom(preDraft, club: before, signing: .rb), room)
+    }
+
+    func testSettledPickSwapAndFuturePickRiskBeforeAndAfterOpeningTheClock() throws {
+        var game = Career(seed: 96_317)
+        try game.acceptJob(game.openings[0])
+        let buyer = try XCTUnwrap(game.userClub)
+        let seller = (buyer + 1) % 32
+        let year = game.year + 1
+        let offered = try XCTUnwrap(game.availablePicks(buyer).first { $0.year == year && $0.round == 2 })
+        let wanted = try XCTUnwrap(game.availablePicks(seller).first { $0.year == year && $0.round == 2 })
+        let future = try XCTUnwrap(game.availablePicks(seller).first { $0.year == year + 1 && $0.round == 2 })
+        func swap(_ right: PickRight) -> TradeProposal {
+            TradeProposal(id: 1, buyer: buyer, seller: seller, offered: TradeAssets(picks: [offered.id]),
+                          wanted: TradeAssets(picks: [right.id]), year: year - 1, week: 1)
+        }
+        game.draft?.finalFirstRoundSlots = Array(1...32)
+        game.market?.phase = .freeAgency
+        let reserve = try XCTUnwrap(game.tradeImpact(swap(wanted), for: buyer).first { $0.contains("unsigned rookie salaries") })
+        var forecast = game
+        forecast.draft?.finalFirstRoundSlots = nil
+        XCTAssertFalse(forecast.tradeImpact(swap(wanted), for: buyer).contains { $0.contains("unsigned rookie salaries") })
+        func checkPrices(_ game: Career) throws {
+            let incoming = game.expectedPickValue(offered)
+            let settled = try game.assess(swap(wanted))
+            XCTAssertTrue(settled.feasible)
+            XCTAssertEqual(settled.difference, Int(game.expectedPickValue(wanted) - incoming))
+            let mixed = try game.assess(swap(future))
+            XCTAssertTrue(mixed.feasible)
+            XCTAssertEqual(mixed.difference, Int(game.expectedPickValue(future) * 1.05 - incoming))
+        }
+        try checkPrices(game)
+        let before = try game.assess(swap(wanted))
+        let rights = try XCTUnwrap(game.pickRights)
+        game.draft?.order = rights.filter { $0.year == year }.sorted {
+            ($0.round, $0.original) < ($1.round, $1.original)
+        }
+        game.market?.phase = .draft
+        try checkPrices(game)
+        XCTAssertTrue(game.tradeImpact(swap(wanted), for: buyer).contains(reserve))
+        XCTAssertEqual(try game.assess(swap(wanted)), before)
+        var legacy = game
+        legacy.draft?.usesSlotPricing = nil
+        let index = try XCTUnwrap(legacy.draft?.order.firstIndex { $0.id == wanted.id })
+        XCTAssertEqual(legacy.knownDraftSlot(wanted), legacy.draft?.quote(at: index))
+        game.draft?.cursor = 64
+        XCTAssertThrowsError(try game.assess(swap(wanted))) { XCTAssertEqual($0 as? TradeError, .ownership) }
     }
 }

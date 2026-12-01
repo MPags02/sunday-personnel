@@ -189,6 +189,13 @@ public struct DraftOffice: Codable, Equatable {
     var ranksByDraftCapital: Bool?
     var recruitedForExhibition: Int?
 
+    func settledSlot(for pick: PickRight) -> Int? {
+        guard pick.year == year, (1...7).contains(pick.round),
+              let slots = finalFirstRoundSlots, slots.count == 32,
+              slots.indices.contains(pick.original), (1...32).contains(slots[pick.original]) else { return nil }
+        return (pick.round - 1) * slots.count + slots[pick.original]
+    }
+
     func quote(at index: Int) -> DraftPickQuote {
         let round = order[index].round, slot = index + 1
         let annual = usesSlotPricing == true ? RookieScale.annual(slot: slot) :
