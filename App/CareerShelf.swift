@@ -52,13 +52,13 @@ struct CareerShelf: View {
         NavigationStack {
             List {
                 Section {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 20) { careerActions }.fixedSize(horizontal: true, vertical: false)
-                        VStack(alignment: .leading, spacing: 4) { careerActions }
+                    // Side by side, these buttons can lose their titles in a list on iOS 26.
+                    Button { store.newCareer() } label: {
+                        Label("Start a career", systemImage: "plus.circle.fill")
                     }
-                    .buttonStyle(.borderless)
-                    // The automatic style drops the titles in this row on iOS 26.
-                    .labelStyle(.titleAndIcon)
+                    Button { importing = true } label: {
+                        Label("Import career", systemImage: "square.and.arrow.down")
+                    }
                     NavigationLink("Game guide") { GameGuide() }
                 }
                 if !store.saves.isEmpty {
@@ -107,15 +107,6 @@ struct CareerShelf: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { exported = nil } } }
             }
             .presentationDetents([.medium, .large])
-        }
-    }
-
-    @ViewBuilder private var careerActions: some View {
-        Button { store.newCareer() } label: {
-            Label("Start a career", systemImage: "plus.circle.fill").frame(minHeight: 44).contentShape(Rectangle())
-        }
-        Button { importing = true } label: {
-            Label("Import career", systemImage: "square.and.arrow.down").frame(minHeight: 44).contentShape(Rectangle())
         }
     }
 
