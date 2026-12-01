@@ -78,7 +78,8 @@ final class InteriorRunStyleTests: XCTestCase {
         old.add(new)
         let reopened = try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(old))
         XCTAssertEqual(reopened.interiorRunWork?.styleNote, "Shoots gaps · shot the gap on 8/9 backside blocks")
-        XCTAssertTrue(reopened.supportingFacts(at: .dt).contains(reopened.interiorRunWork!.styleNote!))
-        XCTAssertFalse(reopened.supportingFacts(at: .edge).contains(reopened.interiorRunWork!.styleNote!))
+        let note = try XCTUnwrap(reopened.interiorRunWork?.styleNote)
+        XCTAssertEqual(reopened.supportingFacts(at: .dt).first, note)
+        XCTAssertFalse(reopened.supportingFacts(at: .edge).contains(note))
     }
 }

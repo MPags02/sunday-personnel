@@ -15,7 +15,7 @@ public extension PlayerLine {
         } else {
             facts.insert(snapSummary(at: position), at: 0)
         }
-        if position == .dt, let note = interiorRunWork?.styleNote { facts.append(note) }
+        if position == .dt, let note = interiorRunWork?.styleNote { facts.insert(note, at: 0) }
         return facts
     }
 }
