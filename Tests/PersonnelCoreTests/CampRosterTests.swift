@@ -398,6 +398,54 @@ final class CampRosterTests: XCTestCase {
         XCTAssertFalse(legacy.contains("0 sacks allowed"))
     }
 
+    func testProtectionShowsOnlyThePeopleWhoChangePlacesAndUndoRestoresTheStaffRoster() throws {
+        var game = Career(seed: 18_914)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        let reserve = try XCTUnwrap(game.clubs[club].depth(at: .cb).last)
+        for id in 91_000..<91_003 {
+            var candidate = reserve
+            candidate.id = id
+            game.clubs[club].players.append(candidate)
+            game.market?.contracts[id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        }
+        let staff = try game.campProjection(for: club)
+        XCTAssertNil(staff.protectionSummary)
+        let bubble = try XCTUnwrap(staff.players.first { $0.athlete.position == .cb && $0.decision == .release })
+        try game.setCampProtection(bubble.id, keep: true)
+        let plan = try game.campProjection(for: club)
+        let original = Set(staff.players.filter { $0.decision != .release }.map(\.id))
+        let projected = Set(plan.players.filter { $0.decision != .release }.map(\.id))
+        XCTAssertTrue(projected.contains(bubble.id))
+        XCTAssertEqual(Set(plan.protectionChanges.map(\.athlete.id)), original.symmetricDifference(projected))
+        XCTAssertEqual(plan.protectionChanges.first { $0.athlete.id == bubble.id }?.decision, .keep)
+        var approved = game
+        try approved.completeCampRoster(for: club)
+        XCTAssertEqual(Set(approved.clubs[club].players.map(\.id)), projected)
+        try game.setCampProtection(bubble.id, keep: false)
+        let restored = try game.campProjection(for: club)
+        XCTAssertNil(restored.protectionSummary)
+        XCTAssertEqual(Set(restored.players.filter { $0.decision != .release }.map(\.id)), original)
+        let starter = try XCTUnwrap(staff.players.first { $0.decision == .keep })
+        try game.setCampProtection(starter.id, keep: true)
+        XCTAssertNil(try game.campProjection(for: club).protectionSummary)
+    }
+
+    func testDifferentCutsAndCancelledSigningsAreNamedEvenForAlternativeEmergencyPlayersWithTheSameID() throws {
+        let team = Career(seed: 91).clubs[0]
+        let corner = try XCTUnwrap(team.depth(at: .cb).last), safety = try XCTUnwrap(team.depth(at: .s).last)
+        var blocker = try XCTUnwrap(team.depth(at: .og).last), receiver = try XCTUnwrap(team.depth(at: .wr).last)
+        blocker.id = 10_000_002
+        receiver.id = blocker.id
+        let impacts = CampRosterChange.compare(staff: [safety, blocker], proposed: [corner, receiver], inCamp: [corner.id, safety.id])
+        XCTAssertEqual(impacts.map(\.decision), [.keep, .sign, .release, .skipSigning])
+        XCTAssertEqual(impacts.map(\.athlete.name), [corner.name, receiver.name, safety.name, blocker.name])
+        XCTAssertEqual(Set(impacts.map(\.id)).count, 4)
+        let plan = CampProjection(players: [], capRoom: 2_500, protectionChanges: impacts)
+        XCTAssertEqual(plan.protectionSummary, "4 changes to the proposed 53")
+    }
+
     func testComparableReservesCanWinASpotOnPuntCoverage() throws {
         let game = Career(seed: 33)
         var club = game.clubs[0]

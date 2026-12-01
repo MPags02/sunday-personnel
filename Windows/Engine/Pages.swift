@@ -75,6 +75,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = biddingResultsPage(g, t, m.lastBiddingRound!)
     case "Pending offers": p = pendingOffersPage(g, t, m)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
+    case "Cutdown changes" where m.phase == .camp:
+        p = Page(screen: room, title: "Changes to the proposed 53", subtitle: "", columns: ["Player", "Pos", "Revised plan"])
+        p.actions = [Choice("navigate", "Back to opening roster", option: "Cutdown")]
+        do {
+            let plan = try g.campProjection(for: t.id)
+            p.rows = plan.protectionChanges.map { change in
+                Entry(key: change.id, cells: [change.athlete.name, change.athlete.position.rawValue, change.decision.rawValue], detail: change.summary)
+            }
+        } catch { p.subtitle = error.localizedDescription }
     case "Scouting", "Undrafted rookies":
         p = m.phase == .camp ? undraftedPage(g, t, m) : draftPage(g, t, m)
     case "Draft trade":
@@ -434,6 +443,12 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
         let additions = projection.players.filter { $0.decision == .sign }
         page.subtitle = "\(cuts.count) releases · \(additions.count) signings · \(money(projection.capRoom)) projected cap room"
         page.actions = [Choice("camp", "Approve proposed 53", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
+        if let summary = projection.protectionSummary {
+            page.subtitle = summary + "\n" + page.subtitle
+            if projection.protectionChanges.count > 2 {
+                page.actions.append(Choice("navigate", "Review roster changes", option: "Cutdown changes"))
+            }
+        }
         page.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR"))
         let ordered = cuts + additions + projection.players.filter { $0.decision == .keep }
         page.rows = ordered.map { item in

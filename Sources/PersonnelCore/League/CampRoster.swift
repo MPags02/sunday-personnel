@@ -218,6 +218,42 @@ public struct CampPlayer: Identifiable {
 public struct CampProjection {
     public let players: [CampPlayer]
     public let capRoom: Int
+    public let protectionChanges: [CampRosterChange]
+
+    public var protectionSummary: String? {
+        guard !protectionChanges.isEmpty else { return nil }
+        if protectionChanges.count <= 2 { return protectionChanges.map(\.summary).joined(separator: " · ") }
+        return "\(protectionChanges.count) changes to the proposed 53"
+    }
+}
+
+public struct CampRosterChange: Identifiable {
+    public enum Decision: String { case keep = "Keep", release = "Release", sign = "Sign", skipSigning = "Drop signing" }
+    public let athlete: Athlete
+    public let decision: Decision
+    public var id: String { "\(decision.rawValue)-\(athlete.id)" }
+    public var summary: String {
+        switch decision {
+        case .keep: return "Keep \(athlete.name)"
+        case .release: return "Release \(athlete.name)"
+        case .sign: return "Sign \(athlete.name)"
+        case .skipSigning: return "Skip signing \(athlete.name)"
+        }
+    }
+
+    static func compare(staff: [Athlete], proposed: [Athlete], inCamp: Set<Int>) -> [Self] {
+        func onChart(_ athlete: Athlete, _ chart: [Athlete]) -> Bool {
+            // Two alternative plans can generate different emergency players with the same next ID.
+            chart.contains { $0.id == athlete.id && $0.position == athlete.position && $0.name == athlete.name }
+        }
+        let added = proposed.filter { !onChart($0, staff) }.map {
+            Self(athlete: $0, decision: inCamp.contains($0.id) ? .keep : .sign)
+        }
+        let removed = staff.filter { !onChart($0, proposed) }.map {
+            Self(athlete: $0, decision: inCamp.contains($0.id) ? .release : .skipSigning)
+        }
+        return added + removed
+    }
 }
 
 public extension Career {
@@ -261,7 +297,15 @@ public extension Career {
                               role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0,
                               releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
         }
-        return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team))
+        var changes: [CampRosterChange] = []
+        if club == userClub, campProtected?.isEmpty == false {
+            var staff = self
+            staff.campProtected = nil
+            if (try? staff.completeCampRoster(for: club)) != nil {
+                changes = CampRosterChange.compare(staff: staff.clubs[club].players, proposed: team.players, inCamp: old)
+            }
+        }
+        return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team), protectionChanges: changes)
     }
 
     private func campEvidence(for player: Athlete, signing: Bool) -> String {
