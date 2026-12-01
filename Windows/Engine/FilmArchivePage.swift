@@ -87,6 +87,8 @@ private func archivedBookPage(_ game: Career, entry: any GameBookFixture, book: 
         }
     } else if entry.year == game.year {
         page.actions.append(Choice("navigate", "Back to round", option: "Schedule/\(entry.week)"))
+    } else {
+        page.actions.append(Choice("navigate", "Back to playoff results", option: "History/\(entry.year)/Playoffs"))
     }
     page.rows = book.totals.map { total in
         Entry(key: total.label, cells: [total.label, String(total.away), String(total.home)],

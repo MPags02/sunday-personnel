@@ -39,6 +39,11 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         XCTAssertEqual(box, GameBook(game: second, clubs: career.clubs))
         XCTAssertNil(reopened.opposingPlayoffBook(year: career.year - 1, fixture: 278))
         XCTAssertNil(reopened.opposingPlayoffBook(year: career.year, fixture: 272))
+        let rounds = reopened.recordedPlayoffGames(in: career.year)
+        XCTAssertEqual(rounds.map { $0.result.week }, [22,20,19])
+        if case .box(let saved) = rounds[1] {
+            XCTAssertEqual(saved.fixture, 278)
+        } else { XCTFail("The other club's divisional game has a stored box.") }
         let record = reopened.playoffRecord(for: runner.id, season: career.year)
         XCTAssertEqual(record.total, expected)
         XCTAssertEqual(record.games.map(\.week), [22, 20, 19])
@@ -141,6 +146,14 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         career.clubs[4].players.removeAll { $0.id == qb.id }
         career.retirees = [RetiredPlayer(athlete: qb, clubID: 4, year: career.year)]
         let careerLine = career.playoffRecord(for: qb.id)
+        let earlier = try XCTUnwrap(career.recordedPlayoffGames(in: oldYear).first)
+        let newer = try XCTUnwrap(career.recordedPlayoffGames(in: career.year).first)
+        XCTAssertEqual(career.recordedPlayoffGames(in: oldYear).count, 1)
+        XCTAssertEqual([earlier.result.fixture, newer.result.fixture], [272,272])
+        XCTAssertEqual([earlier.result.home, newer.result.home], [0,4])
+        XCTAssertEqual([earlier.result.homePoints, newer.result.homePoints], [first.homePoints, later.homePoints])
+        XCTAssertNotEqual(earlier.id, newer.id)
+        XCTAssertTrue(career.recordedPlayoffGames(in: oldYear - 1).isEmpty)
         XCTAssertEqual(careerLine.booksOnFile, 2)
         XCTAssertEqual(careerLine.leagueGamesPlayed, 14)
         XCTAssertEqual(careerLine.games.map(\.club), [4, 1])

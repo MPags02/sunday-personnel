@@ -463,6 +463,12 @@ private struct SeasonHistoryLink: View {
         NavigationLink {
             List {
                 NavigationLink("League leaders") { LeagueLeaders(game: game, startingYear: season.year) }
+                let playoffs = game.recordedPlayoffGames(in: season.year)
+                if !playoffs.isEmpty {
+                    NavigationLink("Playoff results") {
+                        HistoricalPlayoffsRoom(game: game, year: season.year, results: playoffs)
+                    }
+                }
                 if let final = game.filmArchive?.last(where: { $0.year == season.year && $0.week == 22 }) {
                     NavigationLink("Championship film") { ArchivedGameRoom(game: game, entry: final) }
                 }
@@ -504,6 +510,45 @@ private struct SeasonAwardRows: View {
                 LabeledContent(label, value: win.name)
             }
         }
+    }
+}
+
+private struct HistoricalPlayoffsRoom: View {
+    let game: Career
+    let year: Int
+    let results: [RecordedPlayoffGame]
+    @State private var query = ""
+
+    var body: some View {
+        let visible = results.filter { item in
+            let match = item.result
+            let label = "\(Career.weekName(match.week)) \(game.clubs[match.away].name) \(game.clubs[match.home].name)"
+            return query.isEmpty || label.localizedCaseInsensitiveContains(query)
+        }
+        List {
+            if results.count < 13 { Text("\(results.count) of 13 playoff results on file").foregroundStyle(.secondary) }
+            if visible.isEmpty { ContentUnavailableView.search(text: query) }
+            ForEach(visible) { item in
+                let result = item.result
+                let label = VStack(alignment: .leading) {
+                    Text(Career.weekName(result.week)).font(.caption).foregroundStyle(.secondary)
+                    Text("\(game.clubs[result.away].name) \(result.awayPoints) at \(game.clubs[result.home].name) \(result.homePoints)")
+                }
+                switch item {
+                case .film(let entry):
+                    NavigationLink { ArchivedGameRoom(game: game, entry: entry) } label: { label }
+                case .box(let entry):
+                    NavigationLink {
+                        if let book = entry.book.read() {
+                            ArchivedBoxRoom(game: game, entry: entry, book: book)
+                        } else {
+                            ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
+                        }
+                    } label: { label }
+                }
+            }
+        }.navigationTitle("\(String(year)) playoff results")
+        .searchable(text: $query, prompt: "Club or playoff round")
     }
 }
 

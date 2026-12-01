@@ -1,0 +1,51 @@
+{
+  "modern": {
+    "reopened": [
+      2028,
+      1
+    ],
+    "seasons": {
+      "2026": {
+        "label": "13 final results",
+        "filed": 13,
+        "boxes": 13,
+        "players": 1153,
+        "openingWildCard": {
+          "id": 2026272,
+          "matchup": "Port Union Beacons at Atlantic Reach Sailors",
+          "score": "8\u201320",
+          "passer": "Jackson Evans",
+          "passYards": 239
+        }
+      },
+      "2027": {
+        "label": "13 final results",
+        "filed": 13,
+        "boxes": 13,
+        "players": 1138,
+        "openingWildCard": {
+          "id": 2027272,
+          "matchup": "Sun Valley Kestrels at Gulf Landing Skippers",
+          "score": "16\u201337",
+          "passer": "Kelvin Ford",
+          "passYards": 217
+        }
+      }
+    }
+  },
+  "olderPartial": {
+    "reopened": [
+      2026,
+      23
+    ],
+    "seasons": {
+      "2026": {
+        "label": "2 of 13 playoff results on file",
+        "filed": 2,
+        "boxes": 2,
+        "players": 152,
+        "openingWildCard": null
+      }
+    }
+  }
+}

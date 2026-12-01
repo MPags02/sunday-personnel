@@ -19,6 +19,20 @@ public struct PlayoffGameBook: Codable, Equatable, GameBookFixture {
     }
 }
 
+public enum RecordedPlayoffGame: Identifiable {
+    case film(FilmEntry)
+    case box(PlayoffGameBook)
+
+    public var result: any GameBookFixture {
+        switch self {
+        case .film(let game): return game
+        case .box(let game): return game
+        }
+    }
+
+    public var id: Int { result.year * 1_000 + result.fixture }
+}
+
 public struct PlayoffAppearance: Identifiable {
     public let year, week, fixture, club, home, away, homePoints, awayPoints: Int
     public let player: GameBook.Player
@@ -43,6 +57,14 @@ public struct PlayerPlayoffRecord {
 }
 
 public extension Career {
+    func recordedPlayoffGames(in year: Int) -> [RecordedPlayoffGame] {
+        let films = (filmArchive ?? []).filter { $0.year == year && $0.week > 18 }
+        let featured = Set(films.map(\.fixture))
+        let others = (otherPlayoffBooks ?? []).filter { $0.year == year && !featured.contains($0.fixture) }
+        let games = films.map(RecordedPlayoffGame.film) + others.map(RecordedPlayoffGame.box)
+        return games.sorted { ($0.result.week, $0.result.fixture) > ($1.result.week, $1.result.fixture) }
+    }
+
     func opposingPlayoffBook(year: Int, fixture: Int) -> PlayoffGameBook? {
         otherPlayoffBooks?.last { $0.year == year && $0.fixture == fixture }
     }
