@@ -1,0 +1,82 @@
+[
+  {
+    "year": 2021,
+    "totals": {
+      "attempts": 18712,
+      "brokenUpPasses": 1762,
+      "interceptions": 440
+    },
+    "minClub": 6,
+    "maxClub": 26,
+    "topIndividual": 11,
+    "positions": {
+      "DB": 346,
+      "LB": 79,
+      "DL": 15
+    }
+  },
+  {
+    "year": 2022,
+    "totals": {
+      "attempts": 18069,
+      "interceptions": 418,
+      "brokenUpPasses": 1796
+    },
+    "minClub": 6,
+    "maxClub": 20,
+    "topIndividual": 6,
+    "positions": {
+      "DB": 339,
+      "LB": 65,
+      "DL": 14
+    }
+  },
+  {
+    "year": 2023,
+    "totals": {
+      "attempts": 18315,
+      "brokenUpPasses": 1866,
+      "interceptions": 430
+    },
+    "minClub": 6,
+    "maxClub": 22,
+    "topIndividual": 9,
+    "positions": {
+      "LB": 79,
+      "DB": 339,
+      "DL": 12
+    }
+  },
+  {
+    "year": 2024,
+    "totals": {
+      "attempts": 17811,
+      "brokenUpPasses": 1812,
+      "interceptions": 387
+    },
+    "minClub": 4,
+    "maxClub": 24,
+    "topIndividual": 9,
+    "positions": {
+      "LB": 68,
+      "DB": 302,
+      "DL": 17
+    }
+  },
+  {
+    "year": 2025,
+    "totals": {
+      "attempts": 17438,
+      "brokenUpPasses": 1874,
+      "interceptions": 380
+    },
+    "minClub": 6,
+    "maxClub": 23,
+    "topIndividual": 7,
+    "positions": {
+      "LB": 82,
+      "DB": 282,
+      "DL": 16
+    }
+  }
+]

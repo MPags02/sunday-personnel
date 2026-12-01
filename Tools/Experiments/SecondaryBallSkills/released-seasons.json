@@ -1,0 +1,1330 @@
+{
+  "club-13-control": {
+    "team": "Silver Basin Comets",
+    "scheme": "Split safeties",
+    "corners": [
+      {
+        "name": "Jacob Coleman",
+        "seasonSnaps": 692,
+        "picks": 0,
+        "breakups": 0,
+        "firstRead": "2026 · First reads · 74/95 open · 58.8 expected"
+      },
+      {
+        "name": "Gregory Fisher",
+        "seasonSnaps": 1076,
+        "picks": 5,
+        "breakups": 3,
+        "firstRead": "2026 · First reads · 113/165 open · 94.1 expected"
+      }
+    ],
+    "opponentPassYards": 4345,
+    "clubPicks": 15,
+    "leagueBreakups": 835,
+    "leagueAttempts": 19025,
+    "leaguePicks": 481,
+    "byPosition": {
+      "S": 103,
+      "CB": 306,
+      "LB": 72
+    },
+    "highestPlayerPicks": 7,
+    "weekly": [
+      {
+        "week": 1,
+        "opponent": "Red Mesa Bighorns",
+        "offense": "Quick game",
+        "opponentPassYards": 330,
+        "picked": 2,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 66,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 65,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 2,
+        "opponent": "High Desert Owls",
+        "offense": "Wide zone",
+        "opponentPassYards": 301,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 63,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 62,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 3,
+        "opponent": "Sun Valley Kestrels",
+        "offense": "Spread vertical",
+        "opponentPassYards": 355,
+        "picked": 0,
+        "allowedTD": 4,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 76,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 75,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 4,
+        "opponent": "Port Union Beacons",
+        "offense": "Quick game",
+        "opponentPassYards": 327,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 80,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 77,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 5,
+        "opponent": "Atlantic Reach Sailors",
+        "offense": "Spread vertical",
+        "opponentPassYards": 195,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 59,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 58,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 6,
+        "opponent": "Granite Coast Breakers",
+        "offense": "Wide zone",
+        "opponentPassYards": 198,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 64,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 64,
+            "takeaways": 1,
+            "passBreakups": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 7,
+        "opponent": "Eastgate Foxes",
+        "offense": "Quick game",
+        "opponentPassYards": 273,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 74,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 71,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 8,
+        "opponent": "Flint Hills Copperheads",
+        "offense": "Wide zone",
+        "opponentPassYards": 254,
+        "picked": 1,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 66,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 64,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 10,
+        "opponent": "Big Bend Rooks",
+        "offense": "Spread vertical",
+        "opponentPassYards": 304,
+        "picked": 3,
+        "allowedTD": 4,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 60,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 59,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 11,
+        "opponent": "Mill Creek Foundry",
+        "offense": "Spread vertical",
+        "opponentPassYards": 323,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 61,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 60,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 12,
+        "opponent": "Prairie City Bison",
+        "offense": "Quick game",
+        "opponentPassYards": 237,
+        "picked": 2,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 23,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 55,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 13,
+        "opponent": "Cypress City Kings",
+        "offense": "Spread vertical",
+        "opponentPassYards": 138,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 47,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 14,
+        "opponent": "Iron Harbor Riveters",
+        "offense": "Spread vertical",
+        "opponentPassYards": 151,
+        "picked": 1,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 62,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 15,
+        "opponent": "Laurel City Swifts",
+        "offense": "Max protection",
+        "opponentPassYards": 206,
+        "picked": 2,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 59,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 16,
+        "opponent": "Red Mesa Bighorns",
+        "offense": "Quick game",
+        "opponentPassYards": 291,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 72,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 17,
+        "opponent": "High Desert Owls",
+        "offense": "Wide zone",
+        "opponentPassYards": 177,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 64,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 18,
+        "opponent": "Sun Valley Kestrels",
+        "offense": "Spread vertical",
+        "opponentPassYards": 285,
+        "picked": 0,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 62,
+            "takeaways": 0
+          }
+        }
+      }
+    ]
+  },
+  "club-13-promoted": {
+    "team": "Silver Basin Comets",
+    "scheme": "Split safeties",
+    "corners": [
+      {
+        "name": "Jacob Coleman",
+        "seasonSnaps": 619,
+        "picks": 1,
+        "breakups": 0,
+        "firstRead": "2026 · First reads · 47/58 open · 34.7 expected"
+      },
+      {
+        "name": "Gregory Fisher",
+        "seasonSnaps": 1051,
+        "picks": 1,
+        "breakups": 0,
+        "firstRead": "2026 · First reads · 116/146 open · 90.4 expected"
+      }
+    ],
+    "opponentPassYards": 4432,
+    "clubPicks": 16,
+    "leagueBreakups": 797,
+    "leagueAttempts": 19065,
+    "leaguePicks": 496,
+    "byPosition": {
+      "CB": 320,
+      "S": 107,
+      "LB": 69
+    },
+    "highestPlayerPicks": 9,
+    "weekly": [
+      {
+        "week": 1,
+        "opponent": "Red Mesa Bighorns",
+        "offense": "Quick game",
+        "opponentPassYards": 203,
+        "picked": 2,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 65,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 63,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 2,
+        "opponent": "High Desert Owls",
+        "offense": "Wide zone",
+        "opponentPassYards": 304,
+        "picked": 1,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 62,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          },
+          "Gregory Fisher": {
+            "snaps": 61,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 3,
+        "opponent": "Sun Valley Kestrels",
+        "offense": "Spread vertical",
+        "opponentPassYards": 258,
+        "picked": 1,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 59,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 58,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 4,
+        "opponent": "Port Union Beacons",
+        "offense": "Quick game",
+        "opponentPassYards": 359,
+        "picked": 1,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 71,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 68,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 5,
+        "opponent": "Atlantic Reach Sailors",
+        "offense": "Spread vertical",
+        "opponentPassYards": 195,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 59,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 58,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 6,
+        "opponent": "Granite Coast Breakers",
+        "offense": "Wide zone",
+        "opponentPassYards": 239,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 81,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 79,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 7,
+        "opponent": "Eastgate Foxes",
+        "offense": "Quick game",
+        "opponentPassYards": 318,
+        "picked": 0,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 71,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 69,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 8,
+        "opponent": "Flint Hills Copperheads",
+        "offense": "Wide zone",
+        "opponentPassYards": 192,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 13,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 52,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 10,
+        "opponent": "Big Bend Rooks",
+        "offense": "Spread vertical",
+        "opponentPassYards": 461,
+        "picked": 1,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 69,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 11,
+        "opponent": "Mill Creek Foundry",
+        "offense": "Spread vertical",
+        "opponentPassYards": 314,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 61,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 12,
+        "opponent": "Prairie City Bison",
+        "offense": "Quick game",
+        "opponentPassYards": 193,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 70,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 13,
+        "opponent": "Cypress City Kings",
+        "offense": "Spread vertical",
+        "opponentPassYards": 219,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 56,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 56,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 14,
+        "opponent": "Iron Harbor Riveters",
+        "offense": "Spread vertical",
+        "opponentPassYards": 355,
+        "picked": 1,
+        "allowedTD": 5,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 74,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 71,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 15,
+        "opponent": "Laurel City Swifts",
+        "offense": "Max protection",
+        "opponentPassYards": 214,
+        "picked": 4,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Jacob Coleman": {
+            "snaps": 8,
+            "takeaways": 0
+          },
+          "Gregory Fisher": {
+            "snaps": 53,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 16,
+        "opponent": "Red Mesa Bighorns",
+        "offense": "Quick game",
+        "opponentPassYards": 193,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 44,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 17,
+        "opponent": "High Desert Owls",
+        "offense": "Wide zone",
+        "opponentPassYards": 194,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 69,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 18,
+        "opponent": "Sun Valley Kestrels",
+        "offense": "Spread vertical",
+        "opponentPassYards": 221,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Jacob Coleman": {},
+          "Gregory Fisher": {
+            "snaps": 50,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      }
+    ]
+  },
+  "club-3-control": {
+    "team": "Fox River Pilots",
+    "scheme": "Pressure man",
+    "corners": [
+      {
+        "name": "Victor Collins",
+        "seasonSnaps": 1067,
+        "picks": 1,
+        "breakups": 5,
+        "firstRead": "2026 · First reads · 51/106 open · 58.9 expected"
+      },
+      {
+        "name": "Felix Smith",
+        "seasonSnaps": 576,
+        "picks": 1,
+        "breakups": 1,
+        "firstRead": "2026 · First reads · 38/72 open · 39.2 expected"
+      }
+    ],
+    "opponentPassYards": 3516,
+    "clubPicks": 15,
+    "leagueBreakups": 837,
+    "leagueAttempts": 19040,
+    "leaguePicks": 491,
+    "byPosition": {
+      "LB": 76,
+      "CB": 277,
+      "S": 138
+    },
+    "highestPlayerPicks": 8,
+    "weekly": [
+      {
+        "week": 1,
+        "opponent": "Cedar Falls Elk",
+        "offense": "Max protection",
+        "opponentPassYards": 138,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 68,
+            "takeaways": 0,
+            "passBreakups": 1
+          },
+          "Felix Smith": {
+            "snaps": 65,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 2,
+        "opponent": "Iron Harbor Riveters",
+        "offense": "Spread vertical",
+        "opponentPassYards": 277,
+        "picked": 1,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 71,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 63,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 3,
+        "opponent": "Lake City Herons",
+        "offense": "Spread vertical",
+        "opponentPassYards": 161,
+        "picked": 3,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 66,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          },
+          "Felix Smith": {
+            "snaps": 62,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 4,
+        "opponent": "Magnolia Forge",
+        "offense": "Spread vertical",
+        "opponentPassYards": 119,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 54,
+            "takeaways": 0,
+            "passBreakups": 2
+          },
+          "Felix Smith": {
+            "snaps": 55,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 5,
+        "opponent": "Bayou Port Egrets",
+        "offense": "Quick game",
+        "opponentPassYards": 275,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 72,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 72,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 6,
+        "opponent": "Cypress City Kings",
+        "offense": "Spread vertical",
+        "opponentPassYards": 303,
+        "picked": 2,
+        "allowedTD": 4,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 31,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 72,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 7,
+        "opponent": "Gulf Landing Skippers",
+        "offense": "Max protection",
+        "opponentPassYards": 95,
+        "picked": 1,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 36,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 36,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 8,
+        "opponent": "Laurel City Swifts",
+        "offense": "Max protection",
+        "opponentPassYards": 159,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 76,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 77,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 10,
+        "opponent": "Blue Ridge Lanterns",
+        "offense": "Spread vertical",
+        "opponentPassYards": 224,
+        "picked": 2,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 80,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 53,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 11,
+        "opponent": "Piedmont Copperwings",
+        "offense": "Spread vertical",
+        "opponentPassYards": 257,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 74,
+            "takeaways": 0
+          },
+          "Felix Smith": {}
+        }
+      },
+      {
+        "week": 12,
+        "opponent": "Tidewater Ospreys",
+        "offense": "Quick game",
+        "opponentPassYards": 182,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 62,
+            "takeaways": 0
+          },
+          "Felix Smith": {}
+        }
+      },
+      {
+        "week": 13,
+        "opponent": "Eastgate Foxes",
+        "offense": "Quick game",
+        "opponentPassYards": 252,
+        "picked": 0,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 69,
+            "takeaways": 0
+          },
+          "Felix Smith": {}
+        }
+      },
+      {
+        "week": 14,
+        "opponent": "Sun Valley Kestrels",
+        "offense": "Spread vertical",
+        "opponentPassYards": 215,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 62,
+            "takeaways": 0
+          },
+          "Felix Smith": {}
+        }
+      },
+      {
+        "week": 15,
+        "opponent": "Redwood City Lynx",
+        "offense": "Spread vertical",
+        "opponentPassYards": 199,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 59,
+            "takeaways": 0
+          },
+          "Felix Smith": {}
+        }
+      },
+      {
+        "week": 16,
+        "opponent": "Cedar Falls Elk",
+        "offense": "Max protection",
+        "opponentPassYards": 236,
+        "picked": 1,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 81,
+            "takeaways": 0,
+            "passBreakups": 2
+          },
+          "Felix Smith": {}
+        }
+      },
+      {
+        "week": 17,
+        "opponent": "Iron Harbor Riveters",
+        "offense": "Spread vertical",
+        "opponentPassYards": 176,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 70,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 21,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 18,
+        "opponent": "Lake City Herons",
+        "offense": "Spread vertical",
+        "opponentPassYards": 248,
+        "picked": 3,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 36,
+            "takeaways": 0
+          },
+          "Felix Smith": {}
+        }
+      }
+    ]
+  },
+  "club-3-promoted": {
+    "team": "Fox River Pilots",
+    "scheme": "Pressure man",
+    "corners": [
+      {
+        "name": "Victor Collins",
+        "seasonSnaps": 1082,
+        "picks": 2,
+        "breakups": 1,
+        "firstRead": "2026 · First reads · 37/85 open · 44.6 expected"
+      },
+      {
+        "name": "Felix Smith",
+        "seasonSnaps": 1082,
+        "picks": 5,
+        "breakups": 8,
+        "firstRead": "2026 · First reads · 114/203 open · 115.3 expected"
+      }
+    ],
+    "opponentPassYards": 3468,
+    "clubPicks": 15,
+    "leagueBreakups": 784,
+    "leagueAttempts": 19114,
+    "leaguePicks": 469,
+    "byPosition": {
+      "CB": 282,
+      "S": 121,
+      "LB": 66
+    },
+    "highestPlayerPicks": 7,
+    "weekly": [
+      {
+        "week": 1,
+        "opponent": "Cedar Falls Elk",
+        "offense": "Max protection",
+        "opponentPassYards": 143,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 68,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 65,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 2,
+        "opponent": "Iron Harbor Riveters",
+        "offense": "Spread vertical",
+        "opponentPassYards": 271,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 77,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 73,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 3,
+        "opponent": "Lake City Herons",
+        "offense": "Spread vertical",
+        "opponentPassYards": 163,
+        "picked": 2,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 65,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 61,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 4,
+        "opponent": "Magnolia Forge",
+        "offense": "Spread vertical",
+        "opponentPassYards": 129,
+        "picked": 2,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 43,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          },
+          "Felix Smith": {
+            "snaps": 43,
+            "takeaways": 0,
+            "passBreakups": 2
+          }
+        }
+      },
+      {
+        "week": 5,
+        "opponent": "Bayou Port Egrets",
+        "offense": "Quick game",
+        "opponentPassYards": 307,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 66,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 67,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 6,
+        "opponent": "Cypress City Kings",
+        "offense": "Spread vertical",
+        "opponentPassYards": 199,
+        "picked": 1,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 62,
+            "takeaways": 0,
+            "passBreakups": 1
+          },
+          "Felix Smith": {
+            "snaps": 63,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 7,
+        "opponent": "Gulf Landing Skippers",
+        "offense": "Max protection",
+        "opponentPassYards": 98,
+        "picked": 1,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 41,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 42,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 8,
+        "opponent": "Laurel City Swifts",
+        "offense": "Max protection",
+        "opponentPassYards": 210,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 52,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 52,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 10,
+        "opponent": "Blue Ridge Lanterns",
+        "offense": "Spread vertical",
+        "opponentPassYards": 280,
+        "picked": 0,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 69,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 69,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 11,
+        "opponent": "Piedmont Copperwings",
+        "offense": "Spread vertical",
+        "opponentPassYards": 306,
+        "picked": 1,
+        "allowedTD": 3,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 70,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 70,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 12,
+        "opponent": "Tidewater Ospreys",
+        "offense": "Quick game",
+        "opponentPassYards": 242,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 70,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 72,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 13,
+        "opponent": "Eastgate Foxes",
+        "offense": "Quick game",
+        "opponentPassYards": 250,
+        "picked": 2,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 66,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          },
+          "Felix Smith": {
+            "snaps": 68,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 14,
+        "opponent": "Sun Valley Kestrels",
+        "offense": "Spread vertical",
+        "opponentPassYards": 127,
+        "picked": 0,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 66,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 66,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 15,
+        "opponent": "Redwood City Lynx",
+        "offense": "Spread vertical",
+        "opponentPassYards": 216,
+        "picked": 1,
+        "allowedTD": 1,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 64,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 65,
+            "takeaways": 1,
+            "interceptionsMade": 1
+          }
+        }
+      },
+      {
+        "week": 16,
+        "opponent": "Cedar Falls Elk",
+        "offense": "Max protection",
+        "opponentPassYards": 146,
+        "picked": 1,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 66,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 66,
+            "takeaways": 0,
+            "passBreakups": 1
+          }
+        }
+      },
+      {
+        "week": 17,
+        "opponent": "Iron Harbor Riveters",
+        "offense": "Spread vertical",
+        "opponentPassYards": 272,
+        "picked": 0,
+        "allowedTD": 2,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 77,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 79,
+            "takeaways": 0
+          }
+        }
+      },
+      {
+        "week": 18,
+        "opponent": "Lake City Herons",
+        "offense": "Spread vertical",
+        "opponentPassYards": 109,
+        "picked": 2,
+        "allowedTD": 0,
+        "cornerLines": {
+          "Victor Collins": {
+            "snaps": 60,
+            "takeaways": 0
+          },
+          "Felix Smith": {
+            "snaps": 61,
+            "takeaways": 2,
+            "passBreakups": 2,
+            "interceptionsMade": 2
+          }
+        }
+      }
+    ]
+  }
+}
