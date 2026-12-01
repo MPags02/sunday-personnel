@@ -11,7 +11,8 @@ struct CampDepth {
         let role = PlayerRole.preferred(at: p.position, in: club.plan)
         let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
         let youth = Double(max(0, 25 - p.age)) * 0.65
-        return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + filmAdjustment(film)
+        let camp = p.position == .k ? film?.campPlacekickAdjustment ?? 0 : filmAdjustment(film)
+        return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + camp
     }
 
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
@@ -257,6 +258,9 @@ public extension Career {
                 notes.append("No preseason snaps")
             }
             return notes.joined(separator: " · ")
+        }
+        if player.position == .k {
+            return ([line.campPlacekickSummary] + notes).joined(separator: " · ")
         }
         if [.ot, .og, .c].contains(player.position), let headline = line.protectionHeadline {
             return ([headline] + notes + line.supportingFacts(at: player.position)).joined(separator: " · ")

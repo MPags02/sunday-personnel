@@ -141,6 +141,11 @@ public extension Career {
             var game = match.finish()
             game.playedFixture = .preseason(year: year + 1, number: gameNumber)
             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
+            for (kicker, kicks) in game.fieldGoalsByKicker {
+                var total = preseasonStatistics?[kicker]?.campFieldGoals ?? CampFieldGoals()
+                total.add(kicks)
+                preseasonStatistics?[kicker]?.campFieldGoals = total
+            }
             for event in game.events {
                 guard let id = event.injuredID else { continue }
                 recordInjury(event, home: home.id, away: away.id, preseason: true)

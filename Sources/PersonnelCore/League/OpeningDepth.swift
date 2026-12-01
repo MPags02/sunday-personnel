@@ -97,8 +97,9 @@ extension Career {
             let last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
             let evidence = positionReps(last, at: position) + positionReps(camp, at: position)
             let baseline = Evaluation.grade(player, observer: team.id, evidence: evidence, scoutQuality: quality)
+            let campFilm = position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
             return OpeningCandidate(player: player, previousRank: rank, fit: role.estimate(player, baseline: baseline),
-                                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: CampDepth.positionFilm(camp) * 0.55)
+                                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: campFilm * 0.55)
         }
     }
 
