@@ -8,11 +8,12 @@ struct ScrambleSituation {
         guard !mustKeepGoing, spot >= 3, meeting < goal, goal - spot > 2 else { return nil }
         let madeLine = spot >= distance
         if !madeLine && (down == 4 || (down == 3 && distance - spot <= 2)) { return nil }
-        let situation = madeLine ? 0.39 : (down == 3 ? 0.09 : 0.23)
+        let situation = madeLine ? 0.47 : (down == 3 ? 0.10 : 0.32)
         let recognition = (quarterback.skills.awareness - 70) * 0.003
         let footrace = (quarterback.skills.speed - defender.skills.speed) * 0.002
+        let roomToSettle = !madeLine && spot < 5 ? 0.60 : 1.0
         var choice = RandomSource(seed: seed ^ UInt64(defender.id) &* 0xd6e8feb86659fd93)
-        return choice.unit() < chance(situation + recognition - footrace) ? spot : nil
+        return choice.unit() < chance((situation + recognition - footrace) * roomToSettle) ? spot : nil
     }
 }
 
@@ -51,13 +52,15 @@ struct QuarterbackEscape {
         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
         let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
         let first = max(1, Int((cushion + min(1.7, room) + draw.unit() * 5.2 - rally).rounded(.down)))
-        if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
-            return (spot, nil, true)
-        }
         let pursuit = cover?.skills.speed ?? firstPursuit
         let speedEdge = qb.skills.speed - pursuit
         let outside = lane == .edge ? 0.065 : 0.0
         guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else {
+            // The underneath defender has closed the lane. Once the QB gains the edge,
+            // that beaten defender is no longer a reason to give himself up.
+            if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
+                return (spot, nil, true)
+            }
             if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
             return (min(distanceToGoal, first), nil, false)
         }

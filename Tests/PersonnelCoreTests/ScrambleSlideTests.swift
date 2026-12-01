@@ -2,6 +2,31 @@ import XCTest
 @testable import PersonnelCore
 
 final class ScrambleSlideTests: XCTestCase {
+    func testClearingTheFirstDefenderPreservesTheOpenRunway() throws {
+        let clubs = Career(seed: 72251).clubs
+        let qb = try XCTUnwrap(clubs[22].depth(at: .qb).first)
+        let cover = try XCTUnwrap(clubs[15].depth(at: .lb).first)
+        let look = PassMatchup(quarterback: qb, receiver: clubs[22].depth(at: .wr)[0], outlet: clubs[22].depth(at: .rb)[0],
+                               protection: 70, rush: 75, coverage: 70, attack: .spread, shell: .quarters)
+        let path = QuarterbackEscape(interiorFirst: true, edge: 3.9, inside: 2.0, extra: .infinity, pressure: 2.0,
+                                     matchup: look, firstRusher: nil)
+        let situation = ScrambleSituation(down: 1, distance: 10, mustKeepGoing: false)
+        var cleared = 0, avoided = 0, hit = 0
+        for seed in UInt64(0)..<600 {
+            var priorContact: Int?, contact: Int?
+            let prior = path.gain(qb: qb, cover: cover, safety: nil, shell: .quarters, distanceToGoal: 70, seed: seed) { priorContact = $0 }
+            let run = path.gain(qb: qb, cover: cover, safety: nil, shell: .quarters, distanceToGoal: 70, situation: situation, seed: seed) { contact = $0 }
+            if priorContact == nil {
+                cleared += 1; XCTAssertFalse(run.slid); XCTAssertEqual(run.yards, prior.yards)
+            } else if run.slid {
+                avoided += 1; XCTAssertEqual(run.yards, prior.yards - 1); XCTAssertNil(contact)
+            } else {
+                hit += 1; XCTAssertEqual(contact, cover.id); XCTAssertEqual(run.yards, prior.yards)
+            }
+        }
+        XCTAssertGreaterThan(cleared, 0); XCTAssertGreaterThan(avoided, 0); XCTAssertGreaterThan(hit, 0)
+    }
+
     func testQuarterbackNeedsRoomAndCanFightForTheMarkerOrClock() throws {
         let club = Career(seed: 72251).clubs[22]
         let quarterback = try XCTUnwrap(club.depth(at: .qb).first)
