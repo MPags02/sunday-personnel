@@ -1,0 +1,50 @@
+{
+  "Cascade Ridge Stags / shoot": {
+    "chosenCut": 81,
+    "games": 384,
+    "guardSeals": 172,
+    "losses": 0,
+    "opportunities": 331,
+    "shoot": 281,
+    "snaps": 18889,
+    "square": 50,
+    "yardsOnChoices": 1417,
+    "stayedInside": 250
+  },
+  "Cascade Ridge Stags / square": {
+    "chosenCut": 96,
+    "games": 384,
+    "guardSeals": 222,
+    "losses": 0,
+    "opportunities": 331,
+    "shoot": 66,
+    "snaps": 18889,
+    "square": 265,
+    "yardsOnChoices": 1413,
+    "stayedInside": 235
+  },
+  "North Sound Orcas / shoot": {
+    "chosenCut": 85,
+    "games": 384,
+    "guardSeals": 90,
+    "losses": 0,
+    "opportunities": 224,
+    "shoot": 194,
+    "snaps": 18922,
+    "square": 30,
+    "yardsOnChoices": 1176,
+    "stayedInside": 139
+  },
+  "North Sound Orcas / square": {
+    "chosenCut": 80,
+    "games": 384,
+    "guardSeals": 46,
+    "losses": 0,
+    "opportunities": 224,
+    "shoot": 37,
+    "snaps": 18925,
+    "square": 187,
+    "yardsOnChoices": 1176,
+    "stayedInside": 144
+  }
+}

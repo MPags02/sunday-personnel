@@ -1,0 +1,130 @@
+{
+  "freshMarket": {
+    "name": "Adrian Fields",
+    "choicesWithEvidence": 9,
+    "contractAndRole": [
+      "Adrian Fields",
+      "DT3",
+      "77–79",
+      "31",
+      "2 yr · $14.70M/yr"
+    ],
+    "guaranteed": 29200,
+    "before": "Holds the point · shot the gap on 2/12 backside blocks",
+    "reopened": "Holds the point · shot the gap on 2/12 backside blocks",
+    "reportRow": 2
+  },
+  "preStyleSave": {
+    "name": "Colby Salazar",
+    "regularGames": 17,
+    "choices": [
+      {
+        "week": 1,
+        "id": 4,
+        "opponent": "Cascade Ridge Stags",
+        "block": {
+          "tackleID": 332,
+          "guardID": 1821,
+          "approach": "shoot",
+          "guardSealed": true
+        },
+        "guard": "Amir Coleman",
+        "back": "Chase Powell",
+        "track": "Inside",
+        "yards": 4
+      },
+      {
+        "week": 1,
+        "id": 79,
+        "opponent": "Cascade Ridge Stags",
+        "block": {
+          "tackleID": 332,
+          "guardID": 1821,
+          "approach": "shoot",
+          "guardSealed": false
+        },
+        "guard": "Amir Coleman",
+        "back": "Chase Powell",
+        "track": "Inside",
+        "yards": 3
+      },
+      {
+        "week": 1,
+        "id": 115,
+        "opponent": "Cascade Ridge Stags",
+        "block": {
+          "tackleID": 332,
+          "guardID": 1821,
+          "approach": "shoot",
+          "guardSealed": true
+        },
+        "guard": "Amir Coleman",
+        "back": "Chase Powell",
+        "track": "Cutback",
+        "yards": 4
+      },
+      {
+        "week": 3,
+        "id": 87,
+        "opponent": "North Sound Orcas",
+        "block": {
+          "tackleID": 332,
+          "guardID": 4033,
+          "approach": "shoot",
+          "guardSealed": true
+        },
+        "guard": "Justin Nash",
+        "back": "Dallas Alvarez",
+        "track": "Inside",
+        "yards": 3
+      },
+      {
+        "week": 3,
+        "id": 91,
+        "opponent": "North Sound Orcas",
+        "block": {
+          "tackleID": 332,
+          "guardID": 4033,
+          "approach": "shoot",
+          "guardSealed": false
+        },
+        "guard": "Justin Nash",
+        "back": "Dallas Alvarez",
+        "track": "Inside",
+        "yards": 5
+      },
+      {
+        "week": 4,
+        "id": 46,
+        "opponent": "Channel Bay Otters",
+        "block": {
+          "tackleID": 332,
+          "guardID": 4005,
+          "approach": "shoot",
+          "guardSealed": false
+        },
+        "guard": "Dorian Davenport",
+        "back": "Spencer Beasley",
+        "track": "Inside",
+        "yards": 2
+      },
+      {
+        "week": 5,
+        "id": 88,
+        "opponent": "Golden Gate Seals",
+        "block": {
+          "tackleID": 332,
+          "guardID": 2823,
+          "approach": "shoot",
+          "guardSealed": false
+        },
+        "guard": "Patrick Dawson",
+        "back": "Darnell Perry",
+        "track": "Inside",
+        "yards": 2
+      }
+    ],
+    "opponents": 4,
+    "reopened": []
+  }
+}
