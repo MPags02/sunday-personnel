@@ -1,0 +1,378 @@
+{
+  "savedRoleCards": [
+    "Xavier Cooper | 2027 regular season · 4/45 charted targets at 20+ air yards | 2027 regular season · 20+ air yards · 3 catches on 4 targets (45 total)",
+    "Matthew Moore | 2027 regular season · 0 offense · 79 special teams snaps | 2027 regular season · 0 offense · 79 special teams snaps",
+    "Marcel Alvarez | 2027 regular season · Open on first read · 0/3 | 2027 regular season · No receiving targets · 41 total snaps",
+    "Lance Price | 2027 regular season · 23 offense · 8 special teams snaps | 2027 regular season · No receiving targets on 23 offensive snaps",
+    "Anton Bell | 2027 regular season · Zone first reads · 0 of 2 stayed covered | 2027 regular season · Zone first reads · 0 of 2 stayed covered",
+    "Hugo Walker | 2027 regular season · 1/25 charted targets at 20+ air yards | 2027 regular season · 20+ air yards · 1 catch on 1 target (25 total)",
+    "Ellis Barnes | 2028 regular season · 57/71 charted targets under 20 air yards | 2028 regular season · Under 20 air yards · 35 catches on 57 targets (71 total)"
+  ],
+  "minimumWindow": "2027 regular season · 20+ air yards · 1 catch on 1 target (25 total) | report 792,366,281,229 | line 792,502,281,37 | fully visible without scrolling: True",
+  "reopenedWeeklyCareers": [
+    {
+      "seed": 41827,
+      "games": 17,
+      "player_game_lines": 1509,
+      "players": 1633,
+      "club_boxes": 32,
+      "identical_old_film_rows": 147,
+      "added_facts": 2,
+      "newFilmLines": [
+        {
+          "week": 4,
+          "play": 118,
+          "phase": 4,
+          "clock": 867,
+          "result": "Run · 8 yards",
+          "runner": "Nelson Hart",
+          "first": "Gabriel Baker",
+          "evidence": "Perimeter block: Laurence Smith vs Nolan Kim · delayed pursuit"
+        },
+        {
+          "week": 18,
+          "play": 83,
+          "phase": 3,
+          "clock": 507,
+          "result": "Run · 6 yards",
+          "runner": "Lorenzo Nash",
+          "first": "Franklin Hardy",
+          "evidence": "Perimeter block: Edgar Hayes vs José Garza · delayed pursuit"
+        }
+      ]
+    },
+    {
+      "seed": 551783,
+      "games": 17,
+      "player_game_lines": 1486,
+      "players": 1623,
+      "club_boxes": 32,
+      "identical_old_film_rows": 157,
+      "added_facts": 13,
+      "newFilmLines": [
+        {
+          "week": 1,
+          "play": 79,
+          "phase": 2,
+          "clock": 9,
+          "result": "Run · 4 yards",
+          "runner": "Santiago Chang",
+          "first": "Avery Williams",
+          "evidence": "Perimeter block: Jonathan Hale vs DeAndre Lam · delayed pursuit"
+        },
+        {
+          "week": 2,
+          "play": 13,
+          "phase": 1,
+          "clock": 618,
+          "result": "Run · 3 yards",
+          "runner": "Troy Atkinson",
+          "first": "Sterling Burns",
+          "evidence": "Perimeter block: Amari Burgess vs Alexander Hamilton · delayed pursuit"
+        },
+        {
+          "week": 3,
+          "play": 17,
+          "phase": 1,
+          "clock": 437,
+          "result": "Run · 4 yards",
+          "runner": "Wes Craig",
+          "first": "Avery Williams",
+          "evidence": "Perimeter block: Casey Porter vs DeAndre Lam · delayed pursuit"
+        },
+        {
+          "week": 5,
+          "play": 70,
+          "phase": 2,
+          "clock": 43,
+          "result": "Run · 5 yards",
+          "runner": "Alec Bellamy",
+          "first": "DeAndre Lam",
+          "evidence": "Perimeter block: Troy Walden vs DeAndre Lam · corner shed to reach runner"
+        },
+        {
+          "week": 5,
+          "play": 141,
+          "phase": 4,
+          "clock": 92,
+          "result": "Run · 8 yards",
+          "runner": "Jabari Mensah",
+          "first": "Rashad Albright",
+          "evidence": "Perimeter block: Amari Burgess vs Adrian Jackson · delayed pursuit"
+        },
+        {
+          "week": 7,
+          "play": 16,
+          "phase": 1,
+          "clock": 536,
+          "result": "Run · 6 yards",
+          "runner": "Louis Lee",
+          "first": "Jonathan Blair",
+          "evidence": "Perimeter block: Hunter McKenzie vs Barrett Frost · delayed pursuit"
+        },
+        {
+          "week": 7,
+          "play": 18,
+          "phase": 1,
+          "clock": 462,
+          "result": "Run · 2 yards",
+          "runner": "Louis Lee",
+          "first": "DeAndre Lam",
+          "evidence": "Perimeter block: Santiago Thompson vs DeAndre Lam · corner shed to reach runner"
+        },
+        {
+          "week": 8,
+          "play": 21,
+          "phase": 1,
+          "clock": 295,
+          "result": "Run · 4 yards",
+          "runner": "Felix Hayward",
+          "first": "Avery Williams",
+          "evidence": "Perimeter block: Ethan Clay vs DeAndre Lam · delayed pursuit"
+        },
+        {
+          "week": 8,
+          "play": 97,
+          "phase": 3,
+          "clock": 391,
+          "result": "Run · 16 yards",
+          "runner": "Laurence Perry",
+          "first": "Jonathan Blair",
+          "evidence": "Perimeter block: Asher Dalton vs Barrett Frost · delayed pursuit"
+        },
+        {
+          "week": 9,
+          "play": 83,
+          "phase": 3,
+          "clock": 845,
+          "result": "Run · 4 yards",
+          "runner": "Devon Bradford",
+          "first": "Jordan Reese",
+          "evidence": "Perimeter block: Marcus Craig vs Barrett Frost · delayed pursuit"
+        },
+        {
+          "week": 11,
+          "play": 2,
+          "phase": 1,
+          "clock": 854,
+          "result": "Run · 10 yards",
+          "runner": "Troy Atkinson",
+          "first": "Mario Washington",
+          "evidence": "Perimeter block: Samir Corbett vs Isaiah Okafor · delayed pursuit"
+        },
+        {
+          "week": 11,
+          "play": 104,
+          "phase": 3,
+          "clock": 131,
+          "result": "Run · 3 yards",
+          "runner": "Justin Hawkins",
+          "first": "Dallas Gibson",
+          "evidence": "Perimeter block: Lincoln Jennings vs DeAndre Lam · delayed pursuit"
+        },
+        {
+          "week": 18,
+          "play": 143,
+          "phase": 4,
+          "clock": 298,
+          "result": "Run · 4 yards",
+          "runner": "Beau Finch",
+          "first": "Austin Shah",
+          "evidence": "Perimeter block: Amari Burgess vs Jabari Navarro · delayed pursuit"
+        }
+      ]
+    }
+  ],
+  "threeUserOffersOnTheSameSpring": {
+    "2953-750": {
+      "previousRelease": {
+        "player": "Marcel Austin",
+        "team": "Pacific Point Terns",
+        "availability": "Retained before free agency",
+        "terms": {
+          "salaries": [
+            7200
+          ],
+          "guaranteed": 7200,
+          "originalAnnual": 7200
+        }
+      },
+      "thisRelease": {
+        "player": "Marcel Austin",
+        "list": [
+          "Marcel Austin",
+          "P",
+          "92–98",
+          "Starter workload",
+          "$3.60M"
+        ],
+        "input": {
+          "key": "2953",
+          "option": "Even",
+          "annual": 750,
+          "years": 1,
+          "guaranteed": 0
+        },
+        "check": {
+          "summary": "2029 cap charge $750,000 · $82,119,000 signing room left",
+          "canSubmit": true
+        },
+        "decision": "Signed elsewhere · Your offer was one year at $0.75M per year, $0.00M guaranteed.\n\nCascade Ridge Stags signed him for one year at $3.48M per year, $1.77M guaranteed.\n\n4 clubs bid this round. Your offer fell short of his terms for this job.",
+        "team": "Cascade Ridge Stags",
+        "signing": {
+          "year": 2028,
+          "week": 23,
+          "club": 18,
+          "bidders": 4,
+          "terms": {
+            "salaries": [
+              3479
+            ],
+            "guaranteed": 1774,
+            "originalAnnual": 3479
+          },
+          "reason": "The timing and expected pay per season made this his preferred offer.",
+          "roundBidders": 4
+        }
+      }
+    },
+    "2953-4200": {
+      "previousRelease": {
+        "player": "Marcel Austin",
+        "team": "Pacific Point Terns",
+        "availability": "Retained before free agency",
+        "terms": {
+          "salaries": [
+            7200
+          ],
+          "guaranteed": 7200,
+          "originalAnnual": 7200
+        }
+      },
+      "thisRelease": {
+        "player": "Marcel Austin",
+        "list": [
+          "Marcel Austin",
+          "P",
+          "92–98",
+          "Starter workload",
+          "$3.60M"
+        ],
+        "input": {
+          "key": "2953",
+          "option": "Even",
+          "annual": 4200,
+          "years": 3,
+          "guaranteed": 8700
+        },
+        "check": {
+          "canSubmit": true,
+          "summary": "2029 cap charge $4,200,000 · $78,669,000 signing room left"
+        },
+        "decision": "Signed elsewhere · Your offer was 3 years at $4.20M per year, $8.70M guaranteed.\n\nCascade Ridge Stags signed him for one year at $3.48M per year, $1.77M guaranteed.\n\n4 clubs bid this round. Against your offer · The shorter deal gave him a better chance to play his way into his next contract.",
+        "team": "Cascade Ridge Stags",
+        "signing": {
+          "year": 2028,
+          "week": 23,
+          "club": 18,
+          "bidders": 4,
+          "terms": {
+            "salaries": [
+              3479
+            ],
+            "guaranteed": 1774,
+            "originalAnnual": 3479
+          },
+          "reason": "The timing and expected pay per season made this his preferred offer.",
+          "roundBidders": 4
+        }
+      }
+    },
+    "1553-3000": {
+      "previousRelease": {
+        "player": "Remy Shah",
+        "list": [
+          "Remy Shah",
+          "P",
+          "82–88",
+          "Starter workload",
+          "$4.50M"
+        ],
+        "input": {
+          "key": "1553",
+          "option": "Even",
+          "annual": 3000,
+          "years": 1,
+          "guaranteed": 3000
+        },
+        "check": {
+          "summary": "2029 cap charge $3,000,000 · $79,869,000 signing room left",
+          "canSubmit": true
+        },
+        "decision": "Signed elsewhere · Your offer was one year at $3.00M per year, $3.00M guaranteed.\n\nRed Mesa Bighorns signed him for one year at $4.19M per year, $3.10M guaranteed.\n\n2 clubs bid this round. Against your offer · The timing and expected pay per season made this his preferred offer.",
+        "team": "Red Mesa Bighorns",
+        "signing": {
+          "year": 2028,
+          "week": 23,
+          "club": 12,
+          "bidders": 2,
+          "terms": {
+            "salaries": [
+              4187
+            ],
+            "guaranteed": 3098,
+            "originalAnnual": 4187
+          },
+          "reason": "The timing and expected pay per season made this his preferred offer.",
+          "roundBidders": 2
+        }
+      },
+      "thisRelease": {
+        "player": "Remy Shah",
+        "list": [
+          "Remy Shah",
+          "P",
+          "82–88",
+          "Starter workload",
+          "$3.00M"
+        ],
+        "input": {
+          "key": "1553",
+          "option": "Even",
+          "annual": 3000,
+          "years": 1,
+          "guaranteed": 3000
+        },
+        "check": {
+          "summary": "2029 cap charge $3,000,000 · $79,869,000 signing room left",
+          "canSubmit": true
+        },
+        "decision": "Current depth · P1\n\nSigned with your club · Your offer was one year at $3.00M per year, $3.00M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
+        "team": "Atlantic Reach Sailors",
+        "signing": {
+          "year": 2028,
+          "week": 23,
+          "club": 4,
+          "bidders": 1,
+          "terms": {
+            "salaries": [
+              3000
+            ],
+            "guaranteed": 3000,
+            "originalAnnual": 3000
+          },
+          "reason": "This was the only cap-backed offer that reached his agent.",
+          "roundBidders": 1
+        }
+      }
+    }
+  },
+  "nativeChecks": 32,
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Pacific Point Terns   /   2027   /   Week 1   /   $48.94M cap room",
+  "independentMarketStudy": "https://github.com/MPags02/sunday-personnel/tree/42f178995c1bf8216a8604e5a98b310e190511dc/Tools/Experiments/PunterMarket/ContractTrial",
+  "fullNativeTestsOnPriorRelease": 659,
+  "quarterbackStyleAndArmStudy": "https://github.com/MPags02/sunday-personnel/tree/fd49ebd9e9947b998186c28780465a6cbd6b4551/Tools/Experiments/VerticalPassProtection",
+  "source": "136e59cc2cecb653593d0991fdd9415a656752c1",
+  "windowsZipSha256": "763abc190ee7cc40e9f14e07a5e68d36d21d128263d341b6d7cc6be7e9840d36",
+  "previousWindowsZipSha256": "f95a381ca32581caba0a83c1643107e0011eaac81ea10e3a777b3e8fcbc85297"
+}
