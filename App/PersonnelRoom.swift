@@ -304,6 +304,9 @@ struct DealEditor: View {
                                 if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
                                 Text(career.proScoutingReport(for: player, observer: club).film)
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
+                                if let outlook = career.specialistMarketOutlook(for: player) {
+                                    LabeledContent("2-year outlook", value: outlook)
+                                }
                             } label: {
                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
                             }.accessibilityIdentifier("free-agent-scout-report")
@@ -822,7 +825,8 @@ struct ProspectRatings: View {
                 }
                 ForEach(ratings) { rating in
                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
-                    let reading = if showGrowth, let change = rating.twoYearChange {
+                    let change = rating.twoYearChange ?? "No projection"
+                    let reading = if showGrowth && hasGrowth, rating.low != nil {
                         drafted ? "\(estimate) at draft · \(change)" : "\(estimate) today · \(change)"
                     } else { estimate }
                     LabeledContent(rating.label, value: reading)

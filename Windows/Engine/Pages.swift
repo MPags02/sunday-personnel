@@ -747,6 +747,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         if market {
             let scout = g.proScoutingReport(for: a, observer: t.id)
+            if let outlook = g.specialistMarketOutlook(for: a) {
+                reports.development = (reports.development ?? []) + ["2-year outlook · " + outlook]
+            }
             let scouting = "\(v.roleIncludingReturns) · \(scout.film)"
             if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
             let assignments = g.proAssignmentFacts(for: a)
