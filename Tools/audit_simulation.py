@@ -1845,6 +1845,9 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 career_id = jobs["careerID"]
                 start_year = office["year"]
                 save = Path(directory) / (career_id + ".career")
+                opening = read_career(save, include_history=False)
+                inherited = sorted(row["year"] for row in opening["history"] if row.get("beforeFirstAppointment"))
+                del opening
                 if play_by_play:
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
@@ -1898,9 +1901,13 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
         career = read_career(save)
         result = audit(career)
         coverage = result["coverage"]
-        if (coverage.get("league_games") != 272 * seasons or coverage.get("seasons_with_all_weekly_records") != seasons
-                or result["completed_seasons"] != seasons):
-            raise ValueError(f"The fresh league did not record all weekly results for {seasons} completed seasons.")
+        expected_seasons = seasons + len(inherited)
+        if (coverage.get("league_games") != 272 * expected_seasons
+                or coverage.get("seasons_with_all_weekly_records") != expected_seasons
+                or result["completed_seasons"] != expected_seasons):
+            raise ValueError(f"The league did not record every weekly result across {expected_seasons} seasons.")
+        result["inherited_seasons"] = inherited
+        result["seasons_played_in_audit"] = list(range(start_year, start_year + seasons))
         if keep_careers is not None:
             keep_careers.mkdir(parents=True, exist_ok=True)
             output = keep_careers / f"seed-{seed}-{seasons}-seasons.career"
