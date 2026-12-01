@@ -110,7 +110,8 @@ public struct Career: Codable, Equatable, Identifiable {
         }
         self.clubs = clubs
         // Generate a prior league table for the job market before the new GM arrives.
-        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32))
+        // Assign the historical results to the same matchups regardless of bye dates.
+        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32)).sorted { $0.id < $1.id }
         let strength = clubs.map { club in
             let leaders = Position.allCases.compactMap { club.depth(at: $0).first?.grade }
             return leaders.reduce(0,+) / leaders.count
