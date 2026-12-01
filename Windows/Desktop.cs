@@ -298,7 +298,7 @@ namespace SundayPersonnel {
                 else if (page.screen.StartsWith("Box/")) widths = new[] {2.6, 1.2, 0.9};
                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
                 else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};
-                else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
+                else if (page.screen.StartsWith("Trade/")) widths = new[] {2.0, 1.5, 0.85, 1.0};
                 else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
                 else if (page.screen == "Undrafted rookies") widths = new[] {3.1, 0.7, 2.6, 1.7};
                 else if (page.screen == "Roster") widths = new[] {3.45, 0.94, 0.94, 0.78, 2.22};

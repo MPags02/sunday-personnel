@@ -888,7 +888,10 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     for call in g.availableTradeCalls {
         let offered = assets(call.offered, club: call.buyer, slots: g.tradeArrivalSlots(call, for: t.id))
         let wanted = assets(call.wanted, club: t.id)
-        let terms = [call.reason, "Receive  ·  \(offered)", "Send  ·  \(wanted)"].compactMap { $0 }
+        let opinion = g.tradeValues(call, for: call.buyer).map {
+            "\(g.clubs[call.buyer].name) values its offer at \($0.offered.formatted()) and your side at \($0.wanted.formatted())."
+        }
+        let terms = [call.reason, "Receive  ·  \(offered)", "Send  ·  \(wanted)", opinion].compactMap { $0 }
         let detail = (terms + g.tradeImpact(call, for: t.id)).joined(separator: "\n\n")
         p.rows.append(Entry(key: String(call.id), cells: ["Incoming call", g.clubs[call.buyer].name, offered],
                             detail: detail,

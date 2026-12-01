@@ -311,9 +311,14 @@ struct TradeDesk: View {
                                 VStack(alignment: .leading) {
                                     Text(game.clubs[trade.buyer].name).font(.headline)
                                     if let reason = trade.reason { Text(reason) }
+                                    let values = game.tradeValues(trade, for: trade.buyer)
                                     Text("Receive " + assetNames(trade.offered, owner: trade.buyer, in: game,
-                                        slots: game.tradeArrivalSlots(trade, for: club)))
-                                    Text("Send " + assetNames(trade.wanted, owner: club, in: game))
+                                        slots: game.tradeArrivalSlots(trade, for: club), values: values))
+                                    Text("Send " + assetNames(trade.wanted, owner: club, in: game, values: values))
+                                    if let values {
+                                        Text("\(game.clubs[trade.buyer].name) values its offer at \(values.offered.formatted()) and your side at \(values.wanted.formatted()).")
+                                            .font(.subheadline)
+                                    }
                                     ForEach(game.tradeImpact(trade, for: club), id: \.self) { Text($0).font(.subheadline) }
                                     Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
                                         .buttonStyle(.borderless)
@@ -334,6 +339,7 @@ struct TradeDesk: View {
                     if game.clubs.indices.contains(partner) {
                         let offer = TradeProposal(id: 0, buyer: club, seller: partner, offered: sending,
                                                   wanted: asking, year: game.year, week: game.week)
+                        let values = game.tradeValues(offer, for: partner)
                         Section("Build a proposal") {
                             if draftPartner != nil, let pins = game.draft?.availableTradePins(for: club), !pins.isEmpty {
                                 NavigationLink("Pinned prospects (\(pins.count))") {
@@ -341,16 +347,33 @@ struct TradeDesk: View {
                                 }.accessibilityIdentifier("trade-pinned-prospects")
                             }
                             NavigationLink {
-                                AssetPicker(owner: club, assets: $sending)
-                            } label: { LabeledContent("Send", value: assetNames(sending, owner: club, in: game)) }
+                                AssetPicker(owner: club, buyer: club, seller: partner, offered: $sending, wanted: $asking)
+                            } label: { LabeledContent("Send", value: assetNames(sending, owner: club, in: game, values: values)) }
                             .accessibilityIdentifier("trade-sending")
                             .accessibilityLabel("Send")
-                            .accessibilityValue(assetNames(sending, owner: club, in: game))
+                            .accessibilityValue(assetNames(sending, owner: club, in: game, values: values))
                             NavigationLink {
-                                AssetPicker(owner: partner, assets: $asking)
+                                AssetPicker(owner: partner, buyer: club, seller: partner, offered: $sending, wanted: $asking)
                             } label: {
                                 LabeledContent("Receive", value: assetNames(asking, owner: partner, in: game,
-                                    slots: game.tradeArrivalSlots(offer, for: club)))
+                                    slots: game.tradeArrivalSlots(offer, for: club), values: values))
+                            }
+                            .accessibilityIdentifier("trade-receiving")
+                        }
+                        if let values, !sending.empty || !asking.empty {
+                            let rows = game.tradePrice(offer)?.rows
+                                ?? [(label: "Your offer", value: values.offered), (label: "Their assets", value: values.wanted)]
+                            Section {
+                                ForEach(rows, id: \.label) { row in
+                                    LabeledContent(row.label, value: row.value.formatted())
+                                        .fontWeight(["Still needed", "Above asking price"].contains(row.label) ? .semibold : nil)
+                                        .accessibilityElement(children: .combine)
+                                        .accessibilityIdentifier("trade-price-\(row.label)")
+                                }
+                            } header: {
+                                Text("Value to \(game.clubs[partner].name)")
+                            } footer: {
+                                Text("These are \(game.clubs[partner].name)’s opinions of both sides. Another club can value the same players differently.")
                             }
                         }
                         if !sending.empty && !asking.empty {
@@ -377,28 +400,46 @@ struct TradeDesk: View {
             .onChange(of: partner) { _, _ in sending = TradeAssets(); asking = TradeAssets() }
     }
 
-    private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career, slots: [Int: String] = [:]) -> String {
+    private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career, slots: [Int: String] = [:],
+                            values: TradeValues?) -> String {
+        func valued(_ name: String, _ value: Int?) -> String { name + (value.map { " · " + $0.formatted() } ?? "") }
         let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map { player in
-            player.name + (slots[player.id].map { " (enters at \($0))" } ?? "")
+            valued(player.name + (slots[player.id].map { " (enters at \($0))" } ?? ""), values?.players[player.id])
         }
-        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map(game.tradeOfferPickLabel)
+        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map {
+            valued(game.tradeOfferPickLabel($0), values?.picks[$0.id])
+        }
         return (names + picks).isEmpty ? "Select assets" : (names + picks).joined(separator: ", ")
     }
 }
 
 private struct AssetPicker: View {
     @EnvironmentObject var store: FrontOffice
-    let owner: Int
-    @Binding var assets: TradeAssets
+    let owner, buyer, seller: Int
+    @Binding var offered: TradeAssets
+    @Binding var wanted: TradeAssets
     @State private var choosingPlayers = false
+
+    private var assets: TradeAssets {
+        get { owner == buyer ? offered : wanted }
+        nonmutating set { if owner == buyer { offered = newValue } else { wanted = newValue } }
+    }
+
+    private func assetValue(_ value: Int?, selected: Bool) -> String {
+        [value.map { $0.formatted() }, selected ? "Selected" : nil].compactMap { $0 }.joined(separator: " · ")
+    }
 
     var body: some View {
         List {
             if let game = store.career {
-                Picker("Asset type", selection: $choosingPlayers) {
-                    Text("Picks").tag(false)
-                    Text("Players").tag(true)
-                }.pickerStyle(.segmented)
+                let trade = TradeProposal(id: 0, buyer: buyer, seller: seller, offered: offered, wanted: wanted,
+                                          year: game.year, week: game.week)
+                Section {
+                    Picker("Asset type", selection: $choosingPlayers) {
+                        Text("Picks").tag(false)
+                        Text("Players").tag(true)
+                    }.pickerStyle(.segmented)
+                } footer: { Text("Values are what \(game.clubs[seller].name) thinks each asset is worth.") }
                 if !choosingPlayers {
                     ForEach(game.availablePicks(owner)) { p in
                         Button {
@@ -407,7 +448,7 @@ private struct AssetPicker: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 LabeledContent(game.pickLabel(p) + " · " + game.clubs[p.original].name,
-                                               value: assets.picks.contains(p.id) ? "Selected" : "")
+                                               value: assetValue(game.tradeValue(ofPick: p, in: trade), selected: assets.picks.contains(p.id)))
                                 if let quote = game.knownDraftSlot(p) { Text(quote.terms).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
@@ -415,18 +456,20 @@ private struct AssetPicker: View {
                 } else {
                     ForEach(game.clubs[owner].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }) { player in
                         let agreement = game.market?.extensions[player.id]?.tradeExtensionLabel
+                        let value = game.tradeValue(ofPlayer: player.id, from: owner, for: seller)
                         Button {
                             if assets.players.contains(player.id) { assets.players.removeAll { $0 == player.id } }
                             else { assets.players.append(player.id) }
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 LabeledContent("\(player.position.rawValue)  \(player.name)",
-                                               value: assets.players.contains(player.id) ? "Selected" : "")
+                                               value: assetValue(value, selected: assets.players.contains(player.id)))
                                 if let agreement { Text(agreement).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
                         .accessibilityIdentifier("trade-player-\(player.id)")
                         .accessibilityLabel(["\(player.position.rawValue) \(player.name)", agreement].compactMap { $0 }.joined(separator: ", "))
+                        .accessibilityValue(value.map { "Value \($0.formatted())" } ?? "")
                         .accessibilityAddTraits(assets.players.contains(player.id) ? .isSelected : [])
                     }
                 }

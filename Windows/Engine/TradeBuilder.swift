@@ -60,7 +60,7 @@ struct DesktopTradeBuilder {
         page.screen = "Trade/\(proposal.seller)"
         page.identity = ClubIdentity.all[proposal.seller]
         page.title = "Trade with \(game.clubs[proposal.seller].name)"
-        page.columns = ["Asset", "Club", "In proposal"]
+        page.columns = ["Asset", "Club", "In proposal", "Value"]
         page.rows = []
         page.actions = [fromDraftBoard ? Choice("navigate", "Back to trade partners", option: "Draft trade")
                                       : Choice("navigate", "Back to trade calls", option: "Trade calls")]
@@ -69,16 +69,18 @@ struct DesktopTradeBuilder {
         }
         var summaries: [String] = []
         let slots = game.tradeArrivalSlots(proposal, for: proposal.buyer)
+        let partner = game.clubs[proposal.seller].name
         for owner in [proposal.buyer, proposal.seller] {
             let club = game.clubs[owner], assets = owner == proposal.buyer ? proposal.offered : proposal.wanted
             let side = owner == proposal.buyer ? "Send" : "Receive"
             var names: [String] = []
-            func row(_ kind: String, _ id: Int, _ label: String, _ detail: String, selected: Bool) -> Entry {
+            func row(_ kind: String, _ id: Int, _ label: String, _ detail: String, value: Int?, selected: Bool) -> Entry {
                 if selected {
                     let slot = kind == "player" ? slots[id] : nil
-                    names.append(label + (slot.map { " (enters at \($0))" } ?? ""))
+                    names.append(label + (slot.map { " (enters at \($0))" } ?? "") + (value.map { " · \($0.formatted())" } ?? ""))
                 }
-                return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "—"], detail: detail,
+                let opinion = value.map { "Value to \(partner) · \($0.formatted())\n\n" } ?? ""
+                return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "—",value?.formatted() ?? "—"], detail: opinion + detail,
                              actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")], clubID: owner)
             }
             var pickRows: [Entry] = []
@@ -86,7 +88,7 @@ struct DesktopTradeBuilder {
                 let original = game.clubs[pick.original].name
                 let detail = ["Original club · " + original, game.knownDraftSlot(pick)?.terms].compactMap { $0 }.joined(separator: "\n")
                 pickRows.append(row("pick", pick.id, game.pickLabel(pick) + " · " + original,
-                                     detail, selected: assets.picks.contains(pick.id)))
+                                     detail, value: game.tradeValue(ofPick: pick, in: proposal), selected: assets.picks.contains(pick.id)))
             }
             if fromDraftBoard && owner == proposal.seller { page.rows.insert(contentsOf: pickRows, at: 0) }
             else { page.rows += pickRows }
@@ -95,7 +97,9 @@ struct DesktopTradeBuilder {
                 let grade = game.displayedProGrade(player, observer: proposal.buyer)
                 let agreed = game.market?.extensions[player.id].map { "\n" + $0.tradeExtensionLabel } ?? ""
                 let detail = "\(player.position.rawValue) · Age \(player.age) · \(grade.label) \(grade.grade)\n\n\(offerText(deal))" + agreed
-                page.rows.append(row("player", player.id, player.name, detail, selected: assets.players.contains(player.id)))
+                page.rows.append(row("player", player.id, player.name, detail,
+                                     value: game.tradeValue(ofPlayer: player.id, from: owner, for: proposal.seller),
+                                     selected: assets.players.contains(player.id)))
             }
             summaries.append(side + " · " + (names.isEmpty ? "Choose assets" : names.joined(separator: ", ")))
         }
@@ -104,8 +108,11 @@ struct DesktopTradeBuilder {
             do {
                 let review = try game.assess(proposal)
                 let impact = game.tradeImpact(proposal, for: proposal.buyer)
-                page.rows.insert(Entry(key: "response", cells: ["Front office response",game.clubs[proposal.seller].name,review.acceptable ? "Agreed" : "Declined"],
-                                       detail: ([review.reason] + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
+                let price = game.tradePrice(proposal)
+                let prices = price.map { ["Value to \(partner)\n" + $0.rows.map { "\($0.label) · \($0.value.formatted())" }.joined(separator: "\n")] } ?? []
+                page.rows.insert(Entry(key: "response", cells: ["Front office response",partner,review.acceptable ? "Agreed" : "Declined",
+                                                                  price?.rows.last.map { "\($0.label) \($0.value.formatted())" } ?? "—"],
+                                       detail: ([review.reason] + prices + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
                 let wait = game.draftWaitAfterTrade(proposal, for: proposal.buyer)
                 page.subtitle = (review.acceptable ? wait ?? review.reason : review.reason) + "\n" + page.subtitle
                 if review.acceptable {

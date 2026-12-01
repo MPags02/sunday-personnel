@@ -27,6 +27,33 @@ public struct TradeAssessment: Equatable {
     public var feasible = true
 }
 
+/// How one club values both sides of a package. Another club can value the same assets differently.
+public struct TradeValues: Equatable {
+    public let observer: Int
+    public let offered, wanted: Int
+    public let players, picks: [Int: Int]
+}
+
+/// The seller's price for a proposal. Its shortfall is the same one that decides the trade.
+public struct TradePrice: Equatable {
+    public let values: TradeValues
+    /// The seller's margin, including any rounding of the individual values.
+    public let margin: Int
+    public let cover: Int
+    public let shortfall: Int
+    public var asking: Int { values.wanted + margin + cover }
+
+    /// The buyer's view of the price, in the order it adds up.
+    public var rows: [(label: String, value: Int)] {
+        var rows = [("Your offer", values.offered), ("Their assets", values.wanted)]
+        if margin != 0 { rows.append(("Negotiating margin", margin)) }
+        if cover > 0 { rows.append(("Replacing a starter", cover)) }
+        rows.append(("Asking price", asking))
+        rows.append(shortfall > 0 ? ("Still needed", shortfall) : ("Above asking price", values.offered - asking))
+        return rows.map { (label: $0.0, value: $0.1) }
+    }
+}
+
 struct TradeArrivalRecord: Codable, Equatable {
     let club, year, week, number: Int
     let phase: LeaguePhase
@@ -217,19 +244,75 @@ public extension Career {
         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
         let rights = availablePicks(owner)
         var value = 0.0
-        for id in assets.players {
-            guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
-            let projection = evaluation(of: p, for: observer)
-            let share = market?.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
-            let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id], firstSeasonShare: share)
-            let youth = max(0, 28 - p.age)
-            value += Double(projection.estimate) * 0.68 + control + Double(youth) * 450
-        }
+        for id in assets.players { value += try playerTradeValue(id, from: owner, for: observer) }
         for id in assets.picks {
             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
-            value += livePicks ? livePickPrice(right) : expectedPickValue(right)
+            value += pickTradeValue(right, live: livePicks)
         }
         return value
+    }
+
+    private func playerTradeValue(_ id: Int, from owner: Int, for observer: Int) throws -> Double {
+        guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
+        let projection = evaluation(of: p, for: observer)
+        let share = market?.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
+        let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id], firstSeasonShare: share)
+        let youth = max(0, 28 - p.age)
+        return Double(projection.estimate) * 0.68 + control + Double(youth) * 450
+    }
+
+    private func pickTradeValue(_ right: PickRight, live: Bool) -> Double {
+        live ? livePickPrice(right) : expectedPickValue(right)
+    }
+
+    /// What the observing club thinks a player is worth, whichever club owns him.
+    func tradeValue(ofPlayer id: Int, from owner: Int, for observer: Int) -> Int? {
+        guard clubs.indices.contains(owner), clubs.indices.contains(observer) else { return nil }
+        return (try? playerTradeValue(id, from: owner, for: observer)).map { Int($0.rounded()) }
+    }
+
+    /// A pick's value as part of this package. Adding a pick on the clock can change how every pick is priced.
+    func tradeValue(ofPick right: PickRight, in trade: TradeProposal) -> Int {
+        var package = trade
+        if right.owner == trade.buyer, !package.offered.picks.contains(right.id) { package.offered.picks.append(right.id) }
+        if right.owner == trade.seller, !package.wanted.picks.contains(right.id) { package.wanted.picks.append(right.id) }
+        return Int(pickTradeValue(right, live: tradingLivePicks(package)).rounded())
+    }
+
+    /// Values both sides of a package for one of the two clubs. Either side can still be empty.
+    func tradeValues(_ trade: TradeProposal, for observer: Int) -> TradeValues? {
+        guard clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
+              observer == trade.buyer || observer == trade.seller else { return nil }
+        let live = tradingLivePicks(trade)
+        var players: [Int: Int] = [:], picks: [Int: Int] = [:]
+        func total(_ assets: TradeAssets, from owner: Int) -> Int? {
+            let rights = availablePicks(owner)
+            var sum = 0
+            for id in assets.players {
+                guard let value = tradeValue(ofPlayer: id, from: owner, for: observer) else { return nil }
+                players[id] = value
+                sum += value
+            }
+            for id in assets.picks {
+                guard let right = rights.first(where: { $0.id == id }) else { return nil }
+                let value = Int(pickTradeValue(right, live: live).rounded())
+                picks[id] = value
+                sum += value
+            }
+            return sum
+        }
+        guard let offered = total(trade.offered, from: trade.buyer),
+              let wanted = total(trade.wanted, from: trade.seller) else { return nil }
+        return TradeValues(observer: observer, offered: offered, wanted: wanted, players: players, picks: picks)
+    }
+
+    /// The seller's price, or nil when the package is incomplete or cannot fit its rosters and cap.
+    func tradePrice(_ trade: TradeProposal) -> TradePrice? {
+        guard let review = try? assess(trade), review.feasible,
+              let values = tradeValues(trade, for: trade.seller) else { return nil }
+        let cover = Int(coverCosts(trade).costs.reduce(0, +).rounded())
+        return TradePrice(values: values, margin: values.offered + review.difference - values.wanted - cover,
+                          cover: cover, shortfall: max(0, review.difference))
     }
 
     private func tradeRoster(_ club: Int, sending: TradeAssets, receiving: TradeAssets, from other: Int) -> GameClub {
@@ -335,6 +418,25 @@ public extension Career {
         return lines
     }
 
+    /// The seller charges for each player whose departure leaves his position short of healthy starters.
+    private func coverCosts(_ trade: TradeProposal) -> (costs: [Double], vacancy: String?) {
+        let seller = clubs[trade.seller], sentPlayers = trade.wanted.players
+        var costs: [Double] = []
+        var vacancy: String?
+        for id in sentPlayers {
+            guard let p = seller.players.first(where: { $0.id == id }) else { continue }
+            let left = seller.depth(at: p.position).filter { !sentPlayers.contains($0.id) && $0.weeksOut == 0 }.count
+            let additions = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) && $0.position == p.position && $0.weeksOut == 0 }.count
+            let healthy = left + additions
+            let jobs = p.position.startingJobs(in: seller.plan)
+            if healthy < jobs {
+                costs.append(Double(p.position.starterSalary) * 0.8)
+                vacancy = "Moving \(p.name) leaves \(healthy) healthy \(p.position.rawValue) for \(jobs) starting job(s)."
+            }
+        }
+        return (costs, vacancy)
+    }
+
     func assess(_ trade: TradeProposal) throws -> TradeAssessment {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
@@ -372,18 +474,8 @@ public extension Career {
             }
             if allSettled { cost = outgoing }
         }
-        var vacancy: String?
-        for id in sentPlayers {
-            guard let p = seller.players.first(where: { $0.id == id }) else { continue }
-            let left = seller.depth(at: p.position).filter { !sentPlayers.contains($0.id) && $0.weeksOut == 0 }.count
-            let additions = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) && $0.position == p.position && $0.weeksOut == 0 }.count
-            let healthy = left + additions
-            let jobs = p.position.startingJobs(in: seller.plan)
-            if healthy < jobs {
-                cost += Double(p.position.starterSalary) * 0.8
-                vacancy = "Moving \(p.name) leaves \(healthy) healthy \(p.position.rawValue) for \(jobs) starting job(s)."
-            }
-        }
+        let (coverage, vacancy) = coverCosts(trade)
+        for charge in coverage { cost += charge }
         let gap = Int(cost - incoming)
         let reason: String
         if gap <= 0 { reason = "\(seller.name) sees enough value in the incoming assets." }
