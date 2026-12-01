@@ -33,6 +33,7 @@ struct RunFrontContact {
         let pathDraw = random.unit()
         let crossfield = width + pathDraw * (zone ? 5.8 : 4.1)
         let shade = 0.7 + random.unit() * 2.0
+        var blockRead = RandomSource(seed: random.state ^ 0xb630f2a18d9749cd)
 
         func duel(_ blocker: Athlete, _ defender: Athlete, landmark: Double, edge: Bool, reaction: Double) -> Block {
             let line = blocker.skills, front = defender.skills
@@ -42,7 +43,10 @@ struct RunFrontContact {
                 : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
             let distance = abs(landmark - width)
             let shed = 0.84 + (anchor - rush) * 0.008 + reaction * 1.83
-            let arrival = shed + distance / (3.7 + front.speed * 0.019)
+            let recovery = edge ? 0 : Self.falseStepTravel(trackOffset: width - landmark,
+                recognition: front.awareness, blockerTechnique: line.technique,
+                read: blockRead.unit(), step: blockRead.unit())
+            let arrival = shed + (distance + recovery) / (3.7 + front.speed * 0.019)
             return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
         }
 
@@ -74,6 +78,17 @@ struct RunFrontContact {
         let closingTime = (defenderDepth - backDepth) / (contactSpeed + upfieldSpeed)
         contactTime = pursuitStart + closingTime
         depth = defenderDepth - closingTime * contactSpeed
+    }
+
+    /// Work back to the assigned gap if the tackle steps toward the wrong shoulder.
+    /// A runner already inside his reach needs no lateral read. A wider track can
+    /// cost one wrong step and one step to recover, even after the block is shed.
+    static func falseStepTravel(trackOffset: Double, recognition: Double, blockerTechnique: Double,
+                                read: Double, step: Double) -> Double {
+        let stepLength = 0.13 + 0.42 * step * step
+        let wrongStep = min(stepLength, max(0, abs(trackOffset) - 0.5) * 0.40)
+        let readChance = min(0.95, max(0.30, 0.71 + (recognition - blockerTechnique) * 0.007))
+        return read < readChance ? 0 : 2 * wrongStep
     }
 
     /// Effective forward speed falls as more of the defender's travel is across the field.

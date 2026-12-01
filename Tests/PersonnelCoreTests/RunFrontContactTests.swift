@@ -2,6 +2,60 @@ import XCTest
 @testable import PersonnelCore
 
 final class RunFrontContactTests: XCTestCase {
+    func testReadingTheBlockOnlyChangesRecoveryOutsideTheTacklesReach() {
+        func travel(_ offset: Double, _ recognition: Double, _ read: Double, _ step: Double = 0.5) -> Double {
+            RunFrontContact.falseStepTravel(trackOffset: offset, recognition: recognition,
+                                            blockerTechnique: 75, read: read, step: step)
+        }
+        XCTAssertEqual(travel(0.4, 45, 0.95), 0)
+        XCTAssertEqual(travel(-2, 45, 0.60), travel(2, 45, 0.60))
+        XCTAssertGreaterThan(travel(2, 45, 0.60), travel(2, 95, 0.60))
+        XCTAssertEqual(travel(2, 45, 0.10), travel(2, 95, 0.10))
+        XCTAssertEqual(travel(2, 45, 0.97), travel(2, 95, 0.97))
+        XCTAssertGreaterThan(travel(2, 45, 0.97), travel(0.75, 45, 0.97))
+        XCTAssertLessThan(travel(3, 45, 0.97, 0.2), travel(3, 45, 0.97, 0.8))
+        XCTAssertEqual(travel(0.4, 45, 0.97, 0.8), 0)
+    }
+
+    func testOnlyTheAssignedInteriorDefendersRecognitionCanChangeHisArrival() throws {
+        let clubs = Career(seed: 68411).clubs
+        let offense = try AvailableRoster(clubs[4])
+        func formation(_ defense: GameClub, left: Bool) throws -> Formation {
+            Formation(attackers: offense, defenders: try AvailableRoster(defense), nickel: false, heavy: false,
+                      targetDraw: 0.3, leftEdge: left, offensiveWear: [:], defensiveWear: [:])
+        }
+        let initial = try formation(clubs[2], left: true)
+        let id = initial.defense[2].id
+        let index = try XCTUnwrap(clubs[2].players.firstIndex { $0.id == id })
+        var low = clubs[2], high = clubs[2]
+        low.players[index].skills.awareness = 45
+        high.players[index].skills.awareness = 95
+        for left in [false, true] {
+            let a = try formation(low, left: left), b = try formation(high, left: left)
+            XCTAssertEqual(a.defense.map(\.id), b.defense.map(\.id))
+            var changes = 0
+            for seed in 1...500 {
+                func contact(_ group: Formation) -> RunFrontContact? {
+                    var random = RandomSource(seed: UInt64(seed))
+                    return RunFrontContact(in: group, zone: true, optionGive: true, underCenter: false,
+                        read: RunRead(space: 0, zone: true, back: group.back, draw: 0.5), tired: 0, random: &random)
+                }
+                let lhs = contact(a), rhs = contact(b)
+                if let lhs, let rhs {
+                    XCTAssertEqual(lhs.defender.id, rhs.defender.id)
+                    XCTAssertEqual(lhs.blocker.id, rhs.blocker.id)
+                    XCTAssertEqual(lhs.exchangeTime, rhs.exchangeTime)
+                }
+                if lhs?.contactTime != rhs?.contactTime || lhs?.depth != rhs?.depth {
+                    XCTAssertTrue(left)
+                    XCTAssertEqual(rhs?.defender.id, id)
+                    changes += 1
+                }
+            }
+            if left { XCTAssertGreaterThan(changes, 16) } else { XCTAssertEqual(changes, 0) }
+        }
+    }
+
     func testBothSidesUseTheirActualBlockAndAnOptionGiveLeavesTheReadEndAlone() throws {
         let clubs = Career(seed: 68411).clubs
         let offense = try AvailableRoster(clubs[4]), defense = try AvailableRoster(clubs[2])
