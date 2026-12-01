@@ -161,19 +161,19 @@ final class CareerFlowTests: XCTestCase {
             field.tap()
         }
         openSearch()
-        field.typeText("xavier hale")
+        field.typeText("diego ward")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
-        let hale = rows.matching(NSPredicate(format: "label CONTAINS 'Xavier Hale'")).firstMatch
-        XCTAssertTrue(hale.waitForExistence(timeout: 10))
+        let prospect = rows.matching(NSPredicate(format: "label CONTAINS 'Diego Ward'")).firstMatch
+        XCTAssertTrue(prospect.waitForExistence(timeout: 10))
         XCTAssertEqual(rows.count, 1)
-        XCTAssertTrue(hale.isHittable)
+        XCTAssertTrue(prospect.isHittable)
         capture("Find a late-round prospect", in: app)
-        hale.tap()
+        prospect.tap()
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
         app.buttons["Back to board"].tap()
-        XCTAssertTrue(hale.waitForExistence(timeout: 10))
+        XCTAssertTrue(prospect.waitForExistence(timeout: 10))
         XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(field.value as? String, "xavier hale")
+        XCTAssertEqual(field.value as? String, "diego ward")
         field.tap()
         app.buttons["clear-prospect-query"].tap()
         field.typeText("st. arden")
@@ -185,10 +185,10 @@ final class CareerFlowTests: XCTestCase {
         pinned.tap()
         XCTAssertTrue(pinned.isSelected)
         openSearch()
-        field.typeText("xavier hale")
+        field.typeText("diego ward")
         XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
                       "Searching a pinned board must exclude unpinned prospects.")
-        XCTAssertFalse(hale.exists)
+        XCTAssertFalse(prospect.exists)
         search.tap()
         XCTAssertTrue(pinned.isSelected)
     }
@@ -202,7 +202,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
-        let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
+        // The top receiver's asking price exceeds this club's cap room.
+        let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).element(boundBy: 1)
         tap(player, app: app)
         assertVisibleWithoutScrolling(app.textFields["annual-offer"], in: app)
         assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
@@ -216,6 +217,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(agreement.waitForExistence(timeout: 10))
         capture("Conditional roster spot", in: app)
         assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
+        XCTAssertTrue(app.buttons["Submit offer"].isEnabled, "Choose a player whose offer fits the club's cap room.")
         app.buttons["Submit offer"].tap()
         assertVisibleWithoutScrolling(app.buttons["Update offer"], in: app)
         assertVisibleWithoutScrolling(app.buttons["Withdraw offer"], in: app)
@@ -705,7 +707,17 @@ final class CareerFlowTests: XCTestCase {
         let total = app.staticTexts["career-protection-total"]
         assertVisibleWithoutScrolling(total, in: app)
         let counts = total.label.replacingOccurrences(of: "Career regular season · ", with: "")
-        XCTAssertTrue(counts.contains("sack") && counts.contains("charted pass block") && firstWeek.contains(counts), firstWeek)
+        XCTAssertTrue(counts.contains("sack") && counts.contains("charted pass block"), counts)
+        func chartedBlocks(_ text: String) throws -> Int {
+            let match = try XCTUnwrap(text.range(of: "[0-9,]+ charted pass block", options: .regularExpression), text)
+            return try XCTUnwrap(Int(text[match].prefix { $0 != " " }.replacingOccurrences(of: ",", with: "")), text)
+        }
+        // The league plays a full season before the GM is hired, and that work counts toward the career total.
+        let previous = app.staticTexts.matching(NSPredicate(format:
+            "label CONTAINS 'charted pass block' AND NOT label BEGINSWITH 'Career regular season'")).firstMatch
+        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        XCTAssertEqual(try chartedBlocks(counts), try chartedBlocks(firstWeek) + chartedBlocks(previous.label),
+                       "\(counts) | \(firstWeek) | \(previous.label)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["depth-position"], app: app)
