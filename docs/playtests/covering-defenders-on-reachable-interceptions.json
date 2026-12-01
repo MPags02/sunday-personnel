@@ -1,0 +1,164 @@
+{
+  "defendersOnTwoReopenedPlays": {
+    "incomplete": {
+      "week": 7,
+      "play": 59,
+      "time": "Q2 4:38",
+      "game": "Fox River Pilots 26   at   Gulf Landing Skippers 3",
+      "result": "Pass broken up",
+      "defender": "Luca Alston",
+      "action": "knocked away",
+      "airYards": 10,
+      "receiver": "Damon Conley"
+    },
+    "intercepted": {
+      "week": 10,
+      "play": 39,
+      "time": "Q2 12:57",
+      "game": "Fox River Pilots 3   at   Blue Ridge Lanterns 24",
+      "result": "Interception",
+      "defender": "Marcel Jones",
+      "action": "secured",
+      "airYards": 10,
+      "receiver": "Patrick Duncan"
+    },
+    "oldGame": {
+      "plays": 149,
+      "recordedInterceptions": 2,
+      "retroactiveChances": 0
+    }
+  },
+  "matchedSimulations": {
+    "original": {
+      "all": {
+        "fixtures": 2176,
+        "league INT": 3548,
+        "league PBU": 6465,
+        "league attempts": 150916,
+        "league points": 78027,
+        "weak intercepted": 2608,
+        "strong intercepted": 2608,
+        "weak caught": 67816,
+        "strong caught": 67816
+      },
+      "heldOut": {
+        "fixtures": 1632,
+        "league INT": 2617,
+        "league PBU": 4842,
+        "league attempts": 113291,
+        "league points": 58993,
+        "weak intercepted": 1932,
+        "strong intercepted": 1932,
+        "weak caught": 50986,
+        "strong caught": 50986
+      }
+    },
+    "candidate": {
+      "all": {
+        "fixtures": 2176,
+        "league INT": 3556,
+        "league PBU": 6764,
+        "league attempts": 150997,
+        "league points": 78129,
+        "weak intercepted": 2434,
+        "strong intercepted": 2679,
+        "weak caught": 67856,
+        "strong caught": 67856
+      },
+      "heldOut": {
+        "fixtures": 1632,
+        "league INT": 2623,
+        "league PBU": 5072,
+        "league attempts": 113339,
+        "league points": 59008,
+        "weak intercepted": 1804,
+        "strong intercepted": 1983,
+        "weak caught": 51009,
+        "strong caught": 51009
+      }
+    }
+  },
+  "clubsThroughTheirFullRegularSeason": [
+    {
+      "team": "Fox River Pilots",
+      "scheme": "Pressure man",
+      "promoted": false,
+      "players": {
+        "Victor Collins": {
+          "defensiveSnaps": 1017,
+          "interceptions": 2,
+          "breakups": 8,
+          "hands": 59.0
+        },
+        "Felix Smith": {
+          "defensiveSnaps": 1027,
+          "interceptions": 5,
+          "breakups": 5,
+          "hands": 78.0
+        }
+      }
+    },
+    {
+      "team": "Fox River Pilots",
+      "scheme": "Pressure man",
+      "promoted": true,
+      "players": {
+        "Victor Collins": {
+          "defensiveSnaps": 705,
+          "interceptions": 0,
+          "breakups": 3,
+          "hands": 59.0
+        },
+        "Felix Smith": {
+          "defensiveSnaps": 989,
+          "interceptions": 2,
+          "breakups": 3,
+          "hands": 78.0
+        }
+      }
+    },
+    {
+      "team": "Silver Basin Comets",
+      "scheme": "Split safeties",
+      "promoted": false,
+      "players": {
+        "Jacob Coleman": {
+          "defensiveSnaps": 1083,
+          "interceptions": 1,
+          "breakups": 0,
+          "hands": 48.0
+        },
+        "Gregory Fisher": {
+          "defensiveSnaps": 1047,
+          "interceptions": 2,
+          "breakups": 4,
+          "hands": 66.0
+        }
+      }
+    },
+    {
+      "team": "Silver Basin Comets",
+      "scheme": "Split safeties",
+      "promoted": true,
+      "players": {
+        "Jacob Coleman": {
+          "defensiveSnaps": 1065,
+          "interceptions": 1,
+          "breakups": 1,
+          "hands": 48.0
+        },
+        "Gregory Fisher": {
+          "defensiveSnaps": 1038,
+          "interceptions": 1,
+          "breakups": 1,
+          "hands": 66.0
+        }
+      }
+    }
+  ],
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Flint Hills Copperheads   /   2027   /   Week 1   /   $46.09M cap room",
+  "focusedNativeTestsPassed": 33,
+  "source": "2924fbf339fe36a8534a98eb641f3af245274c63",
+  "windowsZipSha256": "4baf03590764b65e3bd8957293db2141f7d909e5e678cf5d86c48d309a138e3a",
+  "previousWindowsZipSha256": "d9410deec971d80a50ce5802d08718a17e37e9506cc7c82ec90fdabc39110203"
+}
