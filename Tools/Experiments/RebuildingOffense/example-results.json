@@ -1,0 +1,385 @@
+{
+  "runtimeBase": "d520db864644bb95140dbe25f88835f2881db640",
+  "engineSHA256": "9841A3BA77CF45AB67478ED25127951916F5F5C3908E684067E84A8119838979",
+  "career": {
+    "seed": 96317,
+    "club": "Mill Creek Foundry",
+    "season": 2027
+  },
+  "fullSeasons": {
+    "acquiredTackle": {
+      "points": 55,
+      "punts": 138,
+      "possessions": 199,
+      "openingSpot": 5002,
+      "entered20": 10,
+      "offensiveTD": 4,
+      "earlySnaps": 655,
+      "earlyYards": 1975,
+      "thirds": 247,
+      "thirdDistance": 2058,
+      "thirdFirsts": 61,
+      "gains20": 18,
+      "gains40": 4,
+      "snaps": 927,
+      "startsInPlusTerritory": 7,
+      "touchdownsWithRedZoneSnap": 3
+    },
+    "draftedTackle": {
+      "points": 73,
+      "punts": 133,
+      "possessions": 194,
+      "openingSpot": 5026,
+      "entered20": 17,
+      "offensiveTD": 5,
+      "earlySnaps": 662,
+      "earlyYards": 2161,
+      "thirds": 240,
+      "thirdDistance": 1945,
+      "thirdFirsts": 63,
+      "gains20": 20,
+      "gains40": 2,
+      "snaps": 925,
+      "startsInPlusTerritory": 4,
+      "touchdownsWithRedZoneSnap": 5
+    }
+  },
+  "otherGMDecisions": [
+    {
+      "choice": "Promote Cecil Mercer from OG4 to OG2",
+      "points": 79,
+      "wins": 0,
+      "player": "970 offensive snaps, 10 sacks allowed in 258 charted pass blocks"
+    },
+    {
+      "choice": "Promote Mercer, WR Pablo Gibson to WR2 and TE Troy Hardy to TE2",
+      "points": 98,
+      "wins": 0
+    },
+    {
+      "choice": "Sign and start Carter Phillips; Laurence Monroe declined",
+      "points": 103,
+      "wins": 1,
+      "player": "100 catches on 160 targets, 1153 yards, 4 receiving TD",
+      "contract": "2 years, $24.10M/year"
+    },
+    {
+      "choice": "Protect incumbent OT Ahmad Nelson and OG Oliver Felton at cutdown",
+      "points": 66,
+      "wins": 0
+    }
+  ],
+  "leagueComparisons": [
+    {
+      "seed": 96317,
+      "choice": "trade",
+      "lowestScores": [
+        [
+          "Mill Creek Foundry",
+          55
+        ],
+        [
+          "Port Union Beacons",
+          204
+        ],
+        [
+          "Atlantic Reach Sailors",
+          241
+        ],
+        [
+          "Columbia Narrows",
+          257
+        ]
+      ]
+    },
+    {
+      "seed": 96317,
+      "choice": "wait",
+      "lowestScores": [
+        [
+          "Mill Creek Foundry",
+          73
+        ],
+        [
+          "High Desert Owls",
+          200
+        ],
+        [
+          "Tidewater Ospreys",
+          209
+        ],
+        [
+          "Port Union Beacons",
+          226
+        ]
+      ]
+    },
+    {
+      "seed": 96323,
+      "choice": "trade",
+      "lowestScores": [
+        [
+          "Granite Coast Breakers",
+          179
+        ],
+        [
+          "Gulf Landing Skippers",
+          258
+        ],
+        [
+          "North Sound Orcas",
+          268
+        ],
+        [
+          "Eastgate Foxes",
+          275
+        ]
+      ]
+    },
+    {
+      "seed": 96323,
+      "choice": "wait",
+      "lowestScores": [
+        [
+          "North Sound Orcas",
+          194
+        ],
+        [
+          "Gulf Landing Skippers",
+          203
+        ],
+        [
+          "Granite Coast Breakers",
+          215
+        ],
+        [
+          "Columbia Narrows",
+          284
+        ]
+      ]
+    }
+  ],
+  "NFL": {
+    "period": "2021–25 regular season",
+    "teamSeasons": 160,
+    "minimumPoints": 236,
+    "minimumPossessionsWithSnapInside20": 34,
+    "minimumGainsOf20OrMore": 37,
+    "twoLowestScoring": [
+      {
+        "year": 2023,
+        "team": "CAR",
+        "games": 17,
+        "points": 236,
+        "gains20": 40,
+        "gains40": 6,
+        "earlySnaps": 798,
+        "earlyYards": 3359,
+        "thirds": 250,
+        "thirdDistance": 1796,
+        "thirdFirsts": 85,
+        "punts": 82,
+        "entered20": 39,
+        "touchdownsWithRedZoneSnap": 19
+      },
+      {
+        "year": 2023,
+        "team": "NE",
+        "games": 17,
+        "points": 236,
+        "gains20": 37,
+        "gains40": 5,
+        "earlySnaps": 772,
+        "earlyYards": 3746,
+        "thirds": 223,
+        "thirdDistance": 1559,
+        "thirdFirsts": 67,
+        "punts": 98,
+        "entered20": 35,
+        "touchdownsWithRedZoneSnap": 21
+      }
+    ]
+  },
+  "fixedOpeningRosterByGroup": {
+    "all-skill": {
+      "games": 136,
+      "points": 1451,
+      "entries": 235,
+      "entryTouchdowns": 122,
+      "rushes": 3464,
+      "rushYards": 9134,
+      "attempts": 3823,
+      "passYards": 26059,
+      "sacks": 347,
+      "earlyDowns": 5632,
+      "earlyYards": 23661,
+      "thirds": 1813,
+      "thirdConversions": 627
+    },
+    "backs": {
+      "games": 136,
+      "points": 485,
+      "entries": 99,
+      "entryTouchdowns": 35,
+      "rushes": 3021,
+      "rushYards": 7546,
+      "attempts": 3566,
+      "passYards": 16764,
+      "sacks": 511,
+      "earlyDowns": 5053,
+      "earlyYards": 15288,
+      "thirds": 1858,
+      "thirdConversions": 417
+    },
+    "defense-and-specialists": {
+      "games": 136,
+      "points": 722,
+      "entries": 122,
+      "entryTouchdowns": 39,
+      "rushes": 3327,
+      "rushYards": 9772,
+      "attempts": 3710,
+      "passYards": 18331,
+      "sacks": 547,
+      "earlyDowns": 5494,
+      "earlyYards": 18810,
+      "thirds": 1910,
+      "thirdConversions": 449
+    },
+    "full-offense": {
+      "games": 136,
+      "points": 1540,
+      "entries": 252,
+      "entryTouchdowns": 123,
+      "rushes": 3488,
+      "rushYards": 10088,
+      "attempts": 3921,
+      "passYards": 26569,
+      "sacks": 351,
+      "earlyDowns": 5744,
+      "earlyYards": 25009,
+      "thirds": 1821,
+      "thirdConversions": 637
+    },
+    "guards-center": {
+      "games": 136,
+      "points": 669,
+      "entries": 105,
+      "entryTouchdowns": 42,
+      "rushes": 3238,
+      "rushYards": 10257,
+      "attempts": 3826,
+      "passYards": 18985,
+      "sacks": 470,
+      "earlyDowns": 5462,
+      "earlyYards": 19383,
+      "thirds": 1860,
+      "thirdConversions": 492
+    },
+    "offensive-line": {
+      "games": 136,
+      "points": 769,
+      "entries": 121,
+      "entryTouchdowns": 46,
+      "rushes": 3275,
+      "rushYards": 10024,
+      "attempts": 3756,
+      "passYards": 19121,
+      "sacks": 459,
+      "earlyDowns": 5436,
+      "earlyYards": 19461,
+      "thirds": 1858,
+      "thirdConversions": 496
+    },
+    "original": {
+      "games": 136,
+      "points": 563,
+      "entries": 107,
+      "entryTouchdowns": 25,
+      "rushes": 3136,
+      "rushYards": 9269,
+      "attempts": 3829,
+      "passYards": 18831,
+      "sacks": 511,
+      "earlyDowns": 5393,
+      "earlyYards": 18305,
+      "thirds": 1880,
+      "thirdConversions": 474
+    },
+    "quarterbacks": {
+      "games": 136,
+      "points": 817,
+      "entries": 137,
+      "entryTouchdowns": 56,
+      "rushes": 3339,
+      "rushYards": 10161,
+      "attempts": 3640,
+      "passYards": 19331,
+      "sacks": 477,
+      "earlyDowns": 5419,
+      "earlyYards": 20185,
+      "thirds": 1835,
+      "thirdConversions": 485
+    },
+    "staff": {
+      "games": 136,
+      "points": 595,
+      "entries": 93,
+      "entryTouchdowns": 40,
+      "rushes": 3058,
+      "rushYards": 8526,
+      "attempts": 3558,
+      "passYards": 17670,
+      "sacks": 504,
+      "earlyDowns": 5145,
+      "earlyYards": 17074,
+      "thirds": 1798,
+      "thirdConversions": 422
+    },
+    "tackles": {
+      "games": 136,
+      "points": 573,
+      "entries": 104,
+      "entryTouchdowns": 37,
+      "rushes": 3132,
+      "rushYards": 9142,
+      "attempts": 3742,
+      "passYards": 18537,
+      "sacks": 479,
+      "earlyDowns": 5284,
+      "earlyYards": 18057,
+      "thirds": 1858,
+      "thirdConversions": 462
+    },
+    "tight-ends": {
+      "games": 136,
+      "points": 846,
+      "entries": 161,
+      "entryTouchdowns": 54,
+      "rushes": 3292,
+      "rushYards": 9271,
+      "attempts": 3812,
+      "passYards": 22129,
+      "sacks": 456,
+      "earlyDowns": 5514,
+      "earlyYards": 20853,
+      "thirds": 1857,
+      "thirdConversions": 534
+    },
+    "wide-receivers": {
+      "games": 136,
+      "points": 823,
+      "entries": 126,
+      "entryTouchdowns": 47,
+      "rushes": 3146,
+      "rushYards": 8763,
+      "attempts": 3603,
+      "passYards": 19490,
+      "sacks": 494,
+      "earlyDowns": 5258,
+      "earlyYards": 18348,
+      "thirds": 1801,
+      "thirdConversions": 465
+    }
+  }
+}
