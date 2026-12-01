@@ -1,0 +1,384 @@
+{
+  "schedules": {
+    "seeds": [
+      142163,
+      236947,
+      391813,
+      594661,
+      711419,
+      914551
+    ],
+    "games_per_version": 1632,
+    "original_points": 67255,
+    "candidate_points": 67192,
+    "paired_fourth_down": {
+      "converted / still accepted": 30,
+      "stopped / now declined": 20
+    },
+    "retained_result": {
+      "incompletion": 9,
+      "run": 6,
+      "completion": 4,
+      "sack": 1
+    },
+    "flagged_positions": {
+      "OT": 50
+    },
+    "changed_winners": []
+  },
+  "windowsGames": [
+    {
+      "originalPlay": {
+        "club": 10,
+        "down": 4,
+        "flag": "Holding on Kendall Baker during the block. The down is replayed.",
+        "nextPlay": "punt",
+        "offense": 10,
+        "originalGain": 0,
+        "originalKind": "run",
+        "play": 117,
+        "seed": 391813,
+        "spot": 26,
+        "toGo": 2,
+        "week": 8
+      },
+      "public": {
+        "input_sha256": "848fbb9cc9ba2849ed84371da4c143c0a3cff0cf1a4bcc673279d4910e5fe7c1",
+        "user_club": 10,
+        "home": 10,
+        "away": 9,
+        "fixture": {
+          "year": 2026,
+          "week": 8,
+          "fixture": 261
+        },
+        "final": [
+          0,
+          37
+        ],
+        "quarter": 4,
+        "seconds": 896,
+        "offense": 10,
+        "spot": 26,
+        "needed": 2,
+        "play": 117,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Kendall Baker during the block. The down is replayed.",
+        "accepted_team_penalties": 5,
+        "film_result": [
+          "Q4 14:56",
+          "Gulf Landing Skippers",
+          "Holding on Kendall Baker during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 10,
+          "spot": 16,
+          "down": 4,
+          "toGo": 12,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      },
+      "candidate": {
+        "input_sha256": "848fbb9cc9ba2849ed84371da4c143c0a3cff0cf1a4bcc673279d4910e5fe7c1",
+        "user_club": 10,
+        "home": 10,
+        "away": 9,
+        "fixture": {
+          "year": 2026,
+          "week": 8,
+          "fixture": 261
+        },
+        "final": [
+          0,
+          44
+        ],
+        "quarter": 4,
+        "seconds": 896,
+        "offense": 10,
+        "spot": 26,
+        "needed": 2,
+        "play": 117,
+        "kind": "run",
+        "yards": 0,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": "Russell Gibbs",
+        "runner_game_totals": {
+          "carries": 17,
+          "yards": 31
+        },
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Russell Gibbs met penetration behind the line. Offensive holding on Kendall Baker, declined. Turnover on downs.",
+        "accepted_team_penalties": 4,
+        "film_result": [
+          "Q4 14:56",
+          "Gulf Landing Skippers",
+          "Run · 0 yards · turnover on downs",
+          "0"
+        ],
+        "flag_on_snap_chart": [
+          "Penalty declined: Offensive holding · Kendall Baker"
+        ],
+        "next": {
+          "quarter": 4,
+          "offenseID": 9,
+          "spot": 74,
+          "down": 1,
+          "toGo": 10,
+          "kind": "run"
+        },
+        "points_before_next_possession": 0
+      },
+      "unchangedGamebook": true
+    },
+    {
+      "originalPlay": {
+        "club": 7,
+        "down": 4,
+        "flag": "Holding on Micah Hale during the block. The down is replayed.",
+        "nextPlay": "punt",
+        "offense": 7,
+        "originalGain": -7,
+        "originalKind": "sack",
+        "play": 93,
+        "seed": 711419,
+        "spot": 66,
+        "toGo": 1,
+        "week": 16
+      },
+      "public": {
+        "input_sha256": "5e9e484e6fc9026e4d6cc7da816390cbb28fe6ed03daf275397debbb68373b6f",
+        "user_club": 7,
+        "home": 12,
+        "away": 7,
+        "fixture": {
+          "year": 2026,
+          "week": 16,
+          "fixture": 71
+        },
+        "final": [
+          21,
+          20
+        ],
+        "quarter": 3,
+        "seconds": 733,
+        "offense": 7,
+        "spot": 66,
+        "needed": 1,
+        "play": 93,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Micah Hale during the block. The down is replayed.",
+        "accepted_team_penalties": 3,
+        "film_result": [
+          "Q3 12:13",
+          "Granite Coast Breakers",
+          "Holding on Micah Hale during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 3,
+          "offenseID": 7,
+          "spot": 56,
+          "down": 4,
+          "toGo": 11,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      },
+      "candidate": {
+        "input_sha256": "5e9e484e6fc9026e4d6cc7da816390cbb28fe6ed03daf275397debbb68373b6f",
+        "user_club": 7,
+        "home": 12,
+        "away": 7,
+        "fixture": {
+          "year": 2026,
+          "week": 16,
+          "fixture": 71
+        },
+        "final": [
+          24,
+          20
+        ],
+        "quarter": 3,
+        "seconds": 733,
+        "offense": 7,
+        "spot": 66,
+        "needed": 1,
+        "play": 93,
+        "kind": "sack",
+        "yards": -7,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": "Dorian Owusu",
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": "Casey Banks",
+        "detail": "Casey Banks sacked Dorian Owusu. The rush interrupted the move to the second receiver. Offensive holding on Micah Hale, declined. Turnover on downs.",
+        "accepted_team_penalties": 7,
+        "film_result": [
+          "Q3 12:13",
+          "Granite Coast Breakers",
+          "Sack · loss of 7 yards · turnover on downs",
+          "-7"
+        ],
+        "flag_on_snap_chart": [
+          "Penalty declined: Offensive holding · Micah Hale"
+        ],
+        "next": {
+          "quarter": 3,
+          "offenseID": 12,
+          "spot": 41,
+          "down": 1,
+          "toGo": 10,
+          "kind": "incompletion"
+        },
+        "points_before_next_possession": 0
+      },
+      "unchangedGamebook": true
+    },
+    {
+      "originalPlay": {
+        "club": 16,
+        "down": 4,
+        "flag": "Holding on Ryan O'Brien during the block. The down is replayed.",
+        "nextPlay": "punt",
+        "offense": 16,
+        "originalGain": 15,
+        "originalKind": "scramble",
+        "play": 146,
+        "seed": 28571,
+        "spot": 34,
+        "toGo": 2,
+        "week": 11
+      },
+      "public": {
+        "input_sha256": "f2e32e8a36e96ab2f9565459d6f8900efac2f0158ebda83dd71a4f751eb7c4bd",
+        "user_club": 16,
+        "home": 16,
+        "away": 17,
+        "fixture": {
+          "year": 2026,
+          "week": 11,
+          "fixture": 8
+        },
+        "final": [
+          0,
+          20
+        ],
+        "quarter": 4,
+        "seconds": 423,
+        "offense": 16,
+        "spot": 34,
+        "needed": 2,
+        "play": 146,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Ryan O'Brien during the block. The down is replayed.",
+        "accepted_team_penalties": 8,
+        "film_result": [
+          "Q4 7:03",
+          "North Sound Orcas",
+          "Holding on Ryan O'Brien during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 16,
+          "spot": 24,
+          "down": 4,
+          "toGo": 12,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      },
+      "candidate": {
+        "input_sha256": "f2e32e8a36e96ab2f9565459d6f8900efac2f0158ebda83dd71a4f751eb7c4bd",
+        "user_club": 16,
+        "home": 16,
+        "away": 17,
+        "fixture": {
+          "year": 2026,
+          "week": 11,
+          "fixture": 8
+        },
+        "final": [
+          0,
+          20
+        ],
+        "quarter": 4,
+        "seconds": 423,
+        "offense": 16,
+        "spot": 34,
+        "needed": 2,
+        "play": 146,
+        "kind": "offensivePenalty",
+        "yards": -10,
+        "original_kind": null,
+        "original_gain": null,
+        "passer": null,
+        "runner": null,
+        "runner_game_totals": null,
+        "target": null,
+        "quarterback_hit": null,
+        "detail": "Holding on Ryan O'Brien during the block. The down is replayed.",
+        "accepted_team_penalties": 8,
+        "film_result": [
+          "Q4 7:03",
+          "North Sound Orcas",
+          "Holding on Ryan O'Brien during the block",
+          "-10"
+        ],
+        "flag_on_snap_chart": [],
+        "next": {
+          "quarter": 4,
+          "offenseID": 16,
+          "spot": 24,
+          "down": 4,
+          "toGo": 12,
+          "kind": "punt"
+        },
+        "points_before_next_possession": 0
+      },
+      "unchangedGamebook": true
+    }
+  ],
+  "nativeChecks": 30,
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Gulf Landing Skippers   /   2027   /   Week 1   /   $26.58M cap room",
+  "rulebook": "https://operations.nfl.com/rules-officiating/2026-nfl-rulebook/",
+  "earlierSignedGamesAndReference": "https://github.com/MPags02/sunday-personnel/tree/de932fb9626013316ca2cb559ad0d188dbc82f3b/Tools/Experiments/FourthDownHolding",
+  "source": "b4e38c8102b9f855ac7e60c7579847ce7a852944",
+  "windowsZipSha256": "b0d726a094da350a4b5d734ea62eedc64112b53e7ed070a7e12ccad11c267c0d",
+  "previousWindowsZipSha256": "b7c1f0b2c3f926dbda106bd69fbf427599605619eff3187d98f41bbe8c863f00"
+}
