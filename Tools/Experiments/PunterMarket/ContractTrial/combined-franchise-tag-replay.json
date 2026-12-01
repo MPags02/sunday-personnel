@@ -1,0 +1,469 @@
+{
+  "sources": [
+    "cfc894e9728bb89c11197685333aa390f115e68e",
+    "0e985e16bb9fb51605aed0e72d4259ab842344fa",
+    "6140434afcd2d00fc5cf806da06ea8a49c300dc2"
+  ],
+  "voluntaryRenewalAndPunterPrice": {
+    "opening": {
+      "internalYear": 2028,
+      "marketNewsYear": 2029,
+      "phase": "Free agency",
+      "round": 1,
+      "players": {
+        "2953": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": null
+        },
+        "1553": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 23,
+            "club": 15,
+            "bidders": 3,
+            "terms": {
+              "salaries": [
+                3060,
+                3060
+              ],
+              "guaranteed": 3121,
+              "originalAnnual": 3060
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "roundBidders": 3
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2026,
+            "week": 1,
+            "club": 2,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                1050
+              ],
+              "guaranteed": 525,
+              "originalAnnual": 1050
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Cedar Falls Elk released Santiago Moore to make room.",
+            "releasedPlayerID": 203
+          }
+        },
+        "453": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": null
+        }
+      }
+    },
+    "afterRound1": {
+      "internalYear": 2028,
+      "marketNewsYear": 2029,
+      "phase": "Free agency",
+      "round": 2,
+      "players": {
+        "2953": {
+          "proClub": [
+            18
+          ],
+          "terms": {
+            "salaries": [
+              3479
+            ],
+            "guaranteed": 1774,
+            "originalAnnual": 3479
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 18,
+            "bidders": 3,
+            "terms": {
+              "salaries": [
+                3479
+              ],
+              "guaranteed": 1774,
+              "originalAnnual": 3479
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "roundBidders": 3
+          }
+        },
+        "1553": {
+          "proClub": [
+            26
+          ],
+          "terms": {
+            "salaries": [
+              2820,
+              2820,
+              2820
+            ],
+            "guaranteed": 5752,
+            "originalAnnual": 2820
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 26,
+            "bidders": 4,
+            "terms": {
+              "salaries": [
+                2820,
+                2820,
+                2820
+              ],
+              "guaranteed": 5752,
+              "originalAnnual": 2820
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer. Tidewater Ospreys turned to Remy Shah after Everett Irving signed with Pacific Point Terns.",
+            "roundBidders": 4,
+            "previousTarget": 1353
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [
+            30
+          ],
+          "terms": {
+            "salaries": [
+              750
+            ],
+            "guaranteed": 405,
+            "originalAnnual": 750
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 30,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                750
+              ],
+              "guaranteed": 405,
+              "originalAnnual": 750
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "roundBidders": 1
+          }
+        },
+        "453": {
+          "proClub": [
+            10
+          ],
+          "terms": {
+            "salaries": [
+              2112
+            ],
+            "guaranteed": 802,
+            "originalAnnual": 2112
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 10,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                2112
+              ],
+              "guaranteed": 802,
+              "originalAnnual": 2112
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Gulf Landing Skippers turned to Felix Bryant after Remy Shah signed with Tidewater Ospreys.",
+            "roundBidders": 1,
+            "previousTarget": 1553
+          }
+        }
+      }
+    },
+    "week2": {
+      "internalYear": 2029,
+      "marketNewsYear": 2029,
+      "phase": "Season",
+      "round": 0,
+      "players": {
+        "2953": {
+          "proClub": [
+            18
+          ],
+          "terms": {
+            "salaries": [
+              3286
+            ],
+            "guaranteed": 1581,
+            "originalAnnual": 3479,
+            "activeSalary": {
+              "seasonRate": 3479,
+              "bookedSalary": 3479,
+              "bookedGuarantee": 1774,
+              "firstWeek": 1
+            }
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 18,
+            "bidders": 3,
+            "terms": {
+              "salaries": [
+                3479
+              ],
+              "guaranteed": 1774,
+              "originalAnnual": 3479
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer.",
+            "roundBidders": 3
+          }
+        },
+        "1553": {
+          "proClub": [
+            26
+          ],
+          "terms": {
+            "salaries": [
+              2664,
+              2820,
+              2820
+            ],
+            "guaranteed": 5596,
+            "originalAnnual": 2820,
+            "activeSalary": {
+              "seasonRate": 2820,
+              "bookedSalary": 2820,
+              "bookedGuarantee": 5752,
+              "firstWeek": 1
+            }
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 26,
+            "bidders": 4,
+            "terms": {
+              "salaries": [
+                2820,
+                2820,
+                2820
+              ],
+              "guaranteed": 5752,
+              "originalAnnual": 2820
+            },
+            "reason": "The timing and expected pay per season made this his preferred offer. Tidewater Ospreys turned to Remy Shah after Everett Irving signed with Pacific Point Terns.",
+            "roundBidders": 4,
+            "previousTarget": 1353
+          }
+        },
+        "3027091": {
+          "proClub": [],
+          "terms": null,
+          "unattached": true,
+          "signing": {
+            "year": 2027,
+            "week": 10,
+            "club": 17,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                375,
+                750,
+                750
+              ],
+              "guaranteed": 35,
+              "originalAnnual": 750,
+              "activeSalary": {
+                "seasonRate": 750,
+                "bookedSalary": 375,
+                "bookedGuarantee": 35,
+                "firstWeek": 10
+              }
+            },
+            "reason": "This was the only cap-backed offer that reached his agent."
+          }
+        },
+        "153": {
+          "proClub": [
+            30
+          ],
+          "terms": {
+            "salaries": [
+              709
+            ],
+            "guaranteed": 364,
+            "originalAnnual": 750,
+            "activeSalary": {
+              "seasonRate": 750,
+              "bookedSalary": 750,
+              "bookedGuarantee": 405,
+              "firstWeek": 1
+            }
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 30,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                750
+              ],
+              "guaranteed": 405,
+              "originalAnnual": 750
+            },
+            "reason": "This was the only cap-backed offer that reached his agent.",
+            "roundBidders": 1
+          }
+        },
+        "453": {
+          "proClub": [
+            10
+          ],
+          "terms": {
+            "salaries": [
+              1995
+            ],
+            "guaranteed": 685,
+            "originalAnnual": 2112,
+            "activeSalary": {
+              "seasonRate": 2112,
+              "bookedSalary": 2112,
+              "bookedGuarantee": 802,
+              "firstWeek": 1
+            }
+          },
+          "unattached": false,
+          "signing": {
+            "year": 2028,
+            "week": 23,
+            "club": 10,
+            "bidders": 1,
+            "terms": {
+              "salaries": [
+                2112
+              ],
+              "guaranteed": 802,
+              "originalAnnual": 2112
+            },
+            "reason": "This was the only cap-backed offer that reached his agent. Gulf Landing Skippers turned to Felix Bryant after Remy Shah signed with Tidewater Ospreys.",
+            "roundBidders": 1,
+            "previousTarget": 1553
+          }
+        }
+      }
+    }
+  },
+  "humanRepeatDesignation": {
+    "tag": {
+      "agreement": {
+        "annual": 22176,
+        "years": 1,
+        "guaranteed": 22176
+      },
+      "designated": 1308,
+      "counter": null
+    },
+    "extend 18480": {
+      "agreement": {
+        "annual": 18480,
+        "years": 1,
+        "guaranteed": 18480
+      },
+      "designated": null,
+      "counter": null
+    },
+    "extend 15000": {
+      "agreement": {
+        "annual": 15000,
+        "years": 1,
+        "guaranteed": 7500
+      },
+      "designated": null,
+      "counter": null
+    },
+    "extend 750": {
+      "agreement": null,
+      "designated": null,
+      "counter": {
+        "salaries": [
+          18480,
+          15400,
+          12320
+        ],
+        "guaranteed": 33264,
+        "originalAnnual": 15400
+      }
+    }
+  }
+}
