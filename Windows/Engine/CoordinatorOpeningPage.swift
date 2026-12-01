@@ -4,21 +4,30 @@ func returningCoordinatorPage(_ game: Career, screen: String) -> Page {
     var page = Page(screen: screen, title: "Coordinator return", subtitle: "",
                     columns: ["Coach", "Returning job", "Salary"])
     page.actions = [Choice("navigate", "Back to staff", option: "Staff")]
-    guard let club = game.userClub, let office = game.staffOffice,
-          let id = screen.split(separator: "/").last.flatMap({ Int($0) }),
-          let person = office.candidates.first(where: { $0.id == id }),
-          let role = office.returningRole(for: person, at: club),
-          let incumbent = office.staffs[club].first(where: { $0.role == role }),
-          let preview = game.previewStaffHire(.available(id, as: role)) else {
-        page.subtitle = "This appointment is unavailable."
-        return page
+    guard let club = game.userClub, let office = game.staffOffice else { return page }
+    let shortlist = screen == "Former coordinators"
+    let selected = screen.split(separator: "/").last.flatMap { Int($0) }
+    for person in office.candidates where shortlist || person.id == selected {
+        guard let role = office.returningRole(for: person, at: club),
+              let incumbent = office.staffs[club].first(where: { $0.role == role }),
+              let preview = game.previewStaffHire(.available(person.id, as: role)) else { continue }
+        let replacing = "Replaces \(incumbent.name)"
+        let action = Choice("hire", "Hire as \(role.rawValue.lowercased())", option: role.rawValue,
+                            confirm: "Replace \(incumbent.name) with \(person.name) as \(role.rawValue.lowercased())?")
+        let detail = (shortlist ? [replacing] : []) + preview.summary
+        page.rows.append(Entry(key: String(person.id), cells: [person.name, role.rawValue, money(preview.hire.salary)],
+                               detail: detail.joined(separator: "\n"), actions: preview.canHire ? [action] : []))
+        if !shortlist {
+            page.title = person.name
+            page.subtitle = "Previously held this job at \(game.clubs[club].name) · \(replacing)"
+        }
     }
-    page.title = person.name
-    page.subtitle = "Previously held this job at \(game.clubs[club].name) · Replaces \(incumbent.name)"
-    let action = Choice("hire", "Hire as \(role.rawValue.lowercased())", option: role.rawValue,
-                        confirm: "Replace \(incumbent.name) with \(person.name) as \(role.rawValue.lowercased())?")
-    page.rows = [Entry(key: String(id), cells: [person.name, role.rawValue, money(preview.hire.salary)],
-                       detail: preview.summary.joined(separator: "\n"), actions: preview.canHire ? [action] : [])]
+    if shortlist {
+        page.title = "Former coordinators"
+        page.subtitle = "Available to return to \(game.clubs[club].name)"
+    } else if page.rows.isEmpty {
+        page.subtitle = "This appointment is unavailable."
+    }
     return page
 }
 
