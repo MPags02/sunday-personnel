@@ -1,0 +1,2824 @@
+{
+  "weeklyCareers": {
+    "325021": [
+      {
+        "year": 2026,
+        "team": "High Desert Owls",
+        "bye": 7,
+        "teamsOnByeByWeek": [
+          [
+            5,
+            4
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ]
+        ],
+        "injuryReports": {
+          "4": [
+            {
+              "player": "Lance Gordon",
+              "out": 16
+            }
+          ],
+          "5": [
+            {
+              "player": "Seth Williams",
+              "out": 6
+            }
+          ],
+          "9": [
+            {
+              "player": "Ricardo Clay",
+              "out": 2
+            }
+          ],
+          "14": [
+            {
+              "player": "Adrian Quinn",
+              "out": 3
+            }
+          ],
+          "15": [
+            {
+              "player": "Dominic Navarro",
+              "out": 2
+            },
+            {
+              "player": "Calvin Frost",
+              "out": 4
+            },
+            {
+              "player": "Laurence Clemons",
+              "out": 2
+            }
+          ],
+          "17": [
+            {
+              "player": "Manuel Carter",
+              "out": 1
+            }
+          ]
+        },
+        "changedByes": null
+      },
+      {
+        "year": 2027,
+        "team": "High Desert Owls",
+        "bye": 13,
+        "teamsOnByeByWeek": [
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            2
+          ]
+        ],
+        "injuryReports": {
+          "2": [
+            {
+              "player": "Gideon Booker",
+              "out": 3
+            }
+          ],
+          "5": [
+            {
+              "player": "Santiago Tanner",
+              "out": 4
+            }
+          ],
+          "7": [
+            {
+              "player": "Gideon Blackwell",
+              "out": 9
+            },
+            {
+              "player": "Ricardo Clay",
+              "out": 2
+            }
+          ],
+          "8": [
+            {
+              "player": "Gideon Booker",
+              "out": 1
+            }
+          ],
+          "11": [
+            {
+              "player": "Keane Abbott",
+              "out": 4
+            },
+            {
+              "player": "DeAndre Hawkins",
+              "out": 1
+            }
+          ],
+          "17": [
+            {
+              "player": "Laurence Clemons",
+              "out": 35
+            }
+          ]
+        },
+        "changedByes": 26
+      }
+    ],
+    "663041": [
+      {
+        "year": 2026,
+        "team": "Laurel City Swifts",
+        "bye": 13,
+        "teamsOnByeByWeek": [
+          [
+            5,
+            4
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            13,
+            2
+          ],
+          [
+            14,
+            2
+          ]
+        ],
+        "injuryReports": {
+          "1": [
+            {
+              "player": "Devon Foster",
+              "out": 3
+            },
+            {
+              "player": "Ian Duarte",
+              "out": 2
+            }
+          ],
+          "5": [
+            {
+              "player": "Patrick Walden",
+              "out": 3
+            }
+          ],
+          "6": [
+            {
+              "player": "Henry Sanders",
+              "out": 5
+            }
+          ],
+          "9": [
+            {
+              "player": "Fernando Chang",
+              "out": 1
+            }
+          ],
+          "10": [
+            {
+              "player": "Luis Cross",
+              "out": 4
+            }
+          ]
+        },
+        "changedByes": null
+      },
+      {
+        "year": 2027,
+        "team": "Laurel City Swifts",
+        "bye": 12,
+        "teamsOnByeByWeek": [
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            2
+          ]
+        ],
+        "injuryReports": {
+          "2": [
+            {
+              "player": "Dallas Liu",
+              "out": 1
+            },
+            {
+              "player": "Devin Patel",
+              "out": 1
+            }
+          ],
+          "4": [
+            {
+              "player": "Gregory Bellamy",
+              "out": 2
+            }
+          ],
+          "5": [
+            {
+              "player": "Osman Little",
+              "out": 3
+            }
+          ],
+          "6": [
+            {
+              "player": "Easton Gilbert",
+              "out": 1
+            }
+          ],
+          "10": [
+            {
+              "player": "Levi Douglas",
+              "out": 1
+            },
+            {
+              "player": "Clifton Howard",
+              "out": 4
+            }
+          ],
+          "11": [
+            {
+              "player": "Easton Gilbert",
+              "out": 2
+            }
+          ],
+          "13": [
+            {
+              "player": "Dallas Liu",
+              "out": 5
+            },
+            {
+              "player": "Patrick Walden",
+              "out": 5
+            }
+          ],
+          "17": [
+            {
+              "player": "Alexander Alvarez",
+              "out": 2
+            }
+          ]
+        },
+        "changedByes": 28
+      }
+    ]
+  },
+  "compactWeekNine": [
+    "2 starters injured at 636,320,127,31 inside 360,111,760,545",
+    "Advance one week at 390,355,140,31 inside 360,111,760,545",
+    "Trade deadline this week · 1 offer at 768,320,227,31 inside 360,111,760,545",
+    "Tariq Powell cleared · Review return at 390,320,241,31 inside 360,111,760,545",
+    "Opened compact player card for Raymond Benton"
+  ],
+  "returningMagnolia": [
+    "Week 9 Your club has no game this week. ['The Pacific Point Terns front office wants a DT to challenge Wes Nash for a starting job.', '', 'Receive  ·  Hunter Smith (enters at S5), 2029 round 2', '', 'Send  ·  Lorenzo Ibrahim']",
+    "Week 9 idle clubs with unchanged club game statistics 16 active-roster recoveries with at least three weeks remaining 22 [('Iron Harbor Riveters', 'Reuben Craig', 9, 8), ('Fox River Pilots', 'Maxwell Gibbs', 3, 2), ('Fox River Pilots', 'Corey Monroe', 14, 13)]",
+    "2026 Magnolia Forge bye 9 all team byes [(8, 16), (9, 16)] 272 final games",
+    "2027 Magnolia Forge bye 5 all team byes [(5, 6), (6, 2), (7, 6), (8, 2), (9, 4), (10, 2), (11, 2), (13, 4), (14, 4)] 272 final games",
+    "Reopened dated game Archive/2026123 Columbia Narrows at Magnolia Forge 2026 · Week 8 · Final 10–22",
+    "Moved bye for 27 of 32 clubs on year transition"
+  ],
+  "threeYearLinebackerReplays": {
+    "prior": [
+      {
+        "year": 2026,
+        "games": 17,
+        "chart_at_start": {
+          "Diego Carroll": "LB1",
+          "Brett Joseph": "LB2"
+        },
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            40,
+            7
+          ],
+          "2": [
+            26,
+            27
+          ],
+          "3": [
+            13,
+            16
+          ],
+          "4": [
+            25,
+            31
+          ],
+          "5": [
+            35,
+            3
+          ],
+          "6": [
+            28,
+            42
+          ],
+          "7": [
+            21,
+            33
+          ],
+          "9": [
+            3,
+            27
+          ],
+          "10": [
+            31,
+            6
+          ],
+          "11": [
+            10,
+            26
+          ],
+          "12": [
+            17,
+            17
+          ],
+          "13": [
+            26,
+            34
+          ],
+          "14": [
+            17,
+            7
+          ],
+          "15": [
+            21,
+            42
+          ],
+          "16": [
+            17,
+            9
+          ],
+          "17": [
+            12,
+            29
+          ],
+          "18": [
+            30,
+            6
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 141,
+            "held_behind_line": 23,
+            "missed": 34,
+            "rush_loss": 2,
+            "held_behind_line_and_loss": 2,
+            "total_snaps": 1157,
+            "scrimmage_snaps": 1079
+          },
+          "Brett Joseph": {
+            "missed": 29,
+            "held": 94,
+            "held_behind_line": 15,
+            "total_snaps": 926,
+            "scrimmage_snaps": 854
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 1,
+            "play": 11,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 505,
+            "tackler": 436
+          },
+          {
+            "week": 1,
+            "play": 130,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 505,
+            "tackler": 437
+          },
+          {
+            "week": 2,
+            "play": 43,
+            "defender": "Brett Joseph",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 3,
+            "carrier": 606,
+            "tackler": 437
+          },
+          {
+            "week": 2,
+            "play": 57,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -2,
+            "yards": 0,
+            "carrier": 606,
+            "tackler": 436
+          }
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            13,
+            27
+          ],
+          "2": [
+            3,
+            38
+          ],
+          "3": [
+            6,
+            35
+          ],
+          "4": [
+            7,
+            44
+          ],
+          "5": [
+            34,
+            7
+          ],
+          "6": [
+            6,
+            34
+          ],
+          "7": [
+            42,
+            7
+          ],
+          "9": [
+            0,
+            28
+          ],
+          "10": [
+            31,
+            20
+          ],
+          "11": [
+            27,
+            13
+          ],
+          "12": [
+            37,
+            10
+          ],
+          "13": [
+            40,
+            6
+          ],
+          "14": [
+            6,
+            20
+          ],
+          "15": [
+            19,
+            6
+          ],
+          "16": [
+            28,
+            7
+          ],
+          "17": [
+            34,
+            6
+          ],
+          "18": [
+            26,
+            14
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "missed": 39,
+            "held": 173,
+            "held_behind_line": 22,
+            "total_snaps": 1250,
+            "scrimmage_snaps": 1156
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 1,
+            "play": 139,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 506,
+            "tackler": null
+          },
+          {
+            "week": 1,
+            "play": 158,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 3027152,
+            "tackler": 436
+          },
+          {
+            "week": 3,
+            "play": 78,
+            "defender": "Diego Carroll",
+            "opponent": 7,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 3027059,
+            "tackler": 436
+          },
+          {
+            "week": 3,
+            "play": 146,
+            "defender": "Diego Carroll",
+            "opponent": 7,
+            "first_contact": -2,
+            "yards": 2,
+            "carrier": 706,
+            "tackler": 436
+          }
+        ]
+      },
+      {
+        "year": 2028,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            9,
+            45
+          ],
+          "2": [
+            38,
+            31
+          ],
+          "3": [
+            17,
+            23
+          ],
+          "4": [
+            15,
+            3
+          ],
+          "5": [
+            13,
+            45
+          ],
+          "6": [
+            13,
+            24
+          ],
+          "7": [
+            9,
+            41
+          ],
+          "9": [
+            17,
+            56
+          ],
+          "10": [
+            31,
+            14
+          ],
+          "11": [
+            13,
+            17
+          ],
+          "12": [
+            28,
+            16
+          ],
+          "13": [
+            27,
+            35
+          ],
+          "14": [
+            40,
+            28
+          ],
+          "15": [
+            3,
+            27
+          ],
+          "16": [
+            26,
+            3
+          ],
+          "17": [
+            23,
+            14
+          ],
+          "18": [
+            23,
+            17
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 167,
+            "missed": 35,
+            "held_behind_line": 24,
+            "rush_loss": 2,
+            "held_behind_line_and_loss": 1,
+            "total_snaps": 1321,
+            "scrimmage_snaps": 1213
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 2,
+            "play": 86,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 4001,
+            "tackler": 436
+          },
+          {
+            "week": 3,
+            "play": 12,
+            "defender": "Diego Carroll",
+            "opponent": 7,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 3027059,
+            "tackler": 436
+          },
+          {
+            "week": 4,
+            "play": 31,
+            "defender": "Diego Carroll",
+            "opponent": 0,
+            "first_contact": -1,
+            "yards": 3,
+            "carrier": 1105,
+            "tackler": 436
+          },
+          {
+            "week": 4,
+            "play": 112,
+            "defender": "Diego Carroll",
+            "opponent": 0,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 5,
+            "tackler": 436
+          }
+        ]
+      }
+    ],
+    "wrap": [
+      {
+        "year": 2026,
+        "games": 17,
+        "chart_at_start": {
+          "Diego Carroll": "LB1",
+          "Brett Joseph": "LB2"
+        },
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            46,
+            7
+          ],
+          "2": [
+            22,
+            12
+          ],
+          "3": [
+            7,
+            31
+          ],
+          "4": [
+            3,
+            42
+          ],
+          "5": [
+            25,
+            10
+          ],
+          "6": [
+            31,
+            13
+          ],
+          "7": [
+            42,
+            38
+          ],
+          "9": [
+            22,
+            30
+          ],
+          "10": [
+            44,
+            13
+          ],
+          "11": [
+            24,
+            21
+          ],
+          "12": [
+            34,
+            10
+          ],
+          "13": [
+            23,
+            27
+          ],
+          "14": [
+            14,
+            21
+          ],
+          "15": [
+            15,
+            23
+          ],
+          "16": [
+            31,
+            9
+          ],
+          "17": [
+            31,
+            38
+          ],
+          "18": [
+            34,
+            24
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 93,
+            "held_behind_line": 12,
+            "missed": 29,
+            "rush_loss": 1,
+            "held_behind_line_and_loss": 1,
+            "total_snaps": 876,
+            "scrimmage_snaps": 813
+          },
+          "Brett Joseph": {
+            "missed": 26,
+            "held": 112,
+            "held_behind_line": 11,
+            "total_snaps": 1140,
+            "scrimmage_snaps": 1059
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 1,
+            "play": 11,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 0,
+            "carrier": 505,
+            "tackler": 436
+          },
+          {
+            "week": 1,
+            "play": 130,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 505,
+            "tackler": 437
+          },
+          {
+            "week": 2,
+            "play": 28,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -2,
+            "yards": 0,
+            "carrier": 605,
+            "tackler": 436
+          },
+          {
+            "week": 2,
+            "play": 95,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -3,
+            "yards": -2,
+            "carrier": 606,
+            "tackler": 436
+          }
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            13,
+            31
+          ],
+          "2": [
+            7,
+            41
+          ],
+          "3": [
+            13,
+            19
+          ],
+          "4": [
+            0,
+            29
+          ],
+          "5": [
+            38,
+            17
+          ],
+          "6": [
+            3,
+            26
+          ],
+          "7": [
+            26,
+            14
+          ],
+          "9": [
+            0,
+            41
+          ],
+          "10": [
+            37,
+            16
+          ],
+          "11": [
+            3,
+            13
+          ],
+          "12": [
+            26,
+            6
+          ],
+          "13": [
+            18,
+            13
+          ],
+          "14": [
+            6,
+            23
+          ],
+          "15": [
+            24,
+            6
+          ],
+          "16": [
+            30,
+            10
+          ],
+          "17": [
+            37,
+            9
+          ],
+          "18": [
+            27,
+            14
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "missed": 23,
+            "held": 89,
+            "held_behind_line": 10,
+            "rush_loss": 2,
+            "held_behind_line_and_loss": 1,
+            "total_snaps": 789,
+            "scrimmage_snaps": 729
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 4,
+            "play": 10,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -3,
+            "yards": 0,
+            "carrier": 806,
+            "tackler": null
+          },
+          {
+            "week": 4,
+            "play": 20,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 804,
+            "tackler": 436
+          },
+          {
+            "week": 4,
+            "play": 86,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -3,
+            "yards": -1,
+            "carrier": 804,
+            "tackler": 436
+          },
+          {
+            "week": 5,
+            "play": 142,
+            "defender": "Diego Carroll",
+            "opponent": 9,
+            "first_contact": -2,
+            "yards": 0,
+            "carrier": 904,
+            "tackler": 436
+          }
+        ]
+      },
+      {
+        "year": 2028,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            16,
+            24
+          ],
+          "2": [
+            21,
+            41
+          ],
+          "3": [
+            3,
+            10
+          ],
+          "4": [
+            17,
+            10
+          ],
+          "5": [
+            20,
+            27
+          ],
+          "6": [
+            24,
+            18
+          ],
+          "7": [
+            20,
+            26
+          ],
+          "9": [
+            20,
+            28
+          ],
+          "10": [
+            30,
+            3
+          ],
+          "11": [
+            10,
+            24
+          ],
+          "12": [
+            29,
+            16
+          ],
+          "13": [
+            41,
+            30
+          ],
+          "14": [
+            35,
+            16
+          ],
+          "15": [
+            17,
+            31
+          ],
+          "16": [
+            20,
+            10
+          ],
+          "17": [
+            48,
+            16
+          ],
+          "18": [
+            31,
+            26
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 99,
+            "missed": 26,
+            "rush_loss": 2,
+            "held_behind_line": 15,
+            "held_behind_line_and_loss": 2,
+            "total_snaps": 871,
+            "scrimmage_snaps": 811
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 2,
+            "play": 52,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -4,
+            "yards": -1,
+            "carrier": 605,
+            "tackler": 436
+          },
+          {
+            "week": 2,
+            "play": 71,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 0,
+            "carrier": 3027112,
+            "tackler": 436
+          },
+          {
+            "week": 3,
+            "play": 66,
+            "defender": "Diego Carroll",
+            "opponent": 7,
+            "first_contact": -1,
+            "yards": -1,
+            "carrier": 3027059,
+            "tackler": 436
+          },
+          {
+            "week": 3,
+            "play": 68,
+            "defender": "Diego Carroll",
+            "opponent": 7,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 1206,
+            "tackler": null
+          }
+        ]
+      }
+    ],
+    "promoted": [
+      {
+        "year": 2026,
+        "games": 17,
+        "chart_at_start": {
+          "Brett Joseph": "LB1",
+          "Diego Carroll": "LB2"
+        },
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            38,
+            10
+          ],
+          "2": [
+            33,
+            29
+          ],
+          "3": [
+            9,
+            21
+          ],
+          "4": [
+            28,
+            31
+          ],
+          "5": [
+            21,
+            13
+          ],
+          "6": [
+            17,
+            44
+          ],
+          "7": [
+            24,
+            21
+          ],
+          "9": [
+            21,
+            19
+          ],
+          "10": [
+            34,
+            21
+          ],
+          "11": [
+            3,
+            40
+          ],
+          "12": [
+            17,
+            20
+          ],
+          "13": [
+            38,
+            26
+          ],
+          "14": [
+            27,
+            24
+          ],
+          "15": [
+            13,
+            35
+          ],
+          "16": [
+            16,
+            20
+          ],
+          "17": [
+            24,
+            16
+          ],
+          "18": [
+            27,
+            6
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "missed": 50,
+            "held": 121,
+            "held_behind_line": 12,
+            "rush_loss": 1,
+            "held_behind_line_and_loss": 1,
+            "total_snaps": 1161,
+            "scrimmage_snaps": 1079
+          },
+          "Brett Joseph": {
+            "held": 137,
+            "held_behind_line": 22,
+            "missed": 28,
+            "rush_loss": 4,
+            "held_behind_line_and_loss": 6,
+            "total_snaps": 1164,
+            "scrimmage_snaps": 1082
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 1,
+            "play": 11,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 0,
+            "carrier": 505,
+            "tackler": 437
+          },
+          {
+            "week": 1,
+            "play": 58,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -2,
+            "yards": -1,
+            "carrier": 505,
+            "tackler": 437
+          },
+          {
+            "week": 1,
+            "play": 121,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 504,
+            "tackler": 437
+          },
+          {
+            "week": 2,
+            "play": 28,
+            "defender": "Brett Joseph",
+            "opponent": 6,
+            "first_contact": -2,
+            "yards": 0,
+            "carrier": 605,
+            "tackler": 437
+          }
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            3,
+            43
+          ],
+          "2": [
+            6,
+            23
+          ],
+          "3": [
+            19,
+            23
+          ],
+          "4": [
+            12,
+            13
+          ],
+          "5": [
+            24,
+            3
+          ],
+          "6": [
+            17,
+            48
+          ],
+          "7": [
+            34,
+            7
+          ],
+          "9": [
+            3,
+            51
+          ],
+          "10": [
+            35,
+            17
+          ],
+          "11": [
+            10,
+            33
+          ],
+          "12": [
+            45,
+            6
+          ],
+          "13": [
+            34,
+            10
+          ],
+          "14": [
+            17,
+            32
+          ],
+          "15": [
+            27,
+            7
+          ],
+          "16": [
+            31,
+            12
+          ],
+          "17": [
+            22,
+            2
+          ],
+          "18": [
+            16,
+            10
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 109,
+            "held_behind_line": 16,
+            "missed": 26,
+            "rush_loss": 4,
+            "held_behind_line_and_loss": 5,
+            "total_snaps": 851,
+            "scrimmage_snaps": 789
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 2,
+            "play": 3,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 3027232,
+            "tackler": null
+          },
+          {
+            "week": 4,
+            "play": 12,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -3,
+            "yards": -1,
+            "carrier": 804,
+            "tackler": 436
+          },
+          {
+            "week": 4,
+            "play": 74,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -2,
+            "yards": -1,
+            "carrier": 807,
+            "tackler": null
+          },
+          {
+            "week": 4,
+            "play": 166,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 807,
+            "tackler": 436
+          }
+        ]
+      },
+      {
+        "year": 2028,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            17,
+            41
+          ],
+          "2": [
+            0,
+            23
+          ],
+          "3": [
+            16,
+            40
+          ],
+          "4": [
+            20,
+            8
+          ],
+          "5": [
+            17,
+            20
+          ],
+          "6": [
+            21,
+            22
+          ],
+          "7": [
+            13,
+            33
+          ],
+          "9": [
+            17,
+            15
+          ],
+          "10": [
+            17,
+            14
+          ],
+          "11": [
+            7,
+            27
+          ],
+          "12": [
+            17,
+            3
+          ],
+          "13": [
+            24,
+            43
+          ],
+          "14": [
+            27,
+            14
+          ],
+          "15": [
+            17,
+            15
+          ],
+          "16": [
+            36,
+            10
+          ],
+          "17": [
+            20,
+            7
+          ],
+          "18": [
+            13,
+            0
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 145,
+            "missed": 46,
+            "held_behind_line": 24,
+            "rush_loss": 1,
+            "held_behind_line_and_loss": 2,
+            "total_snaps": 1259,
+            "scrimmage_snaps": 1171
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 1,
+            "play": 32,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 505,
+            "tackler": 436
+          },
+          {
+            "week": 2,
+            "play": 9,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 804,
+            "tackler": 436
+          },
+          {
+            "week": 2,
+            "play": 97,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 804,
+            "tackler": 436
+          },
+          {
+            "week": 3,
+            "play": 42,
+            "defender": "Diego Carroll",
+            "opponent": 7,
+            "first_contact": -2,
+            "yards": -1,
+            "carrier": 2405,
+            "tackler": 436
+          }
+        ]
+      }
+    ],
+    "combined": [
+      {
+        "year": 2026,
+        "games": 17,
+        "chart_at_start": {
+          "Brett Joseph": "LB1",
+          "Diego Carroll": "LB2"
+        },
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            38,
+            10
+          ],
+          "2": [
+            33,
+            29
+          ],
+          "3": [
+            9,
+            21
+          ],
+          "4": [
+            28,
+            31
+          ],
+          "5": [
+            21,
+            13
+          ],
+          "6": [
+            17,
+            44
+          ],
+          "7": [
+            24,
+            21
+          ],
+          "9": [
+            21,
+            19
+          ],
+          "10": [
+            34,
+            21
+          ],
+          "11": [
+            3,
+            40
+          ],
+          "12": [
+            17,
+            20
+          ],
+          "13": [
+            38,
+            26
+          ],
+          "14": [
+            27,
+            24
+          ],
+          "15": [
+            13,
+            35
+          ],
+          "16": [
+            16,
+            20
+          ],
+          "17": [
+            24,
+            16
+          ],
+          "18": [
+            27,
+            6
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "missed": 50,
+            "held": 121,
+            "held_behind_line": 12,
+            "rush_loss": 1,
+            "held_behind_line_and_loss": 1,
+            "total_snaps": 1161,
+            "scrimmage_snaps": 1079
+          },
+          "Brett Joseph": {
+            "held": 137,
+            "held_behind_line": 22,
+            "missed": 28,
+            "rush_loss": 4,
+            "held_behind_line_and_loss": 6,
+            "total_snaps": 1164,
+            "scrimmage_snaps": 1082
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 1,
+            "play": 11,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 0,
+            "carrier": 505,
+            "tackler": 437
+          },
+          {
+            "week": 1,
+            "play": 58,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -2,
+            "yards": -1,
+            "carrier": 505,
+            "tackler": 437
+          },
+          {
+            "week": 1,
+            "play": 121,
+            "defender": "Brett Joseph",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 504,
+            "tackler": 437
+          },
+          {
+            "week": 2,
+            "play": 28,
+            "defender": "Brett Joseph",
+            "opponent": 6,
+            "first_contact": -2,
+            "yards": 0,
+            "carrier": 605,
+            "tackler": 437
+          }
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            3,
+            43
+          ],
+          "2": [
+            6,
+            23
+          ],
+          "3": [
+            19,
+            23
+          ],
+          "4": [
+            12,
+            13
+          ],
+          "5": [
+            24,
+            3
+          ],
+          "6": [
+            3,
+            29
+          ],
+          "7": [
+            16,
+            10
+          ],
+          "9": [
+            3,
+            47
+          ],
+          "10": [
+            62,
+            3
+          ],
+          "11": [
+            21,
+            17
+          ],
+          "12": [
+            34,
+            10
+          ],
+          "13": [
+            19,
+            9
+          ],
+          "14": [
+            17,
+            9
+          ],
+          "15": [
+            22,
+            10
+          ],
+          "16": [
+            34,
+            7
+          ],
+          "17": [
+            42,
+            6
+          ],
+          "18": [
+            27,
+            7
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 111,
+            "held_behind_line": 13,
+            "missed": 31,
+            "rush_loss": 3,
+            "held_behind_line_and_loss": 3,
+            "total_snaps": 898,
+            "scrimmage_snaps": 833
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 2,
+            "play": 3,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 3027232,
+            "tackler": null
+          },
+          {
+            "week": 4,
+            "play": 12,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -3,
+            "yards": -1,
+            "carrier": 804,
+            "tackler": 436
+          },
+          {
+            "week": 4,
+            "play": 74,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -2,
+            "yards": -1,
+            "carrier": 807,
+            "tackler": null
+          },
+          {
+            "week": 4,
+            "play": 166,
+            "defender": "Diego Carroll",
+            "opponent": 8,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 807,
+            "tackler": 436
+          }
+        ]
+      },
+      {
+        "year": 2028,
+        "games": 17,
+        "chart_at_start": null,
+        "team": 4,
+        "score_by_week": {
+          "1": [
+            3,
+            38
+          ],
+          "2": [
+            13,
+            24
+          ],
+          "3": [
+            27,
+            33
+          ],
+          "4": [
+            28,
+            10
+          ],
+          "5": [
+            7,
+            27
+          ],
+          "6": [
+            20,
+            7
+          ],
+          "7": [
+            13,
+            24
+          ],
+          "8": [
+            6,
+            42
+          ],
+          "10": [
+            20,
+            21
+          ],
+          "11": [
+            14,
+            41
+          ],
+          "12": [
+            48,
+            6
+          ],
+          "13": [
+            18,
+            24
+          ],
+          "14": [
+            31,
+            20
+          ],
+          "15": [
+            20,
+            33
+          ],
+          "16": [
+            35,
+            10
+          ],
+          "17": [
+            19,
+            7
+          ],
+          "18": [
+            30,
+            9
+          ]
+        },
+        "players": {
+          "Diego Carroll": {
+            "held": 34,
+            "held_behind_line": 5,
+            "missed": 5,
+            "total_snaps": 218,
+            "scrimmage_snaps": 200
+          },
+          "Brett Joseph": {
+            "total_snaps": 0,
+            "scrimmage_snaps": 0
+          }
+        },
+        "weekly_reopen_verified": true,
+        "examples": [
+          {
+            "week": 16,
+            "play": 2,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 3027152,
+            "tackler": 436
+          },
+          {
+            "week": 16,
+            "play": 32,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 2,
+            "carrier": 3027152,
+            "tackler": 436
+          },
+          {
+            "week": 16,
+            "play": 89,
+            "defender": "Diego Carroll",
+            "opponent": 5,
+            "first_contact": -1,
+            "yards": 1,
+            "carrier": 505,
+            "tackler": 436
+          },
+          {
+            "week": 17,
+            "play": 40,
+            "defender": "Diego Carroll",
+            "opponent": 6,
+            "first_contact": -1,
+            "yards": 3,
+            "carrier": 3027232,
+            "tackler": 436
+          }
+        ]
+      }
+    ]
+  },
+  "firstContactAtMinusTwo": {
+    "original": [
+      17,
+      421
+    ],
+    "after": [
+      147,
+      394
+    ]
+  },
+  "staffReviews": {
+    "73153": {
+      "year": 2026,
+      "appointments": [
+        {
+          "coach": "Maxwell Jordan",
+          "job": "Head coach",
+          "destination": "Granite Coast Breakers",
+          "source": "Bayou Port Egrets",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 12
+        },
+        {
+          "coach": "Carlos Mason",
+          "job": "Offensive coordinator",
+          "destination": "Bayou Port Egrets",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        },
+        {
+          "coach": "Ethan Mack",
+          "job": "Head coach",
+          "destination": "Bayou Port Egrets",
+          "source": "Red Mesa Bighorns",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 15
+        },
+        {
+          "coach": "Abel Henderson",
+          "job": "Offensive coordinator",
+          "destination": "Red Mesa Bighorns",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        },
+        {
+          "coach": "Emerson Archer",
+          "job": "Head coach",
+          "destination": "Mill Creek Foundry",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        },
+        {
+          "coach": "Nelson Ward",
+          "job": "Head coach",
+          "destination": "Blue Ridge Lanterns",
+          "source": "Flint Hills Copperheads",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 12
+        },
+        {
+          "coach": "Asher Johnson",
+          "job": "Offensive coordinator",
+          "destination": "Flint Hills Copperheads",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        },
+        {
+          "coach": "Lorenzo Price",
+          "job": "Head coach",
+          "destination": "Tidewater Ospreys",
+          "source": "Lake City Herons",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 11
+        },
+        {
+          "coach": "Alec Griffin",
+          "job": "Defensive coordinator",
+          "destination": "Lake City Herons",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        }
+      ],
+      "clubs": {
+        "8": {
+          "before": {
+            "club": "Bayou Port Egrets",
+            "staff": {
+              "Head coach": "Gabriel Adeyemi",
+              "Offensive coordinator": "Maxwell Jordan",
+              "Defensive coordinator": "Grant Reynolds"
+            },
+            "caller": "Maxwell Jordan",
+            "offense": "Max protection",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 12403,
+            "staff_budget_thousands": 15481,
+            "completed_season": {
+              "wins": 12,
+              "losses": 5,
+              "ties": 0,
+              "pointsFor": 380,
+              "pointsAgainst": 244
+            },
+            "owner_target": 12,
+            "owner_patience": 1
+          },
+          "spring": {
+            "club": "Bayou Port Egrets",
+            "staff": {
+              "Head coach": "Ethan Mack",
+              "Offensive coordinator": "Carlos Mason",
+              "Defensive coordinator": "Grant Reynolds"
+            },
+            "caller": "Carlos Mason",
+            "offense": "Spread vertical",
+            "defense": "Split safeties",
+            "familiarity": [
+              0.4,
+              1.0
+            ],
+            "staff_pay_thousands": 10517,
+            "staff_budget_thousands": 15481,
+            "completed_season": {
+              "wins": 12,
+              "losses": 5,
+              "ties": 0,
+              "pointsFor": 380,
+              "pointsAgainst": 244
+            },
+            "owner_target": 12,
+            "owner_patience": 1
+          },
+          "following": {
+            "club": "Bayou Port Egrets",
+            "staff": {
+              "Head coach": "Ethan Mack",
+              "Offensive coordinator": "Carlos Mason",
+              "Defensive coordinator": "Grant Reynolds"
+            },
+            "caller": "Carlos Mason",
+            "offense": "Spread vertical",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 10517,
+            "staff_budget_thousands": 15481,
+            "completed_season": {
+              "wins": 13,
+              "losses": 4,
+              "ties": 0,
+              "pointsFor": 395,
+              "pointsAgainst": 257
+            },
+            "owner_target": 12,
+            "owner_patience": 1
+          },
+          "returning_players": [
+            {
+              "player": "Heath Dennis",
+              "position": "QB",
+              "metrics": [
+                "attempts",
+                "passYards",
+                "sacksTaken"
+              ],
+              "before": [
+                12,
+                164,
+                0
+              ],
+              "following": [
+                680,
+                4349,
+                25
+              ]
+            },
+            {
+              "player": "Hayden Moore",
+              "position": "RB",
+              "metrics": [
+                "rushes",
+                "rushYards",
+                "receivingYards"
+              ],
+              "before": [
+                157,
+                743,
+                39
+              ],
+              "following": [
+                84,
+                412,
+                100
+              ]
+            },
+            {
+              "player": "Louis Gaines",
+              "position": "WR",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                106,
+                57,
+                729
+              ],
+              "following": [
+                118,
+                75,
+                1027
+              ]
+            },
+            {
+              "player": "Walter Brooks",
+              "position": "TE",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                117,
+                71,
+                1020
+              ],
+              "following": [
+                81,
+                57,
+                583
+              ]
+            }
+          ]
+        },
+        "24": {
+          "before": {
+            "club": "Blue Ridge Lanterns",
+            "staff": {
+              "Head coach": "Kurt Coleman",
+              "Offensive coordinator": "James Turner",
+              "Defensive coordinator": "Esteban Norris"
+            },
+            "caller": "Kurt Coleman",
+            "offense": "Max protection",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 10823,
+            "staff_budget_thousands": 14477,
+            "completed_season": {
+              "wins": 4,
+              "losses": 13,
+              "ties": 0,
+              "pointsFor": 321,
+              "pointsAgainst": 383
+            },
+            "owner_target": 8,
+            "owner_patience": 1
+          },
+          "spring": {
+            "club": "Blue Ridge Lanterns",
+            "staff": {
+              "Head coach": "Nelson Ward",
+              "Offensive coordinator": "James Turner",
+              "Defensive coordinator": "Esteban Norris"
+            },
+            "caller": "Nelson Ward",
+            "offense": "Wide zone",
+            "defense": "Split safeties",
+            "familiarity": [
+              0.4,
+              1.0
+            ],
+            "staff_pay_thousands": 10193,
+            "staff_budget_thousands": 14477,
+            "completed_season": {
+              "wins": 4,
+              "losses": 13,
+              "ties": 0,
+              "pointsFor": 321,
+              "pointsAgainst": 383
+            },
+            "owner_target": 6,
+            "owner_patience": 1
+          },
+          "following": {
+            "club": "Blue Ridge Lanterns",
+            "staff": {
+              "Head coach": "Nelson Ward",
+              "Offensive coordinator": "James Turner",
+              "Defensive coordinator": "Esteban Norris"
+            },
+            "caller": "Nelson Ward",
+            "offense": "Wide zone",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 10193,
+            "staff_budget_thousands": 14477,
+            "completed_season": {
+              "wins": 4,
+              "losses": 13,
+              "ties": 0,
+              "pointsFor": 224,
+              "pointsAgainst": 362
+            },
+            "owner_target": 6,
+            "owner_patience": 1
+          },
+          "returning_players": [
+            {
+              "player": "Gregory Lee",
+              "position": "QB",
+              "metrics": [
+                "attempts",
+                "passYards",
+                "sacksTaken"
+              ],
+              "before": [
+                510,
+                3544,
+                42
+              ],
+              "following": [
+                486,
+                3442,
+                43
+              ]
+            },
+            {
+              "player": "Charles Brown",
+              "position": "RB",
+              "metrics": [
+                "rushes",
+                "rushYards",
+                "receivingYards"
+              ],
+              "before": [
+                22,
+                30,
+                0
+              ],
+              "following": [
+                112,
+                234,
+                57
+              ]
+            },
+            {
+              "player": "Anthony Garza",
+              "position": "WR",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                140,
+                86,
+                1112
+              ],
+              "following": [
+                154,
+                109,
+                1247
+              ]
+            },
+            {
+              "player": "Corey Morris",
+              "position": "TE",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                31,
+                18,
+                201
+              ],
+              "following": [
+                13,
+                9,
+                73
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "84217": {
+      "year": 2026,
+      "appointments": [
+        {
+          "coach": "Jordan Barker",
+          "job": "Head coach",
+          "destination": "Atlantic Reach Sailors",
+          "source": "Mill Creek Foundry",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 15
+        },
+        {
+          "coach": "Keane Robinson",
+          "job": "Offensive coordinator",
+          "destination": "Mill Creek Foundry",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        },
+        {
+          "coach": "Troy James",
+          "job": "Head coach",
+          "destination": "Prairie City Bison",
+          "source": "Granite Coast Breakers",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 13
+        },
+        {
+          "coach": "Carlos Carr",
+          "job": "Offensive coordinator",
+          "destination": "Granite Coast Breakers",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        },
+        {
+          "coach": "Harold Ahmed",
+          "job": "Head coach",
+          "destination": "Tidewater Ospreys",
+          "source": "Bayou Port Egrets",
+          "held_at_season_end": true,
+          "prior_games": 17,
+          "prior_wins": 14
+        },
+        {
+          "coach": "Cecil Barker",
+          "job": "Offensive coordinator",
+          "destination": "Bayou Port Egrets",
+          "source": null,
+          "held_at_season_end": null,
+          "prior_games": 0,
+          "prior_wins": 0
+        }
+      ],
+      "clubs": {
+        "23": {
+          "before": {
+            "club": "Mill Creek Foundry",
+            "staff": {
+              "Head coach": "Anthony Blake",
+              "Offensive coordinator": "Jordan Barker",
+              "Defensive coordinator": "Damon McCall"
+            },
+            "caller": "Anthony Blake",
+            "offense": "Spread vertical",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 12022,
+            "staff_budget_thousands": 13665,
+            "completed_season": {
+              "wins": 15,
+              "losses": 2,
+              "ties": 0,
+              "pointsFor": 343,
+              "pointsAgainst": 161
+            },
+            "owner_target": 9,
+            "owner_patience": 4
+          },
+          "spring": {
+            "club": "Mill Creek Foundry",
+            "staff": {
+              "Head coach": "Anthony Blake",
+              "Offensive coordinator": "Keane Robinson",
+              "Defensive coordinator": "Damon McCall"
+            },
+            "caller": "Anthony Blake",
+            "offense": "Spread vertical",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 11753,
+            "staff_budget_thousands": 13665,
+            "completed_season": {
+              "wins": 15,
+              "losses": 2,
+              "ties": 0,
+              "pointsFor": 343,
+              "pointsAgainst": 161
+            },
+            "owner_target": 13,
+            "owner_patience": 4
+          },
+          "following": {
+            "club": "Mill Creek Foundry",
+            "staff": {
+              "Head coach": "Anthony Blake",
+              "Offensive coordinator": "Keane Robinson",
+              "Defensive coordinator": "Damon McCall"
+            },
+            "caller": "Anthony Blake",
+            "offense": "Spread vertical",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 11753,
+            "staff_budget_thousands": 13665,
+            "completed_season": {
+              "wins": 5,
+              "losses": 11,
+              "ties": 1,
+              "pointsFor": 225,
+              "pointsAgainst": 327
+            },
+            "owner_target": 13,
+            "owner_patience": 4
+          },
+          "returning_players": [
+            {
+              "player": "Jeremiah Ellis",
+              "position": "QB",
+              "metrics": [
+                "attempts",
+                "passYards",
+                "sacksTaken"
+              ],
+              "before": [
+                505,
+                3661,
+                92
+              ],
+              "following": [
+                505,
+                3282,
+                89
+              ]
+            },
+            {
+              "player": "Marcus Benton",
+              "position": "RB",
+              "metrics": [
+                "rushes",
+                "rushYards",
+                "receivingYards"
+              ],
+              "before": [
+                203,
+                773,
+                360
+              ],
+              "following": [
+                183,
+                605,
+                412
+              ]
+            },
+            {
+              "player": "Anthony Okoro",
+              "position": "WR",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                84,
+                54,
+                767
+              ],
+              "following": [
+                74,
+                56,
+                697
+              ]
+            },
+            {
+              "player": "Esteban Clarke",
+              "position": "TE",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                13,
+                7,
+                108
+              ],
+              "following": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "26": {
+          "before": {
+            "club": "Tidewater Ospreys",
+            "staff": {
+              "Head coach": "Liam Freeman",
+              "Offensive coordinator": "Mario Boyd",
+              "Defensive coordinator": "Chris Burgess"
+            },
+            "caller": "Mario Boyd",
+            "offense": "Max protection",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 11526,
+            "staff_budget_thousands": 14951,
+            "completed_season": {
+              "wins": 3,
+              "losses": 14,
+              "ties": 0,
+              "pointsFor": 230,
+              "pointsAgainst": 457
+            },
+            "owner_target": 5,
+            "owner_patience": 1
+          },
+          "spring": {
+            "club": "Tidewater Ospreys",
+            "staff": {
+              "Head coach": "Harold Ahmed",
+              "Offensive coordinator": "Mario Boyd",
+              "Defensive coordinator": "Chris Burgess"
+            },
+            "caller": "Harold Ahmed",
+            "offense": "Wide zone",
+            "defense": "Split safeties",
+            "familiarity": [
+              0.4,
+              1.0
+            ],
+            "staff_pay_thousands": 12599,
+            "staff_budget_thousands": 14951,
+            "completed_season": {
+              "wins": 3,
+              "losses": 14,
+              "ties": 0,
+              "pointsFor": 230,
+              "pointsAgainst": 457
+            },
+            "owner_target": 5,
+            "owner_patience": 1
+          },
+          "following": {
+            "club": "Tidewater Ospreys",
+            "staff": {
+              "Head coach": "Harold Ahmed",
+              "Offensive coordinator": "Mario Boyd",
+              "Defensive coordinator": "Chris Burgess"
+            },
+            "caller": "Harold Ahmed",
+            "offense": "Wide zone",
+            "defense": "Split safeties",
+            "familiarity": [
+              1.0,
+              1.0
+            ],
+            "staff_pay_thousands": 12599,
+            "staff_budget_thousands": 14951,
+            "completed_season": {
+              "wins": 9,
+              "losses": 8,
+              "ties": 0,
+              "pointsFor": 422,
+              "pointsAgainst": 390
+            },
+            "owner_target": 5,
+            "owner_patience": 1
+          },
+          "returning_players": [
+            {
+              "player": "Jackson Evans",
+              "position": "QB",
+              "metrics": [
+                "attempts",
+                "passYards",
+                "sacksTaken"
+              ],
+              "before": [
+                0,
+                0,
+                0
+              ],
+              "following": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "player": "Bryce Bennett",
+              "position": "RB",
+              "metrics": [
+                "rushes",
+                "rushYards",
+                "receivingYards"
+              ],
+              "before": [
+                163,
+                259,
+                57
+              ],
+              "following": [
+                6,
+                39,
+                21
+              ]
+            },
+            {
+              "player": "Quincy Esparza",
+              "position": "WR",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                99,
+                51,
+                551
+              ],
+              "following": [
+                65,
+                39,
+                453
+              ]
+            },
+            {
+              "player": "Seth Caldwell",
+              "position": "TE",
+              "metrics": [
+                "targets",
+                "catches",
+                "receivingYards"
+              ],
+              "before": [
+                90,
+                64,
+                927
+              ],
+              "following": [
+                77,
+                54,
+                741
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "auditedLeagueGames": 816,
+  "featuredGames": 34,
+  "featuredPlayerBoxes": 3014,
+  "nativeChecks": 25,
+  "desktop": "Windows desktop controls passed through 6 club picks, camp, a saved relaunch and retirement: Port Union Beacons   /   2027   /   Week 1   /   $31.01M cap room",
+  "source": "306296a2bef7d6ef7ef394e9d6c30aa7ec9dc89b",
+  "windowsZipSha256": "1c5838bfa5cdf95ab7b478ceed004bd7a27cfd3bd101b60faaac70251e00a45c",
+  "previousWindowsZipSha256": "121eb9d8c8bacf46e2fff45593ba6d042ed1e424580e484a64fbaf0f369b6de5"
+}
