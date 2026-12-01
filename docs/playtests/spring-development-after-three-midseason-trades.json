@@ -1,0 +1,520 @@
+{
+  "reopenedLinebackerAndLeague": {
+    "public": {
+      "people": 2026,
+      "lateReleaseChangedSkills": [
+        37
+      ],
+      "retirementsChanged": 0,
+      "keep": {
+        "skills": {
+          "power": 89.8191769045229,
+          "speed": 70.61263094970477,
+          "technique": 85.3704462505859,
+          "awareness": 81.94091568315196,
+          "hands": 68.67456158924166,
+          "stamina": 88.43060996693502
+        },
+        "review": {
+          "club": 25,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "practiceSquad": false,
+          "recovering": false,
+          "loss": 1,
+          "clubReps": 0,
+          "teachingSummary": "Other club · 8 weeks / Xavier Carter · zone coverage · 10 weeks"
+        },
+        "screen": "Roster"
+      },
+      "release": {
+        "skills": {
+          "power": 89.8191769045229,
+          "speed": 70.61263094970477,
+          "technique": 86.0308462505859,
+          "awareness": 82.95691568315196,
+          "hands": 68.67456158924166,
+          "stamina": 88.43060996693502
+        },
+        "review": {
+          "club": 13,
+          "coach": "Roman Owusu",
+          "role": "Zone coverage",
+          "practiceSquad": false,
+          "recovering": false,
+          "gain": 3,
+          "loss": 1,
+          "clubReps": 567,
+          "teachingSummary": "Roman Owusu · zone coverage · 8 weeks / Other club · 10 weeks"
+        },
+        "screen": "Free agents"
+      }
+    },
+    "candidate": {
+      "people": 2026,
+      "lateReleaseChangedSkills": [],
+      "retirementsChanged": 0,
+      "keep": {
+        "skills": {
+          "power": 89.8191769045229,
+          "speed": 70.61263094970477,
+          "technique": 86.0308462505859,
+          "awareness": 82.95691568315196,
+          "hands": 68.67456158924166,
+          "stamina": 88.43060996693502
+        },
+        "review": {
+          "club": 25,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "practiceSquad": false,
+          "recovering": false,
+          "gain": 3,
+          "loss": 1,
+          "clubReps": 0,
+          "teachingSummary": "Other club · 8 weeks / Xavier Carter · zone coverage · 10 weeks"
+        },
+        "screen": "Roster"
+      },
+      "release": {
+        "skills": {
+          "power": 89.8191769045229,
+          "speed": 70.61263094970477,
+          "technique": 86.0308462505859,
+          "awareness": 82.95691568315196,
+          "hands": 68.67456158924166,
+          "stamina": 88.43060996693502
+        },
+        "review": {
+          "club": 25,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "practiceSquad": false,
+          "recovering": false,
+          "gain": 3,
+          "loss": 1,
+          "clubReps": 0,
+          "teachingSummary": "Other club · 8 weeks / Xavier Carter · zone coverage · 10 weeks"
+        },
+        "screen": "Free agents"
+      }
+    },
+    "productionComparison": {
+      "sameSizeLeague": 2026,
+      "changedSkills": 19,
+      "changesOutsidePlayersWithMultipleTeachingClubs": 0,
+      "changed": [
+        {
+          "player": 37,
+          "teachingClubs": [
+            13,
+            25
+          ]
+        },
+        {
+          "player": 135,
+          "teachingClubs": [
+            0,
+            1
+          ]
+        },
+        {
+          "player": 334,
+          "teachingClubs": [
+            3,
+            17
+          ]
+        },
+        {
+          "player": 703,
+          "teachingClubs": [
+            7,
+            22
+          ]
+        },
+        {
+          "player": 1139,
+          "teachingClubs": [
+            3,
+            17
+          ]
+        },
+        {
+          "player": 1608,
+          "teachingClubs": [
+            14,
+            16
+          ]
+        },
+        {
+          "player": 1615,
+          "teachingClubs": [
+            11,
+            16
+          ]
+        },
+        {
+          "player": 1815,
+          "teachingClubs": [
+            18,
+            28
+          ]
+        },
+        {
+          "player": 2213,
+          "teachingClubs": [
+            16,
+            22
+          ]
+        },
+        {
+          "player": 2333,
+          "teachingClubs": [
+            23,
+            26
+          ]
+        },
+        {
+          "player": 2334,
+          "teachingClubs": [
+            23,
+            26
+          ]
+        },
+        {
+          "player": 2641,
+          "teachingClubs": [
+            23,
+            26
+          ]
+        },
+        {
+          "player": 2720,
+          "teachingClubs": [
+            16,
+            22
+          ]
+        },
+        {
+          "player": 2809,
+          "teachingClubs": [
+            18,
+            28
+          ]
+        },
+        {
+          "player": 4028,
+          "teachingClubs": [
+            14,
+            16
+          ]
+        },
+        {
+          "player": 4040,
+          "teachingClubs": [
+            1,
+            14
+          ]
+        },
+        {
+          "player": 3027049,
+          "teachingClubs": [
+            0,
+            1
+          ]
+        },
+        {
+          "player": 3027116,
+          "teachingClubs": [
+            9,
+            31
+          ]
+        },
+        {
+          "player": 3027190,
+          "teachingClubs": [
+            9,
+            31
+          ]
+        }
+      ]
+    }
+  },
+  "additionalTrades": [
+    {
+      "name": "Carter Delgado",
+      "position": "WR",
+      "seed": 778013,
+      "price": "2027 R5 · Golden Gate Seals",
+      "playerTradedForHim": "Jack Berry",
+      "depthDecision": "last",
+      "clubSnaps": {
+        "Sun Valley Kestrels": 304,
+        "Golden Gate Seals": 38
+      },
+      "decisions": {
+        "original": {
+          "keep": {
+            "name": "Carter Delgado",
+            "currentClub": "Golden Gate Seals",
+            "observer": 28,
+            "room": "Depth chart & contracts",
+            "currentCard": [
+              "Carter Delgado",
+              "WR6",
+              "54",
+              "28",
+              "Expiring"
+            ],
+            "springSkills": {
+              "power": 61.75823882943827,
+              "speed": 62.59285587233512,
+              "technique": 66.91672764992701,
+              "awareness": 44.82613285517227,
+              "hands": 40.614861244529095,
+              "stamina": 59.24952968194921
+            },
+            "development": {
+              "club": 28,
+              "coach": "Santiago Malone",
+              "role": "Possession receiver",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 38,
+              "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
+            },
+            "seasonSnaps": 342
+          },
+          "release": {
+            "name": "Carter Delgado",
+            "currentClub": null,
+            "observer": 28,
+            "room": "Free agency",
+            "currentCard": [
+              "Carter Delgado",
+              "WR",
+              "55",
+              "Reserve workload",
+              "$0.75M"
+            ],
+            "springSkills": {
+              "power": 61.75823882943827,
+              "speed": 62.59285587233512,
+              "technique": 66.91672764992701,
+              "awareness": 45.13007359591301,
+              "hands": 41.08246238413023,
+              "stamina": 59.24952968194921
+            },
+            "development": {
+              "club": 14,
+              "coach": "Gregory Davis",
+              "role": "Possession receiver",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 289,
+              "teachingSummary": "Gregory Davis · possession receiver · 8 weeks / Other club · 10 weeks"
+            },
+            "seasonSnaps": 342
+          }
+        },
+        "integrated": {
+          "keep": {
+            "name": "Carter Delgado",
+            "currentClub": "Golden Gate Seals",
+            "observer": 28,
+            "room": "Depth chart & contracts",
+            "currentCard": [
+              "Carter Delgado",
+              "WR6",
+              "55",
+              "28",
+              "Expiring"
+            ],
+            "springSkills": {
+              "power": 61.75823882943827,
+              "speed": 62.59285587233512,
+              "technique": 66.91672764992701,
+              "awareness": 45.19177729961671,
+              "hands": 41.177391159059006,
+              "stamina": 59.24952968194921
+            },
+            "development": {
+              "club": 28,
+              "coach": "Santiago Malone",
+              "role": "Possession receiver",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 38,
+              "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
+            },
+            "seasonSnaps": 342
+          },
+          "release": {
+            "name": "Carter Delgado",
+            "currentClub": null,
+            "observer": 28,
+            "room": "Free agency",
+            "currentCard": [
+              "Carter Delgado",
+              "WR",
+              "55",
+              "Reserve workload",
+              "$0.75M"
+            ],
+            "springSkills": {
+              "power": 61.75823882943827,
+              "speed": 62.59285587233512,
+              "technique": 66.91672764992701,
+              "awareness": 45.19177729961671,
+              "hands": 41.177391159059006,
+              "stamina": 59.24952968194921
+            },
+            "development": {
+              "club": 28,
+              "coach": "Santiago Malone",
+              "role": "Possession receiver",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 38,
+              "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
+            },
+            "seasonSnaps": 342
+          }
+        }
+      }
+    },
+    {
+      "name": "Rowan Barrett",
+      "position": "OT",
+      "seed": 778127,
+      "price": "2027 R5 · Eastgate Foxes",
+      "playerTradedForHim": "Kwame Martin",
+      "depthDecision": "first",
+      "clubSnaps": {
+        "Iron Harbor Riveters": 293,
+        "Eastgate Foxes": 700
+      },
+      "decisions": {
+        "original": {
+          "keep": {
+            "name": "Rowan Barrett",
+            "currentClub": "Eastgate Foxes",
+            "observer": null,
+            "room": "Job openings",
+            "currentCard": null,
+            "springSkills": {
+              "power": 73.7472618440788,
+              "speed": 55.552761290936594,
+              "technique": 62.69443644671905,
+              "awareness": 51.524200246980485,
+              "hands": 73.99466751480644,
+              "stamina": 61.45283996681454
+            },
+            "development": {
+              "club": 6,
+              "coach": "Adam Diallo",
+              "role": "Pass protector",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 658,
+              "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+            },
+            "seasonSnaps": 993
+          },
+          "release": {
+            "name": "Rowan Barrett",
+            "currentClub": null,
+            "observer": null,
+            "room": "Job openings",
+            "currentCard": null,
+            "springSkills": {
+              "power": 73.7472618440788,
+              "speed": 55.552761290936594,
+              "technique": 62.69443644671905,
+              "awareness": 51.524200246980485,
+              "hands": 73.99466751480644,
+              "stamina": 61.45283996681454
+            },
+            "development": {
+              "club": 6,
+              "coach": "Adam Diallo",
+              "role": "Pass protector",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 658,
+              "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+            },
+            "seasonSnaps": 993
+          }
+        },
+        "integrated": {
+          "keep": {
+            "name": "Rowan Barrett",
+            "currentClub": "Eastgate Foxes",
+            "observer": null,
+            "room": "Job openings",
+            "currentCard": null,
+            "springSkills": {
+              "power": 73.7472618440788,
+              "speed": 55.552761290936594,
+              "technique": 62.696517643300254,
+              "awareness": 51.52555302475826,
+              "hands": 73.99466751480644,
+              "stamina": 61.45283996681454
+            },
+            "development": {
+              "club": 6,
+              "coach": "Adam Diallo",
+              "role": "Pass protector",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 658,
+              "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+            },
+            "seasonSnaps": 993
+          },
+          "release": {
+            "name": "Rowan Barrett",
+            "currentClub": null,
+            "observer": null,
+            "room": "Job openings",
+            "currentCard": null,
+            "springSkills": {
+              "power": 73.7472618440788,
+              "speed": 55.552761290936594,
+              "technique": 62.696517643300254,
+              "awareness": 51.52555302475826,
+              "hands": 73.99466751480644,
+              "stamina": 61.45283996681454
+            },
+            "development": {
+              "club": 6,
+              "coach": "Adam Diallo",
+              "role": "Pass protector",
+              "practiceSquad": false,
+              "recovering": false,
+              "gain": 3,
+              "clubReps": 658,
+              "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
+            },
+            "seasonSnaps": 993
+          }
+        }
+      }
+    }
+  ],
+  "windowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Cypress City Kings   /   2027   /   Week 1   /   $49.66M cap room",
+  "focusedNativeTestsPassed": 34,
+  "receiverAndTackleReplay": "https://github.com/MPags02/sunday-personnel/tree/faff21514ff3edd530226ed47a93e8f016b9b777/Tools/Experiments/ThreeSpringRoles",
+  "threeYearsOfDepthChoices": "https://github.com/MPags02/sunday-personnel/tree/5215b57da2de4575d5319f811c06b7655ec9bfb3/Tools/Experiments/ThreeSpringRoles",
+  "source": "22776dd932402738bc0e6ecf989f0523288d9d66",
+  "windowsZipSha256": "bbf19b1354be2c27e3753e2cb737e9fca95ed5bdcb89cad9934c4187b58bdc7e",
+  "previousWindowsZipSha256": "4d35811ba2529df91742b143ee1f8f222f7dd8f12cc400b6c2cbf52da21f060b"
+}
