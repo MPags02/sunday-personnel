@@ -1,0 +1,90 @@
+From 1850369ea7e684ee96aac56697eda1a66a401112 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:29:05 -0600
+Subject: [PATCH] Show a gunner's recorded downed punts in his camp evidence
+
+---
+ .../Football/PlayerSupportingFacts.swift      |  7 ++++-
+ Sources/PersonnelCore/League/CampRoster.swift |  1 +
+ .../PersonnelCoreTests/CampRosterTests.swift  | 28 +++++++++++++++++++
+ 3 files changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+index 95843e1..730f163 100644
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -21,6 +21,11 @@ public extension PlayerLine {
+ }
+ 
+ extension PlayerLine {
++    var downedPuntFact: String? {
++        guard let count = puntsDowned, count > 0 else { return nil }
++        return "\(count) \(count == 1 ? "punt" : "punts") downed in coverage"
++    }
++
+     func recordedStatFacts(ledBy lead: Position?, hideReturns: Bool) -> [String] {
+         var facts: [String] = []
+         let passer = attempts > 0 || sacksTaken > 0
+@@ -79,7 +84,7 @@ extension PlayerLine {
+         }
+         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
+         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
+-        if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
++        if let downedPuntFact { facts.append(downedPuntFact) }
+         if let stops = puntStops, stops > 0, stops != recordedTackles?.puntReturnStops { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
+         if let count = onsideRecoveries, count > 0 { facts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
+         if let film {
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index 00dbf65..43b625d 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -294,6 +294,7 @@ public extension Career {
+             if let rushes = f.rushOpportunities, rushes > 0 { notes.append("\(line.pressures) pressures on \(rushes) rushes") }
+         }
+         if let returns = line.returns, returns > 0 { notes.append("\(line.returnYards ?? 0) yd on \(returns) returns") }
++        if let downed = line.downedPuntFact { notes.append(downed) }
+         if let stops = line.puntStops, stops > 0 { notes.append("\(stops) punt coverage stops under 10 yards") }
+         if let punting = line.punting { notes.append(punting.summary) }
+         if line.fieldGoalAttempts > 0 { notes.append("\(line.fieldGoals)/\(line.fieldGoalAttempts) field goals") }
+diff --git a/Tests/PersonnelCoreTests/CampRosterTests.swift b/Tests/PersonnelCoreTests/CampRosterTests.swift
+index c992789..c0402e7 100644
+--- a/Tests/PersonnelCoreTests/CampRosterTests.swift
++++ b/Tests/PersonnelCoreTests/CampRosterTests.swift
+@@ -398,6 +398,34 @@ final class CampRosterTests: XCTestCase {
+         XCTAssertFalse(legacy.contains("0 sacks allowed"))
+     }
+ 
++    func testCutdownDistinguishesDowningALivePuntFromTacklingAReturner() throws {
++        var game = Career(seed: 73_122)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        game.market?.phase = .camp
++        let depth = game.clubs[club].depth(at: .cb)
++        let early = depth[0], multiple = depth[1], other = depth[2]
++        var line = PlayerLine()
++        line.snaps = 7
++        line.specialSnaps = 7
++        game.preseasonStatistics = [other.id: line]
++        line.puntsDowned = 1
++        game.preseasonStatistics?[early.id] = line
++        line.puntsDowned = 2
++        line.puntStops = 2
++        game.preseasonStatistics?[multiple.id] = line
++        let plan = try game.campProjection(for: club)
++        func evidence(_ id: Int) throws -> String {
++            try XCTUnwrap(plan.players.first { $0.id == id }?.evidence)
++        }
++        XCTAssertTrue(try evidence(early.id).contains("1 punt downed in coverage"))
++        XCTAssertFalse(try evidence(early.id).contains("coverage stops"))
++        XCTAssertTrue(try evidence(multiple.id).contains("2 punts downed in coverage · 2 punt coverage stops"))
++        XCTAssertFalse(try evidence(other.id).contains("downed"))
++        line.puntsDowned = 0
++        XCTAssertNil(line.downedPuntFact)
++    }
++
+     func testComparableReservesCanWinASpotOnPuntCoverage() throws {
+         let game = Career(seed: 33)
+         var club = game.clubs[0]
+-- 
+2.51.0.windows.1
+

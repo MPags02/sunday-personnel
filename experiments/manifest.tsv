@@ -82,6 +82,8 @@ draft-and-special-teams/0001-Restore-injured-teammates-in-the-GM-s-chosen-depth-
 draft-and-special-teams/0001-Schedule-division-series-across-the-season-and-rotat.patch	66eeb667d086291120fc19d3d3185579abc7313464e8fe2c95e85f218ddc8d31	3
 draft-and-special-teams/0001-Scout-actual-backfield-protection-pickups-and-follow.patch	20e2002151da8aa7eb937b26d59e026d6965799170b90cd0e5a47979fa4635ec	11
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
+draft-and-special-teams/0001-Show-a-gunner-s-recorded-downed-punts-in-h.after-171.patch	3f5476ce488eae19effb13e585f8829233dc03062c7ec1bfad34a8928bf2ab51	3
+draft-and-special-teams/0001-Show-a-gunner-s-recorded-downed-punts-in-his-camp-ev.patch	d3bb494a96eee7a9571cd961ba8cc6a73eb5acc50d3c7f37e5a63672ab579e9d	3
 draft-and-special-teams/0001-Show-earned-leg-and-placement-outlooks-from-comparab.patch	1d5f4f93c92578bde63d8ffde60676a11fb7ffa3ba5b549e4d24d6ad1d1e79a5	6
 draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
 draft-and-special-teams/0001-Show-new-starter-injuries-on-the-weekly-Office-and-l.patch	4093ea12ff3a31132a58b68d9685d01c3936fb1412107e6a57bede19f74034cf	5
@@ -92,6 +94,7 @@ draft-and-special-teams/0001-Show-the-last-trade-week-and-its-live-offers-on-the
 draft-and-special-teams/0001-Show-the-weekly-return-choice-and-distinguish-camp-f.patch	34451398db3044383824231a1aa92321fe1f5ddaf46cb9f6286d781ad4f7dd11	4
 draft-and-special-teams/0001-Spread-annual-bye-weeks-while-preserving-opponents-a.patch	a8b89f8bf438023cfd0bad9b375a25a4252dbbce9e453c8f0183719ad58c117b	4
 draft-and-special-teams/0001-Trace-a-rebuilding-offense-from-its-53-man-roster-to.patch	37ff0193129225fb08e9a96819a456b419d0d07a5a728918943be3c4e3a2f77c	7
+draft-and-special-teams/0001-Trace-each-named-preseason-gunner-to-the-receiving-t.patch	a09719e1a44d3ae219c31726a42064b7e3ce1a19165fae386d3b52daba01d323	2
 draft-and-special-teams/0001-Trial-a-position-specific-starting-point-for-movemen.patch	5de90a825da75212187560959119af5995714fbd6c44b2d89eb4b0a0c0394bca	3
 draft-and-special-teams/0001-Trial-individual-tackle-techniques-against-the-backs.patch	c98cd4a22a3a2864c53f566f5013db988202b172e33cb2d2286d8b3e16eac465	11
 draft-and-special-teams/0001-Trial-measured-prices-for-pick-only-exchanges-on-the.patch	120754597340e301a745cf59b311e345936c6eb3be44277c7f492dbe89797c6f	3
@@ -240,6 +243,7 @@ roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	
 roster-and-market/0001-Open-the-available-former-coordinators-from-the-firs.patch	108748327ec23c81a6c718adaf901652c999f5c4bfa402ec4baea67d8635ee02	4
 roster-and-market/0001-Play-out-the-on-field-differences-behind-premium-pun.patch	5027cfcf47cd886ec0bdf50556492049bec9a6a532306d7699b3843973054bd8	8
 roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
+roster-and-market/0001-Price-premium-punters-using-the-smaller-spread-in-ve.patch	7fe1cefc5c33588a092b3f2777f6f0826fefedd2715b66111515eb01f95504d5	2
 roster-and-market/0001-Put-available-returning-coordinators-at-the-top-of-i.patch	ff9c5fc09e745bf5933ad22adda5325ae90f60d4c50c00ebdcb5b77038e39b1a	1
 roster-and-market/0001-Replay-66-funded-rival-hires-through-competing-jobs-.patch	2b24430c70be4ecb02e154286e0ab5e9f3e9ae92e787a867feecd3734bf37817	40
 roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patch	a2a6bc018bc4a570a70f3a51cdcb884cc3e795e6622f1b6cede985e4e17a456e	8
@@ -456,6 +460,7 @@ season-and-defense/include-signed-practice-stints.patch	8c6fe0ba5201c3551770d515
 season-and-defense/initial-adjusted.patch	63777bf2f4f7d231e6e880534da4625e83da3d8f8b48623a76782999b30dd5e0	6
 season-and-defense/initial-covered-read-implementation.patch	086e5bf83f7e79d6e70c5d9ddd15fe0d6977dc98ce53eadf9ea587f50e1c9a26	6
 season-and-defense/inside-linebacker-contact-study-on-8c7fd27.patch	cb6fab09d77e7515713d8a69e829ee6b41b57e08b3b1468e12b4000d9bdd1138	5
+season-and-defense/interception-returns-and-end-zone-decisions-original.patch	8ca523b51762b24cfaabedcbe589965f3902dd25fa8c69528b3467e57f313a71	8
 season-and-defense/judge-safety-before-whole-yard-rounding-final.patch	bcf672812445095c8d170ee0a7521e1402b6fc13d1060b03a90b14e380ff0bdc	4
 season-and-defense/judge-safety-before-whole-yard-rounding.patch	488c7cce5d67a099aa178d5e39299730f501a9efc092a95a9c54add953c9f619	4
 season-and-defense/kicking-corners-study.patch	f3a23fa18ed02d7c8d289d982c04fca1e0ecf1fed36892cb4ed4b2f30616c1bb	4
@@ -581,6 +586,7 @@ simulation/actual-draft-card-growth-after-two-more-seasons-and-the-rookie-file.p
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
 simulation/actual-rushing-recoverer-and-forced-fumble-tackles.patch	77676afa2f96c539af677f51b677db6d48ccac1598c62481f424f23efc3fe7cc	15
 simulation/actual-seventeen-match-quarterback-patience-and-protection-controls.patch	689a28e6513ca2a4bf1af9e9490e4e99c5398c8ad3a70099d575ba63a85317e0	5
+simulation/after-a-productive-fourth-year-in-two-current-windows-careers.patch	06a3f5154e6d8e0d57b189f752a6cdbc1b91678d00e19ce5b74517271f1b963a	4
 simulation/age-and-workload-audit.patch	9a11d863b1a75e86d2e64ee8c7c4fd6be2e3350467cc43754cba5826940ff7e0	3
 simulation/all-three-staff-ground-and-route-and-qb-market.patch	4f2f09111a84220f1a66d56b267ec09b194bbbe8655fff8e1af2f84d2323d6ef	25
 simulation/allow-the-original-screen-marker-to-arrive-later.patch	d665ed9307a14a6e86a5176edefb5ad1c674afc4b3b23d6e06ae0443f61de539	1
@@ -660,6 +666,7 @@ simulation/holdout-calendars-and-named-linebacker-finishes.patch	4779c3b41fd5691
 simulation/hook-defender-carries-the-route.patch	dc4d20f9f9a3dfe5056c1e14a539721b9a5a74c233ab4b6b2abc45a7dcc07736	3
 simulation/hot-throws-with-redirect.patch	93d2ffefe2f898e4b4d10a32fa8da628b9ee4c8d0489b1ae75fed686f450bfa9	8
 simulation/integrate-pursuit-backfield-workload-and-snaps-on-cca83bd.patch	eb8acafb5f4f14eab3b6b1dab33941341fa0c10ccd7061e18f6692b84f90c703	19
+simulation/interception-return-ledgers-and-the-original-observer.patch	257b8a175fefa4cba99df1e60699b1511df2f8004b579604cbd4d3ac418d15b7	9
 simulation/intermediate-break-shape-one.patch	cbf48f399604dc851e8c97130e9b9253f06ea0a9c7ffdccbe8dccedfec33766f	6
 simulation/intermediate-flight-and-stride.patch	9368984c43f8879a7284755a11d9f8fe519c63404748fe03278d598edd4030f5	6
 simulation/iphone-boot-and-offscreen-report.patch	a9efa40baa8f15f200062718aa7c12714cadc774bde929561eceb08b1ef6308f	2

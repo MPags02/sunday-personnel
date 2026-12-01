@@ -1,0 +1,80 @@
+From 0e985e16bb9fb51605aed0e72d4259ab842344fa Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 04:36:03 -0600
+Subject: [PATCH] Price premium punters using the smaller spread in veteran
+ contracts
+
+---
+ Sources/PersonnelCore/League/Contracts.swift  |  9 +++-
+ .../PunterSalaryTests.swift                   | 42 +++++++++++++++++++
+ 2 files changed, 50 insertions(+), 1 deletion(-)
+ create mode 100644 Tests/PersonnelCoreTests/PunterSalaryTests.swift
+
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index c71c429..33272d2 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -419,7 +419,14 @@ public enum Evaluation {
+         let starterValue = pow(max(0.12, (grade - 45) / 33), 2.35)
+         // Above starter pay, each additional grade commands a smaller premium at these positions.
+         let gradualPremium = player.position == .ot || player.position == .cb || player.position == .wr
+-        let talent = gradualPremium && starterValue > 1 ? 1 + log(starterValue) : starterValue
++        let talent: Double
++        if player.position == .p && starterValue > 1 {
++            // The modern top five punter contracts cluster around 1.3% of the league cap.
++            // Keep the established starter price and a rising premium for the best talent.
++            talent = 1 + 0.35 * log(starterValue)
++        } else {
++            talent = gradualPremium && starterValue > 1 ? 1 + log(starterValue) : starterValue
++        }
+         let availability = 1 - Double(min(8, player.weeksOut)) * 0.045
+         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
+         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
+diff --git a/Tests/PersonnelCoreTests/PunterSalaryTests.swift b/Tests/PersonnelCoreTests/PunterSalaryTests.swift
+new file mode 100644
+index 0000000..5a4290d
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PunterSalaryTests.swift
+@@ -0,0 +1,42 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PunterSalaryTests: XCTestCase {
++    func testPriceAtStarterAndBelowKeepsTheEstablishedScaleWhilePremiumsStillRise() throws {
++        let club = Career(seed: 88367).clubs[29]
++        var punter = try XCTUnwrap(club.depth(at: .p).first)
++        var kicker = try XCTUnwrap(club.depth(at: .k).first)
++        punter.age = 27
++        kicker.age = 27
++        func annual(_ athlete: Athlete, _ grade: Double) -> Int {
++            Evaluation.annualEstimate(for: athlete, grade: grade, opportunity: 1, cap: LeagueMarket.standardCap)
++        }
++        XCTAssertEqual(annual(punter, 60), 750)
++        for grade in [65.0, 70, 75, 78] { XCTAssertEqual(annual(punter, grade), annual(kicker, grade)) }
++        XCTAssertEqual(annual(punter, 78), 2_500)
++        let rising = [78.0, 82, 86, 90, 94, 98, 102, 106].map { annual(punter, $0) }
++        XCTAssertTrue(zip(rising, rising.dropFirst()).allSatisfy { $0 < $1 })
++        XCTAssertLessThan(annual(punter, 98), annual(kicker, 98))
++
++        let candidate = annual(punter, 98)
++        let reserve = Evaluation.annualEstimate(for: punter, grade: 98, opportunity: 0.45, cap: LeagueMarket.standardCap)
++        XCTAssertLessThan(reserve, candidate)
++        punter.weeksOut = 6
++        XCTAssertLessThan(annual(punter, 98), candidate)
++    }
++
++    func testUpdatedEstimatePreservesGuaranteedSalaryAndThePreviousSalaryTenderFloor() throws {
++        var game = Career(seed: 88367)
++        let team = game.openings[0]
++        try game.acceptJob(team)
++        let punter = try XCTUnwrap(game.clubs[team].depth(at: .p).first)
++        var ledger = try XCTUnwrap(game.market)
++        let signed = try Deal(annual: 8_272, years: 2, guaranteed: 13_000, shape: .even)
++        ledger.contracts[punter.id] = signed
++        ledger.frozenTagPrices = ["P": 4_000]
++        game.market = ledger
++        _ = game.evaluation(of: punter, for: team)
++        XCTAssertEqual(game.market?.contracts[punter.id], signed)
++        XCTAssertEqual(ledger.tagPrice(punter, clubs: game.clubs), 9_926)
++    }
++}

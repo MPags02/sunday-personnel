@@ -1,0 +1,3298 @@
+diff --git a/Tools/Experiments/InterceptionReturns/README.md b/Tools/Experiments/InterceptionReturns/README.md
+new file mode 100644
+index 0000000..5d1a179
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/README.md
+@@ -0,0 +1,44 @@
++# Interception returns and the next possession
++
++Across 1,632 full games, the simulation produced 2,409 non-scoring interception returns from between the goal lines. None gained 14–19 yards. In the five-year NFL sample, 127 of 1,512 comparable returns gained 14–19. Houston CB Vernon Hargreaves gained 18 and was pushed out at Jacksonville’s seven. [Field-return issue #173](https://github.com/MPags02/sunday-personnel/issues/173) · [Houston’s account of the play](https://www.houstontexans.com/news/texans-defense-gets-pair-of-ints-vs-trevor-lawrence-in-2nd-quarter)
++
++| Catch and outcome | Six simulated regular-season calendars | NFL regular seasons, 2021–25 |
++| --- | ---: | ---: |
++| Interceptions caught between goal lines | 2,463 | 1,679 |
++| No return yards | 167 (6.8%) | 591 (35.2%) |
++| Returned for a touchdown | 54 (2.2%) | 167 (9.9%) |
++| Non-scoring returns of 14–19 yards | 0 of 2,409 | 127 of 1,512 |
++| Non-scoring returns for a loss | 0 | 12 |
++| Non-scoring returns of 71+ yards | 0 | 2 |
++| Interceptions caught in or at own end zone | 175 | 212 |
++| Own-end-zone interceptions ending in a touchback | 175 (100%) | 159 (75.0%) |
++
++The current resolver chooses either 0–13 yards or 20–70 after a catch in the field. Six scores ended at a goal line 14–19 yards away. Two additional simulator interceptions were caught at the *opponent’s* goal plane for immediate scores. Those two do not enter the field or own-end-zone denominators. Return gain is independent of the interceptor’s speed and which offensive players can pursue him.
++
++Of the 212 NFL own-end-zone picks, 51 were returned without a score and two became touchdowns. Denver’s Pat Surtain II scored on a 100-yard interception return against the Raiders in 2024. The original simulator awards a touchback at the 20 every time. This is a separate decision from what happens once the defender commits to a return. [End-zone issue #174](https://github.com/MPags02/sunday-personnel/issues/174) · [Official Denver–Las Vegas gamebook](https://static.www.nfl.com/image/upload/v1728302437/gamecenter/7d40cd7a-1312-11ef-afd1-646009f18b2e.pdf#page=7) · [NFL rulebook](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook)
++
++## Signed Windows careers
++
++The first offered GM job was signed on seeds 168817, 507301 and 640239. Each team played 17 games and reopened at the end of the season. The three sets of gamebooks contained 87 interceptions, including seven in the defender's own end zone. Each name in the snap log was matched to the defensive unit. Individual interception-return yards and touchdowns reconciled in 80 defender-game boxes. The next snap matched the ending yard line on same-quarter, non-scoring plays. [All three careers](signed-careers.json)
++
++- In seed 168817, Week 6 play 57, Mill Creek LB Emmanuel Carroll intercepted at his own 39 and returned 52 yards. His team started at the opposing nine.
++- In the same career, Week 11 play 67, Silver Basin CB Levi Taylor secured the ball at his own 42 and earned zero return yards.
++- In Week 5 play 60, Flint Hills CB Silas Jefferson intercepted in his own end zone against Mill Creek. The next possession began at the 20. The filed Windows row showed the interception and its empty return cell.
++
++## Sources and replay
++
++The six full 272-game calendars hold opening rosters constant across weeks. Each game starts from that week's opponent plan. The signed Windows careers independently advance through the normal league schedule and changing player availability. The native observer ran on an optimized library whose PersonnelCore sources match public [cfc894e](https://github.com/MPags02/sunday-personnel/commit/cfc894e9728bb89c11197685333aa390f115e68e). [Game and position distributions](league-calendars.json)
++
++The NFL study starts with 2,055 official regular-season interceptions, excluding two-point tries. It removes 164 plays with a foul, fumble or lateral and matches the other 1,891 to an explicit official catch spot, named interceptor and return yards. It uses the stated spot and same-season roster position. A tackle/first-contact tracking dataset from 2022 Weeks 1–9 contained no intercepted passes, so it cannot calibrate the first tackler or separation on these returns. [NFL measurements and named examples](nfl-results.json) · [nflverse play-by-play and rosters](https://github.com/nflverse/nflverse-data/releases)
++
++From this branch set `$engine` to the packaged Windows PersonnelEngine.exe and `$checkout` to the source directory where `swift build -c release` produced the release module. Use a fresh directory for each Windows career.
++
++```powershell
++$study = 'Tools/Experiments/InterceptionReturns'
++python -X utf8 "$study/season.py" $engine mill-creek 168817
++python -X utf8 "$study/season.py" $engine second-career 507301
++python -X utf8 "$study/season.py" $engine third-career 640239
++& "$study/build-observer.ps1" $checkout "$study/main.swift" "$PWD/returns.exe"
++./returns.exe 507301 168817 640239 542377 716181 761813 > league-calendars.json
++python -X utf8 "$study/nfl.py" path/to/season-csv-files
++```
+diff --git a/Tools/Experiments/InterceptionReturns/build-observer.ps1 b/Tools/Experiments/InterceptionReturns/build-observer.ps1
+new file mode 100644
+index 0000000..e2e2f87
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/build-observer.ps1
+@@ -0,0 +1,12 @@
++param([string]$SourceRoot,[string]$Script,[string]$OutputPath)
++$ErrorActionPreference='Stop'
++$vssearch=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio/Installer/vswhere.exe'
++$devpath=& $vssearch -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
++Import-Module (Join-Path $devpath 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
++Enter-VsDevShell -VsInstallPath $devpath -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
++$env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User')
++if (!$env:SDKROOT) {$env:SDKROOT=[Environment]::GetEnvironmentVariable('SDKROOT','User')}
++$module="$SourceRoot/.build/out/Intermediates.noindex/PersonnelCore.build/Release-windows-x86_64/PersonnelCore-t.build/Objects-normal/x86_64/Modules"
++$library="$SourceRoot/.build/out/Products/Release-windows-x86_64/PersonnelCore.lib"
++& swiftc -Osize -I $module $Script $library -o $OutputPath
++exit $LASTEXITCODE
+diff --git a/Tools/Experiments/InterceptionReturns/league-calendars.json b/Tools/Experiments/InterceptionReturns/league-calendars.json
+new file mode 100644
+index 0000000..cae99e8
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/league-calendars.json
+@@ -0,0 +1,924 @@
++[
++  {
++    "endZone": {
++      "touchback": 22
++    },
++    "examples": {
++      "end zone / touchback": {
++        "defender": "Brandon Fern\u00e1ndez",
++        "defense": 28,
++        "fixture": 109,
++        "play": 59,
++        "position": "CB",
++        "spot": 0,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 0": {
++        "defender": "Justin Stokes",
++        "defense": 4,
++        "fixture": 2,
++        "play": 17,
++        "position": "CB",
++        "spot": 36,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 1-6": {
++        "defender": "Ezra Hansen",
++        "defense": 22,
++        "fixture": 11,
++        "play": 51,
++        "position": "CB",
++        "spot": 47,
++        "touchdown": false,
++        "yardage": 5
++      },
++      "field / 1-6 / TD": {
++        "defender": "Logan Patel",
++        "defense": 3,
++        "fixture": 177,
++        "play": 100,
++        "position": "S",
++        "spot": 94,
++        "touchdown": true,
++        "yardage": 6
++      },
++      "field / 14-19 / TD": {
++        "defender": "Wes Caldwell",
++        "defense": 5,
++        "fixture": 117,
++        "play": 52,
++        "position": "S",
++        "spot": 82,
++        "touchdown": true,
++        "yardage": 18
++      },
++      "field / 20-39": {
++        "defender": "Miles Reid",
++        "defense": 21,
++        "fixture": 109,
++        "play": 31,
++        "position": "S",
++        "spot": 39,
++        "touchdown": false,
++        "yardage": 39
++      },
++      "field / 20-39 / TD": {
++        "defender": "Rafael Hardy",
++        "defense": 29,
++        "fixture": 166,
++        "play": 13,
++        "position": "CB",
++        "spot": 62,
++        "touchdown": true,
++        "yardage": 38
++      },
++      "field / 40-70": {
++        "defender": "Landon Lam",
++        "defense": 27,
++        "fixture": 130,
++        "play": 28,
++        "position": "CB",
++        "spot": 31,
++        "touchdown": false,
++        "yardage": 62
++      },
++      "field / 40-70 / TD": {
++        "defender": "Griffin Acosta",
++        "defense": 23,
++        "fixture": 11,
++        "play": 128,
++        "position": "S",
++        "spot": 30,
++        "touchdown": true,
++        "yardage": 70
++      },
++      "field / 7-13": {
++        "defender": "Andr\u00e9 Morris",
++        "defense": 5,
++        "fixture": 2,
++        "play": 162,
++        "position": "LB",
++        "spot": 22,
++        "touchdown": false,
++        "yardage": 12
++      },
++      "field / 7-13 / TD": {
++        "defender": "Ellis Hines",
++        "defense": 13,
++        "fixture": 263,
++        "play": 111,
++        "position": "CB",
++        "spot": 89,
++        "touchdown": true,
++        "yardage": 11
++      }
++    },
++    "field": {
++      "0": 30,
++      "1-6": 171,
++      "14-19": 2,
++      "20-39": 9,
++      "40-70": 8,
++      "7-13": 195
++    },
++    "fieldByPosition": {
++      "CB": {
++        "0": 16,
++        "1-6": 107,
++        "14-19": 1,
++        "20-39": 4,
++        "40-70": 4,
++        "7-13": 120
++      },
++      "LB": {
++        "0": 5,
++        "1-6": 20,
++        "20-39": 1,
++        "40-70": 2,
++        "7-13": 31
++      },
++      "S": {
++        "0": 9,
++        "1-6": 44,
++        "14-19": 1,
++        "20-39": 4,
++        "40-70": 2,
++        "7-13": 44
++      }
++    },
++    "fieldTD": 10,
++    "games": 272,
++    "nonScoring": {
++      "0": 30,
++      "1-6": 170,
++      "20-39": 6,
++      "40-70": 6,
++      "7-13": 193
++    },
++    "opponentGoal": 0,
++    "seed": 507301,
++    "totalPicks": 437,
++    "uncharted": 0
++  },
++  {
++    "endZone": {
++      "touchback": 33
++    },
++    "examples": {
++      "end zone / touchback": {
++        "defender": "Dante Aguilar",
++        "defense": 2,
++        "fixture": 130,
++        "play": 21,
++        "position": "S",
++        "spot": 0,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 0": {
++        "defender": "Felix Farley",
++        "defense": 5,
++        "fixture": 133,
++        "play": 58,
++        "position": "CB",
++        "spot": 65,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 1-6": {
++        "defender": "Mohamed Alvarez",
++        "defense": 4,
++        "fixture": 52,
++        "play": 68,
++        "position": "CB",
++        "spot": 64,
++        "touchdown": false,
++        "yardage": 2
++      },
++      "field / 20-39": {
++        "defender": "Carlos Mack",
++        "defense": 11,
++        "fixture": 66,
++        "play": 138,
++        "position": "CB",
++        "spot": 61,
++        "touchdown": false,
++        "yardage": 28
++      },
++      "field / 20-39 / TD": {
++        "defender": "Alec Adeyemi",
++        "defense": 31,
++        "fixture": 63,
++        "play": 98,
++        "position": "S",
++        "spot": 73,
++        "touchdown": true,
++        "yardage": 27
++      },
++      "field / 40-70": {
++        "defender": "Elijah Booker",
++        "defense": 26,
++        "fixture": 88,
++        "play": 77,
++        "position": "CB",
++        "spot": 18,
++        "touchdown": false,
++        "yardage": 65
++      },
++      "field / 40-70 / TD": {
++        "defender": "Emerson Felton",
++        "defense": 30,
++        "fixture": 92,
++        "play": 113,
++        "position": "CB",
++        "spot": 47,
++        "touchdown": true,
++        "yardage": 53
++      },
++      "field / 7-13": {
++        "defender": "Anthony Griffin",
++        "defense": 1,
++        "fixture": 0,
++        "play": 36,
++        "position": "CB",
++        "spot": 26,
++        "touchdown": false,
++        "yardage": 12
++      },
++      "field / 7-13 / TD": {
++        "defender": "Simon Harris",
++        "defense": 23,
++        "fixture": 27,
++        "play": 10,
++        "position": "LB",
++        "spot": 89,
++        "touchdown": true,
++        "yardage": 11
++      },
++      "opponent goal": {
++        "defender": "Morgan Akins",
++        "defense": 31,
++        "fixture": 63,
++        "play": 21,
++        "position": "CB",
++        "spot": 100,
++        "touchdown": true,
++        "yardage": 0
++      }
++    },
++    "field": {
++      "0": 36,
++      "1-6": 190,
++      "20-39": 11,
++      "40-70": 7,
++      "7-13": 206
++    },
++    "fieldByPosition": {
++      "CB": {
++        "0": 20,
++        "1-6": 118,
++        "20-39": 7,
++        "40-70": 4,
++        "7-13": 127
++      },
++      "LB": {
++        "0": 5,
++        "1-6": 22,
++        "40-70": 1,
++        "7-13": 43
++      },
++      "S": {
++        "0": 11,
++        "1-6": 50,
++        "20-39": 4,
++        "40-70": 2,
++        "7-13": 36
++      }
++    },
++    "fieldTD": 8,
++    "games": 272,
++    "nonScoring": {
++      "0": 36,
++      "1-6": 190,
++      "20-39": 8,
++      "40-70": 5,
++      "7-13": 203
++    },
++    "opponentGoal": 1,
++    "seed": 168817,
++    "totalPicks": 484,
++    "uncharted": 0
++  },
++  {
++    "endZone": {
++      "touchback": 27
++    },
++    "examples": {
++      "end zone / touchback": {
++        "defender": "Brennan McKenzie",
++        "defense": 24,
++        "fixture": 146,
++        "play": 99,
++        "position": "CB",
++        "spot": 0,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 0": {
++        "defender": "Amir Walker",
++        "defense": 29,
++        "fixture": 76,
++        "play": 82,
++        "position": "CB",
++        "spot": 25,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 1-6": {
++        "defender": "Aaron Sanders",
++        "defense": 0,
++        "fixture": 0,
++        "play": 92,
++        "position": "CB",
++        "spot": 87,
++        "touchdown": false,
++        "yardage": 4
++      },
++      "field / 1-6 / TD": {
++        "defender": "Marcus Gaines",
++        "defense": 13,
++        "fixture": 220,
++        "play": 22,
++        "position": "CB",
++        "spot": 96,
++        "touchdown": true,
++        "yardage": 4
++      },
++      "field / 20-39": {
++        "defender": "Lance Ingram",
++        "defense": 9,
++        "fixture": 216,
++        "play": 36,
++        "position": "CB",
++        "spot": 59,
++        "touchdown": false,
++        "yardage": 36
++      },
++      "field / 20-39 / TD": {
++        "defender": "Levi Tran",
++        "defense": 26,
++        "fixture": 114,
++        "play": 99,
++        "position": "CB",
++        "spot": 68,
++        "touchdown": true,
++        "yardage": 32
++      },
++      "field / 40-70": {
++        "defender": "Louis Navarro",
++        "defense": 13,
++        "fixture": 87,
++        "play": 113,
++        "position": "S",
++        "spot": 22,
++        "touchdown": false,
++        "yardage": 62
++      },
++      "field / 40-70 / TD": {
++        "defender": "Everett Atkinson",
++        "defense": 9,
++        "fixture": 64,
++        "play": 119,
++        "position": "CB",
++        "spot": 47,
++        "touchdown": true,
++        "yardage": 53
++      },
++      "field / 7-13": {
++        "defender": "Hugo Gibson",
++        "defense": 0,
++        "fixture": 0,
++        "play": 132,
++        "position": "LB",
++        "spot": 46,
++        "touchdown": false,
++        "yardage": 7
++      },
++      "field / 7-13 / TD": {
++        "defender": "Ahmad Choi",
++        "defense": 14,
++        "fixture": 142,
++        "play": 161,
++        "position": "LB",
++        "spot": 92,
++        "touchdown": true,
++        "yardage": 8
++      },
++      "opponent goal": {
++        "defender": "Morgan Ferguson",
++        "defense": 19,
++        "fixture": 25,
++        "play": 28,
++        "position": "CB",
++        "spot": 100,
++        "touchdown": true,
++        "yardage": 0
++      }
++    },
++    "field": {
++      "0": 26,
++      "1-6": 176,
++      "20-39": 15,
++      "40-70": 12,
++      "7-13": 203
++    },
++    "fieldByPosition": {
++      "CB": {
++        "0": 20,
++        "1-6": 105,
++        "20-39": 13,
++        "40-70": 7,
++        "7-13": 120
++      },
++      "LB": {
++        "1-6": 27,
++        "20-39": 2,
++        "40-70": 1,
++        "7-13": 31
++      },
++      "S": {
++        "0": 6,
++        "1-6": 44,
++        "40-70": 4,
++        "7-13": 52
++      }
++    },
++    "fieldTD": 9,
++    "games": 272,
++    "nonScoring": {
++      "0": 26,
++      "1-6": 174,
++      "20-39": 10,
++      "40-70": 11,
++      "7-13": 202
++    },
++    "opponentGoal": 1,
++    "seed": 640239,
++    "totalPicks": 460,
++    "uncharted": 0
++  },
++  {
++    "endZone": {
++      "touchback": 22
++    },
++    "examples": {
++      "end zone / touchback": {
++        "defender": "Asa Acosta",
++        "defense": 2,
++        "fixture": 16,
++        "play": 93,
++        "position": "CB",
++        "spot": 0,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 0": {
++        "defender": "Santiago Logan",
++        "defense": 0,
++        "fixture": 199,
++        "play": 48,
++        "position": "CB",
++        "spot": 67,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 1-6": {
++        "defender": "Devin Khan",
++        "defense": 20,
++        "fixture": 42,
++        "play": 91,
++        "position": "CB",
++        "spot": 57,
++        "touchdown": false,
++        "yardage": 1
++      },
++      "field / 1-6 / TD": {
++        "defender": "Logan Jennings",
++        "defense": 8,
++        "fixture": 193,
++        "play": 45,
++        "position": "LB",
++        "spot": 98,
++        "touchdown": true,
++        "yardage": 2
++      },
++      "field / 14-19 / TD": {
++        "defender": "Sean Baker",
++        "defense": 10,
++        "fixture": 80,
++        "play": 153,
++        "position": "CB",
++        "spot": 85,
++        "touchdown": true,
++        "yardage": 15
++      },
++      "field / 20-39": {
++        "defender": "Maxwell Scott",
++        "defense": 12,
++        "fixture": 197,
++        "play": 92,
++        "position": "S",
++        "spot": 56,
++        "touchdown": false,
++        "yardage": 32
++      },
++      "field / 20-39 / TD": {
++        "defender": "Daniel Benton",
++        "defense": 12,
++        "fixture": 246,
++        "play": 12,
++        "position": "CB",
++        "spot": 75,
++        "touchdown": true,
++        "yardage": 25
++      },
++      "field / 40-70": {
++        "defender": "Drew Boyd",
++        "defense": 30,
++        "fixture": 47,
++        "play": 90,
++        "position": "S",
++        "spot": 27,
++        "touchdown": false,
++        "yardage": 52
++      },
++      "field / 40-70 / TD": {
++        "defender": "Jalen Cameron",
++        "defense": 8,
++        "fixture": 36,
++        "play": 52,
++        "position": "CB",
++        "spot": 58,
++        "touchdown": true,
++        "yardage": 42
++      },
++      "field / 7-13": {
++        "defender": "Mario Ward",
++        "defense": 8,
++        "fixture": 193,
++        "play": 6,
++        "position": "S",
++        "spot": 19,
++        "touchdown": false,
++        "yardage": 9
++      },
++      "field / 7-13 / TD": {
++        "defender": "Joel Hansen",
++        "defense": 28,
++        "fixture": 46,
++        "play": 153,
++        "position": "LB",
++        "spot": 91,
++        "touchdown": true,
++        "yardage": 9
++      }
++    },
++    "field": {
++      "0": 25,
++      "1-6": 142,
++      "14-19": 1,
++      "20-39": 10,
++      "40-70": 7,
++      "7-13": 169
++    },
++    "fieldByPosition": {
++      "CB": {
++        "0": 17,
++        "1-6": 85,
++        "14-19": 1,
++        "20-39": 6,
++        "40-70": 4,
++        "7-13": 86
++      },
++      "LB": {
++        "0": 2,
++        "1-6": 24,
++        "7-13": 37
++      },
++      "S": {
++        "0": 6,
++        "1-6": 33,
++        "20-39": 4,
++        "40-70": 3,
++        "7-13": 46
++      }
++    },
++    "fieldTD": 7,
++    "games": 272,
++    "nonScoring": {
++      "0": 25,
++      "1-6": 140,
++      "20-39": 8,
++      "40-70": 6,
++      "7-13": 168
++    },
++    "opponentGoal": 0,
++    "seed": 542377,
++    "totalPicks": 376,
++    "uncharted": 0
++  },
++  {
++    "endZone": {
++      "touchback": 35
++    },
++    "examples": {
++      "end zone / touchback": {
++        "defender": "Sebastian Carter",
++        "defense": 27,
++        "fixture": 29,
++        "play": 46,
++        "position": "S",
++        "spot": 0,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 0": {
++        "defender": "Keith Albright",
++        "defense": 28,
++        "fixture": 79,
++        "play": 69,
++        "position": "S",
++        "spot": 15,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 1-6": {
++        "defender": "Lincoln Vega",
++        "defense": 26,
++        "fixture": 28,
++        "play": 93,
++        "position": "CB",
++        "spot": 8,
++        "touchdown": false,
++        "yardage": 6
++      },
++      "field / 14-19 / TD": {
++        "defender": "Brennan Ellis",
++        "defense": 13,
++        "fixture": 173,
++        "play": 97,
++        "position": "CB",
++        "spot": 84,
++        "touchdown": true,
++        "yardage": 16
++      },
++      "field / 20-39": {
++        "defender": "Harold Conley",
++        "defense": 19,
++        "fixture": 59,
++        "play": 21,
++        "position": "LB",
++        "spot": 48,
++        "touchdown": false,
++        "yardage": 25
++      },
++      "field / 20-39 / TD": {
++        "defender": "Mateo White",
++        "defense": 26,
++        "fixture": 107,
++        "play": 15,
++        "position": "S",
++        "spot": 63,
++        "touchdown": true,
++        "yardage": 37
++      },
++      "field / 40-70": {
++        "defender": "Edgar Walden",
++        "defense": 7,
++        "fixture": 258,
++        "play": 76,
++        "position": "CB",
++        "spot": 12,
++        "touchdown": false,
++        "yardage": 49
++      },
++      "field / 40-70 / TD": {
++        "defender": "Damon Reynolds",
++        "defense": 25,
++        "fixture": 72,
++        "play": 63,
++        "position": "CB",
++        "spot": 59,
++        "touchdown": true,
++        "yardage": 41
++      },
++      "field / 7-13": {
++        "defender": "Kendall Allen",
++        "defense": 20,
++        "fixture": 60,
++        "play": 80,
++        "position": "S",
++        "spot": 32,
++        "touchdown": false,
++        "yardage": 11
++      },
++      "field / 7-13 / TD": {
++        "defender": "Cole Aldridge",
++        "defense": 25,
++        "fixture": 29,
++        "play": 22,
++        "position": "LB",
++        "spot": 92,
++        "touchdown": true,
++        "yardage": 8
++      }
++    },
++    "field": {
++      "0": 27,
++      "1-6": 166,
++      "14-19": 1,
++      "20-39": 9,
++      "40-70": 9,
++      "7-13": 206
++    },
++    "fieldByPosition": {
++      "CB": {
++        "0": 14,
++        "1-6": 102,
++        "14-19": 1,
++        "20-39": 5,
++        "40-70": 6,
++        "7-13": 119
++      },
++      "LB": {
++        "0": 7,
++        "1-6": 32,
++        "20-39": 2,
++        "40-70": 3,
++        "7-13": 26
++      },
++      "S": {
++        "0": 6,
++        "1-6": 32,
++        "20-39": 2,
++        "7-13": 61
++      }
++    },
++    "fieldTD": 12,
++    "games": 272,
++    "nonScoring": {
++      "0": 27,
++      "1-6": 166,
++      "20-39": 7,
++      "40-70": 4,
++      "7-13": 202
++    },
++    "opponentGoal": 0,
++    "seed": 716181,
++    "totalPicks": 453,
++    "uncharted": 0
++  },
++  {
++    "endZone": {
++      "touchback": 36
++    },
++    "examples": {
++      "end zone / touchback": {
++        "defender": "Theo Marshall",
++        "defense": 6,
++        "fixture": 86,
++        "play": 160,
++        "position": "CB",
++        "spot": 0,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 0": {
++        "defender": "Brett Allen",
++        "defense": 22,
++        "fixture": 62,
++        "play": 161,
++        "position": "S",
++        "spot": 27,
++        "touchdown": false,
++        "yardage": 0
++      },
++      "field / 1-6": {
++        "defender": "Troy Archer",
++        "defense": 22,
++        "fixture": 62,
++        "play": 150,
++        "position": "S",
++        "spot": 75,
++        "touchdown": false,
++        "yardage": 6
++      },
++      "field / 14-19 / TD": {
++        "defender": "Brandon Griffin",
++        "defense": 15,
++        "fixture": 247,
++        "play": 23,
++        "position": "S",
++        "spot": 84,
++        "touchdown": true,
++        "yardage": 16
++      },
++      "field / 20-39": {
++        "defender": "Kenneth Austin",
++        "defense": 24,
++        "fixture": 105,
++        "play": 3,
++        "position": "S",
++        "spot": 20,
++        "touchdown": false,
++        "yardage": 39
++      },
++      "field / 20-39 / TD": {
++        "defender": "Liam Reese",
++        "defense": 22,
++        "fixture": 110,
++        "play": 42,
++        "position": "CB",
++        "spot": 79,
++        "touchdown": true,
++        "yardage": 21
++      },
++      "field / 40-70": {
++        "defender": "Daniel Joseph",
++        "defense": 15,
++        "fixture": 262,
++        "play": 27,
++        "position": "S",
++        "spot": 43,
++        "touchdown": false,
++        "yardage": 51
++      },
++      "field / 7-13": {
++        "defender": "Manuel Vega",
++        "defense": 0,
++        "fixture": 32,
++        "play": 83,
++        "position": "CB",
++        "spot": 37,
++        "touchdown": false,
++        "yardage": 9
++      },
++      "field / 7-13 / TD": {
++        "defender": "Connor Mason",
++        "defense": 10,
++        "fixture": 80,
++        "play": 121,
++        "position": "LB",
++        "spot": 89,
++        "touchdown": true,
++        "yardage": 11
++      }
++    },
++    "field": {
++      "0": 23,
++      "1-6": 167,
++      "14-19": 2,
++      "20-39": 11,
++      "40-70": 7,
++      "7-13": 184
++    },
++    "fieldByPosition": {
++      "CB": {
++        "0": 19,
++        "1-6": 111,
++        "20-39": 6,
++        "40-70": 3,
++        "7-13": 117
++      },
++      "LB": {
++        "0": 1,
++        "1-6": 18,
++        "40-70": 1,
++        "7-13": 23
++      },
++      "S": {
++        "0": 3,
++        "1-6": 38,
++        "14-19": 2,
++        "20-39": 5,
++        "40-70": 3,
++        "7-13": 44
++      }
++    },
++    "fieldTD": 8,
++    "games": 272,
++    "nonScoring": {
++      "0": 23,
++      "1-6": 167,
++      "20-39": 8,
++      "40-70": 7,
++      "7-13": 181
++    },
++    "opponentGoal": 0,
++    "seed": 761813,
++    "totalPicks": 430,
++    "uncharted": 0
++  }
++]
+diff --git a/Tools/Experiments/InterceptionReturns/main.swift b/Tools/Experiments/InterceptionReturns/main.swift
+new file mode 100644
+index 0000000..72df4c5
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/main.swift
+@@ -0,0 +1,87 @@
++import Foundation
++import PersonnelCore
++
++func band(_ yards: Int) -> String {
++    if yards < 0 { return "negative" }
++    if yards == 0 { return "0" }
++    if yards <= 6 { return "1-6" }
++    if yards <= 13 { return "7-13" }
++    if yards <= 19 { return "14-19" }
++    if yards <= 39 { return "20-39" }
++    if yards <= 70 { return "40-70" }
++    return "71+"
++}
++
++struct Pick: Codable {
++    let fixture, play, defense, spot, yardage: Int
++    let defender, position: String
++    let touchdown: Bool
++}
++struct Calendar: Codable {
++    let seed: UInt64
++    var games = 0, totalPicks = 0, uncharted = 0, opponentGoal = 0
++    var field = [String: Int](), nonScoring = [String: Int](), endZone = [String: Int](), fieldByPosition = [String:[String:Int]]()
++    var fieldTD = 0, examples = [String: Pick]()
++}
++var output = [Calendar]()
++for argument in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(argument)!
++    var league = Career(seed: seed), result = Calendar(seed: seed)
++    try league.acceptJob(league.openings[0])
++    for fixture in league.schedule where fixture.week <= 18 {
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let athletes = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        let book = game.finish()
++        result.games += 1
++        var credited = [Int:Int](), scored = [Int:Int]()
++        for (index, p) in book.events.enumerated() where p.kind == .interception {
++            result.totalPicks += 1
++            guard let who = p.defenderID, let player = athletes[who], let air = p.pass?.targetAirYards else {
++                result.uncharted += 1
++                continue
++            }
++            let defense = p.offenseID == home.id ? away.id : home.id
++            let own = max(0, min(100, 100 - p.spot - air)), gain = p.returnYards ?? 0
++            let td = p.points >= 6 && p.scoringTeam == defense
++            precondition(p.defensiveUnit.contains(who) && (p.returnerID == nil || p.returnerID == who))
++            if !td && index+1 < book.events.count {
++                let next = book.events[index+1]
++                if next.quarter == p.quarter {
++                    precondition(next.offenseID == defense && next.down == 1 &&
++                                 next.spot == (own == 0 ? 20 : own + gain))
++                }
++            }
++            credited[who, default: 0] += gain
++            scored[who, default: 0] += td ? 1 : 0
++            let key: String
++            if own == 0 {
++                let ending = p.returnerID == nil ? "touchback" : (td ? "return touchdown" : "ran out of end zone")
++                result.endZone[ending, default: 0] += 1
++                key = "end zone / " + ending
++            } else if own == 100 {
++                result.opponentGoal += 1
++                key = "opponent goal"
++            } else {
++                result.field[band(gain), default: 0] += 1
++                result.fieldByPosition[player.position.rawValue, default: [:]][band(gain), default: 0] += 1
++                if td { result.fieldTD += 1 }
++                else { result.nonScoring[band(gain), default: 0] += 1 }
++                key = "field / " + band(gain) + (td ? " / TD" : "")
++            }
++            if result.examples[key] == nil {
++                result.examples[key] = Pick(fixture: fixture.id, play: p.id, defense: defense, spot: own, yardage: gain,
++                                            defender: player.name, position: player.position.rawValue, touchdown: td)
++            }
++        }
++        for (id, yards) in credited {
++            let line = book.players[id]?.returnBreakdown?.interceptions
++            precondition((line?.yards ?? 0) == yards && (line?.touchdowns ?? 0) == scored[id])
++        }
++    }
++    output.append(result)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++FileHandle.standardOutput.write(try encoder.encode(output))
+diff --git a/Tools/Experiments/InterceptionReturns/nfl-results.json b/Tools/Experiments/InterceptionReturns/nfl-results.json
+new file mode 100644
+index 0000000..1e33c76
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/nfl-results.json
+@@ -0,0 +1,273 @@
++{
++  "counts": {
++    "official_interceptions": 2055,
++    "field": 1679,
++    "end zone": 212,
++    "foul_fumble_or_lateral": 164,
++    "field pick-six": 167
++  },
++  "field_of_play_returns": {
++    "7-13": 202,
++    "0": 591,
++    "20-39": 321,
++    "40-70": 111,
++    "14-19": 134,
++    "1-6": 283,
++    "71+": 25,
++    "negative": 12
++  },
++  "non_scoring_field_returns": {
++    "7-13": 198,
++    "0": 591,
++    "20-39": 253,
++    "40-70": 51,
++    "14-19": 127,
++    "1-6": 278,
++    "negative": 12,
++    "71+": 2
++  },
++  "field_returns_by_position": {
++    "FS": {
++      "7-13": 33,
++      "40-70": 11,
++      "20-39": 85,
++      "0": 115,
++      "14-19": 35,
++      "1-6": 44,
++      "71+": 3,
++      "negative": 3
++    },
++    "ILB": {
++      "0": 50,
++      "40-70": 11,
++      "14-19": 12,
++      "1-6": 29,
++      "71+": 3,
++      "20-39": 32,
++      "7-13": 25
++    },
++    "CB": {
++      "0": 269,
++      "20-39": 112,
++      "14-19": 46,
++      "1-6": 97,
++      "7-13": 80,
++      "40-70": 56,
++      "negative": 5,
++      "71+": 8
++    },
++    "SS": {
++      "20-39": 48,
++      "7-13": 32,
++      "0": 98,
++      "1-6": 49,
++      "14-19": 28,
++      "negative": 3,
++      "40-70": 19,
++      "71+": 7
++    },
++    "OLB": {
++      "1-6": 24,
++      "20-39": 26,
++      "7-13": 19,
++      "0": 28,
++      "40-70": 7,
++      "14-19": 3,
++      "71+": 2
++    },
++    "DT": {
++      "1-6": 12,
++      "0": 10,
++      "71+": 1,
++      "7-13": 2
++    },
++    "MLB": {
++      "0": 13,
++      "1-6": 14,
++      "14-19": 5,
++      "20-39": 9,
++      "negative": 1,
++      "7-13": 7,
++      "40-70": 4,
++      "71+": 1
++    },
++    "DE": {
++      "1-6": 12,
++      "20-39": 7,
++      "7-13": 2,
++      "40-70": 3,
++      "14-19": 5,
++      "0": 7
++    },
++    "NT": {
++      "0": 1,
++      "1-6": 2,
++      "7-13": 1,
++      "20-39": 1
++    },
++    "LB": {
++      "7-13": 1,
++      "20-39": 1
++    }
++  },
++  "end_zone_outcomes": {
++    "touchback": 159,
++    "ran out of end zone": 51,
++    "return touchdown": 2
++  },
++  "first_examples": [
++    {
++      "game": "2021_01_ARI_TEN",
++      "play": 2503,
++      "who": "K.Byard",
++      "position": "FS",
++      "catch_own_yard": 56,
++      "credited_return": 12,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_ARI_TEN",
++      "play": 2901,
++      "who": "I.Simmons",
++      "position": "ILB",
++      "catch_own_yard": 47,
++      "credited_return": 0,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_BAL_LV",
++      "play": 4608,
++      "who": "A.Averett",
++      "position": "CB",
++      "catch_own_yard": -3,
++      "credited_return": 0,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_DAL_TB",
++      "play": 2441,
++      "who": "J.Lewis",
++      "position": "CB",
++      "catch_own_yard": -8,
++      "credited_return": 66,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_GB_NO",
++      "play": 1979,
++      "who": "P.Adebo",
++      "position": "CB",
++      "catch_own_yard": 7,
++      "credited_return": 33,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_GB_NO",
++      "play": 2259,
++      "who": "M.Williams",
++      "position": "FS",
++      "catch_own_yard": 35,
++      "credited_return": 53,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_JAX_HOU",
++      "play": 1924,
++      "who": "V.Hargreaves",
++      "position": "CB",
++      "catch_own_yard": 75,
++      "credited_return": 18,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_JAX_HOU",
++      "play": 3886,
++      "who": "C.Kirksey",
++      "position": "OLB",
++      "catch_own_yard": 23,
++      "credited_return": 1,
++      "touchdown": false
++    },
++    {
++      "game": "2021_01_SF_DET",
++      "play": 1670,
++      "who": "D.Greenlaw",
++      "position": "OLB",
++      "catch_own_yard": 61,
++      "credited_return": 39,
++      "touchdown": true
++    },
++    {
++      "game": "2021_02_KC_BAL",
++      "play": 780,
++      "who": "T.Mathieu",
++      "position": "SS",
++      "catch_own_yard": -2,
++      "credited_return": 16,
++      "touchdown": false
++    },
++    {
++      "game": "2021_03_ARI_JAX",
++      "play": 2147,
++      "who": "A.Wingard",
++      "position": "FS",
++      "catch_own_yard": -1,
++      "credited_return": 23,
++      "touchdown": false
++    },
++    {
++      "game": "2021_07_PHI_LV",
++      "play": 569,
++      "who": "A.Maddox",
++      "position": "CB",
++      "catch_own_yard": 5,
++      "credited_return": -1,
++      "touchdown": false
++    },
++    {
++      "game": "2021_11_HOU_TEN",
++      "play": 935,
++      "who": "K.Grugier-Hill",
++      "position": "ILB",
++      "catch_own_yard": 12,
++      "credited_return": 82,
++      "touchdown": false
++    },
++    {
++      "game": "2021_13_SF_SEA",
++      "play": 2506,
++      "who": "K.Williams",
++      "position": "CB",
++      "catch_own_yard": -1,
++      "credited_return": 4,
++      "touchdown": false
++    },
++    {
++      "game": "2021_16_LAC_HOU",
++      "play": 1470,
++      "who": "J.Owens",
++      "position": "FS",
++      "catch_own_yard": -1,
++      "credited_return": 7,
++      "touchdown": false
++    },
++    {
++      "game": "2022_01_LV_LAC",
++      "play": 2681,
++      "who": "A.Samuel",
++      "position": "CB",
++      "catch_own_yard": 2,
++      "credited_return": 0,
++      "touchdown": false
++    },
++    {
++      "game": "2023_05_NYG_MIA",
++      "play": 1755,
++      "who": "J.Pinnock",
++      "position": "SS",
++      "catch_own_yard": -2,
++      "credited_return": 102,
++      "touchdown": true
++    }
++  ]
++}
+diff --git a/Tools/Experiments/InterceptionReturns/nfl.py b/Tools/Experiments/InterceptionReturns/nfl.py
+new file mode 100644
+index 0000000..b532726
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/nfl.py
+@@ -0,0 +1,73 @@
++"""Clean scrimmage interceptions with a stated catch spot and credited return yards, 2021–25."""
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import re
++import sys
++
++SPOT=re.compile(r"INTERCEPTED by .*? at (?:(?P<club>[A-Z]{2,3}) (?P<yard>-?\d+)|(?P<fifty>50))\b")
++def band(n):
++    if n < 0: return "negative"
++    if n == 0: return "0"
++    if n <= 6: return "1-6"
++    if n <= 13: return "7-13"
++    if n <= 19: return "14-19"
++    if n <= 39: return "20-39"
++    if n <= 70: return "40-70"
++    return "71+"
++
++def audit(folder):
++    roles={}
++    for f in sorted(folder.glob("roster_202[1-5].csv")):
++        with f.open(encoding="utf-8-sig") as data:
++            for p in csv.DictReader(data):
++                if p["gsis_id"]:
++                    roles[p["season"],p["gsis_id"]]=p["depth_chart_position"] or p["position"]
++    totals,field,non_scoring,by_role,ending=Counter(),Counter(),Counter(),defaultdict(Counter),Counter()
++    samples={}
++    for f in sorted(folder.glob("play_by_play_202[1-5].csv.gz")):
++        with gzip.open(f,"rt",encoding="utf-8-sig",newline="") as data:
++            for r in csv.DictReader(data):
++                if r["season_type"]!="REG" or r["interception"]!="1" or r["two_point_attempt"]=="1": continue
++                totals["official_interceptions"]+=1
++                if (r["penalty"]=="1" or "PENALTY" in r["desc"].upper() or
++                    r["fumble"]=="1" or r["lateral_return"]=="1" or r["lateral_interception_player_id"]):
++                    totals["foul_fumble_or_lateral"]+=1
++                    continue
++                spot=SPOT.search(r["desc"])
++                if not spot or not r["return_yards"] or not r["interception_player_id"]:
++                    totals["unknown_spot_yards_or_defender"]+=1
++                    continue
++                yards=int(r["return_yards"])
++                team=r["defteam"]
++                start=50 if spot["fifty"] else int(spot["yard"])
++                if not spot["fifty"] and spot["club"]!=team:
++                    if spot["club"]!=r["posteam"]:
++                        totals["unknown_team_spelling"]+=1
++                        continue
++                    start=100-start
++                td=r["return_touchdown"]=="1"
++                touchback=r["touchback"]=="1" or "Touchback" in r["desc"]
++                role=roles.get((r["season"],r["interception_player_id"]),"unmatched")
++                key="end zone" if start<=0 else "opponent goal" if start>=100 else "field"
++                totals[key]+=1
++                if key=="field":
++                    field[band(yards)]+=1
++                    by_role[role][band(yards)]+=1
++                    if td:totals["field pick-six"]+=1
++                    else:non_scoring[band(yards)]+=1
++                elif key=="end zone":
++                    ending["touchback" if touchback else "return touchdown" if td else "ran out of end zone" if yards>0 else "other"]+=1
++                witness=(key,"touchback" if touchback else "touchdown" if td else band(yards))
++                if witness not in samples:
++                    samples[witness]={"game":r["game_id"],"play":int(r["play_id"]),"who":r["interception_player_name"],
++                                     "position":role,"catch_own_yard":start,"credited_return":yards,"touchdown":td}
++    assert sum(field.values())==totals["field"]
++    assert sum(ending.values())==totals["end zone"]
++    return {"counts":totals,"field_of_play_returns":field,"non_scoring_field_returns":non_scoring,"field_returns_by_position":by_role,
++            "end_zone_outcomes":ending,"first_examples":list(samples.values())}
++
++if __name__=="__main__":
++    print(json.dumps(audit(Path(sys.argv[1])),indent=2))
+diff --git a/Tools/Experiments/InterceptionReturns/season.py b/Tools/Experiments/InterceptionReturns/season.py
+new file mode 100644
+index 0000000..24222ef
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/season.py
+@@ -0,0 +1,74 @@
++"""Play one signed Windows season and reconcile the return, field position and individual NFL-style box."""
++from collections import Counter
++import argparse
++import json
++from pathlib import Path
++import runpy
++import sys
++
++ROOT=Path(__file__).resolve().parents[3]
++sys.path.insert(0,str(ROOT/"Tools"))
++from audit_simulation import read_career
++engine=runpy.run_path(str(ROOT/"Windows/test-spring-bid-order.py"))["engine"]
++
++def season(exe,folder,seed):
++    folder.mkdir(parents=True)
++    observed, games, box_checks = [],set(),0
++    with engine(exe.resolve(),folder.resolve()) as send:
++        offers=send("new",seed=seed)
++        key=offers["careerID"]
++        send("job",key=offers["rows"][0]["key"])
++        save=folder/(key+".career")
++        for week in range(1,19):
++            send("week")
++            c=read_career(save,include_history=False)
++            book=c.get("latestGame",{})
++            fixture=book.get("playedFixture",{}).get("scheduled",{})
++            if fixture.get("week")!=week or fixture["fixture"] in games:continue
++            games.add(fixture["fixture"])
++            people={p["id"]:p for t in c["clubs"] for p in t["players"]}
++            yards, touchdowns=Counter(),Counter()
++            picks=[(i,p) for i,p in enumerate(book["events"]) if p["kind"]=="interception"]
++            if picks:
++                film={r["key"]:r for r in send("view",screen="Film")["rows"]}
++            for i,p in picks:
++                who=p["defenderID"]; actor=people[who]
++                assert who in p["defensiveUnit"]
++                defense=book["awayID"] if p["offenseID"]==book["homeID"] else book["homeID"]
++                rv=p.get("returnYards",0)
++                td=p.get("scoringTeam")==defense and p["points"]>=6
++                if p.get("returnerID") is not None:assert p["returnerID"]==who
++                air=p["pass"].get("targetAirYards")
++                start=None if air is None else max(0,min(100,100-p["spot"]-air))
++                nxt=book["events"][i+1] if i+1<len(book["events"]) else None
++                changed=None
++                if not td and nxt and nxt["quarter"]==p["quarter"] and start is not None:
++                    changed=nxt["spot"]
++                    assert nxt["offenseID"]==defense and nxt["down"]==1
++                    assert changed==(20 if start==0 else start+rv),(start,rv,changed,p)
++                yards[who]+=rv
++                touchdowns[who]+=int(td)
++                row=film[str(p["id"])]
++                box=send("view",screen=f"Box/{defense}/player/{who}")
++                assert str(p["id"]) in {r["key"] for r in box["rows"]}
++                defensive_club = next(t["name"] for t in c["clubs"] if t["id"]==defense)
++                observed.append({"week":week,"fixture":fixture["fixture"],"play":p["id"],"quarter":p["quarter"],
++                                 "seconds":p["seconds"],"defender":actor["name"],"position":actor["position"],
++                                 "defending_club":defensive_club,
++                                 "spot_from_defensive_goal":start,"return":rv,"touchdown":td,"next_spot":changed,
++                                 "film":row["cells"]})
++            for who in yards:
++                line=book["players"][str(who)].get("returnBreakdown",{}).get("interceptions",{})
++                assert line.get("yards",0)==yards[who] and line.get("touchdowns",0)==touchdowns[who]
++                box_checks+=1
++        send("load",key=key)
++        assert len(games)==17
++    return {"seed":seed,"games":len(games),"defender_game_lines_checked":box_checks,"plays":observed}
++
++if __name__=="__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine",type=Path)
++    cli.add_argument("fresh",type=Path)
++    cli.add_argument("seed",type=int)
++    a=cli.parse_args()
++    print(json.dumps(season(a.engine,a.fresh,a.seed),indent=2))
+diff --git a/Tools/Experiments/InterceptionReturns/signed-careers.json b/Tools/Experiments/InterceptionReturns/signed-careers.json
+new file mode 100644
+index 0000000..b28f358
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturns/signed-careers.json
+@@ -0,0 +1,1763 @@
++[
++  {
++    "seed": 168817,
++    "games": 17,
++    "defender_game_lines_checked": 29,
++    "plays": [
++      {
++        "week": 1,
++        "fixture": 219,
++        "play": 6,
++        "quarter": 1,
++        "seconds": 822,
++        "defender": "Daniel Fern\u00e1ndez",
++        "position": "CB",
++        "spot_from_defensive_goal": 64,
++        "return": 9,
++        "touchdown": false,
++        "next_spot": 73,
++        "film": [
++          "Q1 13:42",
++          "Bayou Port Egrets",
++          "Interception",
++          "9 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 1,
++        "fixture": 219,
++        "play": 35,
++        "quarter": 1,
++        "seconds": 186,
++        "defender": "Patrick Armstrong",
++        "position": "S",
++        "spot_from_defensive_goal": 42,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 54,
++        "film": [
++          "Q1 3:06",
++          "Mill Creek Foundry",
++          "Interception",
++          "12 return"
++        ],
++        "defending_club": "Bayou Port Egrets"
++      },
++      {
++        "week": 1,
++        "fixture": 219,
++        "play": 52,
++        "quarter": 2,
++        "seconds": 587,
++        "defender": "Noel Burns",
++        "position": "CB",
++        "spot_from_defensive_goal": 49,
++        "return": 4,
++        "touchdown": false,
++        "next_spot": 53,
++        "film": [
++          "Q2 9:47",
++          "Mill Creek Foundry",
++          "Interception \u00b7 deep target",
++          "4 return"
++        ],
++        "defending_club": "Bayou Port Egrets"
++      },
++      {
++        "week": 1,
++        "fixture": 219,
++        "play": 82,
++        "quarter": 2,
++        "seconds": 66,
++        "defender": "Patrick Armstrong",
++        "position": "S",
++        "spot_from_defensive_goal": 50,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 62,
++        "film": [
++          "Q2 1:06",
++          "Mill Creek Foundry",
++          "Interception \u00b7 downfield route",
++          "12 return"
++        ],
++        "defending_club": "Bayou Port Egrets"
++      },
++      {
++        "week": 1,
++        "fixture": 219,
++        "play": 100,
++        "quarter": 3,
++        "seconds": 571,
++        "defender": "Noel Burns",
++        "position": "CB",
++        "spot_from_defensive_goal": 47,
++        "return": 13,
++        "touchdown": false,
++        "next_spot": 60,
++        "film": [
++          "Q3 9:31",
++          "Mill Creek Foundry",
++          "Interception",
++          "13 return"
++        ],
++        "defending_club": "Bayou Port Egrets"
++      },
++      {
++        "week": 2,
++        "fixture": 266,
++        "play": 40,
++        "quarter": 1,
++        "seconds": 4,
++        "defender": "Garrett Choi",
++        "position": "CB",
++        "spot_from_defensive_goal": 23,
++        "return": 36,
++        "touchdown": false,
++        "next_spot": null,
++        "film": [
++          "Q1 0:04",
++          "Mill Creek Foundry",
++          "Interception",
++          "36 return"
++        ],
++        "defending_club": "Prairie City Bison"
++      },
++      {
++        "week": 2,
++        "fixture": 266,
++        "play": 81,
++        "quarter": 2,
++        "seconds": 63,
++        "defender": "Garrett Choi",
++        "position": "CB",
++        "spot_from_defensive_goal": 65,
++        "return": 13,
++        "touchdown": false,
++        "next_spot": 78,
++        "film": [
++          "Q2 1:03",
++          "Mill Creek Foundry",
++          "Interception",
++          "13 return"
++        ],
++        "defending_club": "Prairie City Bison"
++      },
++      {
++        "week": 2,
++        "fixture": 266,
++        "play": 155,
++        "quarter": 4,
++        "seconds": 95,
++        "defender": "Anton Carr",
++        "position": "CB",
++        "spot_from_defensive_goal": 71,
++        "return": 10,
++        "touchdown": false,
++        "next_spot": 81,
++        "film": [
++          "Q4 1:35",
++          "Mill Creek Foundry",
++          "Interception",
++          "10 return"
++        ],
++        "defending_club": "Prairie City Bison"
++      },
++      {
++        "week": 4,
++        "fixture": 79,
++        "play": 117,
++        "quarter": 4,
++        "seconds": 473,
++        "defender": "Seth Duarte",
++        "position": "CB",
++        "spot_from_defensive_goal": 18,
++        "return": 10,
++        "touchdown": false,
++        "next_spot": 28,
++        "film": [
++          "Q4 7:53",
++          "Mill Creek Foundry",
++          "Interception",
++          "10 return"
++        ],
++        "defending_club": "Golden Gate Seals"
++      },
++      {
++        "week": 5,
++        "fixture": 27,
++        "play": 60,
++        "quarter": 2,
++        "seconds": 256,
++        "defender": "Silas Jefferson",
++        "position": "CB",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q2 4:16",
++          "Mill Creek Foundry",
++          "Interception",
++          "\u2014"
++        ],
++        "defending_club": "Flint Hills Copperheads"
++      },
++      {
++        "week": 6,
++        "fixture": 95,
++        "play": 20,
++        "quarter": 1,
++        "seconds": 419,
++        "defender": "Simon Harris",
++        "position": "LB",
++        "spot_from_defensive_goal": 60,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 72,
++        "film": [
++          "Q1 6:59",
++          "Pacific Point Terns",
++          "Interception \u00b7 checkdown",
++          "12 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 6,
++        "fixture": 95,
++        "play": 57,
++        "quarter": 2,
++        "seconds": 430,
++        "defender": "Emmanuel Carroll",
++        "position": "LB",
++        "spot_from_defensive_goal": 39,
++        "return": 52,
++        "touchdown": false,
++        "next_spot": 91,
++        "film": [
++          "Q2 7:10",
++          "Pacific Point Terns",
++          "Interception \u00b7 checkdown",
++          "52 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 6,
++        "fixture": 95,
++        "play": 100,
++        "quarter": 3,
++        "seconds": 456,
++        "defender": "Silas Boyd",
++        "position": "CB",
++        "spot_from_defensive_goal": 15,
++        "return": 9,
++        "touchdown": false,
++        "next_spot": 24,
++        "film": [
++          "Q3 7:36",
++          "Pacific Point Terns",
++          "Interception",
++          "9 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 11,
++        "fixture": 157,
++        "play": 67,
++        "quarter": 2,
++        "seconds": 62,
++        "defender": "Levi Taylor",
++        "position": "CB",
++        "spot_from_defensive_goal": 42,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 42,
++        "film": [
++          "Q2 1:02",
++          "Mill Creek Foundry",
++          "Interception",
++          "0 return"
++        ],
++        "defending_club": "Silver Basin Comets"
++      },
++      {
++        "week": 11,
++        "fixture": 157,
++        "play": 106,
++        "quarter": 3,
++        "seconds": 23,
++        "defender": "Levi Burns",
++        "position": "CB",
++        "spot_from_defensive_goal": 53,
++        "return": 7,
++        "touchdown": false,
++        "next_spot": 60,
++        "film": [
++          "Q3 0:23",
++          "Mill Creek Foundry",
++          "Interception",
++          "7 return"
++        ],
++        "defending_club": "Silver Basin Comets"
++      },
++      {
++        "week": 12,
++        "fixture": 63,
++        "play": 62,
++        "quarter": 2,
++        "seconds": 282,
++        "defender": "Colby Hart",
++        "position": "S",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q2 4:42",
++          "Mill Creek Foundry",
++          "Interception",
++          "\u2014"
++        ],
++        "defending_club": "Channel Bay Otters"
++      },
++      {
++        "week": 12,
++        "fixture": 63,
++        "play": 122,
++        "quarter": 4,
++        "seconds": 731,
++        "defender": "Hunter Taylor",
++        "position": "LB",
++        "spot_from_defensive_goal": 65,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 66,
++        "film": [
++          "Q4 12:11",
++          "Mill Creek Foundry",
++          "Interception",
++          "1 return"
++        ],
++        "defending_club": "Channel Bay Otters"
++      },
++      {
++        "week": 13,
++        "fixture": 187,
++        "play": 13,
++        "quarter": 1,
++        "seconds": 620,
++        "defender": "Luca Cook",
++        "position": "S",
++        "spot_from_defensive_goal": 61,
++        "return": 2,
++        "touchdown": false,
++        "next_spot": 63,
++        "film": [
++          "Q1 10:20",
++          "Rain City Cedars",
++          "Interception",
++          "2 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 13,
++        "fixture": 187,
++        "play": 131,
++        "quarter": 4,
++        "seconds": 569,
++        "defender": "Dallas Clarke",
++        "position": "CB",
++        "spot_from_defensive_goal": 15,
++        "return": 5,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q4 9:29",
++          "Rain City Cedars",
++          "Interception",
++          "5 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 14,
++        "fixture": 127,
++        "play": 49,
++        "quarter": 2,
++        "seconds": 536,
++        "defender": "Miles Young",
++        "position": "CB",
++        "spot_from_defensive_goal": 46,
++        "return": 3,
++        "touchdown": false,
++        "next_spot": 49,
++        "film": [
++          "Q2 8:56",
++          "Mill Creek Foundry",
++          "Interception",
++          "3 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 14,
++        "fixture": 127,
++        "play": 69,
++        "quarter": 2,
++        "seconds": 87,
++        "defender": "Dorian Fowler",
++        "position": "LB",
++        "spot_from_defensive_goal": 30,
++        "return": 9,
++        "touchdown": false,
++        "next_spot": 39,
++        "film": [
++          "Q2 1:27",
++          "Mill Creek Foundry",
++          "Interception",
++          "9 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 14,
++        "fixture": 127,
++        "play": 109,
++        "quarter": 3,
++        "seconds": 38,
++        "defender": "Nolan Cross",
++        "position": "CB",
++        "spot_from_defensive_goal": 6,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 7,
++        "film": [
++          "Q3 0:38",
++          "Mill Creek Foundry",
++          "Interception",
++          "1 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 15,
++        "fixture": 235,
++        "play": 48,
++        "quarter": 2,
++        "seconds": 506,
++        "defender": "Mitchell Diallo",
++        "position": "CB",
++        "spot_from_defensive_goal": 41,
++        "return": 10,
++        "touchdown": false,
++        "next_spot": 51,
++        "film": [
++          "Q2 8:26",
++          "Mill Creek Foundry",
++          "Interception",
++          "10 return"
++        ],
++        "defending_club": "Big Bend Rooks"
++      },
++      {
++        "week": 15,
++        "fixture": 235,
++        "play": 64,
++        "quarter": 2,
++        "seconds": 190,
++        "defender": "Brandon Jordan",
++        "position": "LB",
++        "spot_from_defensive_goal": 51,
++        "return": 13,
++        "touchdown": false,
++        "next_spot": 64,
++        "film": [
++          "Q2 3:10",
++          "Mill Creek Foundry",
++          "Interception \u00b7 checkdown",
++          "13 return"
++        ],
++        "defending_club": "Big Bend Rooks"
++      },
++      {
++        "week": 15,
++        "fixture": 235,
++        "play": 73,
++        "quarter": 2,
++        "seconds": 47,
++        "defender": "Harold Knight",
++        "position": "CB",
++        "spot_from_defensive_goal": 67,
++        "return": 33,
++        "touchdown": true,
++        "next_spot": null,
++        "film": [
++          "Q2 0:47",
++          "Big Bend Rooks",
++          "Interception \u00b7 perimeter screen \u00b7 touchdown",
++          "33 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 15,
++        "fixture": 235,
++        "play": 145,
++        "quarter": 4,
++        "seconds": 120,
++        "defender": "Jack Hall",
++        "position": "S",
++        "spot_from_defensive_goal": 2,
++        "return": 5,
++        "touchdown": false,
++        "next_spot": 7,
++        "film": [
++          "Q4 2:00",
++          "Mill Creek Foundry",
++          "Interception \u00b7 deep target",
++          "5 return"
++        ],
++        "defending_club": "Big Bend Rooks"
++      },
++      {
++        "week": 16,
++        "fixture": 172,
++        "play": 5,
++        "quarter": 1,
++        "seconds": 744,
++        "defender": "Ian Ferguson",
++        "position": "S",
++        "spot_from_defensive_goal": 69,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 70,
++        "film": [
++          "Q1 12:24",
++          "Mill Creek Foundry",
++          "Interception \u00b7 checkdown",
++          "1 return"
++        ],
++        "defending_club": "Red Mesa Bighorns"
++      },
++      {
++        "week": 16,
++        "fixture": 172,
++        "play": 29,
++        "quarter": 1,
++        "seconds": 154,
++        "defender": "Walter Campbell",
++        "position": "LB",
++        "spot_from_defensive_goal": 20,
++        "return": 45,
++        "touchdown": false,
++        "next_spot": 65,
++        "film": [
++          "Q1 2:34",
++          "Red Mesa Bighorns",
++          "Interception",
++          "45 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 16,
++        "fixture": 172,
++        "play": 45,
++        "quarter": 2,
++        "seconds": 711,
++        "defender": "Dallas Clarke",
++        "position": "CB",
++        "spot_from_defensive_goal": 34,
++        "return": 5,
++        "touchdown": false,
++        "next_spot": 39,
++        "film": [
++          "Q2 11:51",
++          "Red Mesa Bighorns",
++          "Interception",
++          "5 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 17,
++        "fixture": 251,
++        "play": 97,
++        "quarter": 3,
++        "seconds": 456,
++        "defender": "Cedric Rivera",
++        "position": "S",
++        "spot_from_defensive_goal": 42,
++        "return": 4,
++        "touchdown": false,
++        "next_spot": 46,
++        "film": [
++          "Q3 7:36",
++          "Mill Creek Foundry",
++          "Interception",
++          "4 return"
++        ],
++        "defending_club": "Flint Hills Copperheads"
++      },
++      {
++        "week": 18,
++        "fixture": 42,
++        "play": 115,
++        "quarter": 4,
++        "seconds": 688,
++        "defender": "Dallas Clarke",
++        "position": "CB",
++        "spot_from_defensive_goal": 58,
++        "return": 31,
++        "touchdown": false,
++        "next_spot": 89,
++        "film": [
++          "Q4 11:28",
++          "Prairie City Bison",
++          "Interception",
++          "31 return"
++        ],
++        "defending_club": "Mill Creek Foundry"
++      },
++      {
++        "week": 18,
++        "fixture": 42,
++        "play": 127,
++        "quarter": 4,
++        "seconds": 476,
++        "defender": "Anton Carr",
++        "position": "CB",
++        "spot_from_defensive_goal": 21,
++        "return": 7,
++        "touchdown": false,
++        "next_spot": 28,
++        "film": [
++          "Q4 7:56",
++          "Mill Creek Foundry",
++          "Interception",
++          "7 return"
++        ],
++        "defending_club": "Prairie City Bison"
++      }
++    ]
++  },
++  {
++    "seed": 507301,
++    "games": 17,
++    "defender_game_lines_checked": 28,
++    "plays": [
++      {
++        "week": 1,
++        "fixture": 214,
++        "play": 23,
++        "quarter": 1,
++        "seconds": 449,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 48,
++        "return": 52,
++        "touchdown": true,
++        "next_spot": null,
++        "film": [
++          "Q1 7:29",
++          "Granite Coast Breakers",
++          "Interception \u00b7 touchdown",
++          "52 return"
++        ],
++        "defending_club": "North Sound Orcas"
++      },
++      {
++        "week": 1,
++        "fixture": 214,
++        "play": 81,
++        "quarter": 2,
++        "seconds": 61,
++        "defender": "Simon Jones",
++        "position": "CB",
++        "spot_from_defensive_goal": 54,
++        "return": 46,
++        "touchdown": true,
++        "next_spot": null,
++        "film": [
++          "Q2 1:01",
++          "North Sound Orcas",
++          "Interception \u00b7 touchdown",
++          "46 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 2,
++        "fixture": 135,
++        "play": 41,
++        "quarter": 2,
++        "seconds": 724,
++        "defender": "Emilio Myers",
++        "position": "S",
++        "spot_from_defensive_goal": 47,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 59,
++        "film": [
++          "Q2 12:04",
++          "Golden Gate Seals",
++          "Interception \u00b7 downfield route",
++          "12 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 2,
++        "fixture": 135,
++        "play": 84,
++        "quarter": 3,
++        "seconds": 647,
++        "defender": "Brian Emery",
++        "position": "LB",
++        "spot_from_defensive_goal": 7,
++        "return": 9,
++        "touchdown": false,
++        "next_spot": 16,
++        "film": [
++          "Q3 10:47",
++          "Granite Coast Breakers",
++          "Interception",
++          "9 return"
++        ],
++        "defending_club": "Golden Gate Seals"
++      },
++      {
++        "week": 3,
++        "fixture": 227,
++        "play": 33,
++        "quarter": 1,
++        "seconds": 329,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 77,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 89,
++        "film": [
++          "Q1 5:29",
++          "Eastgate Foxes",
++          "Interception",
++          "12 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 3,
++        "fixture": 227,
++        "play": 151,
++        "quarter": 4,
++        "seconds": 86,
++        "defender": "Heath Briggs",
++        "position": "LB",
++        "spot_from_defensive_goal": 49,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 61,
++        "film": [
++          "Q4 1:26",
++          "Eastgate Foxes",
++          "Interception",
++          "12 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 4,
++        "fixture": 34,
++        "play": 42,
++        "quarter": 2,
++        "seconds": 694,
++        "defender": "Tyler Cobb",
++        "position": "CB",
++        "spot_from_defensive_goal": 79,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 80,
++        "film": [
++          "Q2 11:34",
++          "Granite Coast Breakers",
++          "Interception",
++          "1 return"
++        ],
++        "defending_club": "Atlantic Reach Sailors"
++      },
++      {
++        "week": 4,
++        "fixture": 34,
++        "play": 50,
++        "quarter": 2,
++        "seconds": 511,
++        "defender": "Logan Hawkins",
++        "position": "CB",
++        "spot_from_defensive_goal": 29,
++        "return": 8,
++        "touchdown": false,
++        "next_spot": 37,
++        "film": [
++          "Q2 8:31",
++          "Granite Coast Breakers",
++          "Interception \u00b7 deep target",
++          "8 return"
++        ],
++        "defending_club": "Atlantic Reach Sailors"
++      },
++      {
++        "week": 4,
++        "fixture": 34,
++        "play": 54,
++        "quarter": 2,
++        "seconds": 403,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 41,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 41,
++        "film": [
++          "Q2 6:43",
++          "Atlantic Reach Sailors",
++          "Interception",
++          "0 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 4,
++        "fixture": 34,
++        "play": 59,
++        "quarter": 2,
++        "seconds": 274,
++        "defender": "Tomas Baker",
++        "position": "S",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q2 4:34",
++          "Granite Coast Breakers",
++          "Interception \u00b7 deep target",
++          "\u2014"
++        ],
++        "defending_club": "Atlantic Reach Sailors"
++      },
++      {
++        "week": 4,
++        "fixture": 34,
++        "play": 133,
++        "quarter": 4,
++        "seconds": 521,
++        "defender": "Tyler Cobb",
++        "position": "CB",
++        "spot_from_defensive_goal": 48,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 48,
++        "film": [
++          "Q4 8:41",
++          "Granite Coast Breakers",
++          "Interception",
++          "0 return"
++        ],
++        "defending_club": "Atlantic Reach Sailors"
++      },
++      {
++        "week": 5,
++        "fixture": 71,
++        "play": 19,
++        "quarter": 1,
++        "seconds": 417,
++        "defender": "Ricardo Chandler",
++        "position": "S",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q1 6:57",
++          "Red Mesa Bighorns",
++          "Interception \u00b7 deep target",
++          "\u2014"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 6,
++        "fixture": 87,
++        "play": 19,
++        "quarter": 1,
++        "seconds": 376,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 37,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 38,
++        "film": [
++          "Q1 6:16",
++          "Silver Basin Comets",
++          "Interception",
++          "1 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 6,
++        "fixture": 87,
++        "play": 67,
++        "quarter": 2,
++        "seconds": 120,
++        "defender": "Malachi Bennett",
++        "position": "CB",
++        "spot_from_defensive_goal": 40,
++        "return": 11,
++        "touchdown": false,
++        "next_spot": 51,
++        "film": [
++          "Q2 2:00",
++          "Granite Coast Breakers",
++          "Interception",
++          "11 return"
++        ],
++        "defending_club": "Silver Basin Comets"
++      },
++      {
++        "week": 11,
++        "fixture": 119,
++        "play": 6,
++        "quarter": 1,
++        "seconds": 783,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 45,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 45,
++        "film": [
++          "Q1 13:03",
++          "Channel Bay Otters",
++          "Interception",
++          "0 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 11,
++        "fixture": 119,
++        "play": 23,
++        "quarter": 1,
++        "seconds": 395,
++        "defender": "Carter Hayward",
++        "position": "CB",
++        "spot_from_defensive_goal": 80,
++        "return": 7,
++        "touchdown": false,
++        "next_spot": 87,
++        "film": [
++          "Q1 6:35",
++          "Granite Coast Breakers",
++          "Interception",
++          "7 return"
++        ],
++        "defending_club": "Channel Bay Otters"
++      },
++      {
++        "week": 12,
++        "fixture": 167,
++        "play": 44,
++        "quarter": 2,
++        "seconds": 846,
++        "defender": "Beau Brooks",
++        "position": "LB",
++        "spot_from_defensive_goal": 77,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 89,
++        "film": [
++          "Q2 14:06",
++          "Granite Coast Breakers",
++          "Interception",
++          "12 return"
++        ],
++        "defending_club": "Redwood City Lynx"
++      },
++      {
++        "week": 12,
++        "fixture": 167,
++        "play": 118,
++        "quarter": 4,
++        "seconds": 850,
++        "defender": "Felix Grant",
++        "position": "CB",
++        "spot_from_defensive_goal": 33,
++        "return": 5,
++        "touchdown": false,
++        "next_spot": 38,
++        "film": [
++          "Q4 14:10",
++          "Redwood City Lynx",
++          "Interception \u00b7 deep target",
++          "5 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 14,
++        "fixture": 243,
++        "play": 108,
++        "quarter": 3,
++        "seconds": 6,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 15,
++        "return": 7,
++        "touchdown": false,
++        "next_spot": null,
++        "film": [
++          "Q3 0:06",
++          "Port Union Beacons",
++          "Interception",
++          "7 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 28,
++        "quarter": 1,
++        "seconds": 134,
++        "defender": "Emilio Myers",
++        "position": "S",
++        "spot_from_defensive_goal": 51,
++        "return": 6,
++        "touchdown": false,
++        "next_spot": 57,
++        "film": [
++          "Q1 2:14",
++          "High Desert Owls",
++          "Interception \u00b7 deep target",
++          "6 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 30,
++        "quarter": 1,
++        "seconds": 82,
++        "defender": "Alexander Kaur",
++        "position": "CB",
++        "spot_from_defensive_goal": 11,
++        "return": 5,
++        "touchdown": false,
++        "next_spot": 16,
++        "film": [
++          "Q1 1:22",
++          "Granite Coast Breakers",
++          "Interception \u00b7 deep target",
++          "5 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 45,
++        "quarter": 2,
++        "seconds": 515,
++        "defender": "Jonathan Barnes",
++        "position": "S",
++        "spot_from_defensive_goal": 9,
++        "return": 10,
++        "touchdown": false,
++        "next_spot": 19,
++        "film": [
++          "Q2 8:35",
++          "Granite Coast Breakers",
++          "Interception \u00b7 deep target",
++          "10 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 59,
++        "quarter": 2,
++        "seconds": 153,
++        "defender": "Griffin Buckley",
++        "position": "CB",
++        "spot_from_defensive_goal": 12,
++        "return": 2,
++        "touchdown": false,
++        "next_spot": 14,
++        "film": [
++          "Q2 2:33",
++          "Granite Coast Breakers",
++          "Interception",
++          "2 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 134,
++        "quarter": 4,
++        "seconds": 168,
++        "defender": "Jonathan Barnes",
++        "position": "S",
++        "spot_from_defensive_goal": 45,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 45,
++        "film": [
++          "Q4 2:48",
++          "Granite Coast Breakers",
++          "Interception \u00b7 deep target",
++          "0 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 157,
++        "quarter": 5,
++        "seconds": 221,
++        "defender": "Cameron Quinn",
++        "position": "CB",
++        "spot_from_defensive_goal": 10,
++        "return": 3,
++        "touchdown": false,
++        "next_spot": 13,
++        "film": [
++          "OT1 3:41",
++          "Granite Coast Breakers",
++          "Interception",
++          "3 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 15,
++        "fixture": 55,
++        "play": 159,
++        "quarter": 5,
++        "seconds": 178,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 79,
++        "return": 6,
++        "touchdown": false,
++        "next_spot": 85,
++        "film": [
++          "OT1 2:58",
++          "High Desert Owls",
++          "Interception",
++          "6 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 16,
++        "fixture": 19,
++        "play": 68,
++        "quarter": 2,
++        "seconds": 66,
++        "defender": "Andr\u00e9 Morris",
++        "position": "LB",
++        "spot_from_defensive_goal": 74,
++        "return": 11,
++        "touchdown": false,
++        "next_spot": 85,
++        "film": [
++          "Q2 1:06",
++          "Granite Coast Breakers",
++          "Interception",
++          "11 return"
++        ],
++        "defending_club": "Port Union Beacons"
++      },
++      {
++        "week": 16,
++        "fixture": 19,
++        "play": 84,
++        "quarter": 3,
++        "seconds": 748,
++        "defender": "Jeremy Brooks",
++        "position": "CB",
++        "spot_from_defensive_goal": 24,
++        "return": 7,
++        "touchdown": false,
++        "next_spot": 31,
++        "film": [
++          "Q3 12:28",
++          "Granite Coast Breakers",
++          "Interception",
++          "7 return"
++        ],
++        "defending_club": "Port Union Beacons"
++      },
++      {
++        "week": 16,
++        "fixture": 19,
++        "play": 128,
++        "quarter": 4,
++        "seconds": 715,
++        "defender": "Brandon Walden",
++        "position": "CB",
++        "spot_from_defensive_goal": 39,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 40,
++        "film": [
++          "Q4 11:55",
++          "Port Union Beacons",
++          "Interception",
++          "1 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 17,
++        "fixture": 194,
++        "play": 37,
++        "quarter": 2,
++        "seconds": 865,
++        "defender": "Emilio Myers",
++        "position": "S",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q2 14:25",
++          "Magnolia Forge",
++          "Interception \u00b7 deep target",
++          "\u2014"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      }
++    ]
++  },
++  {
++    "seed": 640239,
++    "games": 17,
++    "defender_game_lines_checked": 23,
++    "plays": [
++      {
++        "week": 1,
++        "fixture": 54,
++        "play": 131,
++        "quarter": 4,
++        "seconds": 624,
++        "defender": "Franklin Bradford",
++        "position": "CB",
++        "spot_from_defensive_goal": 33,
++        "return": 11,
++        "touchdown": false,
++        "next_spot": 44,
++        "film": [
++          "Q4 10:24",
++          "Sun Valley Kestrels",
++          "Interception",
++          "11 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 3,
++        "fixture": 3,
++        "play": 45,
++        "quarter": 2,
++        "seconds": 597,
++        "defender": "Lorenzo Harris",
++        "position": "LB",
++        "spot_from_defensive_goal": 36,
++        "return": 2,
++        "touchdown": false,
++        "next_spot": 38,
++        "film": [
++          "Q2 9:57",
++          "Granite Coast Breakers",
++          "Interception \u00b7 checkdown",
++          "2 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 3,
++        "fixture": 3,
++        "play": 68,
++        "quarter": 2,
++        "seconds": 154,
++        "defender": "Franklin Bradford",
++        "position": "CB",
++        "spot_from_defensive_goal": 24,
++        "return": 4,
++        "touchdown": false,
++        "next_spot": 28,
++        "film": [
++          "Q2 2:34",
++          "Granite Coast Breakers",
++          "Interception \u00b7 deep target",
++          "4 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 3,
++        "fixture": 3,
++        "play": 102,
++        "quarter": 3,
++        "seconds": 530,
++        "defender": "Andr\u00e9 Price",
++        "position": "S",
++        "spot_from_defensive_goal": 77,
++        "return": 1,
++        "touchdown": false,
++        "next_spot": 78,
++        "film": [
++          "Q3 8:50",
++          "Eastgate Foxes",
++          "Interception \u00b7 checkdown",
++          "1 return"
++        ],
++        "defending_club": "Granite Coast Breakers"
++      },
++      {
++        "week": 4,
++        "fixture": 166,
++        "play": 88,
++        "quarter": 3,
++        "seconds": 708,
++        "defender": "Gregory Murphy",
++        "position": "CB",
++        "spot_from_defensive_goal": 49,
++        "return": 6,
++        "touchdown": false,
++        "next_spot": 55,
++        "film": [
++          "Q3 11:48",
++          "Eastgate Foxes",
++          "Interception \u00b7 perimeter screen",
++          "6 return"
++        ],
++        "defending_club": "Pacific Point Terns"
++      },
++      {
++        "week": 4,
++        "fixture": 166,
++        "play": 106,
++        "quarter": 3,
++        "seconds": 195,
++        "defender": "Nolan Norris",
++        "position": "LB",
++        "spot_from_defensive_goal": 48,
++        "return": 4,
++        "touchdown": false,
++        "next_spot": 52,
++        "film": [
++          "Q3 3:15",
++          "Eastgate Foxes",
++          "Interception \u00b7 checkdown",
++          "4 return"
++        ],
++        "defending_club": "Pacific Point Terns"
++      },
++      {
++        "week": 4,
++        "fixture": 166,
++        "play": 116,
++        "quarter": 4,
++        "seconds": 866,
++        "defender": "Jacob Marshall",
++        "position": "S",
++        "spot_from_defensive_goal": 65,
++        "return": 5,
++        "touchdown": false,
++        "next_spot": 70,
++        "film": [
++          "Q4 14:26",
++          "Eastgate Foxes",
++          "Interception",
++          "5 return"
++        ],
++        "defending_club": "Pacific Point Terns"
++      },
++      {
++        "week": 5,
++        "fixture": 134,
++        "play": 13,
++        "quarter": 1,
++        "seconds": 542,
++        "defender": "Oliver Aldridge",
++        "position": "CB",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q1 9:02",
++          "Eastgate Foxes",
++          "Interception \u00b7 deep target",
++          "\u2014"
++        ],
++        "defending_club": "Channel Bay Otters"
++      },
++      {
++        "week": 6,
++        "fixture": 259,
++        "play": 113,
++        "quarter": 4,
++        "seconds": 770,
++        "defender": "Theo Cabrera",
++        "position": "S",
++        "spot_from_defensive_goal": 43,
++        "return": 11,
++        "touchdown": false,
++        "next_spot": 54,
++        "film": [
++          "Q4 12:50",
++          "Eastgate Foxes",
++          "Interception \u00b7 checkdown",
++          "11 return"
++        ],
++        "defending_club": "Port Union Beacons"
++      },
++      {
++        "week": 8,
++        "fixture": 118,
++        "play": 24,
++        "quarter": 1,
++        "seconds": 237,
++        "defender": "Matthew Flores",
++        "position": "CB",
++        "spot_from_defensive_goal": 35,
++        "return": 4,
++        "touchdown": false,
++        "next_spot": 39,
++        "film": [
++          "Q1 3:57",
++          "Eastgate Foxes",
++          "Interception",
++          "4 return"
++        ],
++        "defending_club": "Redwood City Lynx"
++      },
++      {
++        "week": 8,
++        "fixture": 118,
++        "play": 33,
++        "quarter": 1,
++        "seconds": 4,
++        "defender": "Ezra Acosta",
++        "position": "S",
++        "spot_from_defensive_goal": 72,
++        "return": 11,
++        "touchdown": false,
++        "next_spot": null,
++        "film": [
++          "Q1 0:04",
++          "Eastgate Foxes",
++          "Interception",
++          "11 return"
++        ],
++        "defending_club": "Redwood City Lynx"
++      },
++      {
++        "week": 8,
++        "fixture": 118,
++        "play": 88,
++        "quarter": 3,
++        "seconds": 511,
++        "defender": "Matthew Flores",
++        "position": "CB",
++        "spot_from_defensive_goal": 0,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 20,
++        "film": [
++          "Q3 8:31",
++          "Eastgate Foxes",
++          "Interception \u00b7 deep target",
++          "\u2014"
++        ],
++        "defending_club": "Redwood City Lynx"
++      },
++      {
++        "week": 8,
++        "fixture": 118,
++        "play": 101,
++        "quarter": 3,
++        "seconds": 235,
++        "defender": "Ren\u00e9 Burns",
++        "position": "CB",
++        "spot_from_defensive_goal": 30,
++        "return": 6,
++        "touchdown": false,
++        "next_spot": 36,
++        "film": [
++          "Q3 3:55",
++          "Eastgate Foxes",
++          "Interception",
++          "6 return"
++        ],
++        "defending_club": "Redwood City Lynx"
++      },
++      {
++        "week": 11,
++        "fixture": 150,
++        "play": 1,
++        "quarter": 1,
++        "seconds": 900,
++        "defender": "Axel Cobb",
++        "position": "CB",
++        "spot_from_defensive_goal": 60,
++        "return": 12,
++        "touchdown": false,
++        "next_spot": 72,
++        "film": [
++          "Q1 15:00",
++          "Golden Gate Seals",
++          "Interception",
++          "12 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 14,
++        "fixture": 179,
++        "play": 10,
++        "quarter": 1,
++        "seconds": 635,
++        "defender": "Matthew Moore",
++        "position": "CB",
++        "spot_from_defensive_goal": 54,
++        "return": 13,
++        "touchdown": false,
++        "next_spot": 67,
++        "film": [
++          "Q1 10:35",
++          "Iron Harbor Riveters",
++          "Interception",
++          "13 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 14,
++        "fixture": 179,
++        "play": 62,
++        "quarter": 2,
++        "seconds": 375,
++        "defender": "Walter Albright",
++        "position": "S",
++        "spot_from_defensive_goal": 57,
++        "return": 0,
++        "touchdown": false,
++        "next_spot": 57,
++        "film": [
++          "Q2 6:15",
++          "Eastgate Foxes",
++          "Interception \u00b7 deep target",
++          "0 return"
++        ],
++        "defending_club": "Iron Harbor Riveters"
++      },
++      {
++        "week": 14,
++        "fixture": 179,
++        "play": 157,
++        "quarter": 4,
++        "seconds": 2,
++        "defender": "Franklin Bradford",
++        "position": "CB",
++        "spot_from_defensive_goal": 52,
++        "return": 2,
++        "touchdown": false,
++        "next_spot": null,
++        "film": [
++          "Q4 0:02",
++          "Iron Harbor Riveters",
++          "Interception \u00b7 perimeter screen",
++          "2 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 15,
++        "fixture": 86,
++        "play": 23,
++        "quarter": 1,
++        "seconds": 245,
++        "defender": "Rafael Patterson",
++        "position": "S",
++        "spot_from_defensive_goal": 17,
++        "return": 11,
++        "touchdown": false,
++        "next_spot": 28,
++        "film": [
++          "Q1 4:05",
++          "Eastgate Foxes",
++          "Interception \u00b7 deep target",
++          "11 return"
++        ],
++        "defending_club": "Red Mesa Bighorns"
++      },
++      {
++        "week": 15,
++        "fixture": 86,
++        "play": 31,
++        "quarter": 1,
++        "seconds": 66,
++        "defender": "Julian Bradford",
++        "position": "CB",
++        "spot_from_defensive_goal": 37,
++        "return": 7,
++        "touchdown": false,
++        "next_spot": 44,
++        "film": [
++          "Q1 1:06",
++          "Eastgate Foxes",
++          "Interception \u00b7 perimeter screen",
++          "7 return"
++        ],
++        "defending_club": "Red Mesa Bighorns"
++      },
++      {
++        "week": 15,
++        "fixture": 86,
++        "play": 105,
++        "quarter": 3,
++        "seconds": 77,
++        "defender": "Axel Cobb",
++        "position": "CB",
++        "spot_from_defensive_goal": 64,
++        "return": 10,
++        "touchdown": false,
++        "next_spot": 74,
++        "film": [
++          "Q3 1:17",
++          "Red Mesa Bighorns",
++          "Interception \u00b7 perimeter screen",
++          "10 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 15,
++        "fixture": 86,
++        "play": 143,
++        "quarter": 4,
++        "seconds": 117,
++        "defender": "Rafael Patterson",
++        "position": "S",
++        "spot_from_defensive_goal": 56,
++        "return": 13,
++        "touchdown": false,
++        "next_spot": 69,
++        "film": [
++          "Q4 1:57",
++          "Eastgate Foxes",
++          "Interception \u00b7 downfield route",
++          "13 return"
++        ],
++        "defending_club": "Red Mesa Bighorns"
++      },
++      {
++        "week": 16,
++        "fixture": 70,
++        "play": 127,
++        "quarter": 4,
++        "seconds": 443,
++        "defender": "Carson Collins",
++        "position": "CB",
++        "spot_from_defensive_goal": 35,
++        "return": 8,
++        "touchdown": false,
++        "next_spot": 43,
++        "film": [
++          "Q4 7:23",
++          "Eastgate Foxes",
++          "Interception \u00b7 downfield route",
++          "8 return"
++        ],
++        "defending_club": "High Desert Owls"
++      },
++      {
++        "week": 18,
++        "fixture": 242,
++        "play": 46,
++        "quarter": 2,
++        "seconds": 400,
++        "defender": "Franklin Bradford",
++        "position": "CB",
++        "spot_from_defensive_goal": 3,
++        "return": 3,
++        "touchdown": false,
++        "next_spot": 6,
++        "film": [
++          "Q2 6:40",
++          "Atlantic Reach Sailors",
++          "Interception",
++          "3 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 18,
++        "fixture": 242,
++        "play": 122,
++        "quarter": 4,
++        "seconds": 204,
++        "defender": "Brennan Clay",
++        "position": "CB",
++        "spot_from_defensive_goal": 88,
++        "return": 12,
++        "touchdown": true,
++        "next_spot": null,
++        "film": [
++          "Q4 3:24",
++          "Atlantic Reach Sailors",
++          "Interception \u00b7 perimeter screen \u00b7 touchdown",
++          "12 return"
++        ],
++        "defending_club": "Eastgate Foxes"
++      },
++      {
++        "week": 18,
++        "fixture": 242,
++        "play": 125,
++        "quarter": 4,
++        "seconds": 181,
++        "defender": "William L\u00f3pez",
++        "position": "S",
++        "spot_from_defensive_goal": 68,
++        "return": 26,
++        "touchdown": false,
++        "next_spot": 94,
++        "film": [
++          "Q4 3:01",
++          "Eastgate Foxes",
++          "Interception",
++          "26 return"
++        ],
++        "defending_club": "Atlantic Reach Sailors"
++      }
++    ]
++  }
++]
