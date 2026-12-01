@@ -304,6 +304,9 @@ struct DealEditor: View {
                                 if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
                                 Text(career.proScoutingReport(for: player, observer: club).film)
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
+                                if let outlook = career.specialistMarketOutlook(for: player) {
+                                    LabeledContent("2-year outlook", value: outlook)
+                                }
                             } label: {
                                 LabeledContent("Scouting report", value: value.roleIncludingReturns)
                             }.accessibilityIdentifier("free-agent-scout-report")

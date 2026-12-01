@@ -1,7 +1,7 @@
 /// Whole rating-point changes from two seasons of comparable drafted players.
 /// Scouting can limit headroom but never supplies the underlying player value.
 struct DraftGrowthOutlook {
-    let changes: [ClosedRange<Int>]
+    let changes: [ClosedRange<Int>?]
 
     init?(position: Position, age: Int, publicRank: Int?) {
         guard let publicRank, publicRank > 0, (20...24).contains(age) else { return nil }
@@ -10,7 +10,12 @@ struct DraftGrowthOutlook {
         case .c, .og, .ot: family = "OL"
         case .dt, .edge: family = "DL"
         case .cb, .s: family = "DB"
-        case .k, .p: return nil
+        case .k, .p:
+            // Three independent classes of careers, including signed and unsigned
+            // specialists. Only leg strength and placement were tested on holdouts.
+            let placement = position == .k ? 1...6 : 0...5
+            changes = [0...3, nil, placement, nil, nil, nil]
+            return
         default: family = position.rawValue
         }
         let rank = publicRank <= 64 ? "top64" : "later"
@@ -21,8 +26,8 @@ struct DraftGrowthOutlook {
     }
 
     func estimate(for rating: ScoutedRating) -> String? {
-        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id) else { return nil }
-        let usual = changes[rating.id]
+        guard let low = rating.low, let high = rating.high, changes.indices.contains(rating.id),
+              let usual = changes[rating.id] else { return nil }
         let lower = min(usual.lowerBound, 99 - high)
         let upper = min(usual.upperBound, 99 - low)
         func signed(_ number: Int) -> String { number > 0 ? "+\(number)" : String(number) }

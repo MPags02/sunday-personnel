@@ -24,8 +24,47 @@ final class DraftGrowthOutlookTests: XCTestCase {
     }
 
     func testAnUnsupportedComparisonLeavesTheCurrentReportAlone() {
-        XCTAssertNil(DraftGrowthOutlook(position: .k, age: 22, publicRank: 185))
         XCTAssertNil(DraftGrowthOutlook(position: .lb, age: 26, publicRank: 76))
         XCTAssertNil(DraftGrowthOutlook(position: .qb, age: 22, publicRank: nil))
+    }
+
+    func testSpecialistOutlookUsesOnlyTheObservedKickSkills() throws {
+        for position in [Position.k, .p] {
+            let outlook = try XCTUnwrap(DraftGrowthOutlook(position: position, age: 22, publicRank: 185))
+            func rating(_ skill: PersonnelSkill, low: Int? = 55, high: Int? = 85) -> ScoutedRating {
+                ScoutedRating(id: skill.rawValue, label: "Observed skill", low: low, high: high, evidence: "Film")
+            }
+            XCTAssertEqual(outlook.estimate(for: rating(.power)), "0 to +3")
+            XCTAssertEqual(outlook.estimate(for: rating(.technique)), position == .k ? "+1 to +6" : "0 to +5")
+            XCTAssertNil(outlook.estimate(for: rating(.awareness)))
+            XCTAssertNil(outlook.estimate(for: rating(.power, low: nil, high: nil)))
+            XCTAssertEqual(outlook.estimate(for: rating(.technique, low: 99, high: 99)), "Usually steady")
+        }
+    }
+
+    func testVeteranSpecialistFilmAndAgeNeverRevealHisHiddenRatings() throws {
+        var game = Career(seed: 38_719)
+        let club = game.clubs[0]
+        var kicker = try XCTUnwrap(club.depth(at: .k).first)
+        var punter = try XCTUnwrap(club.depth(at: .p).first)
+        kicker.age = 35
+        punter.age = 29
+        XCTAssertNil(game.specialistMarketOutlook(for: kicker))
+        game.market?.phase = .freeAgency
+        game.statistics = [:]
+        game.market?.lastSeason[kicker.id] = PlayerLine()
+        game.market?.lastSeason[punter.id] = PlayerLine()
+        game.playerHistory = nil
+        XCTAssertEqual(game.specialistMarketOutlook(for: kicker), "No recent field-goal attempts to project from.")
+        XCTAssertEqual(game.specialistMarketOutlook(for: punter), "No recent punts to project from.")
+        game.market?.lastSeason[kicker.id]?.fieldGoalAttempts = 27
+        game.market?.lastSeason[punter.id]?.punting = PuntingLine()
+        game.market?.lastSeason[punter.id]?.punting?.punts = 48
+        let outlook = try XCTUnwrap(game.specialistMarketOutlook(for: kicker))
+        XCTAssertTrue(outlook.contains("if they keep playing"))
+        kicker.skills.power = 95
+        XCTAssertEqual(game.specialistMarketOutlook(for: kicker), outlook)
+        XCTAssertEqual(game.specialistMarketOutlook(for: punter), "Individual skill growth remains uncertain.")
+        XCTAssertNil(game.specialistMarketOutlook(for: try XCTUnwrap(club.depth(at: .qb).first)))
     }
 }

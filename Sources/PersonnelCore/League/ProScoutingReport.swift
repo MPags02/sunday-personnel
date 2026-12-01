@@ -46,6 +46,23 @@ public struct ProScoutingReport {
 }
 
 public extension Career {
+    /// Spring market comparisons describe players who actually remained active
+    /// for two more seasons. No current individual skill grade is inferred here.
+    func specialistMarketOutlook(for player: Athlete) -> String? {
+        guard market?.phase == .freeAgency, player.age >= 25,
+              player.position == .k || player.position == .p else { return nil }
+        let previous = latestStatSeason(for: player.id)
+        let recent = previous?.year == personnelYear - 1 ? previous?.line : nil
+        let attempts = player.position == .k ? recent?.fieldGoalAttempts : recent?.punting?.punts
+        guard (attempts ?? 0) > 0 else {
+            return player.position == .k ? "No recent field-goal attempts to project from." : "No recent punts to project from."
+        }
+        if (34...38).contains(player.age) {
+            return "Specialists this age usually lose leg strength if they keep playing."
+        }
+        return "Individual skill growth remains uncertain."
+    }
+
     /// Public exhibition results for a player who has not yet taken a known regular-season snap.
     func exhibitionWorkIfOnlyGameFilm(for player: Athlete) -> String? {
         exhibitionFile(for: player)?.headline
