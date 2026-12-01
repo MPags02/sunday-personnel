@@ -45,6 +45,7 @@ draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-o
 draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
 draft-and-special-teams/0001-Show-receiving-windows-against-the-filed-tight-end-p.patch	30c2d067bec7b32f27a17822d4c7aa2390d102f7b21bcee9503fdb08244e6595	2
 draft-and-special-teams/0001-Show-rookie-rushing-opportunities-separately-from-re.patch	49965a3671adc53963faebdd61b2dc0810499088f18b9114d0b630226f714417	2
+draft-and-special-teams/0001-Trace-a-rebuilding-offense-from-its-53-man-roster-to.patch	37ff0193129225fb08e9a96819a456b419d0d07a5a728918943be3c4e3a2f77c	7
 draft-and-special-teams/0001-Trial-measured-prices-for-pick-only-exchanges-on-the.patch	120754597340e301a745cf59b311e345936c6eb3be44277c7f492dbe89797c6f	3
 draft-and-special-teams/0001-Trial-rival-offers-for-a-named-prospect-on-the-draft.patch	0d17432a10cefa2be15ec5d8ffe86c561a92f342e4426fd96166d20300d4b8dd	10
 draft-and-special-teams/0001-Trial-two-interior-rushes-with-a-timed-adjacent-line.patch	b4468836c074967ffea665bbe27cebf39c543f1b3ff024d10369a12632e1b37c	6
@@ -213,6 +214,7 @@ roster-and-market/midseason-quarterback-reviewed-jobs.patch	66ec5eb7a0ee60041787
 roster-and-market/midseason-receiving-coverage-final.patch	9e7ce440b4ba33cad1e3ee6e9a9419e34680dc01af34c256b56b5d9a73d14722	6
 roster-and-market/midseason-receiving-coverage-on-f6c874b.patch	172565db1d1383b2fcf551f02fa345c1f859f5b433c8150e371d5c2605839d8f	6
 roster-and-market/midseason-receiving-coverage.patch	005017bd98d06b6f5d6647e09d35ab45e72c68ed6207469f35bf4f0be81d89eb	5
+roster-and-market/ordinary-kickoff-starting-field-position.patch	270ef1ccef68b62419d7c296ee89befc4f9005e176bda767e1c8a246c81f46ce	8
 roster-and-market/ordinary-order-for-irrelevant-gm-offers-94d324f.patch	84d380e54f6344979658828e9d9196c6d5692efdf6823df920485dcbcc9de149	3
 roster-and-market/overtime-reply-regression.patch	5fca8646ea8c38797de2dea6e2e5a38a9df02989dd7ae53e725977b49ef42968	1
 roster-and-market/owner-review.patch	f34932e089a2c263af45e2998402edb2e72db86de7428ab665ed04c2aab83f4b	10
@@ -308,6 +310,7 @@ season-and-defense/final-field-goal-response.patch	f138ab6299d360f7e83bd1fe09e27
 season-and-defense/first-screen-front-recovery.patch	63231ad1cae641d60a513c70c35214912378d72007fce3d542795fbca9d29fa6	5
 season-and-defense/first-support-on-ordinary-runs-4871486.patch	18d5cd9eb5623b5fbddb8566a8ff4040aeb35e4ec20c1c6523ccb837fa9fc520	4
 season-and-defense/forced-out-audit.patch	dfe922ed19fc65e666bc846e01a116b4557c79988bfe50c39caee68bc0a72b0a	2
+season-and-defense/fox-river-interception-film-replay.patch	3009c90b31dbe5054e7706c278f0dd2e02cf97c8c9513b1a9df1ca9d2b9012e1	3
 season-and-defense/gm-retirement-year.patch	4cc58754e253f761e805bf479584d27728dbf60db25ddac817170b078c0dbbb4	3
 season-and-defense/gm-tenure-records.patch	86fbfd22973bc0a8e9eaf6a25e1eeb1da51e14bba32d6789594a661bf6bb89b7	5
 season-and-defense/goal-sneak.patch	336478220106aae4630a65cd86a18636f779cdefdd990e617d7f1b0b70e2732b	16
@@ -391,6 +394,7 @@ season-and-defense/secondary-depth-and-ball-skills-study.patch	23be74070fffb2216
 season-and-defense/selected-year-defensive-game-log-b59823b.patch	82a4c6ab9bed055a94d8d165691b76fb44ae845909313c43feb05dd1b522bd7b	5
 season-and-defense/shipping-context.patch	60e5f567dca261389a5d2d24bb289c22eed39a0d635d387944207b5613767ad2	16
 season-and-defense/short-yardage-front.patch	d87f209a949629368df824f987d477bafdfeeb73f3419a5aeba8dd322343864f	7
+season-and-defense/show-all-interception-return-yards.patch	e876858e4e701055ecd99327f5d1af78f6cc82e33b31072137b2ddfd6711c93c	4
 season-and-defense/sideline-punt-placement-final.patch	d14297f938e6e542590af9a9b0262cf5e4426827b29f2a31411d5c0ccea7c8ee	10
 season-and-defense/sideline-punt-placement.patch	bb41c627a071c031d79704cebff7f652fa1dae9892e535fea368596f6e6effbf	10
 season-and-defense/sideline-single-punt.patch	345e96093e5a6c7aaae6d29e89c143c5660c28189794591c132e170376b4360e	2

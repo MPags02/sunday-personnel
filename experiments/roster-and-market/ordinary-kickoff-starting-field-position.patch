@@ -1,0 +1,559 @@
+From 112487e97bcccf868727bbbe8c7077b5a71b4f3c Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 19:43:12 -0600
+Subject: [PATCH] Measure starting field position after ordinary kickoffs
+ across twelve leagues
+
+---
+ .../PersonnelCore/Football/FootballGame.swift |   3 +
+ .../OrdinaryKickoffSpots/README.md            |  30 +++++
+ .../OrdinaryKickoffSpots/league-results.txt   |  45 +++++++
+ .../OrdinaryKickoffSpots/nfl-results.txt      |  13 ++
+ .../OrdinaryKickoffSpots/nfl_drives.py        |  81 ++++++++++++
+ Tools/Experiments/OrdinaryKickoffSpots/run.py |  75 +++++++++++
+ .../OrdinaryKickoffSpots/season.swift         | 123 ++++++++++++++++++
+ .../OrdinaryKickoffSpots/summarize.py         | 102 +++++++++++++++
+ 8 files changed, 472 insertions(+)
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/README.md
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/league-results.txt
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/nfl-results.txt
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/nfl_drives.py
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/run.py
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/season.swift
+ create mode 100644 Tools/Experiments/OrdinaryKickoffSpots/summarize.py
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f215b8b..9f87f33 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -29,6 +29,8 @@ public struct FootballGame {
+     public private(set) var record: GameRecord
+     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
+     var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
++    // Matched field-position experiment. Only an ordinary end-zone touchback uses this spot.
++    var ordinaryKickTouchbackSpot = 25
+ 
+     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
+         rosters = try [AvailableRoster(home), AvailableRoster(away)]
+@@ -1055,6 +1057,7 @@ public struct FootballGame {
+         } else if safetyLanding.map({ $0 <= 0 }) ??
+                     (random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25)) {
+             event.detail = afterSafety ? "\(kicker.name)'s safety kick landed in the end zone for a touchback." : "\(kicker.name) kicked a touchback."
++            if !afterSafety { event.spot = ordinaryKickTouchbackSpot }
+             resetSeries(at: event.spot)
+         } else {
+             let start = safetyLanding ?? random.integer(1...8)
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/README.md b/Tools/Experiments/OrdinaryKickoffSpots/README.md
+new file mode 100644
+index 0000000..5584052
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/README.md
+@@ -0,0 +1,30 @@
++# Starting field position after an ordinary kickoff
++
++Twelve careers played their full regular seasons on the d520db8 football and roster rules. The experiment replayed each of the 3,264 fixtures with the same clubs, coaches, available players and game seed. An ordinary end-zone touchback placed the receiving offense at its 25, 30 or 35. The active career continued with its original game result each week. All original scores matched. A separate Windows save for seed 118307 reproduced all 272 matchups and both teams’ scores after reopening.
++
++| End-zone touchback spot | All points per team game | Punts per team game | Starting yard after ordinary kicks | TD rate on matched opening touchbacks |
++| --- | ---: | ---: | ---: | ---: |
++| 25 | 19.82 | 4.76 | 25.11 | 19.5% |
++| 30 | 20.29 | 4.65 | 28.48 | 21.1% |
++| 35 | 20.89 | 4.58 | 31.83 | 24.0% |
++
++Moving the touchback to the 30 added 0.48 points per team game (95% league-bootstrap interval 0.30–0.66). Moving it to the 35 added 1.08 (0.88–1.29). Among 2,177 opening touchbacks, the receiving offense snapped the ball at or inside the opponent’s 20 on 25.3%, 28.6% and 31.3% of drives. All 1,083 opening live returns with a subsequent series had identical starting spots, scoring, punts, scrimmage snap counts and red-zone access under all three treatments. The simulations cover 12 generated leagues. These intervals resample whole leagues to retain the connection between a team and its opponents.
++
++The first scrimmage snap after an ordinary kickoff averaged the receiving 25.13 in 2023, 29.73 in 2024 and 30.80 in 2025 NFL play-by-play. In 2025 the 568 qualifying touchbacks ended at the 35 or 20, while 1,840 live returns led to a snap averaging 30.15. The game produced live returns averaging 25.33. Of its 30,021 baseline post-kick series, 67.2% followed a touchback, compared with 23.6% of 2,408 qualifying NFL series in 2025. Penalty kicks, declared onside kicks, safety kicks and kicks without a following offensive series are outside the NFL drive comparison. [2024 NFL kickoff rules](https://www.nfl.com/news/2024-nfl-season-explaining-rules-for-new-dynamic-kickoff) · [NFL Football Operations on permanent kickoff rules](https://operations.nfl.com/rules-officiating/featured-rules) · [nflverse play-by-play data](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
++
++## Reproduction
++
++Check out the study branch and run this from the repository root with Swift 6.4 and Python 3. The runner writes the individual fixture results to the specified directory and prints a summary.
++
++```text
++python -B Tools/Experiments/OrdinaryKickoffSpots/run.py path/to/results
++```
++
++Add `--seeds 118307 --windows-engine path/to/PersonnelEngine.exe` for the public Windows verification on the same revision. The Windows engine runs headlessly in a temporary saves directory. To check the official-season comparison, download the three nflverse CSV archives and run:
++
++```text
++python -B Tools/Experiments/OrdinaryKickoffSpots/nfl_drives.py play_by_play_2023.csv.gz play_by_play_2024.csv.gz play_by_play_2025.csv.gz
++```
++
++[Fixture and drive results](league-results.txt) · [NFL comparison](nfl-results.txt)
++
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/league-results.txt b/Tools/Experiments/OrdinaryKickoffSpots/league-results.txt
+new file mode 100644
+index 0000000..53267d0
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/league-results.txt
+@@ -0,0 +1,45 @@
++matched calendar seasons 12
++verified public Windows score and match 118307 272
++per team game 25 3264 {'points': 19.8154, 'rushingTD': 0.7272, 'passingTD': 1.3401, 'fgAttempts': 1.9306, 'fg': 1.6339, 'punts': 4.758, 'interceptions': 0.7613, 'turnovers': 0.9462, 'madePAT': 1.9}
++ordinary drives 25 all {'n': 30021, 'start': 25.1086, 'td': 0.1763, 'fg': 0.1337, 'punt': 0.47, 'threeAndPunt': 0.2557, 'reached20': 0.234}
++ordinary drives 25 touchback {'n': 20173, 'start': 25, 'td': 0.1714, 'fg': 0.1329, 'punt': 0.4709, 'threeAndPunt': 0.2558, 'reached20': 0.2284}
++ordinary drives 25 returned {'n': 9848, 'start': 25.3309, 'td': 0.1863, 'fg': 0.1354, 'punt': 0.4683, 'threeAndPunt': 0.2554, 'reached20': 0.2453}
++matched opening touchbacks 25 {'n': 2177, 'start': 25, 'td': 0.1948, 'fg': 0.1497, 'punt': 0.4975, 'threeAndPunt': 0.2563, 'reached20': 0.2526}
++per team game 30 3264 {'points': 20.294, 'rushingTD': 0.7353, 'passingTD': 1.3676, 'fgAttempts': 2.0061, 'fg': 1.7066, 'punts': 4.6504, 'interceptions': 0.7512, 'turnovers': 0.937, 'madePAT': 1.9323}
++ordinary drives 30 all {'n': 30682, 'start': 28.4783, 'td': 0.1896, 'fg': 0.1495, 'punt': 0.4438, 'threeAndPunt': 0.2526, 'reached20': 0.2578}
++ordinary drives 30 touchback {'n': 20664, 'start': 30, 'td': 0.1929, 'fg': 0.1525, 'punt': 0.434, 'threeAndPunt': 0.25, 'reached20': 0.263}
++ordinary drives 30 returned {'n': 10018, 'start': 25.3394, 'td': 0.1827, 'fg': 0.1434, 'punt': 0.4641, 'threeAndPunt': 0.2579, 'reached20': 0.2472}
++matched opening touchbacks 30 {'n': 2177, 'start': 30, 'td': 0.2113, 'fg': 0.1704, 'punt': 0.4561, 'threeAndPunt': 0.2522, 'reached20': 0.2862}
++league delta 30 118307 0.393 first touchbacks 197 0.244
++league delta 30 118313 0.301 first touchbacks 168 0.071
++league delta 30 118321 0.324 first touchbacks 185 0.049
++league delta 30 118327 0.669 first touchbacks 191 0.047
++league delta 30 118337 0.857 first touchbacks 174 0.103
++league delta 30 118341 -0.2 first touchbacks 178 0.152
++league delta 30 274150 0.744 first touchbacks 162 0.259
++league delta 30 33809 0.34 first touchbacks 184 0.228
++league delta 30 4135761 0.494 first touchbacks 183 0.082
++league delta 30 5737 0.202 first touchbacks 186 0.274
++league delta 30 61522 1.061 first touchbacks 191 0.251
++league delta 30 963843 0.557 first touchbacks 178 0.169
++points per team game difference, league-cluster bootstrap 30 0.4786 [0.295, 0.655]
++opening touchback points (TD six FG three) difference, equally weighted leagues 30 0.1608 [0.113, 0.208]
++per team game 35 3264 {'points': 20.8938, 'rushingTD': 0.7649, 'passingTD': 1.4164, 'fgAttempts': 2.0743, 'fg': 1.7512, 'punts': 4.5787, 'interceptions': 0.7765, 'turnovers': 0.9619, 'madePAT': 1.9931}
++ordinary drives 35 all {'n': 31362, 'start': 31.8271, 'td': 0.2052, 'fg': 0.1612, 'punt': 0.4146, 'threeAndPunt': 0.2467, 'reached20': 0.2779}
++ordinary drives 35 touchback {'n': 21053, 'start': 35, 'td': 0.2156, 'fg': 0.1707, 'punt': 0.3932, 'threeAndPunt': 0.2451, 'reached20': 0.2932}
++ordinary drives 35 returned {'n': 10309, 'start': 25.3476, 'td': 0.1839, 'fg': 0.1418, 'punt': 0.4584, 'threeAndPunt': 0.25, 'reached20': 0.2469}
++matched opening touchbacks 35 {'n': 2177, 'start': 35, 'td': 0.2398, 'fg': 0.1893, 'punt': 0.4194, 'threeAndPunt': 0.248, 'reached20': 0.3128}
++league delta 35 118307 1.353 first touchbacks 197 0.365
++league delta 35 118313 0.849 first touchbacks 168 0.321
++league delta 35 118321 0.943 first touchbacks 185 0.308
++league delta 35 118327 0.496 first touchbacks 191 0.33
++league delta 35 118337 1.417 first touchbacks 174 0.224
++league delta 35 118341 0.767 first touchbacks 178 0.438
++league delta 35 274150 0.833 first touchbacks 162 0.537
++league delta 35 33809 1.493 first touchbacks 184 0.359
++league delta 35 4135761 0.994 first touchbacks 183 0.344
++league delta 35 5737 0.809 first touchbacks 186 0.468
++league delta 35 61522 1.794 first touchbacks 191 0.393
++league delta 35 963843 1.193 first touchbacks 178 0.59
++points per team game difference, league-cluster bootstrap 35 1.0784 [0.883, 1.286]
++opening touchback points (TD six FG three) difference, equally weighted leagues 35 0.3898 [0.336, 0.447]
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/nfl-results.txt b/Tools/Experiments/OrdinaryKickoffSpots/nfl-results.txt
+new file mode 100644
+index 0000000..8a2bd9a
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/nfl-results.txt
+@@ -0,0 +1,13 @@
++2023 games 272
++all 2567 first snap 25.13 TD 0.1983 FG 0.1356 punt 0.3985 3 and punt 0.2322 snapped RZ 0.2653 spots [(25, 2078), (23, 38), (21, 36), (27, 35), (24, 33), (20, 29)]
++touchback 1961 first snap 25 TD 0.1968 FG 0.1356 punt 0.3972 3 and punt 0.2325 snapped RZ 0.2647 spots [(25, 1961)]
++returned 596 first snap 25.29 TD 0.198 FG 0.1359 punt 0.406 3 and punt 0.2332 snapped RZ 0.2617 spots [(25, 117), (23, 38), (21, 36), (27, 35), (24, 33), (20, 29)]
++other 10 first snap 40 TD 0.5 FG 0.1 punt 0.2 3 and punt 0.1 snapped RZ 0.6 spots [(40, 10)]
++2024 games 272
++all 2563 first snap 29.73 TD 0.2259 FG 0.1533 punt 0.3523 3 and punt 0.2169 snapped RZ 0.3114 spots [(30, 1808), (26, 64), (20, 53), (25, 49), (27, 48), (29, 47)]
++touchback 1780 first snap 29.78 TD 0.2275 FG 0.1494 punt 0.364 3 and punt 0.2309 snapped RZ 0.3129 spots [(30, 1741), (20, 39)]
++returned 783 first snap 29.6 TD 0.2222 FG 0.1622 punt 0.3257 3 and punt 0.1852 snapped RZ 0.3078 spots [(30, 67), (26, 64), (25, 49), (27, 48), (29, 47), (28, 47)]
++2025 games 272
++all 2408 first snap 30.8 TD 0.2363 FG 0.1607 punt 0.3501 3 and punt 0.2097 snapped RZ 0.3102 spots [(35, 549), (30, 158), (28, 157), (31, 148), (26, 134), (29, 129)]
++touchback 568 first snap 32.89 TD 0.243 FG 0.1356 punt 0.3063 3 and punt 0.1954 snapped RZ 0.3063 spots [(35, 488), (20, 80)]
++returned 1840 first snap 30.15 TD 0.2342 FG 0.1685 punt 0.3636 3 and punt 0.2141 snapped RZ 0.3114 spots [(30, 158), (28, 157), (31, 148), (26, 134), (29, 129), (32, 120)]
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/nfl_drives.py b/Tools/Experiments/OrdinaryKickoffSpots/nfl_drives.py
+new file mode 100644
+index 0000000..989fa3f
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/nfl_drives.py
+@@ -0,0 +1,81 @@
++"""Read ordinary post-kick possessions from an nflverse play_by_play_YEAR.csv.gz file."""
++from collections import Counter
++import csv
++import gzip
++import itertools
++import json
++from pathlib import Path
++from statistics import mean
++import sys
++
++
++def number(row, key):
++    return float(row[key]) if row.get(key) not in ("", None, "NA") else 0.0
++
++
++def ordinary_drive(plays):
++    kicks = [i for i, p in enumerate(plays) if p["kickoff_attempt"] == "1" and p["play_type"] == "kickoff"]
++    if not kicks:
++        return
++    i = kicks[-1]
++    kick = plays[i]
++    desc = kick["desc"].lower()
++    safety_spot = " from " + kick["defteam"].lower() + " 20 "
++    if kick["penalty"] == "1" or any(term in desc for term in ("onside", "free kick", "safety kick", safety_spot)):
++        return
++    if kick["touchdown"] == "1" or kick["own_kickoff_recovery"] == "1":
++        return
++    receiver = kick["posteam"]
++    snaps = [
++        p for p in plays[i + 1:]
++        if p["posteam"] == receiver and p["down"] and p["yardline_100"]
++        and p["play_type"] not in ("", "kickoff", "extra_point") and p["two_point_attempt"] != "1"
++        and (p["play_type"] != "no_play" or p["penalty"] == "1")
++    ]
++    if not snaps:
++        return
++    punt = any(p["punt_attempt"] == "1" for p in snaps)
++    scrimmage = sum(p["play_type"] in ("pass", "run", "qb_kneel", "qb_spike") for p in snaps)
++    if kick["touchback"] == "1":
++        kind = "touchback"
++    elif kick["kickoff_returner_player_id"]:
++        kind = "returned"
++    else:
++        kind = "other"
++    return {
++        "game": kick["game_id"],
++        "kind": kind,
++        "start": int(100 - number(snaps[0], "yardline_100")),
++        "td": any(p["touchdown"] == "1" and p["td_team"] == receiver for p in snaps),
++        "fg": any(p["field_goal_result"] == "made" for p in snaps),
++        "punt": punt,
++        "threeAndPunt": punt and scrimmage <= 3,
++        "reached20": any(number(p, "yardline_100") <= 20 for p in snaps),
++    }
++
++
++def report(path):
++    out = []
++    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as stream:
++        season = (r for r in csv.DictReader(stream) if r["season_type"] == "REG")
++        for _, game in itertools.groupby(season, lambda r: r["game_id"]):
++            for _, drive in itertools.groupby(game, lambda r: r["fixed_drive"]):
++                result = ordinary_drive(list(drive))
++                if result:
++                    out.append(result)
++    answer = {"file": path.name, "gameCount": len({r["game"] for r in out})}
++    for selection in ("all", "touchback", "returned", "other"):
++        rows = [r for r in out if selection == "all" or r["kind"] == selection]
++        if rows:
++            answer[selection] = {
++                "count": len(rows),
++                "firstSnap": mean(r["start"] for r in rows),
++                **{k: mean(r[k] for r in rows) for k in ("td", "fg", "punt", "threeAndPunt", "reached20")},
++                "startingSpots": dict(Counter(r["start"] for r in rows).most_common()),
++            }
++    return answer
++
++
++if __name__ == "__main__":
++    print(json.dumps([report(Path(p)) for p in sys.argv[1:]], indent=2))
++
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/run.py b/Tools/Experiments/OrdinaryKickoffSpots/run.py
+new file mode 100644
+index 0000000..55df8a6
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/run.py
+@@ -0,0 +1,75 @@
++"""Play fixed NFL-style seasons and replay each fixture at three ordinary kick spots."""
++import argparse
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++import runpy
++import json
++import subprocess
++import sys
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++REPO = HERE.parents[2]
++SEEDS = [118307, 118313, 118321, 118327, 118337, 118341, 5737, 33809, 61522, 274150, 963843, 4135761]
++
++
++def windows_scores(engine_path, seed, output):
++    protocol = runpy.run_path(str(REPO / "Windows/test-offer-comparison.py"))
++    with tempfile.TemporaryDirectory() as temporary:
++        saves = Path(temporary)
++        with protocol["engine"](engine_path, saves) as send:
++            jobs = send("new", seed=seed)
++            send("job", key=jobs["rows"][0]["key"])
++            for _ in range(18):
++                send("week")
++            send("load", key=jobs["careerID"])
++        state = protocol["read_career"](saves / (jobs["careerID"] + ".career"), include_history=False)
++    scores = [
++        {
++            "fixture": book["fixture"], "week": book["week"],
++            "home": book["home"], "away": book["away"],
++            "homePts": book["homePoints"], "awayPts": book["awayPoints"],
++        }
++        for book in state["leagueGameStats"] if book["year"] == state["year"]
++    ]
++    assert len(scores) == 272
++    (output / f"ordinary-Windows-{seed}-official-scores.json").write_text(json.dumps(scores), encoding="utf-8")
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
++    parser.add_argument("--jobs", type=int, default=3)
++    parser.add_argument("--windows-engine", type=Path)
++    parser.add_argument("--driver", type=Path, help="Reuse a compiled copy of season.swift from this revision")
++    args = parser.parse_args()
++    output = args.output.resolve()
++    output.mkdir(exist_ok=True, parents=True)
++    if args.windows_engine:
++        windows_scores(args.windows_engine.resolve(), args.seeds[0], output)
++    with tempfile.TemporaryDirectory(dir=output) as temporary:
++        target = Path(temporary)
++        if args.driver:
++            driver = args.driver.resolve()
++        else:
++            swift = (HERE / "season.swift").read_text(encoding="utf-8").replace("@testable import PersonnelCore", "")
++            main_file = target / "main.swift"
++            main_file.write_text(swift, encoding="utf-8")
++            driver = target / ("field-positions.exe" if sys.platform == "win32" else "field-positions")
++            sources = sorted((REPO / "Sources/PersonnelCore").rglob("*.swift"))
++            response = target / "inputs.rsp"
++            response.write_text("\n".join(f'"{s.as_posix()}"' for s in [*sources, main_file]), encoding="utf-8")
++            subprocess.run(["swiftc", "-O", "-whole-module-optimization", "@" + str(response), "-o", driver], check=True)
++
++        def play(seed):
++            subprocess.run([driver, str(seed), output / f"matched-season-{seed}.json"], check=True)
++
++        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
++            list(pool.map(play, args.seeds))
++    subprocess.run([sys.executable, "-B", HERE / "summarize.py", output], check=True)
++
++
++if __name__ == "__main__":
++    main()
++
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/season.swift b/Tools/Experiments/OrdinaryKickoffSpots/season.swift
+new file mode 100644
+index 0000000..9e95ae9
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/season.swift
+@@ -0,0 +1,123 @@
++import Foundation
++
++@testable import PersonnelCore
++
++struct Opening: Codable {
++  let kind: String
++  let start: Int
++  let scrimmageSnaps: Int
++  let td, fg, punt, reached20: Bool
++}
++struct FixtureAnswer: Codable {
++  let fixture, week, away, home, awayPts, homePts, spot: Int
++  let kicksWithFollowingDrive: [Opening]
++  let openingDrive: Opening?
++  let fgAttempts, fg, punts, rushingTD, passingTD, interceptions, turnovers, madePAT: Int
++  let normalKicks, returnTouchdowns: Int
++}
++func rows(_ game: GameRecord, match: Fixture, touchback: Int) -> FixtureAnswer {
++  let events = game.events
++  var drives = [Opening]()
++  var opener: Opening?
++  var kicks = 0
++  var returnTD = 0
++  for i in events.indices where events[i].kind == .kickoff {
++    let kick = events[i]
++    guard kick.onside == nil, kick.safetyKick == nil else { continue }
++    kicks += 1
++    if kick.points > 0 {
++      returnTD += 1
++      continue
++    }
++    let type =
++      kick.returnerID == nil && kick.detail.contains("touchback") ? "touchback" : "returned"
++    var snaps = 0
++    var rz = false
++    var touchdown = false
++    var fg = false
++    var punt = false
++    var first: Int?
++    var lastQuarter = kick.quarter
++    for p in events.dropFirst(i + 1) {
++      guard p.kind != .kickoff && p.offenseID == kick.offenseID else { break }
++      if (lastQuarter == 2 && p.quarter == 3) || (lastQuarter == 4 && p.quarter > 4) { break }
++      lastQuarter = p.quarter
++      if first == nil { first = p.spot }
++      if p.spot >= 80 { rz = true }
++      if [.completion, .incompletion, .run, .scramble, .kneel, .sack, .interception, .fumble]
++        .contains(p.kind)
++      {
++        snaps += 1
++      }
++      if p.points >= 6 && p.scoringTeam == kick.offenseID { touchdown = true }
++      if p.kind == .fieldGoal { fg = true }
++      if p.kind == .punt { punt = true }
++      if p.points > 0 || [.punt, .fieldGoal, .missedKick, .interception, .fumble].contains(p.kind) {
++        break
++      }
++    }
++    if let first {
++      let drive = Opening(
++        kind: type, start: first, scrimmageSnaps: snaps, td: touchdown, fg: fg, punt: punt,
++        reached20: rz)
++      drives.append(drive)
++      if i == 0 { opener = drive }
++    }
++  }
++  let p = Array(game.players.values)
++  return FixtureAnswer(
++    fixture: match.id, week: match.week, away: match.away, home: match.home,
++    awayPts: game.awayPoints, homePts: game.homePoints, spot: touchback,
++    kicksWithFollowingDrive: drives, openingDrive: opener,
++    fgAttempts: p.reduce(0) { $0 + $1.fieldGoalAttempts }, fg: p.reduce(0) { $0 + $1.fieldGoals },
++    punts: p.reduce(0) { $0 + ($1.punting?.punts ?? 0) }, rushingTD: p.reduce(0) { $0 + $1.rushTD },
++    passingTD: p.reduce(0) { $0 + $1.passTD },
++    interceptions: p.reduce(0) { $0 + $1.interceptions },
++    turnovers: p.reduce(0) { $0 + $1.takeaways },
++    madePAT: p.reduce(0) { $0 + ($1.kickScoring?.extraPoints ?? 0) },
++    normalKicks: kicks, returnTouchdowns: returnTD)
++}
++
++let seed = UInt64(CommandLine.arguments[1])!
++let dest = URL(fileURLWithPath: CommandLine.arguments[2])
++var league = Career(seed: seed)
++try league.acceptJob(league.openings[0])
++var stats = [FixtureAnswer]()
++for week in 1...18 {
++  // Replay exactly the real game-day squads and fixture seeds. Reconcile every original score after advancing the authoritative career.
++  var w = league
++  w.settleWaivers()
++  let pending = w.openingPracticeRecruitment ? try w.fillRivalPracticeSquads() : []
++  let vacant = try w.prepareRivalRosters()
++  if week.isMultiple(of: 2) && week <= 9 { w.runTradeDesk() }
++  if vacant || w.dueForUpgradeReview || w.market?.offers.isEmpty == false {
++    try w.resolveMarketRound(settlingWaivers: false)
++  }
++  try w.finishPracticeInvitations(pending)
++  if week == 9 { w.reviewRivalQuarterbackRooms() }
++  w.market?.recordTrainingWeek(year: w.year, clubs: w.clubs)
++  w.recordInstructionWeek()
++  var expected = [(Int, Int, Int)]()
++  for fixture in w.schedule where fixture.week == week && !fixture.played {
++    let home = w.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = w.weeklyPlan(for: fixture.away, against: fixture.home).team
++    let gameSeed = w.random.next()
++    for spot in [25, 30, 35] {
++      var trial = try FootballGame(home: home, away: away, seed: gameSeed)
++      trial.ordinaryKickTouchbackSpot = spot
++      let record = trial.finish()
++      if spot == 25 { expected.append((fixture.id, record.homePoints, record.awayPoints)) }
++      stats.append(rows(record, match: fixture, touchback: spot))
++    }
++  }
++  try league.advanceWeek()
++  for (id, h, a) in expected {
++    let actual = league.schedule.first { $0.id == id }!
++    precondition(
++      actual.homeScore == h && actual.awayScore == a,
++      "Mismatched week " + String(week) + " fixture " + String(id))
++  }
++}
++precondition(stats.count == 3 * 272)
++try JSONEncoder().encode(stats).write(to: dest, options: .atomic)
++print("seed", seed, "Matched 272 actual scores, 544 alternative results.")
+diff --git a/Tools/Experiments/OrdinaryKickoffSpots/summarize.py b/Tools/Experiments/OrdinaryKickoffSpots/summarize.py
+new file mode 100644
+index 0000000..faa97c3
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryKickoffSpots/summarize.py
+@@ -0,0 +1,102 @@
++"""Summarize paired fixtures and recompute uncertainty at the league level."""
++from collections import Counter
++import json
++from pathlib import Path
++import random
++from statistics import mean
++import sys
++
++
++def drive_rates(drives):
++    return {
++        "drives": len(drives),
++        "firstSnap": mean(d["start"] for d in drives),
++        "touchdown": mean(d["td"] for d in drives),
++        "fieldGoal": mean(d["fg"] for d in drives),
++        "punt": mean(d["punt"] for d in drives),
++        "threePlaysOrFewerAndPunt": mean(d["punt"] and d["scrimmageSnaps"] <= 3 for d in drives),
++        "snappedInsideOpponent20": mean(d["reached20"] for d in drives),
++    }
++
++
++def interval(seasons):
++    rng = random.Random(834521)
++    years = [mean(values) for values in seasons]
++    size = len(years)
++    draws = sorted(sum(rng.choices(years, k=size)) / size for _ in range(40000))
++    return {"difference": mean(years), "lower": draws[999], "upper": draws[38999]}
++
++
++def compare(seasons, spot):
++    game_gains, kickoff_gains = [], []
++    returned_controls = 0
++    for _, rows in sorted(seasons.items()):
++        alternate = {r["fixture"]: r for r in rows if r["spot"] == spot}
++        points, opening_points = [], []
++        for original in (r for r in rows if r["spot"] == 25):
++            new = alternate[original["fixture"]]
++            difference = new["homePts"] + new["awayPts"] - original["homePts"] - original["awayPts"]
++            points.append(difference / 2)
++            before = original.get("openingDrive")
++            after = new.get("openingDrive")
++            assert (before and before["kind"]) == (after and after["kind"])
++            if not before:
++                continue
++            if before["kind"] == "returned":
++                assert before == after
++                returned_controls += 1
++            else:
++                assert after["start"] - before["start"] == spot - 25
++                opening_points.append(6 * (after["td"] - before["td"]) + 3 * (after["fg"] - before["fg"]))
++        game_gains.append(points)
++        kickoff_gains.append(opening_points)
++    return {
++        "pointsPerTeamGame": interval(game_gains),
++        "pointsOnOpeningTouchbackDrive": interval(kickoff_gains),
++        "identicalOpeningReturns": returned_controls,
++    }
++
++
++def summarize(folder):
++    seasons = {
++        f.stem.split("-")[-1]: json.loads(f.read_text(encoding="utf-8"))
++        for f in sorted(folder.glob("matched-season-*.json"))
++    }
++    if not seasons:
++        raise ValueError("Expected matched-season-<seed>.json in the output directory")
++    for seed, rows in seasons.items():
++        assert Counter(r["spot"] for r in rows) == {25: 272, 30: 272, 35: 272}
++        saved_file = folder / f"ordinary-Windows-{seed}-official-scores.json"
++        if saved_file.exists():
++            saved = json.loads(saved_file.read_text(encoding="utf-8"))
++            baseline = {r["fixture"]: r for r in rows if r["spot"] == 25}
++            assert len(saved) == 272
++            assert all(
++                all(baseline[r["fixture"]][key] == r[key] for key in ("week","home","away","homePts","awayPts"))
++                for r in saved
++            )
++    result = {"leagueCount": len(seasons), "seeds": list(seasons), "spots": {}}
++    for spot in (25, 30, 35):
++        rows = [r for games in seasons.values() for r in games if r["spot"] == spot]
++        drives = [d for r in rows for d in r["kicksWithFollowingDrive"]]
++        first = [r["openingDrive"] for r in rows if r.get("openingDrive")]
++        rates = {
++            key: sum(r[key] for r in rows) / (2 * len(rows))
++            for key in ("rushingTD", "passingTD", "fg", "fgAttempts", "punts", "interceptions", "turnovers", "madePAT")
++        }
++        rates["points"] = sum(r["homePts"] + r["awayPts"] for r in rows) / (2 * len(rows))
++        result["spots"][spot] = {
++            "teamGame": rates,
++            "allOrdinaryKickoffDrives": drive_rates(drives),
++            "touchbackDrives": drive_rates([d for d in drives if d["kind"] == "touchback"]),
++            "returnedKickDrives": drive_rates([d for d in drives if d["kind"] == "returned"]),
++            "matchedOpeningTouchbacks": drive_rates([d for d in first if d["kind"] == "touchback"]),
++        }
++        if spot != 25:
++            result["spots"][spot]["matchedDifference"] = compare(seasons, spot)
++    print(json.dumps(result, indent=2))
++
++
++if __name__ == "__main__":
++    summarize(Path(sys.argv[1]))
++
+-- 
+2.51.0.windows.1
+

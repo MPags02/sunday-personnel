@@ -1,0 +1,834 @@
+From 8ea62ed171be3a6738c73b3032c4595f432f5b48 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 19:43:49 -0600
+Subject: [PATCH] Trace a rebuilding offense from its 53-man roster to the red
+ zone
+
+---
+ Tools/Experiments/RebuildingOffense/README.md |  18 +
+ .../RebuildingOffense/example-results.json    | 385 ++++++++++++++++++
+ .../Experiments/RebuildingOffense/main.swift  |  96 +++++
+ Tools/Experiments/RebuildingOffense/nfl.py    |  59 +++
+ .../Experiments/RebuildingOffense/prepare.py  |  19 +
+ Tools/replay_rebuilding_offense.py            | 111 +++++
+ Tools/replay_rebuilding_trades.py             |  36 +-
+ 7 files changed, 720 insertions(+), 4 deletions(-)
+ create mode 100644 Tools/Experiments/RebuildingOffense/README.md
+ create mode 100644 Tools/Experiments/RebuildingOffense/example-results.json
+ create mode 100644 Tools/Experiments/RebuildingOffense/main.swift
+ create mode 100644 Tools/Experiments/RebuildingOffense/nfl.py
+ create mode 100644 Tools/Experiments/RebuildingOffense/prepare.py
+ create mode 100644 Tools/replay_rebuilding_offense.py
+
+diff --git a/Tools/Experiments/RebuildingOffense/README.md b/Tools/Experiments/RebuildingOffense/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0595d1b0f85d078d25cd9a41da6ecb65661d960
+--- /dev/null
++++ b/Tools/Experiments/RebuildingOffense/README.md
+@@ -0,0 +1,18 @@
++# Rebuilding offense and field position
++
++Seed 96317 starts with a Mill Creek job offer. Use the Windows engine with this source. Each command creates or reads a private save. No player attributes or game results are edited.
++
++```powershell
++python Tools/replay_rebuilding_trades.py ENGINE.exe careers --seed 96317
++python Tools/replay_rebuilding_offense.py ENGINE.exe careers/trade/opening-day.career veteran-drives
++python Tools/replay_rebuilding_offense.py ENGINE.exe careers/keep/opening-day.career rookie-drives
++python Tools/replay_rebuilding_offense.py ENGINE.exe careers/trade/opening-day.career promoted --promote "Cecil Mercer=OG2"
++python Tools/replay_rebuilding_trades.py ENGINE.exe receivers --seed 96317 --bid "Carter Phillips=24100:46200" --bid "Laurence Monroe=8850:15700"
++python Tools/replay_rebuilding_trades.py ENGINE.exe returning-line --seed 96317 --protect "Ahmad Nelson" --protect "Oliver Felton"
++```
++
++The weekly observer reads the complete featured game after each week and counts each possession which runs an offensive snap at or inside the opponent's 20. It records where the drive started, early-down yards, third downs, explosive gains and touchdowns. It checks that 17 different regular-season games were played.
++
++For the controlled unit comparison, prepare the fixture with `python Tools/Experiments/RebuildingOffense/prepare.py careers/trade/opening-day.career opening.json`. Link `main.swift` against the release PersonnelCore library and its matching module, then pass `opening.json units.json` to the executable. It replays all 17 opponents eight times with the same random seeds and opening availability for each comparison. Lake City supplies the actual people from one position group at a time. Both teams employ wide zone. These fixed-availability games isolate positional changes. The ordinary Windows replays above include the calendar, injuries and live club decisions.
++
++For the league comparison, pass the schedules file, the directory of five compressed play-by-play files named `play_by_play_2021.csv.gz` through `play_by_play_2025.csv.gz`, and an output JSON path to `nfl.py`. It uses regular-season games, counts the played 2021–25 schedule by club, and identifies possessions by game, drive and offense. Team scoring includes all points. An end-zone play starting outside the 20 can score without a red-zone snap. [NFL team standings](https://www.nfl.com/standings/league/2023/REG) · [Schedules](https://github.com/nflverse/nfldata/blob/master/data/games.csv) · [Play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
+diff --git a/Tools/Experiments/RebuildingOffense/example-results.json b/Tools/Experiments/RebuildingOffense/example-results.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b38871f7c976ddb2739ba7d90b8f2556f6dd2d0e
+--- /dev/null
++++ b/Tools/Experiments/RebuildingOffense/example-results.json
+@@ -0,0 +1,385 @@
++{
++  "runtimeBase": "d520db864644bb95140dbe25f88835f2881db640",
++  "engineSHA256": "9841A3BA77CF45AB67478ED25127951916F5F5C3908E684067E84A8119838979",
++  "career": {
++    "seed": 96317,
++    "club": "Mill Creek Foundry",
++    "season": 2027
++  },
++  "fullSeasons": {
++    "acquiredTackle": {
++      "points": 55,
++      "punts": 138,
++      "possessions": 199,
++      "openingSpot": 5002,
++      "entered20": 10,
++      "offensiveTD": 4,
++      "earlySnaps": 655,
++      "earlyYards": 1975,
++      "thirds": 247,
++      "thirdDistance": 2058,
++      "thirdFirsts": 61,
++      "gains20": 18,
++      "gains40": 4,
++      "snaps": 927,
++      "startsInPlusTerritory": 7,
++      "touchdownsWithRedZoneSnap": 3
++    },
++    "draftedTackle": {
++      "points": 73,
++      "punts": 133,
++      "possessions": 194,
++      "openingSpot": 5026,
++      "entered20": 17,
++      "offensiveTD": 5,
++      "earlySnaps": 662,
++      "earlyYards": 2161,
++      "thirds": 240,
++      "thirdDistance": 1945,
++      "thirdFirsts": 63,
++      "gains20": 20,
++      "gains40": 2,
++      "snaps": 925,
++      "startsInPlusTerritory": 4,
++      "touchdownsWithRedZoneSnap": 5
++    }
++  },
++  "otherGMDecisions": [
++    {
++      "choice": "Promote Cecil Mercer from OG4 to OG2",
++      "points": 79,
++      "wins": 0,
++      "player": "970 offensive snaps, 10 sacks allowed in 258 charted pass blocks"
++    },
++    {
++      "choice": "Promote Mercer, WR Pablo Gibson to WR2 and TE Troy Hardy to TE2",
++      "points": 98,
++      "wins": 0
++    },
++    {
++      "choice": "Sign and start Carter Phillips; Laurence Monroe declined",
++      "points": 103,
++      "wins": 1,
++      "player": "100 catches on 160 targets, 1153 yards, 4 receiving TD",
++      "contract": "2 years, $24.10M/year"
++    },
++    {
++      "choice": "Protect incumbent OT Ahmad Nelson and OG Oliver Felton at cutdown",
++      "points": 66,
++      "wins": 0
++    }
++  ],
++  "leagueComparisons": [
++    {
++      "seed": 96317,
++      "choice": "trade",
++      "lowestScores": [
++        [
++          "Mill Creek Foundry",
++          55
++        ],
++        [
++          "Port Union Beacons",
++          204
++        ],
++        [
++          "Atlantic Reach Sailors",
++          241
++        ],
++        [
++          "Columbia Narrows",
++          257
++        ]
++      ]
++    },
++    {
++      "seed": 96317,
++      "choice": "wait",
++      "lowestScores": [
++        [
++          "Mill Creek Foundry",
++          73
++        ],
++        [
++          "High Desert Owls",
++          200
++        ],
++        [
++          "Tidewater Ospreys",
++          209
++        ],
++        [
++          "Port Union Beacons",
++          226
++        ]
++      ]
++    },
++    {
++      "seed": 96323,
++      "choice": "trade",
++      "lowestScores": [
++        [
++          "Granite Coast Breakers",
++          179
++        ],
++        [
++          "Gulf Landing Skippers",
++          258
++        ],
++        [
++          "North Sound Orcas",
++          268
++        ],
++        [
++          "Eastgate Foxes",
++          275
++        ]
++      ]
++    },
++    {
++      "seed": 96323,
++      "choice": "wait",
++      "lowestScores": [
++        [
++          "North Sound Orcas",
++          194
++        ],
++        [
++          "Gulf Landing Skippers",
++          203
++        ],
++        [
++          "Granite Coast Breakers",
++          215
++        ],
++        [
++          "Columbia Narrows",
++          284
++        ]
++      ]
++    }
++  ],
++  "NFL": {
++    "period": "2021–25 regular season",
++    "teamSeasons": 160,
++    "minimumPoints": 236,
++    "minimumPossessionsWithSnapInside20": 34,
++    "minimumGainsOf20OrMore": 37,
++    "twoLowestScoring": [
++      {
++        "year": 2023,
++        "team": "CAR",
++        "games": 17,
++        "points": 236,
++        "gains20": 40,
++        "gains40": 6,
++        "earlySnaps": 798,
++        "earlyYards": 3359,
++        "thirds": 250,
++        "thirdDistance": 1796,
++        "thirdFirsts": 85,
++        "punts": 82,
++        "entered20": 39,
++        "touchdownsWithRedZoneSnap": 19
++      },
++      {
++        "year": 2023,
++        "team": "NE",
++        "games": 17,
++        "points": 236,
++        "gains20": 37,
++        "gains40": 5,
++        "earlySnaps": 772,
++        "earlyYards": 3746,
++        "thirds": 223,
++        "thirdDistance": 1559,
++        "thirdFirsts": 67,
++        "punts": 98,
++        "entered20": 35,
++        "touchdownsWithRedZoneSnap": 21
++      }
++    ]
++  },
++  "fixedOpeningRosterByGroup": {
++    "all-skill": {
++      "games": 136,
++      "points": 1451,
++      "entries": 235,
++      "entryTouchdowns": 122,
++      "rushes": 3464,
++      "rushYards": 9134,
++      "attempts": 3823,
++      "passYards": 26059,
++      "sacks": 347,
++      "earlyDowns": 5632,
++      "earlyYards": 23661,
++      "thirds": 1813,
++      "thirdConversions": 627
++    },
++    "backs": {
++      "games": 136,
++      "points": 485,
++      "entries": 99,
++      "entryTouchdowns": 35,
++      "rushes": 3021,
++      "rushYards": 7546,
++      "attempts": 3566,
++      "passYards": 16764,
++      "sacks": 511,
++      "earlyDowns": 5053,
++      "earlyYards": 15288,
++      "thirds": 1858,
++      "thirdConversions": 417
++    },
++    "defense-and-specialists": {
++      "games": 136,
++      "points": 722,
++      "entries": 122,
++      "entryTouchdowns": 39,
++      "rushes": 3327,
++      "rushYards": 9772,
++      "attempts": 3710,
++      "passYards": 18331,
++      "sacks": 547,
++      "earlyDowns": 5494,
++      "earlyYards": 18810,
++      "thirds": 1910,
++      "thirdConversions": 449
++    },
++    "full-offense": {
++      "games": 136,
++      "points": 1540,
++      "entries": 252,
++      "entryTouchdowns": 123,
++      "rushes": 3488,
++      "rushYards": 10088,
++      "attempts": 3921,
++      "passYards": 26569,
++      "sacks": 351,
++      "earlyDowns": 5744,
++      "earlyYards": 25009,
++      "thirds": 1821,
++      "thirdConversions": 637
++    },
++    "guards-center": {
++      "games": 136,
++      "points": 669,
++      "entries": 105,
++      "entryTouchdowns": 42,
++      "rushes": 3238,
++      "rushYards": 10257,
++      "attempts": 3826,
++      "passYards": 18985,
++      "sacks": 470,
++      "earlyDowns": 5462,
++      "earlyYards": 19383,
++      "thirds": 1860,
++      "thirdConversions": 492
++    },
++    "offensive-line": {
++      "games": 136,
++      "points": 769,
++      "entries": 121,
++      "entryTouchdowns": 46,
++      "rushes": 3275,
++      "rushYards": 10024,
++      "attempts": 3756,
++      "passYards": 19121,
++      "sacks": 459,
++      "earlyDowns": 5436,
++      "earlyYards": 19461,
++      "thirds": 1858,
++      "thirdConversions": 496
++    },
++    "original": {
++      "games": 136,
++      "points": 563,
++      "entries": 107,
++      "entryTouchdowns": 25,
++      "rushes": 3136,
++      "rushYards": 9269,
++      "attempts": 3829,
++      "passYards": 18831,
++      "sacks": 511,
++      "earlyDowns": 5393,
++      "earlyYards": 18305,
++      "thirds": 1880,
++      "thirdConversions": 474
++    },
++    "quarterbacks": {
++      "games": 136,
++      "points": 817,
++      "entries": 137,
++      "entryTouchdowns": 56,
++      "rushes": 3339,
++      "rushYards": 10161,
++      "attempts": 3640,
++      "passYards": 19331,
++      "sacks": 477,
++      "earlyDowns": 5419,
++      "earlyYards": 20185,
++      "thirds": 1835,
++      "thirdConversions": 485
++    },
++    "staff": {
++      "games": 136,
++      "points": 595,
++      "entries": 93,
++      "entryTouchdowns": 40,
++      "rushes": 3058,
++      "rushYards": 8526,
++      "attempts": 3558,
++      "passYards": 17670,
++      "sacks": 504,
++      "earlyDowns": 5145,
++      "earlyYards": 17074,
++      "thirds": 1798,
++      "thirdConversions": 422
++    },
++    "tackles": {
++      "games": 136,
++      "points": 573,
++      "entries": 104,
++      "entryTouchdowns": 37,
++      "rushes": 3132,
++      "rushYards": 9142,
++      "attempts": 3742,
++      "passYards": 18537,
++      "sacks": 479,
++      "earlyDowns": 5284,
++      "earlyYards": 18057,
++      "thirds": 1858,
++      "thirdConversions": 462
++    },
++    "tight-ends": {
++      "games": 136,
++      "points": 846,
++      "entries": 161,
++      "entryTouchdowns": 54,
++      "rushes": 3292,
++      "rushYards": 9271,
++      "attempts": 3812,
++      "passYards": 22129,
++      "sacks": 456,
++      "earlyDowns": 5514,
++      "earlyYards": 20853,
++      "thirds": 1857,
++      "thirdConversions": 534
++    },
++    "wide-receivers": {
++      "games": 136,
++      "points": 823,
++      "entries": 126,
++      "entryTouchdowns": 47,
++      "rushes": 3146,
++      "rushYards": 8763,
++      "attempts": 3603,
++      "passYards": 19490,
++      "sacks": 494,
++      "earlyDowns": 5258,
++      "earlyYards": 18348,
++      "thirds": 1801,
++      "thirdConversions": 465
++    }
++  }
++}
+diff --git a/Tools/Experiments/RebuildingOffense/main.swift b/Tools/Experiments/RebuildingOffense/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..78aceedd39bfa547ae0e53b56923cf7b74c8e18c
+--- /dev/null
++++ b/Tools/Experiments/RebuildingOffense/main.swift
+@@ -0,0 +1,96 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Fixture: Decodable {
++    let id, home, away: Int
++}
++
++struct Trial: Decodable {
++    let clubs: [GameClub]
++    let schedule: [Fixture]
++}
++
++struct Sample: Encodable {
++    var games = 0
++    var points = 0
++    var entries = 0
++    var entryTouchdowns = 0
++    var passYards = 0
++    var attempts = 0
++    var sacks = 0
++    var rushes = 0
++    var rushYards = 0
++    var earlyDowns = 0
++    var earlyYards = 0
++    var thirds = 0
++    var thirdConversions = 0
++
++    mutating func record(_ book: GameRecord, offense: GameClub) {
++        games += 1
++        points += book.homeID == offense.id ? book.homePoints : book.awayPoints
++        for player in offense.players {
++            guard let line = book.players[player.id] else { continue }
++            attempts += line.attempts
++            passYards += line.passYards
++            sacks += line.sacksTaken
++            rushes += line.rushes
++            rushYards += line.rushYards
++        }
++        var entered = false
++        for play in book.events {
++            if play.kind == .kickoff || play.offenseID != offense.id {
++                entered = false
++                continue
++            }
++            switch play.kind {
++            case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble, .kneel: break
++            default: continue
++            }
++            if !entered && play.spot >= 80 {
++                entries += 1
++                entered = true
++            }
++            if entered && play.points >= 6 && play.turnoverLostBy == nil {
++                entryTouchdowns += 1
++            }
++            if play.down <= 2 {
++                earlyDowns += 1
++                earlyYards += play.yards
++            } else if play.down == 3 {
++                thirds += 1
++                if play.yards >= play.toGo && play.turnoverLostBy == nil { thirdConversions += 1 }
++            }
++        }
++    }
++}
++
++let args = CommandLine.arguments
++guard args.count == 3 else { fatalError("Supply the opening roster fixture JSON and an output JSON path.") }
++let trial = try JSONDecoder().decode(Trial.self, from: Data(contentsOf: URL(fileURLWithPath: args[1])))
++let club = trial.clubs[23]
++let donor = trial.clubs[0]
++let groups: [(String, [Position])] = [
++    ("original", []), ("offensive-line", [.ot, .og, .c]), ("tackles", [.ot]), ("guards-center", [.og, .c]),
++    ("wide-receivers", [.wr]), ("tight-ends", [.te]), ("backs", [.rb]), ("quarterbacks", [.qb]),
++    ("all-skill", [.wr, .te, .rb, .qb]), ("full-offense", [.ot, .og, .c, .wr, .te, .rb, .qb]),
++    ("defense-and-specialists", [.edge, .dt, .lb, .cb, .s, .k, .p]), ("staff", []),
++]
++var results: [String: Sample] = [:]
++for (name, positions) in groups {
++    var offense = club
++    offense.players.removeAll { positions.contains($0.position) }
++    offense.players += donor.players.filter { positions.contains($0.position) }
++    if name == "staff" { offense.plan = donor.plan }
++    var sample = Sample()
++    for fixture in trial.schedule {
++        for repetition in 0..<8 {
++            let home = fixture.home == club.id ? offense : trial.clubs[fixture.home]
++            let away = fixture.away == club.id ? offense : trial.clubs[fixture.away]
++            let seed = UInt64(96_317 + 65_537 * fixture.id + repetition * 1_009)
++            var game = try FootballGame(home: home, away: away, seed: seed)
++            sample.record(game.finish(), offense: offense)
++        }
++    }
++    results[name] = sample
++}
++try JSONEncoder().encode(results).write(to: URL(fileURLWithPath: args[2]))
+diff --git a/Tools/Experiments/RebuildingOffense/nfl.py b/Tools/Experiments/RebuildingOffense/nfl.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc4d95ccdb2ef0a6f9483306a64a582887fe1319
+--- /dev/null
++++ b/Tools/Experiments/RebuildingOffense/nfl.py
+@@ -0,0 +1,59 @@
++"""Compare possessions with a scrimmage snap inside the 20 using nflverse schedules and play-by-play."""
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("schedule", type=Path)
++parser.add_argument("play_by_play_folder", type=Path)
++parser.add_argument("output", type=Path)
++args = parser.parse_args()
++clubs = defaultdict(Counter)
++with args.schedule.open(encoding="utf-8-sig", newline="") as stream:
++    for game in csv.DictReader(stream):
++        season = int(game["season"])
++        if season not in range(2021, 2026) or game["game_type"] != "REG" or not game["home_score"]:
++            continue
++        for side in ("home", "away"):
++            club = clubs[season, game[side + "_team"]]
++            club["games"] += 1
++            club["points"] += int(game[side + "_score"])
++
++entries = set()
++scored = set()
++for season in range(2021, 2026):
++    path = args.play_by_play_folder / f"play_by_play_{season}.csv.gz"
++    with gzip.open(path, "rt", encoding="utf-8", newline="") as stream:
++        for play in csv.DictReader(stream):
++            if play["season_type"] != "REG" or not play["posteam"] or play["down"] in ("", "NA"):
++                continue
++            key = season, play["posteam"]
++            club = clubs[key]
++            if play["play_type"] == "punt":
++                club["punts"] += 1
++            if play["play_type"] not in ("pass", "run", "qb_kneel", "qb_spike"):
++                continue
++            drive = play["game_id"], play["drive"], key
++            if play["yardline_100"] not in ("", "NA") and float(play["yardline_100"]) <= 20:
++                entries.add(drive)
++            if drive in entries and play["touchdown"] == "1" and play["td_team"] == play["posteam"]:
++                scored.add(drive)
++            gain = int(float(play["yards_gained"])) if play["yards_gained"] not in ("", "NA") else 0
++            club["gains20"] += gain >= 20
++            club["gains40"] += gain >= 40
++            if play["down"] in ("1", "2"):
++                club["earlySnaps"] += 1
++                club["earlyYards"] += gain
++            if play["down"] == "3":
++                club["thirds"] += 1
++                club["thirdDistance"] += int(play["ydstogo"])
++                club["thirdFirsts"] += int(play["third_down_converted"] or "0")
++for _, _, key in entries:
++    clubs[key]["entered20"] += 1
++for _, _, key in scored:
++    clubs[key]["touchdownsWithRedZoneSnap"] += 1
++rows = [{"year": year, "team": team, **values} for (year, team), values in sorted(clubs.items())]
++args.output.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+diff --git a/Tools/Experiments/RebuildingOffense/prepare.py b/Tools/Experiments/RebuildingOffense/prepare.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d833ffa653667fff217824f7015818c75bc0ef7
+--- /dev/null
++++ b/Tools/Experiments/RebuildingOffense/prepare.py
+@@ -0,0 +1,19 @@
++"""Export both real rosters and all of Mill Creek's scheduled opponents from seed 96317."""
++import argparse
++import json
++from pathlib import Path
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from audit_simulation import read_career
++
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("opening_save", type=Path)
++parser.add_argument("output", type=Path)
++args = parser.parse_args()
++game = read_career(args.opening_save, include_history=False)
++assert game["week"] == 1 and game["userClub"] == 23
++assert game["clubs"][23]["name"] == "Mill Creek Foundry" and game["clubs"][0]["name"] == "Lake City Herons"
++fixtures = [{k: f[k] for k in ("id", "home", "away")} for f in game["schedule"]
++            if f["week"] <= 18 and 23 in (f["home"], f["away"]) and 0 not in (f["home"], f["away"])]
++args.output.write_text(json.dumps({"clubs": game["clubs"], "schedule": fixtures}), encoding="utf-8")
+diff --git a/Tools/replay_rebuilding_offense.py b/Tools/replay_rebuilding_offense.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3ecafd3ec51d219efb95061d4531fb182341c4a
+--- /dev/null
++++ b/Tools/replay_rebuilding_offense.py
+@@ -0,0 +1,111 @@
++"""Record every regular-season drive through the ordinary Windows weekly actions.
++
++Run replay_rebuilding_trades.py first. Supply one of its opening-day.career files.
++Use --promote "Cecil Mercer=OG2" to replay a deliberate GM depth decision.
++"""
++import argparse
++from collections import Counter
++from pathlib import Path
++import shutil
++
++from replay_tight_end_careers import read_career, save_json, session
++
++
++SCRIMMAGE = {"run", "completion", "incompletion", "interception", "sack", "scramble", "fumble", "kneel"}
++
++
++def possessions(book):
++    groups = []
++    new_series = True
++    for play in book["events"]:
++        if play["kind"] == "kickoff":
++            new_series = True
++            continue
++        if new_series or play["offenseID"] != groups[-1][0]["offenseID"]:
++            groups.append([])
++            new_series = False
++        groups[-1].append(play)
++    rows = []
++    for group in groups:
++        snaps = [p for p in group if p["kind"] in SCRIMMAGE]
++        if not snaps:
++            continue
++        thirds = [p for p in snaps if p["down"] == 3]
++        early = [p for p in snaps if p["down"] <= 2]
++        rows.append({
++            "club": group[0]["offenseID"], "openingSpot": snaps[0]["spot"], "snaps": len(snaps),
++            "longestGain": max(p["yards"] for p in snaps),
++            "gains20": sum(p["yards"] >= 20 for p in snaps),
++            "gains40": sum(p["yards"] >= 40 for p in snaps),
++            "entered20": any(p["spot"] >= 80 for p in snaps),
++            "offensiveTD": any(p["points"] >= 6 and p.get("turnoverLostBy") is None for p in snaps),
++            "earlySnaps": len(early), "earlyYards": sum(p["yards"] for p in early),
++            "thirds": len(thirds), "thirdDistance": sum(p["toGo"] for p in thirds),
++            "thirdFirsts": sum(p["yards"] >= p["toGo"] and p.get("turnoverLostBy") is None for p in thirds),
++            "puntAfterScrimmage": any(p["kind"] == "punt" for p in group),
++            "firstQuarter": snaps[0]["quarter"], "clock": snaps[0]["seconds"],
++        })
++    return rows
++
++
++def run(engine, opening, folder, promotions):
++    game = read_career(opening, include_history=False)
++    assert game["week"] == 1
++    club = game["userClub"]
++    save = folder / (game["id"] + ".career")
++    shutil.copyfile(opening, save)
++    games = {}
++    with session(engine, folder, game["id"]) as send:
++        for change in promotions:
++            name, target = change.rsplit("=", 1)
++            row = next(r for r in send("view", screen="Roster")["rows"] if r["cells"][0] == name)
++            if row["cells"][1].rstrip("0123456789") != target.rstrip("0123456789"):
++                raise ValueError("Choose a higher rank at the player's own position.")
++            while row["cells"][1] != target:
++                if int(row["cells"][1].lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")) <= int(target.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")):
++                    raise ValueError("The destination must be above the player's initial rank.")
++                roster = send("raise", screen="Roster", key=row["key"])
++                row = next(r for r in roster["rows"] if r["cells"][0] == name)
++        for _ in range(18):
++            send("week")
++            game = read_career(save, include_history=False)
++            book = game.get("latestGame")
++            if not book:
++                continue
++            fixture = book["playedFixture"].get("scheduled", {})
++            if fixture.get("year") != game["year"] or fixture.get("week", 23) > 18:
++                continue
++            punts = Counter(p["offenseID"] for p in book["events"] if p["kind"] == "punt")
++            games[fixture["fixture"]] = {"week": fixture["week"], "home": book["homeID"], "away": book["awayID"],
++                                          "homeScore": book["homePoints"], "awayScore": book["awayPoints"],
++                                          "punts": punts, "drives": possessions(book)}
++    assert len(games) == 17
++    totals = Counter()
++    for book in games.values():
++        totals["points"] += book["homeScore"] if club == book["home"] else book["awayScore"]
++        totals["punts"] += book["punts"][club]
++        for drive in book["drives"]:
++            if drive["club"] != club:
++                continue
++            totals["possessions"] += 1
++            for key in ["openingSpot", "entered20", "offensiveTD", "earlySnaps", "earlyYards",
++                        "thirds", "thirdDistance", "thirdFirsts", "gains20", "gains40", "snaps"]:
++                totals[key] += drive[key]
++            totals["startsInPlusTerritory"] += drive["openingSpot"] > 50
++            totals["touchdownsWithRedZoneSnap"] += drive["entered20"] and drive["offensiveTD"]
++    save_json(folder / "drives.json", {"club": club, "promotions": promotions, "totals": totals, "games": games})
++    print(dict(totals))
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("opening", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("--promote", action="append", default=[])
++    args = parser.parse_args()
++    folder = args.output.resolve()
++    folder.mkdir(parents=True, exist_ok=True)
++    if any(folder.iterdir()):
++        parser.error("Choose an empty output folder.")
++    run(args.engine.resolve(strict=True), args.opening.resolve(strict=True), folder, args.promote)
+diff --git a/Tools/replay_rebuilding_trades.py b/Tools/replay_rebuilding_trades.py
+index dffaa599f093db9b63c7d03ed99354514c09f27c..889a03b6602c0c5bfafd43c880053d3889042901 100644
+--- a/Tools/replay_rebuilding_trades.py
++++ b/Tools/replay_rebuilding_trades.py
+@@ -41,8 +41,13 @@ def tag_quarterback(send, name):
+         send("tag", screen="Roster", key=row["key"])
+ 
+ 
+-def run_market(send):
++def run_market(send, bids=()):
+     send("freeAgency")
++    for name, annual, guarantees in bids:
++        market = send("view", screen="Free agents")
++        player = next(row for row in market["rows"] if row["cells"][0] == name)
++        send("offer", screen="Free agents", key=player["key"], annual=annual,
++             years=2, guaranteed=guarantees, option="Even")
+     for _ in range(6):
+         send("resolve")
+ 
+@@ -95,7 +100,7 @@ def clock_quotes(engine, folder, spring, seed):
+     print(name, [(p, quotes[p]["pick"], quotes[p]["accepted"]) for p in ("before-clock", "on-clock")])
+ 
+ 
+-def play_choice(engine, folder, spring, seed, trade):
++def play_choice(engine, folder, spring, seed, trade, bids=(), protections=()):
+     folder.mkdir()
+     game = read_career(spring, include_history=False)
+     save = folder / (game["id"] + ".career")
+@@ -111,7 +116,7 @@ def play_choice(engine, folder, spring, seed, trade):
+                 raise ValueError(f"The rebuilding trade is no longer accepted: {quote}")
+             send("completeProposal", screen=quote["screen"])
+             tracked = quote["player"]
+-        run_market(send)
++        run_market(send, bids)
+         board = send("draft")
+         while board.get("phase") == "Draft":
+             draft = read_career(save, include_history=False)["draft"]
+@@ -137,6 +142,10 @@ def play_choice(engine, folder, spring, seed, trade):
+             return next(r for r in page["rows"] if r["key"] == str(tracked))
+         if player_row(cutdown)["cells"][2] == "Release":
+             send("protect", screen="Cutdown", key=str(tracked))
++        for name in [b[0] for b in bids] + list(protections):
++            candidate = next((r for r in cutdown["rows"] if r["cells"][0] == name), None)
++            if candidate is not None and candidate["cells"][2] == "Release":
++                cutdown = send("protect", screen="Cutdown", key=candidate["key"])
+         send("camp")
+         send("next")
+         row = player_row(send("view", screen="Roster"))
+@@ -144,6 +153,17 @@ def play_choice(engine, folder, spring, seed, trade):
+         while row["cells"][1] != position + "1":
+             row = player_row(send("raise", screen="Roster", key=str(tracked)))
+         save_json(folder / "depth.json", {"opening": original_depth, "starter": row["cells"]})
++        for signing, _, _ in bids:
++            roster = send("view", screen="Roster")
++            signed = next((r for r in roster["rows"] if r["cells"][0] == signing), None)
++            if signed is None:
++                print(signing, "did not sign")
++                continue
++            start = signed["cells"][1].rstrip("0123456789") + "1"
++            while signed["cells"][1] != start:
++                roster = send("raise", screen="Roster", key=signed["key"])
++                signed = next(r for r in roster["rows"] if r["cells"][0] == signing)
++            print(signing, signed["cells"])
+         shutil.copyfile(save, folder / "opening-day.career")
+         for _ in range(4):
+             send("week")
+@@ -163,6 +183,9 @@ if __name__ == "__main__":
+     parser.add_argument("--seed", type=int, choices=CASES, default=96317)
+     parser.add_argument("--only-quotes", action="store_true")
+     parser.add_argument("--spring-save", type=Path)
++    parser.add_argument("--bid", action="append", default=[], metavar="PLAYER=ANNUAL:GUARANTEE",
++                        help="Offer two even years, amounts in thousands, and promote the signing if he accepts.")
++    parser.add_argument("--protect", action="append", default=[], metavar="PLAYER", help="Keep this player at cutdown.")
+     args = parser.parse_args()
+     engine = args.engine.resolve(strict=True)
+     out = args.output.resolve()
+@@ -172,5 +195,10 @@ if __name__ == "__main__":
+     source = args.spring_save.resolve(strict=True) if args.spring_save else make_spring(engine, out / "opening", args.seed)
+     clock_quotes(engine, out / "market", source, args.seed)
+     if not args.only_quotes:
++        bids = []
++        for value in args.bid:
++            name, amounts = value.rsplit("=", 1)
++            annual, guaranteed = map(int, amounts.split(":"))
++            bids.append((name, annual, guaranteed))
+         for name, trade in (("trade", True), ("keep", False)):
+-            play_choice(engine, out / name, source, args.seed, trade)
++            play_choice(engine, out / name, source, args.seed, trade, bids, args.protect)

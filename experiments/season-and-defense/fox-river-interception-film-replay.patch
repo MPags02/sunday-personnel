@@ -1,0 +1,116 @@
+diff --git a/Tools/Experiments/InterceptionReturnFilm/README.md b/Tools/Experiments/InterceptionReturnFilm/README.md
+new file mode 100644
+index 0000000..39bf198
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFilm/README.md
+@@ -0,0 +1,11 @@
++# Interception return distance on game film
++
++Felix Smith intercepted two throws against Lake City after the Fox River GM placed him first on the corner depth chart in seed 51272. In the 30–3 regular-season finale, the second-quarter 42-yard return scored. In the fourth quarter Smith caught a throw 12 yards beyond the offense's 33 and returned it 11 yards. The next Fox River series began at the opponent's 34. The receiver and passer gained zero yards on both throws.
++
++The previous Windows box displayed “42 return” on the score and “0” for the second play. The candidate keeps the first entry and displays “11 return” on the second. It uses the existing Yards column. Where there is no yards column, the shared film result includes the return distance. Native controls cover a charted zero, an older missing value and a pick-six.
++
++```text
++python Tools/Experiments/InterceptionReturnFilm/replay.py PREVIOUS_ENGINE CANDIDATE_ENGINE EMPTY_DIRECTORY
++```
++
++Pass `--career PATH.career` to reuse the Week 18 file instead of playing the season again. The observer checks the original game data, following possession and the packaged player's snap rows, making a separate save copy for each engine. [Issue 124](https://github.com/MPags02/sunday-personnel/issues/124)
+diff --git a/Tools/Experiments/InterceptionReturnFilm/replay.py b/Tools/Experiments/InterceptionReturnFilm/replay.py
+new file mode 100644
+index 0000000..519e21b
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFilm/replay.py
+@@ -0,0 +1,51 @@
++"""Open both Felix Smith interception returns from the regular-season finale of seed 51272."""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++def create(executable, folder):
++    folder.mkdir()
++    with engine(executable, folder) as send:
++        jobs = send("new", seed=51272)
++        send("job", key="3")
++        send("raise", screen="Roster", key="342")
++        for week in range(18):
++            send("week")
++    return folder / (jobs["careerID"] + ".career")
++
++def check(executable, original, folder, changed):
++    folder.mkdir()
++    file = folder / original.name
++    shutil.copyfile(original, file)
++    state = read_career(file, include_history=False)
++    game = state["latestGame"]
++    assert game["homePoints"] == 30 and game["awayPoints"] == 3
++    picks = [p for p in game["events"] if p.get("defenderID") == 342 and p.get("pass", {}).get("result") == "intercepted"]
++    assert [(p["id"], p["returnYards"], p["yards"]) for p in picks] == [(64,42,0),(127,11,0)]
++    start = next(p for p in game["events"] if p["id"] > 127)
++    assert start["offenseID"]==3 and start["spot"]==66 and start["down"]==1
++    with engine(executable, folder) as send:
++        send("load", key=file.stem)
++        page=send("view",screen="Box/3/player/342")
++        assert page["title"]=="Felix Smith"
++        rows=[next(r for r in page["rows"] if r["key"]==str(p["id"])) for p in picks]
++        assert rows[0]["cells"][3]=="42 return" and rows[1]["cells"][3]==("11 return" if changed else "0")
++        assert ["touchdown" in r["cells"][2] for r in rows]==[True,False]
++        assert all("Interception: Felix Smith" in r["detail"] for r in rows)
++        return dict(score="Fox River 30, Lake City 3",scoring=rows[0]["cells"],
++                    nonScoring=rows[1]["cells"],nextOffense="Fox River",nextSpot=66)
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("previous",type=Path);p.add_argument("candidate",type=Path);p.add_argument("output",type=Path)
++    p.add_argument("--career",type=Path)
++    a=p.parse_args();a.output.mkdir()
++    source=a.career or create(a.previous,a.output/"filed")
++    print(json.dumps({k:check(exe,source,a.output/k,k=="candidate") for k,exe in [("previous",a.previous),("candidate",a.candidate)]},indent=2))
+diff --git a/Tools/Experiments/InterceptionReturnFilm/windows-results.json b/Tools/Experiments/InterceptionReturnFilm/windows-results.json
+new file mode 100644
+index 0000000..a335d65
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFilm/windows-results.json
+@@ -0,0 +1,36 @@
++{
++  "previous": {
++    "score": "Fox River 30, Lake City 3",
++    "scoring": [
++      "Q2 4:44",
++      "Fox River Pilots",
++      "Interception · touchdown",
++      "42 return"
++    ],
++    "nonScoring": [
++      "Q4 8:17",
++      "Lake City Herons",
++      "Interception",
++      "0"
++    ],
++    "nextOffense": "Fox River",
++    "nextSpot": 66
++  },
++  "candidate": {
++    "score": "Fox River 30, Lake City 3",
++    "scoring": [
++      "Q2 4:44",
++      "Fox River Pilots",
++      "Interception · touchdown",
++      "42 return"
++    ],
++    "nonScoring": [
++      "Q4 8:17",
++      "Lake City Herons",
++      "Interception",
++      "11 return"
++    ],
++    "nextOffense": "Fox River",
++    "nextSpot": 66
++  }
++}
