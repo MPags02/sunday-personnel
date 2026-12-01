@@ -34,3 +34,23 @@ python -B two_reviews.py C:/game/engine/PersonnelEngine.exe bayou-2030-before-bi
 ```
 
 Repeat with `Dixon` for the second passer. Use `Hall` and `Roberts` without promotion for the receivers. Compile the two Swift observers against a source-matched testable PersonnelCore. They read a standard save directory. `check_observers.swift` takes an output filename, and `read_review.swift` takes a player ID.
+
+## Which two-year comparison holds up?
+
+Five ordinary league careers supplied 578 different quarterbacks first observed from ages 22 through 25, with two complete subsequent regular seasons for every participant. The measures are official pass attempts and the change in the coverage-processing attribute at those two springs. GMs can separately see the workload and their own coach's observations. Hidden attribute values here are for auditing the population.
+
+| Sample | 0–50 attempts | 51–399 attempts | 400+ attempts |
+|---|---:|---:|---:|
+| Three reference leagues | 247 QBs, +0.77 | 52, +1.64 | 113, +4.01 |
+| Two held-out leagues | 92 QBs, +0.88 | 23, +1.99 | 51, +4.35 |
+| Entering free agents in the reference leagues | 169 QBs, +0.25 | 9, +1.82 | 4, +3.21 |
+| Entering free agents in the held-out leagues | 64 QBs, +0.29 | 2, +1.51 | 2, +2.83 |
+
+Each cell gives the count and median change. A player enters the all-QB cohort at his first eligible spring. The separate free-agent analysis enrolls him at his first eligible spring without a club. These entries may occur in different years. The three reference leagues had nine spring observations each, seeds 351183, 683947 and 219607. The other two leagues, seeds 714229 and 930541, had seven each. The 0–50 and 400+ boundaries and the rounded +1 and +4 reference medians were chosen before evaluating the two held-out leagues. Only six free agents in the five leagues went on to record 400 attempts. The all-QB comparison describes development among players with each *actual* workload. It supplies neither the odds that a signing wins a job nor an individual's ceiling. Repetitions, teaching, health and existing skill all affect the result.
+
+The seven- or nine-spring collector uses ordinary Windows actions and can replay each seed. The compact archive includes all spring ages, roster/unsigned status, actual coverage-processing rating and preceding official regular-season pass attempts for every listed quarterback. Its first field is player ID. [Collector and analysis](cohorts.py) · [Five complete league cohorts](five-league-quarterbacks.json.xz)
+
+```powershell
+python -B cohorts.py report five-league-quarterbacks.json.xz
+python -B cohorts.py collect C:/game/engine/PersonnelEngine.exe seed-714229.json.xz 714229
+```
