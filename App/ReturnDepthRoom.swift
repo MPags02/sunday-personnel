@@ -29,6 +29,7 @@ struct ReturnDepthRoom: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(entry.player.name).font(.headline)
                                 Text(entry.depth + " · " + entry.evidence).font(.subheadline).foregroundStyle(.secondary)
+                                if let other = entry.otherReturnEvidence { Text(other).font(.caption).foregroundStyle(.secondary) }
                                 if let workload = entry.workload { Text(workload).font(.caption).foregroundStyle(.secondary) }
                             }
                         }

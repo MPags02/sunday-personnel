@@ -68,4 +68,53 @@ final class ReturnDepthTests: XCTestCase {
         XCTAssertNil(career.clubs[club].kickReturnerID)
         XCTAssertNil(career.clubs[other].puntReturnerID)
     }
+
+    func testCoachForecastAccountsForTheSameWeeklyWorkloadAsTheNextGame() throws {
+        var (career, club) = try frontOffice()
+        let receivers = career.clubs[club].depth(at: .wr)
+        let busy = receivers[3], rested = receivers[4]
+        for i in career.clubs[club].players.indices {
+            let id = career.clubs[club].players[i].id
+            let value = id == busy.id ? 95.0 : id == rested.id ? 92.0 : 45.0
+            career.clubs[club].players[i].skills = Skills(power: value, speed: value, technique: value,
+                                                          awareness: value, hands: value, stamina: value)
+        }
+        var film = PlayerLine()
+        film.snaps = 900
+        film.specialSnaps = 0
+        career.market?.lastSeason[busy.id] = film
+        XCTAssertEqual(try AvailableRoster(career.clubs[club]).returner(for: .kickoff).id, busy.id)
+        let fixture = try XCTUnwrap(career.matchup(for: club))
+        let next = career.weeklyPlan(for: club, against: fixture.home == club ? fixture.away : fixture.home)
+        XCTAssertEqual(try AvailableRoster(next.team).returner(for: .kickoff).id, rested.id)
+        XCTAssertEqual(career.returnDepthCandidates(.kickoff, for: club).first?.id, rested.id)
+    }
+
+    func testExhibitionReturnsKeepTheirDateAndNeverCountAsRegularSeasonYardage() throws {
+        var (career, club) = try frontOffice()
+        let wr = career.clubs[club].depth(at: .wr)[0]
+        var regular = PlayerLine(), camp = PlayerLine()
+        var regularSplit = ReturnBreakdown(), campSplit = ReturnBreakdown()
+        regularSplit.punts = ReturnLine(attempts: 13, yards: 222, touchdowns: 2)
+        campSplit.punts = ReturnLine(attempts: 1, yards: 4, touchdowns: 0)
+        campSplit.kickoffs = ReturnLine(attempts: 7, yards: 185, touchdowns: 0)
+        regular.returnBreakdown = regularSplit
+        regular.puntMuffs = PuntMuffLine(fumbles: 2, lost: 1)
+        camp.returnBreakdown = campSplit
+        career.market?.lastSeason[wr.id] = regular
+        career.preseasonStatistics = [wr.id: camp]
+        career.market?.phase = .camp
+        var punts = try XCTUnwrap(career.returnDepthCandidates(.punt, for: club).first { $0.id == wr.id })
+        XCTAssertTrue(punts.evidence.contains("\(career.year + 1) preseason · Punt returns · 1 for 4 yd"))
+        XCTAssertTrue(punts.otherReturnEvidence?.contains("13 for 222 yd · 2 TD") == true)
+        career.market?.phase = .season
+        punts = try XCTUnwrap(career.returnDepthCandidates(.punt, for: club).first { $0.id == wr.id })
+        XCTAssertTrue(punts.evidence.contains("13 for 222 yd · 2 TD"))
+        XCTAssertTrue(punts.evidence.contains("2 muffs, 1 lost"))
+        XCTAssertTrue(punts.otherReturnEvidence?.contains("\(career.year) preseason") == true)
+        let kicks = try XCTUnwrap(career.returnDepthCandidates(.kickoff, for: club).first { $0.id == wr.id })
+        XCTAssertTrue(kicks.evidence.contains("preseason · Kick returns · 7 for 185 yd"))
+        XCTAssertNil(kicks.otherReturnEvidence)
+        XCTAssertFalse(kicks.evidence.contains("muff"))
+    }
 }

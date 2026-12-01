@@ -572,7 +572,7 @@ private func returnDepthPage(_ career: Career, _ club: GameClub, _ duty: ReturnD
         let player = candidate.player
         let canSelect = player.weeksOut == 0 && player.id != club.returnerID(for: duty)
         return Entry(key: String(player.id), cells: [player.name, candidate.depth, candidate.evidence],
-                     detail: (["\(candidate.depth) · \(candidate.evidence)"] + [candidate.workload].compactMap { $0 }).joined(separator: "\n"),
+                     detail: (["\(candidate.depth) · \(candidate.evidence)"] + [candidate.otherReturnEvidence, candidate.workload].compactMap { $0 }).joined(separator: "\n"),
                      actions: canSelect ? [Choice("setReturner", "Set \(duty.rawValue)1", option: duty.rawValue)] : [])
     }
     return page
