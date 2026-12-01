@@ -1,0 +1,382 @@
+{
+ "year": 2034,
+ "appointments": [
+  {
+   "coach": "Sean Hernández",
+   "job": "Head coach",
+   "destination": "Atlantic Reach Sailors",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 136,
+   "prior_wins": 69
+  },
+  {
+   "coach": "Bennett Banks",
+   "job": "Head coach",
+   "destination": "Eastgate Foxes",
+   "source": "Cascade Ridge Stags",
+   "held_at_season_end": true,
+   "prior_games": 170,
+   "prior_wins": 83
+  },
+  {
+   "coach": "Roman Jefferson",
+   "job": "Offensive coordinator",
+   "destination": "Cascade Ridge Stags",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Blake Walden",
+   "job": "Head coach",
+   "destination": "Redwood City Lynx",
+   "source": "Fox River Pilots",
+   "held_at_season_end": true,
+   "prior_games": 17,
+   "prior_wins": 9
+  },
+  {
+   "coach": "Heath Duncan",
+   "job": "Defensive coordinator",
+   "destination": "Fox River Pilots",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 170,
+   "prior_wins": 91
+  }
+ ],
+ "clubs": {
+  "3": {
+   "before": {
+    "club": "Fox River Pilots",
+    "staff": {
+     "Head coach": "Christian Fowler",
+     "Offensive coordinator": "Darnell Cook",
+     "Defensive coordinator": "Blake Walden"
+    },
+    "caller": "Christian Fowler",
+    "offense": "Quick game",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 12484,
+    "staff_budget_thousands": 14073,
+    "completed_season": {
+     "wins": 9,
+     "losses": 8,
+     "ties": 0,
+     "pointsFor": 396,
+     "pointsAgainst": 351
+    },
+    "owner_target": 13,
+    "owner_patience": 3
+   },
+   "spring": {
+    "club": "Fox River Pilots",
+    "staff": {
+     "Head coach": "Christian Fowler",
+     "Offensive coordinator": "Darnell Cook",
+     "Defensive coordinator": "Heath Duncan"
+    },
+    "caller": "Christian Fowler",
+    "offense": "Quick game",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 12649,
+    "staff_budget_thousands": 14073,
+    "completed_season": {
+     "wins": 9,
+     "losses": 8,
+     "ties": 0,
+     "pointsFor": 396,
+     "pointsAgainst": 351
+    },
+    "owner_target": 10,
+    "owner_patience": 3
+   },
+   "following": {
+    "club": "Fox River Pilots",
+    "staff": {
+     "Head coach": "Christian Fowler",
+     "Offensive coordinator": "Darnell Cook",
+     "Defensive coordinator": "Heath Duncan"
+    },
+    "caller": "Christian Fowler",
+    "offense": "Quick game",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 12649,
+    "staff_budget_thousands": 14073,
+    "completed_season": {
+     "wins": 7,
+     "losses": 10,
+     "ties": 0,
+     "pointsFor": 455,
+     "pointsAgainst": 495
+    },
+    "owner_target": 10,
+    "owner_patience": 3
+   },
+   "returning_players": [
+    {
+     "player": "Emilio Cabrera",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      559,
+      4408,
+      21
+     ],
+     "following": [
+      649,
+      5089,
+      20
+     ]
+    },
+    {
+     "player": "Theo Ellis",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      159,
+      560,
+      368
+     ],
+     "following": [
+      243,
+      806,
+      601
+     ]
+    },
+    {
+     "player": "Brennan Anderson",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      160,
+      111,
+      1478
+     ],
+     "following": [
+      180,
+      132,
+      1645
+     ]
+    },
+    {
+     "player": "Harold Smith",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      78,
+      62,
+      586
+     ],
+     "following": [
+      84,
+      62,
+      583
+     ]
+    },
+    {
+     "player": "Kwame Wilder",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      940,
+      27,
+      7.5
+     ],
+     "following": [
+      265,
+      2,
+      1.0
+     ]
+    },
+    {
+     "player": "Seth Delgado",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      1218,
+      9,
+      1
+     ],
+     "following": [
+      1162,
+      3,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 18,
+   "role": "Offensive coordinator",
+   "incumbent": "Bennett Banks",
+   "chosen": "Roman Jefferson",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3712,
+   "owner_budget": 13612,
+   "options": [
+    {
+     "name": "Roman Jefferson",
+     "id": 271,
+     "offered": 1846,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 62,
+     "adaptation": 89,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Hunter Beasley",
+     "id": 267,
+     "offered": 1950,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 61,
+     "adaptation": 92,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 10091
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 10091
+    },
+    {
+     "name": "Alonzo Delgado",
+     "id": 272,
+     "offered": 2123,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 90,
+     "adaptation": 76,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 3,
+   "role": "Defensive coordinator",
+   "incumbent": "Blake Walden",
+   "chosen": "Heath Duncan",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3322,
+   "owner_budget": 14073,
+   "options": [
+    {
+     "name": "Casey Russell",
+     "id": 273,
+     "offered": 1828,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 76,
+     "adaptation": 74,
+     "scheme": "Pressure man",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Heath Duncan",
+     "id": 24,
+     "offered": 1898,
+     "affordable": true,
+     "former_head": true,
+     "total_staff_games": 170,
+     "teaching": 90,
+     "adaptation": 79,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 8469
+    },
+    {
+     "name": "Lincoln Finch",
+     "id": 274,
+     "offered": 1898,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 87,
+     "adaptation": 68,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 8469
+    },
+    {
+     "name": "Victor McCall",
+     "id": 233,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 80,
+     "adaptation": 91,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 8469
+    },
+    {
+     "name": "Corey Guzmán",
+     "id": 254,
+     "offered": 2192,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 84,
+     "adaptation": 91,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 8469
+    }
+   ]
+  }
+ ]
+}

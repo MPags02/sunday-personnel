@@ -1,0 +1,360 @@
+{
+ "year": 2035,
+ "appointments": [
+  {
+   "coach": "Roman Jefferson",
+   "job": "Head coach",
+   "destination": "Cedar Falls Elk",
+   "source": "Cascade Ridge Stags",
+   "held_at_season_end": true,
+   "prior_games": 17,
+   "prior_wins": 10
+  },
+  {
+   "coach": "Landon Felton",
+   "job": "Offensive coordinator",
+   "destination": "Cascade Ridge Stags",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Griffin Mercer",
+   "job": "Head coach",
+   "destination": "Cypress City Kings",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 170,
+   "prior_wins": 83
+  },
+  {
+   "coach": "Osman Bishop",
+   "job": "Head coach",
+   "destination": "Piedmont Copperwings",
+   "source": "Silver Basin Comets",
+   "held_at_season_end": true,
+   "prior_games": 85,
+   "prior_wins": 50
+  },
+  {
+   "coach": "Alonzo Delgado",
+   "job": "Offensive coordinator",
+   "destination": "Silver Basin Comets",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Heath Duncan",
+   "job": "Head coach",
+   "destination": "Laurel City Swifts",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 170,
+   "prior_wins": 91
+  }
+ ],
+ "clubs": {
+  "13": {
+   "before": {
+    "club": "Silver Basin Comets",
+    "staff": {
+     "Head coach": "Lance Harris",
+     "Offensive coordinator": "Osman Bishop",
+     "Defensive coordinator": "Carter Chapman"
+    },
+    "caller": "Osman Bishop",
+    "offense": "Quick game",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11295,
+    "staff_budget_thousands": 12638,
+    "completed_season": {
+     "wins": 12,
+     "losses": 5,
+     "ties": 0,
+     "pointsFor": 429,
+     "pointsAgainst": 299
+    },
+    "owner_target": 6,
+    "owner_patience": 3
+   },
+   "spring": {
+    "club": "Silver Basin Comets",
+    "staff": {
+     "Head coach": "Lance Harris",
+     "Offensive coordinator": "Alonzo Delgado",
+     "Defensive coordinator": "Carter Chapman"
+    },
+    "caller": "Alonzo Delgado",
+    "offense": "Max protection",
+    "defense": "Split safeties",
+    "familiarity": [
+     0.4,
+     1.0
+    ],
+    "staff_pay_thousands": 11364,
+    "staff_budget_thousands": 12638,
+    "completed_season": {
+     "wins": 12,
+     "losses": 5,
+     "ties": 0,
+     "pointsFor": 429,
+     "pointsAgainst": 299
+    },
+    "owner_target": 13,
+    "owner_patience": 3
+   },
+   "following": {
+    "club": "Silver Basin Comets",
+    "staff": {
+     "Head coach": "Lance Harris",
+     "Offensive coordinator": "Alonzo Delgado",
+     "Defensive coordinator": "Carter Chapman"
+    },
+    "caller": "Alonzo Delgado",
+    "offense": "Max protection",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11364,
+    "staff_budget_thousands": 12638,
+    "completed_season": {
+     "wins": 6,
+     "losses": 11,
+     "ties": 0,
+     "pointsFor": 299,
+     "pointsAgainst": 349
+    },
+    "owner_target": 13,
+    "owner_patience": 3
+   },
+   "returning_players": [
+    {
+     "player": "George Dennis",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      338,
+      1640,
+      920
+     ],
+     "following": [
+      344,
+      1416,
+      318
+     ]
+    },
+    {
+     "player": "Darius Nash",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      184,
+      122,
+      1425
+     ],
+     "following": [
+      143,
+      75,
+      1007
+     ]
+    },
+    {
+     "player": "Brandon Hampton",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      112,
+      77,
+      964
+     ],
+     "following": [
+      79,
+      50,
+      729
+     ]
+    },
+    {
+     "player": "Jonathan Acosta",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      855,
+      21,
+      5.0
+     ],
+     "following": [
+      971,
+      33,
+      5.0
+     ]
+    },
+    {
+     "player": "David Bates",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      1240,
+      14,
+      2
+     ],
+     "following": [
+      1568,
+      6,
+      2
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 18,
+   "role": "Offensive coordinator",
+   "incumbent": "Roman Jefferson",
+   "chosen": "Landon Felton",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3712,
+   "owner_budget": 13612,
+   "options": [
+    {
+     "name": "Landon Felton",
+     "id": 275,
+     "offered": 1785,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 75,
+     "adaptation": 84,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Hunter Beasley",
+     "id": 267,
+     "offered": 1950,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 61,
+     "adaptation": 92,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Alonzo Delgado",
+     "id": 272,
+     "offered": 2123,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 90,
+     "adaptation": 76,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 6130
+    }
+   ]
+  },
+  {
+   "club": 13,
+   "role": "Offensive coordinator",
+   "incumbent": "Osman Bishop",
+   "chosen": "Alonzo Delgado",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3397,
+   "owner_budget": 12638,
+   "options": [
+    {
+     "name": "Trevor Thompson",
+     "id": 93,
+     "offered": 1534,
+     "affordable": true,
+     "former_head": true,
+     "total_staff_games": 153,
+     "teaching": 47,
+     "adaptation": 46,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Hunter Beasley",
+     "id": 267,
+     "offered": 1950,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 61,
+     "adaptation": 92,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 7763
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 7763
+    },
+    {
+     "name": "Alonzo Delgado",
+     "id": 272,
+     "offered": 2123,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 90,
+     "adaptation": 76,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,406 @@
+{
+ "year": 2026,
+ "appointments": [
+  {
+   "coach": "Louis Briggs",
+   "job": "Head coach",
+   "destination": "Lake City Herons",
+   "source": "Big Bend Rooks",
+   "held_at_season_end": true,
+   "prior_games": 17,
+   "prior_wins": 13
+  },
+  {
+   "coach": "James Shah",
+   "job": "Defensive coordinator",
+   "destination": "Big Bend Rooks",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Jay Castillo",
+   "job": "Head coach",
+   "destination": "Port Union Beacons",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Clifton Liu",
+   "job": "Head coach",
+   "destination": "Sun Valley Kestrels",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 17,
+   "prior_wins": 3
+  },
+  {
+   "coach": "Santiago Young",
+   "job": "Head coach",
+   "destination": "North Sound Orcas",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 17,
+   "prior_wins": 10
+  },
+  {
+   "coach": "Samuel Bell",
+   "job": "Head coach",
+   "destination": "Columbia Narrows",
+   "source": "Fox River Pilots",
+   "held_at_season_end": true,
+   "prior_games": 17,
+   "prior_wins": 10
+  },
+  {
+   "coach": "José Cameron",
+   "job": "Offensive coordinator",
+   "destination": "Fox River Pilots",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Eli Burgess",
+   "job": "Head coach",
+   "destination": "Piedmont Copperwings",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 17,
+   "prior_wins": 6
+  },
+  {
+   "coach": "René Douglas",
+   "job": "Head coach",
+   "destination": "Pacific Point Terns",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  }
+ ],
+ "clubs": {
+  "3": {
+   "before": {
+    "club": "Fox River Pilots",
+    "staff": {
+     "Head coach": "Pablo Ortiz",
+     "Offensive coordinator": "Samuel Bell",
+     "Defensive coordinator": "Walter Gallagher"
+    },
+    "caller": "Samuel Bell",
+    "offense": "Wide zone",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 10710,
+    "staff_budget_thousands": 13621,
+    "completed_season": {
+     "wins": 10,
+     "losses": 7,
+     "ties": 0,
+     "pointsFor": 414,
+     "pointsAgainst": 337
+    },
+    "owner_target": 12,
+    "owner_patience": 4
+   },
+   "spring": {
+    "club": "Fox River Pilots",
+    "staff": {
+     "Head coach": "Pablo Ortiz",
+     "Offensive coordinator": "José Cameron",
+     "Defensive coordinator": "Walter Gallagher"
+    },
+    "caller": "José Cameron",
+    "offense": "Max protection",
+    "defense": "Disguised zone",
+    "familiarity": [
+     0.4,
+     1.0
+    ],
+    "staff_pay_thousands": 10744,
+    "staff_budget_thousands": 13621,
+    "completed_season": {
+     "wins": 10,
+     "losses": 7,
+     "ties": 0,
+     "pointsFor": 414,
+     "pointsAgainst": 337
+    },
+    "owner_target": 12,
+    "owner_patience": 4
+   },
+   "following": {
+    "club": "Fox River Pilots",
+    "staff": {
+     "Head coach": "Pablo Ortiz",
+     "Offensive coordinator": "José Cameron",
+     "Defensive coordinator": "Walter Gallagher"
+    },
+    "caller": "José Cameron",
+    "offense": "Max protection",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 10744,
+    "staff_budget_thousands": 13621,
+    "completed_season": {
+     "wins": 12,
+     "losses": 4,
+     "ties": 1,
+     "pointsFor": 474,
+     "pointsAgainst": 404
+    },
+    "owner_target": 12,
+    "owner_patience": 4
+   },
+   "returning_players": [
+    {
+     "player": "Leandro Francis",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      481,
+      3114,
+      19
+     ],
+     "following": [
+      564,
+      4255,
+      16
+     ]
+    },
+    {
+     "player": "Parker Andrade",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      160,
+      821,
+      454
+     ],
+     "following": [
+      287,
+      1387,
+      469
+     ]
+    },
+    {
+     "player": "Levi Sawyer",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      61,
+      30,
+      308
+     ],
+     "following": [
+      19,
+      10,
+      88
+     ]
+    },
+    {
+     "player": "Paul King",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      71,
+      49,
+      495
+     ],
+     "following": [
+      79,
+      62,
+      776
+     ]
+    },
+    {
+     "player": "Asa Morales",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      862,
+      40,
+      9.5
+     ],
+     "following": [
+      960,
+      46,
+      9.5
+     ]
+    },
+    {
+     "player": "Jeremiah Liu",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      1023,
+      4,
+      2
+     ],
+     "following": [
+      1139,
+      3,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 22,
+   "role": "Defensive coordinator",
+   "incumbent": "Louis Briggs",
+   "chosen": "James Shah",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 4343,
+   "owner_budget": 13620,
+   "options": [
+    {
+     "name": "Parker Hayes",
+     "id": 234,
+     "offered": 1629,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 47,
+     "adaptation": 64,
+     "scheme": "Pressure man",
+     "returning_signed_player_snaps": 7758
+    },
+    {
+     "name": "Oliver Fowler",
+     "id": 236,
+     "offered": 1776,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 75,
+     "adaptation": 73,
+     "scheme": "Disguised zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Parker Hayes",
+     "id": 235,
+     "offered": 1854,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 72,
+     "adaptation": 62,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "James Shah",
+     "id": 233,
+     "offered": 1898,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 90,
+     "adaptation": 62,
+     "scheme": "Disguised zone",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 3,
+   "role": "Offensive coordinator",
+   "incumbent": "Samuel Bell",
+   "chosen": "José Cameron",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 4705,
+   "owner_budget": 13621,
+   "options": [
+    {
+     "name": "Ellis Berry",
+     "id": 230,
+     "offered": 1516,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 59,
+     "adaptation": 59,
+     "scheme": "Spread vertical",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Marcel Barrett",
+     "id": 232,
+     "offered": 1525,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 53,
+     "adaptation": 56,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 9561
+    },
+    {
+     "name": "José Cameron",
+     "id": 229,
+     "offered": 1828,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 79,
+     "adaptation": 78,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Abraham Blair",
+     "id": 231,
+     "offered": 1837,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 55,
+     "adaptation": 77,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  }
+ ]
+}

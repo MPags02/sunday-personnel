@@ -1,0 +1,499 @@
+{
+ "year": 2032,
+ "appointments": [
+  {
+   "coach": "Griffin Hill",
+   "job": "Head coach",
+   "destination": "Cedar Falls Elk",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 102,
+   "prior_wins": 32
+  },
+  {
+   "coach": "Quentin Ortiz",
+   "job": "Head coach",
+   "destination": "Magnolia Forge",
+   "source": "Channel Bay Otters",
+   "held_at_season_end": true,
+   "prior_games": 136,
+   "prior_wins": 66
+  },
+  {
+   "coach": "Alec Thompson",
+   "job": "Offensive coordinator",
+   "destination": "Channel Bay Otters",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Malachi Blair",
+   "job": "Head coach",
+   "destination": "Red Mesa Bighorns",
+   "source": "Laurel City Swifts",
+   "held_at_season_end": true,
+   "prior_games": 136,
+   "prior_wins": 67
+  },
+  {
+   "coach": "Desmond Graham",
+   "job": "Defensive coordinator",
+   "destination": "Laurel City Swifts",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Ryan Kim",
+   "job": "Head coach",
+   "destination": "Columbia Narrows",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 136,
+   "prior_wins": 69
+  },
+  {
+   "coach": "Ryan Ellis",
+   "job": "Head coach",
+   "destination": "Mill Creek Foundry",
+   "source": "North Sound Orcas",
+   "held_at_season_end": true,
+   "prior_games": 136,
+   "prior_wins": 71
+  },
+  {
+   "coach": "Kendall Turner",
+   "job": "Offensive coordinator",
+   "destination": "North Sound Orcas",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Griffin Mercer",
+   "job": "Head coach",
+   "destination": "Redwood City Lynx",
+   "source": "Laurel City Swifts",
+   "held_at_season_end": true,
+   "prior_games": 136,
+   "prior_wins": 67
+  },
+  {
+   "coach": "Daniel Williams",
+   "job": "Offensive coordinator",
+   "destination": "Laurel City Swifts",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  }
+ ],
+ "clubs": {
+  "27": {
+   "before": {
+    "club": "Laurel City Swifts",
+    "staff": {
+     "Head coach": "Kendall Sanders",
+     "Offensive coordinator": "Griffin Mercer",
+     "Defensive coordinator": "Malachi Blair"
+    },
+    "caller": "Griffin Mercer",
+    "offense": "Quick game",
+    "defense": "Pressure man",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 13033,
+    "staff_budget_thousands": 14612,
+    "completed_season": {
+     "wins": 12,
+     "losses": 5,
+     "ties": 0,
+     "pointsFor": 423,
+     "pointsAgainst": 345
+    },
+    "owner_target": 10,
+    "owner_patience": 2
+   },
+   "spring": {
+    "club": "Laurel City Swifts",
+    "staff": {
+     "Head coach": "Kendall Sanders",
+     "Offensive coordinator": "Daniel Williams",
+     "Defensive coordinator": "Desmond Graham"
+    },
+    "caller": "Daniel Williams",
+    "offense": "Wide zone",
+    "defense": "Pressure man",
+    "familiarity": [
+     0.4,
+     1.0
+    ],
+    "staff_pay_thousands": 12964,
+    "staff_budget_thousands": 14612,
+    "completed_season": {
+     "wins": 12,
+     "losses": 5,
+     "ties": 0,
+     "pointsFor": 423,
+     "pointsAgainst": 345
+    },
+    "owner_target": 11,
+    "owner_patience": 2
+   },
+   "following": {
+    "club": "Laurel City Swifts",
+    "staff": {
+     "Head coach": "Kendall Sanders",
+     "Offensive coordinator": "Daniel Williams",
+     "Defensive coordinator": "Desmond Graham"
+    },
+    "caller": "Daniel Williams",
+    "offense": "Wide zone",
+    "defense": "Pressure man",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 12964,
+    "staff_budget_thousands": 14612,
+    "completed_season": {
+     "wins": 6,
+     "losses": 11,
+     "ties": 0,
+     "pointsFor": 257,
+     "pointsAgainst": 320
+    },
+    "owner_target": 11,
+    "owner_patience": 2
+   },
+   "returning_players": [
+    {
+     "player": "Roman Bellamy",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      639,
+      4155,
+      5
+     ],
+     "following": [
+      483,
+      3010,
+      11
+     ]
+    },
+    {
+     "player": "Noel Jordan",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      120,
+      459,
+      182
+     ],
+     "following": [
+      8,
+      25,
+      0
+     ]
+    },
+    {
+     "player": "Logan López",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      195,
+      132,
+      1303
+     ],
+     "following": [
+      125,
+      74,
+      844
+     ]
+    },
+    {
+     "player": "Logan Garza",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      16,
+      9,
+      106
+     ],
+     "following": [
+      82,
+      63,
+      559
+     ]
+    },
+    {
+     "player": "Axel Mason",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      877,
+      28,
+      4.5
+     ],
+     "following": [
+      894,
+      28,
+      9.5
+     ]
+    },
+    {
+     "player": "Lincoln Owusu",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      995,
+      1,
+      5
+     ],
+     "following": [
+      973,
+      3,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 31,
+   "role": "Offensive coordinator",
+   "incumbent": "Quentin Ortiz",
+   "chosen": "Alec Thompson",
+   "calls_plays": false,
+   "gm": false,
+   "budget_for_job": 4096,
+   "owner_budget": 15051,
+   "options": [
+    {
+     "name": "Alec Thompson",
+     "id": 266,
+     "offered": 1499,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 79,
+     "adaptation": 47,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 6223
+    },
+    {
+     "name": "Kendall Turner",
+     "id": 264,
+     "offered": 1672,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 56,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Daniel Williams",
+     "id": 265,
+     "offered": 1872,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 83,
+     "adaptation": 81,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 6223
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 27,
+   "role": "Defensive coordinator",
+   "incumbent": "Malachi Blair",
+   "chosen": "Desmond Graham",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3295,
+   "owner_budget": 14612,
+   "options": [
+    {
+     "name": "Gregory Caldwell",
+     "id": 236,
+     "offered": 1846,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 66,
+     "adaptation": 59,
+     "scheme": "Disguised zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Desmond Graham",
+     "id": 261,
+     "offered": 1889,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 69,
+     "adaptation": 80,
+     "scheme": "Pressure man",
+     "returning_signed_player_snaps": 7698
+    },
+    {
+     "name": "Victor McCall",
+     "id": 233,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 80,
+     "adaptation": 91,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Corey Guzmán",
+     "id": 254,
+     "offered": 2192,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 84,
+     "adaptation": 91,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 16,
+   "role": "Offensive coordinator",
+   "incumbent": "Ryan Ellis",
+   "chosen": "Kendall Turner",
+   "calls_plays": false,
+   "gm": false,
+   "budget_for_job": 3094,
+   "owner_budget": 13266,
+   "options": [
+    {
+     "name": "Kendall Turner",
+     "id": 264,
+     "offered": 1672,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 56,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 6297
+    },
+    {
+     "name": "Daniel Williams",
+     "id": 265,
+     "offered": 1872,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 83,
+     "adaptation": 81,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 27,
+   "role": "Offensive coordinator",
+   "incumbent": "Griffin Mercer",
+   "chosen": "Daniel Williams",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3520,
+   "owner_budget": 14612,
+   "options": [
+    {
+     "name": "Daniel Williams",
+     "id": 265,
+     "offered": 1872,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 83,
+     "adaptation": 81,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 6940
+    }
+   ]
+  }
+ ]
+}

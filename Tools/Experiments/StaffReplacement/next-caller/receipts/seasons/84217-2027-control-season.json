@@ -1,0 +1,541 @@
+{
+ "year": 2027,
+ "appointments": [
+  {
+   "coach": "Fernando Porter",
+   "job": "Head coach",
+   "destination": "Atlantic Reach Sailors",
+   "source": "Blue Ridge Lanterns",
+   "held_at_season_end": true,
+   "prior_games": 34,
+   "prior_wins": 32
+  },
+  {
+   "coach": "Francisco Boyd",
+   "job": "Defensive coordinator",
+   "destination": "Blue Ridge Lanterns",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Heath Allen",
+   "job": "Head coach",
+   "destination": "Eastgate Foxes",
+   "source": "Bayou Port Egrets",
+   "held_at_season_end": true,
+   "prior_games": 34,
+   "prior_wins": 25
+  },
+  {
+   "coach": "Abel Martin",
+   "job": "Defensive coordinator",
+   "destination": "Bayou Port Egrets",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Silas Ferguson",
+   "job": "Head coach",
+   "destination": "High Desert Owls",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Malcolm Vega",
+   "job": "Head coach",
+   "destination": "Rain City Cedars",
+   "source": "Fox River Pilots",
+   "held_at_season_end": true,
+   "prior_games": 34,
+   "prior_wins": 22
+  },
+  {
+   "coach": "Gregory Liu",
+   "job": "Defensive coordinator",
+   "destination": "Fox River Pilots",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Silas Avery",
+   "job": "Head coach",
+   "destination": "Prairie City Bison",
+   "source": "Cedar Falls Elk",
+   "held_at_season_end": true,
+   "prior_games": 34,
+   "prior_wins": 24
+  },
+  {
+   "coach": "Aidan Dawson",
+   "job": "Defensive coordinator",
+   "destination": "Cedar Falls Elk",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Malcolm Washington",
+   "job": "Head coach",
+   "destination": "Piedmont Copperwings",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 34,
+   "prior_wins": 9
+  },
+  {
+   "coach": "Griffin Freeman",
+   "job": "Head coach",
+   "destination": "Tidewater Ospreys",
+   "source": "Big Bend Rooks",
+   "held_at_season_end": true,
+   "prior_games": 34,
+   "prior_wins": 25
+  },
+  {
+   "coach": "Ellis Bates",
+   "job": "Offensive coordinator",
+   "destination": "Big Bend Rooks",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  }
+ ],
+ "clubs": {
+  "8": {
+   "before": {
+    "club": "Bayou Port Egrets",
+    "staff": {
+     "Head coach": "Rafael Campbell",
+     "Offensive coordinator": "Harold Ahmed",
+     "Defensive coordinator": "Heath Allen"
+    },
+    "caller": "Harold Ahmed",
+    "offense": "Wide zone",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11898,
+    "staff_budget_thousands": 15185,
+    "completed_season": {
+     "wins": 13,
+     "losses": 4,
+     "ties": 0,
+     "pointsFor": 465,
+     "pointsAgainst": 392
+    },
+    "owner_target": 13,
+    "owner_patience": 4
+   },
+   "spring": {
+    "club": "Bayou Port Egrets",
+    "staff": {
+     "Head coach": "Rafael Campbell",
+     "Offensive coordinator": "Harold Ahmed",
+     "Defensive coordinator": "Abel Martin"
+    },
+    "caller": "Harold Ahmed",
+    "offense": "Wide zone",
+    "defense": "Pressure man",
+    "familiarity": [
+     1.0,
+     0.4
+    ],
+    "staff_pay_thousands": 11534,
+    "staff_budget_thousands": 15185,
+    "completed_season": {
+     "wins": 13,
+     "losses": 4,
+     "ties": 0,
+     "pointsFor": 465,
+     "pointsAgainst": 392
+    },
+    "owner_target": 12,
+    "owner_patience": 4
+   },
+   "following": {
+    "club": "Bayou Port Egrets",
+    "staff": {
+     "Head coach": "Rafael Campbell",
+     "Offensive coordinator": "Harold Ahmed",
+     "Defensive coordinator": "Abel Martin"
+    },
+    "caller": "Harold Ahmed",
+    "offense": "Wide zone",
+    "defense": "Pressure man",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11534,
+    "staff_budget_thousands": 15185,
+    "completed_season": {
+     "wins": 9,
+     "losses": 8,
+     "ties": 0,
+     "pointsFor": 382,
+     "pointsAgainst": 341
+    },
+    "owner_target": 12,
+    "owner_patience": 4
+   },
+   "returning_players": [
+    {
+     "player": "Malcolm Watson",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      481,
+      3305,
+      15
+     ],
+     "following": [
+      323,
+      2205,
+      9
+     ]
+    },
+    {
+     "player": "Liam Corbett",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      263,
+      1517,
+      357
+     ],
+     "following": [
+      319,
+      1806,
+      466
+     ]
+    },
+    {
+     "player": "Lorenzo Cortez",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      84,
+      64,
+      633
+     ],
+     "following": [
+      47,
+      29,
+      333
+     ]
+    },
+    {
+     "player": "Rashad Hayes",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      97,
+      73,
+      871
+     ],
+     "following": [
+      112,
+      80,
+      915
+     ]
+    },
+    {
+     "player": "Benjamin Joseph",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      805,
+      19,
+      7.0
+     ],
+     "following": [
+      601,
+      18,
+      4.0
+     ]
+    },
+    {
+     "player": "Solomon Dawson",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      1031,
+      5,
+      2
+     ],
+     "following": [
+      202,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 24,
+   "role": "Defensive coordinator",
+   "incumbent": "Fernando Porter",
+   "chosen": "Francisco Boyd",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 4605,
+   "owner_budget": 14975,
+   "options": [
+    {
+     "name": "Francisco Boyd",
+     "id": 234,
+     "offered": 1534,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 52,
+     "adaptation": 56,
+     "scheme": "Pressure man",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Abel Martin",
+     "id": 236,
+     "offered": 1681,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 68,
+     "adaptation": 57,
+     "scheme": "Pressure man",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Gregory Liu",
+     "id": 233,
+     "offered": 2002,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 85,
+     "adaptation": 74,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Aidan Dawson",
+     "id": 235,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 81,
+     "adaptation": 72,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 8,
+   "role": "Defensive coordinator",
+   "incumbent": "Heath Allen",
+   "chosen": "Abel Martin",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 5332,
+   "owner_budget": 15185,
+   "options": [
+    {
+     "name": "Abel Martin",
+     "id": 236,
+     "offered": 1681,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 68,
+     "adaptation": 57,
+     "scheme": "Pressure man",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Gregory Liu",
+     "id": 233,
+     "offered": 2002,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 85,
+     "adaptation": 74,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 9281
+    },
+    {
+     "name": "Aidan Dawson",
+     "id": 235,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 81,
+     "adaptation": 72,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 9281
+    }
+   ]
+  },
+  {
+   "club": 3,
+   "role": "Defensive coordinator",
+   "incumbent": "Malcolm Vega",
+   "chosen": "Gregory Liu",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 5468,
+   "owner_budget": 15066,
+   "options": [
+    {
+     "name": "Gregory Liu",
+     "id": 233,
+     "offered": 2002,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 85,
+     "adaptation": 74,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Aidan Dawson",
+     "id": 235,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 81,
+     "adaptation": 72,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 2,
+   "role": "Defensive coordinator",
+   "incumbent": "Silas Avery",
+   "chosen": "Aidan Dawson",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 4950,
+   "owner_budget": 15087,
+   "options": [
+    {
+     "name": "Aidan Dawson",
+     "id": 235,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 81,
+     "adaptation": 72,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 22,
+   "role": "Offensive coordinator",
+   "incumbent": "Griffin Freeman",
+   "chosen": "Ellis Bates",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 5139,
+   "owner_budget": 14511,
+   "options": [
+    {
+     "name": "Ellis Bates",
+     "id": 253,
+     "offered": 1438,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 57,
+     "adaptation": 58,
+     "scheme": "Spread vertical",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Carlos Carr",
+     "id": 230,
+     "offered": 1655,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 75,
+     "adaptation": 63,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Cecil Barker",
+     "id": 231,
+     "offered": 1872,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 54,
+     "adaptation": 83,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 7762
+    },
+    {
+     "name": "Sean Evans",
+     "id": 232,
+     "offered": 1906,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 86,
+     "adaptation": 73,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  }
+ ]
+}

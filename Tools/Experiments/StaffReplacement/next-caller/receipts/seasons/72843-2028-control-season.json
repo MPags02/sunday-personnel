@@ -1,0 +1,292 @@
+{
+ "year": 2028,
+ "appointments": [
+  {
+   "coach": "Jonathan Ellington",
+   "job": "Head coach",
+   "destination": "Piedmont Copperwings",
+   "source": "Port Union Beacons",
+   "held_at_season_end": true,
+   "prior_games": 51,
+   "prior_wins": 33
+  },
+  {
+   "coach": "Luis Davis",
+   "job": "Offensive coordinator",
+   "destination": "Port Union Beacons",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Mohamed Andrade",
+   "job": "Head coach",
+   "destination": "Tidewater Ospreys",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 51,
+   "prior_wins": 32
+  }
+ ],
+ "clubs": {
+  "5": {
+   "before": {
+    "club": "Port Union Beacons",
+    "staff": {
+     "Head coach": "Walter Hamilton",
+     "Offensive coordinator": "Jonathan Ellington",
+     "Defensive coordinator": "Jackson Bates"
+    },
+    "caller": "Jonathan Ellington",
+    "offense": "Wide zone",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11693,
+    "staff_budget_thousands": 13039,
+    "completed_season": {
+     "wins": 9,
+     "losses": 7,
+     "ties": 1,
+     "pointsFor": 401,
+     "pointsAgainst": 301
+    },
+    "owner_target": 9,
+    "owner_patience": 2
+   },
+   "spring": {
+    "club": "Port Union Beacons",
+    "staff": {
+     "Head coach": "Walter Hamilton",
+     "Offensive coordinator": "Luis Davis",
+     "Defensive coordinator": "Jackson Bates"
+    },
+    "caller": "Luis Davis",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "familiarity": [
+     0.4,
+     1.0
+    ],
+    "staff_pay_thousands": 11754,
+    "staff_budget_thousands": 13039,
+    "completed_season": {
+     "wins": 9,
+     "losses": 7,
+     "ties": 1,
+     "pointsFor": 401,
+     "pointsAgainst": 301
+    },
+    "owner_target": 9,
+    "owner_patience": 2
+   },
+   "following": {
+    "club": "Port Union Beacons",
+    "staff": {
+     "Head coach": "Walter Hamilton",
+     "Offensive coordinator": "Luis Davis",
+     "Defensive coordinator": "Jackson Bates"
+    },
+    "caller": "Luis Davis",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11754,
+    "staff_budget_thousands": 13039,
+    "completed_season": {
+     "wins": 12,
+     "losses": 5,
+     "ties": 0,
+     "pointsFor": 478,
+     "pointsAgainst": 348
+    },
+    "owner_target": 9,
+    "owner_patience": 2
+   },
+   "returning_players": [
+    {
+     "player": "Rowan Ellis",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      11,
+      75,
+      0
+     ],
+     "following": [
+      404,
+      3008,
+      36
+     ]
+    },
+    {
+     "player": "Liam Gates",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      237,
+      969,
+      463
+     ],
+     "following": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "player": "Franklin Bates",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      106,
+      59,
+      558
+     ],
+     "following": [
+      108,
+      57,
+      800
+     ]
+    },
+    {
+     "player": "Mitchell Craig",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      90,
+      63,
+      670
+     ],
+     "following": [
+      97,
+      65,
+      745
+     ]
+    },
+    {
+     "player": "Julian Castillo",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      918,
+      33,
+      8.0
+     ],
+     "following": [
+      1055,
+      41,
+      11.5
+     ]
+    },
+    {
+     "player": "Isaiah Mercer",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      1073,
+      5,
+      2
+     ],
+     "following": [
+      1207,
+      3,
+      2
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 5,
+   "role": "Offensive coordinator",
+   "incumbent": "Jonathan Ellington",
+   "chosen": "Luis Davis",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3044,
+   "owner_budget": 13039,
+   "options": [
+    {
+     "name": "Luis Davis",
+     "id": 256,
+     "offered": 1759,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 91,
+     "adaptation": 50,
+     "scheme": "Spread vertical",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "George López",
+     "id": 231,
+     "offered": 1837,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 75,
+     "adaptation": 76,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 8483
+    },
+    {
+     "name": "Jesse Nguyen",
+     "id": 253,
+     "offered": 1950,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 55,
+     "adaptation": 81,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Mario Hampton",
+     "id": 255,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 86,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  }
+ ]
+}

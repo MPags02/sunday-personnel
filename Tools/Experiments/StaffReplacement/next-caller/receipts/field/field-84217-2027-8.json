@@ -1,0 +1,761 @@
+[
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 31,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 461,
+      "attempts" : 662,
+      "passingYards" : 4130,
+      "points" : 645,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 953,
+      "rushingYards" : 5182,
+      "sacks" : 24
+    },
+    "draws" : 24,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 474,
+      "attempts" : 678,
+      "passingYards" : 4414,
+      "points" : 694,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 986,
+      "rushingYards" : 5414,
+      "sacks" : 25
+    },
+    "staff" : "Abel Martin",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 21,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 586,
+      "attempts" : 639,
+      "passingYards" : 4223,
+      "points" : 486,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 722,
+      "rushingYards" : 3782,
+      "sacks" : 20
+    },
+    "draws" : 24,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 595,
+      "attempts" : 636,
+      "passingYards" : 4553,
+      "points" : 607,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 723,
+      "rushingYards" : 3562,
+      "sacks" : 24
+    },
+    "staff" : "Abel Martin",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 20,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 569,
+      "attempts" : 633,
+      "passingYards" : 4709,
+      "points" : 559,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 1,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 776,
+      "rushingYards" : 4008,
+      "sacks" : 23
+    },
+    "draws" : 24,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 565,
+      "attempts" : 659,
+      "passingYards" : 4775,
+      "points" : 547,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 794,
+      "rushingYards" : 4071,
+      "sacks" : 28
+    },
+    "staff" : "Abel Martin",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 36,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 409,
+      "attempts" : 643,
+      "passingYards" : 4919,
+      "points" : 794,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 1,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 1021,
+      "rushingYards" : 5404,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 387,
+      "attempts" : 648,
+      "passingYards" : 4845,
+      "points" : 750,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 1010,
+      "rushingYards" : 5522,
+      "sacks" : 19
+    },
+    "staff" : "Abel Martin",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 0,
+    "actualFor" : 34,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 197,
+      "attempts" : 655,
+      "passingYards" : 4869,
+      "points" : 950,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 1155,
+      "rushingYards" : 7431,
+      "sacks" : 11
+    },
+    "draws" : 24,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 158,
+      "attempts" : 616,
+      "passingYards" : 4888,
+      "points" : 1024,
+      "returningPlayers" : {
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 1219,
+      "rushingYards" : 7760,
+      "sacks" : 8
+    },
+    "staff" : "Abel Martin",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 41,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 530,
+      "attempts" : 659,
+      "passingYards" : 4366,
+      "points" : 708,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 31,
+          "rushOpportunities" : 300
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 906,
+      "rushingYards" : 5485,
+      "sacks" : 16
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 559,
+      "attempts" : 668,
+      "passingYards" : 4281,
+      "points" : 704,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 29,
+          "rushOpportunities" : 298
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 876,
+      "rushingYards" : 5530,
+      "sacks" : 17
+    },
+    "staff" : "Abel Martin",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 28,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 482,
+      "attempts" : 682,
+      "passingYards" : 4524,
+      "points" : 604,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 22,
+          "rushOpportunities" : 235
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 3,
+          "targetsAgainst" : 3
+        }
+      },
+      "rushes" : 864,
+      "rushingYards" : 4434,
+      "sacks" : 11
+    },
+    "draws" : 24,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 495,
+      "attempts" : 665,
+      "passingYards" : 4388,
+      "points" : 572,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 19,
+          "rushOpportunities" : 261
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 5,
+          "targetsAgainst" : 5
+        }
+      },
+      "rushes" : 799,
+      "rushingYards" : 4074,
+      "sacks" : 14
+    },
+    "staff" : "Abel Martin",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 16,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 508,
+      "attempts" : 709,
+      "passingYards" : 4363,
+      "points" : 538,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 34,
+          "rushOpportunities" : 288
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 2,
+          "targetsAgainst" : 2
+        }
+      },
+      "rushes" : 897,
+      "rushingYards" : 5133,
+      "sacks" : 31
+    },
+    "draws" : 24,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 485,
+      "attempts" : 711,
+      "passingYards" : 4137,
+      "points" : 543,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 29,
+          "rushOpportunities" : 283
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 2
+        }
+      },
+      "rushes" : 942,
+      "rushingYards" : 5087,
+      "sacks" : 27
+    },
+    "staff" : "Abel Martin",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 19,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 436,
+      "attempts" : 638,
+      "passingYards" : 3619,
+      "points" : 422,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 31,
+          "rushOpportunities" : 257
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 2,
+          "targetsAgainst" : 4
+        }
+      },
+      "rushes" : 813,
+      "rushingYards" : 3969,
+      "sacks" : 36
+    },
+    "draws" : 24,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 357,
+      "attempts" : 676,
+      "passingYards" : 3907,
+      "points" : 439,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 33,
+          "rushOpportunities" : 251
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 842,
+      "rushingYards" : 4090,
+      "sacks" : 33
+    },
+    "staff" : "Abel Martin",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 6,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 723,
+      "attempts" : 791,
+      "passingYards" : 3929,
+      "points" : 310,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 22,
+          "rushOpportunities" : 257
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 2,
+          "targetsAgainst" : 3
+        }
+      },
+      "rushes" : 613,
+      "rushingYards" : 2675,
+      "sacks" : 36
+    },
+    "draws" : 24,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 768,
+      "attempts" : 797,
+      "passingYards" : 4283,
+      "points" : 374,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 22,
+          "rushOpportunities" : 269
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 680,
+      "rushingYards" : 2934,
+      "sacks" : 41
+    },
+    "staff" : "Abel Martin",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 13,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 489,
+      "attempts" : 673,
+      "passingYards" : 3985,
+      "points" : 450,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 34,
+          "rushOpportunities" : 368
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 753,
+      "rushingYards" : 3521,
+      "sacks" : 31
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 471,
+      "attempts" : 661,
+      "passingYards" : 3851,
+      "points" : 484,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 34,
+          "rushOpportunities" : 352
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 2,
+          "targetsAgainst" : 2
+        }
+      },
+      "rushes" : 794,
+      "rushingYards" : 3811,
+      "sacks" : 32
+    },
+    "staff" : "Abel Martin",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 38,
+    "actualFor" : 17,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 543,
+      "attempts" : 692,
+      "passingYards" : 4472,
+      "points" : 428,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 54,
+          "rushOpportunities" : 334
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 763,
+      "rushingYards" : 2918,
+      "sacks" : 25
+    },
+    "draws" : 24,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 550,
+      "attempts" : 754,
+      "passingYards" : 4650,
+      "points" : 448,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 50,
+          "rushOpportunities" : 369
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 726,
+      "rushingYards" : 3003,
+      "sacks" : 25
+    },
+    "staff" : "Abel Martin",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 35,
+    "actualFor" : 14,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 762,
+      "attempts" : 770,
+      "passingYards" : 4287,
+      "points" : 463,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 18,
+          "rushOpportunities" : 310
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 2,
+          "targetsAgainst" : 2
+        }
+      },
+      "rushes" : 713,
+      "rushingYards" : 3965,
+      "sacks" : 28
+    },
+    "draws" : 24,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 808,
+      "attempts" : 752,
+      "passingYards" : 4401,
+      "points" : 467,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 19,
+          "rushOpportunities" : 283
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 704,
+      "rushingYards" : 3979,
+      "sacks" : 29
+    },
+    "staff" : "Abel Martin",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 15,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 349,
+      "attempts" : 725,
+      "passingYards" : 3603,
+      "points" : 370,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 47,
+          "rushOpportunities" : 319
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 844,
+      "rushingYards" : 3717,
+      "sacks" : 29
+    },
+    "draws" : 24,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 317,
+      "attempts" : 730,
+      "passingYards" : 3873,
+      "points" : 511,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 41,
+          "rushOpportunities" : 329
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 887,
+      "rushingYards" : 3922,
+      "sacks" : 37
+    },
+    "staff" : "Abel Martin",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 31,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 535,
+      "attempts" : 631,
+      "passingYards" : 4372,
+      "points" : 564,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 25,
+          "rushOpportunities" : 231
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 1,
+          "targetsAgainst" : 1
+        }
+      },
+      "rushes" : 756,
+      "rushingYards" : 4310,
+      "sacks" : 18
+    },
+    "draws" : 24,
+    "opponent" : 25,
+    "original" : {
+      "allowed" : 543,
+      "attempts" : 603,
+      "passingYards" : 4328,
+      "points" : 662,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 27,
+          "rushOpportunities" : 258
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 820,
+      "rushingYards" : 4660,
+      "sacks" : 12
+    },
+    "staff" : "Abel Martin",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 27,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 595,
+      "attempts" : 640,
+      "passingYards" : 5094,
+      "points" : 643,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 26,
+          "rushOpportunities" : 283
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 729,
+      "rushingYards" : 3627,
+      "sacks" : 13
+    },
+    "draws" : 24,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 565,
+      "attempts" : 764,
+      "passingYards" : 5314,
+      "points" : 613,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 30,
+          "rushOpportunities" : 279
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 785,
+      "rushingYards" : 3798,
+      "sacks" : 16
+    },
+    "staff" : "Abel Martin",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 13,
+    "alternative" : "Gregory Liu",
+    "counterfactual" : {
+      "allowed" : 798,
+      "attempts" : 712,
+      "passingYards" : 4798,
+      "points" : 670,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 10,
+          "rushOpportunities" : 290
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 783,
+      "rushingYards" : 4739,
+      "sacks" : 10
+    },
+    "draws" : 24,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 743,
+      "attempts" : 730,
+      "passingYards" : 4780,
+      "points" : 616,
+      "returningPlayers" : {
+        "Benjamin Joseph" : {
+          "pressures" : 16,
+          "rushOpportunities" : 339
+        },
+        "Solomon Dawson" : {
+          "catchesAgainst" : 0,
+          "targetsAgainst" : 0
+        }
+      },
+      "rushes" : 803,
+      "rushingYards" : 4737,
+      "sacks" : 16
+    },
+    "staff" : "Abel Martin",
+    "week" : 18
+  }
+]

@@ -1,0 +1,869 @@
+[
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 17,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 575,
+      "attempts" : 801,
+      "passingYards" : 5833,
+      "points" : 688,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 21,
+          "receivingYards" : 277,
+          "targets" : 31
+        },
+        "Leandro Francis" : {
+          "attempts" : 797,
+          "passYards" : 5824,
+          "sacks" : 17
+        }
+      },
+      "rushes" : 714,
+      "rushingYards" : 3641,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 572,
+      "attempts" : 908,
+      "passingYards" : 6884,
+      "points" : 698,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 33,
+          "receivingYards" : 343,
+          "targets" : 57
+        },
+        "Leandro Francis" : {
+          "attempts" : 879,
+          "passYards" : 6715,
+          "sacks" : 24
+        }
+      },
+      "rushes" : 608,
+      "rushingYards" : 3528,
+      "sacks" : 24
+    },
+    "staff" : "Ellis Berry",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 36,
+    "actualFor" : 24,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 758,
+      "attempts" : 840,
+      "passingYards" : 5200,
+      "points" : 483,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 27,
+          "receivingYards" : 237,
+          "targets" : 46
+        },
+        "Leandro Francis" : {
+          "attempts" : 808,
+          "passYards" : 5098,
+          "sacks" : 17
+        }
+      },
+      "rushes" : 569,
+      "rushingYards" : 2936,
+      "sacks" : 19
+    },
+    "draws" : 24,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 634,
+      "attempts" : 1054,
+      "passingYards" : 6628,
+      "points" : 644,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 35,
+          "receivingYards" : 324,
+          "targets" : 59
+        },
+        "Leandro Francis" : {
+          "attempts" : 1022,
+          "passYards" : 6476,
+          "sacks" : 22
+        }
+      },
+      "rushes" : 588,
+      "rushingYards" : 3014,
+      "sacks" : 22
+    },
+    "staff" : "Ellis Berry",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 17,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 642,
+      "attempts" : 784,
+      "passingYards" : 5302,
+      "points" : 612,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 21,
+          "receivingYards" : 213,
+          "targets" : 43
+        },
+        "Leandro Francis" : {
+          "attempts" : 771,
+          "passYards" : 5225,
+          "sacks" : 17
+        }
+      },
+      "rushes" : 687,
+      "rushingYards" : 3356,
+      "sacks" : 18
+    },
+    "draws" : 24,
+    "opponent" : 8,
+    "original" : {
+      "allowed" : 585,
+      "attempts" : 912,
+      "passingYards" : 6203,
+      "points" : 592,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 37,
+          "receivingYards" : 279,
+          "targets" : 59
+        },
+        "Leandro Francis" : {
+          "attempts" : 904,
+          "passYards" : 6183,
+          "sacks" : 18
+        }
+      },
+      "rushes" : 577,
+      "rushingYards" : 2991,
+      "sacks" : 18
+    },
+    "staff" : "Ellis Berry",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 10,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 451,
+      "attempts" : 734,
+      "passingYards" : 5240,
+      "points" : 528,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 16,
+          "receivingYards" : 216,
+          "targets" : 26
+        },
+        "Leandro Francis" : {
+          "attempts" : 712,
+          "passYards" : 5068,
+          "sacks" : 16
+        }
+      },
+      "rushes" : 674,
+      "rushingYards" : 3297,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 438,
+      "attempts" : 940,
+      "passingYards" : 6597,
+      "points" : 553,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 48,
+          "receivingYards" : 582,
+          "targets" : 84
+        },
+        "Leandro Francis" : {
+          "attempts" : 934,
+          "passYards" : 6554,
+          "sacks" : 26
+        }
+      },
+      "rushes" : 541,
+      "rushingYards" : 2918,
+      "sacks" : 26
+    },
+    "staff" : "Ellis Berry",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 33,
+    "actualFor" : 26,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 550,
+      "attempts" : 693,
+      "passingYards" : 5740,
+      "points" : 738,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 20,
+          "receivingYards" : 189,
+          "targets" : 39
+        },
+        "Leandro Francis" : {
+          "attempts" : 685,
+          "passYards" : 5611,
+          "sacks" : 17
+        }
+      },
+      "rushes" : 767,
+      "rushingYards" : 4513,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 559,
+      "attempts" : 874,
+      "passingYards" : 6629,
+      "points" : 770,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 31,
+          "receivingYards" : 289,
+          "targets" : 43
+        },
+        "Leandro Francis" : {
+          "attempts" : 873,
+          "passYards" : 6629,
+          "sacks" : 24
+        }
+      },
+      "rushes" : 657,
+      "rushingYards" : 3961,
+      "sacks" : 24
+    },
+    "staff" : "Ellis Berry",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 21,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 528,
+      "attempts" : 881,
+      "passingYards" : 6308,
+      "points" : 457,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 13,
+          "receivingYards" : 132,
+          "targets" : 27
+        },
+        "Leandro Francis" : {
+          "attempts" : 841,
+          "passYards" : 6100,
+          "sacks" : 20
+        }
+      },
+      "rushes" : 736,
+      "rushingYards" : 3404,
+      "sacks" : 24
+    },
+    "draws" : 24,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 419,
+      "attempts" : 969,
+      "passingYards" : 6076,
+      "points" : 521,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 19,
+          "receivingYards" : 176,
+          "targets" : 37
+        },
+        "Leandro Francis" : {
+          "attempts" : 885,
+          "passYards" : 5690,
+          "sacks" : 34
+        }
+      },
+      "rushes" : 645,
+      "rushingYards" : 3509,
+      "sacks" : 37
+    },
+    "staff" : "Ellis Berry",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 28,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 589,
+      "attempts" : 890,
+      "passingYards" : 6333,
+      "points" : 533,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 18,
+          "receivingYards" : 259,
+          "targets" : 38
+        },
+        "Leandro Francis" : {
+          "attempts" : 887,
+          "passYards" : 6321,
+          "sacks" : 20
+        }
+      },
+      "rushes" : 717,
+      "rushingYards" : 3600,
+      "sacks" : 21
+    },
+    "draws" : 24,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 511,
+      "attempts" : 949,
+      "passingYards" : 6433,
+      "points" : 582,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 23,
+          "receivingYards" : 224,
+          "targets" : 48
+        },
+        "Leandro Francis" : {
+          "attempts" : 932,
+          "passYards" : 6333,
+          "sacks" : 16
+        }
+      },
+      "rushes" : 654,
+      "rushingYards" : 3417,
+      "sacks" : 16
+    },
+    "staff" : "Ellis Berry",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 32,
+    "actualFor" : 28,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 500,
+      "attempts" : 803,
+      "passingYards" : 6568,
+      "points" : 562,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 21,
+          "receivingYards" : 309,
+          "targets" : 29
+        },
+        "Leandro Francis" : {
+          "attempts" : 787,
+          "passYards" : 6448,
+          "sacks" : 21
+        }
+      },
+      "rushes" : 683,
+      "rushingYards" : 3046,
+      "sacks" : 21
+    },
+    "draws" : 24,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 477,
+      "attempts" : 936,
+      "passingYards" : 7488,
+      "points" : 601,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 33,
+          "receivingYards" : 315,
+          "targets" : 51
+        },
+        "Leandro Francis" : {
+          "attempts" : 868,
+          "passYards" : 7012,
+          "sacks" : 20
+        }
+      },
+      "rushes" : 591,
+      "rushingYards" : 2528,
+      "sacks" : 25
+    },
+    "staff" : "Ellis Berry",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 21,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 382,
+      "attempts" : 738,
+      "passingYards" : 5135,
+      "points" : 498,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 10,
+          "receivingYards" : 118,
+          "targets" : 22
+        },
+        "Leandro Francis" : {
+          "attempts" : 738,
+          "passYards" : 5135,
+          "sacks" : 28
+        }
+      },
+      "rushes" : 809,
+      "rushingYards" : 3407,
+      "sacks" : 28
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 286,
+      "attempts" : 941,
+      "passingYards" : 6402,
+      "points" : 496,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 29,
+          "receivingYards" : 273,
+          "targets" : 43
+        },
+        "Leandro Francis" : {
+          "attempts" : 924,
+          "passYards" : 6285,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 682,
+      "rushingYards" : 3111,
+      "sacks" : 41
+    },
+    "staff" : "Ellis Berry",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 9,
+    "actualFor" : 38,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 523,
+      "attempts" : 803,
+      "passingYards" : 6170,
+      "points" : 658,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 7,
+          "receivingYards" : 87,
+          "targets" : 20
+        },
+        "Leandro Francis" : {
+          "attempts" : 803,
+          "passYards" : 6170,
+          "sacks" : 14
+        }
+      },
+      "rushes" : 851,
+      "rushingYards" : 4429,
+      "sacks" : 14
+    },
+    "draws" : 24,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 539,
+      "attempts" : 994,
+      "passingYards" : 7446,
+      "points" : 782,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 25,
+          "receivingYards" : 328,
+          "targets" : 41
+        },
+        "Leandro Francis" : {
+          "attempts" : 987,
+          "passYards" : 7418,
+          "sacks" : 23
+        }
+      },
+      "rushes" : 724,
+      "rushingYards" : 4179,
+      "sacks" : 24
+    },
+    "staff" : "Ellis Berry",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 17,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 541,
+      "attempts" : 802,
+      "passingYards" : 5808,
+      "points" : 582,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 16,
+          "receivingYards" : 123,
+          "targets" : 27
+        },
+        "Leandro Francis" : {
+          "attempts" : 765,
+          "passYards" : 5664,
+          "sacks" : 30
+        }
+      },
+      "rushes" : 776,
+      "rushingYards" : 3895,
+      "sacks" : 33
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 587,
+      "attempts" : 955,
+      "passingYards" : 7093,
+      "points" : 709,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 25,
+          "receivingYards" : 243,
+          "targets" : 42
+        },
+        "Leandro Francis" : {
+          "attempts" : 953,
+          "passYards" : 7081,
+          "sacks" : 41
+        }
+      },
+      "rushes" : 656,
+      "rushingYards" : 3676,
+      "sacks" : 41
+    },
+    "staff" : "Ellis Berry",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 13,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 493,
+      "attempts" : 771,
+      "passingYards" : 5427,
+      "points" : 525,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 23,
+          "receivingYards" : 271,
+          "targets" : 40
+        },
+        "Leandro Francis" : {
+          "attempts" : 769,
+          "passYards" : 5375,
+          "sacks" : 18
+        }
+      },
+      "rushes" : 706,
+      "rushingYards" : 3374,
+      "sacks" : 20
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 492,
+      "attempts" : 970,
+      "passingYards" : 6444,
+      "points" : 572,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 50,
+          "receivingYards" : 540,
+          "targets" : 72
+        },
+        "Leandro Francis" : {
+          "attempts" : 937,
+          "passYards" : 6269,
+          "sacks" : 27
+        }
+      },
+      "rushes" : 572,
+      "rushingYards" : 3070,
+      "sacks" : 29
+    },
+    "staff" : "Ellis Berry",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 51,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 497,
+      "attempts" : 674,
+      "passingYards" : 5774,
+      "points" : 746,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 17,
+          "receivingYards" : 264,
+          "targets" : 26
+        },
+        "Leandro Francis" : {
+          "attempts" : 632,
+          "passYards" : 5503,
+          "sacks" : 11
+        }
+      },
+      "rushes" : 846,
+      "rushingYards" : 4213,
+      "sacks" : 15
+    },
+    "draws" : 24,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 516,
+      "attempts" : 836,
+      "passingYards" : 6960,
+      "points" : 819,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 20,
+          "receivingYards" : 246,
+          "targets" : 34
+        },
+        "Leandro Francis" : {
+          "attempts" : 835,
+          "passYards" : 6941,
+          "sacks" : 22
+        }
+      },
+      "rushes" : 692,
+      "rushingYards" : 3818,
+      "sacks" : 22
+    },
+    "staff" : "Ellis Berry",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 23,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 495,
+      "attempts" : 811,
+      "passingYards" : 5562,
+      "points" : 499,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 12,
+          "receivingYards" : 125,
+          "targets" : 19
+        },
+        "Leandro Francis" : {
+          "attempts" : 791,
+          "passYards" : 5447,
+          "sacks" : 14
+        }
+      },
+      "rushes" : 689,
+      "rushingYards" : 2926,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 551,
+      "attempts" : 949,
+      "passingYards" : 6435,
+      "points" : 533,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 29,
+          "receivingYards" : 245,
+          "targets" : 50
+        },
+        "Leandro Francis" : {
+          "attempts" : 940,
+          "passYards" : 6351,
+          "sacks" : 25
+        }
+      },
+      "rushes" : 538,
+      "rushingYards" : 2551,
+      "sacks" : 26
+    },
+    "staff" : "Ellis Berry",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 21,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 509,
+      "attempts" : 806,
+      "passingYards" : 4511,
+      "points" : 323,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 16,
+          "receivingYards" : 119,
+          "targets" : 29
+        },
+        "Leandro Francis" : {
+          "attempts" : 787,
+          "passYards" : 4426,
+          "sacks" : 23
+        }
+      },
+      "rushes" : 630,
+      "rushingYards" : 2694,
+      "sacks" : 25
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 497,
+      "attempts" : 948,
+      "passingYards" : 5008,
+      "points" : 314,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 22,
+          "receivingYards" : 193,
+          "targets" : 40
+        },
+        "Leandro Francis" : {
+          "attempts" : 918,
+          "passYards" : 4931,
+          "sacks" : 20
+        }
+      },
+      "rushes" : 450,
+      "rushingYards" : 1961,
+      "sacks" : 21
+    },
+    "staff" : "Ellis Berry",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 20,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 541,
+      "attempts" : 853,
+      "passingYards" : 6190,
+      "points" : 626,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 9,
+          "receivingYards" : 114,
+          "targets" : 17
+        },
+        "Leandro Francis" : {
+          "attempts" : 853,
+          "passYards" : 6190,
+          "sacks" : 18
+        }
+      },
+      "rushes" : 795,
+      "rushingYards" : 3906,
+      "sacks" : 18
+    },
+    "draws" : 24,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 600,
+      "attempts" : 952,
+      "passingYards" : 7126,
+      "points" : 730,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 32,
+          "receivingYards" : 295,
+          "targets" : 47
+        },
+        "Leandro Francis" : {
+          "attempts" : 921,
+          "passYards" : 6925,
+          "sacks" : 20
+        }
+      },
+      "rushes" : 669,
+      "rushingYards" : 3567,
+      "sacks" : 23
+    },
+    "staff" : "Ellis Berry",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 17,
+    "alternative" : "José Cameron",
+    "counterfactual" : {
+      "allowed" : 593,
+      "attempts" : 775,
+      "passingYards" : 5803,
+      "points" : 590,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 17,
+          "receivingYards" : 170,
+          "targets" : 25
+        },
+        "Leandro Francis" : {
+          "attempts" : 775,
+          "passYards" : 5803,
+          "sacks" : 23
+        }
+      },
+      "rushes" : 817,
+      "rushingYards" : 3966,
+      "sacks" : 23
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 681,
+      "attempts" : 945,
+      "passingYards" : 7074,
+      "points" : 666,
+      "returningPlayers" : {
+        "Cole Tanner" : {
+          "catches" : 25,
+          "receivingYards" : 211,
+          "targets" : 39
+        },
+        "Leandro Francis" : {
+          "attempts" : 928,
+          "passYards" : 6899,
+          "sacks" : 32
+        }
+      },
+      "rushes" : 591,
+      "rushingYards" : 3149,
+      "sacks" : 33
+    },
+    "staff" : "Ellis Berry",
+    "week" : 18
+  }
+]

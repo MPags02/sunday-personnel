@@ -1,0 +1,777 @@
+[
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 13,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 451,
+      "attempts" : 936,
+      "passingYards" : 6387,
+      "points" : 472,
+      "returningPlayers" : {
+        "Seth Delgado" : {
+          "catchesAgainst" : 77,
+          "targetsAgainst" : 144
+        }
+      },
+      "rushes" : 653,
+      "rushingYards" : 2178,
+      "sacks" : 53
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 490,
+      "attempts" : 932,
+      "passingYards" : 6384,
+      "points" : 425,
+      "returningPlayers" : {
+        "Seth Delgado" : {
+          "catchesAgainst" : 74,
+          "targetsAgainst" : 136
+        }
+      },
+      "rushes" : 609,
+      "rushingYards" : 2317,
+      "sacks" : 54
+    },
+    "staff" : "Casey Russell",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 21,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 708,
+      "attempts" : 919,
+      "passingYards" : 7541,
+      "points" : 731,
+      "returningPlayers" : {
+        "Seth Delgado" : {
+          "catchesAgainst" : 100,
+          "targetsAgainst" : 140
+        }
+      },
+      "rushes" : 619,
+      "rushingYards" : 2707,
+      "sacks" : 24
+    },
+    "draws" : 24,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 774,
+      "attempts" : 938,
+      "passingYards" : 8072,
+      "points" : 833,
+      "returningPlayers" : {
+        "Seth Delgado" : {
+          "catchesAgainst" : 109,
+          "targetsAgainst" : 155
+        }
+      },
+      "rushes" : 584,
+      "rushingYards" : 2686,
+      "sacks" : 26
+    },
+    "staff" : "Casey Russell",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 17,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 502,
+      "attempts" : 867,
+      "passingYards" : 6421,
+      "points" : 577,
+      "returningPlayers" : {
+        "Seth Delgado" : {
+          "catchesAgainst" : 130,
+          "targetsAgainst" : 206
+        }
+      },
+      "rushes" : 627,
+      "rushingYards" : 2508,
+      "sacks" : 21
+    },
+    "draws" : 24,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 473,
+      "attempts" : 888,
+      "passingYards" : 7005,
+      "points" : 623,
+      "returningPlayers" : {
+        "Seth Delgado" : {
+          "catchesAgainst" : 124,
+          "targetsAgainst" : 193
+        }
+      },
+      "rushes" : 682,
+      "rushingYards" : 2703,
+      "sacks" : 20
+    },
+    "staff" : "Casey Russell",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 20,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 547,
+      "attempts" : 943,
+      "passingYards" : 6364,
+      "points" : 531,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 41,
+          "rushOpportunities" : 407
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 100,
+          "targetsAgainst" : 191
+        }
+      },
+      "rushes" : 605,
+      "rushingYards" : 2396,
+      "sacks" : 48
+    },
+    "draws" : 24,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 544,
+      "attempts" : 935,
+      "passingYards" : 5894,
+      "points" : 438,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 32,
+          "rushOpportunities" : 373
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 104,
+          "targetsAgainst" : 191
+        }
+      },
+      "rushes" : 598,
+      "rushingYards" : 2522,
+      "sacks" : 38
+    },
+    "staff" : "Casey Russell",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 24,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 400,
+      "attempts" : 869,
+      "passingYards" : 6879,
+      "points" : 568,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 45,
+          "rushOpportunities" : 391
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 108,
+          "targetsAgainst" : 201
+        }
+      },
+      "rushes" : 690,
+      "rushingYards" : 1865,
+      "sacks" : 34
+    },
+    "draws" : 24,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 425,
+      "attempts" : 917,
+      "passingYards" : 7017,
+      "points" : 588,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 41,
+          "rushOpportunities" : 423
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 118,
+          "targetsAgainst" : 225
+        }
+      },
+      "rushes" : 616,
+      "rushingYards" : 1731,
+      "sacks" : 36
+    },
+    "staff" : "Casey Russell",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 28,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 472,
+      "attempts" : 849,
+      "passingYards" : 6709,
+      "points" : 466,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 34,
+          "rushOpportunities" : 366
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 65,
+          "targetsAgainst" : 116
+        }
+      },
+      "rushes" : 600,
+      "rushingYards" : 1014,
+      "sacks" : 29
+    },
+    "draws" : 24,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 515,
+      "attempts" : 934,
+      "passingYards" : 6776,
+      "points" : 476,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 32,
+          "rushOpportunities" : 337
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 65,
+          "targetsAgainst" : 106
+        }
+      },
+      "rushes" : 556,
+      "rushingYards" : 1034,
+      "sacks" : 29
+    },
+    "staff" : "Casey Russell",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 3,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 630,
+      "attempts" : 892,
+      "passingYards" : 7210,
+      "points" : 619,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 55,
+          "rushOpportunities" : 389
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 92,
+          "targetsAgainst" : 147
+        }
+      },
+      "rushes" : 577,
+      "rushingYards" : 1762,
+      "sacks" : 28
+    },
+    "draws" : 24,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 606,
+      "attempts" : 946,
+      "passingYards" : 7525,
+      "points" : 681,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 57,
+          "rushOpportunities" : 448
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 101,
+          "targetsAgainst" : 180
+        }
+      },
+      "rushes" : 609,
+      "rushingYards" : 2025,
+      "sacks" : 31
+    },
+    "staff" : "Casey Russell",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 19,
+    "actualFor" : 24,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 415,
+      "attempts" : 854,
+      "passingYards" : 5849,
+      "points" : 502,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 29,
+          "rushOpportunities" : 304
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 77,
+          "targetsAgainst" : 118
+        }
+      },
+      "rushes" : 621,
+      "rushingYards" : 2348,
+      "sacks" : 43
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 525,
+      "attempts" : 904,
+      "passingYards" : 5797,
+      "points" : 429,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 18,
+          "rushOpportunities" : 317
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 68,
+          "targetsAgainst" : 114
+        }
+      },
+      "rushes" : 588,
+      "rushingYards" : 2186,
+      "sacks" : 52
+    },
+    "staff" : "Casey Russell",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 16,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 496,
+      "attempts" : 904,
+      "passingYards" : 6742,
+      "points" : 710,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 23,
+          "rushOpportunities" : 379
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 138,
+          "targetsAgainst" : 227
+        }
+      },
+      "rushes" : 662,
+      "rushingYards" : 2719,
+      "sacks" : 23
+    },
+    "draws" : 24,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 475,
+      "attempts" : 834,
+      "passingYards" : 6208,
+      "points" : 610,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 29,
+          "rushOpportunities" : 351
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 145,
+          "targetsAgainst" : 261
+        }
+      },
+      "rushes" : 662,
+      "rushingYards" : 2500,
+      "sacks" : 30
+    },
+    "staff" : "Casey Russell",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 0,
+    "actualFor" : 13,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 313,
+      "attempts" : 906,
+      "passingYards" : 4159,
+      "points" : 360,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 44,
+          "rushOpportunities" : 376
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 70,
+          "targetsAgainst" : 124
+        }
+      },
+      "rushes" : 682,
+      "rushingYards" : 2933,
+      "sacks" : 34
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 243,
+      "attempts" : 898,
+      "passingYards" : 4147,
+      "points" : 323,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 39,
+          "rushOpportunities" : 377
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 66,
+          "targetsAgainst" : 114
+        }
+      },
+      "rushes" : 657,
+      "rushingYards" : 2647,
+      "sacks" : 35
+    },
+    "staff" : "Casey Russell",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 25,
+    "actualFor" : 20,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 547,
+      "attempts" : 813,
+      "passingYards" : 3841,
+      "points" : 349,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 24,
+          "rushOpportunities" : 319
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 130,
+          "targetsAgainst" : 215
+        }
+      },
+      "rushes" : 544,
+      "rushingYards" : 3047,
+      "sacks" : 60
+    },
+    "draws" : 24,
+    "opponent" : 8,
+    "original" : {
+      "allowed" : 503,
+      "attempts" : 908,
+      "passingYards" : 4383,
+      "points" : 368,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 17,
+          "rushOpportunities" : 325
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 136,
+          "targetsAgainst" : 221
+        }
+      },
+      "rushes" : 580,
+      "rushingYards" : 3241,
+      "sacks" : 50
+    },
+    "staff" : "Casey Russell",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 21,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 516,
+      "attempts" : 898,
+      "passingYards" : 5622,
+      "points" : 460,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 27,
+          "rushOpportunities" : 308
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 62,
+          "targetsAgainst" : 107
+        }
+      },
+      "rushes" : 617,
+      "rushingYards" : 2139,
+      "sacks" : 34
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 519,
+      "attempts" : 910,
+      "passingYards" : 5831,
+      "points" : 413,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 33,
+          "rushOpportunities" : 329
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 84,
+          "targetsAgainst" : 138
+        }
+      },
+      "rushes" : 559,
+      "rushingYards" : 1883,
+      "sacks" : 46
+    },
+    "staff" : "Casey Russell",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 28,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 485,
+      "attempts" : 873,
+      "passingYards" : 6000,
+      "points" : 527,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 39,
+          "rushOpportunities" : 362
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 160,
+          "targetsAgainst" : 256
+        }
+      },
+      "rushes" : 634,
+      "rushingYards" : 2377,
+      "sacks" : 28
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 401,
+      "attempts" : 859,
+      "passingYards" : 5737,
+      "points" : 493,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 30,
+          "rushOpportunities" : 363
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 140,
+          "targetsAgainst" : 232
+        }
+      },
+      "rushes" : 624,
+      "rushingYards" : 2420,
+      "sacks" : 25
+    },
+    "staff" : "Casey Russell",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 17,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 498,
+      "attempts" : 768,
+      "passingYards" : 4487,
+      "points" : 362,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 20,
+          "rushOpportunities" : 293
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 124,
+          "targetsAgainst" : 186
+        }
+      },
+      "rushes" : 493,
+      "rushingYards" : 1825,
+      "sacks" : 49
+    },
+    "draws" : 24,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 546,
+      "attempts" : 830,
+      "passingYards" : 5347,
+      "points" : 449,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 22,
+          "rushOpportunities" : 275
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 121,
+          "targetsAgainst" : 180
+        }
+      },
+      "rushes" : 548,
+      "rushingYards" : 2014,
+      "sacks" : 48
+    },
+    "staff" : "Casey Russell",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 20,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 429,
+      "attempts" : 884,
+      "passingYards" : 5999,
+      "points" : 500,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 30,
+          "rushOpportunities" : 346
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 178,
+          "targetsAgainst" : 309
+        }
+      },
+      "rushes" : 657,
+      "rushingYards" : 2582,
+      "sacks" : 29
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 322,
+      "attempts" : 839,
+      "passingYards" : 6021,
+      "points" : 528,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 32,
+          "rushOpportunities" : 382
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 168,
+          "targetsAgainst" : 288
+        }
+      },
+      "rushes" : 716,
+      "rushingYards" : 2906,
+      "sacks" : 20
+    },
+    "staff" : "Casey Russell",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 14,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 452,
+      "attempts" : 803,
+      "passingYards" : 3797,
+      "points" : 238,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 17,
+          "rushOpportunities" : 232
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 83,
+          "targetsAgainst" : 138
+        }
+      },
+      "rushes" : 488,
+      "rushingYards" : 1921,
+      "sacks" : 50
+    },
+    "draws" : 24,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 451,
+      "attempts" : 825,
+      "passingYards" : 3956,
+      "points" : 236,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 20,
+          "rushOpportunities" : 264
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 81,
+          "targetsAgainst" : 129
+        }
+      },
+      "rushes" : 500,
+      "rushingYards" : 1769,
+      "sacks" : 42
+    },
+    "staff" : "Casey Russell",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 16,
+    "alternative" : "Heath Duncan",
+    "counterfactual" : {
+      "allowed" : 659,
+      "attempts" : 949,
+      "passingYards" : 5573,
+      "points" : 425,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 47,
+          "rushOpportunities" : 393
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 79,
+          "targetsAgainst" : 138
+        }
+      },
+      "rushes" : 584,
+      "rushingYards" : 2297,
+      "sacks" : 39
+    },
+    "draws" : 24,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 611,
+      "attempts" : 928,
+      "passingYards" : 5308,
+      "points" : 384,
+      "returningPlayers" : {
+        "Kwame Wilder" : {
+          "pressures" : 47,
+          "rushOpportunities" : 378
+        },
+        "Seth Delgado" : {
+          "catchesAgainst" : 96,
+          "targetsAgainst" : 155
+        }
+      },
+      "rushes" : 591,
+      "rushingYards" : 2204,
+      "sacks" : 49
+    },
+    "staff" : "Casey Russell",
+    "week" : 18
+  }
+]

@@ -1,0 +1,769 @@
+[
+  {
+    "actualAgainst" : 7,
+    "actualFor" : 30,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 567,
+      "attempts" : 670,
+      "passingYards" : 6461,
+      "points" : 602,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 16,
+          "rushOpportunities" : 274
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 163,
+          "targetsAgainst" : 203
+        }
+      },
+      "rushes" : 660,
+      "rushingYards" : 2409,
+      "sacks" : 18
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 568,
+      "attempts" : 663,
+      "passingYards" : 6096,
+      "points" : 598,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 15,
+          "rushOpportunities" : 284
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 150,
+          "targetsAgainst" : 190
+        }
+      },
+      "rushes" : 752,
+      "rushingYards" : 2464,
+      "sacks" : 19
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 21,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 315,
+      "attempts" : 631,
+      "passingYards" : 5516,
+      "points" : 590,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 62,
+          "rushOpportunities" : 385
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 146,
+          "targetsAgainst" : 228
+        }
+      },
+      "rushes" : 940,
+      "rushingYards" : 3774,
+      "sacks" : 13
+    },
+    "draws" : 24,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 333,
+      "attempts" : 633,
+      "passingYards" : 5609,
+      "points" : 632,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 63,
+          "rushOpportunities" : 392
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 137,
+          "targetsAgainst" : 215
+        }
+      },
+      "rushes" : 934,
+      "rushingYards" : 3569,
+      "sacks" : 22
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 34,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 583,
+      "attempts" : 633,
+      "passingYards" : 5348,
+      "points" : 531,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 39,
+          "rushOpportunities" : 338
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 141,
+          "targetsAgainst" : 195
+        }
+      },
+      "rushes" : 657,
+      "rushingYards" : 2682,
+      "sacks" : 39
+    },
+    "draws" : 24,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 596,
+      "attempts" : 640,
+      "passingYards" : 5249,
+      "points" : 507,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 40,
+          "rushOpportunities" : 342
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 133,
+          "targetsAgainst" : 179
+        }
+      },
+      "rushes" : 703,
+      "rushingYards" : 3140,
+      "sacks" : 43
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 22,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 598,
+      "attempts" : 695,
+      "passingYards" : 6041,
+      "points" : 603,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 38,
+          "rushOpportunities" : 343
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 82,
+          "targetsAgainst" : 134
+        }
+      },
+      "rushes" : 774,
+      "rushingYards" : 2634,
+      "sacks" : 40
+    },
+    "draws" : 24,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 465,
+      "attempts" : 662,
+      "passingYards" : 6258,
+      "points" : 619,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 38,
+          "rushOpportunities" : 355
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 75,
+          "targetsAgainst" : 145
+        }
+      },
+      "rushes" : 869,
+      "rushingYards" : 2731,
+      "sacks" : 31
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 27,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 802,
+      "attempts" : 707,
+      "passingYards" : 6377,
+      "points" : 558,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 55,
+          "rushOpportunities" : 401
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 191,
+          "targetsAgainst" : 267
+        }
+      },
+      "rushes" : 691,
+      "rushingYards" : 2278,
+      "sacks" : 40
+    },
+    "draws" : 24,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 712,
+      "attempts" : 716,
+      "passingYards" : 6414,
+      "points" : 597,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 53,
+          "rushOpportunities" : 423
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 182,
+          "targetsAgainst" : 251
+        }
+      },
+      "rushes" : 731,
+      "rushingYards" : 2740,
+      "sacks" : 49
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 21,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 560,
+      "attempts" : 700,
+      "passingYards" : 6216,
+      "points" : 625,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 48,
+          "rushOpportunities" : 353
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 95,
+          "targetsAgainst" : 130
+        }
+      },
+      "rushes" : 832,
+      "rushingYards" : 3460,
+      "sacks" : 35
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 556,
+      "attempts" : 676,
+      "passingYards" : 5777,
+      "points" : 552,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 33,
+          "rushOpportunities" : 340
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 106,
+          "targetsAgainst" : 143
+        }
+      },
+      "rushes" : 778,
+      "rushingYards" : 3182,
+      "sacks" : 30
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 24,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 677,
+      "attempts" : 673,
+      "passingYards" : 6405,
+      "points" : 712,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 53,
+          "rushOpportunities" : 374
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 80,
+          "targetsAgainst" : 116
+        }
+      },
+      "rushes" : 839,
+      "rushingYards" : 3653,
+      "sacks" : 26
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 570,
+      "attempts" : 675,
+      "passingYards" : 6945,
+      "points" : 776,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 48,
+          "rushOpportunities" : 353
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 87,
+          "targetsAgainst" : 133
+        }
+      },
+      "rushes" : 826,
+      "rushingYards" : 3681,
+      "sacks" : 26
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 18,
+    "actualFor" : 20,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 644,
+      "attempts" : 638,
+      "passingYards" : 5298,
+      "points" : 533,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 56,
+          "rushOpportunities" : 377
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 146,
+          "targetsAgainst" : 185
+        }
+      },
+      "rushes" : 620,
+      "rushingYards" : 2489,
+      "sacks" : 30
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 582,
+      "attempts" : 628,
+      "passingYards" : 5251,
+      "points" : 521,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 56,
+          "rushOpportunities" : 395
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 150,
+          "targetsAgainst" : 184
+        }
+      },
+      "rushes" : 649,
+      "rushingYards" : 2731,
+      "sacks" : 35
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 33,
+    "actualFor" : 24,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 524,
+      "attempts" : 718,
+      "passingYards" : 4968,
+      "points" : 467,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 76,
+          "rushOpportunities" : 404
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 138,
+          "targetsAgainst" : 214
+        }
+      },
+      "rushes" : 772,
+      "rushingYards" : 2792,
+      "sacks" : 19
+    },
+    "draws" : 24,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 535,
+      "attempts" : 726,
+      "passingYards" : 5750,
+      "points" : 512,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 50,
+          "rushOpportunities" : 404
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 152,
+          "targetsAgainst" : 223
+        }
+      },
+      "rushes" : 756,
+      "rushingYards" : 2698,
+      "sacks" : 50
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 27,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 549,
+      "attempts" : 664,
+      "passingYards" : 5397,
+      "points" : 533,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 40,
+          "rushOpportunities" : 277
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 95,
+          "targetsAgainst" : 124
+        }
+      },
+      "rushes" : 774,
+      "rushingYards" : 3404,
+      "sacks" : 34
+    },
+    "draws" : 24,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 492,
+      "attempts" : 626,
+      "passingYards" : 5566,
+      "points" : 599,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 26,
+          "rushOpportunities" : 304
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 112,
+          "targetsAgainst" : 149
+        }
+      },
+      "rushes" : 785,
+      "rushingYards" : 3322,
+      "sacks" : 32
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 13,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 627,
+      "attempts" : 667,
+      "passingYards" : 5505,
+      "points" : 529,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 40,
+          "rushOpportunities" : 293
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 79,
+          "targetsAgainst" : 113
+        }
+      },
+      "rushes" : 675,
+      "rushingYards" : 2646,
+      "sacks" : 36
+    },
+    "draws" : 24,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 605,
+      "attempts" : 634,
+      "passingYards" : 5032,
+      "points" : 514,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 27,
+          "rushOpportunities" : 276
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 112,
+          "targetsAgainst" : 156
+        }
+      },
+      "rushes" : 614,
+      "rushingYards" : 2752,
+      "sacks" : 44
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 10,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 632,
+      "attempts" : 694,
+      "passingYards" : 5610,
+      "points" : 468,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 126,
+          "targetsAgainst" : 163
+        }
+      },
+      "rushes" : 726,
+      "rushingYards" : 2711,
+      "sacks" : 44
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 595,
+      "attempts" : 671,
+      "passingYards" : 5382,
+      "points" : 449,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 92,
+          "targetsAgainst" : 125
+        }
+      },
+      "rushes" : 709,
+      "rushingYards" : 2699,
+      "sacks" : 45
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 27,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 601,
+      "attempts" : 650,
+      "passingYards" : 4694,
+      "points" : 379,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 202,
+          "targetsAgainst" : 250
+        }
+      },
+      "rushes" : 572,
+      "rushingYards" : 1867,
+      "sacks" : 42
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 592,
+      "attempts" : 660,
+      "passingYards" : 5154,
+      "points" : 421,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 172,
+          "targetsAgainst" : 221
+        }
+      },
+      "rushes" : 656,
+      "rushingYards" : 2237,
+      "sacks" : 34
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 21,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 731,
+      "attempts" : 713,
+      "passingYards" : 7056,
+      "points" : 696,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 111,
+          "targetsAgainst" : 140
+        }
+      },
+      "rushes" : 721,
+      "rushingYards" : 3134,
+      "sacks" : 20
+    },
+    "draws" : 24,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 717,
+      "attempts" : 721,
+      "passingYards" : 6541,
+      "points" : 673,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 83,
+          "targetsAgainst" : 122
+        }
+      },
+      "rushes" : 754,
+      "rushingYards" : 3391,
+      "sacks" : 23
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 36,
+    "actualFor" : 34,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 510,
+      "attempts" : 650,
+      "passingYards" : 5363,
+      "points" : 548,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 108,
+          "targetsAgainst" : 143
+        }
+      },
+      "rushes" : 720,
+      "rushingYards" : 2766,
+      "sacks" : 28
+    },
+    "draws" : 24,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 513,
+      "attempts" : 666,
+      "passingYards" : 5235,
+      "points" : 517,
+      "returningPlayers" : {
+        "José Ramírez" : {
+          "catchesAgainst" : 94,
+          "targetsAgainst" : 132
+        }
+      },
+      "rushes" : 737,
+      "rushingYards" : 2797,
+      "sacks" : 26
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 23,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 464,
+      "attempts" : 633,
+      "passingYards" : 5640,
+      "points" : 589,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 37,
+          "rushOpportunities" : 387
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 215,
+          "targetsAgainst" : 303
+        }
+      },
+      "rushes" : 713,
+      "rushingYards" : 2479,
+      "sacks" : 29
+    },
+    "draws" : 24,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 445,
+      "attempts" : 678,
+      "passingYards" : 5925,
+      "points" : 588,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 47,
+          "rushOpportunities" : 400
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 176,
+          "targetsAgainst" : 257
+        }
+      },
+      "rushes" : 751,
+      "rushingYards" : 2622,
+      "sacks" : 28
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 34,
+    "alternative" : "Aaron Cameron",
+    "counterfactual" : {
+      "allowed" : 324,
+      "attempts" : 636,
+      "passingYards" : 5511,
+      "points" : 595,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 82,
+          "rushOpportunities" : 392
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 149,
+          "targetsAgainst" : 232
+        }
+      },
+      "rushes" : 896,
+      "rushingYards" : 3128,
+      "sacks" : 30
+    },
+    "draws" : 24,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 291,
+      "attempts" : 712,
+      "passingYards" : 6283,
+      "points" : 655,
+      "returningPlayers" : {
+        "Beau Ramírez" : {
+          "pressures" : 73,
+          "rushOpportunities" : 375
+        },
+        "José Ramírez" : {
+          "catchesAgainst" : 121,
+          "targetsAgainst" : 197
+        }
+      },
+      "rushes" : 901,
+      "rushingYards" : 3001,
+      "sacks" : 28
+    },
+    "staff" : "Sebastian Malone",
+    "week" : 18
+  }
+]

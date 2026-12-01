@@ -1,0 +1,761 @@
+[
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 18,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 503,
+      "attempts" : 717,
+      "passingYards" : 4471,
+      "points" : 481,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 42,
+          "rushOpportunities" : 365
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 4,
+          "targetsAgainst" : 6
+        }
+      },
+      "rushes" : 704,
+      "rushingYards" : 3142,
+      "sacks" : 23
+    },
+    "draws" : 24,
+    "opponent" : 25,
+    "original" : {
+      "allowed" : 440,
+      "attempts" : 682,
+      "passingYards" : 4870,
+      "points" : 412,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 54,
+          "rushOpportunities" : 375
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 10,
+          "targetsAgainst" : 19
+        }
+      },
+      "rushes" : 695,
+      "rushingYards" : 3323,
+      "sacks" : 30
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 23,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 585,
+      "attempts" : 736,
+      "passingYards" : 4830,
+      "points" : 542,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 38,
+          "rushOpportunities" : 254
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 5,
+          "targetsAgainst" : 10
+        }
+      },
+      "rushes" : 716,
+      "rushingYards" : 3518,
+      "sacks" : 11
+    },
+    "draws" : 24,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 624,
+      "attempts" : 688,
+      "passingYards" : 4257,
+      "points" : 464,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 60,
+          "rushOpportunities" : 270
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 7,
+          "targetsAgainst" : 11
+        }
+      },
+      "rushes" : 698,
+      "rushingYards" : 3134,
+      "sacks" : 12
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 10,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 685,
+      "attempts" : 781,
+      "passingYards" : 5345,
+      "points" : 565,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 57,
+          "rushOpportunities" : 314
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 7,
+          "targetsAgainst" : 8
+        }
+      },
+      "rushes" : 833,
+      "rushingYards" : 3791,
+      "sacks" : 26
+    },
+    "draws" : 24,
+    "opponent" : 16,
+    "original" : {
+      "allowed" : 706,
+      "attempts" : 826,
+      "passingYards" : 5667,
+      "points" : 645,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 70,
+          "rushOpportunities" : 337
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 5,
+          "targetsAgainst" : 6
+        }
+      },
+      "rushes" : 841,
+      "rushingYards" : 3851,
+      "sacks" : 21
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 13,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 470,
+      "attempts" : 685,
+      "passingYards" : 4889,
+      "points" : 572,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 41,
+          "rushOpportunities" : 362
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 14,
+          "targetsAgainst" : 20
+        }
+      },
+      "rushes" : 821,
+      "rushingYards" : 4154,
+      "sacks" : 25
+    },
+    "draws" : 24,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 485,
+      "attempts" : 680,
+      "passingYards" : 5409,
+      "points" : 631,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 38,
+          "rushOpportunities" : 327
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 9,
+          "targetsAgainst" : 13
+        }
+      },
+      "rushes" : 796,
+      "rushingYards" : 4121,
+      "sacks" : 19
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 14,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 594,
+      "attempts" : 704,
+      "passingYards" : 5018,
+      "points" : 686,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 66,
+          "rushOpportunities" : 330
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 7,
+          "targetsAgainst" : 11
+        }
+      },
+      "rushes" : 850,
+      "rushingYards" : 4551,
+      "sacks" : 5
+    },
+    "draws" : 24,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 545,
+      "attempts" : 712,
+      "passingYards" : 4827,
+      "points" : 674,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 77,
+          "rushOpportunities" : 312
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 8,
+          "targetsAgainst" : 13
+        }
+      },
+      "rushes" : 879,
+      "rushingYards" : 4603,
+      "sacks" : 9
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 31,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 510,
+      "attempts" : 697,
+      "passingYards" : 4385,
+      "points" : 520,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 63,
+          "rushOpportunities" : 271
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 5,
+          "targetsAgainst" : 6
+        }
+      },
+      "rushes" : 757,
+      "rushingYards" : 4059,
+      "sacks" : 9
+    },
+    "draws" : 24,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 544,
+      "attempts" : 671,
+      "passingYards" : 4391,
+      "points" : 551,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 75,
+          "rushOpportunities" : 269
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 8,
+          "targetsAgainst" : 10
+        }
+      },
+      "rushes" : 779,
+      "rushingYards" : 4399,
+      "sacks" : 10
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 41,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 393,
+      "attempts" : 637,
+      "passingYards" : 4423,
+      "points" : 585,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 65,
+          "rushOpportunities" : 399
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 16,
+          "targetsAgainst" : 19
+        }
+      },
+      "rushes" : 850,
+      "rushingYards" : 3909,
+      "sacks" : 11
+    },
+    "draws" : 24,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 409,
+      "attempts" : 637,
+      "passingYards" : 4294,
+      "points" : 593,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 54,
+          "rushOpportunities" : 356
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 7,
+          "targetsAgainst" : 14
+        }
+      },
+      "rushes" : 848,
+      "rushingYards" : 4174,
+      "sacks" : 13
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 3,
+    "actualFor" : 22,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 516,
+      "attempts" : 729,
+      "passingYards" : 4618,
+      "points" : 414,
+      "returningPlayers" : {
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 4,
+          "targetsAgainst" : 7
+        }
+      },
+      "rushes" : 759,
+      "rushingYards" : 3258,
+      "sacks" : 19
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 506,
+      "attempts" : 717,
+      "passingYards" : 4497,
+      "points" : 389,
+      "returningPlayers" : {
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 3,
+          "targetsAgainst" : 4
+        }
+      },
+      "rushes" : 734,
+      "rushingYards" : 3080,
+      "sacks" : 18
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 37,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 438,
+      "attempts" : 669,
+      "passingYards" : 5098,
+      "points" : 657,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 69,
+          "rushOpportunities" : 382
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 79,
+          "targetsAgainst" : 113
+        }
+      },
+      "rushes" : 787,
+      "rushingYards" : 4330,
+      "sacks" : 11
+    },
+    "draws" : 24,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 422,
+      "attempts" : 644,
+      "passingYards" : 5298,
+      "points" : 676,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 64,
+          "rushOpportunities" : 363
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 75,
+          "targetsAgainst" : 119
+        }
+      },
+      "rushes" : 806,
+      "rushingYards" : 4330,
+      "sacks" : 11
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 9,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 352,
+      "attempts" : 664,
+      "passingYards" : 4798,
+      "points" : 490,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 66,
+          "rushOpportunities" : 301
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 38,
+          "targetsAgainst" : 50
+        }
+      },
+      "rushes" : 879,
+      "rushingYards" : 3610,
+      "sacks" : 13
+    },
+    "draws" : 24,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 354,
+      "attempts" : 715,
+      "passingYards" : 4960,
+      "points" : 483,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 77,
+          "rushOpportunities" : 328
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 38,
+          "targetsAgainst" : 53
+        }
+      },
+      "rushes" : 837,
+      "rushingYards" : 3449,
+      "sacks" : 15
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 38,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 268,
+      "attempts" : 587,
+      "passingYards" : 4290,
+      "points" : 641,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 28,
+          "rushOpportunities" : 307
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 73,
+          "targetsAgainst" : 92
+        }
+      },
+      "rushes" : 930,
+      "rushingYards" : 4607,
+      "sacks" : 6
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 303,
+      "attempts" : 604,
+      "passingYards" : 4407,
+      "points" : 674,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 32,
+          "rushOpportunities" : 285
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 73,
+          "targetsAgainst" : 92
+        }
+      },
+      "rushes" : 906,
+      "rushingYards" : 4740,
+      "sacks" : 8
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 7,
+    "actualFor" : 41,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 238,
+      "attempts" : 629,
+      "passingYards" : 4720,
+      "points" : 684,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 77,
+          "rushOpportunities" : 315
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 36,
+          "targetsAgainst" : 62
+        }
+      },
+      "rushes" : 863,
+      "rushingYards" : 4010,
+      "sacks" : 21
+    },
+    "draws" : 24,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 293,
+      "attempts" : 613,
+      "passingYards" : 4635,
+      "points" : 704,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 76,
+          "rushOpportunities" : 310
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 45,
+          "targetsAgainst" : 68
+        }
+      },
+      "rushes" : 934,
+      "rushingYards" : 4353,
+      "sacks" : 17
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 35,
+    "actualFor" : 0,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 380,
+      "attempts" : 632,
+      "passingYards" : 4221,
+      "points" : 590,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 66,
+          "rushOpportunities" : 296
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 44,
+          "targetsAgainst" : 72
+        }
+      },
+      "rushes" : 833,
+      "rushingYards" : 3741,
+      "sacks" : 13
+    },
+    "draws" : 24,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 350,
+      "attempts" : 655,
+      "passingYards" : 4227,
+      "points" : 527,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 49,
+          "rushOpportunities" : 307
+        },
+        "Lincoln Owusu" : {
+          "catchesAgainst" : 55,
+          "targetsAgainst" : 78
+        }
+      },
+      "rushes" : 795,
+      "rushingYards" : 3512,
+      "sacks" : 15
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 17,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 421,
+      "attempts" : 751,
+      "passingYards" : 4750,
+      "points" : 417,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 75,
+          "rushOpportunities" : 299
+        }
+      },
+      "rushes" : 802,
+      "rushingYards" : 2880,
+      "sacks" : 27
+    },
+    "draws" : 24,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 549,
+      "attempts" : 809,
+      "passingYards" : 4976,
+      "points" : 438,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 93,
+          "rushOpportunities" : 302
+        }
+      },
+      "rushes" : 802,
+      "rushingYards" : 3221,
+      "sacks" : 23
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 30,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 543,
+      "attempts" : 756,
+      "passingYards" : 4869,
+      "points" : 566,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 50,
+          "rushOpportunities" : 372
+        }
+      },
+      "rushes" : 805,
+      "rushingYards" : 4729,
+      "sacks" : 14
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 534,
+      "attempts" : 706,
+      "passingYards" : 4657,
+      "points" : 631,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 62,
+          "rushOpportunities" : 386
+        }
+      },
+      "rushes" : 819,
+      "rushingYards" : 4764,
+      "sacks" : 11
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 40,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 360,
+      "attempts" : 643,
+      "passingYards" : 4743,
+      "points" : 576,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 44,
+          "rushOpportunities" : 365
+        }
+      },
+      "rushes" : 910,
+      "rushingYards" : 4040,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 25,
+    "original" : {
+      "allowed" : 346,
+      "attempts" : 633,
+      "passingYards" : 4822,
+      "points" : 478,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 60,
+          "rushOpportunities" : 374
+        }
+      },
+      "rushes" : 853,
+      "rushingYards" : 3716,
+      "sacks" : 18
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 16,
+    "alternative" : "Desmond Graham",
+    "counterfactual" : {
+      "allowed" : 437,
+      "attempts" : 643,
+      "passingYards" : 4492,
+      "points" : 608,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 45,
+          "rushOpportunities" : 298
+        }
+      },
+      "rushes" : 838,
+      "rushingYards" : 4245,
+      "sacks" : 18
+    },
+    "draws" : 24,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 437,
+      "attempts" : 717,
+      "passingYards" : 5282,
+      "points" : 573,
+      "returningPlayers" : {
+        "Axel Mason" : {
+          "pressures" : 40,
+          "rushOpportunities" : 300
+        }
+      },
+      "rushes" : 834,
+      "rushingYards" : 3894,
+      "sacks" : 26
+    },
+    "staff" : "Gregory Caldwell",
+    "week" : 18
+  }
+]

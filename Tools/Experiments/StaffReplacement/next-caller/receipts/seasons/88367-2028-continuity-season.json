@@ -1,0 +1,400 @@
+{
+ "year": 2028,
+ "appointments": [
+  {
+   "coach": "Diego James",
+   "job": "Head coach",
+   "destination": "Atlantic Reach Sailors",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 51,
+   "prior_wins": 30
+  },
+  {
+   "coach": "Sebastian Hart",
+   "job": "Head coach",
+   "destination": "Granite Coast Breakers",
+   "source": "Lake City Herons",
+   "held_at_season_end": true,
+   "prior_games": 17,
+   "prior_wins": 11
+  },
+  {
+   "coach": "Damian Ibrahim",
+   "job": "Offensive coordinator",
+   "destination": "Lake City Herons",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Kareem Walden",
+   "job": "Head coach",
+   "destination": "Cascade Ridge Stags",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 68,
+   "prior_wins": 33
+  },
+  {
+   "coach": "Walter Dennis",
+   "job": "Head coach",
+   "destination": "Pacific Point Terns",
+   "source": "Big Bend Rooks",
+   "held_at_season_end": true,
+   "prior_games": 68,
+   "prior_wins": 33
+  },
+  {
+   "coach": "Arthur Robinson",
+   "job": "Defensive coordinator",
+   "destination": "Big Bend Rooks",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Thomas Powell",
+   "job": "Head coach",
+   "destination": "Redwood City Lynx",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 68,
+   "prior_wins": 13
+  }
+ ],
+ "clubs": {
+  "0": {
+   "before": {
+    "club": "Lake City Herons",
+    "staff": {
+     "Head coach": "Hugo Dixon",
+     "Offensive coordinator": "Sebastian Hart",
+     "Defensive coordinator": "Lincoln Holt"
+    },
+    "caller": "Hugo Dixon",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11766,
+    "staff_budget_thousands": 15173,
+    "completed_season": {
+     "wins": 11,
+     "losses": 5,
+     "ties": 1,
+     "pointsFor": 383,
+     "pointsAgainst": 315
+    },
+    "owner_target": 13,
+    "owner_patience": 3
+   },
+   "spring": {
+    "club": "Lake City Herons",
+    "staff": {
+     "Head coach": "Hugo Dixon",
+     "Offensive coordinator": "Damian Ibrahim",
+     "Defensive coordinator": "Lincoln Holt"
+    },
+    "caller": "Hugo Dixon",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11142,
+    "staff_budget_thousands": 15173,
+    "completed_season": {
+     "wins": 11,
+     "losses": 5,
+     "ties": 1,
+     "pointsFor": 383,
+     "pointsAgainst": 315
+    },
+    "owner_target": 10,
+    "owner_patience": 3
+   },
+   "following": {
+    "club": "Lake City Herons",
+    "staff": {
+     "Head coach": "Hugo Dixon",
+     "Offensive coordinator": "Damian Ibrahim",
+     "Defensive coordinator": "Lincoln Holt"
+    },
+    "caller": "Hugo Dixon",
+    "offense": "Spread vertical",
+    "defense": "Disguised zone",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11142,
+    "staff_budget_thousands": 15173,
+    "completed_season": {
+     "wins": 9,
+     "losses": 8,
+     "ties": 0,
+     "pointsFor": 427,
+     "pointsAgainst": 419
+    },
+    "owner_target": 10,
+    "owner_patience": 3
+   },
+   "returning_players": [
+    {
+     "player": "Bryce Reynolds",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      534,
+      4052,
+      72
+     ],
+     "following": [
+      390,
+      3346,
+      44
+     ]
+    },
+    {
+     "player": "Ian Baker",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      256,
+      1254,
+      549
+     ],
+     "following": [
+      243,
+      1125,
+      576
+     ]
+    },
+    {
+     "player": "Nico Corbett",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      168,
+      104,
+      1375
+     ],
+     "following": [
+      124,
+      72,
+      966
+     ]
+    },
+    {
+     "player": "Gideon Hansen",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      119,
+      83,
+      870
+     ],
+     "following": [
+      101,
+      67,
+      824
+     ]
+    },
+    {
+     "player": "Kwame Hale",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      986,
+      29,
+      3.0
+     ],
+     "following": [
+      942,
+      24,
+      6.0
+     ]
+    },
+    {
+     "player": "Samir Carr",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      1259,
+      6,
+      3
+     ],
+     "following": [
+      373,
+      1,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 0,
+   "role": "Offensive coordinator",
+   "incumbent": "Sebastian Hart",
+   "chosen": "Damian Ibrahim",
+   "calls_plays": false,
+   "gm": false,
+   "budget_for_job": 5435,
+   "owner_budget": 15173,
+   "options": [
+    {
+     "name": "Damian Ibrahim",
+     "id": 257,
+     "offered": 1404,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 54,
+     "adaptation": 50,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Kareem Walden",
+     "id": 2,
+     "offered": 1655,
+     "affordable": true,
+     "former_head": true,
+     "total_staff_games": 68,
+     "teaching": 65,
+     "adaptation": 78,
+     "scheme": "Spread vertical",
+     "returning_signed_player_snaps": 7778
+    },
+    {
+     "name": "Kareem Grant",
+     "id": 258,
+     "offered": 1854,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 91,
+     "adaptation": 74,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Osman Bishop",
+     "id": 232,
+     "offered": 2054,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 86,
+     "adaptation": 82,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Esteban Ferguson",
+     "id": 230,
+     "offered": 2097,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 71,
+     "adaptation": 87,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  },
+  {
+   "club": 22,
+   "role": "Defensive coordinator",
+   "incumbent": "Walter Dennis",
+   "chosen": "Arthur Robinson",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 3802,
+   "owner_budget": 14459,
+   "options": [
+    {
+     "name": "Arthur Robinson",
+     "id": 259,
+     "offered": 1560,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 73,
+     "adaptation": 53,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Gregory Caldwell",
+     "id": 236,
+     "offered": 1846,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 66,
+     "adaptation": 59,
+     "scheme": "Disguised zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Victor McCall",
+     "id": 233,
+     "offered": 2114,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 80,
+     "adaptation": 91,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Corey Guzmán",
+     "id": 254,
+     "offered": 2192,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 84,
+     "adaptation": 91,
+     "scheme": "Split safeties",
+     "returning_signed_player_snaps": 0
+    }
+   ]
+  }
+ ]
+}

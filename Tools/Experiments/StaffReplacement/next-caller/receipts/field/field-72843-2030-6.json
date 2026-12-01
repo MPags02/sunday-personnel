@@ -1,0 +1,785 @@
+[
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 28,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 483,
+      "attempts" : 796,
+      "passingYards" : 6132,
+      "points" : 681,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 67,
+          "targetsAgainst" : 115
+        },
+        "Keane Delgado" : {
+          "pressures" : 36,
+          "rushOpportunities" : 387
+        }
+      },
+      "rushes" : 794,
+      "rushingYards" : 3676,
+      "sacks" : 30
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 567,
+      "attempts" : 827,
+      "passingYards" : 6927,
+      "points" : 733,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 64,
+          "targetsAgainst" : 120
+        },
+        "Keane Delgado" : {
+          "pressures" : 41,
+          "rushOpportunities" : 394
+        }
+      },
+      "rushes" : 775,
+      "rushingYards" : 3770,
+      "sacks" : 27
+    },
+    "staff" : "Eli Patel",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 23,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 522,
+      "attempts" : 782,
+      "passingYards" : 5259,
+      "points" : 481,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 69,
+          "targetsAgainst" : 111
+        },
+        "Keane Delgado" : {
+          "pressures" : 30,
+          "rushOpportunities" : 427
+        }
+      },
+      "rushes" : 633,
+      "rushingYards" : 3130,
+      "sacks" : 24
+    },
+    "draws" : 24,
+    "opponent" : 16,
+    "original" : {
+      "allowed" : 567,
+      "attempts" : 791,
+      "passingYards" : 5174,
+      "points" : 435,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 85,
+          "targetsAgainst" : 120
+        },
+        "Keane Delgado" : {
+          "pressures" : 25,
+          "rushOpportunities" : 402
+        }
+      },
+      "rushes" : 542,
+      "rushingYards" : 2459,
+      "sacks" : 35
+    },
+    "staff" : "Eli Patel",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 9,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 585,
+      "attempts" : 824,
+      "passingYards" : 5591,
+      "points" : 522,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 93,
+          "targetsAgainst" : 166
+        },
+        "Keane Delgado" : {
+          "pressures" : 38,
+          "rushOpportunities" : 357
+        }
+      },
+      "rushes" : 684,
+      "rushingYards" : 2949,
+      "sacks" : 40
+    },
+    "draws" : 24,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 557,
+      "attempts" : 863,
+      "passingYards" : 5747,
+      "points" : 505,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 97,
+          "targetsAgainst" : 170
+        },
+        "Keane Delgado" : {
+          "pressures" : 29,
+          "rushOpportunities" : 327
+        }
+      },
+      "rushes" : 707,
+      "rushingYards" : 3116,
+      "sacks" : 32
+    },
+    "staff" : "Eli Patel",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 17,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 558,
+      "attempts" : 780,
+      "passingYards" : 5534,
+      "points" : 450,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 74,
+          "targetsAgainst" : 95
+        },
+        "Keane Delgado" : {
+          "pressures" : 30,
+          "rushOpportunities" : 292
+        }
+      },
+      "rushes" : 603,
+      "rushingYards" : 2925,
+      "sacks" : 24
+    },
+    "draws" : 24,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 619,
+      "attempts" : 787,
+      "passingYards" : 5422,
+      "points" : 465,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 76,
+          "targetsAgainst" : 101
+        },
+        "Keane Delgado" : {
+          "pressures" : 38,
+          "rushOpportunities" : 313
+        }
+      },
+      "rushes" : 589,
+      "rushingYards" : 2860,
+      "sacks" : 28
+    },
+    "staff" : "Eli Patel",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 14,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 773,
+      "attempts" : 871,
+      "passingYards" : 7143,
+      "points" : 686,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 134,
+          "targetsAgainst" : 222
+        },
+        "Keane Delgado" : {
+          "pressures" : 40,
+          "rushOpportunities" : 446
+        }
+      },
+      "rushes" : 626,
+      "rushingYards" : 2792,
+      "sacks" : 36
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 615,
+      "attempts" : 879,
+      "passingYards" : 6533,
+      "points" : 582,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 105,
+          "targetsAgainst" : 182
+        },
+        "Keane Delgado" : {
+          "pressures" : 48,
+          "rushOpportunities" : 423
+        }
+      },
+      "rushes" : 660,
+      "rushingYards" : 2954,
+      "sacks" : 32
+    },
+    "staff" : "Eli Patel",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 16,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 722,
+      "attempts" : 796,
+      "passingYards" : 5659,
+      "points" : 467,
+      "returningPlayers" : {
+        "Keane Delgado" : {
+          "pressures" : 36,
+          "rushOpportunities" : 366
+        }
+      },
+      "rushes" : 526,
+      "rushingYards" : 2216,
+      "sacks" : 32
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 736,
+      "attempts" : 790,
+      "passingYards" : 5815,
+      "points" : 509,
+      "returningPlayers" : {
+        "Keane Delgado" : {
+          "pressures" : 37,
+          "rushOpportunities" : 379
+        }
+      },
+      "rushes" : 479,
+      "rushingYards" : 2038,
+      "sacks" : 28
+    },
+    "staff" : "Eli Patel",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 27,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 524,
+      "attempts" : 883,
+      "passingYards" : 6753,
+      "points" : 604,
+      "returningPlayers" : {
+        "Keane Delgado" : {
+          "pressures" : 47,
+          "rushOpportunities" : 439
+        }
+      },
+      "rushes" : 727,
+      "rushingYards" : 2597,
+      "sacks" : 36
+    },
+    "draws" : 24,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 595,
+      "attempts" : 872,
+      "passingYards" : 6822,
+      "points" : 652,
+      "returningPlayers" : {
+        "Keane Delgado" : {
+          "pressures" : 54,
+          "rushOpportunities" : 414
+        }
+      },
+      "rushes" : 745,
+      "rushingYards" : 2725,
+      "sacks" : 36
+    },
+    "staff" : "Eli Patel",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 20,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 506,
+      "attempts" : 849,
+      "passingYards" : 6794,
+      "points" : 699,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 77,
+          "targetsAgainst" : 127
+        },
+        "Keane Delgado" : {
+          "pressures" : 45,
+          "rushOpportunities" : 424
+        }
+      },
+      "rushes" : 756,
+      "rushingYards" : 3553,
+      "sacks" : 14
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 509,
+      "attempts" : 822,
+      "passingYards" : 6518,
+      "points" : 679,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 79,
+          "targetsAgainst" : 129
+        },
+        "Keane Delgado" : {
+          "pressures" : 50,
+          "rushOpportunities" : 417
+        }
+      },
+      "rushes" : 772,
+      "rushingYards" : 3555,
+      "sacks" : 17
+    },
+    "staff" : "Eli Patel",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 13,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 536,
+      "attempts" : 800,
+      "passingYards" : 5228,
+      "points" : 559,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 190,
+          "targetsAgainst" : 283
+        },
+        "Keane Delgado" : {
+          "pressures" : 35,
+          "rushOpportunities" : 383
+        }
+      },
+      "rushes" : 696,
+      "rushingYards" : 2991,
+      "sacks" : 33
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 471,
+      "attempts" : 745,
+      "passingYards" : 5101,
+      "points" : 477,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 190,
+          "targetsAgainst" : 268
+        },
+        "Keane Delgado" : {
+          "pressures" : 31,
+          "rushOpportunities" : 314
+        }
+      },
+      "rushes" : 686,
+      "rushingYards" : 3013,
+      "sacks" : 30
+    },
+    "staff" : "Eli Patel",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 45,
+    "actualFor" : 24,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 626,
+      "attempts" : 814,
+      "passingYards" : 5965,
+      "points" : 591,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 97,
+          "targetsAgainst" : 139
+        },
+        "Keane Delgado" : {
+          "pressures" : 40,
+          "rushOpportunities" : 424
+        }
+      },
+      "rushes" : 647,
+      "rushingYards" : 2779,
+      "sacks" : 16
+    },
+    "draws" : 24,
+    "opponent" : 19,
+    "original" : {
+      "allowed" : 636,
+      "attempts" : 763,
+      "passingYards" : 5833,
+      "points" : 608,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 102,
+          "targetsAgainst" : 145
+        },
+        "Keane Delgado" : {
+          "pressures" : 49,
+          "rushOpportunities" : 447
+        }
+      },
+      "rushes" : 634,
+      "rushingYards" : 2808,
+      "sacks" : 17
+    },
+    "staff" : "Eli Patel",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 13,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 483,
+      "attempts" : 721,
+      "passingYards" : 4893,
+      "points" : 565,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 116,
+          "targetsAgainst" : 194
+        },
+        "Keane Delgado" : {
+          "pressures" : 26,
+          "rushOpportunities" : 337
+        }
+      },
+      "rushes" : 641,
+      "rushingYards" : 3134,
+      "sacks" : 20
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 492,
+      "attempts" : 767,
+      "passingYards" : 5087,
+      "points" : 564,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 125,
+          "targetsAgainst" : 192
+        },
+        "Keane Delgado" : {
+          "pressures" : 21,
+          "rushOpportunities" : 326
+        }
+      },
+      "rushes" : 616,
+      "rushingYards" : 2940,
+      "sacks" : 19
+    },
+    "staff" : "Eli Patel",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 13,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 331,
+      "attempts" : 887,
+      "passingYards" : 5137,
+      "points" : 509,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 75,
+          "targetsAgainst" : 131
+        },
+        "Keane Delgado" : {
+          "pressures" : 79,
+          "rushOpportunities" : 442
+        }
+      },
+      "rushes" : 800,
+      "rushingYards" : 3137,
+      "sacks" : 35
+    },
+    "draws" : 24,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 347,
+      "attempts" : 800,
+      "passingYards" : 5265,
+      "points" : 436,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 75,
+          "targetsAgainst" : 128
+        },
+        "Keane Delgado" : {
+          "pressures" : 61,
+          "rushOpportunities" : 418
+        }
+      },
+      "rushes" : 788,
+      "rushingYards" : 2900,
+      "sacks" : 33
+    },
+    "staff" : "Eli Patel",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 16,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 554,
+      "attempts" : 782,
+      "passingYards" : 5505,
+      "points" : 446,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 123,
+          "targetsAgainst" : 185
+        },
+        "Keane Delgado" : {
+          "pressures" : 25,
+          "rushOpportunities" : 320
+        }
+      },
+      "rushes" : 566,
+      "rushingYards" : 2391,
+      "sacks" : 32
+    },
+    "draws" : 24,
+    "opponent" : 17,
+    "original" : {
+      "allowed" : 494,
+      "attempts" : 791,
+      "passingYards" : 5423,
+      "points" : 423,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 125,
+          "targetsAgainst" : 180
+        },
+        "Keane Delgado" : {
+          "pressures" : 28,
+          "rushOpportunities" : 291
+        }
+      },
+      "rushes" : 593,
+      "rushingYards" : 2439,
+      "sacks" : 35
+    },
+    "staff" : "Eli Patel",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 26,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 468,
+      "attempts" : 778,
+      "passingYards" : 5368,
+      "points" : 495,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 127,
+          "targetsAgainst" : 222
+        },
+        "Keane Delgado" : {
+          "pressures" : 43,
+          "rushOpportunities" : 415
+        }
+      },
+      "rushes" : 623,
+      "rushingYards" : 2310,
+      "sacks" : 16
+    },
+    "draws" : 24,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 540,
+      "attempts" : 826,
+      "passingYards" : 5920,
+      "points" : 568,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 162,
+          "targetsAgainst" : 255
+        },
+        "Keane Delgado" : {
+          "pressures" : 45,
+          "rushOpportunities" : 404
+        }
+      },
+      "rushes" : 615,
+      "rushingYards" : 2365,
+      "sacks" : 15
+    },
+    "staff" : "Eli Patel",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 13,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 482,
+      "attempts" : 759,
+      "passingYards" : 5320,
+      "points" : 489,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 105,
+          "targetsAgainst" : 141
+        },
+        "Keane Delgado" : {
+          "pressures" : 20,
+          "rushOpportunities" : 301
+        }
+      },
+      "rushes" : 589,
+      "rushingYards" : 2254,
+      "sacks" : 16
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 524,
+      "attempts" : 766,
+      "passingYards" : 5928,
+      "points" : 488,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 98,
+          "targetsAgainst" : 139
+        },
+        "Keane Delgado" : {
+          "pressures" : 20,
+          "rushOpportunities" : 305
+        }
+      },
+      "rushes" : 579,
+      "rushingYards" : 2084,
+      "sacks" : 19
+    },
+    "staff" : "Eli Patel",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 19,
+    "actualFor" : 24,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 504,
+      "attempts" : 838,
+      "passingYards" : 6251,
+      "points" : 554,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 110,
+          "targetsAgainst" : 173
+        },
+        "Keane Delgado" : {
+          "pressures" : 47,
+          "rushOpportunities" : 421
+        }
+      },
+      "rushes" : 728,
+      "rushingYards" : 2801,
+      "sacks" : 25
+    },
+    "draws" : 24,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 596,
+      "attempts" : 839,
+      "passingYards" : 6467,
+      "points" : 592,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 114,
+          "targetsAgainst" : 166
+        },
+        "Keane Delgado" : {
+          "pressures" : 37,
+          "rushOpportunities" : 396
+        }
+      },
+      "rushes" : 684,
+      "rushingYards" : 2628,
+      "sacks" : 23
+    },
+    "staff" : "Eli Patel",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 34,
+    "alternative" : "Sebastian Malone",
+    "counterfactual" : {
+      "allowed" : 694,
+      "attempts" : 880,
+      "passingYards" : 6599,
+      "points" : 601,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 97,
+          "targetsAgainst" : 142
+        },
+        "Keane Delgado" : {
+          "pressures" : 40,
+          "rushOpportunities" : 395
+        }
+      },
+      "rushes" : 625,
+      "rushingYards" : 2584,
+      "sacks" : 32
+    },
+    "draws" : 24,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 696,
+      "attempts" : 899,
+      "passingYards" : 7141,
+      "points" : 596,
+      "returningPlayers" : {
+        "Cecil Norris" : {
+          "catchesAgainst" : 96,
+          "targetsAgainst" : 147
+        },
+        "Keane Delgado" : {
+          "pressures" : 39,
+          "rushOpportunities" : 410
+        }
+      },
+      "rushes" : 632,
+      "rushingYards" : 2603,
+      "sacks" : 35
+    },
+    "staff" : "Eli Patel",
+    "week" : 18
+  }
+]

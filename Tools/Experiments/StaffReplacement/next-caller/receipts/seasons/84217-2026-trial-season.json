@@ -1,0 +1,292 @@
+{
+ "year": 2026,
+ "appointments": [
+  {
+   "coach": "Roman Freeman",
+   "job": "Head coach",
+   "destination": "Prairie City Bison",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  },
+  {
+   "coach": "Dorian Butler",
+   "job": "Head coach",
+   "destination": "Tidewater Ospreys",
+   "source": "Piedmont Copperwings",
+   "held_at_season_end": true,
+   "prior_games": 17,
+   "prior_wins": 13
+  },
+  {
+   "coach": "Sean Evans",
+   "job": "Offensive coordinator",
+   "destination": "Piedmont Copperwings",
+   "source": null,
+   "held_at_season_end": null,
+   "prior_games": 0,
+   "prior_wins": 0
+  }
+ ],
+ "clubs": {
+  "25": {
+   "before": {
+    "club": "Piedmont Copperwings",
+    "staff": {
+     "Head coach": "Kareem Caldwell",
+     "Offensive coordinator": "Dorian Butler",
+     "Defensive coordinator": "Santiago Fox"
+    },
+    "caller": "Dorian Butler",
+    "offense": "Max protection",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 11950,
+    "staff_budget_thousands": 14409,
+    "completed_season": {
+     "wins": 13,
+     "losses": 4,
+     "ties": 0,
+     "pointsFor": 416,
+     "pointsAgainst": 303
+    },
+    "owner_target": 12,
+    "owner_patience": 2
+   },
+   "spring": {
+    "club": "Piedmont Copperwings",
+    "staff": {
+     "Head coach": "Kareem Caldwell",
+     "Offensive coordinator": "Sean Evans",
+     "Defensive coordinator": "Santiago Fox"
+    },
+    "caller": "Sean Evans",
+    "offense": "Max protection",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 12062,
+    "staff_budget_thousands": 14409,
+    "completed_season": {
+     "wins": 13,
+     "losses": 4,
+     "ties": 0,
+     "pointsFor": 416,
+     "pointsAgainst": 303
+    },
+    "owner_target": 13,
+    "owner_patience": 2
+   },
+   "following": {
+    "club": "Piedmont Copperwings",
+    "staff": {
+     "Head coach": "Kareem Caldwell",
+     "Offensive coordinator": "Sean Evans",
+     "Defensive coordinator": "Santiago Fox"
+    },
+    "caller": "Sean Evans",
+    "offense": "Max protection",
+    "defense": "Split safeties",
+    "familiarity": [
+     1.0,
+     1.0
+    ],
+    "staff_pay_thousands": 12062,
+    "staff_budget_thousands": 14409,
+    "completed_season": {
+     "wins": 7,
+     "losses": 10,
+     "ties": 0,
+     "pointsFor": 359,
+     "pointsAgainst": 358
+    },
+    "owner_target": 13,
+    "owner_patience": 2
+   },
+   "returning_players": [
+    {
+     "player": "Simon Moore",
+     "position": "QB",
+     "metrics": [
+      "attempts",
+      "passYards",
+      "sacksTaken"
+     ],
+     "before": [
+      477,
+      3701,
+      18
+     ],
+     "following": [
+      345,
+      2634,
+      14
+     ]
+    },
+    {
+     "player": "Jack Spencer",
+     "position": "RB",
+     "metrics": [
+      "rushes",
+      "rushYards",
+      "receivingYards"
+     ],
+     "before": [
+      305,
+      1334,
+      224
+     ],
+     "following": [
+      255,
+      983,
+      316
+     ]
+    },
+    {
+     "player": "Quentin Palmer",
+     "position": "WR",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      109,
+      70,
+      935
+     ],
+     "following": [
+      111,
+      64,
+      748
+     ]
+    },
+    {
+     "player": "Russell Duarte",
+     "position": "TE",
+     "metrics": [
+      "targets",
+      "catches",
+      "receivingYards"
+     ],
+     "before": [
+      120,
+      92,
+      1195
+     ],
+     "following": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "player": "Austin Quinn",
+     "position": "EDGE",
+     "metrics": [
+      "snaps",
+      "pressures",
+      "defensiveSacks"
+     ],
+     "before": [
+      845,
+      12,
+      0.0
+     ],
+     "following": [
+      200,
+      0,
+      0.0
+     ]
+    },
+    {
+     "player": "Jeremiah Berry",
+     "position": "CB",
+     "metrics": [
+      "snaps",
+      "passBreakups",
+      "interceptionsMade"
+     ],
+     "before": [
+      944,
+      1,
+      1
+     ],
+     "following": [
+      260,
+      1,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "openings": [
+  {
+   "club": 25,
+   "role": "Offensive coordinator",
+   "incumbent": "Dorian Butler",
+   "chosen": "Sean Evans",
+   "calls_plays": true,
+   "gm": false,
+   "budget_for_job": 4253,
+   "owner_budget": 14409,
+   "options": [
+    {
+     "name": "Keane Robinson",
+     "id": 229,
+     "offered": 1490,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 53,
+     "adaptation": 49,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Carlos Carr",
+     "id": 230,
+     "offered": 1655,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 75,
+     "adaptation": 63,
+     "scheme": "Wide zone",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Cecil Barker",
+     "id": 231,
+     "offered": 1872,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 54,
+     "adaptation": 83,
+     "scheme": "Quick game",
+     "returning_signed_player_snaps": 0
+    },
+    {
+     "name": "Sean Evans",
+     "id": 232,
+     "offered": 1906,
+     "affordable": true,
+     "former_head": false,
+     "total_staff_games": 0,
+     "teaching": 86,
+     "adaptation": 73,
+     "scheme": "Max protection",
+     "returning_signed_player_snaps": 10802
+    }
+   ]
+  }
+ ]
+}

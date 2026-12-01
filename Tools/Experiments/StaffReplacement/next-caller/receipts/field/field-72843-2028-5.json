@@ -1,0 +1,819 @@
+[
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 44,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 515,
+      "attempts" : 705,
+      "passingYards" : 4256,
+      "points" : 540,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 98,
+          "receivingYards" : 1120,
+          "targets" : 155
+        },
+        "Rowan Ellis" : {
+          "attempts" : 622,
+          "passYards" : 3756,
+          "sacks" : 21
+        }
+      },
+      "rushes" : 853,
+      "rushingYards" : 4093,
+      "sacks" : 28
+    },
+    "draws" : 24,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 540,
+      "attempts" : 990,
+      "passingYards" : 6516,
+      "points" : 652,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 159,
+          "receivingYards" : 1767,
+          "targets" : 234
+        },
+        "Rowan Ellis" : {
+          "attempts" : 987,
+          "passYards" : 6496,
+          "sacks" : 59
+        }
+      },
+      "rushes" : 622,
+      "rushingYards" : 2974,
+      "sacks" : 60
+    },
+    "staff" : "Luis Davis",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 38,
+    "actualFor" : 24,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 561,
+      "attempts" : 653,
+      "passingYards" : 4433,
+      "points" : 547,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 97,
+          "receivingYards" : 1095,
+          "targets" : 131
+        },
+        "Rowan Ellis" : {
+          "attempts" : 651,
+          "passYards" : 4436,
+          "sacks" : 46
+        }
+      },
+      "rushes" : 782,
+      "rushingYards" : 4298,
+      "sacks" : 46
+    },
+    "draws" : 24,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 645,
+      "attempts" : 858,
+      "passingYards" : 5593,
+      "points" : 548,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 125,
+          "receivingYards" : 1620,
+          "targets" : 201
+        },
+        "Rowan Ellis" : {
+          "attempts" : 856,
+          "passYards" : 5593,
+          "sacks" : 69
+        }
+      },
+      "rushes" : 487,
+      "rushingYards" : 2884,
+      "sacks" : 69
+    },
+    "staff" : "Luis Davis",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 30,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 599,
+      "attempts" : 670,
+      "passingYards" : 4862,
+      "points" : 660,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 83,
+          "receivingYards" : 991,
+          "targets" : 120
+        },
+        "Rowan Ellis" : {
+          "attempts" : 660,
+          "passYards" : 4801,
+          "sacks" : 51
+        }
+      },
+      "rushes" : 887,
+      "rushingYards" : 4479,
+      "sacks" : 53
+    },
+    "draws" : 24,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 705,
+      "attempts" : 934,
+      "passingYards" : 6095,
+      "points" : 592,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 111,
+          "receivingYards" : 1327,
+          "targets" : 190
+        },
+        "Rowan Ellis" : {
+          "attempts" : 899,
+          "passYards" : 5914,
+          "sacks" : 86
+        }
+      },
+      "rushes" : 573,
+      "rushingYards" : 3122,
+      "sacks" : 93
+    },
+    "staff" : "Luis Davis",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 8,
+    "actualFor" : 33,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 528,
+      "attempts" : 706,
+      "passingYards" : 4875,
+      "points" : 697,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 84,
+          "receivingYards" : 961,
+          "targets" : 128
+        },
+        "Rowan Ellis" : {
+          "attempts" : 705,
+          "passYards" : 4840,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 937,
+      "rushingYards" : 4688,
+      "sacks" : 39
+    },
+    "draws" : 24,
+    "opponent" : 24,
+    "original" : {
+      "allowed" : 599,
+      "attempts" : 924,
+      "passingYards" : 6100,
+      "points" : 661,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 122,
+          "receivingYards" : 1475,
+          "targets" : 206
+        },
+        "Rowan Ellis" : {
+          "attempts" : 919,
+          "passYards" : 6093,
+          "sacks" : 82
+        }
+      },
+      "rushes" : 657,
+      "rushingYards" : 3911,
+      "sacks" : 83
+    },
+    "staff" : "Luis Davis",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 7,
+    "actualFor" : 31,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 575,
+      "attempts" : 659,
+      "passingYards" : 4210,
+      "points" : 519,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 42,
+          "receivingYards" : 438,
+          "targets" : 73
+        },
+        "Rowan Ellis" : {
+          "attempts" : 639,
+          "passYards" : 4071,
+          "sacks" : 36
+        }
+      },
+      "rushes" : 822,
+      "rushingYards" : 3771,
+      "sacks" : 38
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 596,
+      "attempts" : 903,
+      "passingYards" : 6244,
+      "points" : 572,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 72,
+          "receivingYards" : 917,
+          "targets" : 114
+        },
+        "Rowan Ellis" : {
+          "attempts" : 874,
+          "passYards" : 6056,
+          "sacks" : 63
+        }
+      },
+      "rushes" : 580,
+      "rushingYards" : 2612,
+      "sacks" : 71
+    },
+    "staff" : "Luis Davis",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 19,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 569,
+      "attempts" : 701,
+      "passingYards" : 3965,
+      "points" : 481,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 104,
+          "receivingYards" : 1064,
+          "targets" : 157
+        },
+        "Rowan Ellis" : {
+          "attempts" : 675,
+          "passYards" : 3824,
+          "sacks" : 28
+        }
+      },
+      "rushes" : 753,
+      "rushingYards" : 3909,
+      "sacks" : 31
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 555,
+      "attempts" : 837,
+      "passingYards" : 4707,
+      "points" : 416,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 117,
+          "receivingYards" : 1365,
+          "targets" : 203
+        },
+        "Rowan Ellis" : {
+          "attempts" : 836,
+          "passYards" : 4698,
+          "sacks" : 65
+        }
+      },
+      "rushes" : 530,
+      "rushingYards" : 2597,
+      "sacks" : 65
+    },
+    "staff" : "Luis Davis",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 23,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 453,
+      "attempts" : 644,
+      "passingYards" : 3827,
+      "points" : 376,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 87,
+          "receivingYards" : 866,
+          "targets" : 134
+        },
+        "Rowan Ellis" : {
+          "attempts" : 644,
+          "passYards" : 3827,
+          "sacks" : 68
+        }
+      },
+      "rushes" : 706,
+      "rushingYards" : 2855,
+      "sacks" : 68
+    },
+    "draws" : 24,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 522,
+      "attempts" : 802,
+      "passingYards" : 4587,
+      "points" : 419,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 98,
+          "receivingYards" : 816,
+          "targets" : 167
+        },
+        "Rowan Ellis" : {
+          "attempts" : 797,
+          "passYards" : 4559,
+          "sacks" : 107
+        }
+      },
+      "rushes" : 511,
+      "rushingYards" : 2380,
+      "sacks" : 110
+    },
+    "staff" : "Luis Davis",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 39,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 500,
+      "attempts" : 690,
+      "passingYards" : 4446,
+      "points" : 677,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 87,
+          "receivingYards" : 888,
+          "targets" : 130
+        },
+        "Rowan Ellis" : {
+          "attempts" : 679,
+          "passYards" : 4363,
+          "sacks" : 34
+        }
+      },
+      "rushes" : 922,
+      "rushingYards" : 5105,
+      "sacks" : 37
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 527,
+      "attempts" : 856,
+      "passingYards" : 5723,
+      "points" : 705,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 107,
+          "receivingYards" : 1253,
+          "targets" : 167
+        },
+        "Rowan Ellis" : {
+          "attempts" : 853,
+          "passYards" : 5709,
+          "sacks" : 57
+        }
+      },
+      "rushes" : 658,
+      "rushingYards" : 3717,
+      "sacks" : 57
+    },
+    "staff" : "Luis Davis",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 43,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 491,
+      "attempts" : 669,
+      "passingYards" : 4320,
+      "points" : 524,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 84,
+          "receivingYards" : 719,
+          "targets" : 122
+        },
+        "Rowan Ellis" : {
+          "attempts" : 662,
+          "passYards" : 4280,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 822,
+      "rushingYards" : 3559,
+      "sacks" : 42
+    },
+    "draws" : 24,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 570,
+      "attempts" : 862,
+      "passingYards" : 6208,
+      "points" : 586,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 109,
+          "receivingYards" : 1383,
+          "targets" : 172
+        },
+        "Rowan Ellis" : {
+          "attempts" : 831,
+          "passYards" : 6034,
+          "sacks" : 82
+        }
+      },
+      "rushes" : 566,
+      "rushingYards" : 2704,
+      "sacks" : 88
+    },
+    "staff" : "Luis Davis",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 31,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 619,
+      "attempts" : 700,
+      "passingYards" : 4192,
+      "points" : 360,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 69,
+          "receivingYards" : 677,
+          "targets" : 114
+        },
+        "Rowan Ellis" : {
+          "attempts" : 695,
+          "passYards" : 4171,
+          "sacks" : 45
+        }
+      },
+      "rushes" : 641,
+      "rushingYards" : 2527,
+      "sacks" : 45
+    },
+    "draws" : 24,
+    "opponent" : 25,
+    "original" : {
+      "allowed" : 587,
+      "attempts" : 912,
+      "passingYards" : 5891,
+      "points" : 438,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 83,
+          "receivingYards" : 1010,
+          "targets" : 136
+        },
+        "Rowan Ellis" : {
+          "attempts" : 912,
+          "passYards" : 5891,
+          "sacks" : 76
+        }
+      },
+      "rushes" : 496,
+      "rushingYards" : 2257,
+      "sacks" : 76
+    },
+    "staff" : "Luis Davis",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 33,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 586,
+      "attempts" : 720,
+      "passingYards" : 4607,
+      "points" : 561,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 93,
+          "receivingYards" : 910,
+          "targets" : 143
+        },
+        "Rowan Ellis" : {
+          "attempts" : 695,
+          "passYards" : 4464,
+          "sacks" : 47
+        }
+      },
+      "rushes" : 883,
+      "rushingYards" : 4087,
+      "sacks" : 56
+    },
+    "draws" : 24,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 724,
+      "attempts" : 993,
+      "passingYards" : 6018,
+      "points" : 518,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 118,
+          "receivingYards" : 1263,
+          "targets" : 193
+        },
+        "Rowan Ellis" : {
+          "attempts" : 948,
+          "passYards" : 5847,
+          "sacks" : 84
+        }
+      },
+      "rushes" : 546,
+      "rushingYards" : 2772,
+      "sacks" : 89
+    },
+    "staff" : "Luis Davis",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 7,
+    "actualFor" : 30,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 542,
+      "attempts" : 605,
+      "passingYards" : 3596,
+      "points" : 469,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 56,
+          "receivingYards" : 626,
+          "targets" : 98
+        },
+        "Rowan Ellis" : {
+          "attempts" : 579,
+          "passYards" : 3439,
+          "sacks" : 45
+        }
+      },
+      "rushes" : 732,
+      "rushingYards" : 3466,
+      "sacks" : 51
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 573,
+      "attempts" : 738,
+      "passingYards" : 4811,
+      "points" : 518,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 70,
+          "receivingYards" : 926,
+          "targets" : 133
+        },
+        "Rowan Ellis" : {
+          "attempts" : 736,
+          "passYards" : 4779,
+          "sacks" : 67
+        }
+      },
+      "rushes" : 524,
+      "rushingYards" : 2874,
+      "sacks" : 68
+    },
+    "staff" : "Luis Davis",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 9,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 564,
+      "attempts" : 611,
+      "passingYards" : 2902,
+      "points" : 277,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 78,
+          "receivingYards" : 800,
+          "targets" : 136
+        }
+      },
+      "rushes" : 623,
+      "rushingYards" : 2595,
+      "sacks" : 76
+    },
+    "draws" : 24,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 617,
+      "attempts" : 748,
+      "passingYards" : 3588,
+      "points" : 267,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 90,
+          "receivingYards" : 1070,
+          "targets" : 171
+        }
+      },
+      "rushes" : 365,
+      "rushingYards" : 1653,
+      "sacks" : 124
+    },
+    "staff" : "Luis Davis",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 17,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 456,
+      "attempts" : 627,
+      "passingYards" : 3819,
+      "points" : 502,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 71,
+          "receivingYards" : 758,
+          "targets" : 109
+        }
+      },
+      "rushes" : 822,
+      "rushingYards" : 4216,
+      "sacks" : 88
+    },
+    "draws" : 24,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 595,
+      "attempts" : 837,
+      "passingYards" : 5206,
+      "points" : 536,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 77,
+          "receivingYards" : 914,
+          "targets" : 134
+        }
+      },
+      "rushes" : 561,
+      "rushingYards" : 3311,
+      "sacks" : 143
+    },
+    "staff" : "Luis Davis",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 28,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 656,
+      "attempts" : 757,
+      "passingYards" : 4138,
+      "points" : 485,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 96,
+          "receivingYards" : 966,
+          "targets" : 178
+        }
+      },
+      "rushes" : 763,
+      "rushingYards" : 3909,
+      "sacks" : 58
+    },
+    "draws" : 24,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 762,
+      "attempts" : 1007,
+      "passingYards" : 5616,
+      "points" : 459,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 112,
+          "receivingYards" : 1231,
+          "targets" : 218
+        }
+      },
+      "rushes" : 488,
+      "rushingYards" : 2503,
+      "sacks" : 87
+    },
+    "staff" : "Luis Davis",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 30,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 580,
+      "attempts" : 653,
+      "passingYards" : 4129,
+      "points" : 468,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 49,
+          "receivingYards" : 472,
+          "targets" : 95
+        }
+      },
+      "rushes" : 785,
+      "rushingYards" : 3196,
+      "sacks" : 83
+    },
+    "draws" : 24,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 575,
+      "attempts" : 862,
+      "passingYards" : 5442,
+      "points" : 483,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 69,
+          "receivingYards" : 740,
+          "targets" : 135
+        }
+      },
+      "rushes" : 511,
+      "rushingYards" : 2243,
+      "sacks" : 146
+    },
+    "staff" : "Luis Davis",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 14,
+    "alternative" : "George López",
+    "counterfactual" : {
+      "allowed" : 619,
+      "attempts" : 750,
+      "passingYards" : 4400,
+      "points" : 460,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 55,
+          "receivingYards" : 526,
+          "targets" : 100
+        }
+      },
+      "rushes" : 748,
+      "rushingYards" : 3117,
+      "sacks" : 50
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 616,
+      "attempts" : 864,
+      "passingYards" : 5000,
+      "points" : 428,
+      "returningPlayers" : {
+        "Franklin Bates" : {
+          "catches" : 57,
+          "receivingYards" : 526,
+          "targets" : 107
+        }
+      },
+      "rushes" : 528,
+      "rushingYards" : 2362,
+      "sacks" : 96
+    },
+    "staff" : "Luis Davis",
+    "week" : 18
+  }
+]

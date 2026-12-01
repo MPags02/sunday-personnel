@@ -1,0 +1,869 @@
+[
+  {
+    "actualAgainst" : 35,
+    "actualFor" : 27,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 429,
+      "attempts" : 1000,
+      "passingYards" : 6046,
+      "points" : 464,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 137,
+          "receivingYards" : 1371,
+          "targets" : 206
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 967,
+          "passYards" : 5828,
+          "sacks" : 36
+        }
+      },
+      "rushes" : 638,
+      "rushingYards" : 2349,
+      "sacks" : 40
+    },
+    "draws" : 24,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 485,
+      "attempts" : 888,
+      "passingYards" : 5231,
+      "points" : 420,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 142,
+          "receivingYards" : 1739,
+          "targets" : 247
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 840,
+          "passYards" : 4943,
+          "sacks" : 51
+        }
+      },
+      "rushes" : 678,
+      "rushingYards" : 2402,
+      "sacks" : 57
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 17,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 416,
+      "attempts" : 978,
+      "passingYards" : 5556,
+      "points" : 380,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 179,
+          "receivingYards" : 1749,
+          "targets" : 262
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 945,
+          "passYards" : 5425,
+          "sacks" : 17
+        }
+      },
+      "rushes" : 563,
+      "rushingYards" : 2066,
+      "sacks" : 17
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 453,
+      "attempts" : 823,
+      "passingYards" : 5203,
+      "points" : 430,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 146,
+          "receivingYards" : 1803,
+          "targets" : 250
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 815,
+          "passYards" : 5090,
+          "sacks" : 42
+        }
+      },
+      "rushes" : 604,
+      "rushingYards" : 2348,
+      "sacks" : 42
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 20,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 691,
+      "attempts" : 953,
+      "passingYards" : 6506,
+      "points" : 643,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 195,
+          "receivingYards" : 2290,
+          "targets" : 297
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 885,
+          "passYards" : 6041,
+          "sacks" : 26
+        }
+      },
+      "rushes" : 559,
+      "rushingYards" : 2598,
+      "sacks" : 27
+    },
+    "draws" : 24,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 677,
+      "attempts" : 803,
+      "passingYards" : 6197,
+      "points" : 614,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 168,
+          "receivingYards" : 2351,
+          "targets" : 255
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 779,
+          "passYards" : 6121,
+          "sacks" : 37
+        }
+      },
+      "rushes" : 627,
+      "rushingYards" : 2771,
+      "sacks" : 42
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 3,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 478,
+      "attempts" : 1020,
+      "passingYards" : 5581,
+      "points" : 399,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 182,
+          "receivingYards" : 1723,
+          "targets" : 276
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 1015,
+          "passYards" : 5557,
+          "sacks" : 30
+        }
+      },
+      "rushes" : 548,
+      "rushingYards" : 2059,
+      "sacks" : 30
+    },
+    "draws" : 24,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 510,
+      "attempts" : 821,
+      "passingYards" : 5180,
+      "points" : 481,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 150,
+          "receivingYards" : 2001,
+          "targets" : 250
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 774,
+          "passYards" : 4946,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 646,
+      "rushingYards" : 2336,
+      "sacks" : 43
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 38,
+    "actualFor" : 27,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 466,
+      "attempts" : 938,
+      "passingYards" : 5893,
+      "points" : 553,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 198,
+          "receivingYards" : 2057,
+          "targets" : 284
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 936,
+          "passYards" : 5893,
+          "sacks" : 30
+        }
+      },
+      "rushes" : 626,
+      "rushingYards" : 2532,
+      "sacks" : 31
+    },
+    "draws" : 24,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 578,
+      "attempts" : 813,
+      "passingYards" : 6046,
+      "points" : 542,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 144,
+          "receivingYards" : 2042,
+          "targets" : 237
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 812,
+          "passYards" : 6040,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 668,
+      "rushingYards" : 2755,
+      "sacks" : 42
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 44,
+    "actualFor" : 34,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 784,
+      "attempts" : 946,
+      "passingYards" : 5772,
+      "points" : 431,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 179,
+          "receivingYards" : 1937,
+          "targets" : 279
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 917,
+          "passYards" : 5680,
+          "sacks" : 18
+        }
+      },
+      "rushes" : 456,
+      "rushingYards" : 2109,
+      "sacks" : 21
+    },
+    "draws" : 24,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 790,
+      "attempts" : 808,
+      "passingYards" : 4944,
+      "points" : 449,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 119,
+          "receivingYards" : 1537,
+          "targets" : 233
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 780,
+          "passYards" : 4781,
+          "sacks" : 44
+        }
+      },
+      "rushes" : 531,
+      "rushingYards" : 2770,
+      "sacks" : 48
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 23,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 609,
+      "attempts" : 923,
+      "passingYards" : 6466,
+      "points" : 670,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 203,
+          "receivingYards" : 2414,
+          "targets" : 300
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 923,
+          "passYards" : 6466,
+          "sacks" : 31
+        }
+      },
+      "rushes" : 664,
+      "rushingYards" : 3523,
+      "sacks" : 31
+    },
+    "draws" : 24,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 749,
+      "attempts" : 876,
+      "passingYards" : 6635,
+      "points" : 743,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 181,
+          "receivingYards" : 2588,
+          "targets" : 312
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 866,
+          "passYards" : 6545,
+          "sacks" : 35
+        }
+      },
+      "rushes" : 691,
+      "rushingYards" : 3693,
+      "sacks" : 35
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 16,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 341,
+      "attempts" : 916,
+      "passingYards" : 5952,
+      "points" : 534,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 155,
+          "receivingYards" : 1590,
+          "targets" : 213
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 914,
+          "passYards" : 5948,
+          "sacks" : 27
+        }
+      },
+      "rushes" : 689,
+      "rushingYards" : 2370,
+      "sacks" : 30
+    },
+    "draws" : 24,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 352,
+      "attempts" : 775,
+      "passingYards" : 5386,
+      "points" : 581,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 116,
+          "receivingYards" : 1434,
+          "targets" : 192
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 774,
+          "passYards" : 5386,
+          "sacks" : 67
+        }
+      },
+      "rushes" : 761,
+      "rushingYards" : 2979,
+      "sacks" : 67
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 19,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 593,
+      "attempts" : 898,
+      "passingYards" : 6451,
+      "points" : 665,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 153,
+          "receivingYards" : 1794,
+          "targets" : 221
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 898,
+          "passYards" : 6451,
+          "sacks" : 15
+        }
+      },
+      "rushes" : 627,
+      "rushingYards" : 2728,
+      "sacks" : 15
+    },
+    "draws" : 24,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 701,
+      "attempts" : 787,
+      "passingYards" : 6054,
+      "points" : 651,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 132,
+          "receivingYards" : 1890,
+          "targets" : 232
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 766,
+          "passYards" : 5900,
+          "sacks" : 32
+        }
+      },
+      "rushes" : 606,
+      "rushingYards" : 2645,
+      "sacks" : 36
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 13,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 296,
+      "attempts" : 912,
+      "passingYards" : 5876,
+      "points" : 543,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 166,
+          "receivingYards" : 1832,
+          "targets" : 243
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 876,
+          "passYards" : 5659,
+          "sacks" : 24
+        }
+      },
+      "rushes" : 632,
+      "rushingYards" : 2142,
+      "sacks" : 26
+    },
+    "draws" : 24,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 352,
+      "attempts" : 732,
+      "passingYards" : 4936,
+      "points" : 525,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 129,
+          "receivingYards" : 1684,
+          "targets" : 199
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 718,
+          "passYards" : 4890,
+          "sacks" : 40
+        }
+      },
+      "rushes" : 691,
+      "rushingYards" : 2590,
+      "sacks" : 42
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 26,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 492,
+      "attempts" : 899,
+      "passingYards" : 5148,
+      "points" : 463,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 153,
+          "receivingYards" : 1528,
+          "targets" : 233
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 899,
+          "passYards" : 5148,
+          "sacks" : 48
+        }
+      },
+      "rushes" : 618,
+      "rushingYards" : 2671,
+      "sacks" : 48
+    },
+    "draws" : 24,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 481,
+      "attempts" : 732,
+      "passingYards" : 4654,
+      "points" : 482,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 150,
+          "receivingYards" : 2009,
+          "targets" : 241
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 729,
+          "passYards" : 4654,
+          "sacks" : 54
+        }
+      },
+      "rushes" : 742,
+      "rushingYards" : 3095,
+      "sacks" : 54
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 17,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 305,
+      "attempts" : 918,
+      "passingYards" : 5438,
+      "points" : 513,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 168,
+          "receivingYards" : 1735,
+          "targets" : 240
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 918,
+          "passYards" : 5438,
+          "sacks" : 29
+        }
+      },
+      "rushes" : 646,
+      "rushingYards" : 3164,
+      "sacks" : 29
+    },
+    "draws" : 24,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 274,
+      "attempts" : 736,
+      "passingYards" : 4744,
+      "points" : 504,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 123,
+          "receivingYards" : 1626,
+          "targets" : 216
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 735,
+          "passYards" : 4740,
+          "sacks" : 50
+        }
+      },
+      "rushes" : 837,
+      "rushingYards" : 4118,
+      "sacks" : 50
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 26,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 699,
+      "attempts" : 918,
+      "passingYards" : 6188,
+      "points" : 553,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 183,
+          "receivingYards" : 2253,
+          "targets" : 262
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 908,
+          "passYards" : 6147,
+          "sacks" : 26
+        }
+      },
+      "rushes" : 541,
+      "rushingYards" : 2680,
+      "sacks" : 27
+    },
+    "draws" : 24,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 734,
+      "attempts" : 744,
+      "passingYards" : 4564,
+      "points" : 423,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 111,
+          "receivingYards" : 1406,
+          "targets" : 223
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 731,
+          "passYards" : 4500,
+          "sacks" : 46
+        }
+      },
+      "rushes" : 551,
+      "rushingYards" : 2730,
+      "sacks" : 48
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 29,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 638,
+      "attempts" : 1000,
+      "passingYards" : 6510,
+      "points" : 494,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 182,
+          "receivingYards" : 2059,
+          "targets" : 268
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 979,
+          "passYards" : 6433,
+          "sacks" : 33
+        }
+      },
+      "rushes" : 519,
+      "rushingYards" : 2093,
+      "sacks" : 35
+    },
+    "draws" : 24,
+    "opponent" : 19,
+    "original" : {
+      "allowed" : 657,
+      "attempts" : 836,
+      "passingYards" : 5644,
+      "points" : 541,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 139,
+          "receivingYards" : 1997,
+          "targets" : 249
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 834,
+          "passYards" : 5606,
+          "sacks" : 37
+        }
+      },
+      "rushes" : 653,
+      "rushingYards" : 2706,
+      "sacks" : 37
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 10,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 587,
+      "attempts" : 889,
+      "passingYards" : 5090,
+      "points" : 511,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 142,
+          "receivingYards" : 1473,
+          "targets" : 218
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 872,
+          "passYards" : 5019,
+          "sacks" : 39
+        }
+      },
+      "rushes" : 612,
+      "rushingYards" : 3032,
+      "sacks" : 40
+    },
+    "draws" : 24,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 522,
+      "attempts" : 808,
+      "passingYards" : 5067,
+      "points" : 520,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 145,
+          "receivingYards" : 1889,
+          "targets" : 257
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 761,
+          "passYards" : 4743,
+          "sacks" : 45
+        }
+      },
+      "rushes" : 677,
+      "rushingYards" : 3328,
+      "sacks" : 51
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 35,
+    "actualFor" : 9,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 632,
+      "attempts" : 858,
+      "passingYards" : 5204,
+      "points" : 381,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 171,
+          "receivingYards" : 1811,
+          "targets" : 246
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 852,
+          "passYards" : 5197,
+          "sacks" : 36
+        }
+      },
+      "rushes" : 462,
+      "rushingYards" : 2000,
+      "sacks" : 38
+    },
+    "draws" : 24,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 709,
+      "attempts" : 744,
+      "passingYards" : 4705,
+      "points" : 435,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 115,
+          "receivingYards" : 1499,
+          "targets" : 209
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 727,
+          "passYards" : 4650,
+          "sacks" : 50
+        }
+      },
+      "rushes" : 536,
+      "rushingYards" : 2162,
+      "sacks" : 54
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 7,
+    "actualFor" : 30,
+    "alternative" : "Esteban Ferguson",
+    "counterfactual" : {
+      "allowed" : 453,
+      "attempts" : 1000,
+      "passingYards" : 6025,
+      "points" : 508,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 159,
+          "receivingYards" : 1603,
+          "targets" : 241
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 983,
+          "passYards" : 5967,
+          "sacks" : 29
+        }
+      },
+      "rushes" : 663,
+      "rushingYards" : 2979,
+      "sacks" : 30
+    },
+    "draws" : 24,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 432,
+      "attempts" : 742,
+      "passingYards" : 5391,
+      "points" : 615,
+      "returningPlayers" : {
+        "Darius Nash" : {
+          "catches" : 126,
+          "receivingYards" : 1828,
+          "targets" : 203
+        },
+        "Tyler Gilbert" : {
+          "attempts" : 741,
+          "passYards" : 5391,
+          "sacks" : 52
+        }
+      },
+      "rushes" : 767,
+      "rushingYards" : 3536,
+      "sacks" : 52
+    },
+    "staff" : "Trevor Thompson",
+    "week" : 18
+  }
+]
