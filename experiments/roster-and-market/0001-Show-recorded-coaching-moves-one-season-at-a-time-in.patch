@@ -1,0 +1,181 @@
+From 9277ab20b53f505e681e7c4c3dcc0728bdefc9f8 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 03:02:37 -0600
+Subject: [PATCH] Show recorded coaching moves one season at a time in Windows
+ league history
+
+---
+ Windows/Engine/CoachingHistoryPage.swift | 36 ++++++++++
+ Windows/Engine/LeagueHistoryPage.swift   |  6 ++
+ Windows/test-coaching-history.py         | 85 ++++++++++++++++++++++++
+ 3 files changed, 127 insertions(+)
+ create mode 100644 Windows/Engine/CoachingHistoryPage.swift
+ create mode 100644 Windows/test-coaching-history.py
+
+diff --git a/Windows/Engine/CoachingHistoryPage.swift b/Windows/Engine/CoachingHistoryPage.swift
+new file mode 100644
+index 0000000..a3aaabb
+--- /dev/null
++++ b/Windows/Engine/CoachingHistoryPage.swift
+@@ -0,0 +1,36 @@
++import Foundation
++
++func coachingHistoryPage(_ career: Career, room: String) -> Page {
++    let appointments = career.staffOffice?.appointments ?? []
++    let years = Set(appointments.map(\.year)).sorted(by: >)
++    let requestedYear = room.split(separator: "/").last.flatMap { Int($0) }
++    let year = requestedYear.flatMap { years.contains($0) ? $0 : nil } ?? years.first
++    let moves = appointments.filter { $0.year == year }
++    // A historic appointment stores its season file. Spring reviews belong to the
++    // season just completed; older records cannot distinguish an exact hiring date.
++    var page = Page(screen: room, title: "Coaching history",
++                    subtitle: year.map { "\($0) season file · \(moves.count) \(moves.count == 1 ? "appointment" : "appointments")" } ?? "No recorded appointments",
++                    columns: ["Coach", "Job", "Club"])
++    page.actions = [Choice("navigate", "League history", option: "History")]
++    guard let year, let index = years.firstIndex(of: year) else { return page }
++    if index > 0 {
++        let newer = years[index - 1]
++        page.actions.append(Choice("navigate", "\(newer) moves", option: "History/Coaches/\(newer)"))
++    }
++    if index + 1 < years.count {
++        let earlier = years[index + 1]
++        page.actions.append(Choice("navigate", "\(earlier) moves", option: "History/Coaches/\(earlier)"))
++    }
++    page.rows = moves.enumerated().reversed().compactMap { offset, job in
++        guard career.clubs.indices.contains(job.club) else { return nil }
++        let team = career.clubs[job.club].name
++        var details = ["\(job.jobTitle) · \(team)"]
++        if let source = job.previousClub, career.clubs.indices.contains(source) {
++            details.append(source == job.club ? "Promoted within the club" : "Joined from \(career.clubs[source].name)")
++        }
++        if let mentor = job.mentor { details.append("Previously on \(mentor)’s staff") }
++        return Entry(key: "\(year)-\(offset)", cells: [job.name, job.jobTitle, team],
++                     detail: details.joined(separator: "\n"), clubID: job.club)
++    }
++    return page
++}
+diff --git a/Windows/Engine/LeagueHistoryPage.swift b/Windows/Engine/LeagueHistoryPage.swift
+index b756bc1..c09468a 100644
+--- a/Windows/Engine/LeagueHistoryPage.swift
++++ b/Windows/Engine/LeagueHistoryPage.swift
+@@ -3,6 +3,8 @@ import Foundation
+ func leagueHistoryPage(_ career: Career, room: String) -> Page {
+     let path = room.split(separator: "/")
+     if path.count > 1, path[1] == "Retired" { return retiredPlayersPage(career, room: room, path: path) }
++    if path.count > 1, path[1] == "Coaches" { return coachingHistoryPage(career, room: room) }
++    let coachMoves = career.staffOffice?.appointments ?? []
+     let finals = (career.filmArchive ?? []).filter { $0.week == 22 }
+     guard path.count >= 2, let year = Int(path[1]), let finish = career.history.first(where: { $0.year == year }) else {
+         var page = Page(screen: "History", title: "League history",
+@@ -10,6 +12,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
+                         columns: ["Season", "Champion", "Runner-up"])
+         page.actions = [Choice("navigate", "Back to standings", option: "Standings")]
+         if career.retirees?.isEmpty == false { page.actions.insert(Choice("navigate", "Retired players", option: "History/Retired"), at: 0) }
++        if !coachMoves.isEmpty { page.actions.insert(Choice("navigate", "Coaching history", option: "History/Coaches"), at: 0) }
+         page.rows = career.history.reversed().map { season in
+             let champion = career.clubs[season.champion].name, runner = career.clubs[season.runnerUp].name
+             let final = finals.last { $0.year == season.year }
+@@ -55,6 +58,9 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
+                     columns: ["Award / club", "Recipient / record", "Season result"])
+     page.identity = ClubIdentity.all[champion.id]
+     page.actions = [Choice("navigate", "League leaders", option: "Leaders/\(year)/passing"), Choice("navigate", "All seasons", option: "History")]
++    if coachMoves.contains(where: { $0.year == year }) {
++        page.actions.insert(Choice("navigate", "Coaching history", option: "History/Coaches/\(year)"), at: 0)
++    }
+     if !playoffs.isEmpty { page.actions.insert(Choice("navigate", "Playoff results", option: base + "/Playoffs"), at: 0) }
+     let score = final.map { "\(career.clubs[$0.away].name) \($0.awayPoints) at \(career.clubs[$0.home].name) \($0.homePoints)" }
+     page.rows = [Entry(key: "final", cells: ["Championship", champion.name, "vs \(runner.name)"],
+diff --git a/Windows/test-coaching-history.py b/Windows/test-coaching-history.py
+new file mode 100644
+index 0000000..7ab9b6a
+--- /dev/null
++++ b/Windows/test-coaching-history.py
+@@ -0,0 +1,85 @@
++"""Exercise optional Windows coaching history on a real spring file and an optional GM departure."""
++from argparse import ArgumentParser
++from pathlib import Path
++import runpy
++import shutil
++from tempfile import TemporaryDirectory
++
++helpers = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine, read = helpers["engine"], helpers["read_career"]
++
++
++def check_years(exe, save, folder, enter_retention):
++    folder.mkdir()
++    career = folder / save.name
++    shutil.copyfile(save, career)
++    with engine(exe, folder) as send:
++        page = send("load", key=career.stem)
++        if enter_retention:
++            page = send("retention")
++        state = read(career, include_history=False)
++        if state.get("userClub") is None:
++            send("job", key=page["rows"][0]["key"])
++    state = read(career, include_history=False)
++    jobs = state["staffOffice"]["appointments"]
++    years = sorted({job["year"] for job in jobs}, reverse=True)
++    assert years
++    with engine(exe, folder) as send:
++        send("load", key=career.stem)
++        history = send("view", screen="History")
++        assert any(a.get("option") == "History/Coaches" for a in history["actions"])
++        latest = send("view", screen="History/Coaches")
++        assert latest["subtitle"].startswith(f"{years[0]} season file")
++        for index, year in enumerate(years):
++            path = f"History/Coaches/{year}"
++            if year in {season["year"] for season in state["history"]}:
++                season = send("view", screen=f"History/{year}")
++                assert any(a.get("option") == path for a in season["actions"])
++            report = send("view", screen=path)
++            expected = [job for job in reversed(jobs) if job["year"] == year]
++            assert len(report["rows"]) == len(expected)
++            for entry, job in zip(report["rows"], expected):
++                title = "Acting " + job["role"].lower() if job.get("acting") else job["role"]
++                assert entry["cells"] == [job["name"], title, state["clubs"][job["club"]]["name"]]
++                source = job.get("previousClub")
++                if source is not None and source != job["club"]:
++                    assert f"Joined from {state['clubs'][source]['name']}" in entry["detail"]
++                assert not entry.get("actions")
++            if index + 1 < len(years):
++                assert any(a.get("option") == f"History/Coaches/{years[index + 1]}" for a in report["actions"])
++        print(len(jobs), "appointments,", len(years), "season files;", sum(bool(j.get("acting")) for j in jobs), "acting")
++    if enter_retention:
++        assert any(j.get("acting") for j in jobs)
++    assert read(career, include_history=False)["staffOffice"]["appointments"] == jobs
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("spring", type=Path)
++    parser.add_argument("--departure-review", type=Path)
++    parser.add_argument("--no-moves", type=Path)
++    args = parser.parse_args()
++    with TemporaryDirectory() as directory:
++        root = Path(directory)
++        fresh = root / "fresh"
++        fresh.mkdir()
++        with engine(args.engine, fresh) as send:
++            opening = send("new", seed=88367)
++            send("job", key=opening["rows"][0]["key"])
++            history = send("view", screen="History")
++            file = fresh / (opening["careerID"] + ".career")
++            appointments = read(file, include_history=False)["staffOffice"].get("appointments", [])
++            assert any(a.get("option") == "History/Coaches" for a in history["actions"]) == bool(appointments)
++        if args.no_moves:
++            older = root / "earlier"
++            older.mkdir()
++            file = Path(shutil.copy2(args.no_moves, older))
++            with engine(args.engine, older) as send:
++                send("load", key=file.stem)
++                assert not read(file, include_history=False)["staffOffice"].get("appointments")
++                assert not any(a.get("option") == "History/Coaches" for a in send("view", screen="History")["actions"])
++                assert not send("view", screen="History/Coaches")["rows"]
++        check_years(args.engine, args.spring, root / "hiring", False)
++        if args.departure_review:
++            check_years(args.engine, args.departure_review, root / "departure", True)
+-- 
+2.51.0.windows.1
+

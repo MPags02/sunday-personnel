@@ -1,0 +1,929 @@
+From b05aba8a742232bd6c58f646bf4a1c2b375579c5 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 03:02:02 -0600
+Subject: [PATCH] Compare college pickup film against matched rushers and real
+ rookie seasons
+
+---
+ .../BackfieldProtection/PrivateQaDesktop.cs   |  65 ++++++++
+ .../Experiments/BackfieldProtection/README.md |  31 ++++
+ .../BackfieldProtection/choices.py            |  12 +-
+ .../BackfieldProtection/compare_tape.py       |  42 +++++
+ .../Experiments/BackfieldProtection/legacy.py |  58 +++++++
+ .../BackfieldProtection/matchups.swift        |  60 +++++++
+ .../BackfieldProtection/private-card.ps1      |  66 ++++++++
+ .../results/assigned-rushes.json              |   1 +
+ .../results/compact-window.txt                |   7 +
+ .../results/legacy-98409.json                 |  14 ++
+ .../results/legacy-98437.json                 |  14 ++
+ .../results/protection-98409.json             |  93 +++++++++++
+ .../results/protection-98437.json             |  93 +++++++++++
+ .../BackfieldProtection/results/qa.json       |  20 +++
+ .../BackfieldProtection/results/transfer.json | 148 ++++++++++++++++++
+ .../BackfieldProtection/verify_careers.py     |  36 +++++
+ 16 files changed, 757 insertions(+), 3 deletions(-)
+ create mode 100644 Tools/Experiments/BackfieldProtection/PrivateQaDesktop.cs
+ create mode 100644 Tools/Experiments/BackfieldProtection/compare_tape.py
+ create mode 100644 Tools/Experiments/BackfieldProtection/legacy.py
+ create mode 100644 Tools/Experiments/BackfieldProtection/matchups.swift
+ create mode 100644 Tools/Experiments/BackfieldProtection/private-card.ps1
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/assigned-rushes.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/compact-window.txt
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/legacy-98409.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/legacy-98437.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/protection-98409.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/protection-98437.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/qa.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/transfer.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/verify_careers.py
+
+diff --git a/Tools/Experiments/BackfieldProtection/PrivateQaDesktop.cs b/Tools/Experiments/BackfieldProtection/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+diff --git a/Tools/Experiments/BackfieldProtection/README.md b/Tools/Experiments/BackfieldProtection/README.md
+index 9345ece..a28f4dd 100644
+--- a/Tools/Experiments/BackfieldProtection/README.md
++++ b/Tools/Experiments/BackfieldProtection/README.md
+@@ -24,3 +24,34 @@ foreach ($seed in @(98409,98437)) {
+     python choices.py $engine "$study/class-$seed" --choice 1
+ }
+ ```
++
++### Following the protection study into the pros
++
++Repeat the same commands in fresh directories with the protection candidate, adding `--protection` to the first command for each seed. Between the original and candidate leagues, the four prospect identities, ranks, draft position, team, rookie workloads and individual pickup results agree. The candidate additionally files the original protection projection and shows the player’s actual professional sample alongside it. A successful contact means the back got between the assigned rusher and his quarterback. The intended route may still be covered, the contact may come too late, or the quarterback may get the throw away without help.
++
++| Prospect | College contacts / assignments | Scout’s read | Rookie contacts / assignments |
++| --- | ---: | --- | ---: |
++| Tristan Austin | 22/26 | Can he pick up the rush consistently? | 12/15 |
++| Isaac Mensah | 39/61 | Can miss the rusher in protection. | 7/8 |
++| Christian Phillips | 3/4 | Few pass-protection pickups on film. | 27/38 |
++| Anthony Maxwell | 13/15 | Can he pick up the rush consistently? | 14/24 |
++
++We also studied every back in 24 new classes, 480 prospects in total. Each faced the same six professional edge rushers in 160 matched passing plays per opponent, with the same quarterback, tackle and receiver. These deliberately assigned rushes test the back’s projected job. They do not estimate how often his future coach will ask him to stay in. The 45 positive projections contacted 75.0% of those rushers. The 88 concerns contacted 51.6%, the 231 mixed projections 63.0% and the 114 small samples 60.2%. Two backs had zero assigned college rushers. They received no directional read. A simple calibration trained on the other 23 classes reduced mean absolute error in the held-out class from 4.654 to 4.151 percentage points overall, improving 20 of the 24 classes. Pro totals, including bought releases and team sacks, are in `results/transfer.json`.
++
++To reproduce the transfer test on Windows with the candidate's optimized Swift test build, point `$products` to `.build/out/Products/Release-windows-x86_64` and use the matching Swift runtime on PATH.
++
++```powershell
++swiftc -O -I "$products" -L "$products" -lPersonnelCore matchups.swift -o "$study/matchups.exe"
++& "$study/matchups.exe" "$study/assigned-rushes.json"
++python compare_tape.py "$study/assigned-rushes.json" "$study/transfer.json"
++```
++
++The compatibility observer opens two copies of the same pre-feature board, compares each old rating and role, attempts the newly listed protection study, and reopens the prior season's finished player file. The two boards supplied 165 and 171 available prospects. Stored old tape and dated player reports remain readable. An uncharted college season has no generated pickup result.
++
++```powershell
++foreach ($seed in @(98409,98437)) {
++    python legacy.py $originalEngine $candidateEngine "$study/class-$seed" "$study/legacy-$seed"
++}
++```
++
++For the native Windows card check use `private-card.ps1 -Executable $desktop -CareerFile $fourthRoundSave -CareerID $id -Log $result` on the candidate Lake City save. The observer verifies its private Windows desktop before launching the game. At 760 × 545 both players' scouting takeaway, draft action and individual ratings button fit without scrolling. It opens each ratings view, returns to the same prospect and closes the copied career.
+diff --git a/Tools/Experiments/BackfieldProtection/choices.py b/Tools/Experiments/BackfieldProtection/choices.py
+index 6997bb5..560a204 100644
+--- a/Tools/Experiments/BackfieldProtection/choices.py
++++ b/Tools/Experiments/BackfieldProtection/choices.py
+@@ -19,7 +19,7 @@ def find(page,key):
+     return next(r for r in page["rows"] if r["key"]==key)
+ 
+ 
+-def start(engine,dest,seed):
++def start(engine,dest,seed,protection):
+     dest.mkdir(parents=True,exist_ok=False)
+     folder=dest/"office"
+     folder.mkdir()
+@@ -37,6 +37,11 @@ def start(engine,dest,seed):
+         for row in wanted:
+             key=row["key"]
+             roles=[t["name"] for t in row["scouting"]["roles"]]
++            if protection:
++                page=send("boardRole",key=key,screen="Scouting",option="Backfield protection")
++                assert find(page,key)["scouting"]["brief"]["takeaway"] in (
++                    "No film study yet.","No college pickups to evaluate.")
++                roles=["Backfield protection"]
+             options=[("film",name) for name in roles] + [("interview",None),("workout",None)]
+             for code,role in options:
+                 def offered(record):
+@@ -132,7 +137,7 @@ def fork(engine,dest,choice):
+         output={"player":player,"club":data["club"],"opening":opening,"work":{k:line[k] for k in
+                 ("snaps","specialSnaps","rushes","rushYards","targets","catches","receivingYards") if k in line},
+                 "pickups":sets,"weekly":games,"professionalOriginal":pro_file["reports"].get("draft"),
+-                "onCard":pro_file["detail"]}
++                "rookieRoleCheck":pro_file["reports"].get("draftOverview"),"onCard":pro_file["detail"]}
+         dump(dest/f"choice-{choice}.json",output)
+         print(player["name"],"opened",default,"->",opening["room"][1],"sets",sets,flush=True)
+ 
+@@ -143,9 +148,10 @@ if __name__=="__main__":
+     cli.add_argument("directory",type=Path)
+     cli.add_argument("--seed",type=int)
+     cli.add_argument("--choice",type=int,choices=[0,1])
++    cli.add_argument("--protection",action="store_true")
+     a=cli.parse_args()
+     if a.choice is None:
+         assert a.seed is not None
+-        start(a.engine.resolve(),a.directory.resolve(),a.seed)
++        start(a.engine.resolve(),a.directory.resolve(),a.seed,a.protection)
+     else:
+         fork(a.engine.resolve(),a.directory.resolve(),a.choice)
+diff --git a/Tools/Experiments/BackfieldProtection/compare_tape.py b/Tools/Experiments/BackfieldProtection/compare_tape.py
+new file mode 100644
+index 0000000..53cd4ee
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/compare_tape.py
+@@ -0,0 +1,42 @@
++"""Check from public scout files how the new read transfers to the same six pro opponents."""
++import argparse
++import json
++from pathlib import Path
++from statistics import linear_regression,mean
++
++
++def score(path):
++    rows=json.loads(path.read_text(encoding="utf8"))
++    def rate(r):
++        return r["proContacts"]/r["proPickups"]
++    groups={}
++    for label in sorted({r["takeaway"] for r in rows}):
++        subset=[r for r in rows if r["takeaway"]==label]
++        groups[label]={"prospects":len(subset),"collegeAssignments":sum(r["collegePickups"] for r in subset),
++                       "proAssignments":sum(r["proPickups"] for r in subset),"proContacts":sum(r["proContacts"] for r in subset),
++                       "boughtReleases":sum(r["boughtReleases"] for r in subset),"teamSacks":sum(r["sacksOnTeam"] for r in subset)}
++    errors={"before":[],"after":[]}
++    by_seed={}
++    for seed in sorted({r["seed"] for r in rows}):
++        train=[r for r in rows if r["seed"]!=seed]
++        held=[r for r in rows if r["seed"]==seed]
++        pair={}
++        for grade in errors:
++            slope,intercept=linear_regression([r[grade] for r in train],[rate(r) for r in train])
++            league=[abs(rate(r)-intercept-slope*r[grade]) for r in held]
++            errors[grade].extend(league)
++            pair[grade]=round(100*mean(league),3)
++        by_seed[seed]=pair
++    return {"players":len(rows),"proAssignedRushes":sum(r["proPickups"] for r in rows),"byRead":groups,
++            "leaveOneClassOutMeanAbsoluteErrorPercentagePoints":{k:round(100*mean(v),3) for k,v in errors.items()},
++            "perLeague":by_seed}
++
++
++if __name__=="__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("rows",type=Path)
++    cli.add_argument("output",type=Path)
++    a=cli.parse_args()
++    measures=score(a.rows)
++    a.output.write_text(json.dumps(measures,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
++    print(measures["players"],measures["proAssignedRushes"],measures["leaveOneClassOutMeanAbsoluteErrorPercentagePoints"])
+diff --git a/Tools/Experiments/BackfieldProtection/legacy.py b/Tools/Experiments/BackfieldProtection/legacy.py
+new file mode 100644
+index 0000000..ce8e142
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/legacy.py
+@@ -0,0 +1,58 @@
++"""Open the same already-filed RB and unfinished 2027 board with two Windows engines."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++
++from choices import find, read_career, session
++
++
++def copy_session(engine,original,folder,room):
++    state=read_career(original,include_history=False)
++    folder.mkdir(parents=True,exist_ok=False)
++    shutil.copyfile(original,folder/(state["id"]+".career"))
++    with session(engine,folder,state["id"]) as send:
++        return send("view",screen=room)
++
++
++def check(control,candidate,league,output):
++    meta=json.loads((league/"choices.json").read_text(encoding="utf8"))
++    player=meta["alternatives"][0]["id"]
++    draft=league/"on-clock.career"
++    old=copy_session(control,draft,output/"control-board","Scouting")
++    new=copy_session(candidate,draft,output/"candidate-board","Scouting")
++    total=0
++    for entry in old["rows"]:
++        original=entry.get("scouting")
++        if not original:continue
++        current=find(new,entry["key"])
++        today=current["scouting"]
++        assert today["ratings"]==original["ratings"] and today["brief"]==original["brief"]
++        assert [role for role in today["roles"] if role["name"]!="Backfield protection"]==original["roles"]
++        assert not any(a["code"]=="film" and a.get("option")=="Backfield protection" for a in current.get("actions",[]))
++        total+=1
++    state=read_career(draft,include_history=False)
++    with session(candidate,output/"candidate-board",state["id"]) as send:
++        selected=send("boardRole",key=player,option="Backfield protection",screen="Scouting")
++        note=find(selected,player)["scouting"]["brief"]
++        assert note["takeaway"]=="No college pickups to evaluate."
++        try:
++            send("film",key=player,option="Backfield protection",screen="Scouting")
++        except ValueError:
++            pass
++        else:
++            raise AssertionError("Missing old film was invented")
++    finished,=(league/"choice-0").glob("*.career")
++    a=find(copy_session(control,finished,output/"control-player","Roster"),player)
++    b=find(copy_session(candidate,finished,output/"candidate-player","Roster"),player)
++    assert a["reports"]["draft"]==b["reports"]["draft"]
++    assert a["reports"]["draftOverview"]==b["reports"]["draftOverview"]
++    receipt={"checkedReports":total,"original":a["reports"]["draftOverview"],"unrecordedCollegeFilm":note}
++    (output/"legacy.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
++
++
++if __name__=="__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    for field in ("control","candidate","league","output"):cli.add_argument(field,type=Path)
++    a=cli.parse_args()
++    check(a.control.resolve(),a.candidate.resolve(),a.league,a.output)
+diff --git a/Tools/Experiments/BackfieldProtection/matchups.swift b/Tools/Experiments/BackfieldProtection/matchups.swift
+new file mode 100644
+index 0000000..ab3d315
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/matchups.swift
+@@ -0,0 +1,60 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Trial: Codable {
++    let seed, rank, collegePickups, collegeContacts, before, after, uncertainty: Int
++    let name, takeaway: String
++    let proPickups, proContacts, boughtReleases, sacksOnTeam: Int
++}
++
++let role = PlayerRole.backfieldProtection
++let controls = Career(seed: 98_409)
++let qb = controls.clubs[0].depth(at: .qb)[0]
++let receiver = controls.clubs[0].depth(at: .wr)[0]
++let tackle = controls.clubs[0].depth(at: .ot)[0]
++let opponents = [2, 6, 11, 16, 21, 28].map { controls.clubs[$0].depth(at: .edge)[0] }
++var trials: [Trial] = []
++for seed in 78_201...78_224 {
++    var game = Career(seed: UInt64(seed))
++    let club = game.openings[0]
++    try game.acceptJob(club)
++    for prospect in game.draft!.board where prospect.athlete.position == .rb {
++        let file = prospect.assignment(for: role)!
++        var independentVisit = game
++        let before = prospect.scoutingEstimate(observer: club, role: role)
++        if file.reps > 0 { try independentVisit.scout(prospect.id, method: .film, roleName: role.name) }
++        let seen = independentVisit.draft!.board.first { $0.id == prospect.id }!
++        let after = seen.scoutingEstimate(observer: club, role: role)
++        var sets = 0, contacts = 0, releases = 0, sacks = 0
++        for (index, edge) in opponents.enumerated() {
++            let duel = PassMatchup(quarterback: qb, receiver: receiver, outlet: prospect.athlete,
++                                   protection: tackle.skills.edgeProtection(width: edge.style.vertical,
++                                                                            speedAdvantage: edge.skills.speed - edge.skills.power),
++                                   rush: edge.skills.edgeRush, coverage: 70, attack: .protected,
++                                   shell: index.isMultiple(of: 2) ? .press : .quarters, yardsToGoal: 55, holdsOutlet: true)
++            for draw in 0..<160 {
++                let play = Passing.resolve(duel, seed: UInt64(9_000_001 + 379 * draw + 2_011 * index))
++                let pickup = play.pickup!
++                precondition(pickup.playerID == prospect.id)
++                sets += 1
++                if pickup.madeContact { contacts += 1 }
++                if pickup.boughtRelease { releases += 1 }
++                if play.result == .sacked { sacks += 1 }
++            }
++        }
++        trials.append(Trial(seed: seed, rank: prospect.publicRank!, collegePickups: file.reps,
++                            collegeContacts: file.wins, before: before.midpoint, after: after.midpoint,
++                            uncertainty: after.uncertainty, name: prospect.athlete.name,
++                            takeaway: seen.scoutingBrief(for: role, observer: club).takeaway,
++                            proPickups: sets, proContacts: contacts, boughtReleases: releases, sacksOnTeam: sacks))
++    }
++}
++let destination = URL(fileURLWithPath: CommandLine.arguments[1])
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++try encoder.encode(trials).write(to: destination)
++print("Passer", qb.name, "receiver", receiver.name, "tackle", tackle.name, "opponents", opponents.map(\.name))
++for (read, group) in Dictionary(grouping: trials, by: \.takeaway).sorted(by: { $0.key < $1.key }) {
++    print(read,group.count,"prospects",group.map(\.proContacts).reduce(0,+),"/",group.map(\.proPickups).reduce(0,+),
++          "contacts;",group.map(\.boughtReleases).reduce(0,+),"bought releases;",group.map(\.sacksOnTeam).reduce(0,+),"team sacks")
++}
+diff --git a/Tools/Experiments/BackfieldProtection/private-card.ps1 b/Tools/Experiments/BackfieldProtection/private-card.ps1
+new file mode 100644
+index 0000000..525ce5b
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/private-card.ps1
+@@ -0,0 +1,66 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++Add-Type -Path "$PSScriptRoot/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_PROTECTION_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -File "' + $PSCommandPath + '" -Executable "' + $exe +
++             '" -CareerFile "' + $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_PROTECTION_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_PROTECTION_QA)
++Add-Type -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(System.IntPtr window, uint msg, System.IntPtr wParam, System.IntPtr lParam);' -Name QaWindow -Namespace ProtectionCheck
++$harness = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../../../Windows/test-desktop.ps1"))
++$split = [regex]::Match($harness,'(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'The Windows harness has changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)','while ($timer.Elapsed.TotalSeconds -lt 20)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ($CareerID + '.career'))
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_PROTECTION_QA,$exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Scouting
++    $area = (WindowRoot).Current.BoundingRectangle
++    foreach ($case in @(@('Isaac Mensah','Can miss the rusher in protection.'),@('Tristan Austin','Can he pick up the rush consistently?'))) {
++        SearchBoard $case[0]
++        $line = WaitControl $case[1] -ByName
++        foreach ($control in @($line,(WaitControl pick),(WaitControl individual-ratings))) {
++            $rect = $control.Current.BoundingRectangle
++            if (!$area.Contains($rect)) { throw ($control.Current.Name + ' needs scrolling.') }
++            Write-Output ($case[0] + ' | ' + $control.Current.Name + ' | ' + $rect + ' in ' + $area)
++        }
++        Click individual-ratings
++        $null = WaitControl 'Individual skill projections' -ByName
++        Click individual-ratings
++    }
++    Click Careers
++    $null = WaitControl load
++    $window = WindowRoot
++    $handle = [IntPtr]$window.Current.NativeWindowHandle
++    if (![ProtectionCheck.QaWindow]::PostMessage($handle,0x0010,[IntPtr]::Zero,[IntPtr]::Zero)) {
++        throw 'Windows would not deliver the close message to the private game window.'
++    }
++    $limit = [datetime]::UtcNow.AddSeconds(10)
++    do {
++        $visible = WindowRoot
++        if (!$visible) { break }
++        Start-Sleep -Milliseconds 150
++    } until ([datetime]::UtcNow -gt $limit)
++    if ($visible) {
++        $pidFilter = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
++        $remaining = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$pidFilter) | ForEach-Object { $_.Current.Name }
++        throw ('Game window remained after closing the read-only shelf: ' + ($remaining -join ', '))
++    }
++    Write-Output 'The copied-career window closed.'
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try { & ([scriptblock]::Create($header+$body)) -Executable $exe *> $Log; exit 0 }
++catch { ($_|Out-String) | Add-Content $Log; exit 1 }
+diff --git a/Tools/Experiments/BackfieldProtection/results/assigned-rushes.json b/Tools/Experiments/BackfieldProtection/results/assigned-rushes.json
+new file mode 100644
+index 0000000..594b590
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/assigned-rushes.json
+@@ -0,0 +1 @@
++[{"after":69,"before":70,"boughtReleases":87,"collegeContacts":9,"collegePickups":12,"name":"Anthony Spencer","proContacts":644,"proPickups":960,"rank":113,"sacksOnTeam":47,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":62,"before":61,"boughtReleases":64,"collegeContacts":6,"collegePickups":8,"name":"Marcel Ellington","proContacts":593,"proPickups":960,"rank":145,"sacksOnTeam":57,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":81,"before":77,"boughtReleases":104,"collegeContacts":21,"collegePickups":24,"name":"Connor Buckley","proContacts":681,"proPickups":960,"rank":107,"sacksOnTeam":44,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":84,"before":83,"boughtReleases":130,"collegeContacts":4,"collegePickups":4,"name":"Gregory Durán","proContacts":758,"proPickups":960,"rank":12,"sacksOnTeam":38,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":65,"before":69,"boughtReleases":83,"collegeContacts":19,"collegePickups":27,"name":"Justin Evans","proContacts":636,"proPickups":960,"rank":86,"sacksOnTeam":48,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":66,"before":65,"boughtReleases":87,"collegeContacts":15,"collegePickups":19,"name":"Tristan Ingram","proContacts":646,"proPickups":960,"rank":152,"sacksOnTeam":47,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":57,"before":57,"boughtReleases":42,"collegeContacts":2,"collegePickups":4,"name":"Kurt Walker","proContacts":551,"proPickups":960,"rank":153,"sacksOnTeam":63,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":72,"before":67,"boughtReleases":91,"collegeContacts":12,"collegePickups":12,"name":"Ian Khan","proContacts":654,"proPickups":960,"rank":65,"sacksOnTeam":47,"seed":78201,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":61,"before":52,"boughtReleases":37,"collegeContacts":16,"collegePickups":19,"name":"Amari Hayes","proContacts":516,"proPickups":960,"rank":257,"sacksOnTeam":66,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":59,"before":68,"boughtReleases":64,"collegeContacts":28,"collegePickups":46,"name":"Orlando Farley","proContacts":592,"proPickups":960,"rank":223,"sacksOnTeam":57,"seed":78201,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":46,"before":39,"boughtReleases":19,"collegeContacts":10,"collegePickups":14,"name":"Malik Jackson","proContacts":436,"proPickups":960,"rank":262,"sacksOnTeam":68,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":76,"before":59,"boughtReleases":104,"collegeContacts":75,"collegePickups":84,"name":"Solomon Ward","proContacts":682,"proPickups":960,"rank":207,"sacksOnTeam":44,"seed":78201,"takeaway":"Gets into the rusher’s path.","uncertainty":7},{"after":80,"before":81,"boughtReleases":79,"collegeContacts":17,"collegePickups":20,"name":"Maxwell Gordon","proContacts":627,"proPickups":960,"rank":140,"sacksOnTeam":50,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":75,"before":79,"boughtReleases":83,"collegeContacts":81,"collegePickups":97,"name":"Dante Marín","proContacts":636,"proPickups":960,"rank":120,"sacksOnTeam":48,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":7},{"after":66,"before":62,"boughtReleases":89,"collegeContacts":5,"collegePickups":5,"name":"André Davis","proContacts":652,"proPickups":960,"rank":121,"sacksOnTeam":47,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":69,"before":69,"boughtReleases":52,"collegeContacts":4,"collegePickups":6,"name":"Adam Turner","proContacts":574,"proPickups":960,"rank":122,"sacksOnTeam":60,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":65,"before":65,"boughtReleases":96,"collegeContacts":10,"collegePickups":15,"name":"Andrés Burke","proContacts":666,"proPickups":960,"rank":167,"sacksOnTeam":45,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":57,"before":65,"boughtReleases":30,"collegeContacts":23,"collegePickups":37,"name":"Emilio Patterson","proContacts":500,"proPickups":960,"rank":208,"sacksOnTeam":67,"seed":78201,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":69,"before":69,"boughtReleases":70,"collegeContacts":8,"collegePickups":10,"name":"André Cameron","proContacts":606,"proPickups":960,"rank":174,"sacksOnTeam":54,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":83,"before":88,"boughtReleases":122,"collegeContacts":97,"collegePickups":116,"name":"Fernando Cook","proContacts":734,"proPickups":960,"rank":66,"sacksOnTeam":40,"seed":78201,"takeaway":"Gets into the rusher’s path.","uncertainty":7},{"after":84,"before":83,"boughtReleases":135,"collegeContacts":5,"collegePickups":5,"name":"Victor Dixon","proContacts":782,"proPickups":960,"rank":114,"sacksOnTeam":36,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":69,"before":62,"boughtReleases":86,"collegeContacts":23,"collegePickups":27,"name":"Ezra Okoro","proContacts":641,"proPickups":960,"rank":168,"sacksOnTeam":47,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":52,"before":55,"boughtReleases":21,"collegeContacts":31,"collegePickups":53,"name":"Bradley Morris","proContacts":445,"proPickups":960,"rank":265,"sacksOnTeam":68,"seed":78201,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":84,"before":83,"boughtReleases":120,"collegeContacts":11,"collegePickups":12,"name":"Luis Barker","proContacts":720,"proPickups":960,"rank":41,"sacksOnTeam":42,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":72,"before":68,"boughtReleases":91,"collegeContacts":11,"collegePickups":12,"name":"Dallas Marshall","proContacts":656,"proPickups":960,"rank":123,"sacksOnTeam":47,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":76,"before":78,"boughtReleases":91,"collegeContacts":3,"collegePickups":4,"name":"Ezra Gao","proContacts":654,"proPickups":960,"rank":98,"sacksOnTeam":47,"seed":78201,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":59,"before":61,"boughtReleases":46,"collegeContacts":9,"collegePickups":14,"name":"Kenneth Jones","proContacts":566,"proPickups":960,"rank":237,"sacksOnTeam":63,"seed":78201,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":72,"before":76,"boughtReleases":93,"collegeContacts":33,"collegePickups":41,"name":"Seth Howard","proContacts":659,"proPickups":960,"rank":23,"sacksOnTeam":46,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":81,"before":77,"boughtReleases":149,"collegeContacts":14,"collegePickups":14,"name":"Kenneth Morgan","proContacts":803,"proPickups":960,"rank":12,"sacksOnTeam":35,"seed":78202,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":63,"before":65,"boughtReleases":40,"collegeContacts":6,"collegePickups":11,"name":"Francisco Bernard","proContacts":542,"proPickups":960,"rank":186,"sacksOnTeam":65,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":40,"before":42,"boughtReleases":14,"collegeContacts":3,"collegePickups":8,"name":"Harold Hall","proContacts":381,"proPickups":960,"rank":263,"sacksOnTeam":71,"seed":78202,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":63,"before":62,"boughtReleases":21,"collegeContacts":10,"collegePickups":13,"name":"Amir Khan","proContacts":470,"proPickups":960,"rank":148,"sacksOnTeam":68,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":64,"before":65,"boughtReleases":49,"collegeContacts":19,"collegePickups":26,"name":"Mitchell Lowe","proContacts":566,"proPickups":960,"rank":76,"sacksOnTeam":60,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":58,"before":58,"boughtReleases":33,"collegeContacts":26,"collegePickups":41,"name":"Amari Bernard","proContacts":507,"proPickups":960,"rank":118,"sacksOnTeam":67,"seed":78202,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":70,"before":70,"boughtReleases":55,"collegeContacts":8,"collegePickups":11,"name":"Brandon Smith","proContacts":586,"proPickups":960,"rank":92,"sacksOnTeam":59,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":71,"before":65,"boughtReleases":48,"collegeContacts":82,"collegePickups":101,"name":"Ezra Gaines","proContacts":566,"proPickups":960,"rank":187,"sacksOnTeam":61,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":66,"before":65,"boughtReleases":81,"collegeContacts":21,"collegePickups":28,"name":"Blake Mack","proContacts":631,"proPickups":960,"rank":83,"sacksOnTeam":49,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":65,"before":68,"boughtReleases":53,"collegeContacts":24,"collegePickups":32,"name":"José Gibbs","proContacts":576,"proPickups":960,"rank":135,"sacksOnTeam":60,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":55,"before":58,"boughtReleases":42,"collegeContacts":7,"collegePickups":12,"name":"Jesse Gibson","proContacts":552,"proPickups":960,"rank":119,"sacksOnTeam":63,"seed":78202,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":68,"before":72,"boughtReleases":98,"collegeContacts":29,"collegePickups":40,"name":"Laurence Andrade","proContacts":675,"proPickups":960,"rank":120,"sacksOnTeam":44,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":63,"before":64,"boughtReleases":31,"collegeContacts":14,"collegePickups":22,"name":"Daniel Jennings","proContacts":501,"proPickups":960,"rank":170,"sacksOnTeam":67,"seed":78202,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":67,"before":67,"boughtReleases":90,"collegeContacts":39,"collegePickups":48,"name":"Dante Wilder","proContacts":653,"proPickups":960,"rank":101,"sacksOnTeam":47,"seed":78203,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":61,"before":60,"boughtReleases":33,"collegeContacts":68,"collegePickups":97,"name":"Malachi Walker","proContacts":504,"proPickups":960,"rank":126,"sacksOnTeam":67,"seed":78203,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":61,"before":58,"boughtReleases":24,"collegeContacts":7,"collegePickups":10,"name":"Tariq López","proContacts":474,"proPickups":960,"rank":194,"sacksOnTeam":68,"seed":78203,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":60,"before":63,"boughtReleases":31,"collegeContacts":31,"collegePickups":46,"name":"Connor Gao","proContacts":501,"proPickups":960,"rank":195,"sacksOnTeam":67,"seed":78203,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":40,"before":39,"boughtReleases":14,"collegeContacts":3,"collegePickups":7,"name":"Cole Duncan","proContacts":390,"proPickups":960,"rank":265,"sacksOnTeam":70,"seed":78203,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":41,"before":42,"boughtReleases":15,"collegeContacts":12,"collegePickups":23,"name":"Everett Thompson","proContacts":406,"proPickups":960,"rank":257,"sacksOnTeam":69,"seed":78203,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":66,"before":72,"boughtReleases":79,"collegeContacts":1,"collegePickups":4,"name":"Bradley Moore","proContacts":627,"proPickups":960,"rank":116,"sacksOnTeam":50,"seed":78203,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":70,"before":70,"boughtReleases":74,"collegeContacts":4,"collegePickups":5,"name":"Joshua Cooper","proContacts":613,"proPickups":960,"rank":167,"sacksOnTeam":54,"seed":78203,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":75,"before":78,"boughtReleases":64,"collegeContacts":24,"collegePickups":36,"name":"Kelvin Corbett","proContacts":596,"proPickups":960,"rank":67,"sacksOnTeam":56,"seed":78203,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":61,"before":62,"boughtReleases":28,"collegeContacts":2,"collegePickups":3,"name":"Nelson Myers","proContacts":488,"proPickups":960,"rank":146,"sacksOnTeam":68,"seed":78203,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":59,"before":56,"boughtReleases":84,"collegeContacts":22,"collegePickups":31,"name":"Wes Bowen","proContacts":639,"proPickups":960,"rank":168,"sacksOnTeam":48,"seed":78203,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":37,"before":40,"boughtReleases":14,"collegeContacts":13,"collegePickups":34,"name":"Santiago Spencer","proContacts":371,"proPickups":960,"rank":254,"sacksOnTeam":71,"seed":78204,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":54,"before":55,"boughtReleases":21,"collegeContacts":12,"collegePickups":17,"name":"Joshua Walker","proContacts":472,"proPickups":960,"rank":216,"sacksOnTeam":68,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":75,"before":78,"boughtReleases":96,"collegeContacts":5,"collegePickups":7,"name":"Ricardo Bellamy","proContacts":668,"proPickups":960,"rank":134,"sacksOnTeam":45,"seed":78204,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":63,"before":68,"boughtReleases":74,"collegeContacts":10,"collegePickups":16,"name":"Curtis Choi","proContacts":613,"proPickups":960,"rank":107,"sacksOnTeam":54,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":43,"before":39,"boughtReleases":14,"collegeContacts":7,"collegePickups":9,"name":"Chris Hardy","proContacts":379,"proPickups":960,"rank":272,"sacksOnTeam":71,"seed":78204,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":69,"before":74,"boughtReleases":68,"collegeContacts":20,"collegePickups":27,"name":"Donovan Anderson","proContacts":603,"proPickups":960,"rank":87,"sacksOnTeam":55,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":80,"before":78,"boughtReleases":129,"collegeContacts":60,"collegePickups":66,"name":"Edwin Blair","proContacts":753,"proPickups":960,"rank":53,"sacksOnTeam":38,"seed":78204,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":65,"before":62,"boughtReleases":91,"collegeContacts":10,"collegePickups":12,"name":"Ronan Kelley","proContacts":654,"proPickups":960,"rank":191,"sacksOnTeam":47,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":66,"before":61,"boughtReleases":41,"collegeContacts":16,"collegePickups":18,"name":"Dominic Ellington","proContacts":548,"proPickups":960,"rank":243,"sacksOnTeam":64,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":43,"before":41,"boughtReleases":21,"collegeContacts":4,"collegePickups":8,"name":"Solomon Armstrong","proContacts":450,"proPickups":960,"rank":244,"sacksOnTeam":68,"seed":78204,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":77,"before":76,"boughtReleases":72,"collegeContacts":20,"collegePickups":24,"name":"Jeremiah Chang","proContacts":611,"proPickups":960,"rank":135,"sacksOnTeam":54,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":61,"before":56,"boughtReleases":46,"collegeContacts":27,"collegePickups":38,"name":"Osman McBride","proContacts":566,"proPickups":960,"rank":175,"sacksOnTeam":63,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":71,"before":70,"boughtReleases":105,"collegeContacts":13,"collegePickups":15,"name":"Joshua Henderson","proContacts":687,"proPickups":960,"rank":88,"sacksOnTeam":43,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":77,"before":84,"boughtReleases":91,"collegeContacts":23,"collegePickups":31,"name":"Manuel Rollins","proContacts":656,"proPickups":960,"rank":67,"sacksOnTeam":47,"seed":78204,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":75,"before":83,"boughtReleases":93,"collegeContacts":7,"collegePickups":12,"name":"Owen Reese","proContacts":659,"proPickups":960,"rank":46,"sacksOnTeam":46,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":65,"before":56,"boughtReleases":46,"collegeContacts":16,"collegePickups":18,"name":"Pablo Cooper","proContacts":566,"proPickups":960,"rank":145,"sacksOnTeam":63,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":64,"before":67,"boughtReleases":79,"collegeContacts":18,"collegePickups":24,"name":"Omar Booker","proContacts":623,"proPickups":960,"rank":154,"sacksOnTeam":50,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":75,"before":69,"boughtReleases":105,"collegeContacts":15,"collegePickups":16,"name":"Corey Mason","proContacts":689,"proPickups":960,"rank":170,"sacksOnTeam":43,"seed":78205,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":57,"before":54,"boughtReleases":36,"collegeContacts":22,"collegePickups":30,"name":"Edwin Marshall","proContacts":513,"proPickups":960,"rank":261,"sacksOnTeam":66,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":78,"before":69,"boughtReleases":91,"collegeContacts":25,"collegePickups":27,"name":"Rafael Singh","proContacts":657,"proPickups":960,"rank":194,"sacksOnTeam":46,"seed":78205,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":78,"before":76,"boughtReleases":84,"collegeContacts":18,"collegePickups":20,"name":"Louis Carter","proContacts":639,"proPickups":960,"rank":160,"sacksOnTeam":48,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":37,"before":58,"boughtReleases":27,"collegeContacts":18,"collegePickups":49,"name":"Marcel Albright","proContacts":483,"proPickups":960,"rank":249,"sacksOnTeam":68,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":69,"before":72,"boughtReleases":79,"collegeContacts":14,"collegePickups":19,"name":"Simon Hawkins","proContacts":623,"proPickups":960,"rank":146,"sacksOnTeam":50,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":70,"before":68,"boughtReleases":120,"collegeContacts":9,"collegePickups":11,"name":"Keane Barker","proContacts":729,"proPickups":960,"rank":126,"sacksOnTeam":42,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":49,"before":57,"boughtReleases":21,"collegeContacts":16,"collegePickups":28,"name":"Rory Burton","proContacts":471,"proPickups":960,"rank":237,"sacksOnTeam":68,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":79,"before":76,"boughtReleases":80,"collegeContacts":22,"collegePickups":25,"name":"Griffin Smith","proContacts":628,"proPickups":960,"rank":97,"sacksOnTeam":49,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":39,"before":40,"boughtReleases":15,"collegeContacts":6,"collegePickups":13,"name":"Julian Butler","proContacts":403,"proPickups":960,"rank":270,"sacksOnTeam":69,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":51,"before":50,"boughtReleases":19,"collegeContacts":2,"collegePickups":3,"name":"Daniel Berry","proContacts":438,"proPickups":960,"rank":228,"sacksOnTeam":68,"seed":78205,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":74,"before":75,"boughtReleases":67,"collegeContacts":12,"collegePickups":15,"name":"Jalen Bradford","proContacts":599,"proPickups":960,"rank":161,"sacksOnTeam":56,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":73,"before":78,"boughtReleases":115,"collegeContacts":35,"collegePickups":44,"name":"Emilio Hernández","proContacts":705,"proPickups":960,"rank":81,"sacksOnTeam":43,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":47,"before":55,"boughtReleases":15,"collegeContacts":10,"collegePickups":22,"name":"Julian Bradford","proContacts":412,"proPickups":960,"rank":197,"sacksOnTeam":68,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":63,"before":50,"boughtReleases":40,"collegeContacts":19,"collegePickups":20,"name":"Sterling Reed","proContacts":542,"proPickups":960,"rank":187,"sacksOnTeam":65,"seed":78205,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":56,"before":58,"boughtReleases":30,"collegeContacts":9,"collegePickups":15,"name":"Hunter Lewis","proContacts":497,"proPickups":960,"rank":221,"sacksOnTeam":67,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":48,"before":45,"boughtReleases":51,"collegeContacts":31,"collegePickups":55,"name":"Jason Dunham","proContacts":568,"proPickups":960,"rank":262,"sacksOnTeam":60,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":43,"before":48,"boughtReleases":29,"collegeContacts":1,"collegePickups":5,"name":"Austin Roberts","proContacts":495,"proPickups":960,"rank":244,"sacksOnTeam":68,"seed":78205,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":84,"before":83,"boughtReleases":99,"collegeContacts":25,"collegePickups":27,"name":"James Jordan","proContacts":676,"proPickups":960,"rank":47,"sacksOnTeam":44,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":55,"before":46,"boughtReleases":15,"collegeContacts":16,"collegePickups":20,"name":"Carter Cooper","proContacts":413,"proPickups":960,"rank":264,"sacksOnTeam":68,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":63,"before":59,"boughtReleases":64,"collegeContacts":5,"collegePickups":5,"name":"Nico Francis","proContacts":592,"proPickups":960,"rank":213,"sacksOnTeam":57,"seed":78205,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":66,"before":63,"boughtReleases":44,"collegeContacts":11,"collegePickups":13,"name":"Malcolm Clemons","proContacts":562,"proPickups":960,"rank":229,"sacksOnTeam":63,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":77,"before":74,"boughtReleases":130,"collegeContacts":23,"collegePickups":25,"name":"Rowan Baker","proContacts":758,"proPickups":960,"rank":74,"sacksOnTeam":38,"seed":78205,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":51,"before":52,"boughtReleases":21,"collegeContacts":11,"collegePickups":18,"name":"Osman Duncan","proContacts":462,"proPickups":960,"rank":245,"sacksOnTeam":68,"seed":78205,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":74,"before":75,"boughtReleases":41,"collegeContacts":4,"collegePickups":5,"name":"Spencer Ibrahim","proContacts":546,"proPickups":960,"rank":102,"sacksOnTeam":64,"seed":78205,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":71,"before":75,"boughtReleases":80,"collegeContacts":8,"collegePickups":12,"name":"Tariq Watson","proContacts":628,"proPickups":960,"rank":58,"sacksOnTeam":49,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":79,"before":79,"boughtReleases":111,"collegeContacts":53,"collegePickups":62,"name":"Emilio Romero","proContacts":700,"proPickups":960,"rank":51,"sacksOnTeam":43,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":76,"before":75,"boughtReleases":91,"collegeContacts":2,"collegePickups":2,"name":"Ian Duarte","proContacts":656,"proPickups":960,"rank":72,"sacksOnTeam":47,"seed":78206,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":80,"before":74,"boughtReleases":113,"collegeContacts":23,"collegePickups":25,"name":"Maxwell Burton","proContacts":705,"proPickups":960,"rank":35,"sacksOnTeam":43,"seed":78206,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":71,"before":71,"boughtReleases":75,"collegeContacts":23,"collegePickups":29,"name":"Darnell Daniels","proContacts":614,"proPickups":960,"rank":151,"sacksOnTeam":54,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":77,"before":77,"boughtReleases":70,"collegeContacts":22,"collegePickups":28,"name":"Noah Fernández","proContacts":606,"proPickups":960,"rank":59,"sacksOnTeam":54,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":80,"before":88,"boughtReleases":113,"collegeContacts":69,"collegePickups":86,"name":"Axel Irving","proContacts":705,"proPickups":960,"rank":101,"sacksOnTeam":43,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":7},{"after":55,"before":59,"boughtReleases":42,"collegeContacts":4,"collegePickups":8,"name":"Devon Murphy","proContacts":557,"proPickups":960,"rank":182,"sacksOnTeam":63,"seed":78206,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":73,"before":75,"boughtReleases":50,"collegeContacts":0,"collegePickups":1,"name":"Nelson Dunham","proContacts":566,"proPickups":960,"rank":202,"sacksOnTeam":60,"seed":78206,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":80,"before":74,"boughtReleases":113,"collegeContacts":12,"collegePickups":12,"name":"Parker Thompson","proContacts":703,"proPickups":960,"rank":88,"sacksOnTeam":43,"seed":78206,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":57,"before":60,"boughtReleases":41,"collegeContacts":1,"collegePickups":3,"name":"Ahmad Ramírez","proContacts":546,"proPickups":960,"rank":203,"sacksOnTeam":64,"seed":78206,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":77,"before":76,"boughtReleases":80,"collegeContacts":3,"collegePickups":3,"name":"Harold Knight","proContacts":628,"proPickups":960,"rank":131,"sacksOnTeam":49,"seed":78206,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":55,"before":54,"boughtReleases":18,"collegeContacts":15,"collegePickups":24,"name":"Solomon Avery","proContacts":433,"proPickups":960,"rank":263,"sacksOnTeam":68,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":77,"before":73,"boughtReleases":123,"collegeContacts":14,"collegePickups":17,"name":"Everett Rhodes-Smith","proContacts":735,"proPickups":960,"rank":132,"sacksOnTeam":40,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":63,"before":58,"boughtReleases":41,"collegeContacts":24,"collegePickups":31,"name":"Brennan Caldwell","proContacts":551,"proPickups":960,"rank":264,"sacksOnTeam":64,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":80,"before":79,"boughtReleases":123,"collegeContacts":32,"collegePickups":38,"name":"Troy Soto","proContacts":735,"proPickups":960,"rank":73,"sacksOnTeam":40,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":88,"before":92,"boughtReleases":117,"collegeContacts":28,"collegePickups":32,"name":"Carter Cooper","proContacts":707,"proPickups":960,"rank":52,"sacksOnTeam":42,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":68,"before":73,"boughtReleases":66,"collegeContacts":9,"collegePickups":14,"name":"Jeremiah Harris","proContacts":597,"proPickups":960,"rank":166,"sacksOnTeam":56,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":72,"before":75,"boughtReleases":117,"collegeContacts":8,"collegePickups":11,"name":"Lance Rollins","proContacts":706,"proPickups":960,"rank":89,"sacksOnTeam":43,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":77,"before":77,"boughtReleases":107,"collegeContacts":9,"collegePickups":10,"name":"Devon Maxwell","proContacts":692,"proPickups":960,"rank":113,"sacksOnTeam":43,"seed":78206,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":79,"before":76,"boughtReleases":105,"collegeContacts":24,"collegePickups":26,"name":"Cecil Avery","proContacts":687,"proPickups":960,"rank":40,"sacksOnTeam":43,"seed":78207,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":91,"before":90,"boughtReleases":130,"collegeContacts":5,"collegePickups":5,"name":"Reuben Jackson","proContacts":761,"proPickups":960,"rank":14,"sacksOnTeam":38,"seed":78207,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":82,"before":79,"boughtReleases":79,"collegeContacts":22,"collegePickups":24,"name":"Nathan Spencer","proContacts":627,"proPickups":960,"rank":44,"sacksOnTeam":50,"seed":78207,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":55,"before":57,"boughtReleases":21,"collegeContacts":6,"collegePickups":10,"name":"Morgan Spencer","proContacts":459,"proPickups":960,"rank":219,"sacksOnTeam":68,"seed":78207,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":49,"before":51,"boughtReleases":18,"collegeContacts":16,"collegePickups":28,"name":"Tyler Finch","proContacts":431,"proPickups":960,"rank":250,"sacksOnTeam":68,"seed":78207,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":76,"before":72,"boughtReleases":68,"collegeContacts":25,"collegePickups":29,"name":"Keith Burton","proContacts":603,"proPickups":960,"rank":65,"sacksOnTeam":55,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":70,"before":64,"boughtReleases":87,"collegeContacts":16,"collegePickups":19,"name":"Kai Aldridge","proContacts":646,"proPickups":960,"rank":88,"sacksOnTeam":47,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":68,"before":76,"boughtReleases":87,"collegeContacts":21,"collegePickups":30,"name":"Alonzo Fields","proContacts":645,"proPickups":960,"rank":134,"sacksOnTeam":47,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":76,"before":71,"boughtReleases":104,"collegeContacts":33,"collegePickups":38,"name":"Justin Sawyer","proContacts":681,"proPickups":960,"rank":92,"sacksOnTeam":44,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":65,"before":63,"boughtReleases":64,"collegeContacts":29,"collegePickups":37,"name":"Quentin Bowen","proContacts":593,"proPickups":960,"rank":181,"sacksOnTeam":57,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":65,"before":68,"boughtReleases":41,"collegeContacts":72,"collegePickups":96,"name":"Tyler Davenport","proContacts":549,"proPickups":960,"rank":146,"sacksOnTeam":64,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":6},{"after":75,"before":74,"boughtReleases":91,"collegeContacts":5,"collegePickups":6,"name":"Omar Felton","proContacts":654,"proPickups":960,"rank":45,"sacksOnTeam":47,"seed":78207,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":65,"before":68,"boughtReleases":61,"collegeContacts":18,"collegePickups":27,"name":"Theo Gao","proContacts":590,"proPickups":960,"rank":120,"sacksOnTeam":58,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":70,"before":71,"boughtReleases":72,"collegeContacts":7,"collegePickups":9,"name":"Mitchell Boyd","proContacts":611,"proPickups":960,"rank":109,"sacksOnTeam":54,"seed":78207,"takeaway":"Few pass-protection pickups on film.","uncertainty":10},{"after":75,"before":73,"boughtReleases":117,"collegeContacts":28,"collegePickups":33,"name":"Noel Phillips","proContacts":707,"proPickups":960,"rank":39,"sacksOnTeam":42,"seed":78207,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":83,"before":83,"boughtReleases":169,"collegeContacts":1,"collegePickups":1,"name":"Hayden Bernard","proContacts":833,"proPickups":960,"rank":6,"sacksOnTeam":32,"seed":78207,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":60,"before":61,"boughtReleases":55,"collegeContacts":5,"collegePickups":7,"name":"Levi Graham","proContacts":585,"proPickups":960,"rank":135,"sacksOnTeam":59,"seed":78207,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":65,"before":67,"boughtReleases":52,"collegeContacts":0,"collegePickups":1,"name":"Beau Atkinson","proContacts":574,"proPickups":960,"rank":144,"sacksOnTeam":60,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":47,"before":49,"boughtReleases":20,"collegeContacts":2,"collegePickups":4,"name":"Jordan Young","proContacts":441,"proPickups":960,"rank":255,"sacksOnTeam":68,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":55,"before":57,"boughtReleases":23,"collegeContacts":52,"collegePickups":85,"name":"Jeremy Baptiste","proContacts":473,"proPickups":960,"rank":223,"sacksOnTeam":68,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":60,"before":64,"boughtReleases":42,"collegeContacts":28,"collegePickups":43,"name":"Jalen Cross","proContacts":552,"proPickups":960,"rank":86,"sacksOnTeam":63,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":76,"before":72,"boughtReleases":72,"collegeContacts":28,"collegePickups":31,"name":"Curtis Fuller","proContacts":611,"proPickups":960,"rank":194,"sacksOnTeam":54,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":70,"before":71,"boughtReleases":98,"collegeContacts":6,"collegePickups":8,"name":"Brian Reid","proContacts":675,"proPickups":960,"rank":93,"sacksOnTeam":44,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":38,"before":41,"boughtReleases":15,"collegeContacts":2,"collegePickups":6,"name":"Theo Adeyemi","proContacts":405,"proPickups":960,"rank":248,"sacksOnTeam":69,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":59,"before":52,"boughtReleases":21,"collegeContacts":23,"collegePickups":30,"name":"Finn Harlan","proContacts":459,"proPickups":960,"rank":221,"sacksOnTeam":68,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":77,"before":80,"boughtReleases":64,"collegeContacts":2,"collegePickups":3,"name":"Devin Fox","proContacts":596,"proPickups":960,"rank":51,"sacksOnTeam":56,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":67,"before":69,"boughtReleases":55,"collegeContacts":24,"collegePickups":34,"name":"Xavier Joseph","proContacts":585,"proPickups":960,"rank":187,"sacksOnTeam":59,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":51,"before":65,"boughtReleases":24,"collegeContacts":47,"collegePickups":84,"name":"Thomas Atkinson","proContacts":476,"proPickups":960,"rank":164,"sacksOnTeam":68,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":7},{"after":61,"before":59,"boughtReleases":37,"collegeContacts":29,"collegePickups":39,"name":"Grant Scott","proContacts":516,"proPickups":960,"rank":188,"sacksOnTeam":66,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":65,"before":63,"boughtReleases":42,"collegeContacts":5,"collegePickups":6,"name":"Rafael Powell","proContacts":556,"proPickups":960,"rank":172,"sacksOnTeam":63,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":55,"before":55,"boughtReleases":41,"collegeContacts":1,"collegePickups":2,"name":"Dorian Gibbs","proContacts":543,"proPickups":960,"rank":173,"sacksOnTeam":64,"seed":78208,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":65,"before":68,"boughtReleases":87,"collegeContacts":28,"collegePickups":39,"name":"Amari Harlan","proContacts":645,"proPickups":960,"rank":145,"sacksOnTeam":47,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":66,"before":64,"boughtReleases":39,"collegeContacts":8,"collegePickups":10,"name":"Edgar Little","proContacts":527,"proPickups":960,"rank":224,"sacksOnTeam":66,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":55,"before":52,"boughtReleases":28,"collegeContacts":12,"collegePickups":18,"name":"Keith Barnes","proContacts":486,"proPickups":960,"rank":264,"sacksOnTeam":68,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":53,"before":61,"boughtReleases":58,"collegeContacts":27,"collegePickups":46,"name":"Drew Austin","proContacts":586,"proPickups":960,"rank":204,"sacksOnTeam":58,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":59,"before":59,"boughtReleases":68,"collegeContacts":16,"collegePickups":25,"name":"Justin Gallagher","proContacts":603,"proPickups":960,"rank":195,"sacksOnTeam":55,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":84,"before":86,"boughtReleases":102,"collegeContacts":54,"collegePickups":63,"name":"Gabriel Bates","proContacts":678,"proPickups":960,"rank":25,"sacksOnTeam":44,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":49,"before":51,"boughtReleases":21,"collegeContacts":42,"collegePickups":72,"name":"Corey Baker","proContacts":462,"proPickups":960,"rank":225,"sacksOnTeam":68,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":66,"before":66,"boughtReleases":44,"collegeContacts":22,"collegePickups":28,"name":"Zachary Gaines","proContacts":562,"proPickups":960,"rank":78,"sacksOnTeam":63,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":66,"before":72,"boughtReleases":91,"collegeContacts":31,"collegePickups":43,"name":"Donovan Cobb","proContacts":656,"proPickups":960,"rank":79,"sacksOnTeam":47,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":67,"before":72,"boughtReleases":79,"collegeContacts":16,"collegePickups":25,"name":"Samir Burns","proContacts":623,"proPickups":960,"rank":87,"sacksOnTeam":50,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":57,"before":63,"boughtReleases":29,"collegeContacts":18,"collegePickups":28,"name":"Xavier Fisher","proContacts":491,"proPickups":960,"rank":234,"sacksOnTeam":68,"seed":78208,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":63,"before":56,"boughtReleases":29,"collegeContacts":17,"collegePickups":21,"name":"Calvin Hart","proContacts":492,"proPickups":960,"rank":226,"sacksOnTeam":68,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":81,"before":85,"boughtReleases":92,"collegeContacts":10,"collegePickups":13,"name":"Terrence Abbott","proContacts":659,"proPickups":960,"rank":32,"sacksOnTeam":46,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":70,"before":67,"boughtReleases":64,"collegeContacts":15,"collegePickups":18,"name":"Ian Rhodes-Smith","proContacts":593,"proPickups":960,"rank":214,"sacksOnTeam":57,"seed":78208,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":55,"before":52,"boughtReleases":28,"collegeContacts":14,"collegePickups":22,"name":"Oliver Craig","proContacts":487,"proPickups":960,"rank":175,"sacksOnTeam":68,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":84,"before":86,"boughtReleases":109,"collegeContacts":24,"collegePickups":28,"name":"Troy Chang","proContacts":696,"proPickups":960,"rank":18,"sacksOnTeam":43,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":58,"before":56,"boughtReleases":79,"collegeContacts":5,"collegePickups":6,"name":"Ahmad Irving","proContacts":623,"proPickups":960,"rank":197,"sacksOnTeam":50,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":57,"before":57,"boughtReleases":41,"collegeContacts":9,"collegePickups":14,"name":"Malachi Myers","proContacts":544,"proPickups":960,"rank":198,"sacksOnTeam":64,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":52,"before":51,"boughtReleases":21,"collegeContacts":4,"collegePickups":6,"name":"Emmanuel Andrade","proContacts":444,"proPickups":960,"rank":247,"sacksOnTeam":68,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":71,"before":79,"boughtReleases":53,"collegeContacts":13,"collegePickups":20,"name":"Simon Burton","proContacts":576,"proPickups":960,"rank":54,"sacksOnTeam":60,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":59,"before":59,"boughtReleases":37,"collegeContacts":2,"collegePickups":3,"name":"Warren Caldwell","proContacts":521,"proPickups":960,"rank":181,"sacksOnTeam":66,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":61,"before":62,"boughtReleases":72,"collegeContacts":24,"collegePickups":34,"name":"Ellis Liu","proContacts":611,"proPickups":960,"rank":176,"sacksOnTeam":54,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":63,"before":64,"boughtReleases":68,"collegeContacts":9,"collegePickups":11,"name":"Anthony Buckley","proContacts":603,"proPickups":960,"rank":199,"sacksOnTeam":55,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":51,"before":49,"boughtReleases":21,"collegeContacts":8,"collegePickups":12,"name":"Kwame Boyd","proContacts":446,"proPickups":960,"rank":260,"sacksOnTeam":68,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":63,"before":58,"boughtReleases":40,"collegeContacts":36,"collegePickups":48,"name":"Taylor Corbett","proContacts":542,"proPickups":960,"rank":200,"sacksOnTeam":65,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":77,"before":77,"boughtReleases":83,"collegeContacts":2,"collegePickups":2,"name":"Tristan Cook","proContacts":638,"proPickups":960,"rank":103,"sacksOnTeam":48,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":46,"before":49,"boughtReleases":21,"collegeContacts":37,"collegePickups":62,"name":"Gregory Wilder","proContacts":451,"proPickups":960,"rank":223,"sacksOnTeam":68,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":25,"before":35,"boughtReleases":14,"collegeContacts":11,"collegePickups":46,"name":"Gideon Owens","proContacts":358,"proPickups":960,"rank":258,"sacksOnTeam":71,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":50,"before":48,"boughtReleases":33,"collegeContacts":2,"collegePickups":2,"name":"Quincy Ford","proContacts":506,"proPickups":960,"rank":254,"sacksOnTeam":67,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":60,"before":61,"boughtReleases":46,"collegeContacts":63,"collegePickups":94,"name":"Connor Robinson","proContacts":566,"proPickups":960,"rank":240,"sacksOnTeam":63,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":7},{"after":45,"before":47,"boughtReleases":21,"collegeContacts":2,"collegePickups":5,"name":"Casey Palmer","proContacts":444,"proPickups":960,"rank":248,"sacksOnTeam":68,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":64,"before":67,"boughtReleases":40,"collegeContacts":18,"collegePickups":27,"name":"Griffin Bradford","proContacts":542,"proPickups":960,"rank":167,"sacksOnTeam":65,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":64,"before":65,"boughtReleases":58,"collegeContacts":76,"collegePickups":110,"name":"Lance Nelson","proContacts":586,"proPickups":960,"rank":186,"sacksOnTeam":58,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":68,"before":68,"boughtReleases":89,"collegeContacts":0,"collegePickups":0,"name":"Heath Reynolds","proContacts":650,"proPickups":960,"rank":137,"sacksOnTeam":47,"seed":78209,"takeaway":"No college pickups to evaluate.","uncertainty":12},{"after":76,"before":75,"boughtReleases":37,"collegeContacts":3,"collegePickups":3,"name":"Adam Akins","proContacts":524,"proPickups":960,"rank":76,"sacksOnTeam":66,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":73,"before":72,"boughtReleases":91,"collegeContacts":7,"collegePickups":8,"name":"Kofi Foster","proContacts":657,"proPickups":960,"rank":95,"sacksOnTeam":46,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":59,"before":51,"boughtReleases":21,"collegeContacts":12,"collegePickups":13,"name":"Easton Clemons","proContacts":448,"proPickups":960,"rank":241,"sacksOnTeam":68,"seed":78209,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":43,"before":54,"boughtReleases":17,"collegeContacts":21,"collegePickups":42,"name":"Simon Baker","proContacts":422,"proPickups":960,"rank":243,"sacksOnTeam":68,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":60,"before":62,"boughtReleases":79,"collegeContacts":2,"collegePickups":5,"name":"Rafael Irving","proContacts":626,"proPickups":960,"rank":158,"sacksOnTeam":50,"seed":78209,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":59,"before":64,"boughtReleases":64,"collegeContacts":16,"collegePickups":26,"name":"Clayton Thompson","proContacts":593,"proPickups":960,"rank":129,"sacksOnTeam":57,"seed":78209,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":54,"before":48,"boughtReleases":18,"collegeContacts":16,"collegePickups":21,"name":"Keane Douglas","proContacts":429,"proPickups":960,"rank":226,"sacksOnTeam":68,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":55,"before":55,"boughtReleases":64,"collegeContacts":8,"collegePickups":12,"name":"George Patterson","proContacts":592,"proPickups":960,"rank":156,"sacksOnTeam":57,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":66,"before":66,"boughtReleases":49,"collegeContacts":26,"collegePickups":34,"name":"Parker Smith","proContacts":566,"proPickups":960,"rank":157,"sacksOnTeam":60,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":77,"before":74,"boughtReleases":88,"collegeContacts":8,"collegePickups":9,"name":"Kai Lindsey","proContacts":646,"proPickups":960,"rank":90,"sacksOnTeam":47,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":68,"before":65,"boughtReleases":91,"collegeContacts":16,"collegePickups":20,"name":"Curtis Clemons","proContacts":654,"proPickups":960,"rank":139,"sacksOnTeam":47,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":50,"before":45,"boughtReleases":24,"collegeContacts":29,"collegePickups":46,"name":"Roman Shah","proContacts":478,"proPickups":960,"rank":234,"sacksOnTeam":68,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":62,"before":71,"boughtReleases":64,"collegeContacts":13,"collegePickups":21,"name":"Mitchell Gao","proContacts":592,"proPickups":960,"rank":190,"sacksOnTeam":57,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":75,"before":71,"boughtReleases":120,"collegeContacts":20,"collegePickups":22,"name":"Devin Durán","proContacts":728,"proPickups":960,"rank":60,"sacksOnTeam":42,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":66,"before":62,"boughtReleases":55,"collegeContacts":9,"collegePickups":11,"name":"Kwame Foster","proContacts":581,"proPickups":960,"rank":126,"sacksOnTeam":59,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":59,"before":60,"boughtReleases":37,"collegeContacts":5,"collegePickups":7,"name":"Damon Torres","proContacts":516,"proPickups":960,"rank":235,"sacksOnTeam":66,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":56,"before":57,"boughtReleases":31,"collegeContacts":22,"collegePickups":31,"name":"DeAndre Sanders","proContacts":500,"proPickups":960,"rank":171,"sacksOnTeam":67,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":56,"before":57,"boughtReleases":37,"collegeContacts":43,"collegePickups":65,"name":"Benjamin Alston","proContacts":516,"proPickups":960,"rank":147,"sacksOnTeam":66,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":52,"before":54,"boughtReleases":41,"collegeContacts":40,"collegePickups":61,"name":"Levi Pierce","proContacts":543,"proPickups":960,"rank":197,"sacksOnTeam":64,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":61,"before":59,"boughtReleases":76,"collegeContacts":19,"collegePickups":25,"name":"Donovan Davis","proContacts":616,"proPickups":960,"rank":106,"sacksOnTeam":54,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":41,"before":43,"boughtReleases":14,"collegeContacts":17,"collegePickups":34,"name":"Desmond Salazar","proContacts":381,"proPickups":960,"rank":266,"sacksOnTeam":71,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":48,"before":55,"boughtReleases":33,"collegeContacts":3,"collegePickups":9,"name":"Garrett Briggs","proContacts":506,"proPickups":960,"rank":182,"sacksOnTeam":67,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":66,"before":69,"boughtReleases":74,"collegeContacts":0,"collegePickups":2,"name":"Reuben Dawson","proContacts":613,"proPickups":960,"rank":127,"sacksOnTeam":54,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":43,"before":45,"boughtReleases":16,"collegeContacts":1,"collegePickups":2,"name":"Kwame Gallagher","proContacts":420,"proPickups":960,"rank":248,"sacksOnTeam":68,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":58,"before":54,"boughtReleases":78,"collegeContacts":10,"collegePickups":13,"name":"Adrian Choi","proContacts":623,"proPickups":960,"rank":225,"sacksOnTeam":50,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":75,"before":70,"boughtReleases":84,"collegeContacts":12,"collegePickups":12,"name":"Jeremy Alexander","proContacts":639,"proPickups":960,"rank":65,"sacksOnTeam":48,"seed":78210,"takeaway":"Gets into the rusher’s path.","uncertainty":11},{"after":69,"before":66,"boughtReleases":40,"collegeContacts":8,"collegePickups":9,"name":"Francisco Pierce","proContacts":542,"proPickups":960,"rank":204,"sacksOnTeam":65,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":65,"before":59,"boughtReleases":89,"collegeContacts":18,"collegePickups":21,"name":"Leo McKenzie","proContacts":650,"proPickups":960,"rank":128,"sacksOnTeam":47,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":61,"before":62,"boughtReleases":64,"collegeContacts":8,"collegePickups":12,"name":"Darius Bellamy","proContacts":593,"proPickups":960,"rank":148,"sacksOnTeam":57,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":61,"before":59,"boughtReleases":93,"collegeContacts":3,"collegePickups":3,"name":"Ezra Bowen","proContacts":659,"proPickups":960,"rank":107,"sacksOnTeam":46,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":82,"before":83,"boughtReleases":93,"collegeContacts":9,"collegePickups":11,"name":"Bradley Morales","proContacts":659,"proPickups":960,"rank":82,"sacksOnTeam":46,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":64,"before":67,"boughtReleases":42,"collegeContacts":4,"collegePickups":7,"name":"Joshua Abbott","proContacts":555,"proPickups":960,"rank":162,"sacksOnTeam":63,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":50,"before":48,"boughtReleases":15,"collegeContacts":13,"collegePickups":24,"name":"Leo Caldwell","proContacts":398,"proPickups":960,"rank":269,"sacksOnTeam":69,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":55,"before":53,"boughtReleases":21,"collegeContacts":4,"collegePickups":5,"name":"Orlando Hill","proContacts":454,"proPickups":960,"rank":249,"sacksOnTeam":68,"seed":78210,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":79,"before":79,"boughtReleases":105,"collegeContacts":8,"collegePickups":10,"name":"Amir Moore","proContacts":685,"proPickups":960,"rank":49,"sacksOnTeam":43,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":59,"before":68,"boughtReleases":53,"collegeContacts":67,"collegePickups":100,"name":"Emilio Gallagher","proContacts":576,"proPickups":960,"rank":91,"sacksOnTeam":60,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":7},{"after":56,"before":54,"boughtReleases":14,"collegeContacts":12,"collegePickups":16,"name":"Dante Wynn","proContacts":381,"proPickups":960,"rank":220,"sacksOnTeam":71,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":56,"before":55,"boughtReleases":37,"collegeContacts":25,"collegePickups":40,"name":"Kendall O'Brien","proContacts":526,"proPickups":960,"rank":198,"sacksOnTeam":66,"seed":78210,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":68,"before":66,"boughtReleases":88,"collegeContacts":16,"collegePickups":20,"name":"Griffin Esparza","proContacts":646,"proPickups":960,"rank":83,"sacksOnTeam":47,"seed":78210,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":90,"before":95,"boughtReleases":131,"collegeContacts":36,"collegePickups":39,"name":"Marcus Holt","proContacts":769,"proPickups":960,"rank":7,"sacksOnTeam":38,"seed":78211,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":63,"before":62,"boughtReleases":39,"collegeContacts":19,"collegePickups":26,"name":"Darius Clay","proContacts":534,"proPickups":960,"rank":180,"sacksOnTeam":65,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":85,"before":84,"boughtReleases":120,"collegeContacts":10,"collegePickups":10,"name":"Theo Gordon","proContacts":725,"proPickups":960,"rank":43,"sacksOnTeam":42,"seed":78211,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":57,"before":59,"boughtReleases":21,"collegeContacts":50,"collegePickups":77,"name":"Damian Okoro","proContacts":465,"proPickups":960,"rank":252,"sacksOnTeam":68,"seed":78211,"takeaway":"Can miss the rusher in protection.","uncertainty":7},{"after":60,"before":55,"boughtReleases":49,"collegeContacts":20,"collegePickups":26,"name":"Orlando Douglas","proContacts":566,"proPickups":960,"rank":176,"sacksOnTeam":60,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":55,"before":58,"boughtReleases":52,"collegeContacts":16,"collegePickups":25,"name":"Sean Garza","proContacts":575,"proPickups":960,"rank":177,"sacksOnTeam":60,"seed":78211,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":79,"before":76,"boughtReleases":137,"collegeContacts":20,"collegePickups":21,"name":"Kai Dunham","proContacts":784,"proPickups":960,"rank":78,"sacksOnTeam":36,"seed":78211,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":69,"before":65,"boughtReleases":45,"collegeContacts":23,"collegePickups":30,"name":"Jamal Soto","proContacts":563,"proPickups":960,"rank":190,"sacksOnTeam":63,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":65,"before":63,"boughtReleases":83,"collegeContacts":9,"collegePickups":11,"name":"Chris Robinson","proContacts":637,"proPickups":960,"rank":160,"sacksOnTeam":48,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":80,"before":74,"boughtReleases":105,"collegeContacts":12,"collegePickups":12,"name":"Thomas Carey","proContacts":685,"proPickups":960,"rank":33,"sacksOnTeam":43,"seed":78211,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":89,"before":89,"boughtReleases":151,"collegeContacts":6,"collegePickups":6,"name":"Darius Frost","proContacts":806,"proPickups":960,"rank":49,"sacksOnTeam":35,"seed":78211,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":60,"before":54,"boughtReleases":42,"collegeContacts":37,"collegePickups":50,"name":"Luis Roberts","proContacts":555,"proPickups":960,"rank":181,"sacksOnTeam":63,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":59,"before":59,"boughtReleases":58,"collegeContacts":16,"collegePickups":24,"name":"Kareem Foster","proContacts":586,"proPickups":960,"rank":231,"sacksOnTeam":58,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":54,"before":60,"boughtReleases":24,"collegeContacts":24,"collegePickups":45,"name":"Justin Smith","proContacts":481,"proPickups":960,"rank":191,"sacksOnTeam":68,"seed":78211,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":83,"before":82,"boughtReleases":118,"collegeContacts":14,"collegePickups":15,"name":"Hunter Serrano","proContacts":715,"proPickups":960,"rank":36,"sacksOnTeam":42,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":63,"before":54,"boughtReleases":61,"collegeContacts":20,"collegePickups":25,"name":"Marcel Hamilton","proContacts":590,"proPickups":960,"rank":182,"sacksOnTeam":57,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":67,"before":58,"boughtReleases":52,"collegeContacts":23,"collegePickups":27,"name":"Joel Banks","proContacts":575,"proPickups":960,"rank":238,"sacksOnTeam":60,"seed":78211,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":80,"before":83,"boughtReleases":119,"collegeContacts":127,"collegePickups":149,"name":"Marcus Garza","proContacts":717,"proPickups":960,"rank":37,"sacksOnTeam":42,"seed":78211,"takeaway":"Gets into the rusher’s path.","uncertainty":7},{"after":63,"before":69,"boughtReleases":24,"collegeContacts":15,"collegePickups":22,"name":"Joel Flores","proContacts":477,"proPickups":960,"rank":105,"sacksOnTeam":68,"seed":78212,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":66,"before":71,"boughtReleases":74,"collegeContacts":33,"collegePickups":45,"name":"Jalen Evans","proContacts":613,"proPickups":960,"rank":93,"sacksOnTeam":54,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":56,"before":62,"boughtReleases":64,"collegeContacts":19,"collegePickups":33,"name":"Jamal Mercer","proContacts":593,"proPickups":960,"rank":164,"sacksOnTeam":57,"seed":78212,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":79,"before":77,"boughtReleases":84,"collegeContacts":23,"collegePickups":27,"name":"Morgan Dixon","proContacts":639,"proPickups":960,"rank":89,"sacksOnTeam":48,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":73,"before":77,"boughtReleases":86,"collegeContacts":19,"collegePickups":23,"name":"Malcolm Burton","proContacts":641,"proPickups":960,"rank":72,"sacksOnTeam":47,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":78,"before":73,"boughtReleases":129,"collegeContacts":15,"collegePickups":15,"name":"Alexander Clarke","proContacts":753,"proPickups":960,"rank":18,"sacksOnTeam":38,"seed":78212,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":60,"before":60,"boughtReleases":87,"collegeContacts":38,"collegePickups":53,"name":"Cody Ramírez","proContacts":646,"proPickups":960,"rank":196,"sacksOnTeam":47,"seed":78212,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":83,"before":80,"boughtReleases":120,"collegeContacts":13,"collegePickups":14,"name":"Colby Jennings","proContacts":728,"proPickups":960,"rank":25,"sacksOnTeam":42,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":85,"before":86,"boughtReleases":123,"collegeContacts":47,"collegePickups":50,"name":"Theo Bernard","proContacts":735,"proPickups":960,"rank":1,"sacksOnTeam":40,"seed":78212,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":65,"before":61,"boughtReleases":37,"collegeContacts":8,"collegePickups":9,"name":"Grant Taylor","proContacts":523,"proPickups":960,"rank":97,"sacksOnTeam":66,"seed":78212,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":80,"before":79,"boughtReleases":81,"collegeContacts":36,"collegePickups":42,"name":"Heath Kaur","proContacts":630,"proPickups":960,"rank":106,"sacksOnTeam":49,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":85,"before":83,"boughtReleases":154,"collegeContacts":13,"collegePickups":14,"name":"Darnell Fuller","proContacts":813,"proPickups":960,"rank":66,"sacksOnTeam":33,"seed":78212,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":67,"before":68,"boughtReleases":87,"collegeContacts":7,"collegePickups":10,"name":"Jalen McCall","proContacts":643,"proPickups":960,"rank":155,"sacksOnTeam":47,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":77,"before":78,"boughtReleases":109,"collegeContacts":16,"collegePickups":19,"name":"Liam Burns","proContacts":695,"proPickups":960,"rank":87,"sacksOnTeam":43,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":60,"before":54,"boughtReleases":46,"collegeContacts":49,"collegePickups":71,"name":"Bryce Jackson","proContacts":566,"proPickups":960,"rank":215,"sacksOnTeam":63,"seed":78212,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":64,"before":57,"boughtReleases":88,"collegeContacts":13,"collegePickups":15,"name":"Warren Sawyer","proContacts":646,"proPickups":960,"rank":142,"sacksOnTeam":47,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":81,"before":76,"boughtReleases":142,"collegeContacts":11,"collegePickups":11,"name":"Walter Monroe","proContacts":789,"proPickups":960,"rank":26,"sacksOnTeam":36,"seed":78212,"takeaway":"Gets into the rusher’s path.","uncertainty":11},{"after":73,"before":64,"boughtReleases":64,"collegeContacts":17,"collegePickups":18,"name":"Mason James","proContacts":593,"proPickups":960,"rank":197,"sacksOnTeam":57,"seed":78212,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":66,"before":66,"boughtReleases":118,"collegeContacts":14,"collegePickups":19,"name":"Julián Wynn","proContacts":715,"proPickups":960,"rank":90,"sacksOnTeam":42,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":54,"before":59,"boughtReleases":39,"collegeContacts":9,"collegePickups":16,"name":"Corey Reed","proContacts":534,"proPickups":960,"rank":143,"sacksOnTeam":65,"seed":78212,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":77,"before":81,"boughtReleases":80,"collegeContacts":12,"collegePickups":15,"name":"Levi Foster","proContacts":628,"proPickups":960,"rank":27,"sacksOnTeam":49,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":89,"before":95,"boughtReleases":125,"collegeContacts":13,"collegePickups":15,"name":"Anthony Hernández","proContacts":737,"proPickups":960,"rank":5,"sacksOnTeam":40,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":60,"before":56,"boughtReleases":51,"collegeContacts":11,"collegePickups":13,"name":"Jacob Gray","proContacts":569,"proPickups":960,"rank":172,"sacksOnTeam":60,"seed":78212,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":56,"before":56,"boughtReleases":28,"collegeContacts":18,"collegePickups":29,"name":"Spencer Powell","proContacts":488,"proPickups":960,"rank":199,"sacksOnTeam":68,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":62,"before":62,"boughtReleases":40,"collegeContacts":0,"collegePickups":0,"name":"Cecil Beck","proContacts":540,"proPickups":960,"rank":158,"sacksOnTeam":65,"seed":78213,"takeaway":"No college pickups to evaluate.","uncertainty":12},{"after":60,"before":65,"boughtReleases":35,"collegeContacts":12,"collegePickups":21,"name":"Damon Buchanan","proContacts":512,"proPickups":960,"rank":109,"sacksOnTeam":66,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":67,"before":68,"boughtReleases":75,"collegeContacts":5,"collegePickups":7,"name":"Diego Butler","proContacts":614,"proPickups":960,"rank":128,"sacksOnTeam":54,"seed":78213,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":69,"before":60,"boughtReleases":89,"collegeContacts":32,"collegePickups":37,"name":"Joshua Kim","proContacts":649,"proPickups":960,"rank":200,"sacksOnTeam":47,"seed":78213,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":64,"before":65,"boughtReleases":79,"collegeContacts":9,"collegePickups":13,"name":"Zachary Frost","proContacts":627,"proPickups":960,"rank":146,"sacksOnTeam":50,"seed":78213,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":48,"before":47,"boughtReleases":14,"collegeContacts":10,"collegePickups":16,"name":"Andrés Ortiz","proContacts":377,"proPickups":960,"rank":251,"sacksOnTeam":71,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":46,"before":49,"boughtReleases":19,"collegeContacts":21,"collegePickups":38,"name":"Chase Fitzgerald","proContacts":433,"proPickups":960,"rank":222,"sacksOnTeam":68,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":53,"before":54,"boughtReleases":33,"collegeContacts":23,"collegePickups":36,"name":"Tyler Marshall","proContacts":504,"proPickups":960,"rank":223,"sacksOnTeam":67,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":56,"before":55,"boughtReleases":39,"collegeContacts":1,"collegePickups":1,"name":"Jared Okoro","proContacts":531,"proPickups":960,"rank":265,"sacksOnTeam":65,"seed":78213,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":69,"before":69,"boughtReleases":71,"collegeContacts":4,"collegePickups":5,"name":"Pedro Rhodes-Smith","proContacts":607,"proPickups":960,"rank":139,"sacksOnTeam":54,"seed":78213,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":67,"before":72,"boughtReleases":40,"collegeContacts":9,"collegePickups":17,"name":"Parker Salazar","proContacts":542,"proPickups":960,"rank":76,"sacksOnTeam":65,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":45,"before":45,"boughtReleases":15,"collegeContacts":4,"collegePickups":8,"name":"Russell Patterson","proContacts":402,"proPickups":960,"rank":270,"sacksOnTeam":69,"seed":78213,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":66,"before":69,"boughtReleases":87,"collegeContacts":1,"collegePickups":2,"name":"Louis Wilder","proContacts":646,"proPickups":960,"rank":42,"sacksOnTeam":47,"seed":78213,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":43,"before":38,"boughtReleases":16,"collegeContacts":17,"collegePickups":31,"name":"Levi Gray","proContacts":418,"proPickups":960,"rank":269,"sacksOnTeam":68,"seed":78213,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":57,"before":54,"boughtReleases":26,"collegeContacts":38,"collegePickups":54,"name":"Kelvin Acosta","proContacts":483,"proPickups":960,"rank":160,"sacksOnTeam":68,"seed":78214,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":53,"before":51,"boughtReleases":36,"collegeContacts":34,"collegePickups":53,"name":"Pablo White","proContacts":513,"proPickups":960,"rank":161,"sacksOnTeam":66,"seed":78214,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":40,"before":50,"boughtReleases":14,"collegeContacts":5,"collegePickups":17,"name":"Mario Freeman","proContacts":371,"proPickups":960,"rank":228,"sacksOnTeam":71,"seed":78214,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":63,"before":61,"boughtReleases":21,"collegeContacts":3,"collegePickups":3,"name":"Orlando Carter","proContacts":445,"proPickups":960,"rank":229,"sacksOnTeam":68,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":53,"before":54,"boughtReleases":37,"collegeContacts":19,"collegePickups":33,"name":"Adrian Davenport","proContacts":520,"proPickups":960,"rank":208,"sacksOnTeam":66,"seed":78214,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":49,"before":52,"boughtReleases":71,"collegeContacts":18,"collegePickups":35,"name":"Nolan McCall","proContacts":607,"proPickups":960,"rank":209,"sacksOnTeam":54,"seed":78214,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":46,"before":47,"boughtReleases":39,"collegeContacts":1,"collegePickups":3,"name":"Nolan Bowen","proContacts":528,"proPickups":960,"rank":253,"sacksOnTeam":65,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":83,"before":83,"boughtReleases":89,"collegeContacts":20,"collegePickups":22,"name":"Everett Brown","proContacts":650,"proPickups":960,"rank":42,"sacksOnTeam":47,"seed":78214,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":71,"before":72,"boughtReleases":84,"collegeContacts":4,"collegePickups":6,"name":"Calvin Hill","proContacts":639,"proPickups":960,"rank":71,"sacksOnTeam":48,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":66,"before":62,"boughtReleases":90,"collegeContacts":13,"collegePickups":15,"name":"Silas Lowe","proContacts":653,"proPickups":960,"rank":141,"sacksOnTeam":47,"seed":78214,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":47,"before":45,"boughtReleases":24,"collegeContacts":1,"collegePickups":1,"name":"Bryce Daniels","proContacts":478,"proPickups":960,"rank":268,"sacksOnTeam":68,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":66,"before":63,"boughtReleases":76,"collegeContacts":4,"collegePickups":4,"name":"Cole Holt","proContacts":619,"proPickups":960,"rank":216,"sacksOnTeam":53,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":55,"before":57,"boughtReleases":70,"collegeContacts":3,"collegePickups":6,"name":"Taylor Abbott","proContacts":606,"proPickups":960,"rank":109,"sacksOnTeam":54,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":45,"before":42,"boughtReleases":19,"collegeContacts":9,"collegePickups":15,"name":"Carter Mason","proContacts":440,"proPickups":960,"rank":248,"sacksOnTeam":68,"seed":78214,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":38,"before":45,"boughtReleases":14,"collegeContacts":1,"collegePickups":4,"name":"Quentin Bates","proContacts":362,"proPickups":960,"rank":270,"sacksOnTeam":71,"seed":78214,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":52,"before":52,"boughtReleases":49,"collegeContacts":6,"collegePickups":10,"name":"Sebastian Holt","proContacts":566,"proPickups":960,"rank":186,"sacksOnTeam":60,"seed":78215,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":67,"before":65,"boughtReleases":41,"collegeContacts":9,"collegePickups":12,"name":"Amari Henderson","proContacts":544,"proPickups":960,"rank":131,"sacksOnTeam":64,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":47,"before":46,"boughtReleases":50,"collegeContacts":3,"collegePickups":5,"name":"Reuben Porter","proContacts":568,"proPickups":960,"rank":225,"sacksOnTeam":60,"seed":78215,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":74,"before":80,"boughtReleases":91,"collegeContacts":1,"collegePickups":5,"name":"Arthur Clay","proContacts":657,"proPickups":960,"rank":12,"sacksOnTeam":46,"seed":78215,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":60,"before":62,"boughtReleases":20,"collegeContacts":17,"collegePickups":26,"name":"Sebastian Ramírez","proContacts":441,"proPickups":960,"rank":175,"sacksOnTeam":68,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":73,"before":76,"boughtReleases":98,"collegeContacts":5,"collegePickups":9,"name":"Wes Barnes","proContacts":675,"proPickups":960,"rank":65,"sacksOnTeam":44,"seed":78215,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":81,"before":80,"boughtReleases":119,"collegeContacts":43,"collegePickups":49,"name":"René Roberts","proContacts":717,"proPickups":960,"rank":15,"sacksOnTeam":42,"seed":78215,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":50,"before":46,"boughtReleases":24,"collegeContacts":12,"collegePickups":17,"name":"Devon Gates","proContacts":477,"proPickups":960,"rank":263,"sacksOnTeam":68,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":50,"before":61,"boughtReleases":64,"collegeContacts":6,"collegePickups":16,"name":"Marcus Jennings","proContacts":593,"proPickups":960,"rank":114,"sacksOnTeam":57,"seed":78215,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":52,"before":48,"boughtReleases":21,"collegeContacts":12,"collegePickups":18,"name":"Eric Liu","proContacts":451,"proPickups":960,"rank":267,"sacksOnTeam":68,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":61,"before":62,"boughtReleases":39,"collegeContacts":20,"collegePickups":29,"name":"Tristan Russell","proContacts":534,"proPickups":960,"rank":206,"sacksOnTeam":65,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":72,"before":63,"boughtReleases":86,"collegeContacts":38,"collegePickups":45,"name":"Casey Graham","proContacts":641,"proPickups":960,"rank":115,"sacksOnTeam":47,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":63,"before":61,"boughtReleases":95,"collegeContacts":27,"collegePickups":35,"name":"Nathan King","proContacts":664,"proPickups":960,"rank":176,"sacksOnTeam":45,"seed":78215,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":84,"before":82,"boughtReleases":125,"collegeContacts":21,"collegePickups":21,"name":"Ronan Smith","proContacts":740,"proPickups":960,"rank":91,"sacksOnTeam":40,"seed":78215,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":74,"before":70,"boughtReleases":77,"collegeContacts":53,"collegePickups":66,"name":"Ian Torres","proContacts":623,"proPickups":960,"rank":136,"sacksOnTeam":52,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":68,"before":70,"boughtReleases":72,"collegeContacts":6,"collegePickups":8,"name":"Gideon Caldwell","proContacts":611,"proPickups":960,"rank":116,"sacksOnTeam":54,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":10},{"after":74,"before":78,"boughtReleases":115,"collegeContacts":14,"collegePickups":18,"name":"Nelson Barrett","proContacts":705,"proPickups":960,"rank":125,"sacksOnTeam":43,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":70,"before":68,"boughtReleases":96,"collegeContacts":3,"collegePickups":3,"name":"Victor Nelson","proContacts":668,"proPickups":960,"rank":97,"sacksOnTeam":45,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":58,"before":65,"boughtReleases":21,"collegeContacts":13,"collegePickups":24,"name":"Hunter Myers","proContacts":450,"proPickups":960,"rank":173,"sacksOnTeam":68,"seed":78216,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":89,"before":92,"boughtReleases":128,"collegeContacts":88,"collegePickups":94,"name":"Francisco Taylor","proContacts":749,"proPickups":960,"rank":25,"sacksOnTeam":39,"seed":78216,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":85,"before":83,"boughtReleases":140,"collegeContacts":4,"collegePickups":4,"name":"Sean Nash","proContacts":788,"proPickups":960,"rank":56,"sacksOnTeam":36,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":75,"before":75,"boughtReleases":108,"collegeContacts":72,"collegePickups":83,"name":"Simon Finch","proContacts":693,"proPickups":960,"rank":51,"sacksOnTeam":43,"seed":78216,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":73,"before":78,"boughtReleases":116,"collegeContacts":7,"collegePickups":10,"name":"Levi Greene","proContacts":706,"proPickups":960,"rank":63,"sacksOnTeam":43,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":83,"before":83,"boughtReleases":132,"collegeContacts":32,"collegePickups":38,"name":"Brian Barker","proContacts":769,"proPickups":960,"rank":26,"sacksOnTeam":38,"seed":78216,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":77,"before":72,"boughtReleases":120,"collegeContacts":26,"collegePickups":27,"name":"Warren Lewis","proContacts":729,"proPickups":960,"rank":82,"sacksOnTeam":42,"seed":78216,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":74,"before":73,"boughtReleases":96,"collegeContacts":4,"collegePickups":4,"name":"Easton Nash","proContacts":667,"proPickups":960,"rank":163,"sacksOnTeam":45,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":55,"before":57,"boughtReleases":15,"collegeContacts":3,"collegePickups":5,"name":"Adrian Barnes","proContacts":402,"proPickups":960,"rank":224,"sacksOnTeam":69,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":48,"before":49,"boughtReleases":26,"collegeContacts":0,"collegePickups":1,"name":"Carson Reynolds","proContacts":483,"proPickups":960,"rank":252,"sacksOnTeam":68,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":82,"before":83,"boughtReleases":132,"collegeContacts":99,"collegePickups":111,"name":"Carlos Holland","proContacts":769,"proPickups":960,"rank":36,"sacksOnTeam":38,"seed":78216,"takeaway":"Gets into the rusher’s path.","uncertainty":7},{"after":64,"before":66,"boughtReleases":91,"collegeContacts":19,"collegePickups":25,"name":"Keith Ellington","proContacts":654,"proPickups":960,"rank":200,"sacksOnTeam":47,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":81,"before":78,"boughtReleases":120,"collegeContacts":9,"collegePickups":10,"name":"Clayton Corbett","proContacts":729,"proPickups":960,"rank":74,"sacksOnTeam":42,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":66,"before":64,"boughtReleases":83,"collegeContacts":31,"collegePickups":36,"name":"Pablo Ahmed","proContacts":636,"proPickups":960,"rank":164,"sacksOnTeam":48,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":80,"before":79,"boughtReleases":105,"collegeContacts":6,"collegePickups":7,"name":"Gregory Quinn","proContacts":689,"proPickups":960,"rank":83,"sacksOnTeam":43,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":66,"before":66,"boughtReleases":79,"collegeContacts":16,"collegePickups":22,"name":"Quentin Fuller","proContacts":623,"proPickups":960,"rank":132,"sacksOnTeam":50,"seed":78216,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":81,"before":83,"boughtReleases":86,"collegeContacts":5,"collegePickups":6,"name":"Edgar Lee","proContacts":641,"proPickups":960,"rank":30,"sacksOnTeam":47,"seed":78216,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":56,"before":58,"boughtReleases":31,"collegeContacts":17,"collegePickups":28,"name":"Tariq Gaines","proContacts":501,"proPickups":960,"rank":191,"sacksOnTeam":67,"seed":78217,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":64,"before":66,"boughtReleases":58,"collegeContacts":4,"collegePickups":6,"name":"Brett Brown","proContacts":589,"proPickups":960,"rank":95,"sacksOnTeam":58,"seed":78217,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":85,"before":85,"boughtReleases":152,"collegeContacts":17,"collegePickups":19,"name":"Solomon Acosta","proContacts":807,"proPickups":960,"rank":23,"sacksOnTeam":34,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":65,"before":64,"boughtReleases":89,"collegeContacts":60,"collegePickups":77,"name":"Chris Durán","proContacts":652,"proPickups":960,"rank":96,"sacksOnTeam":47,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":66,"before":68,"boughtReleases":42,"collegeContacts":11,"collegePickups":16,"name":"Isaiah Cameron","proContacts":551,"proPickups":960,"rank":108,"sacksOnTeam":63,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":64,"before":62,"boughtReleases":89,"collegeContacts":19,"collegePickups":25,"name":"Kofi Blackwell","proContacts":652,"proPickups":960,"rank":212,"sacksOnTeam":47,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":73,"before":68,"boughtReleases":96,"collegeContacts":24,"collegePickups":28,"name":"Mario Nash","proContacts":668,"proPickups":960,"rank":85,"sacksOnTeam":45,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":84,"before":83,"boughtReleases":119,"collegeContacts":5,"collegePickups":5,"name":"Cole Felton","proContacts":717,"proPickups":960,"rank":46,"sacksOnTeam":42,"seed":78217,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":72,"before":72,"boughtReleases":70,"collegeContacts":2,"collegePickups":3,"name":"Cole Collins","proContacts":606,"proPickups":960,"rank":124,"sacksOnTeam":54,"seed":78217,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":82,"before":79,"boughtReleases":108,"collegeContacts":6,"collegePickups":6,"name":"Roman Andrade","proContacts":693,"proPickups":960,"rank":148,"sacksOnTeam":43,"seed":78217,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":74,"before":75,"boughtReleases":92,"collegeContacts":13,"collegePickups":15,"name":"Leo Bryant","proContacts":659,"proPickups":960,"rank":76,"sacksOnTeam":46,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":68,"before":70,"boughtReleases":39,"collegeContacts":14,"collegePickups":19,"name":"Patrick Fowler","proContacts":530,"proPickups":960,"rank":182,"sacksOnTeam":65,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":62,"before":59,"boughtReleases":39,"collegeContacts":4,"collegePickups":4,"name":"Paul Durán","proContacts":537,"proPickups":960,"rank":243,"sacksOnTeam":65,"seed":78217,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":57,"before":59,"boughtReleases":41,"collegeContacts":29,"collegePickups":45,"name":"Esteban Norris","proContacts":544,"proPickups":960,"rank":252,"sacksOnTeam":64,"seed":78217,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":76,"before":79,"boughtReleases":120,"collegeContacts":25,"collegePickups":30,"name":"Ethan Liu","proContacts":725,"proPickups":960,"rank":24,"sacksOnTeam":42,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":93,"before":94,"boughtReleases":162,"collegeContacts":10,"collegePickups":10,"name":"Darnell Dennis","proContacts":822,"proPickups":960,"rank":27,"sacksOnTeam":32,"seed":78217,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":91,"before":87,"boughtReleases":169,"collegeContacts":38,"collegePickups":42,"name":"Troy Joseph","proContacts":833,"proPickups":960,"rank":28,"sacksOnTeam":32,"seed":78217,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":73,"before":70,"boughtReleases":111,"collegeContacts":32,"collegePickups":37,"name":"Luis Navarro","proContacts":700,"proPickups":960,"rank":183,"sacksOnTeam":43,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":91,"before":95,"boughtReleases":130,"collegeContacts":30,"collegePickups":32,"name":"Dominic Morales","proContacts":764,"proPickups":960,"rank":41,"sacksOnTeam":38,"seed":78217,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":55,"before":55,"boughtReleases":19,"collegeContacts":6,"collegePickups":8,"name":"Cameron Patterson","proContacts":435,"proPickups":960,"rank":204,"sacksOnTeam":68,"seed":78217,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":93,"before":88,"boughtReleases":167,"collegeContacts":17,"collegePickups":17,"name":"Nelson Greene","proContacts":830,"proPickups":960,"rank":53,"sacksOnTeam":32,"seed":78217,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":74,"before":77,"boughtReleases":91,"collegeContacts":87,"collegePickups":113,"name":"Manuel Ingram","proContacts":656,"proPickups":960,"rank":125,"sacksOnTeam":47,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":72,"before":69,"boughtReleases":50,"collegeContacts":11,"collegePickups":12,"name":"Andrés Hayes","proContacts":568,"proPickups":960,"rank":173,"sacksOnTeam":60,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":76,"before":71,"boughtReleases":97,"collegeContacts":44,"collegePickups":50,"name":"Louis Jones","proContacts":670,"proPickups":960,"rank":77,"sacksOnTeam":45,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":73,"before":72,"boughtReleases":128,"collegeContacts":10,"collegePickups":13,"name":"Jay Quinn","proContacts":749,"proPickups":960,"rank":126,"sacksOnTeam":39,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":57,"before":55,"boughtReleases":50,"collegeContacts":11,"collegePickups":15,"name":"Eric Dalton","proContacts":566,"proPickups":960,"rank":244,"sacksOnTeam":60,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":76,"before":70,"boughtReleases":50,"collegeContacts":27,"collegePickups":33,"name":"Brian Watson","proContacts":567,"proPickups":960,"rank":174,"sacksOnTeam":60,"seed":78217,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":59,"before":67,"boughtReleases":37,"collegeContacts":19,"collegePickups":33,"name":"Alexander Davenport","proContacts":524,"proPickups":960,"rank":184,"sacksOnTeam":66,"seed":78217,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":68,"before":67,"boughtReleases":66,"collegeContacts":16,"collegePickups":21,"name":"William Butler","proContacts":597,"proPickups":960,"rank":44,"sacksOnTeam":56,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":68,"before":72,"boughtReleases":75,"collegeContacts":8,"collegePickups":11,"name":"Aidan Berry","proContacts":614,"proPickups":960,"rank":63,"sacksOnTeam":54,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":56,"before":54,"boughtReleases":49,"collegeContacts":9,"collegePickups":11,"name":"Isaiah Bell","proContacts":566,"proPickups":960,"rank":201,"sacksOnTeam":60,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":71,"before":76,"boughtReleases":96,"collegeContacts":55,"collegePickups":73,"name":"Sean Alexander","proContacts":668,"proPickups":960,"rank":113,"sacksOnTeam":45,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":66,"before":63,"boughtReleases":64,"collegeContacts":38,"collegePickups":51,"name":"Tariq Hart","proContacts":595,"proPickups":960,"rank":166,"sacksOnTeam":56,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":67,"before":65,"boughtReleases":58,"collegeContacts":73,"collegePickups":93,"name":"Ethan Alexander","proContacts":587,"proPickups":960,"rank":114,"sacksOnTeam":58,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":7},{"after":61,"before":60,"boughtReleases":64,"collegeContacts":35,"collegePickups":48,"name":"Colby Holt","proContacts":596,"proPickups":960,"rank":115,"sacksOnTeam":56,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":48,"before":39,"boughtReleases":15,"collegeContacts":11,"collegePickups":13,"name":"Liam Hardy","proContacts":398,"proPickups":960,"rank":259,"sacksOnTeam":69,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":69,"before":66,"boughtReleases":46,"collegeContacts":9,"collegePickups":10,"name":"Asa Burke","proContacts":566,"proPickups":960,"rank":81,"sacksOnTeam":63,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":53,"before":49,"boughtReleases":28,"collegeContacts":25,"collegePickups":41,"name":"Mateo Norris","proContacts":487,"proPickups":960,"rank":239,"sacksOnTeam":68,"seed":78218,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":73,"before":70,"boughtReleases":91,"collegeContacts":37,"collegePickups":45,"name":"Pablo Gates","proContacts":657,"proPickups":960,"rank":141,"sacksOnTeam":46,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":75,"before":74,"boughtReleases":79,"collegeContacts":2,"collegePickups":2,"name":"Harold Hughes","proContacts":627,"proPickups":960,"rank":83,"sacksOnTeam":50,"seed":78218,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":59,"before":63,"boughtReleases":79,"collegeContacts":3,"collegePickups":6,"name":"Daniel Monroe","proContacts":626,"proPickups":960,"rank":157,"sacksOnTeam":50,"seed":78218,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":43,"before":46,"boughtReleases":19,"collegeContacts":10,"collegePickups":19,"name":"DeAndre Fernández","proContacts":433,"proPickups":960,"rank":256,"sacksOnTeam":68,"seed":78218,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":37,"before":38,"boughtReleases":15,"collegeContacts":10,"collegePickups":20,"name":"Seth Scott","proContacts":415,"proPickups":960,"rank":255,"sacksOnTeam":68,"seed":78218,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":56,"before":50,"boughtReleases":39,"collegeContacts":64,"collegePickups":92,"name":"Jack Hernández","proContacts":534,"proPickups":960,"rank":260,"sacksOnTeam":65,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":76,"before":75,"boughtReleases":81,"collegeContacts":15,"collegePickups":16,"name":"Rory Hayes","proContacts":630,"proPickups":960,"rank":52,"sacksOnTeam":49,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":76,"before":68,"boughtReleases":58,"collegeContacts":85,"collegePickups":104,"name":"Justin Frost","proContacts":586,"proPickups":960,"rank":64,"sacksOnTeam":58,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":7},{"after":47,"before":40,"boughtReleases":15,"collegeContacts":11,"collegePickups":14,"name":"Owen Aguilar","proContacts":406,"proPickups":960,"rank":261,"sacksOnTeam":69,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":63,"before":60,"boughtReleases":63,"collegeContacts":8,"collegePickups":10,"name":"Kwame Lam","proContacts":591,"proPickups":960,"rank":193,"sacksOnTeam":57,"seed":78218,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":56,"before":59,"boughtReleases":21,"collegeContacts":1,"collegePickups":4,"name":"Alec Rivera","proContacts":460,"proPickups":960,"rank":186,"sacksOnTeam":68,"seed":78218,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":47,"before":42,"boughtReleases":22,"collegeContacts":25,"collegePickups":38,"name":"Maxwell Walden","proContacts":473,"proPickups":960,"rank":271,"sacksOnTeam":68,"seed":78218,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":53,"before":53,"boughtReleases":41,"collegeContacts":1,"collegePickups":2,"name":"Asa Sanders","proContacts":548,"proPickups":960,"rank":251,"sacksOnTeam":64,"seed":78218,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":70,"before":66,"boughtReleases":118,"collegeContacts":41,"collegePickups":48,"name":"David Young","proContacts":712,"proPickups":960,"rank":87,"sacksOnTeam":42,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":78,"before":79,"boughtReleases":115,"collegeContacts":13,"collegePickups":16,"name":"Ahmad Rhodes","proContacts":705,"proPickups":960,"rank":40,"sacksOnTeam":43,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":70,"before":72,"boughtReleases":84,"collegeContacts":5,"collegePickups":7,"name":"Gabriel Gallagher","proContacts":639,"proPickups":960,"rank":61,"sacksOnTeam":48,"seed":78219,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":49,"before":50,"boughtReleases":21,"collegeContacts":35,"collegePickups":59,"name":"Anthony Graham","proContacts":444,"proPickups":960,"rank":221,"sacksOnTeam":68,"seed":78219,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":86,"before":82,"boughtReleases":135,"collegeContacts":11,"collegePickups":11,"name":"Samuel Cabrera","proContacts":779,"proPickups":960,"rank":41,"sacksOnTeam":36,"seed":78219,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":75,"before":75,"boughtReleases":87,"collegeContacts":18,"collegePickups":21,"name":"Kurt Cameron","proContacts":645,"proPickups":960,"rank":131,"sacksOnTeam":47,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":60,"before":59,"boughtReleases":70,"collegeContacts":7,"collegePickups":9,"name":"Sean Fields","proContacts":607,"proPickups":960,"rank":213,"sacksOnTeam":54,"seed":78219,"takeaway":"Few pass-protection pickups on film.","uncertainty":10},{"after":77,"before":78,"boughtReleases":108,"collegeContacts":17,"collegePickups":20,"name":"Barrett Nelson","proContacts":693,"proPickups":960,"rank":68,"sacksOnTeam":43,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":72,"before":63,"boughtReleases":64,"collegeContacts":16,"collegePickups":18,"name":"Morgan Walker","proContacts":597,"proPickups":960,"rank":150,"sacksOnTeam":56,"seed":78219,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":72,"before":71,"boughtReleases":94,"collegeContacts":34,"collegePickups":38,"name":"Connor Hamilton","proContacts":663,"proPickups":960,"rank":120,"sacksOnTeam":46,"seed":78219,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":58,"before":55,"boughtReleases":40,"collegeContacts":28,"collegePickups":37,"name":"Nathan Gibson","proContacts":542,"proPickups":960,"rank":226,"sacksOnTeam":65,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":64,"before":66,"boughtReleases":55,"collegeContacts":18,"collegePickups":26,"name":"Julian Clemons","proContacts":581,"proPickups":960,"rank":97,"sacksOnTeam":59,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":78,"before":81,"boughtReleases":91,"collegeContacts":37,"collegePickups":43,"name":"Edwin Thompson","proContacts":657,"proPickups":960,"rank":30,"sacksOnTeam":46,"seed":78219,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":52,"before":50,"boughtReleases":23,"collegeContacts":2,"collegePickups":2,"name":"Kurt Ford","proContacts":473,"proPickups":960,"rank":196,"sacksOnTeam":68,"seed":78220,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":54,"before":56,"boughtReleases":18,"collegeContacts":4,"collegePickups":8,"name":"Laurence Carroll","proContacts":433,"proPickups":960,"rank":205,"sacksOnTeam":68,"seed":78220,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":74,"before":76,"boughtReleases":64,"collegeContacts":8,"collegePickups":11,"name":"Brett Washington","proContacts":596,"proPickups":960,"rank":85,"sacksOnTeam":56,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":67,"before":59,"boughtReleases":42,"collegeContacts":26,"collegePickups":29,"name":"Noel Rhodes","proContacts":551,"proPickups":960,"rank":228,"sacksOnTeam":63,"seed":78220,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":56,"before":66,"boughtReleases":30,"collegeContacts":28,"collegePickups":45,"name":"Emmanuel Farley","proContacts":500,"proPickups":960,"rank":210,"sacksOnTeam":67,"seed":78220,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":66,"before":57,"boughtReleases":29,"collegeContacts":31,"collegePickups":39,"name":"Julián Hill","proContacts":493,"proPickups":960,"rank":190,"sacksOnTeam":68,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":45,"before":49,"boughtReleases":28,"collegeContacts":21,"collegePickups":40,"name":"Jay Anderson","proContacts":486,"proPickups":960,"rank":197,"sacksOnTeam":68,"seed":78220,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":45,"before":47,"boughtReleases":21,"collegeContacts":8,"collegePickups":14,"name":"Damian O'Brien","proContacts":472,"proPickups":960,"rank":262,"sacksOnTeam":68,"seed":78220,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":64,"before":64,"boughtReleases":41,"collegeContacts":22,"collegePickups":31,"name":"Dorian Kelley","proContacts":543,"proPickups":960,"rank":144,"sacksOnTeam":64,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":55,"before":48,"boughtReleases":21,"collegeContacts":15,"collegePickups":19,"name":"Dante Ahmed","proContacts":465,"proPickups":960,"rank":234,"sacksOnTeam":68,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":60,"before":60,"boughtReleases":37,"collegeContacts":4,"collegePickups":6,"name":"Noel Okoro","proContacts":521,"proPickups":960,"rank":145,"sacksOnTeam":66,"seed":78220,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":58,"before":54,"boughtReleases":41,"collegeContacts":16,"collegePickups":22,"name":"Isaiah Little","proContacts":546,"proPickups":960,"rank":235,"sacksOnTeam":64,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":69,"before":61,"boughtReleases":71,"collegeContacts":51,"collegePickups":62,"name":"Raymond Cross","proContacts":607,"proPickups":960,"rank":157,"sacksOnTeam":54,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":65,"before":71,"boughtReleases":52,"collegeContacts":12,"collegePickups":19,"name":"Santiago Bradford","proContacts":575,"proPickups":960,"rank":158,"sacksOnTeam":60,"seed":78220,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":54,"before":46,"boughtReleases":39,"collegeContacts":28,"collegePickups":39,"name":"Everett Coleman","proContacts":527,"proPickups":960,"rank":263,"sacksOnTeam":66,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":67,"before":63,"boughtReleases":52,"collegeContacts":38,"collegePickups":48,"name":"Jay Gallagher","proContacts":575,"proPickups":960,"rank":97,"sacksOnTeam":60,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":51,"before":48,"boughtReleases":21,"collegeContacts":31,"collegePickups":47,"name":"Ryan Kaur","proContacts":462,"proPickups":960,"rank":206,"sacksOnTeam":68,"seed":78220,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":65,"before":69,"boughtReleases":42,"collegeContacts":24,"collegePickups":33,"name":"Amari Kaur","proContacts":557,"proPickups":960,"rank":101,"sacksOnTeam":63,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":56,"before":56,"boughtReleases":85,"collegeContacts":14,"collegePickups":20,"name":"Jonah Smith","proContacts":640,"proPickups":960,"rank":214,"sacksOnTeam":47,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":79,"before":80,"boughtReleases":79,"collegeContacts":23,"collegePickups":27,"name":"Julián Turner","proContacts":626,"proPickups":960,"rank":102,"sacksOnTeam":50,"seed":78220,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":51,"before":50,"boughtReleases":39,"collegeContacts":32,"collegePickups":53,"name":"DeAndre O'Brien","proContacts":534,"proPickups":960,"rank":249,"sacksOnTeam":65,"seed":78220,"takeaway":"Can miss the rusher in protection.","uncertainty":8},{"after":76,"before":77,"boughtReleases":116,"collegeContacts":24,"collegePickups":30,"name":"Cole Clay","proContacts":706,"proPickups":960,"rank":42,"sacksOnTeam":43,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":65,"before":64,"boughtReleases":39,"collegeContacts":24,"collegePickups":33,"name":"Everett Ellington","proContacts":531,"proPickups":960,"rank":161,"sacksOnTeam":65,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":68,"before":66,"boughtReleases":81,"collegeContacts":10,"collegePickups":13,"name":"Amir Turner","proContacts":631,"proPickups":960,"rank":175,"sacksOnTeam":49,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":61,"before":57,"boughtReleases":30,"collegeContacts":17,"collegePickups":21,"name":"Griffin Marshall","proContacts":500,"proPickups":960,"rank":248,"sacksOnTeam":67,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":54,"before":56,"boughtReleases":24,"collegeContacts":10,"collegePickups":17,"name":"Roman Butler","proContacts":481,"proPickups":960,"rank":218,"sacksOnTeam":68,"seed":78221,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":89,"before":89,"boughtReleases":173,"collegeContacts":11,"collegePickups":11,"name":"Leo Hayes","proContacts":842,"proPickups":960,"rank":2,"sacksOnTeam":30,"seed":78221,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":57,"before":57,"boughtReleases":67,"collegeContacts":6,"collegePickups":9,"name":"Troy Atkinson","proContacts":599,"proPickups":960,"rank":219,"sacksOnTeam":56,"seed":78221,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":72,"before":67,"boughtReleases":65,"collegeContacts":12,"collegePickups":13,"name":"Jalen Lam","proContacts":597,"proPickups":960,"rank":141,"sacksOnTeam":56,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":70,"before":70,"boughtReleases":72,"collegeContacts":4,"collegePickups":5,"name":"Louis Bishop","proContacts":609,"proPickups":960,"rank":134,"sacksOnTeam":54,"seed":78221,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":75,"before":70,"boughtReleases":86,"collegeContacts":31,"collegePickups":36,"name":"Maxwell Russell","proContacts":641,"proPickups":960,"rank":152,"sacksOnTeam":47,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":60,"before":57,"boughtReleases":76,"collegeContacts":22,"collegePickups":30,"name":"Orlando Taylor","proContacts":617,"proPickups":960,"rank":229,"sacksOnTeam":54,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":68,"before":69,"boughtReleases":72,"collegeContacts":19,"collegePickups":24,"name":"Noel Stokes","proContacts":610,"proPickups":960,"rank":176,"sacksOnTeam":54,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":84,"before":86,"boughtReleases":115,"collegeContacts":17,"collegePickups":21,"name":"Kendall Delgado","proContacts":705,"proPickups":960,"rank":68,"sacksOnTeam":43,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":71,"before":70,"boughtReleases":96,"collegeContacts":17,"collegePickups":21,"name":"Garrett Tanner","proContacts":668,"proPickups":960,"rank":135,"sacksOnTeam":45,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":74,"before":78,"boughtReleases":120,"collegeContacts":29,"collegePickups":36,"name":"Walter Singh","proContacts":731,"proPickups":960,"rank":125,"sacksOnTeam":42,"seed":78221,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":83,"before":81,"boughtReleases":132,"collegeContacts":63,"collegePickups":71,"name":"Charles Rhodes-Smith","proContacts":771,"proPickups":960,"rank":60,"sacksOnTeam":37,"seed":78221,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":69,"before":75,"boughtReleases":54,"collegeContacts":0,"collegePickups":2,"name":"Jonathan Ford","proContacts":576,"proPickups":960,"rank":186,"sacksOnTeam":59,"seed":78221,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":77,"before":75,"boughtReleases":99,"collegeContacts":8,"collegePickups":9,"name":"René Burton","proContacts":676,"proPickups":960,"rank":153,"sacksOnTeam":44,"seed":78221,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":75,"before":75,"boughtReleases":87,"collegeContacts":1,"collegePickups":1,"name":"Mateo Clarke","proContacts":646,"proPickups":960,"rank":100,"sacksOnTeam":47,"seed":78221,"takeaway":"Few pass-protection pickups on film.","uncertainty":12},{"after":48,"before":42,"boughtReleases":17,"collegeContacts":18,"collegePickups":27,"name":"Anthony Booker","proContacts":421,"proPickups":960,"rank":263,"sacksOnTeam":68,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":50,"before":48,"boughtReleases":14,"collegeContacts":9,"collegePickups":14,"name":"Theo Boyd","proContacts":380,"proPickups":960,"rank":252,"sacksOnTeam":71,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":77,"before":72,"boughtReleases":92,"collegeContacts":39,"collegePickups":45,"name":"Victor Banks","proContacts":659,"proPickups":960,"rank":75,"sacksOnTeam":46,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":51,"before":49,"boughtReleases":55,"collegeContacts":6,"collegePickups":10,"name":"Emmanuel Buckley","proContacts":580,"proPickups":960,"rank":209,"sacksOnTeam":59,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":49,"before":48,"boughtReleases":24,"collegeContacts":23,"collegePickups":40,"name":"Ethan Little","proContacts":478,"proPickups":960,"rank":225,"sacksOnTeam":68,"seed":78222,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":46,"before":46,"boughtReleases":21,"collegeContacts":10,"collegePickups":17,"name":"Dorian Hansen","proContacts":452,"proPickups":960,"rank":265,"sacksOnTeam":68,"seed":78222,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":69,"before":65,"boughtReleases":103,"collegeContacts":5,"collegePickups":5,"name":"Julián Felton","proContacts":678,"proPickups":960,"rank":152,"sacksOnTeam":44,"seed":78222,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":83,"before":81,"boughtReleases":120,"collegeContacts":6,"collegePickups":6,"name":"Paul Gibson","proContacts":719,"proPickups":960,"rank":56,"sacksOnTeam":42,"seed":78222,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":74,"before":72,"boughtReleases":74,"collegeContacts":4,"collegePickups":4,"name":"Lorenzo Clay","proContacts":613,"proPickups":960,"rank":170,"sacksOnTeam":54,"seed":78222,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":68,"before":69,"boughtReleases":88,"collegeContacts":18,"collegePickups":24,"name":"Anton Patel","proContacts":646,"proPickups":960,"rank":202,"sacksOnTeam":47,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":80,"before":75,"boughtReleases":104,"collegeContacts":14,"collegePickups":15,"name":"Connor Mensah","proContacts":682,"proPickups":960,"rank":117,"sacksOnTeam":44,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":78,"before":77,"boughtReleases":104,"collegeContacts":63,"collegePickups":72,"name":"Diego Felton","proContacts":681,"proPickups":960,"rank":45,"sacksOnTeam":44,"seed":78222,"takeaway":"Gets into the rusher’s path.","uncertainty":8},{"after":76,"before":80,"boughtReleases":91,"collegeContacts":34,"collegePickups":41,"name":"Spencer Wynn","proContacts":657,"proPickups":960,"rank":100,"sacksOnTeam":46,"seed":78222,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":83,"before":81,"boughtReleases":130,"collegeContacts":6,"collegePickups":6,"name":"Morgan White","proContacts":761,"proPickups":960,"rank":37,"sacksOnTeam":38,"seed":78222,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":34,"before":39,"boughtReleases":14,"collegeContacts":4,"collegePickups":13,"name":"Jesse Myers","proContacts":348,"proPickups":960,"rank":247,"sacksOnTeam":71,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":69,"before":69,"boughtReleases":79,"collegeContacts":8,"collegePickups":10,"name":"Roman Holt","proContacts":626,"proPickups":960,"rank":99,"sacksOnTeam":50,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":50,"before":55,"boughtReleases":30,"collegeContacts":2,"collegePickups":6,"name":"Dallas Carey","proContacts":496,"proPickups":960,"rank":188,"sacksOnTeam":68,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":58,"before":61,"boughtReleases":66,"collegeContacts":11,"collegePickups":19,"name":"Jeremiah Sawyer","proContacts":597,"proPickups":960,"rank":209,"sacksOnTeam":56,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":53,"before":58,"boughtReleases":16,"collegeContacts":18,"collegePickups":33,"name":"Ricardo Turner","proContacts":418,"proPickups":960,"rank":210,"sacksOnTeam":68,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":67,"before":68,"boughtReleases":67,"collegeContacts":7,"collegePickups":10,"name":"George Johnson","proContacts":599,"proPickups":960,"rank":151,"sacksOnTeam":56,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":11},{"after":75,"before":84,"boughtReleases":84,"collegeContacts":44,"collegePickups":59,"name":"Isaiah Soto","proContacts":639,"proPickups":960,"rank":27,"sacksOnTeam":48,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":66,"before":64,"boughtReleases":33,"collegeContacts":2,"collegePickups":2,"name":"Rowan Hernández","proContacts":506,"proPickups":960,"rank":220,"sacksOnTeam":67,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":67,"before":68,"boughtReleases":66,"collegeContacts":8,"collegePickups":11,"name":"Pablo Young","proContacts":597,"proPickups":960,"rank":127,"sacksOnTeam":56,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":80,"before":73,"boughtReleases":111,"collegeContacts":29,"collegePickups":33,"name":"Kurt Washington","proContacts":700,"proPickups":960,"rank":44,"sacksOnTeam":43,"seed":78223,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":45,"before":42,"boughtReleases":21,"collegeContacts":2,"collegePickups":2,"name":"Trevor Alvarez","proContacts":445,"proPickups":960,"rank":238,"sacksOnTeam":68,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":64,"before":67,"boughtReleases":55,"collegeContacts":9,"collegePickups":14,"name":"Xavier Lewis","proContacts":581,"proPickups":960,"rank":138,"sacksOnTeam":59,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":65,"before":63,"boughtReleases":42,"collegeContacts":7,"collegePickups":9,"name":"Fernando Hamilton","proContacts":552,"proPickups":960,"rank":229,"sacksOnTeam":63,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":63,"before":64,"boughtReleases":72,"collegeContacts":14,"collegePickups":20,"name":"Dominic Hart","proContacts":611,"proPickups":960,"rank":221,"sacksOnTeam":54,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":46,"before":49,"boughtReleases":15,"collegeContacts":18,"collegePickups":32,"name":"James Little","proContacts":403,"proPickups":960,"rank":262,"sacksOnTeam":69,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":65,"before":70,"boughtReleases":68,"collegeContacts":17,"collegePickups":27,"name":"Corey Craig","proContacts":599,"proPickups":960,"rank":139,"sacksOnTeam":56,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":10},{"after":44,"before":48,"boughtReleases":14,"collegeContacts":21,"collegePickups":44,"name":"Alexander Sawyer","proContacts":381,"proPickups":960,"rank":263,"sacksOnTeam":71,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":56,"before":57,"boughtReleases":24,"collegeContacts":8,"collegePickups":12,"name":"Arjun Campbell","proContacts":476,"proPickups":960,"rank":211,"sacksOnTeam":68,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":58,"before":53,"boughtReleases":22,"collegeContacts":6,"collegePickups":6,"name":"Julián Spencer","proContacts":473,"proPickups":960,"rank":250,"sacksOnTeam":68,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":39,"before":37,"boughtReleases":14,"collegeContacts":19,"collegePickups":42,"name":"Calvin Harlan","proContacts":381,"proPickups":960,"rank":272,"sacksOnTeam":71,"seed":78223,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":60,"before":61,"boughtReleases":64,"collegeContacts":6,"collegePickups":9,"name":"Arjun Cabrera","proContacts":593,"proPickups":960,"rank":200,"sacksOnTeam":57,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":84,"before":87,"boughtReleases":104,"collegeContacts":18,"collegePickups":20,"name":"Ian Owens","proContacts":681,"proPickups":960,"rank":34,"sacksOnTeam":44,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":64,"before":63,"boughtReleases":74,"collegeContacts":4,"collegePickups":5,"name":"Jack Kelley","proContacts":613,"proPickups":960,"rank":156,"sacksOnTeam":54,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":74,"before":78,"boughtReleases":68,"collegeContacts":15,"collegePickups":19,"name":"Hugo Morgan","proContacts":599,"proPickups":960,"rank":85,"sacksOnTeam":56,"seed":78223,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":69,"before":68,"boughtReleases":55,"collegeContacts":4,"collegePickups":5,"name":"Julian Atkinson","proContacts":585,"proPickups":960,"rank":172,"sacksOnTeam":59,"seed":78223,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":83,"before":83,"boughtReleases":105,"collegeContacts":19,"collegePickups":21,"name":"Samir Bell","proContacts":686,"proPickups":960,"rank":19,"sacksOnTeam":43,"seed":78224,"takeaway":"Gets into the rusher’s path.","uncertainty":10},{"after":69,"before":72,"boughtReleases":96,"collegeContacts":33,"collegePickups":41,"name":"Thomas Hale","proContacts":668,"proPickups":960,"rank":113,"sacksOnTeam":45,"seed":78224,"takeaway":"Can he pick up the rush consistently?","uncertainty":9},{"after":79,"before":79,"boughtReleases":99,"collegeContacts":112,"collegePickups":134,"name":"Devin Reed","proContacts":676,"proPickups":960,"rank":46,"sacksOnTeam":44,"seed":78224,"takeaway":"Gets into the rusher’s path.","uncertainty":7},{"after":73,"before":73,"boughtReleases":90,"collegeContacts":74,"collegePickups":94,"name":"Malik McCall","proContacts":653,"proPickups":960,"rank":83,"sacksOnTeam":47,"seed":78224,"takeaway":"Can he pick up the rush consistently?","uncertainty":7},{"after":63,"before":60,"boughtReleases":64,"collegeContacts":17,"collegePickups":25,"name":"Everett Owens","proContacts":593,"proPickups":960,"rank":187,"sacksOnTeam":57,"seed":78224,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":88,"before":88,"boughtReleases":129,"collegeContacts":4,"collegePickups":4,"name":"Tyler Marín","proContacts":753,"proPickups":960,"rank":20,"sacksOnTeam":38,"seed":78224,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":69,"before":64,"boughtReleases":40,"collegeContacts":38,"collegePickups":49,"name":"Tomas Rhodes","proContacts":541,"proPickups":960,"rank":217,"sacksOnTeam":65,"seed":78224,"takeaway":"Can he pick up the rush consistently?","uncertainty":8},{"after":57,"before":59,"boughtReleases":40,"collegeContacts":4,"collegePickups":6,"name":"Nolan Burton","proContacts":541,"proPickups":960,"rank":209,"sacksOnTeam":65,"seed":78224,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":57,"before":55,"boughtReleases":50,"collegeContacts":3,"collegePickups":4,"name":"Griffin Corbett","proContacts":567,"proPickups":960,"rank":165,"sacksOnTeam":60,"seed":78224,"takeaway":"Few pass-protection pickups on film.","uncertainty":11},{"after":57,"before":59,"boughtReleases":44,"collegeContacts":20,"collegePickups":32,"name":"Jackson Hall","proContacts":561,"proPickups":960,"rank":190,"sacksOnTeam":63,"seed":78224,"takeaway":"Can miss the rusher in protection.","uncertainty":9},{"after":84,"before":81,"boughtReleases":140,"collegeContacts":36,"collegePickups":38,"name":"Xavier Kaur","proContacts":788,"proPickups":960,"rank":37,"sacksOnTeam":36,"seed":78224,"takeaway":"Gets into the rusher’s path.","uncertainty":9},{"after":65,"before":59,"boughtReleases":41,"collegeContacts":12,"collegePickups":14,"name":"Carson Johnson","proContacts":546,"proPickups":960,"rank":249,"sacksOnTeam":64,"seed":78224,"takeaway":"Can he pick up the rush consistently?","uncertainty":10},{"after":58,"before":62,"boughtReleases":80,"collegeContacts":10,"collegePickups":17,"name":"Malcolm Martin","proContacts":628,"proPickups":960,"rank":135,"sacksOnTeam":49,"seed":78224,"takeaway":"Can miss the rusher in protection.","uncertainty":10}]
+\ No newline at end of file
+diff --git a/Tools/Experiments/BackfieldProtection/results/compact-window.txt b/Tools/Experiments/BackfieldProtection/results/compact-window.txt
+new file mode 100644
+index 0000000..fa6ed90
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/compact-window.txt
+@@ -0,0 +1,7 @@
++Isaac Mensah | Can miss the rusher in protection. | 792,516,269,20 in 360,111,760,545
++Isaac Mensah | Draft player | 792,542,55,31 in 360,111,760,545
++Isaac Mensah | Individual ratings | 792,577,130,31 in 360,111,760,545
++Tristan Austin | Can he pick up the rush consistently? | 792,516,269,20 in 360,111,760,545
++Tristan Austin | Draft player | 792,542,55,31 in 360,111,760,545
++Tristan Austin | Individual ratings | 792,577,130,31 in 360,111,760,545
++The copied-career window closed.
+diff --git a/Tools/Experiments/BackfieldProtection/results/legacy-98409.json b/Tools/Experiments/BackfieldProtection/results/legacy-98409.json
+new file mode 100644
+index 0000000..539dbb3
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/legacy-98409.json
+@@ -0,0 +1,14 @@
++{
++  "checkedReports": 165,
++  "original": [
++    "2027 draft · Power runner",
++    "Runs through contact inside.",
++    "2027 regular season · 135/167 charted carries outside wide zone"
++  ],
++  "unrecordedCollegeFilm": {
++    "question": "Can he get in front of the rusher?",
++    "role": "Backfield protection",
++    "source": "Highland College · No college protection chart on file",
++    "takeaway": "No college pickups to evaluate."
++  }
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/legacy-98437.json b/Tools/Experiments/BackfieldProtection/results/legacy-98437.json
+new file mode 100644
+index 0000000..ee40716
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/legacy-98437.json
+@@ -0,0 +1,14 @@
++{
++  "checkedReports": 171,
++  "original": [
++    "2027 draft · Zone runner",
++    "Can he reach the edge on outside zone?",
++    "2027 regular season · 60/178 charted carries in wide zone"
++  ],
++  "unrecordedCollegeFilm": {
++    "role": "Backfield protection",
++    "takeaway": "No college pickups to evaluate.",
++    "question": "Can he get in front of the rusher?",
++    "source": "Kingsport · No college protection chart on file"
++  }
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/protection-98409.json b/Tools/Experiments/BackfieldProtection/results/protection-98409.json
+new file mode 100644
+index 0000000..75bced7
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/protection-98409.json
+@@ -0,0 +1,93 @@
++{
++  "seed": 98409,
++  "club": "Lake City Herons",
++  "draft": "On the clock  ·  Round 4, pick 108 overall  ·  Next club pick #140  ·  6 scouting visits left.\n4 years · $0.83M/yr · $1.66M guaranteed",
++  "reconciled": [
++    {
++      "player": {
++        "id": "3027055",
++        "name": "Tristan Austin",
++        "rank": 117
++      },
++      "preDraft": {
++        "question": "Can he handle a larger protection role?",
++        "source": "Got into the rusher’s path on 22/26 assigned pickups. 37 pass-protection snaps. · Malik Carroll · 2026 · Week 4",
++        "takeaway": "Can he pick up the rush consistently?",
++        "role": "Backfield protection"
++      },
++      "role": {
++        "confidence": "Developing",
++        "inventory": "26 assigned rushers on film",
++        "low": 67,
++        "assignment": "Pick up the rusher before he reaches the quarterback.",
++        "reps": 26,
++        "high": 83,
++        "teamRole": false,
++        "name": "Backfield protection"
++      },
++      "career": [
++        "2027 draft · Backfield protection",
++        "Can he pick up the rush consistently?",
++        "2027 regular season · Contact on 12/15 assigned pickups"
++      ],
++      "proWork": {
++        "snaps": 507,
++        "rushes": 167,
++        "rushYards": 501,
++        "targets": 87,
++        "catches": 62,
++        "receivingYards": 321
++      },
++      "proProtection": {
++        "sets": 15,
++        "contacts": 12,
++        "releases": 1,
++        "expectedHundredths": 1050
++      },
++      "verifiedGamebooks": 17
++    },
++    {
++      "player": {
++        "id": "3027268",
++        "name": "Isaac Mensah",
++        "rank": 125
++      },
++      "preDraft": {
++        "source": "Got into the rusher’s path on 39/61 assigned pickups. 95 pass-protection snaps. · Malik Carroll · 2026 · Week 1",
++        "concern": "Missed more assigned rushers than expected against this competition.",
++        "role": "Backfield protection",
++        "takeaway": "Can miss the rusher in protection."
++      },
++      "role": {
++        "confidence": "Developing",
++        "reps": 61,
++        "assignment": "Pick up the rusher before he reaches the quarterback.",
++        "name": "Backfield protection",
++        "teamRole": false,
++        "inventory": "61 assigned rushers on film",
++        "low": 59,
++        "high": 73
++      },
++      "career": [
++        "2027 draft · Backfield protection",
++        "Can miss the rusher in protection.",
++        "2027 regular season · Contact on 7/8 assigned pickups"
++      ],
++      "proWork": {
++        "snaps": 587,
++        "rushes": 187,
++        "rushYards": 682,
++        "targets": 83,
++        "catches": 60,
++        "receivingYards": 284
++      },
++      "proProtection": {
++        "sets": 8,
++        "contacts": 7,
++        "releases": 0,
++        "expectedHundredths": 576
++      },
++      "verifiedGamebooks": 17
++    }
++  ]
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/protection-98437.json b/Tools/Experiments/BackfieldProtection/results/protection-98437.json
+new file mode 100644
+index 0000000..af08ffc
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/protection-98437.json
+@@ -0,0 +1,93 @@
++{
++  "seed": 98437,
++  "club": "North Sound Orcas",
++  "draft": "On the clock  ·  Round 4, pick 102 overall  ·  Next club pick #134  ·  6 scouting visits left.\n4 years · $0.84M/yr · $1.68M guaranteed",
++  "reconciled": [
++    {
++      "player": {
++        "id": "3027140",
++        "name": "Christian Phillips",
++        "rank": 104
++      },
++      "preDraft": {
++        "question": "Can he handle a larger protection role?",
++        "source": "Got into the rusher’s path on 3/4 assigned pickups. 6 pass-protection snaps. · Ian Scott · 2026 · Week 4",
++        "takeaway": "Few pass-protection pickups on film.",
++        "role": "Backfield protection"
++      },
++      "role": {
++        "teamRole": false,
++        "confidence": "Developing",
++        "reps": 4,
++        "assignment": "Pick up the rusher before he reaches the quarterback.",
++        "low": 58,
++        "name": "Backfield protection",
++        "inventory": "4 assigned rushers on film",
++        "high": 76
++      },
++      "career": [
++        "2027 draft · Backfield protection",
++        "Few pass-protection pickups on film.",
++        "2027 regular season · Contact on 27/38 assigned pickups"
++      ],
++      "proWork": {
++        "snaps": 397,
++        "rushes": 178,
++        "rushYards": 684,
++        "targets": 20,
++        "catches": 11,
++        "receivingYards": 76
++      },
++      "proProtection": {
++        "sets": 38,
++        "contacts": 27,
++        "releases": 3,
++        "expectedHundredths": 2624
++      },
++      "verifiedGamebooks": 17
++    },
++    {
++      "player": {
++        "id": "3027112",
++        "name": "Anthony Maxwell",
++        "rank": 161
++      },
++      "preDraft": {
++        "takeaway": "Can he pick up the rush consistently?",
++        "source": "Got into the rusher’s path on 13/15 assigned pickups. 31 pass-protection snaps. · Ian Scott · 2026 · Week 3",
++        "question": "Can he handle a larger protection role?",
++        "role": "Backfield protection"
++      },
++      "role": {
++        "high": 69,
++        "name": "Backfield protection",
++        "low": 51,
++        "assignment": "Pick up the rusher before he reaches the quarterback.",
++        "teamRole": false,
++        "inventory": "15 assigned rushers on film",
++        "reps": 15,
++        "confidence": "Developing"
++      },
++      "career": [
++        "2027 draft · Backfield protection",
++        "Can he pick up the rush consistently?",
++        "2027 regular season · Contact on 14/24 assigned pickups"
++      ],
++      "proWork": {
++        "snaps": 361,
++        "rushes": 152,
++        "rushYards": 434,
++        "targets": 11,
++        "catches": 8,
++        "receivingYards": 25
++      },
++      "proProtection": {
++        "sets": 24,
++        "contacts": 14,
++        "releases": 0,
++        "expectedHundredths": 1642
++      },
++      "verifiedGamebooks": 17
++    }
++  ]
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/qa.json b/Tools/Experiments/BackfieldProtection/results/qa.json
+new file mode 100644
+index 0000000..18563b8
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/qa.json
+@@ -0,0 +1,20 @@
++{
++  "source": "a7963a00018ecef451d4deacc7723b6041a84fb4",
++  "base": "7cd4e78de51b0c71c3732106dd36c3389678c77d",
++  "windowsZipSha256": "E02247681A2210A29B3476F9687FD9D3E46DA46B138B4962F7D8B8CAD97C079A",
++  "exeSha256": "E5F2CAB5AE7DD8FBD216039ACDEB042444D24F53392D93199F65A2CDC4C55B6F",
++  "windowsOffseason": [
++    "Season review reached",
++    "All 6 draftees kept their faces from their college cards to the pro roster.",
++    "Drew Alston returned to TE1 after releasing Jordan Henderson. Gregory Brown stayed on the roster.",
++    "All owned picks, camp cutdown, year two, retirement and the read-only archive passed."
++  ],
++  "nativePassed": 95,
++  "nativeFilter": "Scout|Draft|Protection|PassingTests|Backfield|Compatibility|CollegeClass|RunningBack",
++  "originalBinary2026ResumedIntoFollowingSeason": true,
++  "compactDesktop": "Private Windows desktop, 760 x 545",
++  "regularSeasons": 4,
++  "verifiedFeaturedGames": 68,
++  "olderAvailableReports": 336,
++  "macBuild": "Not run for this isolated trial"
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/transfer.json b/Tools/Experiments/BackfieldProtection/results/transfer.json
+new file mode 100644
+index 0000000..980ffdc
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/transfer.json
+@@ -0,0 +1,148 @@
++{
++  "players": 480,
++  "proAssignedRushes": 460800,
++  "byRead": {
++    "Can he pick up the rush consistently?": {
++      "prospects": 231,
++      "collegeAssignments": 6420,
++      "proAssignments": 221760,
++      "proContacts": 139759,
++      "boughtReleases": 16419,
++      "teamSacks": 12446
++    },
++    "Can miss the rusher in protection.": {
++      "prospects": 88,
++      "collegeAssignments": 3353,
++      "proAssignments": 84480,
++      "proContacts": 43597,
++      "boughtReleases": 2975,
++      "teamSacks": 5731
++    },
++    "Few pass-protection pickups on film.": {
++      "prospects": 114,
++      "collegeAssignments": 578,
++      "proAssignments": 109440,
++      "proContacts": 65879,
++      "boughtReleases": 7083,
++      "teamSacks": 6457
++    },
++    "Gets into the rusher’s path.": {
++      "prospects": 45,
++      "collegeAssignments": 1793,
++      "proAssignments": 43200,
++      "proContacts": 32387,
++      "boughtReleases": 5240,
++      "teamSacks": 1884
++    },
++    "No college pickups to evaluate.": {
++      "prospects": 2,
++      "collegeAssignments": 0,
++      "proAssignments": 1920,
++      "proContacts": 1190,
++      "boughtReleases": 129,
++      "teamSacks": 112
++    }
++  },
++  "leaveOneClassOutMeanAbsoluteErrorPercentagePoints": {
++    "before": 4.654,
++    "after": 4.151
++  },
++  "perLeague": {
++    "78201": {
++      "before": 4.638,
++      "after": 3.403
++    },
++    "78202": {
++      "before": 4.864,
++      "after": 4.823
++    },
++    "78203": {
++      "before": 5.483,
++      "after": 5.07
++    },
++    "78204": {
++      "before": 4.514,
++      "after": 3.687
++    },
++    "78205": {
++      "before": 5.347,
++      "after": 4.898
++    },
++    "78206": {
++      "before": 4.399,
++      "after": 3.469
++    },
++    "78207": {
++      "before": 4.367,
++      "after": 3.647
++    },
++    "78208": {
++      "before": 4.292,
++      "after": 4.325
++    },
++    "78209": {
++      "before": 4.175,
++      "after": 4.245
++    },
++    "78210": {
++      "before": 4.894,
++      "after": 4.565
++    },
++    "78211": {
++      "before": 4.643,
++      "after": 3.363
++    },
++    "78212": {
++      "before": 6.089,
++      "after": 5.21
++    },
++    "78213": {
++      "before": 4.381,
++      "after": 3.316
++    },
++    "78214": {
++      "before": 6.0,
++      "after": 5.295
++    },
++    "78215": {
++      "before": 5.442,
++      "after": 5.119
++    },
++    "78216": {
++      "before": 5.108,
++      "after": 4.618
++    },
++    "78217": {
++      "before": 5.144,
++      "after": 4.331
++    },
++    "78218": {
++      "before": 3.054,
++      "after": 3.51
++    },
++    "78219": {
++      "before": 3.784,
++      "after": 3.04
++    },
++    "78220": {
++      "before": 4.581,
++      "after": 4.414
++    },
++    "78221": {
++      "before": 4.314,
++      "after": 4.044
++    },
++    "78222": {
++      "before": 3.894,
++      "after": 3.493
++    },
++    "78223": {
++      "before": 4.661,
++      "after": 3.457
++    },
++    "78224": {
++      "before": 3.034,
++      "after": 3.869
++    }
++  }
++}
+diff --git a/Tools/Experiments/BackfieldProtection/verify_careers.py b/Tools/Experiments/BackfieldProtection/verify_careers.py
+new file mode 100644
+index 0000000..c7b93ab
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/verify_careers.py
+@@ -0,0 +1,36 @@
++"""Compare original and candidate copies of both normal fourth-round decisions."""
++import argparse
++import json
++from pathlib import Path
++
++
++def read(path):
++    return json.loads(path.read_text(encoding="utf8"))
++
++
++def verify(original, candidate):
++    old, new = (read(folder / "choices.json") for folder in (original, candidate))
++    assert old["seed"] == new["seed"] and old["alternatives"] == new["alternatives"]
++    rows = []
++    for choice, player in enumerate(new["alternatives"]):
++        before, after = (read(directory / f"choice-{choice}.json") for directory in (original, candidate))
++        for field in ("player", "work", "pickups", "weekly"):
++            assert before[field] == after[field], (player, field)
++        report = new["reports"][player["id"]]
++        role = next(r for r in report["roles"] if r["name"] == "Backfield protection")
++        contacts, sets = after["pickups"]["contacts"], after["pickups"]["sets"]
++        assert after["rookieRoleCheck"] == [
++            "2027 draft · Backfield protection", report["brief"]["takeaway"],
++            f"2027 regular season · Contact on {contacts}/{sets} assigned pickups",
++        ]
++        rows.append({"player": player, "preDraft": report["brief"], "role": role, "career": after["rookieRoleCheck"],
++                     "proWork": after["work"], "proProtection": after["pickups"], "verifiedGamebooks": len(after["weekly"])})
++    return {"seed": new["seed"], "club": new["club"], "draft": new["clock"], "reconciled": rows}
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for field in ("original", "candidate", "output"):
++        cli.add_argument(field, type=Path)
++    args = cli.parse_args()
++    args.output.write_text(json.dumps(verify(args.original, args.candidate), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+-- 
+2.51.0.windows.1
+

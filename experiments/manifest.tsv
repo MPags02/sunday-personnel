@@ -4,6 +4,7 @@ draft-and-special-teams/0001-Check-each-club-for-a-real-return-opening-before-ca
 draft-and-special-teams/0001-Check-interior-defenders-early-travel-against-NFL-ha.patch	1e3bd0964dd87ddd0e9c112bc02c8036c6d292a52c4e88b929d9e3688da91ec0	3
 draft-and-special-teams/0001-Compare-a-signed-interior-defender-s-tendencies-with.patch	818fb9bdefb9fa062ae361016afc163f10128bd419600ea3abae6674bb903987	3
 draft-and-special-teams/0001-Compare-actual-field-goals-in-preseason-kicker-decis.patch	6cbbedb8d5506e796279aa048857b632d1e0af0536b77213612cd7c57ddf0e4d	11
+draft-and-special-teams/0001-Compare-college-pickup-film-against-matched-rushers-.patch	465030c61457fea9e224d618cbd72ea8a311bd8125ef473ab76e4ddcf724435b	16
 draft-and-special-teams/0001-Compare-draft-clock-reservation-prices-on-the-same-n.patch	355681b74560b27a7b7dbd8de8ac30a66dd6b9252664c98282bf426024290ba8	2
 draft-and-special-teams/0001-Compare-early-backside-tackle-depth-with-actual-runn.patch	0a3a1f37c883efc0ba3c4b3b9273cf490915bae240bd80efaa34af1baa107482	3
 draft-and-special-teams/0001-Compare-retirement-by-age-in-saved-Windows-season-re.patch	8f4974c6586cd58d4fd13e01b071c355727621158ba92f55b4a4f748bfc39e9c	1
@@ -230,6 +231,7 @@ roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patc
 roster-and-market/0001-Replay-the-original-named-coach-interviews-on-their-.patch	ca42d7b41de2cdb2c5933cced80f303a78abd9848f5c8115e5fe652b22a785e1	2
 roster-and-market/0001-Replay-three-funded-player-development-hires-and-sub.patch	094bf6a883ac40b8a26f4e3cf0af0de9505b4d78cc2846bd9d08dc7838f76c08	1
 roster-and-market/0001-Replay-two-veteran-markets-and-regular-seasons.patch	7f6f9b47398d85ba557f6a6827c49fbe3c901f58bc2ff8e84c37c5da53573027	1
+roster-and-market/0001-Show-recorded-coaching-moves-one-season-at-a-time-in.patch	412da900af0e303e65019d407c7630a0dc1e75bededd44f6099dbc46938a92bc	3
 roster-and-market/0001-Use-played-snaps-for-tackled-seasons-and-verify-a-tr.patch	4e2cc7081f240633da02d11ae87eff143004e84566f3e5a0b57359789be9ebea	1
 roster-and-market/0001-Verify-the-scout-s-filed-ranges-when-the-draft-close.patch	8f9d2de2e9276c8130354aaa891b64ffbee2094327d50d3cdd1c3a6dcdbd8411	1
 roster-and-market/0002-Follow-a-benched-quarterback-through-a-change-of-off.patch	1c078513ae04916197b7a2b9adcac5d5aed2ff51b82460f274f52134cee307ec	1
