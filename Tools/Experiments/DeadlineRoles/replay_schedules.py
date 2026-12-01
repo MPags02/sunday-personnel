@@ -39,6 +39,19 @@ def next_season(send):
     send('next')
 
 
+def club_lines(state, club):
+    lines = state['teamStatistics'].get(str(club), {})
+    for line in lines.values():
+        for group, key in ((line.get('film', {}).get('receivingAlignment', {}), 'locations'),
+                           (line.get('rushUsage', {}), 'runs')):
+            entries = group.get(key)
+            if isinstance(entries, list):
+                # The serializer can emit an enum-keyed map in any order on reload.
+                group[key] = dict(zip(entries[::2], entries[1::2], strict=True))
+                assert len(group[key]) * 2 == len(entries)
+    return lines
+
+
 def verify_rest(before, after):
     week = before['week']
     playing = {g[side] for g in before['schedule'] if g['week'] == week for side in ('home','away')}
@@ -47,8 +60,7 @@ def verify_rest(before, after):
         team = club['id']
         if team in playing:
             continue
-        key = str(team)
-        assert before['teamStatistics'].get(key) == after['teamStatistics'].get(key)
+        assert club_lines(before, team) == club_lines(after, team), (before['year'], week, team)
         updated = {p['id']:p for p in after['clubs'][team]['players']}
         for p in club['players']:
             remaining = p.get('weeksOut',0)

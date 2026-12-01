@@ -6,7 +6,7 @@ import shutil
 import sys
 import tempfile
 
-from replay import buy_receiver, fork, read_career, session
+from replay import call, fork, read_career, receiver_proposal, session
 from replay_schedules import dates, next_season, review, verify_rest
 
 
@@ -112,10 +112,19 @@ def run(engine, dest, reference, old):
             print("Accepted offer",offer["detail"].splitlines()[:5],flush=True)
             send("acceptTrade", key=offer["key"],screen="Trade calls")
         else:
-            player, _, room, _ = buy_receiver(send, club)
-            desk = send("completeProposal", screen=room)
-            arrival = next(r for r in desk["rows"] if r["key"] == player)
-            print("Completed trade", arrival["cells"], flush=True)
+            previous = save.read_bytes()
+            player, outgoing, room, terms = receiver_proposal(send, club)
+            if call(terms, "completeProposal"):
+                desk = send("completeProposal", screen=room)
+                arrival = next(r for r in desk["rows"] if r["key"] == player)
+                print("Completed trade", arrival["cells"], flush=True)
+            else:
+                assert "needs cap room." in terms["subtitle"], terms["subtitle"]
+                assert previous == save.read_bytes()
+                send("load", key=opening["id"])
+                roster = {r["key"] for r in send("view", screen="Roster")["rows"]}
+                assert outgoing in roster and player not in roster
+                print("Kept the roster at the deadline", terms["subtitle"], flush=True)
         before = read_career(save, include_history=False)
         send("week")
         verify_rest(before, read_career(save, include_history=False))

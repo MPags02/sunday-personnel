@@ -103,7 +103,7 @@ def call(page, code):
     return next((a for a in page.get("actions", []) if a["code"] == code), None)
 
 
-def buy_receiver(send, team):
+def receiver_proposal(send, team):
     source = send("view", screen="Club/1")
     target = next(r for r in source["rows"] if r["cells"][0] == "Luis Young")
     own = send("view", screen="Roster")
@@ -119,8 +119,13 @@ def buy_receiver(send, team):
             if call(page, "completeProposal"):
                 break
             page = send("removeTradeAsset", key=right["key"], screen=room)
-    assert call(page, "completeProposal"), page["subtitle"]
     return target["key"], outgoing["key"], room, page
+
+
+def buy_receiver(send, team):
+    proposal = receiver_proposal(send, team)
+    assert call(proposal[3], "completeProposal"), proposal[3]["subtitle"]
+    return proposal
 
 
 def weekly_work(state, people):
