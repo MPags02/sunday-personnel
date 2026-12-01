@@ -414,6 +414,7 @@ public struct PlayerLine: Codable, Equatable {
     public var passBreakups, interceptionsMade: Int?
     public var coverageCharted: Bool?
     public var runContacts: RunContactLine?
+    var interiorRunWork: InteriorRunWork?
     public var recordedTackles: TackleLine?
     public var kickScoring: KickScoringLine?
     var campFieldGoals: CampFieldGoals?
@@ -543,6 +544,11 @@ public struct GameRecord: Codable, Equatable {
             for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
                 players[id, default: PlayerLine()].coverageCharted = true
             }
+        }
+        if let block = event.runRead?.backsideBlock, event.kind == .run || event.kind == .fumble {
+            var sample = players[block.tackleID]?.interiorRunWork ?? InteriorRunWork()
+            if block.approach == .shoot { sample.shot += 1 } else { sample.square += 1 }
+            players[block.tackleID, default: PlayerLine()].interiorRunWork = sample
         }
         if let contact = event.firstRunContact, event.kind == .run || event.kind == .fumble {
             var work = players[contact.defenderID]?.runContacts ?? RunContactLine()

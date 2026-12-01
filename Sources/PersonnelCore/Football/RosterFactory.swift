@@ -70,7 +70,11 @@ public enum RosterFactory {
         let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: speedOffset),
                             technique: rating(random.unit()), awareness: rating(random.unit()),
                             hands: rating(random.unit()), stamina: rating(random.unit()))
-        let style = Tendencies(vertical: random.unit(), risk: random.unit(), patience: random.unit())
+        var style = Tendencies(vertical: random.unit(), risk: random.unit(), patience: random.unit())
+        if position == .dt {
+            var interior = RandomSource(seed: random.state ^ 0xbfe3d572065abc19)
+            style.gapAttack = interior.unit()
+        }
         return Athlete(id: id, name: name, position: position, age: age, skills: skills, style: style)
     }
 

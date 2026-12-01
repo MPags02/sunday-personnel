@@ -76,6 +76,7 @@ public struct RunRead: Codable, Equatable {
     }
     public internal(set) var firstContact: Contact?
     var fitTrack: RunFitArrival.Track?
+    var backsideBlock: BacksideRunBlock?
     var openStop: OpenRunStop?
     public var decision: String {
         let action = pressed ? "Pressed the block" : "Got downhill immediately"

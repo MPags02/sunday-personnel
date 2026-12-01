@@ -121,6 +121,12 @@ extension PlayerLine {
         } else if newFieldSnaps > 0, coverageCharted == true {
             coverageCharted = false
         }
+        if let sample = game.interiorRunWork {
+            var total = interiorRunWork ?? InteriorRunWork()
+            total.shot += sample.shot
+            total.square += sample.square
+            interiorRunWork = total
+        }
         if let work = game.runContacts {
             var total = runContacts ?? RunContactLine()
             total.contacts += work.contacts

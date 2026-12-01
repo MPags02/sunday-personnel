@@ -47,6 +47,7 @@ public struct Skills: Codable, Equatable {
 
 public struct Tendencies: Codable, Equatable {
     public var vertical, risk, patience: Double
+    var gapAttack: Double?
     public var coveredReadPreference: String {
         if patience >= 0.65 { return "Waits for the second route" }
         if patience <= 0.35 { return "Looks for an early outlet" }
