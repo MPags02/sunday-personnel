@@ -241,6 +241,7 @@ roster-and-market/0001-Let-former-head-coaches-return-to-coordinator-jobs-t.patc
 roster-and-market/0001-Limit-a-rival-s-continuity-premium-to-a-funded-retur.patch	2f3d02fa7f7f734a8df23a69667778c4cd50d5d22626369923d94f257f29bfaa	2
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
 roster-and-market/0001-Open-the-available-former-coordinators-from-the-firs.patch	108748327ec23c81a6c718adaf901652c999f5c4bfa402ec4baea67d8635ee02	4
+roster-and-market/0001-Play-eleven-seasons-and-six-actual-offers-against-th.patch	9616a8991b92392cdd0115507126f73d55d2f775704016a03a74ff33ca7520b2	9
 roster-and-market/0001-Play-out-the-on-field-differences-behind-premium-pun.patch	5027cfcf47cd886ec0bdf50556492049bec9a6a532306d7699b3843973054bd8	8
 roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
 roster-and-market/0001-Price-premium-punters-using-the-smaller-spread-in-ve.patch	7fe1cefc5c33588a092b3f2777f6f0826fefedd2715b66111515eb01f95504d5	2
@@ -767,6 +768,7 @@ simulation/shared-sacks-and-pressure-windows.patch	63bf7fcdbfec1b542ac2e1373b3fb
 simulation/short-yardage-snap-alignment-for-called-handoffs.patch	c68d393eae562adbe025cbf087ec1895e8bb81f03d5afd2408e734055989c05b	1
 simulation/show-all-real-line-snaps-in-the-weekly-log.patch	6a9ff9fc68c8b2ab2e3570203460ae39e2dad85e4dad7c6acc5b76cb0570aa6c	3
 simulation/sideline-current.patch	ce7a028e9d6eca8ffb7cfef44172627780e82a5f00dddbc953d96e09dfccde2a	12
+simulation/six-actual-rounds-for-two-starting-quarterbacks.patch	2552590c05e4d460ca1d8cb0ad27fcfb43204a3f4a45c70955a78e8bec8d1178	6
 simulation/six-full-seasons-with-every-real-block.patch	539367f7170d616d3d9e3d6152d341e81ce16c0f2d3bb5f5f3bfc82fd6d582e2	3
 simulation/snap-time-audit.patch	8dedd69c708ac09b0e421111dce34a5b1753146f2f1f805b899916743806fd83	1
 simulation/snap-units-audit.patch	40dbe3ca93eac5ff8c2d7b3b9be6d94b2e1141b514859d778315726254c26107	1
