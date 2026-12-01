@@ -283,7 +283,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let inherited = m.extensions[p.id].map { [$0.tradeExtensionLabel] } ?? []
             let detail = g.openingDepthFile(for: p, club: club.id, with: context + inherited).joined(separator: "\n\n")
             let seasons = g.priorSeasons(p.id).reversed().map { season in
-                (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
+                (g.seasonStatLines(season, at: p.position) + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
             }
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []

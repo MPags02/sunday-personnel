@@ -8,6 +8,23 @@ import sys
 import tempfile
 
 
+def check_rival_receiving_history(rows, history, clubs):
+    checked = 0
+    for row in rows:
+        if row.get("card", {}).get("position") != "WR":
+            continue
+        for season in history.get(row["key"], []):
+            line = season["line"]
+            if line["targets"] == 0 or len(season.get("splits", {})) > 1:
+                continue
+            heading = f"{season['year']} · {clubs[season['club']]['name']}"
+            note = next(note for note in row["careerNotes"] if note.splitlines()[0] == heading)
+            assert f"{line['catches']}/{line['targets']} rec/tgt" in note.splitlines()[1]
+            assert f"{line['receivingYards']} rec yd" in note.splitlines()[1]
+            checked += 1
+    return checked
+
+
 def check_skill_production(rows, lines, year):
     displayed = 0
     for row in rows:
@@ -997,6 +1014,8 @@ def test(engine, saves):
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
         assert page.get("notice") is None
         reopened = plistlib.loads(save_path.read_bytes())["career"]
+        rival_file = send("view", screen=f"Club/{rival}")
+        assert check_rival_receiving_history(rival_file["rows"], reopened["playerHistory"], reopened["clubs"]) > 0
         prior = reopened["market"]["lastSeason"]
         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
         reopened_roster = send("view", screen="Roster")["rows"]
