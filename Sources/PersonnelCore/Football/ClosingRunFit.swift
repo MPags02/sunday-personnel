@@ -31,6 +31,37 @@ extension RunFitArrival {
     private var slope: Double { trackWidth * (track == .outside ? 0.045 : 0.019) }
     private var fitterSide: Double { fitWidth - trackWidth - slope * fitDepth }
 
+    /// A linebacker coming downhill can take speed out of a secured backfield wrap.
+    /// A fitter moving alongside the back has much less opposing momentum.
+    func travelThroughBackfieldWrap(at contact: Double, ordinary: Double, approach: HandoffApproach,
+                                   runner: Athlete, pressed: Bool, tired: Double, seed: UInt64) -> Double {
+        guard contact < 0, contact > -approach.depth, ordinary > 0, defender.position == .lb else { return ordinary }
+        let runnerForward = approach.upfield(pressed: pressed)
+        let timeAfterExchange = (approach.depth + contact) / runnerForward
+        let side = trackWidth < 0 ? -1.0 : 1.0
+        let widthAtExchange = (track == .cutback ? -side : side) * approach.meshWidth
+        let fraction = (approach.depth + contact) / approach.depth
+        let widthAtWrap = widthAtExchange + fraction * (trackWidth - widthAtExchange)
+        let runnerAcross = (trackWidth - widthAtExchange) / approach.depth * runnerForward
+
+        let downhill = fitDepth - contact, across = widthAtWrap - fitWidth
+        let distance = hypot(downhill, across)
+        let runnerSpeed = hypot(runnerForward, runnerAcross)
+        let opposition = max(0, (downhill * runnerForward - across * runnerAcross) / (distance * runnerSpeed))
+        let runningTime = approach.time + timeAfterExchange - (0.36 + (75 - defender.skills.awareness) * 0.005)
+        let topSpeed = max(3.8, 5.4 + (defender.skills.speed - 65) * 0.038)
+        guard runningTime > 0, distance - 0.65 <= topSpeed * runningTime else { return ordinary }
+        let defenderForward = min(topSpeed, distance / runningTime) * downhill / distance
+        var balance = RandomSource(seed: seed ^ 0x72a04136dce74b21)
+        let resistance = (defender.skills.technique + defender.skills.power) * 0.5
+        let leverage = max(0.55, min(1.4, 1 + (resistance - runner.skills.power) * 0.009 + tired * 0.07))
+        let pairForward = max(0, (runnerForward - defenderForward * opposition * leverage) * 0.5)
+        let timeToGround = 0.55 + (balance.unit() + balance.unit()) * 0.38
+        let fall = 0.45 + 0.55 * balance.unit() + 0.15 * runnerForward
+        let squareTravel = min(ordinary, fall + pairForward * timeToGround)
+        return ordinary + (squareTravel - ordinary) * opposition * min(1, -contact / 0.5)
+    }
+
     /// A linebacker who catches the back beyond his original depth is running
     /// downfield with him. Their motion at the wrap determines how far they carry.
     func travelInPursuit(at contact: Double, ordinary: Double, runner: Athlete, tired: Double,
