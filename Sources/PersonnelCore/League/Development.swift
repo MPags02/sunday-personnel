@@ -125,8 +125,11 @@ enum DevelopmentWork {
             if let second = film.assignments?.secondRoutes { return (film.firstReads + second.reads, "first- and second-read routes") }
             return (film.firstReads, "first-read routes")
         case .te:
-            if let count = film.assignments?.pickups?.sets { return (film.firstReads + count, "first-read routes and protection pickups") }
-            return (film.firstReads, "first-read routes")
+            let second = film.assignments?.secondRoutes?.reads ?? 0
+            let reads = film.firstReads + second
+            let routes = second > 0 ? "first- and second-read routes" : "first-read routes"
+            if let count = film.assignments?.pickups?.sets { return (reads + count, routes + " and protection pickups") }
+            return (reads, routes)
         case .rb:
             if let count = film.assignments?.pickups?.sets { return (line.rushes + line.targets + count, "carries, targets and protection pickups") }
             return (line.rushes + line.targets, "carries and targets")
