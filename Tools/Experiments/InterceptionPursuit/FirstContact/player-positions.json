@@ -1,0 +1,61 @@
+{
+  "public": {
+    "seasons": "2026",
+    "regions": {
+      "end zone": {
+        "CB": 101,
+        "S": 44,
+        "LB": 17,
+        "EDGE": 0,
+        "DT": 0
+      },
+      "field": {
+        "CB": 1469,
+        "S": 570,
+        "LB": 358,
+        "EDGE": 0,
+        "DT": 0
+      },
+      "opponent goal": {
+        "CB": 2,
+        "S": 0,
+        "LB": 0,
+        "EDGE": 0,
+        "DT": 0
+      }
+    }
+  },
+  "NFL": {
+    "seasons": "2021-25",
+    "regions": {
+      "end zone": {
+        "CB": 93,
+        "DB": 0,
+        "FS": 56,
+        "SS": 42,
+        "S": 0,
+        "LB": 0,
+        "OLB": 6,
+        "ILB": 9,
+        "MLB": 3,
+        "DE": 1,
+        "DT": 1,
+        "NT": 0
+      },
+      "field": {
+        "CB": 673,
+        "DB": 0,
+        "FS": 330,
+        "SS": 284,
+        "S": 0,
+        "LB": 2,
+        "OLB": 109,
+        "ILB": 162,
+        "MLB": 54,
+        "DE": 36,
+        "DT": 25,
+        "NT": 5
+      }
+    }
+  }
+}

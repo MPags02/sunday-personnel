@@ -1,0 +1,40 @@
+--- a/Sources/PersonnelCore/Football/InterceptionPursuit.swift
++++ b/Sources/PersonnelCore/Football/InterceptionPursuit.swift
+@@ -101,10 +101,15 @@
+         let targetAhead = chasers.contains { $0.athlete.id == event.targetID && $0.forward > 0.5 }
+         let backstep = targetAhead ? reverseTime : 0
+         var t = 0.0, beaten = Set<Int>()
+-        while t < 24 {
+-            let moving = max(0, t - gathering), running = max(0, moving - backstep)
+-            let building = min(running, (top - initialSpeed) / acceleration)
+-            let travel = initialSpeed * building + 0.5 * acceleration * building * building + top * (running - building)
++        var nextStart = gathering + backstep, carried = 0.0, startSpeed = initialSpeed
++        var steadyUntil = nextStart
++        while t < 30 {
++            let moving = max(0, t - gathering)
++            let steady = max(0, min(t, steadyUntil) - nextStart)
++            let running = max(0, t - steadyUntil)
++            let building = min(running, (top - startSpeed) / acceleration)
++            let travel = carried + startSpeed * (steady + building) + 0.5 * acceleration * building * building + top * (running - building)
++            var incoming = min(top, startSpeed + running * acceleration)
+             let retreat = min(backstep, moving) * 2.35
+             let forward = max(Double(1 - own), travel / hypot(1, angle) - retreat)
+             let across = width + side * carryOut * min(t, gathering) + angle * min(26, travel)
+@@ -124,6 +129,17 @@
+                     return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .tackled, pursuerID: chaser.athlete.id, returnTenths: Int((t * 10).rounded())))
+                 }
+                 beaten.insert(chaser.athlete.id)
++                guard incoming >= 3.5 else { continue }
++                let threshold = max(0.32, min(0.99, held))
++                let escape = (chaser.wrap - threshold) / (1 - threshold)
++                let retained = min(1, 0.50 + 0.57 * pow(escape, 0.60))
++                if retained < 1 {
++                    incoming *= retained
++                    startSpeed = incoming
++                    carried = travel
++                    nextStart = t
++                    steadyUntil = t + 0.30
++                }
+             }
+             t += 0.12
+         }

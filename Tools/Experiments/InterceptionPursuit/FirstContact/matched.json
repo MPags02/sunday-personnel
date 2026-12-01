@@ -1,0 +1,1289 @@
+[
+  {
+    "endZone" : 33,
+    "field" : 450,
+    "fixtures" : 272,
+    "goal" : 1,
+    "named" : {
+      "1-6" : "Mohamed Alvarez from own 64, 5 yards, sideline, play 68 game 867888249",
+      "14-19" : "Jay Hawkins from own 33, 14 yards, Sebastian Gray, play 47 game 867888197",
+      "20-39" : "Anthony Griffin from own 26, 35 yards, Brennan Buchanan, play 36 game 867888197",
+      "40-70" : "Jacob Liu from own 5, 66 yards, Mario Martin, play 32 game 867888464",
+      "7-13" : "Marcus Marshall from own 11, 12 yards, Griffin Clemons, play 30 game 867888249",
+      "71+" : "Darnell Okafor from own 8, 76 yards, Samuel Conley, play 18 game 867888265",
+      "negative" : "Paul Morales from own 84, -1 yards, Carlos Anderson, play 58 game 867888443",
+      "score" : "David Baker from own 67, 33 yards, touchdown, play 32 game 867888204",
+      "zero" : "Mitchell Diallo from own 42, 0 yards, Marcel Banks, play 33 game 867888223"
+    },
+    "results" : {
+      "air 0-9" : {
+        "1-6" : 48,
+        "14-19" : 12,
+        "20-39" : 22,
+        "40-70" : 11,
+        "7-13" : 19,
+        "negative" : 1,
+        "score" : 46,
+        "zero" : 46
+      },
+      "air 10-19" : {
+        "1-6" : 26,
+        "14-19" : 7,
+        "20-39" : 15,
+        "40-70" : 1,
+        "7-13" : 25,
+        "negative" : 2,
+        "score" : 2,
+        "zero" : 37
+      },
+      "air 20+" : {
+        "1-6" : 31,
+        "14-19" : 13,
+        "20-39" : 7,
+        "7-13" : 12,
+        "zero" : 36
+      },
+      "air negative" : {
+        "1-6" : 3,
+        "40-70" : 1,
+        "71+" : 1,
+        "negative" : 1,
+        "score" : 19,
+        "zero" : 6
+      },
+      "behind line \/ CB" : {
+        "1-6" : 2,
+        "score" : 6,
+        "zero" : 1
+      },
+      "behind line \/ LB" : {
+        "1-6" : 1,
+        "40-70" : 1,
+        "71+" : 1,
+        "negative" : 1,
+        "score" : 10,
+        "zero" : 4
+      },
+      "behind line \/ Perimeter screen" : {
+        "1-6" : 1,
+        "score" : 6,
+        "zero" : 1
+      },
+      "behind line \/ Running back screen" : {
+        "1-6" : 1,
+        "negative" : 1,
+        "score" : 1,
+        "zero" : 1
+      },
+      "behind line \/ S" : {
+        "score" : 3,
+        "zero" : 1
+      },
+      "behind line \/ Tight end screen" : {
+        "score" : 1
+      },
+      "behind line \/ ordinary pass" : {
+        "1-6" : 1,
+        "40-70" : 1,
+        "71+" : 1,
+        "score" : 11,
+        "zero" : 4
+      },
+      "charted at ball" : {
+        "1-6" : 13,
+        "20-39" : 2,
+        "40-70" : 1,
+        "7-13" : 6,
+        "score" : 1,
+        "zero" : 12
+      },
+      "charted ball attempt" : {
+        "1-6" : 29,
+        "14-19" : 8,
+        "20-39" : 10,
+        "40-70" : 1,
+        "7-13" : 14,
+        "negative" : 1,
+        "zero" : 37
+      },
+      "errant throw" : {
+        "1-6" : 66,
+        "14-19" : 24,
+        "20-39" : 32,
+        "40-70" : 11,
+        "7-13" : 36,
+        "71+" : 1,
+        "negative" : 3,
+        "score" : 66,
+        "zero" : 76
+      },
+      "fast" : {
+        "1-6" : 103,
+        "14-19" : 29,
+        "20-39" : 35,
+        "40-70" : 6,
+        "7-13" : 51,
+        "71+" : 1,
+        "negative" : 4,
+        "score" : 98,
+        "zero" : 123
+      },
+      "finish" : {
+        "sideline" : 56,
+        "tackled" : 327,
+        "touchdown" : 67
+      },
+      "other stopped" : {
+        "1-6" : 22,
+        "14-19" : 25,
+        "20-39" : 33,
+        "40-70" : 12,
+        "7-13" : 44,
+        "negative" : 1,
+        "zero" : 8
+      },
+      "position CB" : {
+        "1-6" : 64,
+        "14-19" : 16,
+        "20-39" : 35,
+        "40-70" : 6,
+        "7-13" : 33,
+        "negative" : 2,
+        "score" : 36,
+        "zero" : 84
+      },
+      "position LB" : {
+        "1-6" : 12,
+        "14-19" : 3,
+        "20-39" : 4,
+        "40-70" : 6,
+        "7-13" : 9,
+        "71+" : 1,
+        "negative" : 1,
+        "score" : 21,
+        "zero" : 14
+      },
+      "position S" : {
+        "1-6" : 32,
+        "14-19" : 13,
+        "20-39" : 5,
+        "40-70" : 1,
+        "7-13" : 14,
+        "negative" : 1,
+        "score" : 10,
+        "zero" : 27
+      },
+      "result" : {
+        "1-6" : 108,
+        "14-19" : 32,
+        "20-39" : 44,
+        "40-70" : 13,
+        "7-13" : 56,
+        "71+" : 1,
+        "negative" : 4,
+        "score" : 67,
+        "zero" : 125
+      },
+      "slow" : {
+        "1-6" : 111,
+        "14-19" : 36,
+        "20-39" : 54,
+        "40-70" : 10,
+        "7-13" : 73,
+        "71+" : 1,
+        "negative" : 4,
+        "score" : 34,
+        "zero" : 127
+      },
+      "tackler" : {
+        "C" : 9,
+        "OG" : 18,
+        "OT" : 31,
+        "QB" : 39,
+        "RB" : 38,
+        "TE" : 52,
+        "WR" : 140
+      },
+      "target stopped" : {
+        "1-6" : 76,
+        "14-19" : 1,
+        "40-70" : 1,
+        "7-13" : 1,
+        "71+" : 1,
+        "negative" : 3,
+        "zero" : 99
+      }
+    },
+    "seed" : 168817
+  },
+  {
+    "endZone" : 22,
+    "field" : 415,
+    "fixtures" : 272,
+    "goal" : 0,
+    "named" : {
+      "1-6" : "Donovan Russell from own 45, 4 yards, sideline, play 168 game 2608034549",
+      "14-19" : "Ezra Hansen from own 47, 14 yards, Luis Nguyen, play 51 game 2608034452",
+      "20-39" : "Griffin Acosta from own 30, 22 yards, sideline, play 128 game 2608034452",
+      "40-70" : "Blake Hardy from own 14, 44 yards, Arthur Park, play 146 game 2608034473",
+      "7-13" : "Justin Stokes from own 36, 9 yards, Diego Alston, play 17 game 2608034443",
+      "71+" : "Dominic Atkinson from own 7, 72 yards, Clifton Acosta, play 11 game 2608034707",
+      "negative" : "Corey Brooks from own 7, -1 yards, Colby Baldwin, play 46 game 2608034623",
+      "score" : "André Morris from own 22, 78 yards, touchdown, play 162 game 2608034443",
+      "zero" : "Jeremy O'Neill from own 60, 0 yards, Adrian Salazar, play 64 game 2608034549"
+    },
+    "results" : {
+      "air 0-9" : {
+        "1-6" : 39,
+        "14-19" : 14,
+        "20-39" : 22,
+        "40-70" : 3,
+        "7-13" : 21,
+        "71+" : 1,
+        "negative" : 2,
+        "score" : 46,
+        "zero" : 48
+      },
+      "air 10-19" : {
+        "1-6" : 24,
+        "14-19" : 13,
+        "20-39" : 14,
+        "40-70" : 1,
+        "7-13" : 22,
+        "negative" : 1,
+        "score" : 2,
+        "zero" : 38
+      },
+      "air 20+" : {
+        "1-6" : 13,
+        "14-19" : 9,
+        "20-39" : 9,
+        "7-13" : 6,
+        "negative" : 1,
+        "zero" : 24
+      },
+      "air negative" : {
+        "1-6" : 8,
+        "14-19" : 1,
+        "20-39" : 1,
+        "40-70" : 1,
+        "7-13" : 1,
+        "71+" : 1,
+        "negative" : 1,
+        "score" : 16,
+        "zero" : 12
+      },
+      "behind line \/ CB" : {
+        "1-6" : 3,
+        "14-19" : 1,
+        "20-39" : 1,
+        "7-13" : 1,
+        "negative" : 1,
+        "score" : 4,
+        "zero" : 2
+      },
+      "behind line \/ LB" : {
+        "1-6" : 3,
+        "71+" : 1,
+        "score" : 9,
+        "zero" : 6
+      },
+      "behind line \/ Perimeter screen" : {
+        "1-6" : 3,
+        "20-39" : 1,
+        "7-13" : 1,
+        "71+" : 1,
+        "negative" : 1,
+        "score" : 4,
+        "zero" : 2
+      },
+      "behind line \/ Running back screen" : {
+        "40-70" : 1,
+        "score" : 3,
+        "zero" : 2
+      },
+      "behind line \/ S" : {
+        "1-6" : 2,
+        "40-70" : 1,
+        "score" : 3,
+        "zero" : 4
+      },
+      "behind line \/ Tight end screen" : {
+        "14-19" : 1,
+        "score" : 2
+      },
+      "behind line \/ ordinary pass" : {
+        "1-6" : 5,
+        "score" : 7,
+        "zero" : 8
+      },
+      "charted at ball" : {
+        "1-6" : 10,
+        "14-19" : 5,
+        "20-39" : 2,
+        "7-13" : 5,
+        "score" : 3,
+        "zero" : 12
+      },
+      "charted ball attempt" : {
+        "1-6" : 11,
+        "14-19" : 7,
+        "20-39" : 6,
+        "7-13" : 6,
+        "negative" : 1,
+        "zero" : 30
+      },
+      "errant throw" : {
+        "1-6" : 63,
+        "14-19" : 25,
+        "20-39" : 38,
+        "40-70" : 5,
+        "7-13" : 39,
+        "71+" : 2,
+        "negative" : 4,
+        "score" : 61,
+        "zero" : 80
+      },
+      "fast" : {
+        "1-6" : 81,
+        "14-19" : 33,
+        "20-39" : 34,
+        "40-70" : 5,
+        "7-13" : 41,
+        "negative" : 5,
+        "score" : 95,
+        "zero" : 121
+      },
+      "finish" : {
+        "sideline" : 40,
+        "tackled" : 311,
+        "touchdown" : 64
+      },
+      "other stopped" : {
+        "1-6" : 19,
+        "14-19" : 24,
+        "20-39" : 38,
+        "40-70" : 5,
+        "7-13" : 41,
+        "71+" : 2,
+        "negative" : 2,
+        "zero" : 14
+      },
+      "position CB" : {
+        "1-6" : 45,
+        "14-19" : 26,
+        "20-39" : 36,
+        "40-70" : 2,
+        "7-13" : 35,
+        "negative" : 5,
+        "score" : 29,
+        "zero" : 74
+      },
+      "position LB" : {
+        "1-6" : 12,
+        "14-19" : 1,
+        "20-39" : 5,
+        "7-13" : 5,
+        "71+" : 1,
+        "score" : 21,
+        "zero" : 14
+      },
+      "position S" : {
+        "1-6" : 27,
+        "14-19" : 10,
+        "20-39" : 5,
+        "40-70" : 3,
+        "7-13" : 10,
+        "71+" : 1,
+        "score" : 14,
+        "zero" : 34
+      },
+      "result" : {
+        "1-6" : 84,
+        "14-19" : 37,
+        "20-39" : 46,
+        "40-70" : 5,
+        "7-13" : 50,
+        "71+" : 2,
+        "negative" : 5,
+        "score" : 64,
+        "zero" : 122
+      },
+      "slow" : {
+        "1-6" : 91,
+        "14-19" : 37,
+        "20-39" : 52,
+        "40-70" : 9,
+        "7-13" : 62,
+        "negative" : 5,
+        "score" : 36,
+        "zero" : 123
+      },
+      "tackler" : {
+        "C" : 9,
+        "OG" : 21,
+        "OT" : 26,
+        "QB" : 41,
+        "RB" : 35,
+        "TE" : 68,
+        "WR" : 111
+      },
+      "target stopped" : {
+        "1-6" : 54,
+        "14-19" : 7,
+        "20-39" : 2,
+        "7-13" : 4,
+        "negative" : 3,
+        "zero" : 96
+      }
+    },
+    "seed" : 507301
+  },
+  {
+    "endZone" : 27,
+    "field" : 432,
+    "fixtures" : 272,
+    "goal" : 1,
+    "named" : {
+      "1-6" : "Hugo Gibson from own 46, 2 yards, Paul Ross, play 132 game 3291468699",
+      "14-19" : "Jack Emery from own 66, 19 yards, sideline, play 14 game 3291468846",
+      "20-39" : "Jordan Diallo from own 41, 20 yards, sideline, play 26 game 3291468846",
+      "40-70" : "Manuel Emery from own 46, 47 yards, Dominic Ortiz, play 49 game 3291468716",
+      "7-13" : "Everett Torres from own 69, 8 yards, Nathan Evans, play 1 game 3291468794",
+      "71+" : "Luis Fisher from own 1, 79 yards, Axel Jackson, play 89 game 3291468911",
+      "negative" : "Curtis Boyd from own 50, -1 yards, Cole Brown, play 2 game 3291468872",
+      "score" : "Ahmad Coleman from own 63, 37 yards, touchdown, play 83 game 3291468818",
+      "zero" : "Aaron Sanders from own 87, 0 yards, Amir Ellington, play 92 game 3291468699"
+    },
+    "results" : {
+      "air 0-9" : {
+        "1-6" : 47,
+        "14-19" : 11,
+        "20-39" : 19,
+        "40-70" : 4,
+        "7-13" : 17,
+        "71+" : 3,
+        "negative" : 3,
+        "score" : 48,
+        "zero" : 50
+      },
+      "air 10-19" : {
+        "1-6" : 23,
+        "14-19" : 14,
+        "20-39" : 12,
+        "40-70" : 1,
+        "7-13" : 14,
+        "score" : 4,
+        "zero" : 47
+      },
+      "air 20+" : {
+        "1-6" : 25,
+        "14-19" : 14,
+        "20-39" : 5,
+        "7-13" : 3,
+        "negative" : 1,
+        "zero" : 35
+      },
+      "air negative" : {
+        "1-6" : 3,
+        "14-19" : 1,
+        "20-39" : 2,
+        "71+" : 1,
+        "score" : 19,
+        "zero" : 6
+      },
+      "behind line \/ CB" : {
+        "1-6" : 2,
+        "20-39" : 2,
+        "score" : 6,
+        "zero" : 1
+      },
+      "behind line \/ LB" : {
+        "71+" : 1,
+        "score" : 11,
+        "zero" : 4
+      },
+      "behind line \/ Perimeter screen" : {
+        "1-6" : 2,
+        "20-39" : 2,
+        "score" : 6,
+        "zero" : 1
+      },
+      "behind line \/ Running back screen" : {
+        "71+" : 1
+      },
+      "behind line \/ S" : {
+        "1-6" : 1,
+        "14-19" : 1,
+        "score" : 2,
+        "zero" : 1
+      },
+      "behind line \/ Tight end screen" : {
+        "1-6" : 1,
+        "score" : 2
+      },
+      "behind line \/ ordinary pass" : {
+        "14-19" : 1,
+        "score" : 11,
+        "zero" : 5
+      },
+      "charted at ball" : {
+        "1-6" : 12,
+        "14-19" : 5,
+        "20-39" : 2,
+        "7-13" : 1,
+        "score" : 3,
+        "zero" : 22
+      },
+      "charted ball attempt" : {
+        "1-6" : 20,
+        "14-19" : 6,
+        "20-39" : 7,
+        "7-13" : 3,
+        "negative" : 1,
+        "score" : 2,
+        "zero" : 32
+      },
+      "errant throw" : {
+        "1-6" : 66,
+        "14-19" : 29,
+        "20-39" : 29,
+        "40-70" : 5,
+        "7-13" : 30,
+        "71+" : 4,
+        "negative" : 3,
+        "score" : 66,
+        "zero" : 84
+      },
+      "fast" : {
+        "1-6" : 89,
+        "14-19" : 38,
+        "20-39" : 30,
+        "40-70" : 2,
+        "7-13" : 29,
+        "71+" : 2,
+        "negative" : 4,
+        "score" : 103,
+        "zero" : 135
+      },
+      "finish" : {
+        "sideline" : 43,
+        "tackled" : 318,
+        "touchdown" : 71
+      },
+      "other stopped" : {
+        "1-6" : 18,
+        "14-19" : 33,
+        "20-39" : 33,
+        "40-70" : 5,
+        "7-13" : 27,
+        "71+" : 4,
+        "negative" : 1,
+        "zero" : 7
+      },
+      "position CB" : {
+        "1-6" : 64,
+        "14-19" : 28,
+        "20-39" : 26,
+        "40-70" : 3,
+        "7-13" : 24,
+        "71+" : 2,
+        "negative" : 4,
+        "score" : 38,
+        "zero" : 76
+      },
+      "position LB" : {
+        "1-6" : 9,
+        "14-19" : 1,
+        "20-39" : 4,
+        "7-13" : 6,
+        "71+" : 1,
+        "score" : 25,
+        "zero" : 15
+      },
+      "position S" : {
+        "1-6" : 25,
+        "14-19" : 11,
+        "20-39" : 8,
+        "40-70" : 2,
+        "7-13" : 4,
+        "71+" : 1,
+        "score" : 8,
+        "zero" : 47
+      },
+      "result" : {
+        "1-6" : 98,
+        "14-19" : 40,
+        "20-39" : 38,
+        "40-70" : 5,
+        "7-13" : 34,
+        "71+" : 4,
+        "negative" : 4,
+        "score" : 71,
+        "zero" : 138
+      },
+      "slow" : {
+        "1-6" : 102,
+        "14-19" : 44,
+        "20-39" : 47,
+        "40-70" : 14,
+        "7-13" : 43,
+        "71+" : 1,
+        "negative" : 4,
+        "score" : 37,
+        "zero" : 140
+      },
+      "tackler" : {
+        "C" : 11,
+        "OG" : 17,
+        "OT" : 29,
+        "QB" : 31,
+        "RB" : 29,
+        "TE" : 61,
+        "WR" : 140
+      },
+      "target stopped" : {
+        "1-6" : 72,
+        "14-19" : 1,
+        "7-13" : 2,
+        "negative" : 3,
+        "zero" : 112
+      }
+    },
+    "seed" : 640239
+  },
+  {
+    "endZone" : 23,
+    "field" : 403,
+    "fixtures" : 272,
+    "goal" : 0,
+    "named" : {
+      "1-6" : "James Baldwin from own 39, 2 yards, Landon Ward, play 99 game 509539939",
+      "14-19" : "Curtis Gao from own 32, 15 yards, Leandro Howard, play 14 game 509540079",
+      "20-39" : "Ian Patterson from own 33, 21 yards, Arjun Akins, play 29 game 509539939",
+      "40-70" : "Isaac Avery from own 20, 53 yards, Henry McKenzie, play 11 game 509540079",
+      "7-13" : "Rashad Ortiz from own 60, 10 yards, sideline, play 137 game 509540021",
+      "negative" : "Laurence Owusu from own 77, -1 yards, Bryce Carey, play 17 game 509540137",
+      "score" : "Levi Little from own 72, 28 yards, touchdown, play 144 game 509539940",
+      "zero" : "Mitchell Turner from own 21, 0 yards, Orlando Watson, play 71 game 509539939"
+    },
+    "results" : {
+      "air 0-9" : {
+        "1-6" : 47,
+        "14-19" : 7,
+        "20-39" : 21,
+        "40-70" : 9,
+        "7-13" : 27,
+        "score" : 52,
+        "zero" : 61
+      },
+      "air 10-19" : {
+        "1-6" : 19,
+        "14-19" : 6,
+        "20-39" : 3,
+        "40-70" : 2,
+        "7-13" : 21,
+        "score" : 1,
+        "zero" : 33
+      },
+      "air 20+" : {
+        "1-6" : 10,
+        "14-19" : 9,
+        "20-39" : 4,
+        "7-13" : 12,
+        "zero" : 12
+      },
+      "air negative" : {
+        "1-6" : 5,
+        "14-19" : 1,
+        "20-39" : 4,
+        "40-70" : 2,
+        "7-13" : 1,
+        "negative" : 1,
+        "score" : 22,
+        "zero" : 11
+      },
+      "behind line \/ CB" : {
+        "1-6" : 3,
+        "14-19" : 1,
+        "20-39" : 2,
+        "40-70" : 1,
+        "7-13" : 1,
+        "score" : 10,
+        "zero" : 3
+      },
+      "behind line \/ LB" : {
+        "1-6" : 2,
+        "20-39" : 1,
+        "negative" : 1,
+        "score" : 9,
+        "zero" : 6
+      },
+      "behind line \/ Perimeter screen" : {
+        "1-6" : 3,
+        "14-19" : 1,
+        "20-39" : 2,
+        "40-70" : 1,
+        "7-13" : 1,
+        "score" : 10,
+        "zero" : 3
+      },
+      "behind line \/ Running back screen" : {
+        "score" : 2,
+        "zero" : 2
+      },
+      "behind line \/ S" : {
+        "20-39" : 1,
+        "40-70" : 1,
+        "score" : 3,
+        "zero" : 2
+      },
+      "behind line \/ Tight end screen" : {
+        "score" : 1
+      },
+      "behind line \/ ordinary pass" : {
+        "1-6" : 2,
+        "20-39" : 2,
+        "40-70" : 1,
+        "negative" : 1,
+        "score" : 9,
+        "zero" : 6
+      },
+      "charted at ball" : {
+        "1-6" : 8,
+        "14-19" : 1,
+        "20-39" : 3,
+        "7-13" : 2,
+        "score" : 2,
+        "zero" : 22
+      },
+      "charted ball attempt" : {
+        "1-6" : 14,
+        "14-19" : 11,
+        "20-39" : 1,
+        "7-13" : 14,
+        "zero" : 17
+      },
+      "errant throw" : {
+        "1-6" : 59,
+        "14-19" : 11,
+        "20-39" : 28,
+        "40-70" : 13,
+        "7-13" : 45,
+        "negative" : 1,
+        "score" : 73,
+        "zero" : 78
+      },
+      "fast" : {
+        "1-6" : 79,
+        "14-19" : 20,
+        "20-39" : 25,
+        "40-70" : 4,
+        "7-13" : 52,
+        "negative" : 1,
+        "score" : 107,
+        "zero" : 115
+      },
+      "finish" : {
+        "sideline" : 52,
+        "tackled" : 276,
+        "touchdown" : 75
+      },
+      "other stopped" : {
+        "1-6" : 21,
+        "14-19" : 16,
+        "20-39" : 22,
+        "40-70" : 11,
+        "7-13" : 42,
+        "zero" : 11
+      },
+      "position CB" : {
+        "1-6" : 52,
+        "14-19" : 15,
+        "20-39" : 23,
+        "40-70" : 10,
+        "7-13" : 38,
+        "score" : 42,
+        "zero" : 58
+      },
+      "position LB" : {
+        "1-6" : 13,
+        "14-19" : 1,
+        "20-39" : 4,
+        "40-70" : 1,
+        "7-13" : 2,
+        "negative" : 1,
+        "score" : 20,
+        "zero" : 19
+      },
+      "position S" : {
+        "1-6" : 16,
+        "14-19" : 7,
+        "20-39" : 5,
+        "40-70" : 2,
+        "7-13" : 21,
+        "score" : 13,
+        "zero" : 40
+      },
+      "result" : {
+        "1-6" : 81,
+        "14-19" : 23,
+        "20-39" : 32,
+        "40-70" : 13,
+        "7-13" : 61,
+        "negative" : 1,
+        "score" : 75,
+        "zero" : 117
+      },
+      "slow" : {
+        "1-6" : 96,
+        "14-19" : 33,
+        "20-39" : 53,
+        "40-70" : 12,
+        "7-13" : 54,
+        "negative" : 1,
+        "score" : 36,
+        "zero" : 118
+      },
+      "tackler" : {
+        "C" : 6,
+        "OG" : 25,
+        "OT" : 24,
+        "QB" : 23,
+        "RB" : 40,
+        "TE" : 52,
+        "WR" : 106
+      },
+      "target stopped" : {
+        "1-6" : 50,
+        "14-19" : 1,
+        "20-39" : 1,
+        "40-70" : 2,
+        "7-13" : 8,
+        "negative" : 1,
+        "zero" : 90
+      }
+    },
+    "seed" : 99113
+  },
+  {
+    "endZone" : 32,
+    "field" : 371,
+    "fixtures" : 272,
+    "goal" : 0,
+    "named" : {
+      "1-6" : "Aidan Nash from own 51, 1 yards, Pedro Brooks, play 6 game 219042623",
+      "14-19" : "Ethan Douglas from own 12, 17 yards, Beau Duarte, play 101 game 219042632",
+      "20-39" : "Tristan Burgess from own 52, 21 yards, Ronan Irving, play 150 game 219042694",
+      "40-70" : "Casey Mack from own 41, 42 yards, Cody Sanders, play 89 game 219042678",
+      "7-13" : "Solomon Burgess from own 73, 11 yards, Emerson Lane, play 35 game 219042623",
+      "71+" : "Kwame Freeman from own 10, 87 yards, Christian Lee, play 30 game 219042824",
+      "negative" : "Lincoln Andrade from own 45, -1 yards, Edwin Avery, play 90 game 219042766",
+      "score" : "Dorian Bradford from own 69, 31 yards, touchdown, play 90 game 219042756",
+      "zero" : "Ian Reynolds from own 7, 0 yards, David Barrett, play 59 game 219042639"
+    },
+    "results" : {
+      "air 0-9" : {
+        "1-6" : 28,
+        "14-19" : 8,
+        "20-39" : 19,
+        "40-70" : 6,
+        "7-13" : 22,
+        "71+" : 2,
+        "negative" : 2,
+        "score" : 44,
+        "zero" : 44
+      },
+      "air 10-19" : {
+        "1-6" : 16,
+        "14-19" : 6,
+        "20-39" : 10,
+        "40-70" : 2,
+        "7-13" : 15,
+        "score" : 5,
+        "zero" : 29
+      },
+      "air 20+" : {
+        "1-6" : 17,
+        "14-19" : 15,
+        "20-39" : 9,
+        "7-13" : 5,
+        "zero" : 30
+      },
+      "air negative" : {
+        "1-6" : 4,
+        "40-70" : 1,
+        "7-13" : 3,
+        "score" : 16,
+        "zero" : 13
+      },
+      "behind line \/ CB" : {
+        "1-6" : 1,
+        "7-13" : 1,
+        "score" : 6,
+        "zero" : 3
+      },
+      "behind line \/ LB" : {
+        "1-6" : 2,
+        "7-13" : 1,
+        "score" : 7,
+        "zero" : 8
+      },
+      "behind line \/ Perimeter screen" : {
+        "1-6" : 1,
+        "7-13" : 1,
+        "score" : 6,
+        "zero" : 3
+      },
+      "behind line \/ Running back screen" : {
+        "1-6" : 1,
+        "score" : 1,
+        "zero" : 1
+      },
+      "behind line \/ S" : {
+        "1-6" : 1,
+        "40-70" : 1,
+        "7-13" : 1,
+        "score" : 3,
+        "zero" : 2
+      },
+      "behind line \/ Tight end screen" : {
+        "score" : 3
+      },
+      "behind line \/ ordinary pass" : {
+        "1-6" : 2,
+        "40-70" : 1,
+        "7-13" : 2,
+        "score" : 6,
+        "zero" : 9
+      },
+      "charted at ball" : {
+        "1-6" : 3,
+        "14-19" : 2,
+        "20-39" : 1,
+        "7-13" : 5,
+        "score" : 2,
+        "zero" : 15
+      },
+      "charted ball attempt" : {
+        "1-6" : 13,
+        "14-19" : 9,
+        "20-39" : 5,
+        "40-70" : 1,
+        "7-13" : 8,
+        "score" : 3,
+        "zero" : 26
+      },
+      "errant throw" : {
+        "1-6" : 49,
+        "14-19" : 18,
+        "20-39" : 32,
+        "40-70" : 8,
+        "7-13" : 32,
+        "71+" : 2,
+        "negative" : 2,
+        "score" : 60,
+        "zero" : 75
+      },
+      "fast" : {
+        "1-6" : 63,
+        "14-19" : 28,
+        "20-39" : 24,
+        "40-70" : 4,
+        "7-13" : 41,
+        "71+" : 1,
+        "negative" : 2,
+        "score" : 96,
+        "zero" : 112
+      },
+      "finish" : {
+        "sideline" : 41,
+        "tackled" : 265,
+        "touchdown" : 65
+      },
+      "other stopped" : {
+        "1-6" : 9,
+        "14-19" : 21,
+        "20-39" : 32,
+        "40-70" : 8,
+        "7-13" : 33,
+        "71+" : 1,
+        "zero" : 7
+      },
+      "position CB" : {
+        "1-6" : 43,
+        "14-19" : 22,
+        "20-39" : 31,
+        "40-70" : 6,
+        "7-13" : 27,
+        "71+" : 2,
+        "negative" : 2,
+        "score" : 40,
+        "zero" : 70
+      },
+      "position LB" : {
+        "1-6" : 9,
+        "20-39" : 2,
+        "40-70" : 2,
+        "7-13" : 9,
+        "score" : 12,
+        "zero" : 13
+      },
+      "position S" : {
+        "1-6" : 13,
+        "14-19" : 7,
+        "20-39" : 5,
+        "40-70" : 1,
+        "7-13" : 9,
+        "score" : 13,
+        "zero" : 33
+      },
+      "result" : {
+        "1-6" : 65,
+        "14-19" : 29,
+        "20-39" : 38,
+        "40-70" : 9,
+        "7-13" : 45,
+        "71+" : 2,
+        "negative" : 2,
+        "score" : 65,
+        "zero" : 116
+      },
+      "slow" : {
+        "1-6" : 69,
+        "14-19" : 38,
+        "20-39" : 48,
+        "40-70" : 12,
+        "7-13" : 52,
+        "negative" : 2,
+        "score" : 33,
+        "zero" : 117
+      },
+      "tackler" : {
+        "C" : 9,
+        "OG" : 19,
+        "OT" : 22,
+        "QB" : 27,
+        "RB" : 40,
+        "TE" : 39,
+        "WR" : 109
+      },
+      "target stopped" : {
+        "1-6" : 52,
+        "40-70" : 1,
+        "7-13" : 4,
+        "71+" : 1,
+        "negative" : 2,
+        "zero" : 94
+      }
+    },
+    "seed" : 42607
+  },
+  {
+    "endZone" : 25,
+    "field" : 326,
+    "fixtures" : 272,
+    "goal" : 0,
+    "named" : {
+      "1-6" : "Jack Holmes from own 40, 3 yards, Barrett Mercer, play 132 game 1547662123",
+      "14-19" : "Julián Marshall from own 67, 18 yards, Garrett O'Brien, play 112 game 1547662124",
+      "20-39" : "Miles Farley from own 57, 22 yards, Samir King, play 145 game 1547662103",
+      "40-70" : "Kendall Grant from own 53, 44 yards, Ronan Marshall, play 151 game 1547662152",
+      "7-13" : "Nelson Romero from own 39, 11 yards, Bennett Russell, play 3 game 1547662267",
+      "negative" : "Ahmad Lee from own 15, -2 yards, DeAndre Flores, play 60 game 1547662133",
+      "score" : "Malachi Sawyer from own 32, 68 yards, touchdown, play 60 game 1547662190",
+      "zero" : "Clayton Davis from own 65, 0 yards, Matthew Fox, play 72 game 1547662084"
+    },
+    "results" : {
+      "air 0-9" : {
+        "1-6" : 36,
+        "14-19" : 11,
+        "20-39" : 17,
+        "40-70" : 4,
+        "7-13" : 17,
+        "score" : 38,
+        "zero" : 28
+      },
+      "air 10-19" : {
+        "1-6" : 13,
+        "14-19" : 6,
+        "20-39" : 12,
+        "7-13" : 13,
+        "negative" : 1,
+        "score" : 5,
+        "zero" : 21
+      },
+      "air 20+" : {
+        "1-6" : 11,
+        "14-19" : 17,
+        "20-39" : 10,
+        "7-13" : 6,
+        "zero" : 24
+      },
+      "air negative" : {
+        "1-6" : 3,
+        "20-39" : 1,
+        "40-70" : 2,
+        "7-13" : 1,
+        "score" : 19,
+        "zero" : 10
+      },
+      "behind line \/ CB" : {
+        "1-6" : 1,
+        "20-39" : 1,
+        "40-70" : 1,
+        "7-13" : 1,
+        "score" : 3,
+        "zero" : 2
+      },
+      "behind line \/ LB" : {
+        "1-6" : 2,
+        "40-70" : 1,
+        "score" : 11,
+        "zero" : 7
+      },
+      "behind line \/ Perimeter screen" : {
+        "1-6" : 1,
+        "7-13" : 1,
+        "score" : 2,
+        "zero" : 2
+      },
+      "behind line \/ Running back screen" : {
+        "40-70" : 1,
+        "score" : 1,
+        "zero" : 2
+      },
+      "behind line \/ S" : {
+        "score" : 5,
+        "zero" : 1
+      },
+      "behind line \/ Tight end screen" : {
+        "20-39" : 1,
+        "40-70" : 1,
+        "score" : 1,
+        "zero" : 1
+      },
+      "behind line \/ ordinary pass" : {
+        "1-6" : 2,
+        "score" : 15,
+        "zero" : 5
+      },
+      "charted at ball" : {
+        "1-6" : 11,
+        "14-19" : 5,
+        "20-39" : 3,
+        "7-13" : 1,
+        "score" : 1,
+        "zero" : 3
+      },
+      "charted ball attempt" : {
+        "1-6" : 9,
+        "14-19" : 8,
+        "20-39" : 3,
+        "7-13" : 9,
+        "score" : 1,
+        "zero" : 21
+      },
+      "errant throw" : {
+        "1-6" : 43,
+        "14-19" : 21,
+        "20-39" : 34,
+        "40-70" : 6,
+        "7-13" : 27,
+        "negative" : 1,
+        "score" : 60,
+        "zero" : 59
+      },
+      "fast" : {
+        "1-6" : 61,
+        "14-19" : 25,
+        "20-39" : 37,
+        "40-70" : 5,
+        "7-13" : 32,
+        "negative" : 1,
+        "score" : 84,
+        "zero" : 81
+      },
+      "finish" : {
+        "sideline" : 30,
+        "tackled" : 234,
+        "touchdown" : 62
+      },
+      "other stopped" : {
+        "1-6" : 18,
+        "14-19" : 28,
+        "20-39" : 30,
+        "40-70" : 4,
+        "7-13" : 31,
+        "zero" : 4
+      },
+      "position CB" : {
+        "1-6" : 32,
+        "14-19" : 22,
+        "20-39" : 27,
+        "40-70" : 5,
+        "7-13" : 24,
+        "negative" : 1,
+        "score" : 33,
+        "zero" : 51
+      },
+      "position LB" : {
+        "1-6" : 15,
+        "14-19" : 1,
+        "20-39" : 3,
+        "40-70" : 1,
+        "7-13" : 7,
+        "score" : 19,
+        "zero" : 13
+      },
+      "position S" : {
+        "1-6" : 16,
+        "14-19" : 11,
+        "20-39" : 10,
+        "7-13" : 6,
+        "score" : 10,
+        "zero" : 19
+      },
+      "result" : {
+        "1-6" : 63,
+        "14-19" : 34,
+        "20-39" : 40,
+        "40-70" : 6,
+        "7-13" : 37,
+        "negative" : 1,
+        "score" : 62,
+        "zero" : 83
+      },
+      "slow" : {
+        "1-6" : 70,
+        "14-19" : 36,
+        "20-39" : 46,
+        "40-70" : 17,
+        "7-13" : 45,
+        "71+" : 2,
+        "negative" : 1,
+        "score" : 26,
+        "zero" : 83
+      },
+      "tackler" : {
+        "C" : 14,
+        "OG" : 11,
+        "OT" : 23,
+        "QB" : 28,
+        "RB" : 30,
+        "TE" : 44,
+        "WR" : 84
+      },
+      "target stopped" : {
+        "1-6" : 43,
+        "14-19" : 1,
+        "20-39" : 5,
+        "40-70" : 2,
+        "7-13" : 2,
+        "negative" : 1,
+        "zero" : 65
+      }
+    },
+    "seed" : 301043
+  }
+]
