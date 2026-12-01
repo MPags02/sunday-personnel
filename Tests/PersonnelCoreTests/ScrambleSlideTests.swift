@@ -44,6 +44,11 @@ final class ScrambleSlideTests: XCTestCase {
         XCTAssertFalse(spots(4, 6, 8).isEmpty)
         XCTAssertTrue(spots(1, 10, 3).isEmpty); XCTAssertTrue(spots(1, 10, 8, 9).isEmpty)
         XCTAssertTrue(spots(1, 10, 8, clock: true).isEmpty)
+        var guest = defender
+        guest.id = -1
+        let practice = ScrambleSituation(down: 1, distance: 5, mustKeepGoing: false)
+        let safeSpots = (0..<128).compactMap { practice.slideSpot(before: 8, goal: 50, quarterback: quarterback, defender: guest, seed: UInt64($0)) }
+        XCTAssertEqual(Set(safeSpots), [7])
     }
 
     func testActualScrambleSlideIsAnInboundsRushWithoutATackleAfterReload() throws {

@@ -12,7 +12,7 @@ struct ScrambleSituation {
         let recognition = (quarterback.skills.awareness - 70) * 0.003
         let footrace = (quarterback.skills.speed - defender.skills.speed) * 0.002
         let roomToSettle = !madeLine && spot < 5 ? 0.60 : 1.0
-        var choice = RandomSource(seed: seed ^ UInt64(defender.id) &* 0xd6e8feb86659fd93)
+        var choice = RandomSource(seed: seed ^ UInt64(truncatingIfNeeded: defender.id) &* 0xd6e8feb86659fd93)
         return choice.unit() < chance((situation + recognition - footrace) * roomToSettle) ? spot : nil
     }
 }
