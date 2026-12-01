@@ -22,9 +22,17 @@ struct CutdownRoom: View {
                         if !players.isEmpty {
                             Section("\(decision.rawValue) · \(players.count)") {
                                 ForEach(players) { item in
+                                    let line = career.preseasonStatistics?[item.id]
+                                    let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
+                                        ? line?.headline(at: .k) : nil
                                     DisclosureGroup {
-                                        Text(item.rosterNote)
-                                        Text(item.evidence)
+                                        if item.athlete.position == .k {
+                                            Text(item.evidence)
+                                            Text("\(item.role) · \(item.rosterNote)")
+                                        } else {
+                                            Text(item.rosterNote)
+                                            Text(item.evidence)
+                                        }
                                         LabeledContent("Opening cap hit", value: money(item.capHit))
                                         LabeledContent("Cap charge if released", value: money(item.releaseCharge))
                                         if item.decision != .sign {
@@ -37,7 +45,7 @@ struct CutdownRoom: View {
                                             PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
                                             VStack(alignment: .leading) {
                                                 Text(item.athlete.name).font(.headline)
-                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : item.role)").font(.caption)
+                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
                                             }
                                         }
                                     }

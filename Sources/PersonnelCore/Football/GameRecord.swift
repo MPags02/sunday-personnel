@@ -414,6 +414,7 @@ public struct PlayerLine: Codable, Equatable {
     public var runContacts: RunContactLine?
     public var recordedTackles: TackleLine?
     public var kickScoring: KickScoringLine?
+    var campFieldGoals: CampFieldGoals?
     public var defensiveTryReturns: Int?
     public var returnBreakdown: ReturnBreakdown?
     public var fieldGoals = 0, fieldGoalAttempts = 0

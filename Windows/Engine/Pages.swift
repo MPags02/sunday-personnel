@@ -410,8 +410,11 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
                                       grade: grade.grade, gradeLabel: grade.label,
                                       context: status, contextLabel: "Proposed 53")
             let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
+            let football = p.position == .k
+                ? "\(item.evidence)\n\n\(item.role) · \(item.rosterNote)"
+                : "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
             return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
-                         detail: "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
+                         detail: "\(football)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
                          actions: actions, card: face)
         }
     } catch {
