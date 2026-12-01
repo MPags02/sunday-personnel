@@ -1050,7 +1050,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
-                             ratings: prospect.individualRatings(observer: t.id), visits: visits)
+                             ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
         let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],

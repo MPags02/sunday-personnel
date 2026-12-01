@@ -813,7 +813,7 @@ struct ProspectRatings: View {
 
     var body: some View {
         let drafted = prospect.draftSlot != nil
-        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.individualRatings(observer: observer)
+        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.boardSkillRatings(observer: observer)
         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
         List {
             Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
