@@ -1,0 +1,3724 @@
+From 6fee1891a47a019ced841716b9dbf4a625a46d46 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 02:08:34 -0600
+Subject: [PATCH] Replay four drafted running backs protecting two quarterbacks
+
+---
+ .../Experiments/BackfieldProtection/README.md |  26 +
+ .../BackfieldProtection/choices.py            | 151 +++
+ .../results/98409-choice-0.json               | 441 +++++++++
+ .../results/98409-choice-1.json               | 310 +++++++
+ .../results/98409-choices.json                | 631 +++++++++++++
+ .../results/98437-choice-0.json               | 858 ++++++++++++++++++
+ .../results/98437-choice-1.json               | 603 ++++++++++++
+ .../results/98437-choices.json                | 629 +++++++++++++
+ 8 files changed, 3649 insertions(+)
+ create mode 100644 Tools/Experiments/BackfieldProtection/README.md
+ create mode 100644 Tools/Experiments/BackfieldProtection/choices.py
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/98409-choice-0.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/98409-choice-1.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/98409-choices.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/98437-choice-0.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/98437-choice-1.json
+ create mode 100644 Tools/Experiments/BackfieldProtection/results/98437-choices.json
+
+diff --git a/Tools/Experiments/BackfieldProtection/README.md b/Tools/Experiments/BackfieldProtection/README.md
+new file mode 100644
+index 0000000..9345ece
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/README.md
+@@ -0,0 +1,26 @@
++# Scouting the back who will help protect the quarterback
++
++On public `7cd4e78`, Lake City had 29 running backs to scout and North Sound had 21. Every player offered the same two kinds of college film, zone and power carries. The GM completed both studies, an interview and a workout for four attainable prospects in each class. At the same fourth-round pick in each league, the GM drafted either of two studied players, applied the same camp decision, raised the selected player to RB1, closed and reopened the game, and played the entire regular season.
++
++| Club and pick | Candidate | Public rank | Camp depth before promotion | Carries | Contact on protection pickups | Bought time for intended read |
++| --- | --- | ---: | --- | ---: | ---: | ---: |
++| Lake City #108 | Tristan Austin | 117 | RB4 | 167 | 12/15 | 1 |
++| Lake City #108 | Isaac Mensah | 125 | RB4 | 187 | 7/8 | 0 |
++| North Sound #102 | Christian Phillips | 104 | RB3 | 178 | 27/38 | 3 |
++| North Sound #102 | Anthony Maxwell | 161 | RB3 | 152 | 14/24 | 0 |
++
++The named plays reconcile to the individual season totals in all four 17-game calendars. A contacted rusher can still beat his block. A passer can also get the ball away despite a missed pickup. In Week 13, play 48, Austin picked up Rashad Barnes on the edge, buying Dante Fields time to throw an incompletion. In Week 2, play 70, Austin missed Damian Spencer and Fields completed the pass. Austin’s default pre-draft takeaway described running through contact. Immediately after signing, his pro staff identified pass protection as one of his jobs. That skill was unavailable as a college scouting assignment.
++
++PFF charted 48 pass-blocking snaps by Jonathon Brooks in its 2024 draft class and 130 for LeQuint Allen in the 2025 class. Those are possible exposures, with actual rush assignments varying inside them. Minnesota describes rookie Jhurell Pressley learning the job after a college offense that ran close to three quarters of its plays. Green Bay describes how Emanuel Wilson had to learn whom to pick up and how to handle late changes before coaches trusted him. [PFF, 2024 college chart](https://www.pff.com/news/draft-2024-nfl-draft-class-best-at-everything-running-backs) · [PFF, 2025 college chart](https://www.pff.com/news/draft-2025-nfl-draft-highest-graded-running-backs-every-key-category) · [Minnesota](https://www.vikings.com/news/pressley-picking-up-pass-protection-as-rookie-rb-17436023) · [Green Bay](https://www.packers.com/news/packers-rb-emanuel-wilson-ready-to-go-if-needed-in-place-of-josh-jacobs-nov-19-2025)
++
++### Replay
++
++Run from this folder with a separately copied Windows engine. The frozen Windows executable's SHA-256 is `728284CA194A10A8503D626C8FF34D010AD511F4C0E2F1997D9F3089DBF206EA`. Each new league and its fork folders must initially be empty. These commands use normal GM and calendar actions. The observer reads the gamebook after each completed week, records the assigned rusher, and independently verifies all 17 gamebooks against the member club's season line.
++
++```powershell
++foreach ($seed in @(98409,98437)) {
++    python choices.py $engine "$study/class-$seed" --seed $seed
++    python choices.py $engine "$study/class-$seed" --choice 0
++    python choices.py $engine "$study/class-$seed" --choice 1
++}
++```
+diff --git a/Tools/Experiments/BackfieldProtection/choices.py b/Tools/Experiments/BackfieldProtection/choices.py
+new file mode 100644
+index 0000000..6997bb5
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/choices.py
+@@ -0,0 +1,151 @@
++"""Scout two mid-round backs, draft either from the identical pick and record actual pickups."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import re
++import shutil
++import sys
++
++sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import advance_market, pickable, read_career, session
++
++
++def dump(path,data):
++    path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
++
++
++def find(page,key):
++    return next(r for r in page["rows"] if r["key"]==key)
++
++
++def start(engine,dest,seed):
++    dest.mkdir(parents=True,exist_ok=False)
++    folder=dest/"office"
++    folder.mkdir()
++    with session(engine,folder) as send:
++        jobs=send("new",seed=seed)
++        identity=jobs["careerID"]
++        save=folder/(identity+".career")
++        send("job",key=jobs["rows"][0]["key"])
++        page=send("view",screen="Scouting")
++        backs=[r for r in page["rows"] if r.get("scouting",{}).get("position")=="RB"]
++        # Ahead of the draft, choose two in each public rank tier so the actual
++        # subsequent board decides which two alternatives survive.
++        wanted=sorted(backs,key=lambda r:abs(r["scouting"]["rank"]-135))[:4]
++        reports={}
++        for row in wanted:
++            key=row["key"]
++            roles=[t["name"] for t in row["scouting"]["roles"]]
++            options=[("film",name) for name in roles] + [("interview",None),("workout",None)]
++            for code,role in options:
++                def offered(record):
++                    return any(a["code"]==code and (not role or a.get("option")==role) for a in record.get("actions",[]))
++                if not offered(find(page,key)):
++                    send("week")
++                    page=send("view",screen="Scouting")
++                if offered(find(page,key)):
++                    fields={"key":key,"screen":"Scouting"}
++                    if role:fields["option"]=role
++                    page=send(code,**fields)
++            reports[key]=find(page,key)["scouting"]
++        send("seasonEnd")
++        advance_market(send)
++        board=send("draft")
++        while board.get("phase")=="Draft":
++            pool=pickable(board)
++            selected=[r for r in pool if r["key"] in reports]
++            if int(re.search(r"Round (\d+)",board["subtitle"]).group(1))>=4 and len(selected)>=2: break
++            pick=next(r for r in pool if r["scouting"]["position"] in ("OT","CB","WR","LB"))
++            board=send("pick",key=pick["key"],screen="Scouting")
++        assert len(selected)>=2, (seed,len(selected))
++        available=[r for r in selected if r["scouting"].get("visits")]
++        assert len(available)>=2
++        pair=(available[0],available[-1])
++        data=read_career(save,include_history=False)
++        club=data["clubs"][data["userClub"]]
++        dump(dest/"choices.json",{"seed":seed,"club":club["name"],"clubID":club["id"],"clock":board["subtitle"],
++             "prospectsOnInitialBoard":len(backs),"initialRBRoles":dict(Counter(n["name"] for p in backs for n in p["scouting"]["roles"])),
++             "reports":reports,"alternatives":[{"id":p["key"],"name":p["scouting"]["name"],"rank":p["scouting"]["rank"]} for p in pair]})
++        print("On clock",seed,club["name"],board["subtitle"],[(r["scouting"]["name"],r["scouting"]["rank"]) for r in pair],flush=True)
++    shutil.copyfile(save,dest/"on-clock.career")
++
++
++def fork(engine,dest,choice):
++    data=json.loads((dest/"choices.json").read_text(encoding="utf8"))
++    player=data["alternatives"][choice]
++    key=player["id"]
++    club=data["clubID"]
++    source=dest/"on-clock.career"
++    identity=read_career(source,include_history=False)["id"]
++    folder=dest/("choice-"+str(choice))
++    folder.mkdir()
++    save=folder/(identity+".career")
++    shutil.copyfile(source,save)
++    with session(engine,folder,identity) as send:
++        board=send("pick",key=key,screen="Scouting")
++        while board.get("phase")=="Draft":
++            pool=pickable(board)
++            pick=next((r for r in pool if r["scouting"]["position"] in ("OT","CB","WR","LB")),pool[0])
++            board=send("pick",key=pick["key"],screen="Scouting")
++        camp=send("finishPreseason")
++        row=find(camp,key)
++        camp_status=row["cells"][2]
++        if camp_status!="Keep":send("protect",key=key,screen="Cutdown")
++        send("camp")
++        send("next")
++        row=find(send("view",screen="Roster"),key)
++        default=row["cells"][1]
++        while any(a["code"]=="raise" for a in row.get("actions",[])):
++            row=find(send("raise",key=key,screen="Roster"),key)
++        opening={"room":row["cells"],"default":default,"camp":camp_status,"clubRead":row["detail"],"draft":row["reports"].get("draft")}
++    # Restart to check the actual manually agreed depth chart.
++    games=[]
++    with session(engine,folder,identity) as send:
++        assert find(send("view",screen="Roster"),key)["cells"][1]==opening["room"][1]
++        for week in range(1,19):
++            send("week")
++            state=read_career(save,include_history=False)
++            fixture=next((g for g in state["schedule"] if g["week"]==week and club in (g["away"],g["home"])),None)
++            if not fixture:continue
++            game=state["latestGame"]
++            assert (game["homeID"],game["awayID"])==(fixture["home"],fixture["away"])
++            names={p["id"]:p["name"] for t in state["clubs"] for p in t["players"]}
++            plays=[]
++            for event in game["events"]:
++                if event["offenseID"]!=club:continue
++                throw=event.get("pass") or {}
++                pick=throw.get("pickup")
++                if not pick or pick["playerID"]!=int(key):continue
++                rush=pick.get("opponentID")
++                plays.append({"week":week,"id":event["id"],"down":event["down"],"distance":event["toGo"],
++                              "spot":event["spot"],"kind":event["kind"],"rushName":names.get(rush),"pickup":pick,
++                              "passer":names.get(event.get("passerID"))})
++            games.append({"week":week,"opponent":fixture["away"] if club==fixture["home"] else fixture["home"],"pickups":plays})
++        final=read_career(save,include_history=False)
++        line=final.get("teamStatistics",{}).get(str(club),{}).get(key,{})
++        sets=(line.get("film") or {}).get("assignments",{}).get("pickups",{})
++        tape=[p for g in games for p in g["pickups"]]
++        assert len(games)==17
++        assert len(tape)==sets.get("sets",0) and sum(p["pickup"]["madeContact"] for p in tape)==sets.get("contacts",0)
++        pro_file=find(send("view",screen="Roster"),key)
++        output={"player":player,"club":data["club"],"opening":opening,"work":{k:line[k] for k in
++                ("snaps","specialSnaps","rushes","rushYards","targets","catches","receivingYards") if k in line},
++                "pickups":sets,"weekly":games,"professionalOriginal":pro_file["reports"].get("draft"),
++                "onCard":pro_file["detail"]}
++        dump(dest/f"choice-{choice}.json",output)
++        print(player["name"],"opened",default,"->",opening["room"][1],"sets",sets,flush=True)
++
++
++if __name__=="__main__":
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine",type=Path)
++    cli.add_argument("directory",type=Path)
++    cli.add_argument("--seed",type=int)
++    cli.add_argument("--choice",type=int,choices=[0,1])
++    a=cli.parse_args()
++    if a.choice is None:
++        assert a.seed is not None
++        start(a.engine.resolve(),a.directory.resolve(),a.seed)
++    else:
++        fork(a.engine.resolve(),a.directory.resolve(),a.choice)
+diff --git a/Tools/Experiments/BackfieldProtection/results/98409-choice-0.json b/Tools/Experiments/BackfieldProtection/results/98409-choice-0.json
+new file mode 100644
+index 0000000..e32c73b
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/98409-choice-0.json
+@@ -0,0 +1,441 @@
++{
++  "player": {
++    "id": "3027055",
++    "name": "Tristan Austin",
++    "rank": 117
++  },
++  "club": "Lake City Herons",
++  "opening": {
++    "room": [
++      "Tristan Austin",
++      "RB1",
++      "67–77",
++      "20",
++      "4 yr · $0.83M/yr"
++    ],
++    "default": "RB4",
++    "camp": "Keep",
++    "clubRead": "Staff view · Hits the first crease · pass protection\n\nCoach assignment · Power runner\n\nLimited professional evidence. Based on 66 comparable deals.\n\nClub estimate  ·  $2.05M per year\n\nCurrent contract  ·  4 yr · $0.83M/yr · $1.66M guaranteed · Even",
++    "draft": [
++      "Pick #108 · Lake City Herons · Highland College",
++      "2027 draft-night projection · Power runner 66–80",
++      "Draft-night source · Game film · Malik Carroll · 2026 · Week 5\nPosition workout · Keith Avery · 2026 · Week 6",
++      "Read the first crease between the tackles. Shared the backfield on 198 other running downs.",
++      "Zone runner · 20 zone carries on film",
++      "Power runner · 132 gap-scheme carries on film",
++      "Zone runner · Malik Carroll · 2026 · Week 5\nZone runner · 12/20 carries graded as wins\nSpeed held up · 12/20\nVision held up · 15/20\nPressed a developing block: 5/13\nHit an open crease: 3/3\nGot downhill vs. penetration: 3/4",
++      "Power runner · Malik Carroll · 2026 · Week 5\nPower runner · 89/132 carries graded as wins\nPower held up · 91/132\nRunning technique held up · 83/132\nPressed a developing block: 21/54\nHit an open crease: 55/57\nGot downhill vs. penetration: 21/21",
++      "Interview · Kai Beck · 2026 · Week 5\nHis answer left the adjustment unclear.",
++      "Position workout · Keith Avery · 2026 · Week 6\nSpeed and strength are still uncertain.",
++      "Speed · 61–75 · 2-year change 0 to +1 · Zone runner film (20 reps) + Position workout",
++      "Vision · 66–80 · 2-year change +1 to +3 · Zone runner film (20 reps) + Interview",
++      "Power · 72–82 · 2-year change +1 to +3 · Power runner film (132 reps) + Position workout",
++      "Ball handling · 59–81 · 2-year change +1 to +3 · Position workout",
++      "Running technique · 65–79 · 2-year change +2 to +5 · Power runner film (132 reps)",
++      "Stamina · 48–70 · 2-year change 0 to +2 · Position workout"
++    ]
++  },
++  "work": {
++    "snaps": 507,
++    "rushes": 167,
++    "rushYards": 501,
++    "targets": 87,
++    "catches": 62,
++    "receivingYards": 321
++  },
++  "pickups": {
++    "sets": 15,
++    "contacts": 12,
++    "releases": 1,
++    "expectedHundredths": 1050
++  },
++  "weekly": [
++    {
++      "week": 1,
++      "opponent": 1,
++      "pickups": []
++    },
++    {
++      "week": 2,
++      "opponent": 2,
++      "pickups": [
++        {
++          "week": 2,
++          "id": 70,
++          "down": 2,
++          "distance": 8,
++          "spot": 79,
++          "kind": "completion",
++          "rushName": "Damian Spencer",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 53,
++            "opponentID": 229,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 3,
++      "opponent": 31,
++      "pickups": [
++        {
++          "week": 3,
++          "id": 48,
++          "down": 1,
++          "distance": 10,
++          "spot": 87,
++          "kind": "completion",
++          "rushName": "Zachary Dawson",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 66,
++            "opponentID": 2827,
++            "lane": "Edge"
++          },
++          "passer": "Morgan Watson"
++        }
++      ]
++    },
++    {
++      "week": 4,
++      "opponent": 3,
++      "pickups": [
++        {
++          "week": 4,
++          "id": 9,
++          "down": 3,
++          "distance": 5,
++          "spot": 47,
++          "kind": "incompletion",
++          "rushName": "José Jennings",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 67,
++            "opponentID": 1035,
++            "lane": "Interior"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 5,
++      "opponent": 13,
++      "pickups": [
++        {
++          "week": 5,
++          "id": 50,
++          "down": 1,
++          "distance": 10,
++          "spot": 35,
++          "kind": "completion",
++          "rushName": "Jalen Walden",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 83,
++            "opponentID": 3027080,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 7,
++      "opponent": 1,
++      "pickups": []
++    },
++    {
++      "week": 8,
++      "opponent": 14,
++      "pickups": [
++        {
++          "week": 8,
++          "id": 91,
++          "down": 2,
++          "distance": 24,
++          "spot": 41,
++          "kind": "completion",
++          "rushName": "Manuel Gray",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 71,
++            "opponentID": 630,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 9,
++      "opponent": 12,
++      "pickups": [
++        {
++          "week": 9,
++          "id": 24,
++          "down": 2,
++          "distance": 10,
++          "spot": 20,
++          "kind": "incompletion",
++          "rushName": "Simon Ibrahim",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 62,
++            "opponentID": 1227,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        },
++        {
++          "week": 9,
++          "id": 110,
++          "down": 3,
++          "distance": 12,
++          "spot": 21,
++          "kind": "completion",
++          "rushName": "Jeremy Sawyer",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 3026086,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 10,
++      "opponent": 28,
++      "pickups": [
++        {
++          "week": 10,
++          "id": 143,
++          "down": 3,
++          "distance": 6,
++          "spot": 60,
++          "kind": "incompletion",
++          "rushName": "Jonathan Logan",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 67,
++            "opponentID": 3026239,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 11,
++      "opponent": 29,
++      "pickups": []
++    },
++    {
++      "week": 12,
++      "opponent": 15,
++      "pickups": [
++        {
++          "week": 12,
++          "id": 104,
++          "down": 3,
++          "distance": 11,
++          "spot": 56,
++          "kind": "completion",
++          "rushName": "Alonzo Felton",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 79,
++            "opponentID": 3026120,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        },
++        {
++          "week": 12,
++          "id": 144,
++          "down": 1,
++          "distance": 10,
++          "spot": 35,
++          "kind": "scramble",
++          "rushName": "George Bennett",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 77,
++            "opponentID": 3026151,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 13,
++      "opponent": 4,
++      "pickups": [
++        {
++          "week": 13,
++          "id": 48,
++          "down": 1,
++          "distance": 10,
++          "spot": 85,
++          "kind": "incompletion",
++          "rushName": "Rashad Barnes",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": true,
++            "expectedContact": 89,
++            "opponentID": 927,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 14,
++      "opponent": 3,
++      "pickups": [
++        {
++          "week": 14,
++          "id": 1,
++          "down": 1,
++          "distance": 10,
++          "spot": 20,
++          "kind": "incompletion",
++          "rushName": "Malcolm Davenport",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 71,
++            "opponentID": 3027183,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 15,
++      "opponent": 16,
++      "pickups": [
++        {
++          "week": 15,
++          "id": 131,
++          "down": 2,
++          "distance": 10,
++          "spot": 25,
++          "kind": "completion",
++          "rushName": "Carter Kim",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 70,
++            "opponentID": 3026162,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        },
++        {
++          "week": 15,
++          "id": 144,
++          "down": 1,
++          "distance": 10,
++          "spot": 15,
++          "kind": "completion",
++          "rushName": "Fernando Ahmed",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 71,
++            "opponentID": 3027259,
++            "lane": "Interior"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 16,
++      "opponent": 11,
++      "pickups": [
++        {
++          "week": 16,
++          "id": 59,
++          "down": 3,
++          "distance": 12,
++          "spot": 29,
++          "kind": "incompletion",
++          "rushName": "Gideon Foster",
++          "pickup": {
++            "playerID": 3027055,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 64,
++            "opponentID": 1127,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 17,
++      "opponent": 30,
++      "pickups": []
++    },
++    {
++      "week": 18,
++      "opponent": 2,
++      "pickups": []
++    }
++  ],
++  "professionalOriginal": [
++    "Pick #108 · Lake City Herons · Highland College",
++    "2027 draft-night projection · Power runner 66–80",
++    "Draft-night source · Game film · Malik Carroll · 2026 · Week 5\nPosition workout · Keith Avery · 2026 · Week 6",
++    "Read the first crease between the tackles. Shared the backfield on 198 other running downs.",
++    "Zone runner · 20 zone carries on film",
++    "Power runner · 132 gap-scheme carries on film",
++    "Zone runner · Malik Carroll · 2026 · Week 5\nZone runner · 12/20 carries graded as wins\nSpeed held up · 12/20\nVision held up · 15/20\nPressed a developing block: 5/13\nHit an open crease: 3/3\nGot downhill vs. penetration: 3/4",
++    "Power runner · Malik Carroll · 2026 · Week 5\nPower runner · 89/132 carries graded as wins\nPower held up · 91/132\nRunning technique held up · 83/132\nPressed a developing block: 21/54\nHit an open crease: 55/57\nGot downhill vs. penetration: 21/21",
++    "Interview · Kai Beck · 2026 · Week 5\nHis answer left the adjustment unclear.",
++    "Position workout · Keith Avery · 2026 · Week 6\nSpeed and strength are still uncertain.",
++    "Speed · 61–75 · 2-year change 0 to +1 · Zone runner film (20 reps) + Position workout",
++    "Vision · 66–80 · 2-year change +1 to +3 · Zone runner film (20 reps) + Interview",
++    "Power · 72–82 · 2-year change +1 to +3 · Power runner film (132 reps) + Position workout",
++    "Ball handling · 59–81 · 2-year change +1 to +3 · Position workout",
++    "Running technique · 65–79 · 2-year change +2 to +5 · Power runner film (132 reps)",
++    "Stamina · 48–70 · 2-year change 0 to +2 · Position workout",
++    "2027 rookie workload regular season · 507 snaps · 269 carries, targets and protection pickups · 167 designed carries (32 wide zone) · 12 successful chips on 15 pickups. Bought time for the intended read on 1."
++  ],
++  "onCard": "Staff view · Hits the first crease · pass protection\n\nCoach assignment · Power runner\n\n2027 regular season · All clubs · 501 yards on 167 carries.\n62/87 rec/tgt · 321 rec yd · 66/87 catchable.\n12 successful chips on 15 pickups. Bought time for the intended read on 1. Based on 40 comparable deals.\n\nClub estimate  ·  $1.25M per year\n\nCurrent contract  ·  4 yr · $0.83M/yr · $0.83M guaranteed · Even\n\n167 designed carries (32 wide zone)\n\n2027 · 167 car · 501 rush yd · 62/87 rec/tgt · 321 rec yd · 4 scrimmage TD"
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/98409-choice-1.json b/Tools/Experiments/BackfieldProtection/results/98409-choice-1.json
+new file mode 100644
+index 0000000..be74a02
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/98409-choice-1.json
+@@ -0,0 +1,310 @@
++{
++  "player": {
++    "id": "3027268",
++    "name": "Isaac Mensah",
++    "rank": 125
++  },
++  "club": "Lake City Herons",
++  "opening": {
++    "room": [
++      "Isaac Mensah",
++      "RB1",
++      "69–79",
++      "23",
++      "4 yr · $0.83M/yr"
++    ],
++    "default": "RB4",
++    "camp": "Keep",
++    "clubRead": "Staff view · Varies his cuts · checkdown option\n\nCoach assignment · Power runner\n\nLimited professional evidence. Based on 66 comparable deals.\n\nClub estimate  ·  $2.45M per year\n\nCurrent contract  ·  4 yr · $0.83M/yr · $1.66M guaranteed · Even",
++    "draft": [
++      "Pick #108 · Lake City Herons · Western Bluff",
++      "2027 draft-night projection · Power runner 62–76",
++      "Draft-night source · Game film · Malik Carroll · 2026 · Week 1\nPosition workout · Keith Avery · 2026 · Week 2",
++      "Read the first crease between the tackles. Shared the backfield on 192 other running downs.",
++      "Zone runner · 25 zone carries on film",
++      "Power runner · 142 gap-scheme carries on film",
++      "Zone runner · Malik Carroll · 2026 · Week 1\nZone runner · 12/25 carries graded as wins\nSpeed held up · 16/25\nVision held up · 12/25\nPressed a developing block: 5/10\nHit an open crease: 5/10\nGot downhill vs. penetration: 4/5",
++      "Power runner · Malik Carroll · 2026 · Week 1\nPower runner · 84/142 carries graded as wins\nPower held up · 91/142\nRunning technique held up · 62/142\nPressed a developing block: 20/39\nHit an open crease: 57/76\nGot downhill vs. penetration: 20/27",
++      "Interview · Kai Beck · 2026 · Week 1\nHis answer left the adjustment unclear.",
++      "Position workout · Keith Avery · 2026 · Week 2\nSpeed stood out.",
++      "Speed · 68–82 · 2-year change 0 to +1 · Zone runner film (25 reps) + Position workout",
++      "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (25 reps) + Interview",
++      "Power · 68–78 · 2-year change +1 to +3 · Power runner film (142 reps) + Position workout",
++      "Ball handling · 62–84 · 2-year change +1 to +3 · Position workout",
++      "Running technique · 45–61 · 2-year change +2 to +5 · Power runner film (142 reps)",
++      "Stamina · 72–94 · 2-year change 0 to +2 · Position workout"
++    ]
++  },
++  "work": {
++    "snaps": 587,
++    "rushes": 187,
++    "rushYards": 682,
++    "targets": 83,
++    "catches": 60,
++    "receivingYards": 284
++  },
++  "pickups": {
++    "sets": 8,
++    "contacts": 7,
++    "releases": 0,
++    "expectedHundredths": 576
++  },
++  "weekly": [
++    {
++      "week": 1,
++      "opponent": 1,
++      "pickups": []
++    },
++    {
++      "week": 2,
++      "opponent": 2,
++      "pickups": []
++    },
++    {
++      "week": 3,
++      "opponent": 31,
++      "pickups": [
++        {
++          "week": 3,
++          "id": 35,
++          "down": 2,
++          "distance": 2,
++          "spot": 32,
++          "kind": "completion",
++          "rushName": "Zachary Dawson",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 66,
++            "opponentID": 2827,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 4,
++      "opponent": 3,
++      "pickups": [
++        {
++          "week": 4,
++          "id": 44,
++          "down": 2,
++          "distance": 6,
++          "spot": 38,
++          "kind": "completion",
++          "rushName": "Jack Berry",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 328,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 5,
++      "opponent": 13,
++      "pickups": []
++    },
++    {
++      "week": 7,
++      "opponent": 1,
++      "pickups": []
++    },
++    {
++      "week": 8,
++      "opponent": 14,
++      "pickups": [
++        {
++          "week": 8,
++          "id": 37,
++          "down": 1,
++          "distance": 10,
++          "spot": 8,
++          "kind": "completion",
++          "rushName": "Dorian Price",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 80,
++            "opponentID": 1430,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 9,
++      "opponent": 12,
++      "pickups": []
++    },
++    {
++      "week": 10,
++      "opponent": 28,
++      "pickups": [
++        {
++          "week": 10,
++          "id": 59,
++          "down": 2,
++          "distance": 10,
++          "spot": 45,
++          "kind": "completion",
++          "rushName": "Dominic Washington",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 71,
++            "opponentID": 2831,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 11,
++      "opponent": 29,
++      "pickups": [
++        {
++          "week": 11,
++          "id": 89,
++          "down": 1,
++          "distance": 10,
++          "spot": 38,
++          "kind": "completion",
++          "rushName": "Cedric Joseph",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 61,
++            "opponentID": 3026179,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        },
++        {
++          "week": 11,
++          "id": 96,
++          "down": 1,
++          "distance": 10,
++          "spot": 77,
++          "kind": "incompletion",
++          "rushName": "Isaiah Alston",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 73,
++            "opponentID": 2932,
++            "lane": "Interior"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 12,
++      "opponent": 15,
++      "pickups": []
++    },
++    {
++      "week": 13,
++      "opponent": 4,
++      "pickups": []
++    },
++    {
++      "week": 14,
++      "opponent": 3,
++      "pickups": [
++        {
++          "week": 14,
++          "id": 106,
++          "down": 2,
++          "distance": 6,
++          "spot": 70,
++          "kind": "completion",
++          "rushName": "Leon Butler",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 94,
++            "opponentID": 3027023,
++            "lane": "Interior"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 15,
++      "opponent": 16,
++      "pickups": []
++    },
++    {
++      "week": 16,
++      "opponent": 11,
++      "pickups": []
++    },
++    {
++      "week": 17,
++      "opponent": 30,
++      "pickups": [
++        {
++          "week": 17,
++          "id": 83,
++          "down": 3,
++          "distance": 5,
++          "spot": 40,
++          "kind": "completion",
++          "rushName": "Warren Cobb",
++          "pickup": {
++            "playerID": 3027268,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 71,
++            "opponentID": 3027,
++            "lane": "Edge"
++          },
++          "passer": "Dante Fields"
++        }
++      ]
++    },
++    {
++      "week": 18,
++      "opponent": 2,
++      "pickups": []
++    }
++  ],
++  "professionalOriginal": [
++    "Pick #108 · Lake City Herons · Western Bluff",
++    "2027 draft-night projection · Power runner 62–76",
++    "Draft-night source · Game film · Malik Carroll · 2026 · Week 1\nPosition workout · Keith Avery · 2026 · Week 2",
++    "Read the first crease between the tackles. Shared the backfield on 192 other running downs.",
++    "Zone runner · 25 zone carries on film",
++    "Power runner · 142 gap-scheme carries on film",
++    "Zone runner · Malik Carroll · 2026 · Week 1\nZone runner · 12/25 carries graded as wins\nSpeed held up · 16/25\nVision held up · 12/25\nPressed a developing block: 5/10\nHit an open crease: 5/10\nGot downhill vs. penetration: 4/5",
++    "Power runner · Malik Carroll · 2026 · Week 1\nPower runner · 84/142 carries graded as wins\nPower held up · 91/142\nRunning technique held up · 62/142\nPressed a developing block: 20/39\nHit an open crease: 57/76\nGot downhill vs. penetration: 20/27",
++    "Interview · Kai Beck · 2026 · Week 1\nHis answer left the adjustment unclear.",
++    "Position workout · Keith Avery · 2026 · Week 2\nSpeed stood out.",
++    "Speed · 68–82 · 2-year change 0 to +1 · Zone runner film (25 reps) + Position workout",
++    "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (25 reps) + Interview",
++    "Power · 68–78 · 2-year change +1 to +3 · Power runner film (142 reps) + Position workout",
++    "Ball handling · 62–84 · 2-year change +1 to +3 · Position workout",
++    "Running technique · 45–61 · 2-year change +2 to +5 · Power runner film (142 reps)",
++    "Stamina · 72–94 · 2-year change 0 to +2 · Position workout",
++    "2027 rookie workload regular season · 587 snaps · 278 carries, targets and protection pickups · 187 designed carries (70 wide zone) · 7 successful chips on 8 pickups. Bought time for the intended read on 0."
++  ],
++  "onCard": "Staff view · Varies his cuts · checkdown option\n\nCoach assignment · Power runner\n\n2027 regular season · All clubs · 682 yards on 187 carries.\n60/83 rec/tgt · 284 rec yd · 66/83 catchable.\n7 successful chips on 8 pickups. Bought time for the intended read on 0. Based on 66 comparable deals.\n\nClub estimate  ·  $1.30M per year\n\nCurrent contract  ·  4 yr · $0.83M/yr · $0.83M guaranteed · Even\n\n187 designed carries (70 wide zone)\n\n2027 · 187 car · 682 rush yd · 60/83 rec/tgt · 284 rec yd · 3 scrimmage TD"
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/98409-choices.json b/Tools/Experiments/BackfieldProtection/results/98409-choices.json
+new file mode 100644
+index 0000000..efc25ed
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/98409-choices.json
+@@ -0,0 +1,631 @@
++{
++  "seed": 98409,
++  "club": "Lake City Herons",
++  "clubID": 0,
++  "clock": "On the clock  ·  Round 4, pick 108 overall  ·  Next club pick #140  ·  6 scouting visits left.\n4 years · $0.83M/yr · $1.66M guaranteed",
++  "prospectsOnInitialBoard": 29,
++  "initialRBRoles": {
++    "Zone runner": 29,
++    "Power runner": 29
++  },
++  "reports": {
++    "3027268": {
++      "depthTitle": "RB depth · Adrian Russell",
++      "snaps": 734,
++      "roles": [
++        {
++          "teamRole": false,
++          "name": "Zone runner",
++          "confidence": "Developing",
++          "low": 60,
++          "inventory": "25 zone carries on film",
++          "reps": 25,
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "high": 76
++        },
++        {
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "high": 76,
++          "name": "Power runner",
++          "confidence": "Developing",
++          "low": 62,
++          "inventory": "142 gap-scheme carries on film",
++          "teamRole": true,
++          "reps": 142
++        }
++      ],
++      "low": 63,
++      "position": "RB",
++      "name": "Isaac Mensah",
++      "round": "Rounds 4–5",
++      "high": 73,
++      "pinned": false,
++      "depthNote": "RB1 · Adrian Russell, age 24\n3 of 4 active signed beyond this season\nDraft supply · 29 available · 10 in public top 96 · 6 ranked 97–160",
++      "brief": {
++        "strength": "Projects to run through contact inside · workout power 66–84 · 91/142 gap-scheme carries graded positively for power",
++        "role": "Power runner",
++        "concern": "May struggle to hit the first inside crease · 62/142 gap-scheme carries graded positively for running technique",
++        "takeaway": "Scouts like his power. Can miss the first opening inside.",
++        "source": "Game film · Malik Carroll · 2026 · Week 1\nPosition workout · Keith Avery · 2026 · Week 2"
++      },
++      "age": 23,
++      "ratings": [
++        {
++          "label": "Speed",
++          "high": 82,
++          "evidence": "Zone runner film (25 reps) + Position workout",
++          "twoYearChange": "0 to +1",
++          "id": 1,
++          "low": 68
++        },
++        {
++          "low": 58,
++          "twoYearChange": "+1 to +3",
++          "id": 3,
++          "label": "Vision",
++          "evidence": "Zone runner film (25 reps) + Interview",
++          "high": 72
++        },
++        {
++          "twoYearChange": "+1 to +3",
++          "low": 68,
++          "label": "Power",
++          "high": 78,
++          "evidence": "Power runner film (142 reps) + Position workout",
++          "id": 0
++        },
++        {
++          "twoYearChange": "+1 to +3",
++          "low": 62,
++          "label": "Ball handling",
++          "high": 84,
++          "evidence": "Position workout",
++          "id": 4
++        },
++        {
++          "twoYearChange": "+2 to +5",
++          "low": 45,
++          "label": "Running technique",
++          "high": 61,
++          "evidence": "Power runner film (142 reps)",
++          "id": 2
++        },
++        {
++          "twoYearChange": "0 to +2",
++          "low": 72,
++          "label": "Stamina",
++          "high": 94,
++          "evidence": "Position workout",
++          "id": 5
++        }
++      ],
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 192 other running downs.",
++      "confidence": "Well supported",
++      "production": "167 carries · 692 yards",
++      "visits": [
++        {
++          "roleName": "Zone runner",
++          "finding": "Zone runner · 12/25 carries graded as wins\nSpeed held up · 16/25\nVision held up · 12/25",
++          "source": "Malik Carroll",
++          "method": "Game film",
++          "filedOn": "2026 · Week 1",
++          "timing": [
++            {
++              "value": "5/10",
++              "label": "Pressed a developing block"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "5/10"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "4/5"
++            }
++          ]
++        },
++        {
++          "roleName": "Power runner",
++          "source": "Malik Carroll",
++          "timing": [
++            {
++              "value": "20/39",
++              "label": "Pressed a developing block"
++            },
++            {
++              "value": "57/76",
++              "label": "Hit an open crease"
++            },
++            {
++              "value": "20/27",
++              "label": "Got downhill vs. penetration"
++            }
++          ],
++          "finding": "Power runner · 84/142 carries graded as wins\nPower held up · 91/142\nRunning technique held up · 62/142",
++          "filedOn": "2026 · Week 1",
++          "method": "Game film"
++        },
++        {
++          "filedOn": "2026 · Week 1",
++          "source": "Kai Beck",
++          "finding": "His answer left the adjustment unclear.",
++          "method": "Interview"
++        },
++        {
++          "source": "Keith Avery",
++          "finding": "Speed stood out.",
++          "filedOn": "2026 · Week 2",
++          "method": "Position workout"
++        }
++      ],
++      "school": "Western Bluff",
++      "rank": 125
++    },
++    "3027209": {
++      "round": "Rounds 5–6",
++      "position": "RB",
++      "rank": 145,
++      "production": "189 carries · 938 yards",
++      "school": "Blackstone Tech",
++      "pinned": false,
++      "ratings": [
++        {
++          "label": "Speed",
++          "evidence": "Zone runner film (50 reps) + Position workout",
++          "low": 80,
++          "twoYearChange": "0 to +1",
++          "high": 94,
++          "id": 1
++        },
++        {
++          "label": "Vision",
++          "evidence": "Zone runner film (50 reps) + Interview",
++          "low": 57,
++          "twoYearChange": "+1 to +3",
++          "high": 69,
++          "id": 3
++        },
++        {
++          "high": 74,
++          "evidence": "Power runner film (139 reps) + Position workout",
++          "twoYearChange": "+1 to +3",
++          "label": "Power",
++          "id": 0,
++          "low": 64
++        },
++        {
++          "high": 66,
++          "evidence": "Position workout",
++          "twoYearChange": "+1 to +3",
++          "label": "Ball handling",
++          "id": 4,
++          "low": 44
++        },
++        {
++          "label": "Running technique",
++          "evidence": "Power runner film (139 reps)",
++          "low": 48,
++          "twoYearChange": "+2 to +5",
++          "high": 64,
++          "id": 2
++        },
++        {
++          "label": "Stamina",
++          "low": 66,
++          "high": 88,
++          "evidence": "Position workout",
++          "id": 5,
++          "twoYearChange": "0 to +2"
++        }
++      ],
++      "high": 73,
++      "visits": [
++        {
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "24/26"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "10/14"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "5/10"
++            }
++          ],
++          "roleName": "Zone runner",
++          "method": "Game film",
++          "source": "Malik Carroll",
++          "finding": "Zone runner · 41/50 carries graded as wins\nSpeed held up · 43/50\nVision held up · 28/50",
++          "filedOn": "2026 · Week 2"
++        },
++        {
++          "timing": [
++            {
++              "value": "28/42",
++              "label": "Pressed a developing block"
++            },
++            {
++              "value": "25/59",
++              "label": "Hit an open crease"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "13/38"
++            }
++          ],
++          "roleName": "Power runner",
++          "method": "Game film",
++          "source": "Malik Carroll",
++          "finding": "Power runner · 86/139 carries graded as wins\nPower held up · 90/139\nRunning technique held up · 69/139",
++          "filedOn": "2026 · Week 2"
++        },
++        {
++          "method": "Interview",
++          "source": "Kai Beck",
++          "finding": "His answer left the adjustment unclear.",
++          "filedOn": "2026 · Week 3"
++        },
++        {
++          "method": "Position workout",
++          "source": "Keith Avery",
++          "finding": "Speed stood out more than strength.",
++          "filedOn": "2026 · Week 3"
++        }
++      ],
++      "roles": [
++        {
++          "teamRole": false,
++          "high": 83,
++          "reps": 50,
++          "confidence": "Developing",
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "low": 69,
++          "inventory": "50 zone carries on film",
++          "name": "Zone runner"
++        },
++        {
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "reps": 139,
++          "confidence": "Developing",
++          "name": "Power runner",
++          "low": 58,
++          "teamRole": true,
++          "high": 72,
++          "inventory": "139 gap-scheme carries on film"
++        }
++      ],
++      "confidence": "Well supported",
++      "age": 23,
++      "snaps": 810,
++      "depthNote": "RB1 · Adrian Russell, age 24\n3 of 4 active signed beyond this season\nDraft supply · 29 available · 10 in public top 96 · 6 ranked 97–160",
++      "depthTitle": "RB depth · Adrian Russell",
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 108 other running downs.",
++      "name": "Heath Gao",
++      "brief": {
++        "takeaway": "Can miss the first opening inside.",
++        "source": "Game film · Malik Carroll · 2026 · Week 2\nPosition workout · Keith Avery · 2026 · Week 3",
++        "role": "Power runner",
++        "concern": "May struggle to hit the first inside crease · 69/139 gap-scheme carries graded positively for running technique"
++      },
++      "low": 65
++    },
++    "3027092": {
++      "roles": [
++        {
++          "inventory": "31 zone carries on film",
++          "confidence": "Developing",
++          "low": 59,
++          "name": "Zone runner",
++          "teamRole": false,
++          "high": 73,
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "reps": 31
++        },
++        {
++          "reps": 111,
++          "name": "Power runner",
++          "confidence": "Developing",
++          "high": 68,
++          "low": 54,
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "inventory": "111 gap-scheme carries on film",
++          "teamRole": true
++        }
++      ],
++      "visits": [
++        {
++          "roleName": "Zone runner",
++          "finding": "Zone runner · 19/31 carries graded as wins\nSpeed held up · 19/31\nVision held up · 13/31",
++          "method": "Game film",
++          "source": "Malik Carroll",
++          "filedOn": "2026 · Week 3",
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "17/19"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "1/3"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "3/9"
++            }
++          ]
++        },
++        {
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "27/40"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "14/40"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "14/31"
++            }
++          ],
++          "finding": "Power runner · 53/111 carries graded as wins\nPower held up · 63/111\nRunning technique held up · 53/111",
++          "filedOn": "2026 · Week 4",
++          "source": "Malik Carroll",
++          "method": "Game film",
++          "roleName": "Power runner"
++        },
++        {
++          "source": "Kai Beck",
++          "method": "Interview",
++          "finding": "Recalled the assignment, then needed a prompt when the look changed.",
++          "filedOn": "2026 · Week 4"
++        },
++        {
++          "filedOn": "2026 · Week 4",
++          "method": "Position workout",
++          "source": "Keith Avery",
++          "finding": "Speed stood out more than strength."
++        }
++      ],
++      "rank": 118,
++      "snaps": 561,
++      "name": "Aaron Buchanan",
++      "brief": {
++        "source": "Game film · Malik Carroll · 2026 · Week 4\nPosition workout · Keith Avery · 2026 · Week 4",
++        "role": "Power runner",
++        "question": "Can he run through contact inside? 63/111 gap-scheme carries graded positively for power.",
++        "takeaway": "Can he run through contact inside?"
++      },
++      "low": 61,
++      "school": "High Sierra Poly",
++      "pinned": false,
++      "depthTitle": "RB depth · Adrian Russell",
++      "age": 20,
++      "ratings": [
++        {
++          "low": 70,
++          "id": 1,
++          "label": "Speed",
++          "high": 84,
++          "evidence": "Zone runner film (31 reps) + Position workout",
++          "twoYearChange": "0 to +1"
++        },
++        {
++          "label": "Vision",
++          "id": 3,
++          "low": 43,
++          "high": 57,
++          "evidence": "Zone runner film (31 reps) + Interview",
++          "twoYearChange": "+1 to +3"
++        },
++        {
++          "twoYearChange": "+1 to +3",
++          "label": "Power",
++          "evidence": "Power runner film (111 reps) + Position workout",
++          "id": 0,
++          "low": 58,
++          "high": 68
++        },
++        {
++          "label": "Ball handling",
++          "id": 4,
++          "low": 58,
++          "high": 78,
++          "evidence": "Position workout",
++          "twoYearChange": "+1 to +3"
++        },
++        {
++          "label": "Running technique",
++          "id": 2,
++          "high": 66,
++          "low": 50,
++          "twoYearChange": "+2 to +5",
++          "evidence": "Power runner film (111 reps)"
++        },
++        {
++          "label": "Stamina",
++          "id": 5,
++          "low": 58,
++          "high": 78,
++          "evidence": "Position workout",
++          "twoYearChange": "0 to +2"
++        }
++      ],
++      "round": "Rounds 4–5",
++      "depthNote": "RB1 · Adrian Russell, age 24\n3 of 4 active signed beyond this season\nDraft supply · 29 available · 10 in public top 96 · 6 ranked 97–160",
++      "high": 71,
++      "production": "142 carries · 638 yards",
++      "confidence": "Well supported",
++      "position": "RB",
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 110 other running downs."
++    },
++    "3027055": {
++      "low": 65,
++      "roles": [
++        {
++          "low": 61,
++          "confidence": "Developing",
++          "name": "Zone runner",
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "reps": 20,
++          "high": 77,
++          "inventory": "20 zone carries on film",
++          "teamRole": false
++        },
++        {
++          "low": 66,
++          "confidence": "Developing",
++          "name": "Power runner",
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "reps": 132,
++          "high": 80,
++          "inventory": "132 gap-scheme carries on film",
++          "teamRole": true
++        }
++      ],
++      "rank": 117,
++      "depthNote": "RB1 · Adrian Russell, age 24\n3 of 4 active signed beyond this season\nDraft supply · 29 available · 10 in public top 96 · 6 ranked 97–160",
++      "name": "Tristan Austin",
++      "production": "152 carries · 581 yards",
++      "snaps": 797,
++      "round": "Rounds 4–5",
++      "pinned": false,
++      "high": 73,
++      "visits": [
++        {
++          "finding": "Zone runner · 12/20 carries graded as wins\nSpeed held up · 12/20\nVision held up · 15/20",
++          "method": "Game film",
++          "filedOn": "2026 · Week 5",
++          "roleName": "Zone runner",
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "5/13"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "3/3"
++            },
++            {
++              "value": "3/4",
++              "label": "Got downhill vs. penetration"
++            }
++          ],
++          "source": "Malik Carroll"
++        },
++        {
++          "finding": "Power runner · 89/132 carries graded as wins\nPower held up · 91/132\nRunning technique held up · 83/132",
++          "method": "Game film",
++          "filedOn": "2026 · Week 5",
++          "roleName": "Power runner",
++          "timing": [
++            {
++              "value": "21/54",
++              "label": "Pressed a developing block"
++            },
++            {
++              "value": "55/57",
++              "label": "Hit an open crease"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "21/21"
++            }
++          ],
++          "source": "Malik Carroll"
++        },
++        {
++          "finding": "His answer left the adjustment unclear.",
++          "method": "Interview",
++          "filedOn": "2026 · Week 5",
++          "source": "Kai Beck"
++        },
++        {
++          "finding": "Speed and strength are still uncertain.",
++          "method": "Position workout",
++          "filedOn": "2026 · Week 6",
++          "source": "Keith Avery"
++        }
++      ],
++      "confidence": "Well supported",
++      "depthTitle": "RB depth · Adrian Russell",
++      "school": "Highland College",
++      "age": 20,
++      "brief": {
++        "role": "Power runner",
++        "strength": "Projects to run through contact inside · 91/132 gap-scheme carries graded positively for power",
++        "question": "Can he hit the first inside crease? 83/132 gap-scheme carries graded positively for running technique.",
++        "takeaway": "Runs through contact inside.",
++        "source": "Game film · Malik Carroll · 2026 · Week 5\nPosition workout · Keith Avery · 2026 · Week 6"
++      },
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 198 other running downs.",
++      "ratings": [
++        {
++          "high": 75,
++          "id": 1,
++          "label": "Speed",
++          "low": 61,
++          "twoYearChange": "0 to +1",
++          "evidence": "Zone runner film (20 reps) + Position workout"
++        },
++        {
++          "low": 66,
++          "id": 3,
++          "label": "Vision",
++          "high": 80,
++          "evidence": "Zone runner film (20 reps) + Interview",
++          "twoYearChange": "+1 to +3"
++        },
++        {
++          "low": 72,
++          "id": 0,
++          "label": "Power",
++          "high": 82,
++          "evidence": "Power runner film (132 reps) + Position workout",
++          "twoYearChange": "+1 to +3"
++        },
++        {
++          "twoYearChange": "+1 to +3",
++          "label": "Ball handling",
++          "low": 59,
++          "high": 81,
++          "id": 4,
++          "evidence": "Position workout"
++        },
++        {
++          "low": 65,
++          "id": 2,
++          "label": "Running technique",
++          "high": 79,
++          "evidence": "Power runner film (132 reps)",
++          "twoYearChange": "+2 to +5"
++        },
++        {
++          "high": 70,
++          "id": 5,
++          "label": "Stamina",
++          "low": 48,
++          "twoYearChange": "0 to +2",
++          "evidence": "Position workout"
++        }
++      ],
++      "position": "RB"
++    }
++  },
++  "alternatives": [
++    {
++      "id": "3027055",
++      "name": "Tristan Austin",
++      "rank": 117
++    },
++    {
++      "id": "3027268",
++      "name": "Isaac Mensah",
++      "rank": 125
++    }
++  ]
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/98437-choice-0.json b/Tools/Experiments/BackfieldProtection/results/98437-choice-0.json
+new file mode 100644
+index 0000000..3b89491
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/98437-choice-0.json
+@@ -0,0 +1,858 @@
++{
++  "player": {
++    "id": "3027140",
++    "name": "Christian Phillips",
++    "rank": 104
++  },
++  "club": "North Sound Orcas",
++  "opening": {
++    "room": [
++      "Christian Phillips",
++      "RB1",
++      "62–74",
++      "20",
++      "4 yr · $0.84M/yr"
++    ],
++    "default": "RB3",
++    "camp": "Keep",
++    "clubRead": "Staff view · Hits the first crease · pass protection\n\nCoach assignment · Zone runner\n\nLimited professional evidence. Based on 65 comparable deals.\n\nClub estimate  ·  $1.10M per year\n\nCurrent contract  ·  4 yr · $0.84M/yr · $1.68M guaranteed · Even",
++    "draft": [
++      "Pick #102 · North Sound Orcas · Kingsport",
++      "2027 draft-night projection · Zone runner 56–70",
++      "Draft-night source · Game film · Ian Scott · 2026 · Week 5\nInterview · Simon Finch · 2026 · Week 5\nPosition workout · Paul Austin · 2026 · Week 6",
++      "Pressed the edge before choosing a cutback. Shared the backfield on 40 other running downs.",
++      "Zone runner · 54 zone carries on film",
++      "Power runner · 10 gap-scheme carries on film",
++      "Zone runner · Ian Scott · 2026 · Week 5\nZone runner · 31/54 carries graded as wins\nSpeed held up · 27/54\nVision held up · 31/54\nPressed a developing block: 19/29\nHit an open crease: 10/16\nGot downhill vs. penetration: 5/9",
++      "Power runner · Ian Scott · 2026 · Week 5\nPower runner · 7/10 carries graded as wins\nSmall film sample\nPressed a developing block: 1/4\nHit an open crease: 4/4\nGot downhill vs. penetration: 2/2",
++      "Interview · Simon Finch · 2026 · Week 5\nHis answer left the adjustment unclear.",
++      "Position workout · Paul Austin · 2026 · Week 6\nPower stood out more than speed.",
++      "Speed · 46–60 · 2-year change 0 to +1 · Zone runner film (54 reps) + Position workout",
++      "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (54 reps) + Interview",
++      "Power · 63–79 · 2-year change +1 to +3 · Power runner film (10 reps) + Position workout",
++      "Ball handling · 55–79 · 2-year change +1 to +3 · Position workout",
++      "Running technique · 52–80 · 2-year change +2 to +5 · Power runner film (10 reps)",
++      "Stamina · 53–77 · 2-year change 0 to +2 · Position workout"
++    ]
++  },
++  "work": {
++    "snaps": 397,
++    "rushes": 178,
++    "rushYards": 684,
++    "targets": 20,
++    "catches": 11,
++    "receivingYards": 76
++  },
++  "pickups": {
++    "sets": 38,
++    "contacts": 27,
++    "releases": 3,
++    "expectedHundredths": 2624
++  },
++  "weekly": [
++    {
++      "week": 1,
++      "opponent": 17,
++      "pickups": [
++        {
++          "week": 1,
++          "id": 11,
++          "down": 1,
++          "distance": 10,
++          "spot": 61,
++          "kind": "completion",
++          "rushName": "Luis Campbell",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 72,
++            "opponentID": 227,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 1,
++          "id": 72,
++          "down": 2,
++          "distance": 3,
++          "spot": 52,
++          "kind": "incompletion",
++          "rushName": "Aidan Baldwin",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 76,
++            "opponentID": 1735,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 1,
++          "id": 74,
++          "down": 1,
++          "distance": 10,
++          "spot": 78,
++          "kind": "incompletion",
++          "rushName": "Gabriel Fowler",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 81,
++            "opponentID": 1734,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 2,
++      "opponent": 25,
++      "pickups": [
++        {
++          "week": 2,
++          "id": 81,
++          "down": 1,
++          "distance": 10,
++          "spot": 49,
++          "kind": "completion",
++          "rushName": "Jamal Buchanan",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 72,
++            "opponentID": 2527,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 3,
++      "opponent": 18,
++      "pickups": []
++    },
++    {
++      "week": 4,
++      "opponent": 2,
++      "pickups": [
++        {
++          "week": 4,
++          "id": 85,
++          "down": 1,
++          "distance": 10,
++          "spot": 37,
++          "kind": "incompletion",
++          "rushName": "Mitchell Malone",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 56,
++            "opponentID": 4035,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 5,
++      "opponent": 31,
++      "pickups": [
++        {
++          "week": 5,
++          "id": 24,
++          "down": 1,
++          "distance": 10,
++          "spot": 45,
++          "kind": "completion",
++          "rushName": "Julian Nguyen",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": true,
++            "expectedContact": 64,
++            "opponentID": 3128,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 27,
++          "down": 3,
++          "distance": 11,
++          "spot": 79,
++          "kind": "completion",
++          "rushName": "Julian Nguyen",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 3128,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 54,
++          "down": 1,
++          "distance": 10,
++          "spot": 36,
++          "kind": "completion",
++          "rushName": "Mason Durán",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 72,
++            "opponentID": 3131,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 55,
++          "down": 1,
++          "distance": 10,
++          "spot": 75,
++          "kind": "completion",
++          "rushName": "Victor Smith",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 68,
++            "opponentID": 3132,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 70,
++          "down": 1,
++          "distance": 10,
++          "spot": 35,
++          "kind": "incompletion",
++          "rushName": "Julian Nguyen",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 3128,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 77,
++          "down": 2,
++          "distance": 10,
++          "spot": 27,
++          "kind": "incompletion",
++          "rushName": "Mason Durán",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 68,
++            "opponentID": 3131,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 78,
++          "down": 3,
++          "distance": 10,
++          "spot": 27,
++          "kind": "scramble",
++          "rushName": "Mason Durán",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 68,
++            "opponentID": 3131,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 94,
++          "down": 1,
++          "distance": 10,
++          "spot": 61,
++          "kind": "incompletion",
++          "rushName": "Julian Nguyen",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 3128,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 142,
++          "down": 1,
++          "distance": 10,
++          "spot": 51,
++          "kind": "completion",
++          "rushName": "Mason Durán",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 72,
++            "opponentID": 3131,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 6,
++      "opponent": 30,
++      "pickups": [
++        {
++          "week": 6,
++          "id": 3,
++          "down": 2,
++          "distance": 17,
++          "spot": 25,
++          "kind": "completion",
++          "rushName": "Solomon Serrano",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 51,
++            "opponentID": 3032,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 7,
++      "opponent": 17,
++      "pickups": [
++        {
++          "week": 7,
++          "id": 8,
++          "down": 3,
++          "distance": 3,
++          "spot": 59,
++          "kind": "incompletion",
++          "rushName": "Garrett Thompson",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 65,
++            "opponentID": 3027025,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 7,
++          "id": 78,
++          "down": 2,
++          "distance": 11,
++          "spot": 36,
++          "kind": "incompletion",
++          "rushName": "Aidan Mack",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 86,
++            "opponentID": 3026091,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 7,
++          "id": 109,
++          "down": 3,
++          "distance": 1,
++          "spot": 34,
++          "kind": "interception",
++          "rushName": "Alonzo Norris",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 827,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 7,
++          "id": 150,
++          "down": 1,
++          "distance": 10,
++          "spot": 35,
++          "kind": "completion",
++          "rushName": "Luis Campbell",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 72,
++            "opponentID": 227,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 8,
++      "opponent": 4,
++      "pickups": []
++    },
++    {
++      "week": 9,
++      "opponent": 7,
++      "pickups": [
++        {
++          "week": 9,
++          "id": 140,
++          "down": 1,
++          "distance": 10,
++          "spot": 55,
++          "kind": "completion",
++          "rushName": "Damon Curtis",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 81,
++            "opponentID": 3027018,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 9,
++          "id": 146,
++          "down": 1,
++          "distance": 10,
++          "spot": 85,
++          "kind": "incompletion",
++          "rushName": "Leandro Owusu",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 94,
++            "opponentID": 734,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 10,
++      "opponent": 19,
++      "pickups": [
++        {
++          "week": 10,
++          "id": 83,
++          "down": 3,
++          "distance": 18,
++          "spot": 68,
++          "kind": "completion",
++          "rushName": "Fernando Brown",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 75,
++            "opponentID": 1430,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 11,
++      "opponent": 6,
++      "pickups": [
++        {
++          "week": 11,
++          "id": 25,
++          "down": 2,
++          "distance": 9,
++          "spot": 34,
++          "kind": "completion",
++          "rushName": "Dominic Rivera",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 57,
++            "opponentID": 628,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 11,
++          "id": 26,
++          "down": 3,
++          "distance": 1,
++          "spot": 42,
++          "kind": "incompletion",
++          "rushName": "Dominic Rivera",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": true,
++            "expectedContact": 57,
++            "opponentID": 628,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 11,
++          "id": 30,
++          "down": 1,
++          "distance": 10,
++          "spot": 54,
++          "kind": "completion",
++          "rushName": "Jordan Davenport",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 78,
++            "opponentID": 629,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 12,
++      "opponent": 20,
++      "pickups": [
++        {
++          "week": 12,
++          "id": 16,
++          "down": 2,
++          "distance": 5,
++          "spot": 83,
++          "kind": "incompletion",
++          "rushName": "Xavier Ross",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 68,
++            "opponentID": 2027,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 13,
++      "opponent": 29,
++      "pickups": [
++        {
++          "week": 13,
++          "id": 6,
++          "down": 2,
++          "distance": 9,
++          "spot": 25,
++          "kind": "completion",
++          "rushName": "Drew Norris",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 61,
++            "opponentID": 3130,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 13,
++          "id": 34,
++          "down": 1,
++          "distance": 10,
++          "spot": 39,
++          "kind": "completion",
++          "rushName": "Drew Norris",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": true,
++            "expectedContact": 61,
++            "opponentID": 3130,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 13,
++          "id": 59,
++          "down": 2,
++          "distance": 7,
++          "spot": 93,
++          "kind": "incompletion",
++          "rushName": "Drew Norris",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 61,
++            "opponentID": 3130,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 15,
++      "opponent": 19,
++      "pickups": [
++        {
++          "week": 15,
++          "id": 35,
++          "down": 3,
++          "distance": 10,
++          "spot": 40,
++          "kind": "incompletion",
++          "rushName": "Osman Owusu",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 81,
++            "opponentID": 1934,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 15,
++          "id": 44,
++          "down": 2,
++          "distance": 5,
++          "spot": 59,
++          "kind": "scramble",
++          "rushName": "Alexander Fisher",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 58,
++            "opponentID": 828,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 15,
++          "id": 85,
++          "down": 1,
++          "distance": 10,
++          "spot": 15,
++          "kind": "completion",
++          "rushName": "Alexander Fisher",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 61,
++            "opponentID": 828,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 15,
++          "id": 87,
++          "down": 1,
++          "distance": 10,
++          "spot": 26,
++          "kind": "completion",
++          "rushName": "Abel Ross",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 71,
++            "opponentID": 1928,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 16,
++      "opponent": 28,
++      "pickups": [
++        {
++          "week": 16,
++          "id": 121,
++          "down": 2,
++          "distance": 2,
++          "spot": 37,
++          "kind": "incompletion",
++          "rushName": "Mitchell Alexander",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 81,
++            "opponentID": 2834,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 17,
++      "opponent": 5,
++      "pickups": [
++        {
++          "week": 17,
++          "id": 79,
++          "down": 3,
++          "distance": 8,
++          "spot": 32,
++          "kind": "interception",
++          "rushName": "Alec Taylor",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 68,
++            "opponentID": 529,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 17,
++          "id": 124,
++          "down": 2,
++          "distance": 10,
++          "spot": 23,
++          "kind": "completion",
++          "rushName": "Ezra Jones",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 73,
++            "opponentID": 532,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 18,
++      "opponent": 18,
++      "pickups": [
++        {
++          "week": 18,
++          "id": 11,
++          "down": 3,
++          "distance": 6,
++          "spot": 20,
++          "kind": "completion",
++          "rushName": "Andrés Grant",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 69,
++            "opponentID": 3129,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 18,
++          "id": 17,
++          "down": 3,
++          "distance": 1,
++          "spot": 51,
++          "kind": "completion",
++          "rushName": "Esteban Patterson",
++          "pickup": {
++            "playerID": 3027140,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 86,
++            "opponentID": 3026019,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    }
++  ],
++  "professionalOriginal": [
++    "Pick #102 · North Sound Orcas · Kingsport",
++    "2027 draft-night projection · Zone runner 56–70",
++    "Draft-night source · Game film · Ian Scott · 2026 · Week 5\nInterview · Simon Finch · 2026 · Week 5\nPosition workout · Paul Austin · 2026 · Week 6",
++    "Pressed the edge before choosing a cutback. Shared the backfield on 40 other running downs.",
++    "Zone runner · 54 zone carries on film",
++    "Power runner · 10 gap-scheme carries on film",
++    "Zone runner · Ian Scott · 2026 · Week 5\nZone runner · 31/54 carries graded as wins\nSpeed held up · 27/54\nVision held up · 31/54\nPressed a developing block: 19/29\nHit an open crease: 10/16\nGot downhill vs. penetration: 5/9",
++    "Power runner · Ian Scott · 2026 · Week 5\nPower runner · 7/10 carries graded as wins\nSmall film sample\nPressed a developing block: 1/4\nHit an open crease: 4/4\nGot downhill vs. penetration: 2/2",
++    "Interview · Simon Finch · 2026 · Week 5\nHis answer left the adjustment unclear.",
++    "Position workout · Paul Austin · 2026 · Week 6\nPower stood out more than speed.",
++    "Speed · 46–60 · 2-year change 0 to +1 · Zone runner film (54 reps) + Position workout",
++    "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (54 reps) + Interview",
++    "Power · 63–79 · 2-year change +1 to +3 · Power runner film (10 reps) + Position workout",
++    "Ball handling · 55–79 · 2-year change +1 to +3 · Position workout",
++    "Running technique · 52–80 · 2-year change +2 to +5 · Power runner film (10 reps)",
++    "Stamina · 53–77 · 2-year change 0 to +2 · Position workout",
++    "2027 rookie workload regular season · 397 snaps · 236 carries, targets and protection pickups · 178 designed carries (60 wide zone) · 1/1 charted pass sets without chip contact · 27 successful chips on 38 pickups. Bought time for the intended read on 3."
++  ],
++  "onCard": "Staff view · Hits the first crease · pass protection\n\nCoach assignment · Zone runner\n\n2027 regular season · All clubs · 684 yards on 178 carries.\n11/20 rec/tgt · 76 rec yd · 14/20 catchable.\n27 successful chips on 38 pickups. Bought time for the intended read on 3. Based on 65 comparable deals.\n\nClub estimate  ·  $0.90M per year\n\nCurrent contract  ·  4 yr · $0.84M/yr · $0.84M guaranteed · Even\n\n178 designed carries (60 wide zone)\n\n1/1 charted pass sets without chip contact\n\n2027 · 178 car · 684 rush yd · 11/20 rec/tgt · 76 rec yd · 6 scrimmage TD"
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/98437-choice-1.json b/Tools/Experiments/BackfieldProtection/results/98437-choice-1.json
+new file mode 100644
+index 0000000..d1356d1
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/98437-choice-1.json
+@@ -0,0 +1,603 @@
++{
++  "player": {
++    "id": "3027112",
++    "name": "Anthony Maxwell",
++    "rank": 161
++  },
++  "club": "North Sound Orcas",
++  "opening": {
++    "room": [
++      "Anthony Maxwell",
++      "RB1",
++      "50–64",
++      "24",
++      "4 yr · $0.84M/yr"
++    ],
++    "default": "RB3",
++    "camp": "Keep",
++    "clubRead": "Staff view · Waits for the cutback · early-down option\n\nCoach assignment · Zone runner\n\nLimited professional evidence.\n\nClub estimate  ·  $0.75M per year\n\nCurrent contract  ·  4 yr · $0.84M/yr · $1.68M guaranteed · Even",
++    "draft": [
++      "Pick #102 · North Sound Orcas · Western Basin",
++      "2027 draft-night projection · Zone runner 53–69",
++      "Draft-night source · Game film · Ian Scott · 2026 · Week 3\nInterview · Simon Finch · 2026 · Week 4\nPosition workout · Paul Austin · 2026 · Week 4",
++      "Read the first crease between the tackles. Shared the backfield on 86 other running downs.",
++      "Zone runner · 17 zone carries on film",
++      "Power runner · 76 gap-scheme carries on film",
++      "Zone runner · Ian Scott · 2026 · Week 3\nZone runner · 9/17 carries graded as wins\nSpeed held up · 11/17\nVision held up · 9/17\nPressed a developing block: 9/9\nHit an open crease: 0/2\nGot downhill vs. penetration: 3/6",
++      "Power runner · Ian Scott · 2026 · Week 4\nPower runner · 37/76 carries graded as wins\nPower held up · 36/76\nRunning technique held up · 44/76\nPressed a developing block: 23/26\nHit an open crease: 16/35\nGot downhill vs. penetration: 6/15",
++      "Interview · Simon Finch · 2026 · Week 4\nRecalled the assignment, then needed a prompt when the look changed.",
++      "Position workout · Paul Austin · 2026 · Week 4\nSpeed stood out more than strength.",
++      "Speed · 63–77 · 2-year change 0 to +1 · Zone runner film (17 reps) + Position workout",
++      "Vision · 51–67 · 2-year change +1 to +3 · Zone runner film (17 reps) + Interview",
++      "Power · 45–57 · 2-year change +1 to +3 · Power runner film (76 reps) + Position workout",
++      "Ball handling · 31–51 · 2-year change +1 to +3 · Position workout",
++      "Running technique · 52–70 · 2-year change +2 to +5 · Power runner film (76 reps)",
++      "Stamina · 66–86 · 2-year change 0 to +2 · Position workout"
++    ]
++  },
++  "work": {
++    "snaps": 361,
++    "rushes": 152,
++    "rushYards": 434,
++    "targets": 11,
++    "catches": 8,
++    "receivingYards": 25
++  },
++  "pickups": {
++    "sets": 24,
++    "contacts": 14,
++    "releases": 0,
++    "expectedHundredths": 1642
++  },
++  "weekly": [
++    {
++      "week": 1,
++      "opponent": 17,
++      "pickups": [
++        {
++          "week": 1,
++          "id": 59,
++          "down": 1,
++          "distance": 10,
++          "spot": 38,
++          "kind": "incompletion",
++          "rushName": "Alonzo Norris",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 60,
++            "opponentID": 827,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 1,
++          "id": 61,
++          "down": 3,
++          "distance": 7,
++          "spot": 41,
++          "kind": "scramble",
++          "rushName": "Samir Andrade",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 63,
++            "opponentID": 333,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 1,
++          "id": 69,
++          "down": 1,
++          "distance": 10,
++          "spot": 30,
++          "kind": "completion",
++          "rushName": "Luis Campbell",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 72,
++            "opponentID": 227,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 2,
++      "opponent": 25,
++      "pickups": [
++        {
++          "week": 2,
++          "id": 13,
++          "down": 3,
++          "distance": 9,
++          "spot": 23,
++          "kind": "completion",
++          "rushName": "Jamal Buchanan",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 76,
++            "opponentID": 2527,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 2,
++          "id": 132,
++          "down": 1,
++          "distance": 10,
++          "spot": 61,
++          "kind": "incompletion",
++          "rushName": "Jamal Buchanan",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 76,
++            "opponentID": 2527,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 3,
++      "opponent": 18,
++      "pickups": [
++        {
++          "week": 3,
++          "id": 10,
++          "down": 3,
++          "distance": 7,
++          "spot": 90,
++          "kind": "incompletion",
++          "rushName": "Jonah Gibbs",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 85,
++            "opponentID": 2634,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 3,
++          "id": 98,
++          "down": 3,
++          "distance": 2,
++          "spot": 10,
++          "kind": "completion",
++          "rushName": "Andrés Grant",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 66,
++            "opponentID": 3129,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 3,
++          "id": 143,
++          "down": 3,
++          "distance": 7,
++          "spot": 34,
++          "kind": "interception",
++          "rushName": "Bennett Booker",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 77,
++            "opponentID": 1832,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 4,
++      "opponent": 2,
++      "pickups": [
++        {
++          "week": 4,
++          "id": 14,
++          "down": 3,
++          "distance": 7,
++          "spot": 36,
++          "kind": "incompletion",
++          "rushName": "Francisco Harris",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 73,
++            "opponentID": 932,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 4,
++          "id": 110,
++          "down": 2,
++          "distance": 3,
++          "spot": 95,
++          "kind": "incompletion",
++          "rushName": "DeAndre Chen",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 82,
++            "opponentID": 1829,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 4,
++          "id": 134,
++          "down": 3,
++          "distance": 14,
++          "spot": 43,
++          "kind": "completion",
++          "rushName": "DeAndre Chen",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 82,
++            "opponentID": 1829,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 5,
++      "opponent": 31,
++      "pickups": [
++        {
++          "week": 5,
++          "id": 26,
++          "down": 1,
++          "distance": 15,
++          "spot": 40,
++          "kind": "incompletion",
++          "rushName": "Victor Smith",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 64,
++            "opponentID": 3132,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 5,
++          "id": 28,
++          "down": 3,
++          "distance": 10,
++          "spot": 45,
++          "kind": "sack",
++          "rushName": "Victor Smith",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 64,
++            "opponentID": 3132,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 6,
++      "opponent": 30,
++      "pickups": [
++        {
++          "week": 6,
++          "id": 113,
++          "down": 1,
++          "distance": 10,
++          "spot": 23,
++          "kind": "sack",
++          "rushName": "Colby Ellis",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 62,
++            "opponentID": 1930,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 7,
++      "opponent": 17,
++      "pickups": [
++        {
++          "week": 7,
++          "id": 153,
++          "down": 2,
++          "distance": 9,
++          "spot": 28,
++          "kind": "incompletion",
++          "rushName": "Samir Andrade",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 63,
++            "opponentID": 333,
++            "lane": "Interior"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 8,
++      "opponent": 4,
++      "pickups": []
++    },
++    {
++      "week": 9,
++      "opponent": 7,
++      "pickups": [
++        {
++          "week": 9,
++          "id": 141,
++          "down": 2,
++          "distance": 7,
++          "spot": 52,
++          "kind": "completion",
++          "rushName": "Lance Garza",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 67,
++            "opponentID": 728,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 10,
++      "opponent": 19,
++      "pickups": [
++        {
++          "week": 10,
++          "id": 5,
++          "down": 3,
++          "distance": 8,
++          "spot": 44,
++          "kind": "completion",
++          "rushName": "Alexander Fisher",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 58,
++            "opponentID": 828,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 10,
++          "id": 55,
++          "down": 2,
++          "distance": 10,
++          "spot": 45,
++          "kind": "incompletion",
++          "rushName": "Alexander Fisher",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 61,
++            "opponentID": 828,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 10,
++          "id": 69,
++          "down": 3,
++          "distance": 8,
++          "spot": 40,
++          "kind": "completion",
++          "rushName": "Alexander Fisher",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 58,
++            "opponentID": 828,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 10,
++          "id": 114,
++          "down": 3,
++          "distance": 7,
++          "spot": 42,
++          "kind": "incompletion",
++          "rushName": "Alexander Fisher",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": false,
++            "boughtRelease": false,
++            "expectedContact": 61,
++            "opponentID": 828,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 11,
++      "opponent": 6,
++      "pickups": [
++        {
++          "week": 11,
++          "id": 131,
++          "down": 2,
++          "distance": 2,
++          "spot": 98,
++          "kind": "incompletion",
++          "rushName": "Quentin Blake",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 65,
++            "opponentID": 3027099,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 12,
++      "opponent": 20,
++      "pickups": [
++        {
++          "week": 12,
++          "id": 59,
++          "down": 1,
++          "distance": 9,
++          "spot": 91,
++          "kind": "incompletion",
++          "rushName": "Xavier Ross",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 64,
++            "opponentID": 2027,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        },
++        {
++          "week": 12,
++          "id": 123,
++          "down": 2,
++          "distance": 11,
++          "spot": 48,
++          "kind": "incompletion",
++          "rushName": "Spencer Rivera",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 65,
++            "opponentID": 3027252,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    },
++    {
++      "week": 13,
++      "opponent": 29,
++      "pickups": []
++    },
++    {
++      "week": 15,
++      "opponent": 19,
++      "pickups": []
++    },
++    {
++      "week": 16,
++      "opponent": 28,
++      "pickups": []
++    },
++    {
++      "week": 17,
++      "opponent": 5,
++      "pickups": []
++    },
++    {
++      "week": 18,
++      "opponent": 18,
++      "pickups": [
++        {
++          "week": 18,
++          "id": 41,
++          "down": 3,
++          "distance": 15,
++          "spot": 17,
++          "kind": "incompletion",
++          "rushName": "Alonzo Gao",
++          "pickup": {
++            "playerID": 3027112,
++            "madeContact": true,
++            "boughtRelease": false,
++            "expectedContact": 78,
++            "opponentID": 1827,
++            "lane": "Edge"
++          },
++          "passer": "Bennett Flores"
++        }
++      ]
++    }
++  ],
++  "professionalOriginal": [
++    "Pick #102 · North Sound Orcas · Western Basin",
++    "2027 draft-night projection · Zone runner 53–69",
++    "Draft-night source · Game film · Ian Scott · 2026 · Week 3\nInterview · Simon Finch · 2026 · Week 4\nPosition workout · Paul Austin · 2026 · Week 4",
++    "Read the first crease between the tackles. Shared the backfield on 86 other running downs.",
++    "Zone runner · 17 zone carries on film",
++    "Power runner · 76 gap-scheme carries on film",
++    "Zone runner · Ian Scott · 2026 · Week 3\nZone runner · 9/17 carries graded as wins\nSpeed held up · 11/17\nVision held up · 9/17\nPressed a developing block: 9/9\nHit an open crease: 0/2\nGot downhill vs. penetration: 3/6",
++    "Power runner · Ian Scott · 2026 · Week 4\nPower runner · 37/76 carries graded as wins\nPower held up · 36/76\nRunning technique held up · 44/76\nPressed a developing block: 23/26\nHit an open crease: 16/35\nGot downhill vs. penetration: 6/15",
++    "Interview · Simon Finch · 2026 · Week 4\nRecalled the assignment, then needed a prompt when the look changed.",
++    "Position workout · Paul Austin · 2026 · Week 4\nSpeed stood out more than strength.",
++    "Speed · 63–77 · 2-year change 0 to +1 · Zone runner film (17 reps) + Position workout",
++    "Vision · 51–67 · 2-year change +1 to +3 · Zone runner film (17 reps) + Interview",
++    "Power · 45–57 · 2-year change +1 to +3 · Power runner film (76 reps) + Position workout",
++    "Ball handling · 31–51 · 2-year change +1 to +3 · Position workout",
++    "Running technique · 52–70 · 2-year change +2 to +5 · Power runner film (76 reps)",
++    "Stamina · 66–86 · 2-year change 0 to +2 · Position workout",
++    "2027 rookie workload regular season · 361 snaps · 187 carries, targets and protection pickups · 152 designed carries (74 wide zone) · 1/1 charted pass sets without chip contact · 14 successful chips on 24 pickups. Bought time for the intended read on 0."
++  ],
++  "onCard": "Staff view · Waits for the cutback · early-down option\n\nCoach assignment · Zone runner\n\n2027 regular season · All clubs · 434 yards on 152 carries.\n8/11 rec/tgt · 25 rec yd · 8/11 catchable.\n14 successful chips on 24 pickups. Bought time for the intended read on 0. The medical file lists 1 injury absence in three seasons.\n\nClub estimate  ·  $0.75M per year\n\nCurrent contract  ·  4 yr · $0.84M/yr · $0.84M guaranteed · Even\n\n152 designed carries (74 wide zone)\n\n1/1 charted pass sets without chip contact\n\n2027 · 152 car · 434 rush yd · 8/11 rec/tgt · 25 rec yd · 0 scrimmage TD"
++}
+diff --git a/Tools/Experiments/BackfieldProtection/results/98437-choices.json b/Tools/Experiments/BackfieldProtection/results/98437-choices.json
+new file mode 100644
+index 0000000..d078cee
+--- /dev/null
++++ b/Tools/Experiments/BackfieldProtection/results/98437-choices.json
+@@ -0,0 +1,629 @@
++{
++  "seed": 98437,
++  "club": "North Sound Orcas",
++  "clubID": 16,
++  "clock": "On the clock  ·  Round 4, pick 102 overall  ·  Next club pick #134  ·  6 scouting visits left.\n4 years · $0.84M/yr · $1.68M guaranteed",
++  "prospectsOnInitialBoard": 21,
++  "initialRBRoles": {
++    "Zone runner": 21,
++    "Power runner": 21
++  },
++  "reports": {
++    "3027260": {
++      "confidence": "Well supported",
++      "name": "Brett Albright",
++      "rank": 130,
++      "production": "66 carries · 265 yards",
++      "age": 23,
++      "low": 60,
++      "snaps": 461,
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 101 other running downs.",
++      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
++      "high": 72,
++      "depthTitle": "RB depth · Emerson Gallagher",
++      "pinned": false,
++      "round": "Rounds 4–5",
++      "position": "RB",
++      "roles": [
++        {
++          "low": 56,
++          "inventory": "7 zone carries on film",
++          "confidence": "Developing",
++          "name": "Zone runner",
++          "reps": 7,
++          "high": 72,
++          "teamRole": true,
++          "assignment": "Press the edge, read pursuit and wait for the cutback."
++        },
++        {
++          "reps": 59,
++          "high": 80,
++          "confidence": "Developing",
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "inventory": "59 gap-scheme carries on film",
++          "low": 64,
++          "teamRole": false,
++          "name": "Power runner"
++        }
++      ],
++      "brief": {
++        "takeaway": "Can he time the cut behind a zone block?",
++        "role": "Zone runner",
++        "question": "Can he reach the edge on outside zone? 3/7 zone carries graded positively for speed.",
++        "source": "Game film · Ian Scott · 2026 · Week 1\nInterview · Simon Finch · 2026 · Week 1\nPosition workout · Paul Austin · 2026 · Week 2"
++      },
++      "ratings": [
++        {
++          "id": 1,
++          "low": 59,
++          "evidence": "Zone runner film (7 reps) + Position workout",
++          "label": "Speed",
++          "twoYearChange": "0 to +1",
++          "high": 73
++        },
++        {
++          "id": 3,
++          "low": 57,
++          "evidence": "Zone runner film (7 reps) + Interview",
++          "label": "Vision",
++          "twoYearChange": "+1 to +3",
++          "high": 75
++        },
++        {
++          "id": 0,
++          "low": 81,
++          "evidence": "Power runner film (59 reps) + Position workout",
++          "label": "Power",
++          "twoYearChange": "+1 to +3",
++          "high": 93
++        },
++        {
++          "id": 4,
++          "low": 47,
++          "evidence": "Position workout",
++          "label": "Ball handling",
++          "twoYearChange": "+1 to +3",
++          "high": 67
++        },
++        {
++          "id": 2,
++          "low": 48,
++          "evidence": "Power runner film (59 reps)",
++          "label": "Running technique",
++          "twoYearChange": "+2 to +5",
++          "high": 68
++        },
++        {
++          "id": 5,
++          "low": 61,
++          "evidence": "Position workout",
++          "label": "Stamina",
++          "twoYearChange": "0 to +2",
++          "high": 81
++        }
++      ],
++      "school": "South Sound",
++      "visits": [
++        {
++          "finding": "Zone runner · 5/7 carries graded as wins\nSmall film sample",
++          "roleName": "Zone runner",
++          "method": "Game film",
++          "source": "Ian Scott",
++          "filedOn": "2026 · Week 1",
++          "timing": [
++            {
++              "value": "4/5",
++              "label": "Pressed a developing block"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "1/2"
++            },
++            {
++              "value": "No reps",
++              "label": "Got downhill vs. penetration"
++            }
++          ]
++        },
++        {
++          "finding": "Power runner · 42/59 carries graded as wins\nPower held up · 48/59\nRunning technique held up · 27/59",
++          "roleName": "Power runner",
++          "method": "Game film",
++          "source": "Ian Scott",
++          "filedOn": "2026 · Week 1",
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "13/21"
++            },
++            {
++              "value": "15/30",
++              "label": "Hit an open crease"
++            },
++            {
++              "value": "6/8",
++              "label": "Got downhill vs. penetration"
++            }
++          ]
++        },
++        {
++          "finding": "His answer left the adjustment unclear.",
++          "method": "Interview",
++          "source": "Simon Finch",
++          "filedOn": "2026 · Week 1"
++        },
++        {
++          "finding": "Power stood out more than speed.",
++          "method": "Position workout",
++          "source": "Paul Austin",
++          "filedOn": "2026 · Week 2"
++        }
++      ]
++    },
++    "3027102": {
++      "school": "Ironwood",
++      "rank": 112,
++      "low": 58,
++      "age": 20,
++      "high": 74,
++      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
++      "pinned": false,
++      "snaps": 376,
++      "confidence": "Developing",
++      "roles": [
++        {
++          "name": "Zone runner",
++          "teamRole": true,
++          "confidence": "Developing",
++          "inventory": "7 zone carries on film",
++          "reps": 7,
++          "low": 54,
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "high": 70
++        },
++        {
++          "confidence": "Developing",
++          "teamRole": false,
++          "high": 71,
++          "name": "Power runner",
++          "inventory": "47 gap-scheme carries on film",
++          "reps": 47,
++          "low": 55,
++          "assignment": "Hit the first crease and sustain contact behind the guards."
++        }
++      ],
++      "visits": [
++        {
++          "source": "Ian Scott",
++          "method": "Game film",
++          "finding": "Zone runner · 2/7 carries graded as wins\nSmall film sample",
++          "filedOn": "2026 · Week 2",
++          "roleName": "Zone runner",
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "0/2"
++            },
++            {
++              "value": "3/3",
++              "label": "Hit an open crease"
++            },
++            {
++              "value": "2/2",
++              "label": "Got downhill vs. penetration"
++            }
++          ]
++        },
++        {
++          "source": "Ian Scott",
++          "method": "Game film",
++          "finding": "Power runner · 27/47 carries graded as wins\nPower held up · 14/47\nRunning technique held up · 24/47",
++          "filedOn": "2026 · Week 2",
++          "roleName": "Power runner",
++          "timing": [
++            {
++              "value": "7/21",
++              "label": "Pressed a developing block"
++            },
++            {
++              "value": "14/15",
++              "label": "Hit an open crease"
++            },
++            {
++              "value": "11/11",
++              "label": "Got downhill vs. penetration"
++            }
++          ]
++        },
++        {
++          "filedOn": "2026 · Week 3",
++          "source": "Simon Finch",
++          "finding": "Recalled the assignment, then needed a prompt when the look changed.",
++          "method": "Interview"
++        },
++        {
++          "filedOn": "2026 · Week 3",
++          "source": "Paul Austin",
++          "finding": "Speed and strength are still uncertain.",
++          "method": "Position workout"
++        }
++      ],
++      "depthTitle": "RB depth · Emerson Gallagher",
++      "brief": {
++        "role": "Zone runner",
++        "takeaway": "Can he time the cut behind a zone block?",
++        "question": "Can he reach the edge on outside zone? 2/7 zone carries graded positively for speed.",
++        "source": "Game film · Ian Scott · 2026 · Week 2\nInterview · Simon Finch · 2026 · Week 3\nPosition workout · Paul Austin · 2026 · Week 3"
++      },
++      "production": "54 carries · 194 yards",
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 69 other running downs.",
++      "round": "Rounds 3–4",
++      "position": "RB",
++      "ratings": [
++        {
++          "low": 61,
++          "high": 77,
++          "evidence": "Zone runner film (7 reps) + Position workout",
++          "label": "Speed",
++          "twoYearChange": "0 to +1",
++          "id": 1
++        },
++        {
++          "high": 65,
++          "id": 3,
++          "twoYearChange": "+1 to +3",
++          "evidence": "Zone runner film (7 reps) + Interview",
++          "label": "Vision",
++          "low": 47
++        },
++        {
++          "twoYearChange": "+1 to +3",
++          "label": "Power",
++          "id": 0,
++          "low": 48,
++          "high": 62,
++          "evidence": "Power runner film (47 reps) + Position workout"
++        },
++        {
++          "id": 4,
++          "twoYearChange": "+1 to +3",
++          "label": "Ball handling",
++          "low": 61,
++          "high": 85,
++          "evidence": "Position workout"
++        },
++        {
++          "high": 71,
++          "id": 2,
++          "twoYearChange": "+2 to +5",
++          "evidence": "Power runner film (47 reps)",
++          "label": "Running technique",
++          "low": 51
++        },
++        {
++          "high": 67,
++          "id": 5,
++          "twoYearChange": "0 to +2",
++          "evidence": "Position workout",
++          "label": "Stamina",
++          "low": 43
++        }
++      ],
++      "name": "Liam Joseph"
++    },
++    "3027112": {
++      "visits": [
++        {
++          "finding": "Zone runner · 9/17 carries graded as wins\nSpeed held up · 11/17\nVision held up · 9/17",
++          "filedOn": "2026 · Week 3",
++          "method": "Game film",
++          "timing": [
++            {
++              "value": "9/9",
++              "label": "Pressed a developing block"
++            },
++            {
++              "value": "0/2",
++              "label": "Hit an open crease"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "3/6"
++            }
++          ],
++          "roleName": "Zone runner",
++          "source": "Ian Scott"
++        },
++        {
++          "roleName": "Power runner",
++          "method": "Game film",
++          "finding": "Power runner · 37/76 carries graded as wins\nPower held up · 36/76\nRunning technique held up · 44/76",
++          "source": "Ian Scott",
++          "timing": [
++            {
++              "value": "23/26",
++              "label": "Pressed a developing block"
++            },
++            {
++              "value": "16/35",
++              "label": "Hit an open crease"
++            },
++            {
++              "value": "6/15",
++              "label": "Got downhill vs. penetration"
++            }
++          ],
++          "filedOn": "2026 · Week 4"
++        },
++        {
++          "method": "Interview",
++          "finding": "Recalled the assignment, then needed a prompt when the look changed.",
++          "source": "Simon Finch",
++          "filedOn": "2026 · Week 4"
++        },
++        {
++          "method": "Position workout",
++          "finding": "Speed stood out more than strength.",
++          "filedOn": "2026 · Week 4",
++          "source": "Paul Austin"
++        }
++      ],
++      "production": "93 carries · 355 yards",
++      "depthTitle": "RB depth · Emerson Gallagher",
++      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 86 other running downs.",
++      "school": "Western Basin",
++      "high": 67,
++      "pinned": false,
++      "brief": {
++        "role": "Zone runner",
++        "takeaway": "Can he time the cut behind a zone block?",
++        "source": "Game film · Ian Scott · 2026 · Week 3\nInterview · Simon Finch · 2026 · Week 4\nPosition workout · Paul Austin · 2026 · Week 4",
++        "question": "Can he reach the edge on outside zone? 11/17 zone carries graded positively for speed."
++      },
++      "confidence": "Well supported",
++      "round": "Rounds 5–6",
++      "age": 24,
++      "low": 55,
++      "name": "Anthony Maxwell",
++      "position": "RB",
++      "roles": [
++        {
++          "reps": 17,
++          "confidence": "Developing",
++          "high": 69,
++          "teamRole": true,
++          "low": 53,
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "inventory": "17 zone carries on film",
++          "name": "Zone runner"
++        },
++        {
++          "inventory": "76 gap-scheme carries on film",
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "low": 46,
++          "high": 62,
++          "name": "Power runner",
++          "teamRole": false,
++          "reps": 76,
++          "confidence": "Developing"
++        }
++      ],
++      "ratings": [
++        {
++          "label": "Speed",
++          "twoYearChange": "0 to +1",
++          "id": 1,
++          "evidence": "Zone runner film (17 reps) + Position workout",
++          "low": 63,
++          "high": 77
++        },
++        {
++          "id": 3,
++          "label": "Vision",
++          "twoYearChange": "+1 to +3",
++          "evidence": "Zone runner film (17 reps) + Interview",
++          "high": 67,
++          "low": 51
++        },
++        {
++          "evidence": "Power runner film (76 reps) + Position workout",
++          "low": 45,
++          "id": 0,
++          "label": "Power",
++          "high": 57,
++          "twoYearChange": "+1 to +3"
++        },
++        {
++          "id": 4,
++          "label": "Ball handling",
++          "high": 51,
++          "twoYearChange": "+1 to +3",
++          "evidence": "Position workout",
++          "low": 31
++        },
++        {
++          "evidence": "Power runner film (76 reps)",
++          "low": 52,
++          "id": 2,
++          "label": "Running technique",
++          "high": 70,
++          "twoYearChange": "+2 to +5"
++        },
++        {
++          "evidence": "Position workout",
++          "low": 66,
++          "id": 5,
++          "label": "Stamina",
++          "high": 86,
++          "twoYearChange": "0 to +2"
++        }
++      ],
++      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
++      "snaps": 435,
++      "rank": 161
++    },
++    "3027140": {
++      "high": 74,
++      "brief": {
++        "concern": "May struggle to reach the edge on outside zone · workout speed 40–58 · 27/54 zone carries graded positively for speed",
++        "source": "Game film · Ian Scott · 2026 · Week 5\nInterview · Simon Finch · 2026 · Week 5\nPosition workout · Paul Austin · 2026 · Week 6",
++        "role": "Zone runner",
++        "takeaway": "Can he reach the edge on outside zone?"
++      },
++      "visits": [
++        {
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "19/29"
++            },
++            {
++              "label": "Hit an open crease",
++              "value": "10/16"
++            },
++            {
++              "label": "Got downhill vs. penetration",
++              "value": "5/9"
++            }
++          ],
++          "method": "Game film",
++          "roleName": "Zone runner",
++          "finding": "Zone runner · 31/54 carries graded as wins\nSpeed held up · 27/54\nVision held up · 31/54",
++          "filedOn": "2026 · Week 5",
++          "source": "Ian Scott"
++        },
++        {
++          "timing": [
++            {
++              "label": "Pressed a developing block",
++              "value": "1/4"
++            },
++            {
++              "value": "4/4",
++              "label": "Hit an open crease"
++            },
++            {
++              "value": "2/2",
++              "label": "Got downhill vs. penetration"
++            }
++          ],
++          "method": "Game film",
++          "roleName": "Power runner",
++          "finding": "Power runner · 7/10 carries graded as wins\nSmall film sample",
++          "filedOn": "2026 · Week 5",
++          "source": "Ian Scott"
++        },
++        {
++          "method": "Interview",
++          "finding": "His answer left the adjustment unclear.",
++          "filedOn": "2026 · Week 5",
++          "source": "Simon Finch"
++        },
++        {
++          "method": "Position workout",
++          "finding": "Power stood out more than speed.",
++          "filedOn": "2026 · Week 6",
++          "source": "Paul Austin"
++        }
++      ],
++      "rank": 104,
++      "roles": [
++        {
++          "assignment": "Press the edge, read pursuit and wait for the cutback.",
++          "confidence": "Developing",
++          "name": "Zone runner",
++          "high": 70,
++          "inventory": "54 zone carries on film",
++          "teamRole": true,
++          "reps": 54,
++          "low": 56
++        },
++        {
++          "assignment": "Hit the first crease and sustain contact behind the guards.",
++          "confidence": "Developing",
++          "name": "Power runner",
++          "high": 78,
++          "inventory": "10 gap-scheme carries on film",
++          "teamRole": false,
++          "low": 60,
++          "reps": 10
++        }
++      ],
++      "confidence": "Developing",
++      "age": 20,
++      "production": "64 carries · 283 yards",
++      "school": "Kingsport",
++      "low": 60,
++      "snaps": 169,
++      "pinned": false,
++      "collegeNote": "Pressed the edge before choosing a cutback. Shared the backfield on 40 other running downs.",
++      "round": "Rounds 3–4",
++      "ratings": [
++        {
++          "high": 60,
++          "id": 1,
++          "twoYearChange": "0 to +1",
++          "low": 46,
++          "label": "Speed",
++          "evidence": "Zone runner film (54 reps) + Position workout"
++        },
++        {
++          "high": 72,
++          "id": 3,
++          "twoYearChange": "+1 to +3",
++          "low": 58,
++          "label": "Vision",
++          "evidence": "Zone runner film (54 reps) + Interview"
++        },
++        {
++          "high": 79,
++          "id": 0,
++          "twoYearChange": "+1 to +3",
++          "low": 63,
++          "label": "Power",
++          "evidence": "Power runner film (10 reps) + Position workout"
++        },
++        {
++          "high": 79,
++          "id": 4,
++          "twoYearChange": "+1 to +3",
++          "low": 55,
++          "label": "Ball handling",
++          "evidence": "Position workout"
++        },
++        {
++          "twoYearChange": "+2 to +5",
++          "evidence": "Power runner film (10 reps)",
++          "high": 80,
++          "label": "Running technique",
++          "low": 52,
++          "id": 2
++        },
++        {
++          "high": 77,
++          "id": 5,
++          "twoYearChange": "0 to +2",
++          "low": 53,
++          "label": "Stamina",
++          "evidence": "Position workout"
++        }
++      ],
++      "name": "Christian Phillips",
++      "position": "RB",
++      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
++      "depthTitle": "RB depth · Emerson Gallagher"
++    }
++  },
++  "alternatives": [
++    {
++      "id": "3027140",
++      "name": "Christian Phillips",
++      "rank": 104
++    },
++    {
++      "id": "3027112",
++      "name": "Anthony Maxwell",
++      "rank": 161
++    }
++  ]
++}
+-- 
+2.51.0.windows.1
+
