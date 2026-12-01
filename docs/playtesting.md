@@ -34,7 +34,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Punt coverage | [Vary the positions of the two gunners](https://github.com/MPags02/sunday-personnel/issues/95) · [NFL position pairs and matched game punts](https://github.com/MPags02/sunday-personnel/tree/75a2547107b51da339ea428e5335a9fcbcaec4c3) |
 | Field-goal personnel | [How often starting corners play on the field-goal and extra-point rush](https://github.com/MPags02/sunday-personnel/issues/96) |
 | Player acquisition | [A camp signing or waiver claim should keep the receiving club’s scouting uncertainty](https://github.com/MPags02/sunday-personnel/issues/97) |
-| Draft strategy | [Scouting a college back in pass protection](https://github.com/MPags02/sunday-personnel/issues/163), [Account for recently drafted quarterbacks when filling the same room](https://github.com/MPags02/sunday-personnel/issues/98) |
+| Draft strategy | [Account for recently drafted quarterbacks when filling the same room](https://github.com/MPags02/sunday-personnel/issues/98) |
 | Draft room | [The on-clock prospect report buries current position depth several screens down](https://github.com/MPags02/sunday-personnel/issues/99) |
 | Draft trades | [Rival clubs cannot bid for a prospect while another club is on the draft clock](https://github.com/MPags02/sunday-personnel/issues/100) |
 
@@ -42,6 +42,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 
 | Shipped change | Evidence in the repository |
 | --- | --- |
+| A scout can chart a college back against assigned rushers. His rookie review compares the original read with the rushers he actually faced. | [College and pro pass protection](https://github.com/MPags02/sunday-personnel/issues/163) · [Four rookie seasons and two older draft classes](playtests/scouting-college-pass-protection-through-the-rookie-season.json) |
 | A receiver’s season review names the routes, handoffs and blocks he actually worked. He can earn handling and strength practice on a day with zero targets. | [Receiver development](https://github.com/MPags02/sunday-personnel/issues/162) · [Five winters, including two freshly played seasons](playtests/offseason-development-from-a-receivers-recorded-handoffs-and-blocks.json) |
 | Coaches can call a jet handoff or use the receiver as a decoy. The game records the runner, the perimeter block and the defenders who made contact. | [Receiver rushing](https://github.com/MPags02/sunday-personnel/issues/159) · [Six seasons from the play log to the archive](playtests/receiver-handoffs-and-perimeter-blocks-in-six-seasons.json) |
 | A former head coach can accept his old coordinator seat at a club where he worked. Staff shows a shortcut when someone is available. His offer shows pay, the coach he would replace and who would call plays. | [Coaching market](https://github.com/MPags02/sunday-personnel/issues/161) · [Four full seasons after the decision](playtests/reunited-coordinators-and-their-next-full-season.json) |
