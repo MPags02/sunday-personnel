@@ -1,0 +1,220 @@
+{
+  "name": "Samir Acosta",
+  "club": "Blue Ridge Lanterns",
+  "pick": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed",
+  "default": "OG4",
+  "opening": "OG1",
+  "games": [
+    {
+      "week": 1,
+      "opponent": 31,
+      "score": [
+        19,
+        13
+      ]
+    },
+    {
+      "week": 2,
+      "opponent": 25,
+      "score": [
+        6,
+        21
+      ]
+    },
+    {
+      "week": 3,
+      "opponent": 14,
+      "score": [
+        23,
+        20
+      ]
+    },
+    {
+      "week": 4,
+      "opponent": 23,
+      "score": [
+        13,
+        28
+      ]
+    },
+    {
+      "week": 5,
+      "opponent": 20,
+      "score": [
+        24,
+        34
+      ]
+    },
+    {
+      "week": 6,
+      "opponent": 26,
+      "score": [
+        17,
+        30
+      ]
+    },
+    {
+      "week": 7,
+      "opponent": 12,
+      "score": [
+        22,
+        23
+      ]
+    },
+    {
+      "week": 8,
+      "opponent": 25,
+      "score": [
+        17,
+        20
+      ]
+    },
+    {
+      "week": 9,
+      "opponent": 16,
+      "score": [
+        16,
+        21
+      ]
+    },
+    {
+      "week": 10,
+      "opponent": 26,
+      "score": [
+        14,
+        17
+      ]
+    },
+    {
+      "week": 11,
+      "opponent": 27,
+      "score": [
+        27,
+        19
+      ]
+    },
+    {
+      "week": 12,
+      "opponent": 22,
+      "score": [
+        6,
+        7
+      ]
+    },
+    {
+      "week": 13,
+      "opponent": 15,
+      "score": [
+        30,
+        23
+      ]
+    },
+    {
+      "week": 15,
+      "opponent": 8,
+      "score": [
+        13,
+        10
+      ]
+    },
+    {
+      "week": 16,
+      "opponent": 21,
+      "score": [
+        31,
+        6
+      ]
+    },
+    {
+      "week": 17,
+      "opponent": 13,
+      "score": [
+        24,
+        23
+      ]
+    },
+    {
+      "week": 18,
+      "opponent": 27,
+      "score": [
+        10,
+        13
+      ]
+    }
+  ],
+  "line": {
+    "snaps": 1052,
+    "schemeSnaps": {
+      "offense/Wide zone": 988
+    },
+    "linePassSnaps": 509,
+    "attempts": 0,
+    "completions": 0,
+    "passYards": 0,
+    "interceptions": 0,
+    "sacksTaken": 0,
+    "passTD": 0,
+    "rushes": 0,
+    "rushYards": 0,
+    "rushTD": 0,
+    "targets": 0,
+    "catches": 0,
+    "receivingYards": 0,
+    "receivingTD": 0,
+    "defensiveSacks": 0.0,
+    "takeaways": 0,
+    "pressures": 0,
+    "fieldGoals": 0,
+    "fieldGoalAttempts": 0,
+    "film": {
+      "firstReads": 0,
+      "wonWindow": 0,
+      "catchableTargets": 0,
+      "drops": 0,
+      "deepLooks": 0,
+      "deepAttempts": 0,
+      "pressuredDropbacks": 0,
+      "passBlocks": 237,
+      "pressuresAllowed": 20,
+      "blockingReference": {
+        "sets": 237,
+        "pressures": 20,
+        "expectedHundredths": 1906
+      },
+      "rushPressureSample": {
+        "rushes": 0,
+        "joined": 0,
+        "passBlocks": 237,
+        "additionalAllowed": 0
+      },
+      "assignments": {
+        "carries": 0,
+        "blocks": 451,
+        "runsFaced": 0,
+        "wideZone": 179,
+        "soloSets": 232,
+        "aidedSets": 5,
+        "manReads": 0,
+        "zoneReads": 0,
+        "chipContact": {
+          "made": 3,
+          "missed": 2
+        },
+        "lineHelpGiven": 8,
+        "lineHelpReceived": 15
+      },
+      "sackProtection": {
+        "sets": 237,
+        "sacksAllowed": 3
+      }
+    },
+    "specialSnaps": 64
+  },
+  "draft": [
+    "2027 draft · Movement blocker",
+    "Can he reach the defender on a stretch run?",
+    "2027 regular season · 451 run-blocking snaps (179 wide zone)"
+  ],
+  "statsOnCard": null,
+  "detail": "Movement blocker  ·  Reach the defender and seal a running lane before pursuit arrives.\n\nThe run scheme demands movement.\n\n2027 regular season · All clubs · 20 pressures allowed on 237 charted blocks · 20 first, 19.1 expected. Based on 52 comparable deals.\n\nClub estimate  ·  $3.40M per year\n\nSpecial teams · 64 snaps · 0 punt coverage stops under 10 yards\n\nCurrent contract  ·  4 yr · $0.95M/yr · $1.90M guaranteed · Even\n\n451 run-blocking snaps (179 wide zone)\n\n234/237 charted pass sets without chip contact · 2 missed chips\n\nInterior line assists · 15 received · 8 given\n\n20 pressures allowed on 237 charted blocks"
+}

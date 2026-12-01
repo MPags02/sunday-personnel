@@ -1,0 +1,204 @@
+{
+  "seed": 88326,
+  "club": "Sun Valley Kestrels",
+  "pairs": {
+    "3027072": {
+      "film": {
+        "player": "Everett Grant",
+        "role": {
+          "role": "Movement blocker",
+          "takeaway": "Keeps the running lane open.",
+          "strength": "Projects to seal the lane after the reach · 16/25 reach blocks graded positively for anchor strength",
+          "source": "Game film · Russell Hughes · 2026 · Week 1",
+          "question": "Can he reach the defender and seal a running lane before pursuit arrives?"
+        },
+        "skills": {
+          "twoYearChange": "+1 to +2",
+          "id": 1,
+          "label": "Movement speed",
+          "low": 67,
+          "high": 89,
+          "evidence": "Movement blocker film (25 reps)"
+        },
+        "rank": 40,
+        "visits": [
+          {
+            "filedOn": "2026 · Week 1",
+            "source": "Russell Hughes",
+            "finding": "Reach blocks · 14/25 wins\nAnchor strength · 16/25\nMovement speed · 17/25",
+            "method": "Game film",
+            "roleName": "Movement blocker"
+          }
+        ]
+      },
+      "withWorkout": {
+        "player": "Everett Grant",
+        "role": {
+          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2",
+          "role": "Movement blocker",
+          "takeaway": "Keeps the running lane open.",
+          "strength": "Projects to seal the lane after the reach · 16/25 reach blocks graded positively for anchor strength",
+          "question": "Can he reach the defender on a stretch run? 17/25 reach blocks graded positively for movement speed."
+        },
+        "skills": {
+          "low": 57,
+          "twoYearChange": "+1 to +2",
+          "high": 71,
+          "label": "Movement speed",
+          "id": 1,
+          "evidence": "Movement blocker film (25 reps) + Position workout"
+        },
+        "rank": 40,
+        "visits": [
+          {
+            "method": "Game film",
+            "finding": "Reach blocks · 14/25 wins\nAnchor strength · 16/25\nMovement speed · 17/25",
+            "filedOn": "2026 · Week 1",
+            "roleName": "Movement blocker",
+            "source": "Russell Hughes"
+          },
+          {
+            "finding": "Anchor strength stood out more than speed.",
+            "source": "André Finch",
+            "method": "Position workout",
+            "filedOn": "2026 · Week 2"
+          }
+        ]
+      },
+      "onClock": {
+        "player": "Everett Grant",
+        "role": {
+          "takeaway": "Keeps the running lane open.",
+          "role": "Movement blocker",
+          "question": "Can he reach the defender on a stretch run? 17/25 reach blocks graded positively for movement speed.",
+          "strength": "Projects to seal the lane after the reach · 16/25 reach blocks graded positively for anchor strength",
+          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2"
+        },
+        "skills": {
+          "low": 57,
+          "id": 1,
+          "twoYearChange": "+1 to +2",
+          "label": "Movement speed",
+          "evidence": "Movement blocker film (25 reps) + Position workout",
+          "high": 71
+        },
+        "rank": 40,
+        "visits": [
+          {
+            "finding": "Reach blocks · 14/25 wins\nAnchor strength · 16/25\nMovement speed · 17/25",
+            "filedOn": "2026 · Week 1",
+            "method": "Game film",
+            "source": "Russell Hughes",
+            "roleName": "Movement blocker"
+          },
+          {
+            "method": "Position workout",
+            "finding": "Anchor strength stood out more than speed.",
+            "source": "André Finch",
+            "filedOn": "2026 · Week 2"
+          }
+        ]
+      }
+    },
+    "3027044": {
+      "film": {
+        "player": "Jeremiah Burns",
+        "role": {
+          "question": "Can he reach the defender on a stretch run? 38/58 reach blocks graded positively for movement speed.",
+          "strength": "Projects to seal the lane after the reach · 44/58 reach blocks graded positively for anchor strength",
+          "source": "Game film · Russell Hughes · 2026 · Week 1",
+          "role": "Movement blocker",
+          "takeaway": "Keeps the running lane open."
+        },
+        "skills": {
+          "label": "Movement speed",
+          "evidence": "Movement blocker film (58 reps)",
+          "high": 80,
+          "twoYearChange": "+1 to +2",
+          "low": 64,
+          "id": 1
+        },
+        "rank": 49,
+        "visits": [
+          {
+            "roleName": "Movement blocker",
+            "finding": "Reach blocks · 41/58 wins\nAnchor strength · 44/58\nMovement speed · 38/58",
+            "source": "Russell Hughes",
+            "method": "Game film",
+            "filedOn": "2026 · Week 1"
+          }
+        ]
+      },
+      "withWorkout": {
+        "player": "Jeremiah Burns",
+        "role": {
+          "role": "Movement blocker",
+          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2",
+          "strength": "Projects to seal the lane after the reach · 44/58 reach blocks graded positively for anchor strength",
+          "takeaway": "Keeps the running lane open.",
+          "question": "Can he reach the defender on a stretch run? 38/58 reach blocks graded positively for movement speed."
+        },
+        "skills": {
+          "low": 66,
+          "id": 1,
+          "evidence": "Movement blocker film (58 reps) + Position workout",
+          "high": 80,
+          "label": "Movement speed",
+          "twoYearChange": "+1 to +2"
+        },
+        "rank": 49,
+        "visits": [
+          {
+            "roleName": "Movement blocker",
+            "finding": "Reach blocks · 41/58 wins\nAnchor strength · 44/58\nMovement speed · 38/58",
+            "source": "Russell Hughes",
+            "method": "Game film",
+            "filedOn": "2026 · Week 1"
+          },
+          {
+            "filedOn": "2026 · Week 2",
+            "source": "André Finch",
+            "method": "Position workout",
+            "finding": "Anchor strength stood out."
+          }
+        ]
+      },
+      "onClock": {
+        "player": "Jeremiah Burns",
+        "role": {
+          "strength": "Projects to seal the lane after the reach · 44/58 reach blocks graded positively for anchor strength",
+          "question": "Can he reach the defender on a stretch run? 38/58 reach blocks graded positively for movement speed.",
+          "takeaway": "Keeps the running lane open.",
+          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2",
+          "role": "Movement blocker"
+        },
+        "skills": {
+          "low": 66,
+          "id": 1,
+          "high": 80,
+          "twoYearChange": "+1 to +2",
+          "evidence": "Movement blocker film (58 reps) + Position workout",
+          "label": "Movement speed"
+        },
+        "rank": 49,
+        "visits": [
+          {
+            "roleName": "Movement blocker",
+            "filedOn": "2026 · Week 1",
+            "method": "Game film",
+            "source": "Russell Hughes",
+            "finding": "Reach blocks · 41/58 wins\nAnchor strength · 44/58\nMovement speed · 38/58"
+          },
+          {
+            "filedOn": "2026 · Week 2",
+            "source": "André Finch",
+            "finding": "Anchor strength stood out.",
+            "method": "Position workout"
+          }
+        ]
+      }
+    }
+  },
+  "position": "OG",
+  "clock": "On the clock  ·  Round 1, pick 7 overall  ·  Next club pick #39  ·  6 scouting visits left.\n4 years · $4.66M/yr · $18.64M guaranteed"
+}

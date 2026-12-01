@@ -1,0 +1,220 @@
+{
+  "name": "Hugo Boyd",
+  "club": "Blue Ridge Lanterns",
+  "pick": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed",
+  "default": "OG4",
+  "opening": "OG1",
+  "games": [
+    {
+      "week": 1,
+      "opponent": 31,
+      "score": [
+        26,
+        19
+      ]
+    },
+    {
+      "week": 2,
+      "opponent": 25,
+      "score": [
+        22,
+        10
+      ]
+    },
+    {
+      "week": 3,
+      "opponent": 14,
+      "score": [
+        6,
+        12
+      ]
+    },
+    {
+      "week": 4,
+      "opponent": 23,
+      "score": [
+        16,
+        10
+      ]
+    },
+    {
+      "week": 5,
+      "opponent": 20,
+      "score": [
+        27,
+        20
+      ]
+    },
+    {
+      "week": 6,
+      "opponent": 26,
+      "score": [
+        13,
+        21
+      ]
+    },
+    {
+      "week": 7,
+      "opponent": 12,
+      "score": [
+        28,
+        14
+      ]
+    },
+    {
+      "week": 8,
+      "opponent": 25,
+      "score": [
+        14,
+        22
+      ]
+    },
+    {
+      "week": 9,
+      "opponent": 16,
+      "score": [
+        30,
+        26
+      ]
+    },
+    {
+      "week": 10,
+      "opponent": 26,
+      "score": [
+        10,
+        24
+      ]
+    },
+    {
+      "week": 11,
+      "opponent": 27,
+      "score": [
+        3,
+        18
+      ]
+    },
+    {
+      "week": 12,
+      "opponent": 22,
+      "score": [
+        19,
+        10
+      ]
+    },
+    {
+      "week": 13,
+      "opponent": 15,
+      "score": [
+        6,
+        24
+      ]
+    },
+    {
+      "week": 15,
+      "opponent": 8,
+      "score": [
+        16,
+        6
+      ]
+    },
+    {
+      "week": 16,
+      "opponent": 21,
+      "score": [
+        23,
+        16
+      ]
+    },
+    {
+      "week": 17,
+      "opponent": 13,
+      "score": [
+        15,
+        3
+      ]
+    },
+    {
+      "week": 18,
+      "opponent": 27,
+      "score": [
+        18,
+        18
+      ]
+    }
+  ],
+  "line": {
+    "snaps": 913,
+    "schemeSnaps": {
+      "offense/Wide zone": 871
+    },
+    "linePassSnaps": 422,
+    "attempts": 0,
+    "completions": 0,
+    "passYards": 0,
+    "interceptions": 0,
+    "sacksTaken": 0,
+    "passTD": 0,
+    "rushes": 0,
+    "rushYards": 0,
+    "rushTD": 0,
+    "targets": 0,
+    "catches": 0,
+    "receivingYards": 0,
+    "receivingTD": 0,
+    "defensiveSacks": 0.0,
+    "takeaways": 0,
+    "pressures": 0,
+    "fieldGoals": 0,
+    "fieldGoalAttempts": 0,
+    "film": {
+      "firstReads": 0,
+      "wonWindow": 0,
+      "catchableTargets": 0,
+      "drops": 0,
+      "deepLooks": 0,
+      "deepAttempts": 0,
+      "pressuredDropbacks": 0,
+      "passBlocks": 190,
+      "pressuresAllowed": 20,
+      "blockingReference": {
+        "sets": 190,
+        "pressures": 19,
+        "expectedHundredths": 1558
+      },
+      "rushPressureSample": {
+        "rushes": 0,
+        "joined": 0,
+        "passBlocks": 190,
+        "additionalAllowed": 1
+      },
+      "assignments": {
+        "carries": 0,
+        "blocks": 417,
+        "runsFaced": 0,
+        "wideZone": 199,
+        "soloSets": 187,
+        "aidedSets": 3,
+        "manReads": 0,
+        "zoneReads": 0,
+        "chipContact": {
+          "made": 3,
+          "missed": 0
+        },
+        "lineHelpGiven": 9,
+        "lineHelpReceived": 10
+      },
+      "sackProtection": {
+        "sets": 190,
+        "sacksAllowed": 4
+      }
+    },
+    "specialSnaps": 42
+  },
+  "draft": [
+    "2027 draft · Movement blocker",
+    "Can arrive late on outside runs.",
+    "2027 regular season · 417 run-blocking snaps (199 wide zone)"
+  ],
+  "statsOnCard": null,
+  "detail": "Movement blocker  ·  Reach the defender and seal a running lane before pursuit arrives.\n\nThe run scheme demands movement.\n\n2027 regular season · All clubs · 20 pressures allowed on 190 charted blocks · 19 first, 15.6 expected. The medical file lists 1 injury absence in three seasons. Based on 52 comparable deals.\n\nClub estimate  ·  $3.10M per year\n\nSpecial teams · 42 snaps · 0 punt coverage stops under 10 yards\n\nCurrent contract  ·  4 yr · $0.95M/yr · $1.90M guaranteed · Even\n\n417 run-blocking snaps (199 wide zone)\n\n187/190 charted pass sets without chip contact\n\nInterior line assists · 10 received · 9 given\n\n20 pressures allowed on 190 charted blocks"
+}

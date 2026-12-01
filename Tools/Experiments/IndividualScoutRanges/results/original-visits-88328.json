@@ -1,0 +1,198 @@
+{
+  "seed": 88328,
+  "club": "Blue Ridge Lanterns",
+  "pairs": {
+    "3027255": {
+      "film": {
+        "player": "Samir Acosta",
+        "role": {
+          "question": "Can he seal the lane after the reach? 15/20 reach blocks graded positively for anchor strength.",
+          "source": "Game film · Eli Myers · 2026 · Week 1",
+          "role": "Movement blocker",
+          "takeaway": "Can he reach the defender on a stretch run?"
+        },
+        "skills": {
+          "id": 1,
+          "twoYearChange": "0 to +2",
+          "label": "Movement speed",
+          "high": 69,
+          "low": 47,
+          "evidence": "Movement blocker film (20 reps)"
+        },
+        "rank": 96,
+        "visits": [
+          {
+            "method": "Game film",
+            "roleName": "Movement blocker",
+            "source": "Eli Myers",
+            "filedOn": "2026 · Week 1",
+            "finding": "Reach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20"
+          }
+        ]
+      },
+      "withWorkout": {
+        "player": "Samir Acosta",
+        "role": {
+          "role": "Movement blocker",
+          "concern": "May struggle to reach the defender on a stretch run · workout movement speed 25–49 · 9/20 reach blocks graded positively for movement speed",
+          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
+          "takeaway": "Can he reach the defender on a stretch run?"
+        },
+        "skills": {
+          "high": 56,
+          "twoYearChange": "0 to +2",
+          "label": "Movement speed",
+          "id": 1,
+          "low": 40,
+          "evidence": "Movement blocker film (20 reps) + Position workout"
+        },
+        "rank": 96,
+        "visits": [
+          {
+            "finding": "Reach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20",
+            "method": "Game film",
+            "roleName": "Movement blocker",
+            "filedOn": "2026 · Week 1",
+            "source": "Eli Myers"
+          },
+          {
+            "filedOn": "2026 · Week 2",
+            "method": "Position workout",
+            "source": "Mitchell Alexander",
+            "finding": "Anchor strength stood out more than speed."
+          }
+        ]
+      },
+      "onClock": {
+        "player": "Samir Acosta",
+        "role": {
+          "role": "Movement blocker",
+          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
+          "takeaway": "Can he reach the defender on a stretch run?",
+          "concern": "May struggle to reach the defender on a stretch run · workout movement speed 25–49 · 9/20 reach blocks graded positively for movement speed"
+        },
+        "skills": {
+          "twoYearChange": "0 to +2",
+          "evidence": "Movement blocker film (20 reps) + Position workout",
+          "low": 40,
+          "label": "Movement speed",
+          "high": 56,
+          "id": 1
+        },
+        "rank": 96,
+        "visits": [
+          {
+            "source": "Eli Myers",
+            "finding": "Reach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20",
+            "filedOn": "2026 · Week 1",
+            "method": "Game film",
+            "roleName": "Movement blocker"
+          },
+          {
+            "source": "Mitchell Alexander",
+            "method": "Position workout",
+            "filedOn": "2026 · Week 2",
+            "finding": "Anchor strength stood out more than speed."
+          }
+        ]
+      }
+    },
+    "3027243": {
+      "film": {
+        "player": "Hugo Boyd",
+        "role": {
+          "takeaway": "Can arrive late on outside runs.",
+          "concern": "May struggle to reach the defender on a stretch run · 32/92 reach blocks graded positively for movement speed",
+          "role": "Movement blocker",
+          "source": "Game film · Eli Myers · 2026 · Week 1"
+        },
+        "skills": {
+          "label": "Movement speed",
+          "low": 38,
+          "id": 1,
+          "high": 52,
+          "evidence": "Movement blocker film (92 reps)",
+          "twoYearChange": "0 to +2"
+        },
+        "rank": 95,
+        "visits": [
+          {
+            "roleName": "Movement blocker",
+            "filedOn": "2026 · Week 1",
+            "finding": "Reach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
+            "source": "Eli Myers",
+            "method": "Game film"
+          }
+        ]
+      },
+      "withWorkout": {
+        "player": "Hugo Boyd",
+        "role": {
+          "takeaway": "Can arrive late on outside runs.",
+          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
+          "role": "Movement blocker",
+          "concern": "May struggle to reach the defender on a stretch run · 32/92 reach blocks graded positively for movement speed"
+        },
+        "skills": {
+          "high": 55,
+          "low": 43,
+          "label": "Movement speed",
+          "evidence": "Movement blocker film (92 reps) + Position workout",
+          "twoYearChange": "0 to +2",
+          "id": 1
+        },
+        "rank": 95,
+        "visits": [
+          {
+            "finding": "Reach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
+            "filedOn": "2026 · Week 1",
+            "source": "Eli Myers",
+            "method": "Game film",
+            "roleName": "Movement blocker"
+          },
+          {
+            "filedOn": "2026 · Week 2",
+            "source": "Mitchell Alexander",
+            "method": "Position workout",
+            "finding": "Anchor strength was a concern."
+          }
+        ]
+      },
+      "onClock": {
+        "player": "Hugo Boyd",
+        "role": {
+          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
+          "takeaway": "Can arrive late on outside runs.",
+          "role": "Movement blocker",
+          "concern": "May struggle to reach the defender on a stretch run · 32/92 reach blocks graded positively for movement speed"
+        },
+        "skills": {
+          "twoYearChange": "0 to +2",
+          "high": 55,
+          "id": 1,
+          "low": 43,
+          "evidence": "Movement blocker film (92 reps) + Position workout",
+          "label": "Movement speed"
+        },
+        "rank": 95,
+        "visits": [
+          {
+            "finding": "Reach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
+            "roleName": "Movement blocker",
+            "source": "Eli Myers",
+            "method": "Game film",
+            "filedOn": "2026 · Week 1"
+          },
+          {
+            "method": "Position workout",
+            "source": "Mitchell Alexander",
+            "finding": "Anchor strength was a concern.",
+            "filedOn": "2026 · Week 2"
+          }
+        ]
+      }
+    }
+  },
+  "position": "OG",
+  "clock": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed"
+}
