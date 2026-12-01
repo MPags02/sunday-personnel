@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("engine", type=Path)
 parser.add_argument("cutdown", type=Path)
 parser.add_argument("empty_folder", type=Path)
+parser.add_argument("--check-workload-and-exhibition", action="store_true")
 args = parser.parse_args()
 folder = args.empty_folder.resolve()
 folder.mkdir(parents=True)
@@ -24,6 +25,12 @@ with session(args.engine.resolve(), folder, career) as send:
         before = send("view", screen="Return depth/" + duty)
         assert "Coach selects" in before["subtitle"]
         row = next(r for r in before["rows"] if r["key"] == player)
+        if args.check_workload_and_exhibition and duty == "KR":
+            assert "2027 preseason" in row["cells"][2] and "7 for 185 yd" in row["cells"][2]
+        if args.check_workload_and_exhibition and duty == "PR":
+            beck = next(r for r in before["rows"] if r["key"] == "1612")
+            assert "2027 preseason" in beck["cells"][2] and "5 for 106 yd" in beck["cells"][2]
+            assert "2026 regular season" in beck["detail"] and "2 muffs, 0 lost" in beck["detail"]
         action = next(a for a in row["actions"] if a["code"] == "setReturner")
         send(action["code"], screen=before["screen"], key=player, option=action["option"])
     send("camp")
@@ -34,5 +41,10 @@ with session(args.engine.resolve(), folder, career) as send:
     assert pages[1]["rows"][0]["cells"][:2] == ["Abraham Walden", "WR7 · PR1"]
     assert "13 for 222 yd" in pages[1]["rows"][0]["cells"][2]
     assert any(r["key"] == "3027158" and r["cells"][2] == "No recorded punt returns" for r in pages[1]["rows"])
+    if args.check_workload_and_exhibition:
+        restored = send("clearReturner", screen="Return depth/KR", option="KR")
+        assert restored["rows"][0]["cells"][0] == "Laurence Collins"
+        assert "Coach’s choice" in restored["rows"][0]["cells"][1]
+        assert send("view", screen="Return depth/PR")["subtitle"] == "PR1 · Abraham Walden"
     save_json(folder / "reopened.json", pages)
     print([p["subtitle"] for p in pages])
