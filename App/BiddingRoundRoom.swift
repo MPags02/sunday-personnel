@@ -8,6 +8,12 @@ struct BiddingRoundRoom: View {
     @State private var search = ""
     private var ours: Bool { round.managedClub == club }
 
+    private var currentRoundCareer: Career? {
+        guard let live = store.career, live.id == career.id, live.userClub == club,
+              round.hasCurrentActions(in: live) else { return nil }
+        return live
+    }
+
     var body: some View {
         let matches = round.entries.filter { entry in
             guard ours || entry.signing != nil else { return false }
@@ -35,9 +41,7 @@ struct BiddingRoundRoom: View {
         return NavigationLink {
             List {
                 FootballPlayerCard(face: entry.card(in: career, year: round.year, observer: club, showBid: ours))
-                if ours, let live = store.career, live.id == career.id, live.userClub == club,
-                   let latest = live.market?.lastBiddingRound, latest.year == round.year, latest.number == round.number,
-                   let depth = live.signingDepth(for: entry.id) {
+                if let live = currentRoundCareer, let depth = live.signingDepth(for: entry.id) {
                     Section("Depth chart") {
                         Text(depth.current)
                         if let placement = depth.placement {
@@ -50,10 +54,10 @@ struct BiddingRoundRoom: View {
                 }
                 Section("Bidding report") {
                     ForEach(entry.report(clubs: career.clubs, showBid: ours), id: \.self) { Text($0) }
-                    if ours, entry.bid?.outcome == .countered, career.agentCounter(for: entry.id, extending: false) != nil {
+                    if let live = currentRoundCareer, entry.bid?.outcome == .countered, live.agentCounter(for: entry.id, extending: false) != nil {
                         NavigationLink("Review agent's counter") { DealEditor(player: entry.player, club: club, extending: false) }
                     }
-                    if ours, entry.canRevisitInterest(in: career.market) {
+                    if let live = currentRoundCareer, entry.canRevisitInterest(in: live.market) {
                         NavigationLink("Review offer terms") { DealEditor(player: entry.player, club: club, extending: false) }
                     }
                 }

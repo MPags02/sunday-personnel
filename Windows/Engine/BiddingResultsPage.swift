@@ -2,6 +2,7 @@ import Foundation
 
 func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddingRound) -> Page {
     let ours = round.managedClub == club.id
+    let current = ours && round.hasCurrentActions(in: career)
     var page = Page(screen: "Bidding results", title: round.title, subtitle: round.summary,
                     columns: ["Player", "Pos", "Result", "Bidders", "Annual pay"])
     page.actions = [Choice("navigate", "Back to free agents", option: "Free agents")]
@@ -13,14 +14,14 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
         let terms = entry.signing?.terms ?? entry.bid?.terms
         let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
         var actions = entry.signing.map { [Choice("navigate", "Open signing club", option: "Club/\($0.club)")] } ?? []
-        let depth = ours ? career.signingDepth(for: entry.id) : nil
+        let depth = current ? career.signingDepth(for: entry.id) : nil
         if let placement = depth?.placement {
             actions.insert(Choice("placeSigning", placement.action, option: placement.key), at: 0)
         }
-        if ours && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
+        if current && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
             actions.append(Choice("focus", "Review agent's counter", option: "Free agents"))
         }
-        if ours && entry.canRevisitInterest(in: career.market) {
+        if current && entry.canRevisitInterest(in: career.market) {
             actions.append(Choice("focus", "Review free agent", option: "Free agents"))
         }
         return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,
