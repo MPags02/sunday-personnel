@@ -56,11 +56,39 @@ extension RunFitArrival {
         }
         return winner?.contact
     }
+
+    /// An unblocked corner has to reach this same runner a full yard before the actual first hit.
+    func receiverBlock(in group: Formation, before firstContact: Double, shell: Coverage,
+                       safetyDown: Bool, pressed: Bool, seed: UInt64) -> RunRead.ReceiverBlock? {
+        guard firstContact >= 1.5 else { return nil }
+        let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
+        var earliest: (depth: Double, time: Double, block: RunRead.ReceiverBlock)?
+        for slot in 7...8 {
+            let receiver = group.offense[slot], corner = group.defense[slot]
+            guard receiver.position == .wr, corner.position == .cb else { continue }
+            let support = RunSupportApproach(group: group, slot: slot, shell: shell,
+                                            singleHigh: safetyDown, seed: seed)
+            var depth = 0.5
+            while depth + 1 <= firstContact {
+                if let earliest, depth > earliest.depth { break }
+                let width = path.width(at: depth), runner = path.time(at: depth)
+                let free = support.reach(width: width, depth: depth, unblocked: true)
+                if free + 0.05 <= runner && support.reach(width: width, depth: depth) + 0.05 > runner {
+                    if let earliest, depth == earliest.depth, free >= earliest.time { break }
+                    earliest = (depth, free, RunRead.ReceiverBlock(receiverID: receiver.id, cornerID: corner.id))
+                    break
+                }
+                depth += 0.25
+            }
+        }
+        return earliest?.block
+    }
 }
 
 struct RunSupportApproach {
     let player: Athlete
     let width, depth, readTime, downfieldSpeed, topSpeed, acceleration: Double
+    private let unblockedRead: Double?
 
     init(group: Formation, slot: Int, shell: Coverage, singleHigh: Bool, seed: UInt64, alignmentKey: Int? = nil) {
         player = group.defense[slot]
@@ -69,6 +97,7 @@ struct RunSupportApproach {
         let side = slot == 8 || slot == 10 ? 1.0 : -1.0
         let alignment: Double
         if slot >= 9 {
+            unblockedRead = nil
             width = side * (singleHigh ? read.unit() * 3 : 1.3 + read.unit() * 7.2)
             alignment = (shell == .quarters ? 7.8 : 9.2) + read.unit() * 6.4 + (singleHigh ? 1.6 : 0)
             readTime = 1.24 + read.unit() * 1.12 + (74 - skill.awareness) * 0.015 + (singleHigh ? 0.35 : 0)
@@ -81,7 +110,9 @@ struct RunSupportApproach {
             let block = receiver.power * 0.45 + receiver.technique * 0.55
             let shed = skill.power * 0.42 + skill.technique * 0.58
             let stalk = max(0.1, 1 + (block - shed) * 0.028 + read.unit() - 0.5)
-            readTime = max(1.1, 1.15 + read.unit() * 0.60 + (73 - skill.awareness) * 0.011 + stalk)
+            let react = 1.15 + read.unit() * 0.60 + (73 - skill.awareness) * 0.011
+            unblockedRead = max(1.1, react)
+            readTime = max(1.1, react + stalk)
             downfieldSpeed = (read.unit() - 0.35) * 2.2
             depth = alignment + downfieldSpeed * min(1.6, readTime)
         }
@@ -90,12 +121,14 @@ struct RunSupportApproach {
     }
 
     /// Keep only the component of the defender's coverage movement toward this contact point.
-    func reach(width targetWidth: Double, depth targetDepth: Double) -> Double {
-        let centers = hypot(width - targetWidth, depth - targetDepth)
+    func reach(width targetWidth: Double, depth targetDepth: Double, unblocked: Bool = false) -> Double {
+        let read = unblocked ? unblockedRead ?? readTime : readTime
+        let origin = unblocked ? depth + downfieldSpeed * (min(1.6, read) - min(1.6, readTime)) : depth
+        let centers = hypot(width - targetWidth, origin - targetDepth)
         let separation = max(0, centers - 0.65)
-        let handsReady = readTime + 0.15
+        let handsReady = read + 0.15
         guard separation > 0 else { return handsReady }
-        let initial = downfieldSpeed * (targetDepth - depth) / centers
+        let initial = downfieldSpeed * (targetDepth - origin) / centers
         let accelerating = (topSpeed - initial) / acceleration
         let toSpeed = (initial + topSpeed) * 0.5 * accelerating
         if separation < toSpeed {
