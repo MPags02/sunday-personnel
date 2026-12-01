@@ -96,12 +96,14 @@ def check_week(send, game, user, year, found, season, inspect):
         assert chart(line) == work[player], (year, player, chart(line), work[player])
 
 
-def replay(binary, folder, years, promote, seed, club, rank):
+def replay(binary, folder, years, promote, seed, club, rank, interview=None):
     folder.mkdir(parents=True)
     history, examples = [], {}
     with engine(binary, folder) as send:
         opening = send("new", seed=seed)
         save = folder / (opening["careerID"] + ".career")
+        if interview is not None:
+            club = int(opening["rows"][interview - 1]["key"])
         send("job", key=str(club))
         current = read_career(save, include_history=False)
         people = {str(p["id"]): p for p in current["clubs"][club]["players"]}
@@ -189,6 +191,7 @@ if __name__ == "__main__":
     cli.add_argument("--promote", action="store_true")
     cli.add_argument("--seed", type=int, default=28501)
     cli.add_argument("--club", type=int, default=4)
+    cli.add_argument("--interview", type=int, choices=(1, 2, 3), help="Accept this offer from the new league")
     cli.add_argument("--rank", type=int, default=3)
     opts = cli.parse_args()
     replay(
@@ -199,4 +202,5 @@ if __name__ == "__main__":
         opts.seed,
         opts.club,
         opts.rank,
+        opts.interview,
     )

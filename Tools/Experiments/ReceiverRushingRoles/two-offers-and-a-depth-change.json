@@ -1,0 +1,443 @@
+{
+  "1-wideout-initial-depth": {
+    "depth_choice": [
+      "Blake Vega",
+      "WR4",
+      "79",
+      "22",
+      "3 yr · $7.95M/yr"
+    ],
+    "seed": 1127017,
+    "club": 20,
+    "promoted": false,
+    "seasons": [
+      {
+        "year": 2026,
+        "games": 17,
+        "film": {
+          "loss": 3,
+          "fake": 66,
+          "gain": 21,
+          "touchdown": 2
+        },
+        "club": 20,
+        "selected": {
+          "carries": 4,
+          "yards": 6,
+          "touchdowns": 0,
+          "firstDowns": 0
+        },
+        "depth": [
+          "Blake Vega",
+          "WR4",
+          "79",
+          "22",
+          "3 yr · $7.95M/yr"
+        ],
+        "reopened_season_stats": [
+          "2026 · 4 car · 6 rush yd · 21/43 rec/tgt · 212 rec yd · 3 scrimmage TD"
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "film": {
+          "fake": 67,
+          "gain": 21,
+          "loss": 3,
+          "touchdown": 2
+        },
+        "club": 20,
+        "selected": {
+          "carries": 6,
+          "yards": 34,
+          "touchdowns": 0,
+          "firstDowns": 1
+        },
+        "depth": [
+          "Blake Vega",
+          "WR2",
+          "81",
+          "23",
+          "2 yr · $7.95M/yr"
+        ],
+        "reopened_season_stats": [
+          "2027 · 6 car · 34 rush yd · 52/90 rec/tgt · 542 rec yd · 6 scrimmage TD"
+        ]
+      }
+    ],
+    "film": {
+      "loss": {
+        "year": 2026,
+        "date": 1,
+        "id": 10,
+        "name": "Adam Blake",
+        "cells": [
+          "Q1 12:35",
+          "Big Bend Rooks",
+          "Jet handoff · loss of 1 yard",
+          "-1"
+        ],
+        "credits": "Q1 12:35 · 1 & 10 · Own 46 · Big Bend Rooks\nRunner: Adam Blake",
+        "chart": [
+          "Perimeter block: Asher Lowe vs Connor Emery · sealed",
+          "Edge block: Blake Nguyen vs Darius Ferguson · edge stayed free",
+          "First contact: Darius Ferguson · tackle made · 0 yd after",
+          "Offense: Wide zone · under center"
+        ]
+      },
+      "fake": {
+        "year": 2026,
+        "date": 1,
+        "id": 36,
+        "name": "Leandro Little",
+        "cells": [
+          "Q2 15:00",
+          "Big Bend Rooks",
+          "Run · 5 yards",
+          "5"
+        ],
+        "credits": "Q2 15:00 · 1 & 10 · Opponent 25 · Big Bend Rooks\nRunner: Devon Jones",
+        "chart": [
+          "Jet fake: Leandro Little · Malik Lowe held the edge",
+          "Blocking: Downhill · Block developing",
+          "Runner's read: Pressed the block · Inside",
+          "First contact: Brennan Gibbs · tackle made · 1 yd after",
+          "Offensive scheme: Wide zone"
+        ]
+      },
+      "gain": {
+        "year": 2026,
+        "date": 1,
+        "id": 113,
+        "name": "Leandro Little",
+        "cells": [
+          "Q3 3:04",
+          "Big Bend Rooks",
+          "Jet handoff · 5 yards",
+          "5"
+        ],
+        "credits": "Q3 3:04 · 1 & 10 · Own 19 · Big Bend Rooks\nRunner: Leandro Little",
+        "chart": [
+          "Perimeter block: Asher Lowe vs Ethan Campbell · sealed",
+          "Edge block: Blake Nguyen vs Jamal Davis · edge stayed free",
+          "First contact: Jesse Duarte · tackle made · 2 yd after",
+          "Offense: Wide zone · shotgun"
+        ]
+      },
+      "touchdown": {
+        "year": 2026,
+        "date": 4,
+        "id": 106,
+        "name": "Remy Reed",
+        "cells": [
+          "Q3 4:52",
+          "Prairie City Bison",
+          "Jet handoff · 1 yard · touchdown",
+          "1"
+        ],
+        "credits": "Q3 4:52 · 3 & Goal · Opponent 1 · Prairie City Bison\nRunner: Remy Reed",
+        "chart": [
+          "Perimeter block: Keane Frost vs Isaac Allen · sealed",
+          "Edge block: Abel Aldridge vs Walter Adeyemi · sealed inside",
+          "Extra point: Good",
+          "Offense: Spread vertical · under center"
+        ]
+      }
+    }
+  },
+  "1-wideout-higher-depth": {
+    "depth_choice": [
+      "Blake Vega",
+      "WR4",
+      "79",
+      "22",
+      "3 yr · $7.95M/yr"
+    ],
+    "seed": 1127017,
+    "club": 20,
+    "promoted": true,
+    "seasons": [
+      {
+        "year": 2026,
+        "games": 17,
+        "film": {
+          "loss": 5,
+          "fake": 49,
+          "gain": 25,
+          "touchdown": 1
+        },
+        "club": 20,
+        "selected": {
+          "carries": 8,
+          "yards": 45,
+          "touchdowns": 0,
+          "firstDowns": 3
+        },
+        "depth": [
+          "Blake Vega",
+          "WR2",
+          "79",
+          "22",
+          "3 yr · $7.95M/yr"
+        ],
+        "reopened_season_stats": [
+          "2026 · 8 car · 45 rush yd · 53/88 rec/tgt · 689 rec yd · 3 scrimmage TD"
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "film": {
+          "fake": 69,
+          "loss": 4,
+          "gain": 22,
+          "touchdown": 1
+        },
+        "club": 20,
+        "selected": {
+          "carries": 6,
+          "yards": 12,
+          "touchdowns": 0,
+          "firstDowns": 2
+        },
+        "depth": [
+          "Blake Vega",
+          "WR2",
+          "81",
+          "23",
+          "2 yr · $7.95M/yr"
+        ],
+        "reopened_season_stats": [
+          "2027 · 6 car · 12 rush yd · 52/90 rec/tgt · 658 rec yd · 3 scrimmage TD"
+        ]
+      }
+    ],
+    "film": {
+      "loss": {
+        "year": 2026,
+        "date": 1,
+        "id": 10,
+        "name": "Adam Blake",
+        "cells": [
+          "Q1 12:35",
+          "Big Bend Rooks",
+          "Jet handoff · loss of 1 yard",
+          "-1"
+        ],
+        "credits": "Q1 12:35 · 1 & 10 · Own 47 · Big Bend Rooks\nRunner: Adam Blake",
+        "chart": [
+          "Perimeter block: Asher Lowe vs Connor Emery · sealed",
+          "Edge block: Blake Nguyen vs Darius Ferguson · edge stayed free",
+          "First contact: Darius Ferguson · tackle made · 0 yd after",
+          "Offense: Wide zone · under center"
+        ]
+      },
+      "fake": {
+        "year": 2026,
+        "date": 1,
+        "id": 36,
+        "name": "Leandro Little",
+        "cells": [
+          "Q2 15:00",
+          "Big Bend Rooks",
+          "Run · 5 yards",
+          "5"
+        ],
+        "credits": "Q2 15:00 · 1 & 10 · Opponent 25 · Big Bend Rooks\nRunner: Devon Jones",
+        "chart": [
+          "Jet fake: Leandro Little · Malik Lowe held the edge",
+          "Blocking: Downhill · Block developing",
+          "Runner's read: Pressed the block · Inside",
+          "First contact: Brennan Gibbs · tackle made · 1 yd after",
+          "Offensive scheme: Wide zone"
+        ]
+      },
+      "gain": {
+        "year": 2026,
+        "date": 2,
+        "id": 35,
+        "name": "Joel Dalton",
+        "cells": [
+          "Q2 15:00",
+          "Flint Hills Copperheads",
+          "Jet handoff · 1 yard",
+          "1"
+        ],
+        "credits": "Q2 15:00 · 1 & 10 · Opponent 33 · Flint Hills Copperheads\nRunner: Joel Dalton\nInjured: Beau Ortiz",
+        "chart": [
+          "Perimeter block: Tomas Walker vs Ethan Campbell · force stayed outside",
+          "Edge block: Fernando Mitchell vs Grant Frost · edge stayed free",
+          "First contact: Ethan Campbell · tackle made · 1 yd after",
+          "Offense: Wide zone · under center"
+        ]
+      },
+      "touchdown": {
+        "year": 2026,
+        "date": 13,
+        "id": 154,
+        "name": "Isaac Craig",
+        "cells": [
+          "Q4 2:00",
+          "Mill Creek Foundry",
+          "Jet handoff · 5 yards · touchdown",
+          "5"
+        ],
+        "credits": "Q4 2:00 · 1 & Goal · Opponent 5 · Mill Creek Foundry\nRunner: Isaac Craig",
+        "chart": [
+          "Perimeter block: Isaiah Blackwell vs Ethan Campbell · sealed",
+          "Edge block: Clayton Duarte vs Malik Lowe · sealed inside",
+          "First contact: Jay Gray · tackle broken · 1 yd after",
+          "Extra point: Good",
+          "Offense: Wide zone · under center"
+        ]
+      }
+    }
+  },
+  "2-wideout-initial-depth": {
+    "depth_choice": [
+      "Corey Griffin",
+      "WR4",
+      "56–68",
+      "20",
+      "4 yr · $0.78M/yr"
+    ],
+    "seed": 1127017,
+    "club": 25,
+    "promoted": false,
+    "seasons": [
+      {
+        "year": 2026,
+        "games": 17,
+        "film": {
+          "fake": 28,
+          "gain": 14
+        },
+        "club": 25,
+        "selected": {
+          "carries": 2,
+          "yards": 2,
+          "touchdowns": 0,
+          "firstDowns": 1
+        },
+        "depth": [
+          "Corey Griffin",
+          "WR4",
+          "62",
+          "20",
+          "4 yr · $0.78M/yr"
+        ],
+        "reopened_season_stats": [
+          "2026 · 2 car · 2 rush yd · 25/38 rec/tgt · 214 rec yd · 2 scrimmage TD"
+        ]
+      },
+      {
+        "year": 2027,
+        "games": 17,
+        "film": {
+          "fake": 34,
+          "loss": 7,
+          "gain": 12,
+          "touchdown": 1
+        },
+        "club": 25,
+        "selected": {
+          "carries": 1,
+          "yards": 4,
+          "touchdowns": 0,
+          "firstDowns": 0
+        },
+        "depth": [
+          "Corey Griffin",
+          "WR1",
+          "64",
+          "21",
+          "3 yr · $0.78M/yr"
+        ],
+        "reopened_season_stats": [
+          "2027 · 1 car · 4 rush yd · 63/103 rec/tgt · 432 rec yd · 2 scrimmage TD"
+        ]
+      }
+    ],
+    "film": {
+      "fake": {
+        "year": 2026,
+        "date": 1,
+        "id": 79,
+        "name": "Kai Gao",
+        "cells": [
+          "Q3 10:03",
+          "Piedmont Copperwings",
+          "Run · 1 yard",
+          "1"
+        ],
+        "credits": "Q3 10:03 · 2 & 5 · Opponent 13 · Piedmont Copperwings\nRunner: René Hall",
+        "chart": [
+          "Jet fake: Kai Gao · Hugo Williams widened",
+          "Blocking: Downhill · Block developing",
+          "Runner's read: Got downhill immediately · Inside",
+          "First contact: Easton Ellis · contact before exit · 1 yd after",
+          "Offensive scheme: Quick game"
+        ]
+      },
+      "gain": {
+        "year": 2026,
+        "date": 2,
+        "id": 154,
+        "name": "Wes Liu",
+        "cells": [
+          "Q4 2:00",
+          "North Sound Orcas",
+          "Jet handoff · 4 yards",
+          "4"
+        ],
+        "credits": "Q4 2:00 · 1 & 10 · Opponent 42 · North Sound Orcas\nRunner: Wes Liu",
+        "chart": [
+          "Perimeter block: Matthew Johnson vs Gideon Maxwell · sealed",
+          "Edge block: Anton Owusu vs Troy Byrd · edge stayed free",
+          "First contact: Charles Walker · tackle made · 1 yd after",
+          "Offense: Spread vertical · shotgun"
+        ]
+      },
+      "loss": {
+        "year": 2027,
+        "date": 3,
+        "id": 83,
+        "name": "Kelvin Hayes",
+        "cells": [
+          "Q3 13:17",
+          "Piedmont Copperwings",
+          "Jet handoff · loss of 1 yard",
+          "-1"
+        ],
+        "credits": "Q3 13:17 · 1 & 10 · Own 21 · Piedmont Copperwings\nRunner: Kelvin Hayes",
+        "chart": [
+          "Perimeter block: Corey Griffin vs Hugo Cortez · sealed",
+          "Edge block: Nelson Avery vs Lorenzo Robinson · edge stayed free",
+          "First contact: Lorenzo Robinson · tackle made · 0 yd after",
+          "Offense: Quick game · under center"
+        ]
+      },
+      "touchdown": {
+        "year": 2027,
+        "date": 11,
+        "id": 54,
+        "name": "Rashad Murphy",
+        "cells": [
+          "Q2 8:04",
+          "Piedmont Copperwings",
+          "Jet handoff · 2 yards · touchdown",
+          "2"
+        ],
+        "credits": "Q2 8:04 · 2 & Goal · Opponent 2 · Piedmont Copperwings\nRunner: Rashad Murphy",
+        "chart": [
+          "Perimeter block: Corey Griffin vs Edwin Ahmed · sealed",
+          "Edge block: Nelson Avery vs Darius Ferguson · sealed inside",
+          "First contact: Reuben Hayward · through contact for TD · 1 yd after",
+          "Extra point: Good",
+          "Offense: Quick game · under center"
+        ]
+      }
+    }
+  }
+}

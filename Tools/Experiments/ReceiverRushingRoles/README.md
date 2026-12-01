@@ -62,3 +62,9 @@ python gm_replay.py /path/to/PersonnelEngine.exe /tmp/atlantic-wr1 --promote
 python gm_replay.py /path/to/PersonnelEngine.exe /tmp/sun-valley --years 1 --seed 1127017 --club 14 --rank 4 --promote
 python legacy.py /path/to/PersonnelEngine.exe /path/to/old.career /tmp/legacy-copy
 ```
+
+### Accepting an actual GM offer
+
+The first two offers in a freshly generated league gave the GM different receiver rooms. The first club's Blake Vega began at WR4. He ran four times for six yards and caught 21 of 43 targets in year one. Moving him up to WR2 before kickoff gave him eight carries for 45 yards and 53 catches on 88 targets. The second club's Corey Griffin carried twice for two yards. The two-year runs kept the original staff in charge of calling handoffs and verified every recorded carry against game film. Each receiver’s archived season line was reopened after Week 18. [Film, chart positions and season lines](two-offers-and-a-depth-change.json)
+
+Run the replay with seed 1127017, rank 4, two years and `--interview 1` or `--interview 2`. Add `--promote` to the first offer for the paired comparison. These careers used the receiver-handoff candidate on the revised division calendar.
