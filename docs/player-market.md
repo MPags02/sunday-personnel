@@ -20,7 +20,7 @@ Use a clean, open first read with unassisted protection against a standard four-
 
 ### Free-agent scouting in the game
 
-A club knows the current overall of a free agent it carried on its active roster or injured reserve during the last completed season, including a reserve with zero game snaps. A midseason trade can give both former clubs that knowledge. The market board, offer and filed bidding result use the same assessment. A club that signs an unfamiliar free agent in March brings its existing scouting report into camp.
+A club knows the current overall of a free agent it carried on its active roster, injured reserve or signed practice squad during the last completed season, including a reserve with zero game snaps. A midseason trade can give both former clubs that knowledge. The market board, offer and filed bidding result use the same assessment. A club that signs an unfamiliar free agent in March brings its existing scouting report into camp.
 
 For other players, regular-season position snaps tighten the range. Earlier seasons can corroborate the best old tape, with less weight after a layoff. A club gets additional confidence from actual snaps in the offensive or defensive system it now runs. Switching coaches changes which tape is familiar. The grade itself still measures the same player. Older saves can establish a prior club from dated roster or game evidence. Scheme credit starts with games that recorded the installed system.
 
