@@ -209,15 +209,25 @@ extension Prospect {
             }
             // A tiny college sample is anchored by the broad personnel file.
             // Workouts and legacy reports retain their original standalone estimates.
+            var movementRangeAdjustment = 0
             if let tapeObserver {
                 let priorWeight = 10_000.0 / (15 * 15)
-                weighted += Double(Evaluation.grade(athlete, observer: tapeObserver)) * priorWeight
+                let broad = Double(Evaluation.grade(athlete, observer: tapeObserver))
+                let prior = rating == .speed ? max(30, broad + athlete.position.typicalSpeedAdjustment) : broad
+                if prior < broad {
+                    // Let the observed movement support an exception to the positional norm.
+                    // More measured reps leave less of the band dependent on that norm.
+                    let observedDifference = weighted / total - prior
+                    let possibleDifference = min(broad - prior, max(prior - broad, observedDifference))
+                    movementRangeAdjustment = Int((possibleDifference * priorWeight / (total + priorWeight)).rounded())
+                }
+                weighted += prior * priorWeight
                 total += priorWeight
             }
             let center = min(99, max(25, Int((weighted / total).rounded())))
             let radius = max(3, Int((12 / sqrt(total / 100)).rounded()))
-            return ScoutedRating(id: rating.rawValue, label: label, low: max(25, center - radius),
-                                 high: min(99, center + radius), evidence: sources.joined(separator: " + "))
+            return ScoutedRating(id: rating.rawValue, label: label, low: max(25, center - radius + min(0, movementRangeAdjustment)),
+                                 high: min(99, center + radius + max(0, movementRangeAdjustment)), evidence: sources.joined(separator: " + "))
         }
     }
 }

@@ -66,8 +66,7 @@ public enum RosterFactory {
         func rating(_ draw: Double, offset: Double = 0) -> Double {
             min(99, max(30, (level + (draw - 0.5) * 32 + offset).rounded()))
         }
-        let speedOffset: Double = [.ot, .og, .c, .dt].contains(position) ? -Skills.lineMovementOffset : 0
-        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: speedOffset),
+        let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: position.typicalSpeedAdjustment),
                             technique: rating(random.unit()), awareness: rating(random.unit()),
                             hands: rating(random.unit()), stamina: rating(random.unit()))
         var style = Tendencies(vertical: random.unit(), risk: random.unit(), patience: random.unit())
