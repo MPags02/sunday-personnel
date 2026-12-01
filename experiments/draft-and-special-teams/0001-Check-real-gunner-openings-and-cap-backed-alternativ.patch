@@ -1,0 +1,250 @@
+From cf77aa6c8ac90cdeb890f5358020b4d44bffe73f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 06:20:20 -0600
+Subject: [PATCH] Check real gunner openings and cap-backed alternatives in 448
+ cutdowns
+
+---
+ .../YearTwoCutdown/coverage-buyback.swift     |  22 +++
+ .../YearTwoCutdown/gunner-jobs.swift          |  52 +++++++
+ .../camp-punt-coverage-jobs-and-cap.json      | 140 ++++++++++++++++++
+ 3 files changed, 214 insertions(+)
+ create mode 100644 Tools/Experiments/YearTwoCutdown/coverage-buyback.swift
+ create mode 100644 Tools/Experiments/YearTwoCutdown/gunner-jobs.swift
+ create mode 100644 docs/playtests/camp-punt-coverage-jobs-and-cap.json
+
+diff --git a/Tools/Experiments/YearTwoCutdown/coverage-buyback.swift b/Tools/Experiments/YearTwoCutdown/coverage-buyback.swift
+new file mode 100644
+index 0000000..162eaf5
+--- /dev/null
++++ b/Tools/Experiments/YearTwoCutdown/coverage-buyback.swift
+@@ -0,0 +1,22 @@
++import Foundation
++@testable import PersonnelCore
++let store = CareerDisk(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
++let g = try store.load(UUID(uuidString: CommandLine.arguments[2])!)
++let m = g.market!, player = Int(CommandLine.arguments[3])!
++let c = g.clubs.first { $0.players.contains { $0.id == player } }!
++let camp = g.preseasonStatistics ?? [:], protected: Set<Int> = c.id == g.userClub ? g.campProtected ?? [] : []
++var base: [Int: Double] = [:]
++for a in c.players { base[a.id] = g.campReturnMerit(a, for: c, ledger: m) }
++var baseline = Set<Int>()
++for a in c.depth(at: .wr) {
++    print(a.name, CampDepth.score(a, club: c, film: camp[a.id]), m.contracts[a.id]?.current ?? 0, m.contracts[a.id]?.releaseCharges.first ?? 0)
++}
++for merit in [0.0,1,2,3,3.2,4,5,5.6,7,8,9,10,12,16,20] {
++    var effects = base
++    effects[player,default: 0] += merit
++    var plan = try CampDepth(club: c, film: camp, protected: protected, returnMerit: effects)
++    let kept = try plan.affordableRoster(for: c, ledger: m, protected: protected)
++    if merit == 0 { baseline = kept }
++    let diff = c.players.filter { baseline.contains($0.id) != kept.contains($0.id) }
++    print(merit, plan.slots[.wr] ?? 0, kept.contains(player), diff.map { $0.name }.joined(separator: " / "))
++}
+diff --git a/Tools/Experiments/YearTwoCutdown/gunner-jobs.swift b/Tools/Experiments/YearTwoCutdown/gunner-jobs.swift
+new file mode 100644
+index 0000000..86af49a
+--- /dev/null
++++ b/Tools/Experiments/YearTwoCutdown/gunner-jobs.swift
+@@ -0,0 +1,52 @@
++import Foundation
++@testable import PersonnelCore
++
++let disk = CareerDisk(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
++let game = try disk.load(UUID(uuidString: CommandLine.arguments[2])!)
++let ledger = game.market!
++var experienced = 0, cuts = 0, liveJobs = 0
++func accomplishments(_ id: Int) -> Int {
++    let line = ledger.lastSeason[id]
++    return (line?.puntStops ?? 0) + (line?.puntsDowned ?? 0)
++}
++func gunners(_ team: GameClub) throws -> [Athlete] {
++    let active = try AvailableRoster(team)
++    let eleven = active.specialTeams(.puntCoverage, specialist: active.byPosition[.p]?.first)
++    return Array(eleven[SpecialTeamsUnit.puntGunnerSlots])
++}
++for club in game.clubs {
++    let team = club.id
++    var updated = game
++    try updated.completeCampRoster(for: team)
++    let actual = updated.clubs[team]
++    let left = try gunners(actual)
++    let recorded = club.players.filter { $0.weeksOut == 0 && accomplishments($0.id) >= 2 }
++    experienced += recorded.count
++    let cutsHere = recorded.filter { p in !actual.players.contains { $0.id == p.id } }
++    for player in cutsHere {
++        cuts += 1
++        // Preserve the real chart and signing; compare a retained player only against the existing gunners.
++        // A reserve returned to a club where the coach cannot use him is a negative control.
++        var proposed = club
++        proposed.players = club.players.filter { p in p.id == player.id || actual.players.contains { $0.id == p.id } }
++        let already = Set(proposed.players.map(\.id))
++        proposed.players += actual.players.filter { !already.contains($0.id) }
++        if game.userClub != team { _ = game.setRivalOpeningDepth(&proposed, previousSeason: ledger.lastSeason) }
++        let right = try gunners(proposed)
++        let slot = right.firstIndex(where: { $0.id == player.id })
++        if slot != nil { liveJobs += 1 }
++        let capSpace = updated.market!.cap - updated.market!.committed(actual)
++        if let slot {
++            let other = left[slot]
++            let cost = (ledger.contracts[player.id]?.current ?? 0) - (ledger.contracts[player.id]?.releaseCharges.first ?? 0)
++            let saving = (updated.market!.contracts[other.id]?.current ?? 0) - (updated.market!.contracts[other.id]?.releaseCharges.first ?? 0)
++            print("Roster swap", player.name, "for", other.name, "cost over existing plan ($000)", cost - saving, "actual cap space ($000)", capSpace)
++        }
++        let line = ledger.lastSeason[player.id]!
++        print("Case", club.name, player.id, player.name, player.position.rawValue, "work", line.specialSnaps ?? 0,
++              "stops", line.puntStops ?? 0, "downed", line.puntsDowned ?? 0, "camp", game.preseasonStatistics?[player.id]?.snaps ?? 0,
++              "takes job", right.contains(where: { $0.id == player.id }), "current gunners",
++              left.map { "\($0.name) [\(accomplishments($0.id))]" }.joined(separator: ", "))
++    }
++}
++print("32 clubs,", experienced, "healthy incumbents with at least two recorded coverage plays,", cuts, "cut,", liveJobs, "could take a current gunner assignment")
+diff --git a/docs/playtests/camp-punt-coverage-jobs-and-cap.json b/docs/playtests/camp-punt-coverage-jobs-and-cap.json
+new file mode 100644
+index 0000000..be9e065
+--- /dev/null
++++ b/docs/playtests/camp-punt-coverage-jobs-and-cap.json
+@@ -0,0 +1,140 @@
++{
++  "base": "f6279d8bcd43824dbeef4eddd1c76dc600fc44d4",
++  "clubsPerCamp": 32,
++  "definition": "Healthy player under contract entering the cutdown with at least two prior short punt-return stops or downed punts. Each released player is added to the actual proposed 53 in his preserved order and the rival coach sets the chart. The existing punt unit picks both outside players. A one-for-one contract comparison includes the cap consequences of release.",
++  "leagues": [
++    {
++      "camp": "coverage-73511-0-y2",
++      "contractedWithPriorCoverage": 68,
++      "released": 1,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Eastgate Foxes 646 Felix Barrett CB work 335 stops 19 downed 6 camp 2 takes job false current gunners Ellis Clay [0], Terrence Morgan [0]"
++      ]
++    },
++    {
++      "camp": "coverage-73511-0-y3",
++      "contractedWithPriorCoverage": 67,
++      "released": 2,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Lake City Herons 10 Jamal Farley WR work 107 stops 3 downed 3 camp 45 takes job false current gunners Isaiah Young [6], Ellis Caldwell [20]",
++        "Case Cascade Ridge Stags 3026084 Nolan Mack WR work 79 stops 5 downed 1 camp 117 takes job false current gunners Daniel Ward [0], Arjun Fuller [1]"
++      ]
++    },
++    {
++      "camp": "coverage-73515-1-y2",
++      "contractedWithPriorCoverage": 74,
++      "released": 2,
++      "couldTakeAStartingGunnerJob": 1,
++      "cases": [
++        "Case Fox River Pilots 310 Devin Irving WR work 205 stops 5 downed 0 camp 86 takes job false current gunners Edwin Lawson [0], Jack Morris [0]",
++        "Roster swap Kwame Evans for Charles Hamilton cost over existing plan ($000) 790 actual cap space ($000) 40",
++        "Case Granite Coast Breakers 3026257 Kwame Evans WR work 89 stops 5 downed 3 camp 55 takes job true current gunners Jonathan Farley [0], Charles Hamilton [0]"
++      ]
++    },
++    {
++      "camp": "coverage-73515-1-y3",
++      "contractedWithPriorCoverage": 61,
++      "released": 1,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Redwood City Lynx 413 Mason Walden WR work 79 stops 2 downed 2 camp 57 takes job false current gunners Elijah Carter [0], Mitchell Alvarez [0]"
++      ]
++    },
++    {
++      "camp": "coverage-73518-2-y3",
++      "contractedWithPriorCoverage": 70,
++      "released": 2,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case North Sound Orcas 1645 Jabari Lowe CB work 252 stops 4 downed 1 camp 65 takes job false current gunners Owen McKenzie [0], Gabriel Smith [0]",
++        "Case Channel Bay Otters 3026261 Ahmad Benton CB work 235 stops 6 downed 3 camp 144 takes job false current gunners Sterling Maxwell [0], Axel Burton [0]"
++      ]
++    },
++    {
++      "camp": "coverage-73521-1-y3",
++      "contractedWithPriorCoverage": 66,
++      "released": 1,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Tidewater Ospreys 3028154 Adam Cameron CB work 274 stops 4 downed 0 camp 0 takes job false current gunners Warren Brown [0], Sean Jefferson [11]"
++      ]
++    },
++    {
++      "camp": "coverage-73527-2-y2",
++      "contractedWithPriorCoverage": 89,
++      "released": 4,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Fox River Pilots 2042 Austin Ward CB work 282 stops 6 downed 2 camp 0 takes job false current gunners Sean Ferguson [0], Colby Atkinson [0]",
++        "Case Prairie City Bison 2013 Ethan Lee WR work 49 stops 3 downed 2 camp 19 takes job false current gunners Silas Gates [10], Malcolm Greene [0]",
++        "Case Flint Hills Copperheads 3026233 Jacob Walker CB work 239 stops 5 downed 5 camp 3 takes job false current gunners Carlos Boyd [0], Gabriel Hayward [0]",
++        "Case Tidewater Ospreys 2645 Jesse Harlan CB work 166 stops 4 downed 1 camp 111 takes job false current gunners Adrian Bernard [0], André Akins [1]"
++      ]
++    },
++    {
++      "camp": "coverage-73527-2-y3",
++      "contractedWithPriorCoverage": 71,
++      "released": 0,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": []
++    },
++    {
++      "camp": "coverage-73534-2-y3",
++      "contractedWithPriorCoverage": 66,
++      "released": 1,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Eastgate Foxes 2313 Anton Lawson WR work 32 stops 0 downed 2 camp 85 takes job false current gunners Cody O'Neill [7], Brian Logan [0]"
++      ]
++    },
++    {
++      "camp": "coverage-73539-0-y2",
++      "contractedWithPriorCoverage": 83,
++      "released": 1,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Channel Bay Otters 3027094 Tomas Kim CB work 248 stops 10 downed 7 camp 3 takes job false current gunners Nico Aldridge [0], Easton Joseph [3]"
++      ]
++    },
++    {
++      "camp": "coverage-73539-0-y3",
++      "contractedWithPriorCoverage": 66,
++      "released": 2,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Granite Coast Breakers 3027160 Colby Corbett WR work 132 stops 1 downed 3 camp 41 takes job false current gunners Tristan Greene [0], Landon Fuller [0]",
++        "Case Silver Basin Comets 1911 Solomon Aldridge WR work 306 stops 4 downed 2 camp 95 takes job false current gunners Ryan Fitzgerald [12], James Harris [3]"
++      ]
++    },
++    {
++      "camp": "inheriting-73518",
++      "contractedWithPriorCoverage": 68,
++      "released": 3,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Cedar Falls Elk 3027162 Darius Hansen WR work 83 stops 3 downed 1 camp 48 takes job false current gunners Remy Coleman [0], Brandon Mitchell [0]",
++        "Case Port Union Beacons 547 Silas Anderson CB work 198 stops 5 downed 5 camp 56 takes job false current gunners Reuben Porter [0], Arthur Baptiste [0]",
++        "Case Red Mesa Bighorns 3027252 Isaac Hill CB work 334 stops 11 downed 5 camp 19 takes job false current gunners Asa Walker [0], Jacob Cortez [3]"
++      ]
++    },
++    {
++      "camp": "inheriting-73521",
++      "contractedWithPriorCoverage": 76,
++      "released": 2,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": [
++        "Case Cypress City Kings 410 Isaiah Russell WR work 111 stops 4 downed 0 camp 43 takes job false current gunners Sean Gilbert [12], Remy Hale [0]",
++        "Case Tidewater Ospreys 2611 Devin Barker WR work 103 stops 6 downed 2 camp 73 takes job false current gunners Asher Hill [15], Sean Jefferson [0]"
++      ]
++    },
++    {
++      "camp": "retained-73534",
++      "contractedWithPriorCoverage": 71,
++      "released": 0,
++      "couldTakeAStartingGunnerJob": 0,
++      "cases": []
++    }
++  ]
++}
+-- 
+2.51.0.windows.1
+

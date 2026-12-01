@@ -1,0 +1,364 @@
+From 4dcf29cfba46d119131e66be23ac9664aa843f8f Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 06:21:03 -0600
+Subject: [PATCH] Trace overlapping quarterback offers and two seasons after
+ expiry
+
+---
+ .../YoungFreeAgentDevelopment/README.md       |   6 +
+ .../after-the-first-contract.json             | 193 ++++++++++++++++++
+ .../consecutive-spring-deals.json             |  60 ++++++
+ .../YoungFreeAgentDevelopment/two_reviews.py  |  22 +-
+ 4 files changed, 273 insertions(+), 8 deletions(-)
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/after-the-first-contract.json
+ create mode 100644 Tools/Experiments/YoungFreeAgentDevelopment/consecutive-spring-deals.json
+
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/README.md b/Tools/Experiments/YoungFreeAgentDevelopment/README.md
+index 868388b..7d704d7 100644
+--- a/Tools/Experiments/YoungFreeAgentDevelopment/README.md
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/README.md
+@@ -70,3 +70,9 @@ python -B two_reviews.py C:/game/engine/PersonnelEngine.exe bayou-2030-before-bi
+ ```
+ 
+ The refreshed game with the punter-price and receiver work also replicated the population comparison in the same two held-out leagues. In the 0–50 group 129 young QBs gained a median 0.88 points. Among 60 QBs with at least 400 attempts the median was 4.33 points. Market entrants in those groups numbered 71 and two respectively.
++
++## After the contract expires
++
++The quarterback the GM promoted made 639 and 725 more regular-season attempts in 2032 and 2033. The CPU that took over Cedar Falls retained him on a three-year deal paying $25.016M per year with $37.524M guaranteed. His original comparison remained at 1,203 attempts across 2030 and 2031. In the other career, the GM allowed his deal to expire after 32 attempts. He remained unsigned and recorded zero attempts in 2032 and 2033. The reopened free-agent card preserved the 32. These careers diverged in ownership, opportunity and outcomes. Add `--four-seasons` to the replay above to follow one path past the original contract. [Two further regular seasons and contract decisions](after-the-first-contract.json)
++
++A separate negotiation tested overlapping windows. Malone accepted a fully guaranteed $30.30M one-year contract in 2030. Returning to Cedar Falls as a reserve the following spring, he carried a known current grade of 73 and accepted two years at $10.90M per year with $17.44M guaranteed. The first comparison closed at 96 attempts. The second included 85 attempts so far. The compact trial keeps the matching league benchmark once across both dated contracts. In the actual Windows development report at 1024 × 680, the two files occupied 111.7 vertical pixels and fit. The previous version needed 44.9 pixels of scrolling. The underlying signing trial passed 665 native tests, and the compact follow-up passed 65 focused tests. [Both original offers and resulting files](consecutive-spring-deals.json) · [Compact source](https://github.com/MPags02/sunday-personnel/commit/cc480548092cd7dbae160be4fa14abba1f7704e5)
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/after-the-first-contract.json b/Tools/Experiments/YoungFreeAgentDevelopment/after-the-first-contract.json
+new file mode 100644
+index 0000000..8504bcf
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/after-the-first-contract.json
+@@ -0,0 +1,193 @@
++{
++  "start": [
++    {
++      "stage": "contract expired",
++      "calendarSeason": 2031,
++      "currentClub": 2,
++      "employingGM": 12,
++      "salaries": [],
++      "guaranteesRemaining": 0,
++      "signedAnnual": 26300,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    },
++    {
++      "stage": "free agency",
++      "calendarSeason": 2031,
++      "currentClub": 2,
++      "employingGM": 12,
++      "salaries": [
++        25016,
++        25016,
++        25016
++      ],
++      "guaranteesRemaining": 37524,
++      "signedAnnual": 25016,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    },
++    {
++      "stage": "season end",
++      "calendarSeason": 2032,
++      "currentClub": 2,
++      "employingGM": 12,
++      "salaries": [
++        0,
++        25016,
++        25016
++      ],
++      "guaranteesRemaining": 12508,
++      "signedAnnual": 25016,
++      "currentSeasonAttempts": 639,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    },
++    {
++      "stage": "reopened next retention",
++      "calendarSeason": 2032,
++      "currentClub": 2,
++      "employingGM": 4,
++      "salaries": [
++        25016,
++        25016
++      ],
++      "guaranteesRemaining": 12508,
++      "signedAnnual": 25016,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    },
++    {
++      "stage": "free agency",
++      "calendarSeason": 2032,
++      "currentClub": 2,
++      "employingGM": 4,
++      "salaries": [
++        25016,
++        25016
++      ],
++      "guaranteesRemaining": 12508,
++      "signedAnnual": 25016,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    },
++    {
++      "stage": "season end",
++      "calendarSeason": 2033,
++      "currentClub": 2,
++      "employingGM": 4,
++      "salaries": [
++        0,
++        25016
++      ],
++      "guaranteesRemaining": 0,
++      "signedAnnual": 25016,
++      "currentSeasonAttempts": 725,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    },
++    {
++      "stage": "reopened next retention",
++      "calendarSeason": 2033,
++      "currentClub": 2,
++      "employingGM": 4,
++      "salaries": [
++        25016
++      ],
++      "guaranteesRemaining": 0,
++      "signedAnnual": 25016,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 1203 recorded regular-season attempts"
++    }
++  ],
++  "reserve": [
++    {
++      "stage": "contract expired",
++      "calendarSeason": 2031,
++      "currentClub": 2,
++      "employingGM": 2,
++      "salaries": [],
++      "guaranteesRemaining": 0,
++      "signedAnnual": 26300,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    },
++    {
++      "stage": "free agency",
++      "calendarSeason": 2031,
++      "currentClub": null,
++      "employingGM": 2,
++      "salaries": null,
++      "guaranteesRemaining": null,
++      "signedAnnual": null,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    },
++    {
++      "stage": "season end",
++      "calendarSeason": 2032,
++      "currentClub": null,
++      "employingGM": 2,
++      "salaries": null,
++      "guaranteesRemaining": null,
++      "signedAnnual": null,
++      "currentSeasonAttempts": 0,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    },
++    {
++      "stage": "reopened next retention",
++      "calendarSeason": 2032,
++      "currentClub": null,
++      "employingGM": 2,
++      "salaries": null,
++      "guaranteesRemaining": null,
++      "signedAnnual": null,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    },
++    {
++      "stage": "free agency",
++      "calendarSeason": 2032,
++      "currentClub": null,
++      "employingGM": 2,
++      "salaries": null,
++      "guaranteesRemaining": null,
++      "signedAnnual": null,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    },
++    {
++      "stage": "season end",
++      "calendarSeason": 2033,
++      "currentClub": null,
++      "employingGM": 2,
++      "salaries": null,
++      "guaranteesRemaining": null,
++      "signedAnnual": null,
++      "currentSeasonAttempts": 0,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    },
++    {
++      "stage": "reopened next retention",
++      "calendarSeason": 2033,
++      "currentClub": null,
++      "employingGM": 1,
++      "salaries": null,
++      "guaranteesRemaining": null,
++      "signedAnnual": null,
++      "currentSeasonAttempts": null,
++      "originalFiledYear": 2030,
++      "filedWork": "2030–2031 · 32 recorded regular-season attempts"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/consecutive-spring-deals.json b/Tools/Experiments/YoungFreeAgentDevelopment/consecutive-spring-deals.json
+new file mode 100644
+index 0000000..766b2e9
+--- /dev/null
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/consecutive-spring-deals.json
+@@ -0,0 +1,60 @@
++[
++  {
++    "year": 2030,
++    "preoffer": [
++      "Maxwell Malone",
++      "QB",
++      "73–89",
++      "Competing to start",
++      "$30.30M"
++    ],
++    "preview": {
++      "summary": "2030 cap charge $30,300,000 · $112,613,000 signing room left\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points",
++      "canSubmit": true
++    },
++    "receipt": "Current depth · QB2\n\nSigned with your club · Your offer was one year at $30.30M per year, $30.30M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
++    "files": [
++      {
++        "firstSeason": 2030,
++        "club": 2,
++        "benchmark": "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
++      }
++    ],
++    "attempts": 11,
++    "reopened": [
++      "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 11 recorded regular-season attempts"
++    ]
++  },
++  {
++    "year": 2031,
++    "preoffer": [
++      "Maxwell Malone",
++      "QB",
++      "73",
++      "Reserve workload",
++      "$9.75M"
++    ],
++    "preview": {
++      "canSubmit": true,
++      "summary": "2031 cap charge $10,900,000 · $158,585,000 signing room left\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
++    },
++    "receipt": "Current depth · QB2\n\nSigned with your club · Your offer was 2 years at $10.90M per year, $17.44M guaranteed.\n\n1 club bid this round. This was the only cap-backed offer that reached his agent.",
++    "files": [
++      {
++        "firstSeason": 2030,
++        "club": 2,
++        "benchmark": "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
++      },
++      {
++        "firstSeason": 2031,
++        "club": 2,
++        "benchmark": "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
++      }
++    ],
++    "attempts": 85,
++    "reopened": [
++      "Cedar Falls Elk · spring 2031\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2031–2032 · 85 recorded regular-season attempts",
++      "Cedar Falls Elk · spring 2030\nQBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points\n2030–2031 · 96 recorded regular-season attempts"
++    ]
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py b/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py
+index 7051d12..acf2e31 100644
+--- a/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py
++++ b/Tools/Experiments/YoungFreeAgentDevelopment/two_reviews.py
+@@ -16,7 +16,7 @@ cases = {
+ }
+ 
+ 
+-def play(executable, fixture, name, promote, check_outlook=False):
++def play(executable, fixture, name, promote, check_outlook=False, four_seasons=False):
+     player, annual, years, guarantee = cases[name]
+     with tempfile.TemporaryDirectory() as temporary:
+         directory = Path(temporary)
+@@ -48,7 +48,8 @@ def play(executable, fixture, name, promote, check_outlook=False):
+                 send("placeSigning", screen="Bidding results", key=str(player), option=action["option"])
+                 send("load", key=disk.stem)
+             total_attempts = 0
+-            for year in range(2):
++            season_count = 4 if four_seasons else 2
++            for year in range(season_count):
+                 for _ in range(5 if year == 0 else 6):
+                     send("resolve")
+                 page = send("draft")
+@@ -60,27 +61,31 @@ def play(executable, fixture, name, promote, check_outlook=False):
+                 send("seasonEnd")
+                 end = read(disk, include_history=False)
+                 line = end["statistics"].get(str(player), {})
+-                total_attempts += line.get("attempts", 0)
++                if year < 2:
++                    total_attempts += line.get("attempts", 0)
+                 page = send("retention")
+                 current = read(disk, include_history=False)
+                 owner = next((c["id"] for c in current["clubs"] if any(p["id"] == player for p in c["players"])), None)
+                 view = row("Roster")["reports"].get("development") if owner is not None and owner == current.get("userClub") else None
+                 print(json.dumps({"year": end["year"], "snaps": line.get("snaps", 0), "attempts": line.get("attempts", 0),
+                                   "targets": line.get("targets", 0), "ownReview": view}, ensure_ascii=False))
+-                if current.get("userClub") is None and (year == 0 or check_outlook):
++                if current.get("userClub") is None and (year + 1 < season_count or check_outlook):
+                     send("job", key=page["rows"][0]["key"])
+                 if check_outlook:
+                     send("load", key=disk.stem)
+-                    assert owner is not None
+-                    club_card = row(f"Club/{owner}")
++                    club_card = row(f"Club/{owner}" if owner is not None else "Free agents")
+                     notes = [text for text in (club_card["reports"].get("development") or []) if "two-year median" in text]
+                     if name in ("Dixon", "Malone"):
+                         assert any("spring 2030" in text and f"{total_attempts} recorded regular-season" in text for text in notes)
+                     else:
+                         assert not notes
+                     print(json.dumps({"year": end["year"], "filedComparison": notes}, ensure_ascii=False))
+-                if year == 0:
++                if year + 1 < season_count:
+                     send("freeAgency")
++                    if four_seasons and year >= 1:
++                        spring = read(disk, include_history=False)
++                        next_deal = spring["market"]["contracts"].get(str(player))
++                        print(json.dumps({"spring": spring["year"] + 1, "contractAfterRetention": next_deal}, ensure_ascii=False))
+ 
+ 
+ if __name__ == "__main__":
+@@ -90,5 +95,6 @@ if __name__ == "__main__":
+     parser.add_argument("player", choices=cases)
+     parser.add_argument("--promote", action="store_true")
+     parser.add_argument("--check-outlook", action="store_true", help="Check the optional trial before signing and after each review.")
++    parser.add_argument("--four-seasons", action="store_true", help="Follow the same player for two further regular seasons after the comparison closes.")
+     args = parser.parse_args()
+-    play(args.engine, args.fixture, args.player, args.promote, args.check_outlook)
++    play(args.engine, args.fixture, args.player, args.promote, args.check_outlook, args.four_seasons)

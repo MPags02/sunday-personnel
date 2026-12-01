@@ -4,6 +4,7 @@ draft-and-special-teams/0001-Charge-an-ordinary-timeout-only-while-time-remains-
 draft-and-special-teams/0001-Check-each-club-for-a-real-return-opening-before-cam.patch	efd7c6f885039d93b21352f4a7eeea8ad81bcaea4a84ea11608c6c44a3a4db69	2
 draft-and-special-teams/0001-Check-individual-college-scout-bands-against-real-gu.patch	c710f7904190a43fc1f0d05c8d4e07ec79ad0cbeff60c70c71a4eb3d8809bf03	8
 draft-and-special-teams/0001-Check-interior-defenders-early-travel-against-NFL-ha.patch	1e3bd0964dd87ddd0e9c112bc02c8036c6d292a52c4e88b929d9e3688da91ec0	3
+draft-and-special-teams/0001-Check-real-gunner-openings-and-cap-backed-alternativ.patch	4b06c0b04133294e00860f64657f57a44efb9574889b4587a948f930f5a57afd	3
 draft-and-special-teams/0001-Compare-a-signed-interior-defender-s-tendencies-with.patch	818fb9bdefb9fa062ae361016afc163f10128bd419600ea3abae6674bb903987	3
 draft-and-special-teams/0001-Compare-actual-field-goals-in-preseason-kicker-decis.patch	6cbbedb8d5506e796279aa048857b632d1e0af0536b77213612cd7c57ddf0e4d	11
 draft-and-special-teams/0001-Compare-camp-incumbents-with-the-club-s-existing-rec.patch	97d293e2d13c65b98ea6be37f4dc07992663aa66f414cf774efe883d63084de4	1
@@ -251,6 +252,7 @@ roster-and-market/0001-Follow-both-franchise-tag-markets-through-five-playe.patc
 roster-and-market/0001-Follow-four-young-free-agents-through-two-developmen.patch	cf22d76135c060830720c222a29bd0bd14137a2312f5b689510b486287931d16	7
 roster-and-market/0001-Follow-two-funded-coordinator-reunions-and-two-choic.patch	b09cf88da947f0e91080704c81cd7a2c4daf61c1e66b0d7caabe4ea48d308ed4	6
 roster-and-market/0001-Interview-available-coordinators-from-the-staff-that.patch	1cd05a98ef65fe92593d406f0e8c2bb3006241747642b27ff04acaffd51ecc3c	2
+roster-and-market/0001-Keep-overlapping-signing-reviews-readable-in-one-vie.patch	ddd17afd4c250c846bb9c57a08d5427c26adc0aee2842fec2babe9aec75f20d4	2
 roster-and-market/0001-Let-former-head-coaches-return-to-coordinator-jobs-t.patch	dd2b2e33c89c9a2cd5bc514c6bdec2e4e9bd3db1e44b67fb382465df47691dfc	9
 roster-and-market/0001-Limit-a-rival-s-continuity-premium-to-a-funded-retur.patch	2f3d02fa7f7f734a8df23a69667778c4cd50d5d22626369923d94f257f29bfaa	2
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
@@ -271,6 +273,7 @@ roster-and-market/0001-Replay-two-veteran-markets-and-regular-seasons.patch	7f6f
 roster-and-market/0001-Replay-voluntary-franchise-renewals-alongside-new-pu.patch	a5ce61823d56cf2ecb0078e6705b65a5f0e2354f07523e76435252e32b190553	1
 roster-and-market/0001-Show-and-file-a-workload-comparison-for-young-free-a.patch	d3893e0e71d36a1252306d38605078d18f1cab29f37ae35b22666c014cd9aa95	7
 roster-and-market/0001-Show-recorded-coaching-moves-one-season-at-a-time-in.patch	412da900af0e303e65019d407c7630a0dc1e75bededd44f6099dbc46938a92bc	3
+roster-and-market/0001-Trace-overlapping-quarterback-offers-and-two-seasons.patch	62bcd549bf123102cf443e0673c9b029e5eb70f8e5646092156e53ab1a151d1d	4
 roster-and-market/0001-Use-played-snaps-for-tackled-seasons-and-verify-a-tr.patch	4e2cc7081f240633da02d11ae87eff143004e84566f3e5a0b57359789be9ebea	1
 roster-and-market/0001-Verify-the-scout-s-filed-ranges-when-the-draft-close.patch	8f9d2de2e9276c8130354aaa891b64ffbee2094327d50d3cdd1c3a6dcdbd8411	1
 roster-and-market/0002-Follow-a-benched-quarterback-through-a-change-of-off.patch	1c078513ae04916197b7a2b9adcac5d5aed2ff51b82460f274f52134cee307ec	1
@@ -400,6 +403,7 @@ season-and-defense/0001-Trace-quarterback-recognition-against-the-original-B.pat
 season-and-defense/0001-Trace-the-assigned-blocker-and-the-actual-short-targ.patch	ad7d541a796b020676d5fef55bd6bc9bd168a8416925fab00da06af4f627ed17	3
 season-and-defense/0002-Replay-moving-sack-spots-on-filed-games-and-two-reop.patch	1dd23a4c4e0bbc7a2c0485bda47b2d43d205b05228e5f8c2989a89e8ec42d0d2	8
 season-and-defense/active-running-back-fit.patch	fccd4ab7b477be6485d38c786b11059dee0e9662e415132af9ffb687d850b0cc	5
+season-and-defense/actual-ball-flight-and-the-blocked-rusher.patch	f26ef1bb3f68789db1c2de2d9b8eaf1d19fceb0aeafe956079b6f7358a54f016	6
 season-and-defense/actual-held-linebacker-wrap.patch	eef5a118d7267a2e02053f0bba50571548278a2cc7965637dca5c71ba654f38c	4
 season-and-defense/archive-try-audit.patch	7c71a1afb0f98124105032b2569a4c9b0f2992c57c21964c885345de2e961287	2
 season-and-defense/arm-contact.patch	a1ca7e21e2e165ecd7f6f126a11f92dbe2bcdb6c0f148556570e55e6c579984e	2
@@ -615,6 +619,7 @@ simulation/0001-Trial-the-attached-end-against-the-force-defender-on.patch	271e3
 simulation/0001-Verify-the-measured-goal-line-in-two-reopened-Window.patch	14c130ace232161bec2ebf3ac20e1003936b3fea6b244cf7172eb1e3d6bc828a	1
 simulation/a-division-finale-after-the-club-keeps-the-roster.patch	2bf0a4bad9613f4d30f2af41b0114f1169b7522372d86cdc1c57c1704a19786b	3
 simulation/actual-draft-card-growth-after-two-more-seasons-and-the-rookie-file.patch	3b9f30175e3d556c242f980cbfad23fc1c95d594adf98bffd2b602edd0884f53	6
+simulation/actual-release-lane-and-original-study.patch	3725b35044fbb80088083c9e0d7a1c6f6497d3998f3ee261f1d22c9a2cc8aec6	7
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
 simulation/actual-rushing-recoverer-and-forced-fumble-tackles.patch	77676afa2f96c539af677f51b677db6d48ccac1598c62481f424f23efc3fe7cc	15
 simulation/actual-seventeen-match-quarterback-patience-and-protection-controls.patch	689a28e6513ca2a4bf1af9e9490e4e99c5398c8ad3a70099d575ba63a85317e0	5
@@ -826,6 +831,7 @@ simulation/three-new-draft-classes-and-their-second-development-reviews.patch	fe
 simulation/trace-rushing-and-receiving-through-four-quarters.patch	e8e46b96c2dc64bb3655bd322194ef712726c5993b14e42d37c2be3d54121651	2
 simulation/trial-two-year-draft-growth-view-on-scouted-skills.patch	be6d6d9bc98d1b04f1e75d8b1b63f39a78f7014c58e862cf17c9275860b9772b	7
 simulation/two-club-receiver-and-tackle-development-study.patch	bcf56f434fd7c1bfb660a31687f55d35a3195993c280b0a9d78c9d887023a11e	3
+simulation/two-end-zone-regressions-in-the-study.patch	058652b94a27cd103789f4055b851d81418d5d2ff386cb69304d0d88488ff6e7	1
 simulation/two-minute-release.patch	2d54c6688f61d3bd76ec84d7fbac70fe32ef81b8e445216114062891370a6ccf	5
 simulation/two-minute-stoppage-current.patch	cf45595c3f3e0dd85c9b70609a143983e4550c2e87c51005266984985d29ccca	7
 simulation/two-ordinary-new-gms-and-weekly-injury-coverage.patch	e18c4abe2dc2cb7e873f95f6ded3b8933b3c9ba4dd2a27d97a7608df8976ef5f	3

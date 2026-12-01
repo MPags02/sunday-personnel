@@ -1,0 +1,81 @@
+From cc480548092cd7dbae160be4fa14abba1f7704e5 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 06:19:31 -0600
+Subject: [PATCH] Keep overlapping signing reviews readable in one viewport
+
+---
+ .../League/QuarterbackSigningComparison.swift | 14 ++++++++---
+ .../QuarterbackSigningComparisonTests.swift   | 25 +++++++++++++++++--
+ 2 files changed, 34 insertions(+), 5 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift b/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift
+index e8c5473..1724c44 100644
+--- a/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift
++++ b/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift
+@@ -35,6 +35,7 @@ public extension Career {
+     func quarterbackSigningNotes(for playerID: Int) -> [String] {
+         guard let files = market?.quarterbackSigningComparisons?[playerID] else { return [] }
+         let seasons = priorSeasons(playerID)
++        var precedingBenchmark: String?
+         return files.reversed().map { file in
+             let last = file.firstSeason + 1
+             let years = file.firstSeason...last
+@@ -44,9 +45,16 @@ public extension Career {
+             if years.contains(year), !seasons.contains(where: { $0.year == year }) {
+                 attempts += statistics[playerID]?.attempts ?? 0
+             }
+-            let result = year < file.firstSeason ? "Regular season starts in \(file.firstSeason)" :
+-                "\(file.firstSeason)–\(last) · \(attempts) recorded regular-season \(attempts == 1 ? "attempt" : "attempts")"
+-            return [title, file.benchmark, result].joined(separator: "\n")
++            let result: String
++            if year < file.firstSeason {
++                result = "Regular season starts in \(file.firstSeason)"
++            } else {
++                let active = year < last || (year == last && week <= 18 && market?.phase.preparesNextSeason != true)
++                result = "\(file.firstSeason)–\(last) · \(attempts) recorded regular-season \(attempts == 1 ? "attempt" : "attempts")" + (active ? " so far" : "")
++            }
++            let comparison = file.benchmark == precedingBenchmark ? [] : [file.benchmark]
++            precedingBenchmark = file.benchmark
++            return ([title] + comparison + [result]).joined(separator: "\n")
+         }
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift b/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift
+index a15f92c..58064fe 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift
+@@ -62,11 +62,32 @@ final class QuarterbackSigningComparisonTests: XCTestCase {
+         XCTAssertTrue(notes[0].contains("349 recorded"))
+         XCTAssertTrue(notes[1].contains("spring 2030"))
+         XCTAssertTrue(notes[1].contains("400 recorded"))
+-        XCTAssertTrue(notes.allSatisfy { $0.contains(initial.benchmark) })
++        XCTAssertEqual(notes.filter { $0.contains(initial.benchmark) }.count, 1)
++        XCTAssertTrue(notes.allSatisfy { $0.hasSuffix("so far") })
++        game.week = 19
++        let postseason = game.quarterbackSigningNotes(for: id)
++        XCTAssertTrue(postseason[0].hasSuffix("so far"))
++        XCTAssertFalse(postseason[1].hasSuffix("so far"))
+         game.year = 2035
+         game.statistics[id] = attempts(999)
+         game.playerHistory?[id]?.append(PlayerSeason(year: 2031, club: 3, line: attempts(349)))
+-        XCTAssertEqual(game.quarterbackSigningNotes(for: id), notes)
++        XCTAssertEqual(game.quarterbackSigningNotes(for: id),
++                       notes.map { $0.replacingOccurrences(of: " so far", with: "") })
++    }
++
++    func testAnEarlierSigningKeepsItsDistinctFiledBenchmark() throws {
++        var game = Career(seed: 69_185)
++        var passer = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
++        passer.age = 24
++        let later = try XCTUnwrap(QuarterbackSigningComparison(player: passer, firstSeason: 2031, club: 3))
++        let archived = Data(#"{"firstSeason":2030,"club":2,"benchmark":"Earlier filed league comparison"}"#.utf8)
++        let earlier = try JSONDecoder().decode(QuarterbackSigningComparison.self, from: archived)
++        game.market?.fileQuarterbackComparison(earlier, playerID: passer.id)
++        game.market?.fileQuarterbackComparison(later, playerID: passer.id)
++        let notes = game.quarterbackSigningNotes(for: passer.id)
++        XCTAssertEqual(notes.count, 2)
++        XCTAssertTrue(notes[0].contains(later.benchmark))
++        XCTAssertTrue(notes[1].contains(earlier.benchmark))
+     }
+ 
+     func testAnOlderUnsignedFileAndFailedOfferHaveNoInventedDatedProjection() throws {
