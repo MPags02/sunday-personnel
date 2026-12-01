@@ -59,15 +59,28 @@ final class ProspectScoutingBriefTests: XCTestCase {
         let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.name == "Darius Logan" })
         let player = try XCTUnwrap(game.draft?.board[index])
         let role = PlayerRole.options(at: .c)[1]
+        var conflicting = game
         try game.scout(player.id, method: .film, roleName: role.name)
         try game.scout(player.id, method: .workout)
         let file = try XCTUnwrap(game.draft?.board[index])
         let read = file.scoutingBrief(for: role, observer: club)
-        XCTAssertEqual(read.takeaway, "Keeps the running lane open. Scouts disagree on his movement speed.")
+        XCTAssertEqual(read.takeaway, "Keeps the running lane open. Check his movement speed.")
         let mixed = try XCTUnwrap(read.concern)
         XCTAssertTrue(mixed.contains("workout movement speed 35–51"))
         XCTAssertTrue(mixed.contains("6/8 reach blocks"))
         XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
+
+        // Logan's six positive cues in eight reps are compatible with a slow workout.
+        // Give this second scout a genuinely contrary chart; retain the same player and test.
+        let chart = try XCTUnwrap(player.collegeAssignments?.firstIndex { $0.roleName == role.name })
+        conflicting.draft?.board[index].collegeAssignments?[chart] = CollegeAssignment(
+            roleName: role.name, unit: "reach blocks", reps: 13, wins: 12, primaryWins: 12, supportingWins: 13)
+        try conflicting.scout(player.id, method: .film, roleName: role.name)
+        try conflicting.scout(player.id, method: .workout)
+        let counter = try XCTUnwrap(conflicting.draft?.board[index]).scoutingBrief(for: role, observer: club)
+        XCTAssertTrue(counter.takeaway.contains("Scouts disagree on his movement speed."), counter.takeaway)
+        XCTAssertTrue(counter.concern?.contains("12/13 reach blocks") == true)
+        XCTAssertTrue(counter.concern?.contains("workout movement speed 35–51") == true)
     }
 
     func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAFirmAnchor() throws {
