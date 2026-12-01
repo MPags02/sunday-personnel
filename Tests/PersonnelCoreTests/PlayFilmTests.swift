@@ -2,6 +2,27 @@ import XCTest
 @testable import PersonnelCore
 
 final class PlayFilmTests: XCTestCase {
+    func testInterceptionReturnRetainsChartedZeroAndUnchartedLegacyYards() throws {
+        var play = PlayEvent(id: 127, quarter: 4, seconds: 497, offenseID: 0, down: 3, toGo: 8,
+                             spot: 33, kind: .interception, yards: 0)
+        play.detail = "Interception."
+        let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
+        XCTAssertEqual(legacy.filmYards, "—")
+        XCTAssertEqual(legacy.film(name: String.init).result, "Interception")
+        for gain in [0, 11] {
+            play.returnYards = gain
+            XCTAssertEqual(play.filmYards, "\(gain) return")
+            XCTAssertEqual(play.film(name: String.init).result, "Interception · \(gain)-yard return")
+            XCTAssertEqual(play.film(name: String.init, returnDistanceInColumn: true).result, "Interception")
+            XCTAssertEqual(play.yards, 0)
+        }
+        play.points = 6
+        play.scoringTeam = 3
+        play.returnYards = 42
+        XCTAssertEqual(play.filmYards, "42 return")
+        XCTAssertEqual(play.film(name: String.init).result, "Interception · touchdown · 42-yard return")
+    }
+
     func testPuntFilmShowsReceivingPositionAndOnlyRecordedCredits() throws {
         var punt = PlayEvent(id: 8, quarter: 2, seconds: 334, offenseID: 2, down: 4, toGo: 10,
                              spot: 42, kind: .punt, yards: 50)

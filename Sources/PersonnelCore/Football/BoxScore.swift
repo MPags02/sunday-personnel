@@ -43,7 +43,8 @@ public extension PlayEvent {
         if puntChart?.muff?.lost == true { return "\(yards) punt" }
         if let onside { return "\(onside.distance) kick" }
         if kind == .fieldGoal || kind == .missedKick { return "\(117 - spot) kick" }
-        if points >= 6, [.punt, .kickoff, .interception, .fumble].contains(kind), let returnYards { return "\(returnYards) return" }
+        if kind == .interception { return returnYards.map { "\($0) return" } ?? "—" }
+        if points >= 6, [.punt, .kickoff, .fumble].contains(kind), let returnYards { return "\(returnYards) return" }
         return String(yards)
     }
 
