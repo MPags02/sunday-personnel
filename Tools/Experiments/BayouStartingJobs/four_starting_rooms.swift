@@ -89,13 +89,13 @@ var ledger = [Result]()
 for week in control.keys.sorted() {
     guard let actual = control[week], let trial = alternative[week] else { continue }
     let base = actual.bayou, other = actual.opponent, room = trial.bayou
-    let options = [
+    var options = [
         "original": base,
         "passer": substituting([.qb], in: base, from: room),
         "protectionAndCorners": substituting([.ot, .og, .cb], in: base, from: room),
-        "fourRooms": substituting([.qb, .ot, .og, .cb], in: base, from: room),
-        "fullWeeklyTeam": room
+        "fourRooms": substituting([.qb, .ot, .og, .cb], in: base, from: room)
     ]
+    if !args.dropFirst(5).contains("--rooms-only") { options["fullWeeklyTeam"] = room }
     let opposingIDs = Set(other.players.map(\.id))
     let overlaps = Set(options.values.flatMap { $0.players.map(\.id) }).intersection(opposingIDs)
     guard overlaps.isEmpty else {

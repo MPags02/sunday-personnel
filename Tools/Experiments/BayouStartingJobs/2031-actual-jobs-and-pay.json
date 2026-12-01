@@ -1,0 +1,494 @@
+{
+  "released": [
+    {
+      "name": "Samuel Quinn",
+      "id": 1846,
+      "position": "CB",
+      "salary": 30528,
+      "snaps": 1039,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Rory Lawson",
+      "id": 3027029,
+      "position": "CB",
+      "salary": 18112,
+      "snaps": 1022,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Walter Brooks",
+      "id": 3026261,
+      "position": "OT",
+      "salary": 26450,
+      "snaps": 1175,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Abel King",
+      "id": 3029144,
+      "position": "CB",
+      "salary": 2600,
+      "snaps": 1006,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Louis Frost",
+      "id": 1518,
+      "position": "OT",
+      "salary": 12807,
+      "snaps": 1167,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Avery Emery",
+      "id": 3028118,
+      "position": "CB",
+      "salary": 1760,
+      "snaps": 437,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Devon Rivera",
+      "id": 3028080,
+      "position": "CB",
+      "salary": 760,
+      "snaps": 74,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Cameron Grant",
+      "id": 3030082,
+      "position": "QB",
+      "salary": 1850,
+      "snaps": 1090,
+      "attempts": 580,
+      "passing": 4125
+    },
+    {
+      "name": "Nathan Cross",
+      "id": 3029149,
+      "position": "QB",
+      "salary": 890,
+      "snaps": 4,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Jordan Sawyer",
+      "id": 3028198,
+      "position": "CB",
+      "salary": 800,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Jared Fields",
+      "id": 3028201,
+      "position": "OT",
+      "salary": 840,
+      "snaps": 89,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Cody Ford",
+      "id": 3028252,
+      "position": "OT",
+      "salary": 780,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Andrés Robinson",
+      "id": 3030014,
+      "position": "OG",
+      "salary": 1020,
+      "snaps": 814,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Damon Buckley",
+      "id": 323,
+      "position": "OG",
+      "salary": 2400,
+      "snaps": 1175,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Asa Choi",
+      "id": 3029075,
+      "position": "QB",
+      "salary": 810,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Seth Ibrahim",
+      "id": 3029209,
+      "position": "OG",
+      "salary": 770,
+      "snaps": 420,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Zachary Gallagher",
+      "id": 3030030,
+      "position": "CB",
+      "salary": 800,
+      "snaps": 3,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Connor Bradford",
+      "id": 3023,
+      "position": "OG",
+      "salary": 750,
+      "snaps": 22,
+      "attempts": 0,
+      "passing": 0
+    }
+  ],
+  "planned": [
+    {
+      "name": "Abel King",
+      "id": 3029144,
+      "position": "CB",
+      "salary": 2600,
+      "snaps": 897,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Louis Frost",
+      "id": 1518,
+      "position": "OT",
+      "salary": 12807,
+      "snaps": 1218,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Avery Emery",
+      "id": 3028118,
+      "position": "CB",
+      "salary": 1760,
+      "snaps": 1057,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Jared Fields",
+      "id": 3028201,
+      "position": "OT",
+      "salary": 840,
+      "snaps": 1144,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Reuben Caldwell",
+      "id": 3030207,
+      "position": "CB",
+      "salary": 840,
+      "snaps": 941,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Jordan Sawyer",
+      "id": 3028198,
+      "position": "CB",
+      "salary": 800,
+      "snaps": 389,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Solomon Boyd",
+      "id": 3026219,
+      "position": "QB",
+      "salary": 49550,
+      "snaps": 1128,
+      "attempts": 645,
+      "passing": 4857
+    },
+    {
+      "name": "Nathan Cross",
+      "id": 3029149,
+      "position": "QB",
+      "salary": 890,
+      "snaps": 4,
+      "attempts": 1,
+      "passing": 7
+    },
+    {
+      "name": "Darnell Chang",
+      "id": 3031012,
+      "position": "OT",
+      "salary": 850,
+      "snaps": 153,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Asa Choi",
+      "id": 3029075,
+      "position": "QB",
+      "salary": 810,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Andrés Robinson",
+      "id": 3030014,
+      "position": "OG",
+      "salary": 1020,
+      "snaps": 1081,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Seth Ibrahim",
+      "id": 3029209,
+      "position": "OG",
+      "salary": 770,
+      "snaps": 1160,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Brennan Blake",
+      "id": 3030230,
+      "position": "OG",
+      "salary": 760,
+      "snaps": 236,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Cody Ford",
+      "id": 3028252,
+      "position": "OT",
+      "salary": 780,
+      "snaps": 5,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Theo McCall",
+      "id": 3031029,
+      "position": "CB",
+      "salary": 780,
+      "snaps": 111,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Hassan Logan",
+      "id": 3031134,
+      "position": "CB",
+      "salary": 770,
+      "snaps": 20,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Asher Owens",
+      "id": 924,
+      "position": "OG",
+      "salary": 750,
+      "snaps": 38,
+      "attempts": 0,
+      "passing": 0
+    }
+  ],
+  "one-year": [
+    {
+      "name": "Abel King",
+      "id": 3029144,
+      "position": "CB",
+      "salary": 2600,
+      "snaps": 946,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Louis Frost",
+      "id": 1518,
+      "position": "OT",
+      "salary": 12807,
+      "snaps": 1195,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Avery Emery",
+      "id": 3028118,
+      "position": "CB",
+      "salary": 1760,
+      "snaps": 1096,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Jared Fields",
+      "id": 3028201,
+      "position": "OT",
+      "salary": 840,
+      "snaps": 1193,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Gavin Bell",
+      "id": 544,
+      "position": "CB",
+      "salary": 3009,
+      "snaps": 962,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Jordan Sawyer",
+      "id": 3028198,
+      "position": "CB",
+      "salary": 800,
+      "snaps": 156,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Bennett Buckley",
+      "id": 3030180,
+      "position": "QB",
+      "salary": 1850,
+      "snaps": 1098,
+      "attempts": 626,
+      "passing": 4726
+    },
+    {
+      "name": "Devon Rivera",
+      "id": 3028080,
+      "position": "CB",
+      "salary": 760,
+      "snaps": 293,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Leon Jefferson",
+      "id": 3030166,
+      "position": "OT",
+      "salary": 800,
+      "snaps": 101,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Nathan Cross",
+      "id": 3029149,
+      "position": "QB",
+      "salary": 890,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Andrés Robinson",
+      "id": 3030014,
+      "position": "OG",
+      "salary": 1020,
+      "snaps": 1147,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Landon Powell",
+      "id": 3031139,
+      "position": "OG",
+      "salary": 870,
+      "snaps": 694,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Asa Choi",
+      "id": 3029075,
+      "position": "QB",
+      "salary": 810,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Arjun Craig",
+      "id": 3031014,
+      "position": "OG",
+      "salary": 800,
+      "snaps": 570,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Dorian Butler",
+      "id": 3030196,
+      "position": "OT",
+      "salary": 780,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Cody Ford",
+      "id": 3028252,
+      "position": "OT",
+      "salary": 780,
+      "snaps": 0,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Seth Ibrahim",
+      "id": 3029209,
+      "position": "OG",
+      "salary": 770,
+      "snaps": 68,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Felix Corbett",
+      "id": 3026169,
+      "position": "OG",
+      "salary": 2750,
+      "snaps": 4,
+      "attempts": 0,
+      "passing": 0
+    },
+    {
+      "name": "Gabriel Garza",
+      "id": 3029030,
+      "position": "CB",
+      "salary": 750,
+      "snaps": 109,
+      "attempts": 0,
+      "passing": 0
+    }
+  ]
+}

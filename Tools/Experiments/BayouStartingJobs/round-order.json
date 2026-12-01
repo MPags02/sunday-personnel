@@ -1,0 +1,42 @@
+[
+  {
+    "player": "Samuel Quinn",
+    "rankForClubJob": 1,
+    "unobservedGrade": 97,
+    "bayouProjectedGrade": 104.91164160322636,
+    "globalRank": 2,
+    "position": "CB"
+  },
+  {
+    "bayouProjectedGrade": 95.0372322233729,
+    "position": "QB",
+    "rankForClubJob": 1,
+    "globalRank": 5,
+    "unobservedGrade": 94,
+    "player": "Solomon Boyd"
+  },
+  {
+    "bayouProjectedGrade": 95.73937960473098,
+    "position": "OT",
+    "rankForClubJob": 1,
+    "globalRank": 10,
+    "unobservedGrade": 92,
+    "player": "Walter Brooks"
+  },
+  {
+    "bayouProjectedGrade": 87.10858212222156,
+    "globalRank": 49,
+    "player": "Noel Davenport",
+    "position": "OG",
+    "unobservedGrade": 86,
+    "rankForClubJob": 1
+  },
+  {
+    "unobservedGrade": 85,
+    "rankForClubJob": 5,
+    "position": "OG",
+    "bayouProjectedGrade": 84.7368861410243,
+    "globalRank": 60,
+    "player": "Louis Jackson"
+  }
+]
