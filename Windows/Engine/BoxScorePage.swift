@@ -31,12 +31,14 @@ private struct MatchupColumns {
 
 func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
-    let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name })
+    let columns = MatchupColumns(focus)
+    let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name },
+                         returnDistanceInColumn: columns == nil)
     let club = career.clubs[play.filmClubID].name
     let result = staffReview == nil ? film.result : "Staff film · " + film.result
     let detail = ["\(play.filmSituation) · \(club)"] + film.credits.map(\.line)
     var cells = [play.filmClock, club, result, play.filmYards]
-    if let columns = MatchupColumns(focus) {
+    if let columns {
         let (first, second) = columns.players(play)
         cells = [play.filmClock, first.map(name) ?? "—", result, second.map(name) ?? "—"]
     }

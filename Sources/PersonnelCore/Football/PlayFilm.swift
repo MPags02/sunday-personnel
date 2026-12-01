@@ -53,7 +53,8 @@ public extension PlayEvent {
 
     var filmSituation: String { showsOffensiveDown ? "\(filmClock) · \(downAndSpot)" : filmClock }
 
-    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil) -> PlayFilm {
+    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil,
+              returnDistanceInColumn: Bool = false) -> PlayFilm {
         var film = PlayFilm(result: "")
         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
@@ -416,6 +417,7 @@ public extension PlayEvent {
                 film.chart.append(FilmFact(label: "Inside end", value: name(defensiveUnit[side.inside])))
             }
         }
+        if kind == .interception, let returnYards, !returnDistanceInColumn { film.result += " · \(returnYards)-yard return" }
         return film
     }
 }
