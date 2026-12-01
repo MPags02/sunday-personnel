@@ -1,0 +1,124 @@
+From 7ef1cb6b8ec37d17c319b3a44e0ef7563871ebd3 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 18:24:10 -0600
+Subject: [PATCH] Price catches alongside carries for running backs
+
+Refs #113
+---
+ Sources/PersonnelCore/League/Contracts.swift | 31 ++++++++++---
+ Tests/PersonnelCoreTests/ContractTests.swift | 47 ++++++++++++++++++++
+ 2 files changed, 73 insertions(+), 5 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 296f7af..186c51c 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -488,10 +488,8 @@ public enum Evaluation {
+                 running.append("Uncharted carries \(film.rushes - charted.carries) for \(film.rushYards - charted.yards) yd")
+             }
+             evidence = running.isEmpty ? passing : passing + "\n" + running.joined(separator: " · ")
+-        } else if player.position == .rb && film.rushes > 0 {
+-            sample = min(1, Double(film.rushes) / 100)
+-            performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
+-            evidence = "\(film.rushYards) yards on \(film.rushes) carries."
++        } else if player.position == .rb && (film.rushes > 0 || film.targets > 0) {
++            (performance, sample, evidence) = backfieldProduction(film)
+         } else if let chart = film.film, (chart.coverageReads ?? 0) + (chart.assignments?.secondCoverage?.reads ?? 0) + (chart.assignments?.checkdowns?.targets ?? 0) > 0 {
+             let reads = chart.coverageReads ?? 0, openings = chart.openWindowsAllowed ?? 0
+             let outlets = chart.assignments?.checkdowns
+@@ -565,10 +563,33 @@ public enum Evaluation {
+         let blockWeight = roleWeight * pickupSample
+         let otherWeight = (1 - blockWeight) * sample
+         let confidence = blockWeight + otherWeight
+-        let note = (sample > 0 ? evidence + " " : "") + work.summary
++        let separator = player.position == .rb && film.targets > 0 ? "\n" : " "
++        let note = (sample > 0 ? evidence + separator : "") + work.summary
+         return (confidence > 0 ? (pickupGrade * blockWeight + performance * otherWeight) / confidence : 0, confidence, note)
+     }
+ 
++    private static func backfieldProduction(_ film: PlayerLine) -> (change: Double, sample: Double, evidence: String) {
++        let carries = Double(film.rushes)
++        let runGrade = min(6, max(-6, (Double(film.rushYards) / max(1, carries) - 4) * 2))
++        let chart = film.matchedCatchability
++        // About 82% of charted RB targets were catchable in three league seasons.
++        // A missed throw gives no evidence against the back. Older targets retain the box-score baseline.
++        let receivingOpportunities = Double(film.targets - chart.targets) + Double(chart.catchable) / 0.82
++        let work = carries + receivingOpportunities
++        // Six yards per RB target is close to the modern league rate. Use the same relative
++        // efficiency scale as four yards per carry, with each duty bounded independently.
++        let receivingGrade = min(6, max(-6, 8 * (Double(film.receivingYards) / max(1, receivingOpportunities) / 6 - 1)))
++        let change = (runGrade * carries + receivingGrade * receivingOpportunities) / max(1, work)
++        var facts: [String] = []
++        if film.rushes > 0 { facts.append("\(film.rushYards) yards on \(film.rushes) carries.") }
++        if film.targets > 0 {
++            var receiving = "\(film.catches)/\(film.targets) rec/tgt · \(film.receivingYards) rec yd"
++            if chart.targets > 0 { receiving += " · \(chart.catchable)/\(chart.targets) catchable" }
++            facts.append(receiving + ".")
++        }
++        return (change, min(1, work / 100), facts.joined(separator: "\n"))
++    }
++
+     public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {
+         assess(deal, for: player, club: club, value: value).total
+     }
+diff --git a/Tests/PersonnelCoreTests/ContractTests.swift b/Tests/PersonnelCoreTests/ContractTests.swift
+index 46917a1..8ff8502 100644
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -2,6 +2,53 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ContractTests: XCTestCase {
++    func testRunningBackPriceRespondsToReceivingWorkAlongsideCarries() {
++        let game = Career(seed: 67304)
++        let team = game.clubs[0], back = game.clubs[1].depth(at: .rb)[0]
++        func value(_ line: PlayerLine) -> Valuation {
++            Evaluation.value(back, to: team, line: line, cap: LeagueMarket.standardCap, assessedGrade: 85)
++        }
++        var runner = PlayerLine()
++        runner.rushes = 200; runner.rushYards = 800
++        let rushOnly = value(runner)
++        var strong = runner
++        strong.targets = 100; strong.catches = 80; strong.receivingYards = 950
++        var weak = strong; weak.receivingYards = 300
++        XCTAssertGreaterThan(value(strong).estimate, rushOnly.estimate)
++        XCTAssertLessThan(value(weak).estimate, rushOnly.estimate)
++        XCTAssertEqual(value(strong).expectedRole, value(weak).expectedRole)
++        XCTAssertTrue(value(strong).evidence.contains("80/100 rec/tgt · 950 rec yd"))
++        runner.rushYards = 1_000
++        XCTAssertEqual(value(runner).projectedGrade - rushOnly.projectedGrade, 2, accuracy: 0.0001)
++    }
++
++    func testRunningBackPricesSeparateCatchableChancesFromUnknownOrMissedThrows() {
++        let game = Career(seed: 84217)
++        let team = game.clubs[0], back = game.clubs[1].depth(at: .rb)[0]
++        func value(_ line: PlayerLine) -> Valuation {
++            Evaluation.value(back, to: team, line: line, cap: LeagueMarket.standardCap, assessedGrade: 85)
++        }
++        var film = PlayerLine()
++        film.targets = 40; film.catches = 30; film.receivingYards = 300
++        var tape = FilmCounts(); tape.firstReads = 40; tape.catchableTargets = 32
++        film.film = tape
++        var poorPassing = film
++        poorPassing.targets += 40
++        XCTAssertEqual(value(poorPassing).projectedGrade, value(film).projectedGrade, accuracy: 0.0001)
++        XCTAssertTrue(value(poorPassing).evidence.contains("32/80 catchable"))
++        var partial = poorPassing
++        partial.partialCatchability = CatchabilitySample(targets: 40, catchable: 32, drops: 2)
++        var unknown = poorPassing; unknown.film = nil
++        XCTAssertLessThan(value(partial).projectedGrade, value(poorPassing).projectedGrade)
++        XCTAssertTrue(value(partial).evidence.contains("32/40 catchable"))
++        XCTAssertFalse(value(unknown).evidence.contains("catchable"))
++        var noChance = PlayerLine()
++        noChance.targets = 30; noChance.film = FilmCounts(); noChance.film?.firstReads = 30
++        XCTAssertEqual(value(noChance).projectedGrade, value(PlayerLine()).projectedGrade, accuracy: 0.0001)
++        var single = PlayerLine(); single.targets = 1; single.catches = 1; single.receivingYards = 80
++        XCTAssertLessThan(value(single).projectedGrade - value(PlayerLine()).projectedGrade, 0.1)
++    }
++
+     func testReceiverAndCornerPayPreservesOrdinaryJobsAndRewardsPremiumFilm() {
+         let game = Career(seed: 103)
+         for position in [Position.wr, .cb] {
+-- 
+2.51.0.windows.1
+

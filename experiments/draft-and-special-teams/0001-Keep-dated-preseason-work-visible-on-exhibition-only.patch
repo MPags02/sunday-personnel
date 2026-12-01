@@ -1,0 +1,332 @@
+From 687d31f41210949d4f72480e0a9080c2cd13a72f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:16:46 -0600
+Subject: [PATCH] Keep dated preseason work visible on exhibition-only player
+ files
+
+---
+ App/ClubTabs.swift                            |  4 +-
+ Sources/PersonnelCore/League/Career.swift     |  1 +
+ .../PersonnelCore/League/LeagueMarket.swift   |  2 +-
+ Sources/PersonnelCore/League/Offseason.swift  |  1 +
+ .../League/ProScoutingReport.swift            | 48 ++++++++++++-
+ .../PersonnelCoreTests/DevelopmentTests.swift |  2 +-
+ .../ProStaffGradeTests.swift                  | 71 +++++++++++++++++++
+ Windows/Desktop.cs                            |  8 +--
+ Windows/Engine/Pages.swift                    |  7 +-
+ docs/playtests/exhibition-player-files.md     | 15 ++++
+ 10 files changed, 148 insertions(+), 11 deletions(-)
+ create mode 100644 docs/playtests/exhibition-player-files.md
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index cb94a92f84b35b208e8bd97e08bcdd3eecd787ff..e7ff24d23cc4fb6a87cb24e90acb52d0b6af90cd 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -367,6 +367,8 @@ struct AthleteCard: View {
+                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+                         gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                         contextLabel: file.status == nil ? "Contract" : "Status"))
++                    let exhibition = career.exhibitionWorkIfOnlyGameFilm(for: athlete)
++                    if let exhibition { Text(exhibition).font(.subheadline.weight(.semibold)) }
+                     if let observer = career.userClub, file.club == observer,
+                        file.status == nil || file.status == "Practice squad" {
+                         let report = career.proScoutingReport(for: athlete, observer: observer)
+@@ -382,7 +384,7 @@ struct AthleteCard: View {
+                     if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
+                         Text(decision)
+                     }
+-                    if let season = career.latestStatSeason(for: athlete.id) {
++                    if exhibition == nil, let season = career.latestStatSeason(for: athlete.id) {
+                         let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
+                         NavigationLink {
+                             seasonStatistics(season.line, year: season.year, career: career, splits: splits)
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 1e99ffaf40fa8a4aaca49c1c57d83ad78da78479..bd956bce52ab5aef16aee11b671ce1e00423d2db 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -74,6 +74,7 @@ public struct Career: Codable, Equatable, Identifiable {
+     public var calendarEvents: [CalendarEvent]?
+     public var campGamesPlayed: Int?
+     public var preseasonStatistics: [Int: PlayerLine]?
++    var lastExhibitionWork: [Int: ExhibitionFile]?
+     public var campProtected: Set<Int>?
+     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
+     public var teamStatistics: [Int: [Int: PlayerLine]]?
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 90f24e7b9bcd6e30a4f6637c5495e31e7ddc1c19..7d6f3056f4d6e9677f719383c394ae5e72788b59 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -409,7 +409,7 @@ public extension Career {
+                 if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
+                     if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
+                 } else if evidence.snaps == 0 {
+-                    notes += " No pro game snaps on file."
++                    notes += " No regular-season snaps on file."
+                 }
+             }
+         }
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 00f017171888660d2f8169126255518537c2cbba..42f82f33a54a4ebd8000e620748acc831c86d62c 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -45,6 +45,7 @@ public extension Career {
+         }
+         if market?.phase == .review { updateComparables() }
+         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
++        fileExhibitionWorkBeforeRetention()
+         prepareSeasonInstruction()
+         m.phase = .retention
+         m.unsignedSpringMarket = nil
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 352f29c9d58993b1b0023da37941b79c52e91171..ba55ea8131cf0ba2f5ab27ee80fdd99df2ee2576 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -1,11 +1,19 @@
+ import Foundation
+ 
++struct ExhibitionFile: Codable, Equatable {
++    let year: Int
++    let assignment: String
++
++    var headline: String { "\(year) preseason · \(assignment)" }
++}
++
+ public struct ProScoutingReport {
+     let assessment: Int
+     public let low, high: Int
+     let recentSnaps, exhibitionSnaps, olderSnaps: Int
+     let olderYear: Int?
+     let practiceWeeks, priorPracticeWeeks: Int
++    let exhibitionWork: String?
+ 
+     public var range: String { "\(low)–\(high)" }
+ 
+@@ -23,7 +31,8 @@ public struct ProScoutingReport {
+     public var film: String {
+         var parts: [String] = []
+         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
+-        if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
++        if let exhibitionWork { parts.append(exhibitionWork) }
++        else if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
+         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
+         if parts.isEmpty { parts.append("No position snaps recorded") }
+         if let practiceWithLimitedFilm { parts.append(practiceWithLimitedFilm) }
+@@ -32,6 +41,40 @@ public struct ProScoutingReport {
+ }
+ 
+ public extension Career {
++    /// Public exhibition results for a player who has not yet taken a known regular-season snap.
++    func exhibitionWorkIfOnlyGameFilm(for player: Athlete) -> String? {
++        exhibitionFile(for: player)?.headline
++    }
++
++    /// Store a single public assignment when the next offseason clears the camp box scores.
++    /// Veterans with regular-season work need no extra archived lines.
++    internal mutating func fileExhibitionWorkBeforeRetention() {
++        guard preseasonStatistics?.isEmpty == false || lastExhibitionWork?.isEmpty == false else { return }
++        let current = currentPersonnel()
++        let kept = current.compactMapValues { exhibitionFile(for: $0.player) }
++        lastExhibitionWork = kept.isEmpty ? nil : kept
++    }
++
++    private func exhibitionFile(for player: Athlete) -> ExhibitionFile? {
++        let id = player.id
++        let live = preseasonStatistics?[id]
++        let previous = lastExhibitionWork?[id]
++        guard live != nil || previous != nil else { return nil }
++        func hasGameWork(_ line: PlayerLine?) -> Bool {
++            guard let line else { return false }
++            return line.snaps > 0 || line.positionalHeadline(at: player.position) != nil || line.specialTeamsReturnSummary != nil
++        }
++        guard !hasGameWork(statistics[id]), !hasGameWork(market?.lastSeason[id]),
++              !priorSeasons(id).contains(where: { hasGameWork($0.line) }) else { return nil }
++        guard let phase = market?.phase, [.camp, .season, .review].contains(phase),
++              let line = live, line.snaps > 0 else { return previous }
++        let atPosition = line.positionSnaps(at: player.position) > 0 ? line.positionalHeadline(at: player.position) : nil
++        let assignment = atPosition ?? line.specialTeamsReturnSummary
++        guard let assignment else { return previous }
++        let season = phase == .camp ? year + 1 : year
++        return ExhibitionFile(year: season, assignment: assignment)
++    }
++
+     /// Dated assignments from one season. Missing charting in old saves stays unknown.
+     func proAssignmentFilm(for player: Athlete) -> String? {
+         let facts = proAssignmentFacts(for: player)
+@@ -107,7 +150,8 @@ public extension Career {
+         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
+         return ProScoutingReport(assessment: estimate, low: max(30, estimate - radius), high: min(99, estimate + radius),
+                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
+-                                 practiceWeeks: practice, priorPracticeWeeks: priorPractice)
++                                 practiceWeeks: practice, priorPracticeWeeks: priorPractice,
++                                 exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
+     }
+ 
+     /// The same evidence gives the same interval on every live professional player file.
+diff --git a/Tests/PersonnelCoreTests/DevelopmentTests.swift b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+index da033c91ef8a9374db2efeb84ffb15bd8904db17..68b510e45f34963cc10a1a76568f1228201d3808 100644
+--- a/Tests/PersonnelCoreTests/DevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+@@ -199,7 +199,7 @@ final class DevelopmentTests: XCTestCase {
+         XCTAssertNil(game.playerHistory?[idle.id]?.last)
+         let report = game.evaluation(of: older, for: club)
+         XCTAssertTrue(report.evidence.contains("18 of 18 recorded regular-season weeks between teams in \(game.year)"))
+-        XCTAssertTrue(report.evidence.contains("No pro game snaps on file."))
++        XCTAssertTrue(report.evidence.contains("No regular-season snaps on file."))
+         XCTAssertTrue(valueBefore.evidence.contains("18 of 18 recorded regular-season weeks between teams in \(game.year)"))
+         XCTAssertThrowsError(try game.openRetention())
+         XCTAssertEqual(game.market?.freeAgents.first { $0.id == idle.id }, older)
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index 1817a617a8f4b1d86efebfe2c74562820716fa7c..999710e1918a3a529cab0787d8a4f75c93a8c370 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -248,6 +248,77 @@ final class ProStaffGradeTests: XCTestCase {
+         XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
+     }
+ 
++    func testOnlyExhibitionFilmNamesTheAssignmentAndKeepsItsOriginalSeason() throws {
++        var game = Career(seed: 93629)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let player = try XCTUnwrap(game.clubs[club].depth(at: .p).first)
++        var line = PlayerLine()
++        line.snaps = 17
++        line.specialSnaps = 17
++        line.punting = PuntingLine(punts: 14, yards: 610, net: 575, insideTwenty: 3)
++        game.preseasonStatistics = [player.id: line]
++        game.market?.phase = .camp
++        let expected = "2027 preseason · 14 punts · 41.1 net avg · 3 inside the 20"
++        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
++        XCTAssertEqual(game.proScoutingReport(for: player, observer: (club + 1) % 32).film, expected)
++        game.year += 1
++        game.market?.phase = .season
++        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
++        game.market?.phase = .review
++        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
++        var pro = PlayerLine()
++        pro.punting = PuntingLine(punts: 1, net: 43)
++        game.market?.lastSeason[player.id] = pro
++        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player), "A legacy pro punt survives even without a snap count.")
++        game.market?.lastSeason[player.id] = nil
++        game.playerHistory = [player.id: [PlayerSeason(year: 2024, club: club, line: pro, position: .p)]]
++        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player))
++        game.playerHistory = [:]
++        game.market?.phase = .retention
++        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player), "An undated old camp cannot become next year's sample.")
++        game.market?.phase = .review
++        game.fileExhibitionWorkBeforeRetention()
++        game.preseasonStatistics = [:]
++        game.market?.phase = .retention
++        XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
++        game.market?.phase = .freeAgency
++        let retained = try PropertyListEncoder().encode(game.lastExhibitionWork)
++        game.lastExhibitionWork = try PropertyListDecoder().decode([Int: ExhibitionFile].self, from: retained)
++        XCTAssertEqual(game.proScoutingReport(for: player, observer: club).film, expected)
++        game.statistics[player.id] = pro
++        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player))
++        game.fileExhibitionWorkBeforeRetention()
++        XCTAssertNil(game.lastExhibitionWork?[player.id])
++    }
++
++    func testExhibitionSpecialTeamsWorkDoesNotBecomeDefensiveFilm() throws {
++        var game = Career(seed: 93617)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let corner = try XCTUnwrap(game.clubs[club].depth(at: .cb).last)
++        var line = PlayerLine()
++        line.snaps = 12
++        line.specialSnaps = 12
++        line.coverageCharted = true
++        game.preseasonStatistics = [corner.id: line]
++        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: corner))
++        var returns = ReturnBreakdown()
++        returns.punts = ReturnLine(attempts: 2, yards: 26, touchdowns: 0)
++        line.returnBreakdown = returns
++        line.returns = 2
++        line.returnYards = 26
++        game.preseasonStatistics?[corner.id] = line
++        let note = try XCTUnwrap(game.exhibitionWorkIfOnlyGameFilm(for: corner))
++        XCTAssertTrue(note.contains("2026 preseason"))
++        XCTAssertTrue(note.contains("26 yd"))
++        XCTAssertFalse(note.contains("PD"))
++        var regular = PlayerLine()
++        regular.snaps = 1
++        game.statistics[corner.id] = regular
++        XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: corner))
++    }
++
+     func testMarketShowsDocumentedReturnWorkAlongsideLimitedPositionFilm() throws {
+         var game = Career(seed: 74123)
+         let club = game.openings[0]
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index ad843ae1ba9ea5d4e942ce106d2618a22960e047..ab60b0f24ec7973dbc27d6873d7dc0cdd55d09c8 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -440,11 +440,11 @@ namespace SundayPersonnel {
+         void ShowPlayerFiles(Entry row, StackPanel report) {
+             var sections = new Dictionary<string, string[]>();
+             sections.Add("Player profile", null);
+-            if (row.reports != null && row.reports.seasonStats != null) {
+-                sections.Add("Season statistics", row.reports.seasonStats);
++            if (row.reports != null) {
++                if (row.reports.seasonStats != null) sections.Add("Season statistics", row.reports.seasonStats);
+                 if (!row.reports.includesProfileHeadline) {
+-                    string headline = row.reports.profileHeadline ?? row.reports.seasonStats[0];
+-                    Control<TextBlock>("Detail").Text = headline + "\n\n" + row.detail;
++                    string headline = row.reports.profileHeadline ?? (row.reports.seasonStats ?? new string[0]).FirstOrDefault();
++                    if (headline != null) Control<TextBlock>("Detail").Text = headline + "\n\n" + row.detail;
+                 }
+             }
+             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index c31d3f200ce503ac00540173a0f532cae02daf70..b67bd3a07a2bdeabdf50f37c6cb9b5907224247b 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -461,11 +461,12 @@ struct PlayerReports: Encodable {
+     var gameLog, playoffLog: String?
+ 
+     init(_ g: Career, player: Athlete, observer: Int?) {
++        profileHeadline = g.exhibitionWorkIfOnlyGameFilm(for: player)
+         careerProtection = g.careerProtectionHeadline(for: player)
+         let alignment = g.receivingAlignmentFile(for: player.id)
+         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
+         if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
+-        if let season = g.latestStatSeason(for: player.id) {
++        if profileHeadline == nil, let season = g.latestStatSeason(for: player.id) {
+             gameLog = "Player games/\(player.id)/\(season.year)"
+             let headline = season.line.headline(at: player.position)
+             let splits = g.statClubSplits(for: player.id, year: season.year, at: player.position)
+@@ -688,7 +689,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
+         }
+         if market {
+-            let scouting = "\(v.job) · \(g.proScoutingReport(for: a, observer: t.id).film)"
++            let scout = g.proScoutingReport(for: a, observer: t.id)
++            let scouting = "\(v.job) · \(scout.film)"
++            if let exhibition = scout.exhibitionWork, reports.profileHeadline == exhibition { reports.includesProfileHeadline = true }
+             let assignments = g.proAssignmentFacts(for: a)
+             let summary = ([scouting] + assignments).joined(separator: "\n")
+             if assignments.count > 1, let headline = reports.profileHeadline ?? reports.seasonStats?.first {
+diff --git a/docs/playtests/exhibition-player-files.md b/docs/playtests/exhibition-player-files.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1294830b2173c6f5618c5106fcc13ee9cea9f0e7
+--- /dev/null
++++ b/docs/playtests/exhibition-player-files.md
+@@ -0,0 +1,15 @@
++# Following players after cutdown
++
++Start seed 93629 and accept the second job, Magnolia Forge. Finish 2026, proceed through the spring and hold the club's 2027 picks. Select OT Mario Park, LB Bennett Patel, WR Adam Rollins, CB Keane Williams, OT Noel Ellington and P Julián O'Brien. Play the three exhibitions and approve the staff's 53. Advance one week.
++
++| Player and file | What the returning GM sees |
++| --- | --- |
++| O'Brien, Free agents | His grade is 62–76, the projected job is reserve and the estimate is $0.75M. His file opens with 14 preseason punts, 41.1 net and three inside the 20. His preseason did not generate a regular-season appearance. |
++| Ellington, Roster | The OT5's only game evidence is zero sacks allowed on 19 charted 2027 preseason pass blocks. He took 76 exhibition snaps in all. |
++| Williams, Roster | He has already played nine regular-season snaps. His actual regular-season coverage is still the first football evidence. |
++
++On the previous game, O'Brien's available-player file showed 17 preseason snaps without any punt results. The following retention wiped even that sample. Continue to the 2028 free-agent market on the candidate and reopen the save. O'Brien's same 2027 film stays attached to his file. The league filed 60 exhibition-only records, about 5.9 KB as plain JSON. It keeps one recent public assignment per eligible player. New public game work supersedes the old description. Actual grades and contract estimates use their existing inputs.
++
++An old export taken during the 2027 season can use the original preseason box and file it at retention. A spring export written after the old game already erased those boxes has no individual distances, punts or protection sets to recover. It remains blank.
++
++Both the free-agent punt summary and the roster tackle summary fit without scrolling at 760 × 545 in the Windows desktop client. The football text ended at 576 in a pane ending at 595. The iPhone player file uses the same dated assignment below the card. [Original issue and reproduction](https://github.com/MPags02/sunday-personnel/issues/110)
+-- 
+2.51.0.windows.1
+

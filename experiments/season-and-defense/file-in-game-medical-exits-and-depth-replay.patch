@@ -1,0 +1,871 @@
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 1e99ffa..750c6dd 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -216,7 +216,7 @@ public struct Career: Codable, Equatable, Identifiable {
+             for play in game.events {
+                 if let id = play.injuredID {
+                     injuries[id] = play.recoveryWeeks ?? 0
+-                    recordInjury(play, home: fixture.home, away: fixture.away, preseason: false)
++                    recordInjury(play, home: fixture.home, away: fixture.away, preseason: false, game: game)
+                 }
+             }
+             schedule[index].homeScore = game.homePoints
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index bc9015e..cf9ae05 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -143,7 +143,7 @@ public extension Career {
+             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
+             for event in game.events {
+                 guard let id = event.injuredID else { continue }
+-                recordInjury(event, home: home.id, away: away.id, preseason: true)
++                recordInjury(event, home: home.id, away: away.id, preseason: true, game: game)
+                 injuries[id] = event.recoveryWeeks ?? 0
+             }
+             if home.id == user || away.id == user {
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 9199e4e..be0ce03 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -396,7 +396,7 @@ public extension Career {
+                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
+                              receiving: value.receiving, undraftedOffer: offer)
+         }
+-        let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
++        let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 && $0.expectedWeeks > 0 }
+         // A single short absence carries little information. Repeated, substantial absences
+         // temper the projected salary even after the player returns to full availability.
+         let missed = history.reduce(0) { $0 + $1.weeksForValuation }
+diff --git a/Sources/PersonnelCore/League/MedicalHistory.swift b/Sources/PersonnelCore/League/MedicalHistory.swift
+index 2652d14..2b1c4df 100644
+--- a/Sources/PersonnelCore/League/MedicalHistory.swift
++++ b/Sources/PersonnelCore/League/MedicalHistory.swift
+@@ -4,6 +4,17 @@ public struct InjuryRecord: Codable, Equatable {
+     public let year, week, club, expectedWeeks: Int
+     public let preseason: Bool
+     var followUp: MedicalFollowUp?
++    var exit: MedicalExit?
++}
++
++struct MedicalExit: Codable, Equatable {
++    struct Cover: Codable, Equatable {
++        let job: String
++        let id: Int
++        let name: String
++    }
++    let clock: String
++    let next: Cover?
+ }
+ 
+ struct MedicalFollowUp: Codable, Equatable {
+@@ -52,6 +63,51 @@ extension InjuryRecord {
+ }
+ 
+ private extension GameRecord {
++    /// The next player observed in the injured athlete's assignment on that unit.
++    func nextAssignment(after event: PlayEvent, player: Int, club: Int) -> (String, Int)? {
++        guard let index = events.firstIndex(where: { $0.id == event.id }) else { return nil }
++        let remaining = events.suffix(from: index + 1)
++        let attack = event.offenseID == club
++        if let slots = event.assignments(onOffense: attack) {
++            let lineup = Array(slots)
++            guard let slot = lineup.firstIndex(where: { $0.1 == player }) else { return nil }
++            let followingDown = remaining.first { play in
++                guard play.offenseID == event.offenseID else { return false }
++                switch play.kind {
++                case .kickoff, .punt, .fieldGoal, .missedKick: return false
++                default: return true
++                }
++            }
++            guard let next = followingDown?.assignments(onOffense: attack) else { return nil }
++            let replacement = Array(next)[slot]
++            guard replacement.0 == lineup[slot].0, replacement.1 != player else { return nil }
++            return (replacement.0.rawValue, replacement.1)
++        }
++
++        let fieldGoal = event.kind == .fieldGoal || event.kind == .missedKick
++        let next = remaining.first { play in
++            guard play.offenseID == event.offenseID else { return false }
++            if fieldGoal { return play.kind == .fieldGoal || play.kind == .missedKick }
++            if event.kind == .kickoff, (play.safetyKick == nil) != (event.safetyKick == nil) { return false }
++            return play.kind == event.kind
++        }
++        guard let next else { return nil }
++        switch event.kind {
++        case .punt where attack && event.carrierID == player:
++            return next.carrierID.map { ("punter", $0) }
++        case .fieldGoal, .missedKick:
++            guard attack && event.carrierID == player else { return nil }
++            return next.carrierID.map { ("placekicker", $0) }
++        case .kickoff where !attack && event.defensiveUnit.first == player:
++            return next.defensiveUnit.first.map { ("kickoff kicker", $0) }
++        case .punt, .kickoff:
++            guard event.returnerID == player else { return nil }
++            let nextFielder = next.returnerID ?? next.puntFairCatch?.receiverID
++            return nextFielder.map { (event.kind == .punt ? "punt returner" : "kick returner", $0) }
++        default: return nil
++        }
++    }
++
+     func scrimmageWork(for club: Int) -> [Position: [Int: Int]]? {
+         var counts: [Position: [Int: Int]] = [:]
+         for play in events {
+@@ -70,23 +126,32 @@ private extension GameRecord {
+ }
+ 
+ extension Career {
+-    mutating func recordInjury(_ event: PlayEvent, home: Int, away: Int, preseason: Bool) {
+-        guard let player = event.injuredID, let weeks = event.recoveryWeeks, weeks > 0 else { return }
++    mutating func recordInjury(_ event: PlayEvent, home: Int, away: Int, preseason: Bool, game: GameRecord? = nil) {
++        guard let player = event.injuredID, let weeks = event.recoveryWeeks, weeks >= 0 else { return }
+         let club = clubs[home].players.contains { $0.id == player } ? home : away
+         guard let athlete = clubs[club].players.first(where: { $0.id == player }) else { return }
++        let next = game?.nextAssignment(after: event, player: player, club: club).flatMap { job, id -> MedicalExit.Cover? in
++            guard id != player, let peer = clubs[club].players.first(where: { $0.id == id }) else { return nil }
++            return .init(job: job, id: id, name: peer.name)
++        }
++        let follow = weeks > 0 ? medicalFollowUp(for: athlete, club: club, incident: event.id) : nil
++        let report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
++                                  club: club, expectedWeeks: weeks, preseason: preseason, followUp: follow,
++                                  exit: MedicalExit(clock: event.filmClock, next: next))
++        if injuriesByPlayer == nil { injuriesByPlayer = [:] }
++        injuriesByPlayer?[player, default: []].append(report)
++    }
++
++    private func medicalFollowUp(for athlete: Athlete, club: Int, incident: Int) -> MedicalFollowUp {
+         let depth = clubs[club].depth(at: athlete.position).filter { $0.weeksOut == 0 }
+         let starters = depth.prefix(athlete.position.startingJobs(in: clubs[club].plan)).map(\.id)
+         // Keep the medical review reproducible without taking a draw from another game or decision.
+-        var review = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: player) ^ UInt64(event.id))
++        var review = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: athlete.id) ^ UInt64(incident))
+         let response = review.unit()
+         let early = 0.12 + (clubs[club].plan.recovery ?? 0.65) * 0.12
+-        let follow = MedicalFollowUp(position: athlete.position,
+-                                     otherStarters: starters.contains(player) ? starters.filter { $0 != player } : nil,
+-                                     adjustment: response < early ? -1 : response > 0.86 ? 1 : 0)
+-        let report = InjuryRecord(year: preseason ? year + 1 : year, week: preseason ? (campGamesPlayed ?? 1) : week,
+-                                  club: club, expectedWeeks: weeks, preseason: preseason, followUp: follow)
+-        if injuriesByPlayer == nil { injuriesByPlayer = [:] }
+-        injuriesByPlayer?[player, default: []].append(report)
++        return MedicalFollowUp(position: athlete.position,
++                               otherStarters: starters.contains(athlete.id) ? starters.filter { $0 != athlete.id } : nil,
++                               adjustment: response < early ? -1 : response > 0.86 ? 1 : 0)
+     }
+ 
+     mutating func observeMedicalAbsences(in game: GameRecord) {
+@@ -141,7 +206,15 @@ extension Career {
+             let club = clubs.indices.contains(report.club) ? clubs[report.club].name : "Former club"
+             let date = report.preseason ? "Preseason \(report.week)" : Self.weekName(report.week)
+             let estimate = "\(report.expectedWeeks) \(report.expectedWeeks == 1 ? "week" : "weeks")"
+-            var lines = ["\(report.year) · \(date) · \(club)", "Opening estimate · \(estimate) out"]
++            var lines = ["\(report.year) · \(date) · \(club)"]
++            if let exit = report.exit {
++                var status = "Exit play · " + exit.clock
++                if report.expectedWeeks == 0 { status += " · Out for this game only" }
++                lines.append(status)
++                if let next = exit.next { lines.append("Next at \(next.job) · \(next.name)") }
++                if report.expectedWeeks == 0 { return lines.joined(separator: "\n") }
++            }
++            lines.append("Opening estimate · \(estimate) out")
+             guard let follow = report.followUp else { return (lines + ["Clearance date unrecorded."]).joined(separator: "\n") }
+             if let clearance = follow.clearance {
+                 lines.append("Cleared · \(clearance) · \(follow.elapsed) \(follow.elapsed == 1 ? "week" : "weeks") out")
+diff --git a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+index 625f017..7cbd636 100644
+--- a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
++++ b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+@@ -2,6 +2,88 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class MedicalHistoryTests: XCTestCase {
++    func testSingleGameExitFilesTheNextActualAssignmentWithoutAContractPenalty() throws {
++        var career = Career(seed: 31741)
++        let club = career.openings[0], opponent = (club + 1) % 32
++        try career.acceptJob(club)
++        let tightEnds = career.clubs[club].depth(at: .te)
++        let starter = tightEnds[0], backup = tightEnds[1]
++        let before = career.evaluation(of: starter, for: club)
++        var event = PlayEvent(id: 4, quarter: 1, seconds: 747, offenseID: club, down: 1,
++                              toGo: 10, spot: 40, kind: .run, yards: 4)
++        event.injuredID = starter.id
++        event.recoveryWeeks = 0
++        event.personnel = .init(twoTightEnds: true, nickel: false)
++        event.offensiveUnit = Array(0..<10) + [starter.id]
++        var peer = event
++        peer.id = 5
++        peer.injuredID = nil
++        peer.offensiveUnit[10] = backup.id
++        var game = GameRecord(homeID: club, awayID: opponent)
++        game.events = [event, peer]
++        career.recordInjury(event, home: club, away: opponent, preseason: false, game: game)
++        let file = try XCTUnwrap(career.injuriesByPlayer?[starter.id]?.last)
++        XCTAssertEqual(file.exit?.next?.id, backup.id)
++        XCTAssertNil(file.followUp)
++        XCTAssertEqual(career.medicalHistory(for: starter.id).last?.components(separatedBy: "\n").suffix(2),
++                       ["Exit play · Q1 12:27 · Out for this game only", "Next at TE · " + backup.name])
++        // A single long absence plus a one-game exit still counts as just one multiweek absence.
++        let older = InjuryRecord(year: career.year, week: 1, club: club, expectedWeeks: 10, preseason: false)
++        career.injuriesByPlayer = [starter.id: [older]]
++        let withLongAbsence = career.evaluation(of: starter, for: club)
++        career.injuriesByPlayer?[starter.id]?.append(file)
++        XCTAssertEqual(career.evaluation(of: starter, for: club), withLongAbsence)
++        career.injuriesByPlayer = [starter.id: [file]]
++        XCTAssertEqual(career.evaluation(of: starter, for: club), before)
++        let saved = try PropertyListEncoder().encode(career)
++        let reopened = try PropertyListDecoder().decode(Career.self, from: saved)
++        XCTAssertEqual(reopened.medicalHistory(for: starter.id), career.medicalHistory(for: starter.id))
++
++        // The offense replaces the second tight end with a wideout on the next snap.
++        // A later heavy set is not evidence of an immediate replacement.
++        var otherPackage = peer
++        otherPackage.personnel = .init(twoTightEnds: false, nickel: false)
++        game.events = [event, otherPackage, peer]
++        career.recordInjury(event, home: club, away: opponent, preseason: true, game: game)
++        let camp = try XCTUnwrap(career.injuriesByPlayer?[starter.id]?.last)
++        XCTAssertTrue(camp.preseason)
++        XCTAssertNil(camp.exit?.next)
++        var uncharted = peer
++        uncharted.personnel = nil
++        game.events = [event, uncharted, peer]
++        career.recordInjury(event, home: club, away: opponent, preseason: false, game: game)
++        XCTAssertNil(career.injuriesByPlayer?[starter.id]?.last?.exit?.next)
++    }
++
++    func testInjuredPunterFilesTheNextKickFromHisClubAndNoImaginaryFinalSnap() throws {
++        var career = Career(seed: 1306)
++        let kickers = career.clubs[0].depth(at: .k), punters = career.clubs[0].depth(at: .p)
++        let punter = punters[0], emergency = kickers[0]
++        var event = PlayEvent(id: 12, quarter: 5, seconds: 370, offenseID: 0, down: 4,
++                              toGo: 8, spot: 30, kind: .punt, yards: 45)
++        event.carrierID = punter.id
++        event.injuredID = punter.id
++        event.recoveryWeeks = 1
++        var opposingPunt = event
++        opposingPunt.id = 13
++        opposingPunt.offenseID = 1
++        opposingPunt.carrierID = career.clubs[1].depth(at: .p)[0].id
++        var replacement = event
++        replacement.id = 14
++        replacement.injuredID = nil
++        replacement.carrierID = emergency.id
++        var game = GameRecord(homeID: 0, awayID: 1)
++        game.events = [event, opposingPunt, replacement]
++        career.recordInjury(event, home: 0, away: 1, preseason: false, game: game)
++        let file = try XCTUnwrap(career.injuriesByPlayer?[punter.id]?.last)
++        XCTAssertEqual(file.exit?.clock, "OT1 6:10")
++        XCTAssertEqual(file.exit?.next, .init(job: "punter", id: emergency.id, name: emergency.name))
++        XCTAssertNotNil(file.followUp)
++        game.events = [event, opposingPunt]
++        career.recordInjury(event, home: 0, away: 1, preseason: false, game: game)
++        XCTAssertNil(career.injuriesByPlayer?[punter.id]?.last?.exit?.next)
++    }
++
+     func testLateReviewClearsEarlyOnTimeOrLateWithoutChangingTheInitialEstimate() throws {
+         let team = Career(seed: 19).clubs[0]
+         for adjustment in -1...1 {
+diff --git a/Tools/Experiments/MedicalExitAndReturn/README.md b/Tools/Experiments/MedicalExitAndReturn/README.md
+new file mode 100644
+index 0000000..6bb64c1
+--- /dev/null
++++ b/Tools/Experiments/MedicalExitAndReturn/README.md
+@@ -0,0 +1,18 @@
++# In-game medical exits and the next depth-chart decision
++
++Seven seasons across four ordinary Windows careers included 122 club games and 187 exits. All 84 game-only exits now survive in the medical file after reopening. The following same-unit play identified the next player in the recorded assignment in 168 cases. The others have an exit clock without a named replacement. A change of personnel can remove the injured player's job.
++
++The same careers retained every original positive-duration medical record and follow-up across all clubs (2,289), and added 1,799 game-only reports including camp and postseason. The next-game availability, final club standings, season statistics and random state matched. The medical entry sits inside the existing optional player file. [Matched seasons and depth choices](../../../docs/playtests/medical-exits-and-returning-depth.json)
++
++For Gulf Landing in seed 31741, TE1 Clayton Lawson left in Week 3 at Q1 12:27. Cyrus Acosta took his assignment on the next snap. The following week Lawson got 66 primary tight-end snaps when retained as TE1. When the GM promoted Acosta, he took 56 primary tight-end snaps and Lawson still appeared elsewhere in the package. The Week 3 medical entry was identical after both decisions.
++
++Run each career in a separate empty directory. The four seed, offer, and year combinations were 31741/0/1, 41877/1/2, 73916/2/2 and 91327/0/2.
++
++```text
++python career.py PREVIOUS_ENGINE.exe OLD_SAVE 31741 --offer 0 --years 1 > before.json
++python career.py NEW_ENGINE.exe NEW_SAVE 31741 --offer 0 --years 1 --filed > after.json
++python compare.py before.json after.json OLD_SAVE/ID.career NEW_SAVE/ID.career
++python depth_choice.py NEW_ENGINE.exe
++```
++
++The checks use naturally occurring game events and recorded assignments. “Exit play” uses the filmed snap clock. A game-only report records no future weeks out. Contract durability continues to use absences extending beyond the injury game. The NFL's surveillance definition likewise includes a removal from participation or a later day of missed participation. [NFL injury surveillance definition](https://www.nfl.com/playerhealthandsafety/resources/press-releases/2017-injury-data-results-media-conference-call)
+diff --git a/Tools/Experiments/MedicalExitAndReturn/career.py b/Tools/Experiments/MedicalExitAndReturn/career.py
+new file mode 100644
+index 0000000..83ceedb
+--- /dev/null
++++ b/Tools/Experiments/MedicalExitAndReturn/career.py
+@@ -0,0 +1,239 @@
++"""Follow actual injuries, exits, replacements and medical files through an ordinary Windows career."""
++
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import runpy
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def units(event):
++    ids = set(event.get("offensiveUnit", []) + event.get("defensiveUnit", []))
++    for kind, sides in [
++        ("scrimmageTry", ("offense", "defense")),
++        ("extraPointPersonnel", ("kicking", "rushing")),
++    ]:
++        extra = event.get(kind, {})
++        for side in sides:
++            ids.update(extra.get(side, []))
++    return ids
++
++
++def check_cover(event, later, club, player, named):
++    attack = event["offenseID"] == club
++    side = "offensiveUnit" if attack else "defensiveUnit"
++    same = [play for play in later if play["offenseID"] == event["offenseID"]]
++    if "personnel" in event:
++        next_play = next(
++            (p for p in same if p["kind"] not in ("fieldGoal", "missedKick", "kickoff", "punt")), None
++        )
++        assert next_play and "personnel" in next_play
++        slot = event[side].index(player)
++        assert next_play[side][slot] == named["id"]
++    else:
++        kind = event["kind"]
++        family = ("fieldGoal", "missedKick") if kind in ("fieldGoal", "missedKick") else (kind,)
++        next_play = next(
++            p
++            for p in same
++            if p["kind"] in family and (kind != "kickoff" or ("safetyKick" in event) == ("safetyKick" in p))
++        )
++        if named["job"] == "kickoff kicker":
++            assert event["defensiveUnit"][0] == player and next_play["defensiveUnit"][0] == named["id"]
++        else:
++            field = "returnerID" if "returner" in named["job"] else "carrierID"
++            assert event[field] == player
++            assert (next_play.get(field) or next_play.get("puntFairCatch", {}).get("receiverID")) == named[
++                "id"
++            ]
++    return next_play["id"]
++
++
++def run(args):
++    args.directory.mkdir(parents=True)
++    cases = []
++    seen = {}
++    rosters = {}
++    missed = Counter()
++    games = []
++    years = []
++    with engine(args.engine, args.directory) as send:
++        market = send("new", seed=args.seed)
++        key = market["careerID"]
++        send("job", key=market["rows"][args.offer]["key"])
++        file = args.directory / (key + ".career")
++        for season in range(args.years):
++            for week in range(1, 23):
++                before = read_career(file, include_history=False)
++                user = before["userClub"]
++                year = before["year"]
++                own = before["clubs"][user]
++                for t in before["clubs"]:
++                    for p in t["players"]:
++                        rosters[p["id"]] = [p["name"], p["position"], t["id"]]
++                send("week")
++                state = read_career(file, include_history=False)
++                book = state.get("latestGame") or {}
++                fixture = (book.get("playedFixture") or {}).get("scheduled") or {}
++                if fixture.get("week") != week or fixture.get("year") != year:
++                    continue
++                events = book["events"]
++                for team in state["clubs"]:
++                    for player in team["players"]:
++                        rosters[player["id"]] = [player["name"], player["position"], team["id"]]
++                gamekey = dict(
++                    year=year,
++                    week=week,
++                    home=book["homeID"],
++                    away=book["awayID"],
++                    homePoints=book["homePoints"],
++                    awayPoints=book["awayPoints"],
++                )
++                games.append(gamekey)
++                active = {p["id"]: p for p in own["players"]}
++                for p in active.values():
++                    if p["weeksOut"] > 0:
++                        missed[p["id"]] += 1
++                        assert all(p["id"] not in units(e) for e in events)
++                for (pid, which), case in list(seen.items()):
++                    if rosters.get(pid, [None, None, None])[2] != user or pid not in active:
++                        continue
++                    line = book["players"].get(str(pid), {})
++                    if line.get("snaps", 0):
++                        position = active[pid]["position"]
++                        group = [p["id"] for p in own["players"] if p["position"] == position]
++                        case["returned"] = dict(
++                            year=year,
++                            week=week,
++                            snaps=line["snaps"],
++                            depth=group.index(pid) + 1,
++                            missed=missed[pid] - case["previousMissed"],
++                        )
++                        del seen[pid, which]
++                for i, e in enumerate(events):
++                    pid = e.get("injuredID")
++                    if pid is None:
++                        continue
++                    player, position, club = rosters[pid]
++                    sides = [name for name in ["offensiveUnit", "defensiveUnit"] if pid in e.get(name, [])]
++                    if len(sides) == 1:
++                        attacking = e["offenseID"]
++                        club = (
++                            attacking
++                            if sides[0] == "offensiveUnit"
++                            else next(t for t in (book["homeID"], book["awayID"]) if t != attacking)
++                        )
++                    later = events[i + 1 :]
++                    assert all(pid not in units(other) for other in later)
++                    cover = None
++                    if len(sides) == 1 and "personnel" in e:
++                        side = sides[0]
++                        index = e[side].index(pid)
++                        nxt = next(
++                            (
++                                other
++                                for other in later
++                                if "personnel" in other
++                                and other["offenseID"] == e["offenseID"]
++                                and other["personnel"] == e["personnel"]
++                                and len(other.get(side, [])) > index
++                            ),
++                            None,
++                        )
++                        if nxt:
++                            candidate = nxt[side][index]
++                            cover = dict(
++                                snap=nxt["id"],
++                                id=candidate,
++                                name=rosters[candidate][0],
++                                position=rosters[candidate][1],
++                            )
++                    hist = [
++                        r
++                        for r in state.get("injuriesByPlayer", {}).get(str(pid), [])
++                        if r["year"] == year and r["week"] == week and not r["preseason"]
++                    ]
++                    filed = hist[-1].get("exit", {}) if hist else {}
++                    cover_play = None
++                    if args.filed:
++                        assert len(hist) == 1 and filed.get("clock"), (pid, year, week)
++                        if e["recoveryWeeks"] == 0:
++                            assert hist[-1].get("followUp") is None
++                        if filed.get("next"):
++                            cover_play = check_cover(e, later, club, pid, filed["next"])
++                    group = [p["id"] for p in before["clubs"][club]["players"] if p["position"] == position]
++                    case = dict(
++                        **gamekey,
++                        club=club,
++                        user=user,
++                        name=player,
++                        position=position,
++                        id=pid,
++                        depth=group.index(pid) + 1 if pid in group else None,
++                        snap=e["id"],
++                        quarter=e["quarter"],
++                        seconds=e["seconds"],
++                        kin=e["kind"],
++                        description=e["detail"],
++                        weeks=e.get("recoveryWeeks"),
++                        onMedicalFile=bool(hist),
++                        nextSameSlot=cover,
++                        filedExit=filed,
++                        nextFiledSnap=cover_play,
++                        unit=sides,
++                        previousMissed=missed[pid],
++                        nextSeconds=later[0]["seconds"] if later else None,
++                        nextQuarter=later[0]["quarter"] if later else None,
++                        timeout=e.get("timeoutTeam"),
++                        offense=e["offenseID"],
++                        out=e.get("outOfBounds"),
++                        points=e["points"],
++                        snapCount=len(events),
++                    )
++                    cases.append(case)
++                    if club == user:
++                        seen[pid, len(cases)] = case
++            send("load", key=key)
++            end = read_career(file, include_history=False)
++            season_rows = [
++                r for rs in end.get("injuriesByPlayer", {}).values() for r in rs if r["year"] == end["year"]
++            ]
++            years.append(
++                dict(
++                    year=end["year"],
++                    user=end["userClub"],
++                    competitiveDuration=Counter(
++                        r["expectedWeeks"] for r in season_rows if not r["preseason"]
++                    ),
++                    preseasonDuration=Counter(r["expectedWeeks"] for r in season_rows if r["preseason"]),
++                )
++            )
++            if season + 1 < args.years:
++                advance_offseason(send, key, end["year"])
++    print(
++        json.dumps(
++            dict(seed=args.seed, years=years, individual=cases, games=games), ensure_ascii=True, indent=2
++        )
++    )
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("engine", type=Path)
++    p.add_argument("directory", type=Path)
++    p.add_argument("seed", type=int)
++    p.add_argument("--years", type=int, default=2)
++    p.add_argument("--offer", type=int, default=0)
++    p.add_argument(
++        "--filed",
++        action="store_true",
++        help="Verify each observed exit and named replacement on the candidate.",
++    )
++    run(p.parse_args())
+diff --git a/Tools/Experiments/MedicalExitAndReturn/compare.py b/Tools/Experiments/MedicalExitAndReturn/compare.py
+new file mode 100644
+index 0000000..c07a2bd
+--- /dev/null
++++ b/Tools/Experiments/MedicalExitAndReturn/compare.py
+@@ -0,0 +1,93 @@
++"""Compare two ordinary medical playtests of the same league seasons."""
++
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++
++from career import read_career
++
++
++def normalized(value):
++    # Swift encodes enum-keyed dictionaries as alternating keys and values.
++    if isinstance(value, dict):
++        return {k: normalized(v) for k, v in value.items()}
++    if isinstance(value, list):
++        if (
++            value
++            and len(value) % 2 == 0
++            and all(isinstance(k, str) for k in value[::2])
++            and all(isinstance(v, dict) for v in value[1::2])
++        ):
++            return {k: normalized(v) for k, v in zip(value[::2], value[1::2])}
++        return [normalized(v) for v in value]
++    return value
++
++
++def compare(old, new, old_state, new_state):
++    assert old["seed"] == new["seed"] and old["games"] == new["games"]
++    assert len(old["individual"]) == len(new["individual"])
++    recorded = Counter()
++    improved = Counter()
++    for previous, checked in zip(old["individual"], new["individual"]):
++        for field in ("name", "year", "week", "club", "weeks", "snap", "description", "returned"):
++            assert previous.get(field) == checked.get(field), (field, previous, checked)
++        assert checked["onMedicalFile"] and checked["filedExit"]["clock"]
++        recorded["exits"] += 1
++        if checked["weeks"] == 0:
++            recorded["gameOnly"] += 1
++        if checked["filedExit"].get("next"):
++            recorded["nextConfirmed"] += 1
++        if not previous["onMedicalFile"]:
++            improved["newlyVisible"] += 1
++
++    assert old_state["schedule"] == new_state["schedule"]
++    assert normalized(old_state["statistics"]) == normalized(new_state["statistics"])
++    assert old_state["random"] == new_state["random"]
++    assert old_state["clubs"] == new_state["clubs"]
++    assert old_state.get("staffOffice") == new_state.get("staffOffice")
++    current = new_state["injuriesByPlayer"]
++    original = old_state["injuriesByPlayer"]
++    actual = {}
++    for player, reports in current.items():
++        positive = [{k: v for k, v in r.items() if k != "exit"} for r in reports if r["expectedWeeks"] > 0]
++        if positive:
++            actual[player] = positive
++    assert actual == original
++
++    def group(report):
++        if report["preseason"]:
++            return "camp"
++        return "playoffs" if report["week"] > 18 else "regularSeason"
++
++    filed = Counter(group(r) for reports in current.values() for r in reports if r["expectedWeeks"] == 0)
++    prior = sum(map(len, original.values()))
++    return {
++        "seed": old["seed"],
++        "years": [r["year"] for r in old["years"]],
++        "clubGames": len(old["games"]),
++        **recorded,
++        **improved,
++        "leagueWidePositiveForecastsPreserved": prior,
++        "leagueWideGameOnlyExits": filed,
++    }
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("before", type=Path)
++    p.add_argument("after", type=Path)
++    p.add_argument("before_save", type=Path)
++    p.add_argument("after_save", type=Path)
++    args = p.parse_args()
++    print(
++        json.dumps(
++            compare(
++                json.loads(args.before.read_text()),
++                json.loads(args.after.read_text()),
++                read_career(args.before_save, include_history=False),
++                read_career(args.after_save, include_history=False),
++            ),
++            indent=2,
++        )
++    )
+diff --git a/Tools/Experiments/MedicalExitAndReturn/depth_choice.py b/Tools/Experiments/MedicalExitAndReturn/depth_choice.py
+new file mode 100644
+index 0000000..a6aa41b
+--- /dev/null
++++ b/Tools/Experiments/MedicalExitAndReturn/depth_choice.py
+@@ -0,0 +1,100 @@
++"""Reopen a real exit, then replay both GM depth choices from the same save."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++from tempfile import TemporaryDirectory
++
++from career import engine, read_career, units
++
++
++STARTER = 1015
++RESERVE = 1016
++
++
++def roster_card(send, player):
++    return next(r for r in send("view", screen="Roster")["rows"] if r["key"] == str(player))
++
++
++def fieldwork(book, club, player):
++    # First tight end has a stable assigned slot in both 11 and 12 personnel.
++    return sum(
++        e["offensiveUnit"][9] == player
++        for e in book["events"]
++        if e["offenseID"] == club and len(e.get("offensiveUnit", [])) == 11 and "personnel" in e
++    )
++
++
++def main(args, study):
++    origin = study / "original"
++    origin.mkdir()
++    with engine(args.engine, origin) as send:
++        jobs = send("new", seed=31741)
++        key = jobs["careerID"]
++        send("job", key=jobs["rows"][0]["key"])
++        for _ in range(3):
++            send("week")
++        save = origin / (key + ".career")
++        data = read_career(save, include_history=False)
++        club = data["userClub"]
++        book = data["latestGame"]
++        incident = book["events"][5]
++        assert incident["injuredID"] == STARTER and incident["recoveryWeeks"] == 0
++        assert [incident["quarter"], incident["seconds"]] == [1, 747]
++        assert [book["events"][idx]["offensiveUnit"][9] for idx in (5, 6)] == [STARTER, RESERVE]
++        assert not any(STARTER in units(play) for play in book["events"][6:])
++        send("load", key=key)
++        notes = [n for n in roster_card(send, STARTER)["careerNotes"] if "2026 · Week 3" in n]
++        if args.previous:
++            assert not notes, notes
++        else:
++            assert len(notes) == 1 and notes[0].splitlines()[1:] == [
++                "Exit play · Q1 12:27 · Out for this game only",
++                "Next at TE · Cyrus Acosta",
++            ], notes
++        assert next(p for p in data["clubs"][club]["players"] if p["id"] == STARTER)["weeksOut"] == 0
++    choices = {}
++    for promote in (False, True):
++        target = study / ("promote" if promote else "retain")
++        target.mkdir()
++        copy = target / save.name
++        shutil.copyfile(save, copy)
++        with engine(args.engine, target) as send:
++            send("load", key=key)
++            if promote:
++                action = next(a for a in roster_card(send, RESERVE)["actions"] if a["title"] == "Move up")
++                send(action["code"], key=str(RESERVE), screen="Roster")
++            send("week")
++            send("load", key=key)
++            out = read_career(copy, include_history=False)
++            played = out["latestGame"]
++            assert played["playedFixture"]["scheduled"]["week"] == 4
++            order = [p["id"] for p in out["clubs"][club]["players"] if p["position"] == "TE"]
++            assert order[0] == (RESERVE if promote else STARTER)
++            work = {
++                str(pid): {
++                    "snaps": played["players"].get(str(pid), {}).get("snaps", 0),
++                    "atFirstTE": fieldwork(played, club, pid),
++                }
++                for pid in (STARTER, RESERVE)
++            }
++            assert work[str(order[0])]["atFirstTE"] > work[str(order[1])]["atFirstTE"]
++            assert [n for n in roster_card(send, STARTER)["careerNotes"] if "2026 · Week 3" in n] == notes
++            choices[target.name] = {
++                "depthOrder": order,
++                "work": work,
++                "score": [played["awayPoints"], played["homePoints"]],
++            }
++    print(json.dumps({"club": data["clubs"][club]["name"], "week3": notes, "week4": choices}, indent=2))
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("engine", type=Path)
++    p.add_argument(
++        "--previous", action="store_true", help="Check the older executable, which omits game-only exits."
++    )
++    args = p.parse_args()
++    with TemporaryDirectory() as folder:
++        main(args, Path(folder))
+diff --git a/docs/playtests/medical-exits-and-returning-depth.json b/docs/playtests/medical-exits-and-returning-depth.json
+new file mode 100644
+index 0000000..9989fa4
+--- /dev/null
++++ b/docs/playtests/medical-exits-and-returning-depth.json
+@@ -0,0 +1,125 @@
++{
++  "publicBase": "f6d11da4ee713580c096bc33813581f57eb949ac",
++  "careers": [
++    {
++      "seed": 31741,
++      "years": [
++        2026
++      ],
++      "clubGames": 17,
++      "exits": 28,
++      "gameOnly": 17,
++      "nextConfirmed": 27,
++      "newlyVisible": 17,
++      "leagueWidePositiveForecastsPreserved": 277,
++      "leagueWideGameOnlyExits": {
++        "regularSeason": 264,
++        "playoffs": 14
++      }
++    },
++    {
++      "seed": 41877,
++      "years": [
++        2026,
++        2027
++      ],
++      "clubGames": 34,
++      "exits": 49,
++      "nextConfirmed": 46,
++      "gameOnly": 18,
++      "newlyVisible": 18,
++      "leagueWidePositiveForecastsPreserved": 631,
++      "leagueWideGameOnlyExits": {
++        "regularSeason": 438,
++        "camp": 40,
++        "playoffs": 27
++      }
++    },
++    {
++      "seed": 73916,
++      "years": [
++        2026,
++        2027
++      ],
++      "clubGames": 37,
++      "exits": 50,
++      "gameOnly": 21,
++      "nextConfirmed": 41,
++      "newlyVisible": 21,
++      "leagueWidePositiveForecastsPreserved": 675,
++      "leagueWideGameOnlyExits": {
++        "regularSeason": 443,
++        "playoffs": 19,
++        "camp": 31
++      }
++    },
++    {
++      "seed": 91327,
++      "years": [
++        2026,
++        2027
++      ],
++      "clubGames": 34,
++      "exits": 60,
++      "gameOnly": 28,
++      "nextConfirmed": 54,
++      "newlyVisible": 28,
++      "leagueWidePositiveForecastsPreserved": 706,
++      "leagueWideGameOnlyExits": {
++        "regularSeason": 475,
++        "playoffs": 16,
++        "camp": 32
++      }
++    }
++  ],
++  "depthChoice": {
++    "club": "Gulf Landing Skippers",
++    "week3": [
++      "2026 \u00b7 Week 3 \u00b7 Gulf Landing Skippers\nExit play \u00b7 Q1 12:27 \u00b7 Out for this game only\nNext at TE \u00b7 Cyrus Acosta"
++    ],
++    "week4": {
++      "retain": {
++        "depthOrder": [
++          1015,
++          1016,
++          1014
++        ],
++        "work": {
++          "1015": {
++            "snaps": 69,
++            "atFirstTE": 66
++          },
++          "1016": {
++            "snaps": 39,
++            "atFirstTE": 1
++          }
++        },
++        "score": [
++          13,
++          27
++        ]
++      },
++      "promote": {
++        "depthOrder": [
++          1016,
++          1015,
++          1014
++        ],
++        "work": {
++          "1015": {
++            "snaps": 28,
++            "atFirstTE": 0
++          },
++          "1016": {
++            "snaps": 57,
++            "atFirstTE": 56
++          }
++        },
++        "score": [
++          3,
++          22
++        ]
++      }
++    }
++  }
++}

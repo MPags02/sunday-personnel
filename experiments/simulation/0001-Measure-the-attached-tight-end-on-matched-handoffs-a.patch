@@ -1,0 +1,3434 @@
+From 2c6e997b908bbfa7f2ba22001211cd8260902103 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:23:51 -0600
+Subject: [PATCH] Measure the attached tight end on matched handoffs and
+ thirty-two club seasons
+
+---
+ .../ClubSeasons/final-all-schemes.json        |  237 ++
+ .../ClubSeasons/final-holdout.json            |  243 ++
+ .../ClubSeasons/final-openings.json           |  163 ++
+ .../ClubSeasons/jobs-holdout.json             |   62 +
+ .../ClubSeasons/released-all-schemes.json     |  230 ++
+ .../ClubSeasons/released-holdout.json         |  230 ++
+ .../ClubSeasons/released-openings.json        |  154 ++
+ .../MatchedHandoffs/README.md                 |   14 +
+ .../final-proposed-blocking-power.json        | 2009 +++++++++++++++++
+ 9 files changed, 3342 insertions(+)
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-all-schemes.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-holdout.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-openings.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/jobs-holdout.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-all-schemes.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-holdout.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-openings.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/final-proposed-blocking-power.json
+
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-all-schemes.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-all-schemes.json
+new file mode 100644
+index 0000000..509ae9f
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-all-schemes.json
+@@ -0,0 +1,237 @@
++[
++  {
++    "carries" : 2,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Big Bend Rooks",
++      "interview" : 1,
++      "seed" : 91100
++    },
++    "namedBlocks" : {
++      "Casey Duncan" : 2
++    },
++    "otherCarries" : 283,
++    "otherYards" : 843,
++    "pointsAgainst" : 486,
++    "pointsFor" : 265,
++    "touchdowns" : 0,
++    "yards" : 9
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 1,
++      "seed" : 91101
++    },
++    "namedBlocks" : {
++      "Abraham Graham" : 1
++    },
++    "otherCarries" : 300,
++    "otherYards" : 1521,
++    "pointsAgainst" : 512,
++    "pointsFor" : 222,
++    "touchdowns" : 0,
++    "yards" : 7
++  },
++  {
++    "carries" : 4,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Rain City Cedars",
++      "interview" : 1,
++      "seed" : 91102
++    },
++    "namedBlocks" : {
++      "Francisco Byrd" : 4
++    },
++    "otherCarries" : 266,
++    "otherYards" : 1014,
++    "pointsAgainst" : 285,
++    "pointsFor" : 278,
++    "touchdowns" : 0,
++    "yards" : 8
++  },
++  {
++    "carries" : 6,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "Pacific Point Terns",
++      "interview" : 1,
++      "seed" : 91103
++    },
++    "namedBlocks" : {
++      "Jamal Quinn" : 5,
++      "Noah Ross" : 1
++    },
++    "otherCarries" : 345,
++    "otherYards" : 1534,
++    "pointsAgainst" : 387,
++    "pointsFor" : 441,
++    "touchdowns" : 1,
++    "yards" : 13
++  },
++  {
++    "carries" : 11,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "High Desert Owls",
++      "interview" : 1,
++      "seed" : 91104
++    },
++    "namedBlocks" : {
++      "Brian Dawson" : 1,
++      "Colby Burton" : 5,
++      "Keane Chapman" : 5
++    },
++    "otherCarries" : 359,
++    "otherYards" : 1287,
++    "pointsAgainst" : 281,
++    "pointsFor" : 288,
++    "touchdowns" : 0,
++    "yards" : 18
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Cascade Ridge Stags",
++      "interview" : 1,
++      "seed" : 91105
++    },
++    "namedBlocks" : {
++      "Clayton Coleman" : 2,
++      "Malcolm Kaur" : 1
++    },
++    "otherCarries" : 422,
++    "otherYards" : 1394,
++    "pointsAgainst" : 473,
++    "pointsFor" : 220,
++    "touchdowns" : 0,
++    "yards" : 3
++  },
++  {
++    "carries" : 6,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "Gulf Landing Skippers",
++      "interview" : 1,
++      "seed" : 91106
++    },
++    "namedBlocks" : {
++      "Gabriel Aguilar" : 3,
++      "Jay Bellamy" : 3
++    },
++    "otherCarries" : 506,
++    "otherYards" : 1759,
++    "pointsAgainst" : 257,
++    "pointsFor" : 215,
++    "touchdowns" : 0,
++    "yards" : 15
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Eastgate Foxes",
++      "interview" : 1,
++      "seed" : 91107
++    },
++    "namedBlocks" : {
++      "Silas Baptiste" : 1
++    },
++    "otherCarries" : 397,
++    "otherYards" : 1651,
++    "pointsAgainst" : 328,
++    "pointsFor" : 443,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 0,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Flint Hills Copperheads",
++      "interview" : 1,
++      "seed" : 91108
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 356,
++    "otherYards" : 1348,
++    "pointsAgainst" : 343,
++    "pointsFor" : 215,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 0,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Golden Gate Seals",
++      "interview" : 1,
++      "seed" : 91110
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 432,
++    "otherYards" : 1704,
++    "pointsAgainst" : 325,
++    "pointsFor" : 206,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 11,
++    "firstDowns" : 7,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 3,
++      "seed" : 91111
++    },
++    "namedBlocks" : {
++      "Miles Salazar" : 7,
++      "Quentin Fowler" : 4
++    },
++    "otherCarries" : 332,
++    "otherYards" : 1506,
++    "pointsAgainst" : 451,
++    "pointsFor" : 189,
++    "touchdowns" : 1,
++    "yards" : 34
++  },
++  {
++    "carries" : 5,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Blue Ridge Lanterns",
++      "interview" : 2,
++      "seed" : 91113
++    },
++    "namedBlocks" : {
++      "Griffin Patterson" : 3,
++      "Jonathan Ford" : 2
++    },
++    "otherCarries" : 417,
++    "otherYards" : 1956,
++    "pointsAgainst" : 362,
++    "pointsFor" : 276,
++    "touchdowns" : 0,
++    "yards" : 11
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-holdout.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-holdout.json
+new file mode 100644
+index 0000000..7e1a739
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-holdout.json
+@@ -0,0 +1,243 @@
++[
++  {
++    "carries" : 3,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Fox River Pilots",
++      "interview" : 1,
++      "seed" : 630101
++    },
++    "namedBlocks" : {
++      "Bradley Ramírez" : 3
++    },
++    "otherCarries" : 402,
++    "otherYards" : 1438,
++    "pointsAgainst" : 217,
++    "pointsFor" : 297,
++    "touchdowns" : 0,
++    "yards" : 1
++  },
++  {
++    "carries" : 2,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Laurel City Swifts",
++      "interview" : 2,
++      "seed" : 630220
++    },
++    "namedBlocks" : {
++      "Anthony Richardson" : 1,
++      "Connor Watson" : 1
++    },
++    "otherCarries" : 235,
++    "otherYards" : 1237,
++    "pointsAgainst" : 388,
++    "pointsFor" : 296,
++    "touchdowns" : 0,
++    "yards" : 8
++  },
++  {
++    "carries" : 4,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "Cypress City Kings",
++      "interview" : 3,
++      "seed" : 630339
++    },
++    "namedBlocks" : {
++      "Aidan Martin" : 3,
++      "Micah Esparza" : 1
++    },
++    "otherCarries" : 545,
++    "otherYards" : 2583,
++    "pointsAgainst" : 168,
++    "pointsFor" : 314,
++    "touchdowns" : 0,
++    "yards" : 10
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Silver Basin Comets",
++      "interview" : 1,
++      "seed" : 630458
++    },
++    "namedBlocks" : {
++      "Colby Byrd" : 1,
++      "Paul Young" : 2
++    },
++    "otherCarries" : 511,
++    "otherYards" : 1716,
++    "pointsAgainst" : 243,
++    "pointsFor" : 296,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 6,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Blue Ridge Lanterns",
++      "interview" : 2,
++      "seed" : 630577
++    },
++    "namedBlocks" : {
++      "Anton Nash" : 3,
++      "Diego Choi" : 3
++    },
++    "otherCarries" : 372,
++    "otherYards" : 1717,
++    "pointsAgainst" : 441,
++    "pointsFor" : 370,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 2,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Cascade Ridge Stags",
++      "interview" : 3,
++      "seed" : 630696
++    },
++    "namedBlocks" : {
++      "Jacob Blake" : 2
++    },
++    "otherCarries" : 292,
++    "otherYards" : 1008,
++    "pointsAgainst" : 379,
++    "pointsFor" : 283,
++    "touchdowns" : 0,
++    "yards" : -1
++  },
++  {
++    "carries" : 4,
++    "firstDowns" : 4,
++    "games" : 17,
++    "job" : {
++      "club" : "Fox River Pilots",
++      "interview" : 1,
++      "seed" : 630815
++    },
++    "namedBlocks" : {
++      "Aidan Aguilar" : 2,
++      "Ellis Hale" : 1,
++      "Spencer Allen" : 1
++    },
++    "otherCarries" : 420,
++    "otherYards" : 1744,
++    "pointsAgainst" : 366,
++    "pointsFor" : 296,
++    "touchdowns" : 0,
++    "yards" : 11
++  },
++  {
++    "carries" : 14,
++    "firstDowns" : 11,
++    "games" : 17,
++    "job" : {
++      "club" : "High Desert Owls",
++      "interview" : 2,
++      "seed" : 630934
++    },
++    "namedBlocks" : {
++      "Dorian Adeyemi" : 2,
++      "José Lewis" : 6,
++      "Luis Hines" : 6
++    },
++    "otherCarries" : 398,
++    "otherYards" : 2497,
++    "pointsAgainst" : 474,
++    "pointsFor" : 371,
++    "touchdowns" : 0,
++    "yards" : 99
++  },
++  {
++    "carries" : 4,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Atlantic Reach Sailors",
++      "interview" : 3,
++      "seed" : 631053
++    },
++    "namedBlocks" : {
++      "Felix Reynolds" : 2,
++      "Garrett Pierce" : 2
++    },
++    "otherCarries" : 303,
++    "otherYards" : 1379,
++    "pointsAgainst" : 365,
++    "pointsFor" : 384,
++    "touchdowns" : 0,
++    "yards" : 13
++  },
++  {
++    "carries" : 4,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Flint Hills Copperheads",
++      "interview" : 1,
++      "seed" : 631172
++    },
++    "namedBlocks" : {
++      "Asher Walker" : 1,
++      "Christian Park" : 3
++    },
++    "otherCarries" : 446,
++    "otherYards" : 1620,
++    "pointsAgainst" : 378,
++    "pointsFor" : 245,
++    "touchdowns" : 0,
++    "yards" : 12
++  },
++  {
++    "carries" : 12,
++    "firstDowns" : 6,
++    "games" : 17,
++    "job" : {
++      "club" : "Cascade Ridge Stags",
++      "interview" : 2,
++      "seed" : 631291
++    },
++    "namedBlocks" : {
++      "Arthur Benton" : 3,
++      "Daniel Bradford" : 9
++    },
++    "otherCarries" : 375,
++    "otherYards" : 1169,
++    "pointsAgainst" : 328,
++    "pointsFor" : 249,
++    "touchdowns" : 1,
++    "yards" : 46
++  },
++  {
++    "carries" : 4,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Magnolia Forge",
++      "interview" : 3,
++      "seed" : 631410
++    },
++    "namedBlocks" : {
++      "Colby Aguilar" : 1,
++      "Hugo Gates" : 1,
++      "Jabari Bellamy" : 2
++    },
++    "otherCarries" : 330,
++    "otherYards" : 1153,
++    "pointsAgainst" : 346,
++    "pointsFor" : 181,
++    "touchdowns" : 0,
++    "yards" : 5
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-openings.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-openings.json
+new file mode 100644
+index 0000000..d8389d7
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/final-openings.json
+@@ -0,0 +1,163 @@
++[
++  {
++    "carries" : 1,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Golden Gate Seals",
++      "interview" : 1,
++      "seed" : 76214
++    },
++    "namedBlocks" : {
++      "Felix Beasley" : 1
++    },
++    "otherCarries" : 267,
++    "otherYards" : 1017,
++    "pointsAgainst" : 387,
++    "pointsFor" : 254,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 13,
++    "firstDowns" : 10,
++    "games" : 17,
++    "job" : {
++      "club" : "Magnolia Forge",
++      "interview" : 1,
++      "seed" : 80856
++    },
++    "namedBlocks" : {
++      "Brandon Khan" : 1,
++      "Daniel Morgan" : 7,
++      "Walter Duarte" : 5
++    },
++    "otherCarries" : 463,
++    "otherYards" : 2363,
++    "pointsAgainst" : 278,
++    "pointsFor" : 380,
++    "touchdowns" : 0,
++    "yards" : 46
++  },
++  {
++    "carries" : 0,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 1,
++      "seed" : 68112
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 273,
++    "otherYards" : 758,
++    "pointsAgainst" : 346,
++    "pointsFor" : 263,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 12,
++    "firstDowns" : 5,
++    "games" : 17,
++    "job" : {
++      "club" : "Golden Gate Seals",
++      "interview" : 1,
++      "seed" : 95179
++    },
++    "namedBlocks" : {
++      "Eli Craig" : 2,
++      "Marcus Barker" : 9,
++      "Owen Burton" : 1
++    },
++    "otherCarries" : 393,
++    "otherYards" : 1647,
++    "pointsAgainst" : 415,
++    "pointsFor" : 275,
++    "touchdowns" : 2,
++    "yards" : 13
++  },
++  {
++    "carries" : 5,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Channel Bay Otters",
++      "interview" : 1,
++      "seed" : 44851
++    },
++    "namedBlocks" : {
++      "Carson Ibrahim" : 2,
++      "Emerson King" : 3
++    },
++    "otherCarries" : 277,
++    "otherYards" : 903,
++    "pointsAgainst" : 275,
++    "pointsFor" : 214,
++    "touchdowns" : 0,
++    "yards" : 3
++  },
++  {
++    "carries" : 5,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 1,
++      "seed" : 51902
++    },
++    "namedBlocks" : {
++      "Logan Blair" : 2,
++      "William Price" : 3
++    },
++    "otherCarries" : 402,
++    "otherYards" : 1511,
++    "pointsAgainst" : 371,
++    "pointsFor" : 236,
++    "touchdowns" : 0,
++    "yards" : 3
++  },
++  {
++    "carries" : 13,
++    "firstDowns" : 6,
++    "games" : 17,
++    "job" : {
++      "club" : "Redwood City Lynx",
++      "interview" : 1,
++      "seed" : 83610
++    },
++    "namedBlocks" : {
++      "Jesse Ross" : 9,
++      "Maxwell Holland" : 4
++    },
++    "otherCarries" : 472,
++    "otherYards" : 2337,
++    "pointsAgainst" : 299,
++    "pointsFor" : 411,
++    "touchdowns" : 1,
++    "yards" : 33
++  },
++  {
++    "carries" : 15,
++    "firstDowns" : 7,
++    "games" : 17,
++    "job" : {
++      "club" : "Prairie City Bison",
++      "interview" : 1,
++      "seed" : 71264
++    },
++    "namedBlocks" : {
++      "Dorian Bradford" : 6,
++      "Kwame Burns" : 3,
++      "Victor Hansen" : 4
++    },
++    "otherCarries" : 400,
++    "otherYards" : 2351,
++    "pointsAgainst" : 342,
++    "pointsFor" : 460,
++    "touchdowns" : 3,
++    "yards" : 31
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/jobs-holdout.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/jobs-holdout.json
+new file mode 100644
+index 0000000..5788e4f
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/jobs-holdout.json
+@@ -0,0 +1,62 @@
++[
++  {
++    "seed": 630101,
++    "interview": 1,
++    "club": "Fox River Pilots"
++  },
++  {
++    "seed": 630220,
++    "interview": 2,
++    "club": "Laurel City Swifts"
++  },
++  {
++    "seed": 630339,
++    "interview": 3,
++    "club": "Cypress City Kings"
++  },
++  {
++    "seed": 630458,
++    "interview": 1,
++    "club": "Silver Basin Comets"
++  },
++  {
++    "seed": 630577,
++    "interview": 2,
++    "club": "Blue Ridge Lanterns"
++  },
++  {
++    "seed": 630696,
++    "interview": 3,
++    "club": "Cascade Ridge Stags"
++  },
++  {
++    "seed": 630815,
++    "interview": 1,
++    "club": "Fox River Pilots"
++  },
++  {
++    "seed": 630934,
++    "interview": 2,
++    "club": "High Desert Owls"
++  },
++  {
++    "seed": 631053,
++    "interview": 3,
++    "club": "Atlantic Reach Sailors"
++  },
++  {
++    "seed": 631172,
++    "interview": 1,
++    "club": "Flint Hills Copperheads"
++  },
++  {
++    "seed": 631291,
++    "interview": 2,
++    "club": "Cascade Ridge Stags"
++  },
++  {
++    "seed": 631410,
++    "interview": 3,
++    "club": "Magnolia Forge"
++  }
++]
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-all-schemes.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-all-schemes.json
+new file mode 100644
+index 0000000..ac08957
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-all-schemes.json
+@@ -0,0 +1,230 @@
++[
++  {
++    "carries" : 3,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "Big Bend Rooks",
++      "interview" : 1,
++      "seed" : 91100
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 300,
++    "otherYards" : 1164,
++    "pointsAgainst" : 401,
++    "pointsFor" : 309,
++    "touchdowns" : 0,
++    "yards" : 10
++  },
++  {
++    "carries" : 2,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 1,
++      "seed" : 91101
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 309,
++    "otherYards" : 1604,
++    "pointsAgainst" : 546,
++    "pointsFor" : 252,
++    "touchdowns" : 0,
++    "yards" : 6
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Rain City Cedars",
++      "interview" : 1,
++      "seed" : 91102
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 259,
++    "otherYards" : 883,
++    "pointsAgainst" : 304,
++    "pointsFor" : 250,
++    "touchdowns" : 0,
++    "yards" : 2
++  },
++  {
++    "carries" : 8,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Pacific Point Terns",
++      "interview" : 1,
++      "seed" : 91103
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 395,
++    "otherYards" : 1692,
++    "pointsAgainst" : 399,
++    "pointsFor" : 504,
++    "touchdowns" : 0,
++    "yards" : 19
++  },
++  {
++    "carries" : 11,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "High Desert Owls",
++      "interview" : 1,
++      "seed" : 91104
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 385,
++    "otherYards" : 1362,
++    "pointsAgainst" : 323,
++    "pointsFor" : 300,
++    "touchdowns" : 0,
++    "yards" : 15
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Cascade Ridge Stags",
++      "interview" : 1,
++      "seed" : 91105
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 400,
++    "otherYards" : 1164,
++    "pointsAgainst" : 441,
++    "pointsFor" : 242,
++    "touchdowns" : 0,
++    "yards" : 3
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Gulf Landing Skippers",
++      "interview" : 1,
++      "seed" : 91106
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 473,
++    "otherYards" : 1740,
++    "pointsAgainst" : 326,
++    "pointsFor" : 222,
++    "touchdowns" : 1,
++    "yards" : 6
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Eastgate Foxes",
++      "interview" : 1,
++      "seed" : 91107
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 406,
++    "otherYards" : 1508,
++    "pointsAgainst" : 407,
++    "pointsFor" : 398,
++    "touchdowns" : 0,
++    "yards" : -3
++  },
++  {
++    "carries" : 0,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Flint Hills Copperheads",
++      "interview" : 1,
++      "seed" : 91108
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 353,
++    "otherYards" : 1298,
++    "pointsAgainst" : 330,
++    "pointsFor" : 202,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Golden Gate Seals",
++      "interview" : 1,
++      "seed" : 91110
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 476,
++    "otherYards" : 1938,
++    "pointsAgainst" : 304,
++    "pointsFor" : 215,
++    "touchdowns" : 0,
++    "yards" : 2
++  },
++  {
++    "carries" : 14,
++    "firstDowns" : 7,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 3,
++      "seed" : 91111
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 333,
++    "otherYards" : 1434,
++    "pointsAgainst" : 429,
++    "pointsFor" : 203,
++    "touchdowns" : 0,
++    "yards" : 54
++  },
++  {
++    "carries" : 6,
++    "firstDowns" : 6,
++    "games" : 17,
++    "job" : {
++      "club" : "Blue Ridge Lanterns",
++      "interview" : 2,
++      "seed" : 91113
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 407,
++    "otherYards" : 2030,
++    "pointsAgainst" : 415,
++    "pointsFor" : 299,
++    "touchdowns" : 1,
++    "yards" : 26
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-holdout.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-holdout.json
+new file mode 100644
+index 0000000..f0d1b23
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-holdout.json
+@@ -0,0 +1,230 @@
++[
++  {
++    "carries" : 2,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Fox River Pilots",
++      "interview" : 1,
++      "seed" : 630101
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 380,
++    "otherYards" : 1354,
++    "pointsAgainst" : 245,
++    "pointsFor" : 284,
++    "touchdowns" : 0,
++    "yards" : 21
++  },
++  {
++    "carries" : 2,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Laurel City Swifts",
++      "interview" : 2,
++      "seed" : 630220
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 268,
++    "otherYards" : 1388,
++    "pointsAgainst" : 405,
++    "pointsFor" : 367,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 2,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Cypress City Kings",
++      "interview" : 3,
++      "seed" : 630339
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 576,
++    "otherYards" : 2456,
++    "pointsAgainst" : 147,
++    "pointsFor" : 333,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Silver Basin Comets",
++      "interview" : 1,
++      "seed" : 630458
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 478,
++    "otherYards" : 1584,
++    "pointsAgainst" : 287,
++    "pointsFor" : 262,
++    "touchdowns" : 0,
++    "yards" : 6
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Blue Ridge Lanterns",
++      "interview" : 2,
++      "seed" : 630577
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 369,
++    "otherYards" : 1557,
++    "pointsAgainst" : 438,
++    "pointsFor" : 335,
++    "touchdowns" : 0,
++    "yards" : -1
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Cascade Ridge Stags",
++      "interview" : 3,
++      "seed" : 630696
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 285,
++    "otherYards" : 1026,
++    "pointsAgainst" : 414,
++    "pointsFor" : 254,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 3,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Fox River Pilots",
++      "interview" : 1,
++      "seed" : 630815
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 421,
++    "otherYards" : 1736,
++    "pointsAgainst" : 383,
++    "pointsFor" : 249,
++    "touchdowns" : 0,
++    "yards" : 8
++  },
++  {
++    "carries" : 9,
++    "firstDowns" : 8,
++    "games" : 17,
++    "job" : {
++      "club" : "High Desert Owls",
++      "interview" : 2,
++      "seed" : 630934
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 416,
++    "otherYards" : 2576,
++    "pointsAgainst" : 335,
++    "pointsFor" : 364,
++    "touchdowns" : 0,
++    "yards" : 89
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Atlantic Reach Sailors",
++      "interview" : 3,
++      "seed" : 631053
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 304,
++    "otherYards" : 1444,
++    "pointsAgainst" : 333,
++    "pointsFor" : 403,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Flint Hills Copperheads",
++      "interview" : 1,
++      "seed" : 631172
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 462,
++    "otherYards" : 1808,
++    "pointsAgainst" : 309,
++    "pointsFor" : 338,
++    "touchdowns" : 0,
++    "yards" : 2
++  },
++  {
++    "carries" : 5,
++    "firstDowns" : 2,
++    "games" : 17,
++    "job" : {
++      "club" : "Cascade Ridge Stags",
++      "interview" : 2,
++      "seed" : 631291
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 377,
++    "otherYards" : 1176,
++    "pointsAgainst" : 318,
++    "pointsFor" : 197,
++    "touchdowns" : 0,
++    "yards" : 3
++  },
++  {
++    "carries" : 1,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Magnolia Forge",
++      "interview" : 3,
++      "seed" : 631410
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 324,
++    "otherYards" : 1223,
++    "pointsAgainst" : 405,
++    "pointsFor" : 259,
++    "touchdowns" : 0,
++    "yards" : -4
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-openings.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-openings.json
+new file mode 100644
+index 0000000..e87db8d
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/ClubSeasons/released-openings.json
+@@ -0,0 +1,154 @@
++[
++  {
++    "carries" : 0,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Golden Gate Seals",
++      "interview" : 1,
++      "seed" : 76214
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 313,
++    "otherYards" : 1083,
++    "pointsAgainst" : 406,
++    "pointsFor" : 286,
++    "touchdowns" : 0,
++    "yards" : 0
++  },
++  {
++    "carries" : 15,
++    "firstDowns" : 11,
++    "games" : 17,
++    "job" : {
++      "club" : "Magnolia Forge",
++      "interview" : 1,
++      "seed" : 80856
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 501,
++    "otherYards" : 2719,
++    "pointsAgainst" : 247,
++    "pointsFor" : 402,
++    "touchdowns" : 0,
++    "yards" : 85
++  },
++  {
++    "carries" : 2,
++    "firstDowns" : 0,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 1,
++      "seed" : 68112
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 250,
++    "otherYards" : 775,
++    "pointsAgainst" : 416,
++    "pointsFor" : 269,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 10,
++    "firstDowns" : 3,
++    "games" : 17,
++    "job" : {
++      "club" : "Golden Gate Seals",
++      "interview" : 1,
++      "seed" : 95179
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 372,
++    "otherYards" : 1653,
++    "pointsAgainst" : 358,
++    "pointsFor" : 257,
++    "touchdowns" : 0,
++    "yards" : 12
++  },
++  {
++    "carries" : 5,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Channel Bay Otters",
++      "interview" : 1,
++      "seed" : 44851
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 277,
++    "otherYards" : 879,
++    "pointsAgainst" : 260,
++    "pointsFor" : 236,
++    "touchdowns" : 0,
++    "yards" : -4
++  },
++  {
++    "carries" : 8,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Port Union Beacons",
++      "interview" : 1,
++      "seed" : 51902
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 377,
++    "otherYards" : 1464,
++    "pointsAgainst" : 359,
++    "pointsFor" : 287,
++    "touchdowns" : 0,
++    "yards" : 12
++  },
++  {
++    "carries" : 13,
++    "firstDowns" : 1,
++    "games" : 17,
++    "job" : {
++      "club" : "Redwood City Lynx",
++      "interview" : 1,
++      "seed" : 83610
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 492,
++    "otherYards" : 2561,
++    "pointsAgainst" : 268,
++    "pointsFor" : 367,
++    "touchdowns" : 0,
++    "yards" : 4
++  },
++  {
++    "carries" : 21,
++    "firstDowns" : 12,
++    "games" : 17,
++    "job" : {
++      "club" : "Prairie City Bison",
++      "interview" : 1,
++      "seed" : 71264
++    },
++    "namedBlocks" : {
++
++    },
++    "otherCarries" : 410,
++    "otherYards" : 2440,
++    "pointsAgainst" : 337,
++    "pointsFor" : 441,
++    "touchdowns" : 3,
++    "yards" : 60
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+index ad518dd..8504dcd 100644
+--- a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/README.md
+@@ -26,3 +26,17 @@ Compile main.swift against a testing-enabled PersonnelCore, then run:
+ On an ordinary short-yardage handoff to the outside from two-tight-end personnel, the playside attached end can be assigned the playside shoulder defender. The tackle still handles the defensive end. The additional matchup weighs whether the tight end can establish outside leverage, using his strength, technique and speed against the force defender. The resulting adjustment to the lane is signed and bounded. The relative influence is an experimental tuning choice. The optional film item names both players. An older gamebook without the assignment keeps its original chart.
+ 
+ The candidate uses the existing two-tight-end lineup. Test the effect of the block on the field before judging a separate personnel substitution. The ClubSeasons observer uses the same ordinary interview offers as the availability study. It measures gains and conversions on charted outside runs, checks all named players were on the proper units, and records the rest of the carries and team scoring. [Open playtest](https://github.com/MPags02/sunday-personnel/issues/111)
++
++## What changed on the field
++
++In 3,200 new pairs on the trial engine, changing only the second tight ends’ power from 50 to 90 changed the gain on 52 of 520 marked outside runs. The released engine produced identical events on all 540 such runs in its own 3,200 pairs. Each pair stops at its first different play. The two builds therefore have different numbers of comparable snaps. In the trial, the studied end was the recorded blocker on 251 of the 520 runs. [Released pairs](released-blocking-power-with-different-handoffs.json) · [Trial pairs](final-proposed-blocking-power.json)
++
++The table follows three sets of GMs from opening day through their actual 17-game seasons. Each entry reads released game → trial. The final twelve careers used new seeds and rotated through the first, second and third interview offers before any outcomes were inspected.
++
++| Careers | Outside carries | Yards | Converted | TD | Club points, all plays |
++| --- | ---: | ---: | ---: | ---: | ---: |
++| [Eight initial offers](ClubSeasons/released-openings.json) · [trial](ClubSeasons/final-openings.json) | 74 → 64 | 173 → 133 | 29 → 31 | 3 → 6 | 2,545 → 2,493 |
++| [Twelve across four schemes](ClubSeasons/released-all-schemes.json) · [trial](ClubSeasons/final-all-schemes.json) | 57 → 50 | 140 → 118 | 27 → 23 | 2 → 2 | 3,396 → 3,258 |
++| [Twelve fresh offers](ClubSeasons/released-holdout.json) · [trial](ClubSeasons/final-holdout.json) | 33 → 62 | 132 → 212 | 19 → 31 | 0 → 1 | 3,645 → 3,582 |
++
++The trial identified both players on 174 of the 176 outside carries. The observer checked every named blocker and defender against their units. Two plays had no additional assignment. Across the 544 team games, the trial clubs scored 253 fewer points. After an early play changes, later drives can begin with different field position, personnel and scores. That season-level scoring difference deserves another check before changing the released engine. [Holdout starting jobs](ClubSeasons/jobs-holdout.json)
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/final-proposed-blocking-power.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/final-proposed-blocking-power.json
+new file mode 100644
+index 0000000..af1c222
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/final-proposed-blocking-power.json
+@@ -0,0 +1,2009 @@
++{
++  "commonSnaps" : 170705,
++  "differentHandoffs" : [
++    {
++      "away" : "North Sound Orcas",
++      "higherPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1606,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          1527,
++          1534,
++          1532,
++          1529,
++          1537,
++          1538,
++          1545,
++          1543,
++          1542,
++          1550,
++          1549
++        ],
++        "detail" : "Kenneth Cobb met penetration behind the line.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Wide zone",
++        "id" : 38,
++        "kind" : "run",
++        "offenseID" : 16,
++        "offensiveUnit" : [
++          1601,
++          1606,
++          1617,
++          1622,
++          1626,
++          1623,
++          1618,
++          1608,
++          1611,
++          1616,
++          1614
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : false
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 1527,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "seconds" : 7,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1618,
++          "defenderID" : 1527,
++          "perimeterBlock" : {
++            "blockerID" : 1614,
++            "defenderID" : 1537
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 53
++        },
++        "spot" : 47,
++        "tackle" : {
++          "playerID" : 1527
++        },
++        "toGo" : 2,
++        "yards" : -2
++      },
++      "home" : "High Desert Owls",
++      "lowerPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1606,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          1527,
++          1534,
++          1532,
++          1529,
++          1537,
++          1538,
++          1545,
++          1543,
++          1542,
++          1550,
++          1549
++        ],
++        "detail" : "Kenneth Cobb met penetration behind the line.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Wide zone",
++        "id" : 38,
++        "kind" : "run",
++        "offenseID" : 16,
++        "offensiveUnit" : [
++          1601,
++          1606,
++          1617,
++          1622,
++          1626,
++          1623,
++          1618,
++          1608,
++          1611,
++          1616,
++          1614
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : false
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 1527,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "seconds" : 7,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1618,
++          "defenderID" : 1527,
++          "perimeterBlock" : {
++            "blockerID" : 1614,
++            "defenderID" : 1537
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 53
++        },
++        "spot" : 47,
++        "tackle" : {
++          "playerID" : 1527
++        },
++        "toGo" : 2,
++        "yards" : -3
++      },
++      "seed" : 5901202,
++      "tightEnd" : "Thomas Reynolds"
++    },
++    {
++      "away" : "Gulf Landing Skippers",
++      "higherPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1006,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          828,
++          832,
++          834,
++          829,
++          839,
++          837,
++          836,
++          845,
++          842,
++          851,
++          849
++        ],
++        "detail" : "Darnell O'Neill got downhill immediately. Touchdown and two-point conversion.",
++        "down" : 2,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 123,
++        "kind" : "run",
++        "offenseID" : 10,
++        "offensiveUnit" : [
++          1003,
++          1006,
++          1017,
++          1021,
++          1025,
++          1022,
++          1019,
++          1010,
++          1012,
++          1014,
++          1015
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true
++        },
++        "points" : 8,
++        "quarter" : 4,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 836,
++            "escaped" : false,
++            "yardsFromLine" : 0
++          },
++          "fitTrack" : "Outside",
++          "lane" : 2,
++          "pressed" : false
++        },
++        "scoringSeconds" : 611,
++        "scoringTeam" : 10,
++        "scrimmageTry" : {
++          "defense" : [
++            827,
++            833,
++            835,
++            831,
++            839,
++            837,
++            836,
++            845,
++            842,
++            851,
++            849
++          ],
++          "finisherID" : 1005,
++          "offense" : [
++            1003,
++            1005,
++            1017,
++            1021,
++            1025,
++            1022,
++            1019,
++            1012,
++            1009,
++            1015,
++            1016
++          ],
++          "personnel" : {
++            "nickel" : false,
++            "twoTightEnds" : true
++          }
++        },
++        "seconds" : 617,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1019,
++          "defenderID" : 828,
++          "perimeterBlock" : {
++            "blockerID" : 1015,
++            "defenderID" : 836
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 4
++        },
++        "spot" : 96,
++        "toGo" : 4,
++        "tryCall" : {
++          "afterSix" : 12,
++          "goForTwo" : true
++        },
++        "yards" : 4
++      },
++      "home" : "Bayou Port Egrets",
++      "lowerPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1006,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          828,
++          832,
++          834,
++          829,
++          839,
++          837,
++          836,
++          845,
++          842,
++          851,
++          849
++        ],
++        "detail" : "Darnell O'Neill got downhill immediately. Touchdown and two-point conversion.",
++        "down" : 2,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 123,
++        "kind" : "run",
++        "offenseID" : 10,
++        "offensiveUnit" : [
++          1003,
++          1006,
++          1017,
++          1021,
++          1025,
++          1022,
++          1019,
++          1010,
++          1012,
++          1014,
++          1015
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true
++        },
++        "points" : 8,
++        "quarter" : 4,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 836,
++            "escaped" : false,
++            "yardsFromLine" : 1
++          },
++          "fitTrack" : "Outside",
++          "lane" : 2,
++          "pressed" : false
++        },
++        "scoringSeconds" : 610,
++        "scoringTeam" : 10,
++        "scrimmageTry" : {
++          "defense" : [
++            827,
++            833,
++            835,
++            831,
++            839,
++            837,
++            843,
++            845,
++            842,
++            851,
++            849
++          ],
++          "finisherID" : 1005,
++          "offense" : [
++            1003,
++            1005,
++            1017,
++            1021,
++            1025,
++            1022,
++            1019,
++            1008,
++            1009,
++            1015,
++            1012
++          ],
++          "personnel" : {
++            "nickel" : true,
++            "twoTightEnds" : false
++          }
++        },
++        "seconds" : 617,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1019,
++          "defenderID" : 828,
++          "perimeterBlock" : {
++            "blockerID" : 1015,
++            "defenderID" : 836
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 4
++        },
++        "spot" : 96,
++        "toGo" : 4,
++        "tryCall" : {
++          "afterSix" : 12,
++          "goForTwo" : true
++        },
++        "yards" : 4
++      },
++      "seed" : 5903177,
++      "tightEnd" : "Brandon Gates"
++    },
++    {
++      "away" : "Flint Hills Copperheads",
++      "higherPower" : {
++        "attack" : "Quick game",
++        "carrierID" : 2105,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          1827,
++          1832,
++          1833,
++          1828,
++          1839,
++          1838,
++          1836,
++          1843,
++          1842,
++          1848,
++          1849
++        ],
++        "detail" : "Brandon Khan met penetration behind the line.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 6,
++        "kind" : "run",
++        "offenseID" : 21,
++        "offensiveUnit" : [
++          2103,
++          2105,
++          3117,
++          2123,
++          2125,
++          2122,
++          2118,
++          2110,
++          2108,
++          2116,
++          2114
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true,
++          "underCenter" : false
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 1827,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "seconds" : 691,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2118,
++          "defenderID" : 1827,
++          "perimeterBlock" : {
++            "blockerID" : 2114,
++            "defenderID" : 1836
++          },
++          "pinched" : false,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 56
++        },
++        "spot" : 44,
++        "tackle" : {
++          "playerID" : 1827
++        },
++        "toGo" : 1,
++        "yards" : -3
++      },
++      "home" : "Cascade Ridge Stags",
++      "lowerPower" : {
++        "attack" : "Quick game",
++        "carrierID" : 2105,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          1827,
++          1832,
++          1833,
++          1828,
++          1839,
++          1838,
++          1836,
++          1843,
++          1842,
++          1848,
++          1849
++        ],
++        "detail" : "Brandon Khan met penetration behind the line.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 6,
++        "kind" : "run",
++        "offenseID" : 21,
++        "offensiveUnit" : [
++          2103,
++          2105,
++          3117,
++          2123,
++          2125,
++          2122,
++          2118,
++          2110,
++          2108,
++          2116,
++          2114
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true,
++          "underCenter" : false
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 1827,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "seconds" : 691,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2118,
++          "defenderID" : 1827,
++          "perimeterBlock" : {
++            "blockerID" : 2114,
++            "defenderID" : 1836
++          },
++          "pinched" : false,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 56
++        },
++        "spot" : 44,
++        "tackle" : {
++          "playerID" : 1827
++        },
++        "toGo" : 1,
++        "yards" : -4
++      },
++      "seed" : 5906495,
++      "tightEnd" : "Kenneth Fields"
++    },
++    {
++      "away" : "Cedar Falls Elk",
++      "higherPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 2704,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          227,
++          235,
++          232,
++          230,
++          239,
++          238,
++          244,
++          242,
++          243,
++          248,
++          249
++        ],
++        "detail" : "Keith Liu pressed the block before cutting upfield.",
++        "down" : 1,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 131,
++        "kind" : "run",
++        "offenseID" : 27,
++        "offensiveUnit" : [
++          2702,
++          2704,
++          2717,
++          2721,
++          2725,
++          2722,
++          2718,
++          2711,
++          2709,
++          2716,
++          2714
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 4,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 239,
++            "escaped" : false,
++            "yardsFromLine" : 5
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : true
++        },
++        "seconds" : 69,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2718,
++          "defenderID" : 227,
++          "perimeterBlock" : {
++            "blockerID" : 2714,
++            "defenderID" : 239
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 7
++        },
++        "spot" : 93,
++        "tackle" : {
++          "playerID" : 239
++        },
++        "timeoutTeam" : 2,
++        "toGo" : 7,
++        "yards" : 5
++      },
++      "home" : "Laurel City Swifts",
++      "lowerPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 2704,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          227,
++          235,
++          232,
++          230,
++          239,
++          238,
++          244,
++          242,
++          243,
++          248,
++          249
++        ],
++        "detail" : "Keith Liu pressed the block before cutting upfield.",
++        "down" : 1,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 131,
++        "kind" : "run",
++        "offenseID" : 27,
++        "offensiveUnit" : [
++          2702,
++          2704,
++          2717,
++          2721,
++          2725,
++          2722,
++          2718,
++          2711,
++          2709,
++          2716,
++          2714
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 4,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 239,
++            "escaped" : false,
++            "yardsFromLine" : 4
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : true
++        },
++        "seconds" : 69,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2718,
++          "defenderID" : 227,
++          "perimeterBlock" : {
++            "blockerID" : 2714,
++            "defenderID" : 239
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 7
++        },
++        "spot" : 93,
++        "tackle" : {
++          "playerID" : 239
++        },
++        "timeoutTeam" : 2,
++        "toGo" : 7,
++        "yards" : 5
++      },
++      "seed" : 5917318,
++      "tightEnd" : "Brian Porter"
++    },
++    {
++      "away" : "Gulf Landing Skippers",
++      "higherPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1005,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          131,
++          130,
++          135,
++          129,
++          138,
++          151,
++          143,
++          142,
++          144,
++          148,
++          149
++        ],
++        "detail" : "Carson O'Brien cleared Kenneth McBride's first pursuit angle.",
++        "down" : 3,
++        "firstDown" : true,
++        "handoffConcept" : "Wide zone",
++        "id" : 80,
++        "kind" : "run",
++        "offenseID" : 10,
++        "offensiveUnit" : [
++          1003,
++          1005,
++          1017,
++          1021,
++          1025,
++          1022,
++          1019,
++          1010,
++          1009,
++          1014,
++          1015
++        ],
++        "personnel" : {
++          "dimeBack" : "S",
++          "insideEdge" : "offensiveRight",
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 142,
++            "escaped" : false,
++            "yardsFromLine" : 12
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 142,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 10,
++        "spot" : 50,
++        "tackle" : {
++          "playerID" : 142
++        },
++        "toGo" : 6,
++        "yards" : 13
++      },
++      "home" : "Iron Harbor Riveters",
++      "lowerPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1005,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          131,
++          130,
++          135,
++          129,
++          138,
++          151,
++          143,
++          142,
++          144,
++          148,
++          149
++        ],
++        "detail" : "Carson O'Brien cleared Kenneth McBride's first pursuit angle.",
++        "down" : 3,
++        "firstDown" : true,
++        "handoffConcept" : "Wide zone",
++        "id" : 80,
++        "kind" : "run",
++        "offenseID" : 10,
++        "offensiveUnit" : [
++          1003,
++          1005,
++          1017,
++          1021,
++          1025,
++          1022,
++          1019,
++          1010,
++          1009,
++          1014,
++          1015
++        ],
++        "personnel" : {
++          "dimeBack" : "S",
++          "insideEdge" : "offensiveRight",
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 143,
++            "escaped" : false,
++            "yardsFromLine" : 10
++          },
++          "lane" : 2,
++          "openStop" : {
++            "defenderID" : 143,
++            "forcedOut" : false
++          },
++          "pressed" : false
++        },
++        "seconds" : 10,
++        "spot" : 50,
++        "tackle" : {
++          "playerID" : 143
++        },
++        "toGo" : 6,
++        "yards" : 13
++      },
++      "seed" : 5920320,
++      "tightEnd" : "Brandon Gates"
++    },
++    {
++      "away" : "Laurel City Swifts",
++      "higherPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 1804,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          2731,
++          2732,
++          2733,
++          2729,
++          2736,
++          2738,
++          2740,
++          2744,
++          2743,
++          2748,
++          2749
++        ],
++        "detail" : "Quentin Bernard pressed the block before cutting upfield.",
++        "down" : 4,
++        "firstDown" : true,
++        "handoffConcept" : "Downhill",
++        "id" : 7,
++        "kind" : "run",
++        "offenseID" : 18,
++        "offensiveUnit" : [
++          1803,
++          1804,
++          1819,
++          1821,
++          1826,
++          1822,
++          1820,
++          1812,
++          1810,
++          1814,
++          1815
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 2740,
++            "escaped" : false,
++            "yardsFromLine" : 2
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : true
++        },
++        "seconds" : 729,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1820,
++          "defenderID" : 2731,
++          "perimeterBlock" : {
++            "blockerID" : 1815,
++            "defenderID" : 2740
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 54
++        },
++        "spot" : 46,
++        "tackle" : {
++          "playerID" : 2740
++        },
++        "toGo" : 2,
++        "yards" : 2
++      },
++      "home" : "Cascade Ridge Stags",
++      "lowerPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 1804,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          2731,
++          2732,
++          2733,
++          2729,
++          2736,
++          2738,
++          2740,
++          2744,
++          2743,
++          2748,
++          2749
++        ],
++        "detail" : "Quentin Bernard met penetration behind the line. Turnover on downs.",
++        "down" : 4,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 7,
++        "kind" : "run",
++        "offenseID" : 18,
++        "offensiveUnit" : [
++          1803,
++          1804,
++          1819,
++          1821,
++          1826,
++          1822,
++          1820,
++          1812,
++          1810,
++          1814,
++          1815
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 2731,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : false
++        },
++        "seconds" : 729,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1820,
++          "defenderID" : 2731,
++          "perimeterBlock" : {
++            "blockerID" : 1815,
++            "defenderID" : 2740
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 54
++        },
++        "spot" : 46,
++        "tackle" : {
++          "playerID" : 2731
++        },
++        "toGo" : 2,
++        "yards" : 0
++      },
++      "seed" : 5921663,
++      "tightEnd" : "Dominic Ortiz"
++    },
++    {
++      "away" : "Pacific Point Terns",
++      "higherPower" : {
++        "attack" : "Spread vertical",
++        "carrierID" : 2007,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          2927,
++          2935,
++          2932,
++          2928,
++          2937,
++          2939,
++          2940,
++          2942,
++          2946,
++          2949,
++          2948
++        ],
++        "detail" : "Devon Douglas got downhill immediately.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 94,
++        "kind" : "run",
++        "offenseID" : 20,
++        "offensiveUnit" : [
++          2002,
++          2007,
++          2017,
++          2023,
++          2026,
++          2022,
++          2019,
++          2009,
++          2013,
++          2015,
++          2016
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true,
++          "underCenter" : false
++        },
++        "points" : 0,
++        "quarter" : 3,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 2940,
++            "escaped" : false,
++            "yardsFromLine" : -1
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : false
++        },
++        "seconds" : 484,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2019,
++          "defenderID" : 2927,
++          "perimeterBlock" : {
++            "blockerID" : 2016,
++            "defenderID" : 2940
++          },
++          "pinched" : false,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 2
++        },
++        "spot" : 98,
++        "tackle" : {
++          "playerID" : 2940
++        },
++        "toGo" : 2,
++        "yards" : 0
++      },
++      "home" : "Prairie City Bison",
++      "lowerPower" : {
++        "attack" : "Spread vertical",
++        "carrierID" : 2007,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          2927,
++          2935,
++          2932,
++          2928,
++          2937,
++          2939,
++          2940,
++          2942,
++          2946,
++          2949,
++          2948
++        ],
++        "detail" : "Devon Douglas got downhill immediately.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 94,
++        "kind" : "run",
++        "offenseID" : 20,
++        "offensiveUnit" : [
++          2002,
++          2007,
++          2017,
++          2023,
++          2026,
++          2022,
++          2019,
++          2009,
++          2013,
++          2015,
++          2016
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true,
++          "underCenter" : false
++        },
++        "points" : 0,
++        "quarter" : 3,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 2940,
++            "escaped" : false,
++            "yardsFromLine" : -2
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : false
++        },
++        "seconds" : 484,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2019,
++          "defenderID" : 2927,
++          "perimeterBlock" : {
++            "blockerID" : 2016,
++            "defenderID" : 2940
++          },
++          "pinched" : false,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 2
++        },
++        "spot" : 98,
++        "tackle" : {
++          "playerID" : 2940
++        },
++        "toGo" : 2,
++        "yards" : 0
++      },
++      "seed" : 5921821,
++      "tightEnd" : "Remy Carter"
++    },
++    {
++      "away" : "Blue Ridge Lanterns",
++      "higherPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 1305,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          2427,
++          2433,
++          2434,
++          2428,
++          2436,
++          2437,
++          2439,
++          2444,
++          2443,
++          2448,
++          2451
++        ],
++        "detail" : "Nico Ortiz pressed the block before cutting upfield. Touchdown and extra point.",
++        "down" : 2,
++        "extraPointKickerID" : 1352,
++        "extraPointPersonnel" : {
++          "kicking" : [
++            1352,
++            1353,
++            1326,
++            1321,
++            1323,
++            1318,
++            1320,
++            1317,
++            1324,
++            1315,
++            1314
++          ],
++          "rushing" : [
++            2433,
++            2432,
++            2427,
++            2428,
++            2436,
++            2437,
++            2439,
++            2448,
++            2451,
++            2444,
++            2443
++          ]
++        },
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 29,
++        "kind" : "run",
++        "offenseID" : 13,
++        "offensiveUnit" : [
++          1303,
++          1305,
++          1318,
++          1321,
++          1325,
++          1323,
++          1320,
++          1308,
++          1309,
++          1315,
++          1314
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true
++        },
++        "points" : 7,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 2439,
++            "escaped" : false,
++            "yardsFromLine" : -2
++          },
++          "fitTrack" : "Outside",
++          "lane" : 2,
++          "pressed" : true
++        },
++        "scoringSeconds" : 128,
++        "scoringTeam" : 13,
++        "seconds" : 135,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1320,
++          "defenderID" : 2427,
++          "perimeterBlock" : {
++            "blockerID" : 1314,
++            "defenderID" : 2439
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 1
++        },
++        "spot" : 99,
++        "toGo" : 1,
++        "yards" : 1
++      },
++      "home" : "Silver Basin Comets",
++      "lowerPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 1305,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          2427,
++          2433,
++          2434,
++          2428,
++          2436,
++          2437,
++          2439,
++          2444,
++          2443,
++          2448,
++          2451
++        ],
++        "detail" : "Nico Ortiz pressed the block before cutting upfield. Touchdown and extra point.",
++        "down" : 2,
++        "extraPointKickerID" : 1352,
++        "extraPointPersonnel" : {
++          "kicking" : [
++            1352,
++            1353,
++            1326,
++            1321,
++            1323,
++            1318,
++            1320,
++            1317,
++            1324,
++            1315,
++            1314
++          ],
++          "rushing" : [
++            2433,
++            2432,
++            2427,
++            2428,
++            2436,
++            2437,
++            2439,
++            2448,
++            2451,
++            2444,
++            2443
++          ]
++        },
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 29,
++        "kind" : "run",
++        "offenseID" : 13,
++        "offensiveUnit" : [
++          1303,
++          1305,
++          1318,
++          1321,
++          1325,
++          1323,
++          1320,
++          1308,
++          1309,
++          1315,
++          1314
++        ],
++        "personnel" : {
++          "nickel" : false,
++          "twoTightEnds" : true
++        },
++        "points" : 7,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 2439,
++            "escaped" : false,
++            "yardsFromLine" : -2
++          },
++          "fitTrack" : "Outside",
++          "lane" : 2,
++          "pressed" : true
++        },
++        "scoringSeconds" : 130,
++        "scoringTeam" : 13,
++        "seconds" : 135,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1320,
++          "defenderID" : 2427,
++          "perimeterBlock" : {
++            "blockerID" : 1314,
++            "defenderID" : 2439
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 1
++        },
++        "spot" : 99,
++        "toGo" : 1,
++        "yards" : 1
++      },
++      "seed" : 5926324,
++      "tightEnd" : "Devin Felton"
++    },
++    {
++      "away" : "Channel Bay Otters",
++      "higherPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1906,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          3127,
++          3133,
++          3134,
++          3129,
++          3137,
++          3140,
++          3144,
++          3145,
++          3142,
++          3148,
++          3150
++        ],
++        "detail" : "Alonzo Gallagher pressed the block before cutting upfield.",
++        "down" : 3,
++        "firstDown" : true,
++        "handoffConcept" : "Wide zone",
++        "id" : 50,
++        "kind" : "run",
++        "offenseID" : 19,
++        "offensiveUnit" : [
++          1902,
++          1906,
++          1919,
++          1921,
++          1925,
++          1922,
++          1917,
++          1910,
++          1908,
++          1915,
++          1914
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 3137,
++            "escaped" : false,
++            "yardsFromLine" : 1
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : true
++        },
++        "seconds" : 397,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1917,
++          "defenderID" : 3127,
++          "perimeterBlock" : {
++            "blockerID" : 1914,
++            "defenderID" : 3137
++          },
++          "pinched" : false,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 52
++        },
++        "spot" : 48,
++        "tackle" : {
++          "playerID" : 3137
++        },
++        "toGo" : 1,
++        "yards" : 2
++      },
++      "home" : "Columbia Narrows",
++      "lowerPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1906,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          3127,
++          3133,
++          3134,
++          3129,
++          3137,
++          3140,
++          3144,
++          3145,
++          3142,
++          3148,
++          3150
++        ],
++        "detail" : "Alonzo Gallagher met penetration behind the line.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Wide zone",
++        "id" : 50,
++        "kind" : "run",
++        "offenseID" : 19,
++        "offensiveUnit" : [
++          1902,
++          1906,
++          1919,
++          1921,
++          1925,
++          1922,
++          1917,
++          1910,
++          1908,
++          1915,
++          1914
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 3127,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "seconds" : 397,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1917,
++          "defenderID" : 3127,
++          "perimeterBlock" : {
++            "blockerID" : 1914,
++            "defenderID" : 3137
++          },
++          "pinched" : false,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 52
++        },
++        "spot" : 48,
++        "tackle" : {
++          "playerID" : 3127
++        },
++        "toGo" : 1,
++        "yards" : 0
++      },
++      "seed" : 5929326,
++      "tightEnd" : "DeAndre Daniels"
++    },
++    {
++      "away" : "Magnolia Forge",
++      "higherPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1104,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          3127,
++          3133,
++          3134,
++          3129,
++          3137,
++          3140,
++          3144,
++          3145,
++          3142,
++          3148,
++          3150
++        ],
++        "detail" : "Gavin Clay filled the crease before Ellis Fernández could clear the line. Gavin Clay stepped forward after repeated gains on the ground.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Wide zone",
++        "id" : 80,
++        "kind" : "run",
++        "offenseID" : 11,
++        "offensiveUnit" : [
++          1101,
++          1104,
++          1119,
++          1121,
++          1126,
++          1122,
++          1117,
++          1108,
++          1110,
++          1115,
++          1116
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 3,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 3148,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "runSupportID" : 3148,
++        "seconds" : 818,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1117,
++          "defenderID" : 3127,
++          "perimeterBlock" : {
++            "blockerID" : 1116,
++            "defenderID" : 3137
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 67
++        },
++        "spot" : 33,
++        "tackle" : {
++          "playerID" : 3148
++        },
++        "toGo" : 2,
++        "yards" : -2
++      },
++      "home" : "Channel Bay Otters",
++      "lowerPower" : {
++        "attack" : "Wide zone",
++        "carrierID" : 1104,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          3127,
++          3133,
++          3134,
++          3129,
++          3137,
++          3140,
++          3144,
++          3145,
++          3142,
++          3148,
++          3150
++        ],
++        "detail" : "Ellis Fernández met penetration behind the line. Gavin Clay stepped forward after repeated gains on the ground.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Wide zone",
++        "id" : 80,
++        "kind" : "run",
++        "offenseID" : 11,
++        "offensiveUnit" : [
++          1101,
++          1104,
++          1119,
++          1121,
++          1126,
++          1122,
++          1117,
++          1108,
++          1110,
++          1115,
++          1116
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 3,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 3127,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : true
++        },
++        "runSupportID" : 3148,
++        "seconds" : 818,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1117,
++          "defenderID" : 3127,
++          "perimeterBlock" : {
++            "blockerID" : 1116,
++            "defenderID" : 3137
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 67
++        },
++        "spot" : 33,
++        "tackle" : {
++          "playerID" : 3127
++        },
++        "toGo" : 2,
++        "yards" : -4
++      },
++      "seed" : 5930274,
++      "tightEnd" : "Victor Hansen"
++    },
++    {
++      "away" : "Sun Valley Kestrels",
++      "higherPower" : {
++        "attack" : "Quick game",
++        "carrierID" : 1405,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          28,
++          32,
++          34,
++          30,
++          36,
++          38,
++          43,
++          45,
++          44,
++          48,
++          51
++        ],
++        "detail" : "Leo Reid pressed the block before cutting upfield.",
++        "down" : 3,
++        "firstDown" : true,
++        "handoffConcept" : "Wide zone",
++        "id" : 37,
++        "kind" : "run",
++        "offenseID" : 14,
++        "offensiveUnit" : [
++          1401,
++          1405,
++          1417,
++          1421,
++          1425,
++          1422,
++          1418,
++          1413,
++          1409,
++          1414,
++          1416
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 36,
++            "escaped" : false,
++            "yardsFromLine" : 1
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : true
++        },
++        "seconds" : 851,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1418,
++          "defenderID" : 28,
++          "perimeterBlock" : {
++            "blockerID" : 1416,
++            "defenderID" : 36
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 49
++        },
++        "spot" : 51,
++        "tackle" : {
++          "playerID" : 36
++        },
++        "toGo" : 1,
++        "yards" : 3
++      },
++      "home" : "Lake City Herons",
++      "lowerPower" : {
++        "attack" : "Quick game",
++        "carrierID" : 1405,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          28,
++          32,
++          34,
++          30,
++          36,
++          38,
++          43,
++          45,
++          44,
++          48,
++          51
++        ],
++        "detail" : "Leo Reid met penetration behind the line.",
++        "down" : 3,
++        "firstDown" : false,
++        "handoffConcept" : "Wide zone",
++        "id" : 37,
++        "kind" : "run",
++        "offenseID" : 14,
++        "offensiveUnit" : [
++          1401,
++          1405,
++          1417,
++          1421,
++          1425,
++          1422,
++          1418,
++          1413,
++          1409,
++          1414,
++          1416
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true,
++          "underCenter" : true
++        },
++        "points" : 0,
++        "quarter" : 2,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 28,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : false
++        },
++        "seconds" : 851,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 1418,
++          "defenderID" : 28,
++          "perimeterBlock" : {
++            "blockerID" : 1416,
++            "defenderID" : 36
++          },
++          "pinched" : true,
++          "shortDown" : true,
++          "track" : "Outside",
++          "yardsToGoal" : 49
++        },
++        "spot" : 51,
++        "tackle" : {
++          "playerID" : 28
++        },
++        "toGo" : 1,
++        "yards" : -1
++      },
++      "seed" : 5932881,
++      "tightEnd" : "Everett Bradford"
++    },
++    {
++      "away" : "Mill Creek Foundry",
++      "higherPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 2306,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          831,
++          833,
++          832,
++          828,
++          839,
++          837,
++          842,
++          845,
++          843,
++          851,
++          849
++        ],
++        "detail" : "Cole Fuller got downhill immediately.",
++        "down" : 1,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 13,
++        "kind" : "run",
++        "offenseID" : 23,
++        "offensiveUnit" : [
++          2303,
++          2306,
++          2319,
++          2323,
++          2326,
++          2322,
++          2317,
++          2313,
++          2311,
++          2315,
++          2314
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 839,
++            "escaped" : false,
++            "yardsFromLine" : -4
++          },
++          "fitTrack" : "Outside",
++          "lane" : 1,
++          "pressed" : false
++        },
++        "seconds" : 531,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2317,
++          "defenderID" : 831,
++          "perimeterBlock" : {
++            "blockerID" : 2314,
++            "defenderID" : 839
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 7
++        },
++        "spot" : 93,
++        "tackle" : {
++          "playerID" : 839
++        },
++        "toGo" : 7,
++        "yards" : 0
++      },
++      "home" : "Bayou Port Egrets",
++      "lowerPower" : {
++        "attack" : "Max protection",
++        "carrierID" : 2306,
++        "chartedHandoff" : true,
++        "defensiveUnit" : [
++          831,
++          833,
++          832,
++          828,
++          839,
++          837,
++          842,
++          845,
++          843,
++          851,
++          849
++        ],
++        "detail" : "Cole Fuller met penetration behind the line.",
++        "down" : 1,
++        "firstDown" : false,
++        "handoffConcept" : "Downhill",
++        "id" : 13,
++        "kind" : "run",
++        "offenseID" : 23,
++        "offensiveUnit" : [
++          2303,
++          2306,
++          2319,
++          2323,
++          2326,
++          2322,
++          2317,
++          2313,
++          2311,
++          2315,
++          2314
++        ],
++        "personnel" : {
++          "nickel" : true,
++          "twoTightEnds" : true
++        },
++        "points" : 0,
++        "quarter" : 1,
++        "runRead" : {
++          "firstContact" : {
++            "defenderID" : 831,
++            "escaped" : false
++          },
++          "lane" : 0,
++          "pressed" : false
++        },
++        "seconds" : 531,
++        "shortYardage" : {
++          "adjusted" : false,
++          "blockerID" : 2317,
++          "defenderID" : 831,
++          "perimeterBlock" : {
++            "blockerID" : 2314,
++            "defenderID" : 839
++          },
++          "pinched" : true,
++          "shortDown" : false,
++          "track" : "Outside",
++          "yardsToGoal" : 7
++        },
++        "spot" : 93,
++        "tackle" : {
++          "playerID" : 831
++        },
++        "toGo" : 7,
++        "yards" : 1
++      },
++      "seed" : 5936041,
++      "tightEnd" : "Christian Nelson"
++    }
++  ],
++  "divergentGames" : 2682,
++  "games" : 3200,
++  "groups" : {
++    "Handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 53,
++      "identicalEvents" : 13306,
++      "namedAsBlocker" : 251,
++      "opportunities" : 13385
++    },
++    "Marked outside short-yardage handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 52,
++      "identicalEvents" : 444,
++      "namedAsBlocker" : 251,
++      "opportunities" : 520
++    },
++    "Named pass protection by this end" : {
++      "changedCarrier" : 18,
++      "changedYards" : 31,
++      "identicalEvents" : 463,
++      "namedAsBlocker" : 832,
++      "opportunities" : 832
++    },
++    "Passes" : {
++      "changedCarrier" : 47,
++      "changedYards" : 243,
++      "identicalEvents" : 17916,
++      "namedAsBlocker" : 832,
++      "opportunities" : 20074
++    },
++    "Short yardage or inside five handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 43,
++      "identicalEvents" : 1630,
++      "namedAsBlocker" : 186,
++      "opportunities" : 1695
++    },
++    "Wide zone handoffs" : {
++      "changedCarrier" : 0,
++      "changedYards" : 22,
++      "identicalEvents" : 3740,
++      "namedAsBlocker" : 98,
++      "opportunities" : 3774
++    }
++  }
++}
+\ No newline at end of file
+-- 
+2.51.0.windows.1
+

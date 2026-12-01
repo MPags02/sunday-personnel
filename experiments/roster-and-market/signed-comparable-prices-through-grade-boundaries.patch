@@ -1,0 +1,189 @@
+From d91005f1463f35d4cfbc9910cfc83a5dbffa5798 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 18:41:16 -0600
+Subject: [PATCH] Use neighboring signed contracts across grade boundaries
+
+---
+ Sources/PersonnelCore/League/Contracts.swift  | 15 +++--
+ .../PersonnelCore/League/LeagueMarket.swift   | 17 ++----
+ .../League/SalaryComparables.swift            | 41 +++++++++++++
+ .../SalaryComparableTests.swift               | 58 +++++++++++++++++++
+ 4 files changed, 114 insertions(+), 17 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/SalaryComparables.swift
+ create mode 100644 Tests/PersonnelCoreTests/SalaryComparableTests.swift
+
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 296f7af..6ce4492 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -399,7 +399,15 @@ public enum Evaluation {
+             notes += earlierNote
+         }
+         let projected = observed + fit + performance
+-        let starterValue = pow(max(0.12, (projected - 45) / 33), 2.35)
++        let estimate = annualEstimate(for: player, grade: projected, opportunity: opportunity, cap: cap)
++        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
++        return Valuation(estimate: estimate, projectedGrade: projected,
++                         expectedRole: opportunity, fit: description + roleNote, evidence: notes,
++                         earlierFilmYear: earlierFilmYear, receiving: receiving)
++    }
++
++    static func annualEstimate(for player: Athlete, grade: Double, opportunity: Double, cap: Int) -> Int {
++        let starterValue = pow(max(0.12, (grade - 45) / 33), 2.35)
+         // Above starter pay, each additional grade commands a smaller premium at these positions.
+         let gradualPremium = player.position == .ot || player.position == .cb || player.position == .wr
+         let talent = gradualPremium && starterValue > 1 ? 1 + log(starterValue) : starterValue
+@@ -407,10 +415,7 @@ public enum Evaluation {
+         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
+         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
+             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
+-        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
+-        return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
+-                         expectedRole: opportunity, fit: description + roleNote, evidence: notes,
+-                         earlierFilmYear: earlierFilmYear, receiving: receiving)
++        return max(750, Int(estimate / 50) * 50)
+     }
+ 
+     private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 9199e4e..7a4d1d3 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -421,18 +421,11 @@ public extension Career {
+         let carried = market?.unsignedSpringMarket
+         let springRound = market?.phase == .season && extensionMarket == nil && carried?.year == year
+             && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
+-        let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+-        guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
+-            return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+-                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
+-                             unsignedSpringRound: springRound)
+-        }
+-        let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
+-        let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
+-        let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
+-        return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+-                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear,
+-                         receiving: value.receiving, unsignedSpringRound: springRound)
++        let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
++        if let reference { notes += " Based on \(reference.deals) comparable deals." }
++        return Valuation(estimate: reference?.pay ?? asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
++                         fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
++                         unsignedSpringRound: springRound)
+     }
+ 
+     mutating func release(_ playerID: Int) throws {
+diff --git a/Sources/PersonnelCore/League/SalaryComparables.swift b/Sources/PersonnelCore/League/SalaryComparables.swift
+new file mode 100644
+index 0000000..b717234
+--- /dev/null
++++ b/Sources/PersonnelCore/League/SalaryComparables.swift
+@@ -0,0 +1,41 @@
++import Foundation
++
++extension LeagueMarket {
++    func comparablePay(for player: Athlete, value: Valuation, durability: Double) -> (pay: Int, deals: Int)? {
++        guard let comparables else { return nil }
++        let lowerBand = Int(floor((value.projectedGrade - 3.5) / 8))
++        func reference(_ band: Int) -> SalaryComparable? {
++            guard let sample = comparables["\(player.position.rawValue)-\(band)"], sample.count >= 3, sample.cap > 0 else { return nil }
++            return sample
++        }
++        let left = reference(lowerBand), right = reference(lowerBand + 1)
++        guard left != nil || right != nil else { return nil }
++
++        func salary(_ grade: Double) -> Int {
++            Evaluation.annualEstimate(for: player, grade: grade, opportunity: value.expectedRole, cap: cap)
++        }
++        func adjusted(_ salary: Int) -> Int { max(750, Int(Double(salary) * durability / 50) * 50) }
++        func anchor(_ grade: Double, _ sample: SalaryComparable?) -> (base: Int, quoted: Double) {
++            let annual = salary(grade), base = adjusted(annual)
++            guard let sample else { return (base, Double(base)) }
++            let median = Double(sample.median) * Double(cap) / Double(sample.cap)
++            let neighborhood = min(Double(annual) * 1.5, max(Double(annual) * 0.62, median))
++            let quoted = 0.79 * Double(base) + 0.21 * neighborhood
++            // An eight-grade band describes a group of players. Its median cannot outweigh
++            // the club's estimates at the group's boundaries and reverse their order.
++            return (base, min(Double(adjusted(salary(grade + 4))), max(Double(adjusted(salary(grade - 4))), quoted)))
++        }
++
++        let midpoint = Double(lowerBand * 8) + 3.5
++        let low = anchor(midpoint, left), high = anchor(midpoint + 8, right)
++        let base = adjusted(value.estimate)
++        guard high.base > low.base else { return nil }
++        let share = min(1, max(0, Double(base - low.base) / Double(high.base - low.base)))
++        let deals = (share < 1 ? left?.count ?? 0 : 0) + (share > 0 ? right?.count ?? 0 : 0)
++        guard deals > 0 else { return nil }
++        // Interpolating final salaries also preserves a curved positional pay scale when
++        // one neighboring band has too few signed contracts to supply a reference.
++        let pay = low.quoted + share * (high.quoted - low.quoted)
++        return (max(750, Int(pay / 50) * 50), deals)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SalaryComparableTests.swift b/Tests/PersonnelCoreTests/SalaryComparableTests.swift
+new file mode 100644
+index 0000000..ad304d1
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SalaryComparableTests.swift
+@@ -0,0 +1,58 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SalaryComparableTests: XCTestCase {
++    private func value(_ player: Athlete, at grade: Double, in ledger: LeagueMarket) -> Valuation {
++        let pay = Evaluation.annualEstimate(for: player, grade: grade, opportunity: 0.85, cap: ledger.cap)
++        return Valuation(estimate: pay, projectedGrade: grade, expectedRole: 0.85, fit: "", evidence: "")
++    }
++
++    func testSparseAndEmptyNeighborsKeepTheClubScaleAndLimitWhichDealsAreCited() throws {
++        var game = Career(seed: 67304)
++        try game.acceptJob(game.openings[0])
++        var ledger = try XCTUnwrap(game.market)
++        let back = try XCTUnwrap(game.clubs[0].depth(at: .rb).first)
++        let supported = SalaryComparable(median: 17_009, count: 14, cap: ledger.cap)
++        ledger.comparables = ["RB-11": supported, "RB-12": SalaryComparable(median: 50_000, count: 2, cap: ledger.cap)]
++        func quote(_ grade: Double) -> (pay: Int, deals: Int)? {
++            ledger.comparablePay(for: back, value: value(back, at: grade, in: ledger), durability: 1)
++        }
++        XCTAssertEqual(quote(95.99)?.deals, 14)
++        XCTAssertEqual(quote(96.01)?.deals, 14)
++        XCTAssertLessThanOrEqual(try XCTUnwrap(quote(96.01)?.pay) - (try XCTUnwrap(quote(95.99)?.pay)), 50)
++        XCTAssertNil(quote(100))
++        ledger.comparables = ["RB-11": SalaryComparable(median: 12_000, count: 2, cap: ledger.cap)]
++        XCTAssertNil(quote(91.5))
++        ledger.comparables = nil
++        XCTAssertNil(quote(96))
++    }
++
++    func testMoreFootballValueNeverLowersPayAcrossPopulatedOrMissingGradeBands() throws {
++        var game = Career(seed: 84217)
++        try game.acceptJob(game.openings[0])
++        var ledger = try XCTUnwrap(game.market)
++        for position in Position.allCases {
++            let player = try XCTUnwrap(game.clubs[0].depth(at: position).first)
++            // Force real conflicting evidence: an expensive upper-middle band, inexpensive
++            // next band, then no sample at the top. This also exercises curved positional pay.
++            ledger.comparables = [
++                "\(position.rawValue)-9": SalaryComparable(median: 1_200, count: 3, cap: ledger.cap),
++                "\(position.rawValue)-10": SalaryComparable(median: 80_000, count: 7, cap: ledger.cap),
++                "\(position.rawValue)-11": SalaryComparable(median: 1_000, count: 10, cap: ledger.cap)
++            ]
++            for health in [1.0, 0.91] {
++                var last = 0
++                for tenth in 600...1040 {
++                    let grade = Double(tenth) / 10
++                    let local = value(player, at: grade, in: ledger)
++                    let base = max(750, Int(Double(local.estimate) * health / 50) * 50)
++                    let quote = ledger.comparablePay(for: player, value: local, durability: health)
++                    let pay = quote?.pay ?? base
++                    XCTAssertGreaterThanOrEqual(pay, last, "\(position.rawValue) at \(grade)")
++                    XCTAssertEqual(pay % 50, 0)
++                    last = pay
++                }
++            }
++        }
++    }
++}
+-- 
+2.51.0.windows.1
+

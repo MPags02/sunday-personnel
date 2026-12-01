@@ -1,0 +1,75 @@
+From 0c98509b845255e0432b09eb9041c226ab8e00d8 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:32:55 -0600
+Subject: [PATCH] Count recorded second reads toward tight end role work
+
+---
+ .../PersonnelCore/League/Development.swift    |  7 ++--
+ .../PersonnelCoreTests/DevelopmentTests.swift | 33 +++++++++++++++++++
+ 2 files changed, 38 insertions(+), 2 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index cb39a006a454ffe23ebbc459202b444b81afbdaa..244990d7e16e558f7ce6c77895e9d39d8b6321e8 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -125,8 +125,11 @@ enum DevelopmentWork {
+             if let second = film.assignments?.secondRoutes { return (film.firstReads + second.reads, "first- and second-read routes") }
+             return (film.firstReads, "first-read routes")
+         case .te:
+-            if let count = film.assignments?.pickups?.sets { return (film.firstReads + count, "first-read routes and protection pickups") }
+-            return (film.firstReads, "first-read routes")
++            let second = film.assignments?.secondRoutes?.reads ?? 0
++            let reads = film.firstReads + second
++            let routes = second > 0 ? "first- and second-read routes" : "first-read routes"
++            if let count = film.assignments?.pickups?.sets { return (reads + count, routes + " and protection pickups") }
++            return (reads, routes)
+         case .rb:
+             if let count = film.assignments?.pickups?.sets { return (line.rushes + line.targets + count, "carries, targets and protection pickups") }
+             return (line.rushes + line.targets, "carries and targets")
+diff --git a/Tests/PersonnelCoreTests/DevelopmentTests.swift b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+index da033c91ef8a9374db2efeb84ffb15bd8904db17..ec6fe6228bb46347b7b0f840a55482c577c1cf35 100644
+--- a/Tests/PersonnelCoreTests/DevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+@@ -2,6 +2,39 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class DevelopmentTests: XCTestCase {
++    func testTightEndLearnsFromEvaluatedSecondReadsEvenWithoutAThrow() throws {
++        let game = Career(seed: 94211)
++        var player = try XCTUnwrap(game.clubs[0].depth(at: .te).first)
++        player.age = 23
++        player.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
++        var film = FilmCounts()
++        film.firstReads = 15
++        film.assignments = ProAssignments()
++        var old = PlayerLine()
++        old.snaps = 370
++        old.specialSnaps = 100
++        old.film = film
++        XCTAssertEqual(DevelopmentWork.assignment(.te, old).count, 15)
++        var charted = old
++        charted.film?.assignments?.secondRoutes = SecondRouteWork(reads: 6, openings: 2)
++        XCTAssertEqual(DevelopmentWork.assignment(.te, charted).count, 21)
++        XCTAssertEqual(DevelopmentWork.assignment(.te, charted).description, "first- and second-read routes")
++        var plan = game.clubs[0].plan
++        plan.extraProtection = 0.20
++        func trained(_ line: PlayerLine, local: PlayerLine) -> Skills {
++            var result = player, random = RandomSource(seed: 94211)
++            DevelopmentWork.train(&result, season: line, local: local, plan: plan, coach: nil,
++                                  shareAway: 0, recovering: false, random: &random)
++            return result.skills
++        }
++        let before = trained(old, local: old), after = trained(charted, local: charted)
++        XCTAssertGreaterThan(after.hands, before.hands)
++        XCTAssertEqual(trained(charted, local: old), before)
++        old.snaps = 1100
++        charted.snaps = 1100
++        XCTAssertEqual(trained(old, local: old), trained(charted, local: charted))
++    }
++
+     func testReleasedPlayersKeepAFormerTeachersReviewEvenWithoutGameSnaps() throws {
+         var season = Career(seed: 90652)
+         let club = try XCTUnwrap(season.openings.first)
+-- 
+2.51.0.windows.1
+

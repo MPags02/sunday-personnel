@@ -1,0 +1,82 @@
+From decbb7de92527c4c40a8dc4825145ffe416bcef3 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:26:51 -0600
+Subject: [PATCH] Show receiving windows against the filed tight end projection
+
+---
+ .../League/CareerPlayerFile.swift             | 10 +++++++-
+ .../CareerPlayerFileTests.swift               | 25 ++++++++++++++++++-
+ 2 files changed, 33 insertions(+), 2 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index d56a62b32a86682fd69e9cb4207435510861821d..522b581ddbcf2859c60b9d52c1ceba2e6eba3f5b 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -77,12 +77,20 @@ public extension Prospect {
+         let sample: String
+         switch (athlete.position, role) {
+         case (.te, "Receiving tight end"):
++            let film = line.film
++            let second = duties?.secondRoutes
++            let reads = (film?.firstReads ?? 0) + (second?.reads ?? 0)
++            let openings = (film?.wonWindow ?? 0) + (second?.openings ?? 0)
++            let windows = reads > 0 ? "Open in time on \(openings)/\(reads) charted \(reads == 1 ? "read" : "reads")" : nil
++            if reads == 0, line.targets == 0, line.snaps > 0, line.specialSnaps == line.snaps { return "No offensive snaps" }
+             guard let work = line.film?.outletTargets else {
++                if let windows { return windows + (line.targets > 0 ? " · Outlet targets uncharted" : " · No targets") }
+                 return line.targets > 0 ? "Outlet targets uncharted · \(line.catches)/\(line.targets) caught on all routes" : "No receiving targets"
+             }
+             let uncharted = max(0, line.targets - work.chartedTargets)
+             let outlet = work.outlets > 0 ? "\(work.catches)/\(work.outlets) outlet passes caught" : "No outlet targets"
+-            return outlet + (uncharted > 0 ? " in \(work.chartedTargets) charted targets · \(uncharted) other targets uncharted" : "")
++            let targetSample = outlet + (uncharted > 0 ? " in \(work.chartedTargets) charted targets · \(uncharted) other targets uncharted" : "")
++            return [windows, targetSample].compactMap { $0 }.joined(separator: " · ")
+         case (.te, "In-line blocker"):
+             guard let work = duties?.pickups else { return nil }
+             return "\(work.contacts)/\(work.sets) pass-protection pickups made"
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+index a7bcf9efd75277da80685302dd6c4695434928e8..b88624bd24c5ec433da2e3f94942798fc67f0a6c 100644
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -183,7 +183,7 @@ final class CareerPlayerFileTests: XCTestCase {
+         XCTAssertEqual(guardPlayer.professionalRoleSample(in: line), "Pass protector · 1 sack allowed · 2 pressures on 3 charted matchups")
+     }
+ 
+-    func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
++    func testReceivingTightEndComparisonSeparatesOpenWindowsFromOutletTargets() throws {
+         var game = Career(seed: 69218)
+         try game.acceptJob(game.openings[1])
+         var end = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .te })
+@@ -211,6 +211,29 @@ final class CareerPlayerFileTests: XCTestCase {
+         line.add(second)
+         game.statistics[end.id] = line
+         XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · 1/2 outlet passes caught in 4 charted targets · 18 other targets uncharted")
++        var route = PlayerLine()
++        route.snaps = 885
++        route.specialSnaps = 128
++        route.targets = 88
++        route.catches = 63
++        route.film = FilmCounts()
++        route.film?.firstReads = 104
++        route.film?.wonWindow = 76
++        route.film?.assignments = ProAssignments()
++        route.film?.assignments?.secondRoutes = SecondRouteWork(reads: 2, openings: 0, targets: 2, catches: 1)
++        route.film?.outletTargets = ReceiverOutletSample(chartedTargets: 88, outlets: 0, catches: 0)
++        XCTAssertEqual(end.professionalRoleSample(in: route), "Open in time on 76/106 charted reads · No outlet targets")
++        route.film?.outletTargets = nil
++        XCTAssertEqual(end.professionalRoleSample(in: route), "Open in time on 76/106 charted reads · Outlet targets uncharted")
++        route.film?.firstReads = 0
++        route.film?.wonWindow = 0
++        route.film?.assignments?.secondRoutes = SecondRouteWork(reads: 1, openings: 1)
++        route.targets = 0
++        route.catches = 0
++        XCTAssertEqual(end.professionalRoleSample(in: route), "Open in time on 1/1 charted read · No targets")
++        route.film = nil
++        route.specialSnaps = route.snaps
++        XCTAssertEqual(end.professionalRoleSample(in: route), "No offensive snaps")
+         end.selectionProjection?.takeaway = nil
+         XCTAssertEqual(game.draftReportHeadline(for: end).first, end.selectionProjection?.summary)
+     }
+-- 
+2.51.0.windows.1
+

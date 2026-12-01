@@ -1,0 +1,508 @@
+diff --git a/Tools/Experiments/PriorRosterMembership/README.md b/Tools/Experiments/PriorRosterMembership/README.md
+new file mode 100644
+index 0000000..0687f39
+--- /dev/null
++++ b/Tools/Experiments/PriorRosterMembership/README.md
+@@ -0,0 +1,22 @@
++# Prior-season roster familiarity
++
++An observer knows an athlete's prior active or injured-reserve membership through the public Career.wasOnRosterLastSeason query. The club keeps the players who leave during the season and adds the active and injured lists at the final. The year dates this record through retention, spring bids, camp and the following season. A new employer only receives credit for the season in which the athlete actually joined its active roster.
++
++In the Channel Bay career, the GM cut reserve quarterback Benjamin Williams before the opener, signed kicker Julian Garza to the practice squad, and subsequently placed edge rusher Matthew Barrett on injured reserve. Channel Bay still had spring rights to Garza. The archived roster recognized Williams and Barrett and kept Garza off its prior active roster. Wide receiver André Malone's contract expired. Channel Bay knew him while its bid was outstanding, and Cypress City's spring signing gave it no prior-season familiarity with him. The same answers held after reopening the following camp’s completed roster. [Source issue](https://github.com/MPags02/sunday-personnel/issues/57)
++
++The study independently observed 1,766 club/player pairs during 22 weekly advances, including 85 with zero regular-season snaps and 29 players seen on multiple clubs. The other ten of 1,776 filed memberships came from the five completed Week 1 trades the GM inherited. The original league transactions identify each player and club. The public helper was checked after reopening five checkpoints. The older 2032 free-agent market was checked against the original 272 regular-season game lineups, including both clubs for Isaiah Morris and a practice-only year for Cedric Freeman. Older uncharted zero-snap stints may be unknowable. Current contracts, rights, tags, bids, and undifferentiated practice attendance cannot establish a former active job by themselves. [Observed results](../../../docs/playtests/prior-roster-free-agents.json)
++
++```text
++python season.py PersonnelEngine.exe EMPTY_DIRECTORY
++python legacy.py OLD_SPRING_SAVE.career OLD_OBSERVATIONS.json
++```
++
++To check the public method directly, compile main.swift against the matching PersonnelCore module/library and pass it the new career directory. A second argument checks a historical save directory against the generated observations. For example, this is the Windows Swift package layout after the native build.
++
++```powershell
++$module = Get-ChildItem .build/out/Intermediates.noindex -Recurse -File -Filter PersonnelCore.swiftmodule | Select-Object -First 1
++$lib = Get-ChildItem .build/out/Products -Recurse -File -Filter PersonnelCore.lib | Select-Object -First 1
++swiftc -O -I $module.DirectoryName Tools/Experiments/PriorRosterMembership/main.swift $lib.FullName -o roster-proof.exe
++./roster-proof.exe EMPTY_DIRECTORY
++./roster-proof.exe OLD_SAVE_DIRECTORY OLD_OBSERVATIONS.json
++```
+diff --git a/Tools/Experiments/PriorRosterMembership/legacy.py b/Tools/Experiments/PriorRosterMembership/legacy.py
+new file mode 100644
+index 0000000..af7396c
+--- /dev/null
++++ b/Tools/Experiments/PriorRosterMembership/legacy.py
+@@ -0,0 +1,43 @@
++"""Build prior-club checks from a historical season's original home and away game rosters."""
++
++import argparse
++import json
++from pathlib import Path
++import plistlib
++from season import read_career
++
++p = argparse.ArgumentParser(description=__doc__)
++p.add_argument("save", type=Path)
++p.add_argument("output", type=Path)
++args = p.parse_args()
++state = read_career(args.save)
++year = state["year"]
++assert state["market"]["phase"] == "Free agency" and "lastRosterSeason" not in state["market"]
++games = plistlib.loads(state["leagueGameSeasons"][str(year)]["data"])
++teams = {}
++for game in games:
++    for side in ("home", "away"):
++        for player in game[side + "Players"]:
++            teams.setdefault(player, set()).add(game[side])
++checks = []
++for player in state["market"]["freeAgents"]:
++    pid = player["id"]
++    for club in sorted(teams.get(pid, set())):
++        checks.append(dict(kind="archived game", club=club, player=pid, name=player["name"], expected=True))
++    season = next((r for r in state.get("playerHistory", {}).get(str(pid), []) if r["year"] == year), None)
++    if (
++        not teams.get(pid)
++        and season
++        and season.get("development", {}).get("practiceSquad")
++        and season["line"]["snaps"] == 0
++    ):
++        checks.append(
++            dict(
++                kind="practice-only file",
++                club=season["club"],
++                player=pid,
++                name=player["name"],
++                expected=False,
++            )
++        )
++args.output.write_text(json.dumps({"year": year, "examples": checks}, indent=2), encoding="utf8")
+diff --git a/Tools/Experiments/PriorRosterMembership/main.swift b/Tools/Experiments/PriorRosterMembership/main.swift
+new file mode 100644
+index 0000000..ab41c71
+--- /dev/null
++++ b/Tools/Experiments/PriorRosterMembership/main.swift
+@@ -0,0 +1,33 @@
++import Foundation
++import PersonnelCore
++
++struct Observation: Decodable {
++    let examples: [Example]
++    struct Example: Decodable {
++        let club, player: Int
++        let expected: Bool
++    }
++}
++
++func verify(folder: URL, checks: [Observation.Example]) throws {
++    let disk = CareerDisk(directory: folder)
++    guard let id = try disk.ids().first else { throw CocoaError(.fileReadNoSuchFile) }
++    let game = try disk.load(id)
++    for check in checks {
++        precondition(game.wasOnRosterLastSeason(check.player, club: check.club) == check.expected,
++                     "Incorrect roster history for player \(check.player), club \(check.club)")
++    }
++    print("\(folder.lastPathComponent) · \(checks.count) membership checks")
++}
++
++let directory = URL(fileURLWithPath: CommandLine.arguments[1])
++let legacy = CommandLine.arguments.count == 3
++let observation = legacy ? URL(fileURLWithPath: CommandLine.arguments[2]) : directory.appendingPathComponent("observations.json")
++let checks = try JSONDecoder().decode(Observation.self, from: Data(contentsOf: observation)).examples
++if legacy {
++    try verify(folder: directory, checks: checks)
++} else {
++    for phase in ["review", "retention", "freeAgency", "pending", "following-season"] {
++        try verify(folder: directory.appendingPathComponent(phase), checks: checks)
++    }
++}
+diff --git a/Tools/Experiments/PriorRosterMembership/season.py b/Tools/Experiments/PriorRosterMembership/season.py
+new file mode 100644
+index 0000000..4ba9147
+--- /dev/null
++++ b/Tools/Experiments/PriorRosterMembership/season.py
+@@ -0,0 +1,197 @@
++"""Play one season, checking both clubs of a move and the players who never saw the field."""
++
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def capture(file, to):
++    to.mkdir()
++    shutil.copyfile(file, to / file.name)
++
++
++def positions(state, key):
++    return {
++        (club["id"], p["id"])
++        for club in state["clubs"]
++        for p in (
++            club["players"]
++            if key == "active"
++            else state["market"].get("reserves", {}).get(key, {}).get(str(club["id"]), [])
++        )
++    }
++
++
++def run(args):
++    args.directory.mkdir()
++    central = args.directory / "season"
++    central.mkdir()
++    collected, practices, names, tickets = set(), set(), {}, []
++    with engine(args.engine, central) as send:
++        page = send("new", seed=4812)
++        key = page["careerID"]
++        send("job", key=page["rows"][0]["key"])
++        file = central / (key + ".career")
++
++        def track():
++            state = read_career(file, include_history=False)
++            collected.update(positions(state, "active") | positions(state, "injured"))
++            practices.update(positions(state, "practice"))
++            for team in state["clubs"]:
++                for p in team["players"]:
++                    names[p["id"]] = p["name"]
++            return state
++
++        initial = track()
++        user = initial["userClub"]
++        own = initial["clubs"][user]["players"]
++        release = next(p for p in reversed(own) if p["position"] == "QB")
++        send("release", key=str(release["id"]))
++        choices = send("view", screen="Free agents")
++        candidate = next(
++            row for row in choices["rows"] if any(a["code"] == "practice" for a in row["actions"])
++        )
++        send("practice", key=candidate["key"])
++        practice = int(candidate["key"])
++        names[practice] = (
++            candidate["card"]["name"] if "name" in candidate.get("card", {}) else candidate["cells"][0]
++        )
++        sent_to_ir = None
++        for week in range(1, 23):
++            before = track()
++            if sent_to_ir is None:
++                for row in send("view", screen="Roster")["rows"]:
++                    if any(a["code"] == "ir" for a in row["actions"]):
++                        sent_to_ir = int(row["key"])
++                        send("ir", key=row["key"])
++                        break
++            send("week")
++            state = track()
++        send("load", key=key)
++        review = read_career(file, include_history=False)
++        capture(file, args.directory / "review")
++        filed = {
++            (int(club), player)
++            for club, members in review["market"]["lastRosterSeason"]["playersByClub"].items()
++            for player in members
++        }
++        assert collected <= filed
++        between_week_files = []
++        news = review["market"]["transactionSeasons"][str(review["year"])]
++        for club, player in sorted(filed - collected):
++            matching = [
++                move
++                for move in news
++                if move["phase"] == "Season"
++                and club in move.get("clubIDs", [])
++                and player in move.get("playerIDs", [])
++            ]
++            assert matching, (club, player)
++            between_week_files.append(
++                {"club": club, "player": player, "moves": [m["summary"] for m in matching]}
++            )
++        assert (user, release["id"]) in filed and (user, practice) not in filed
++        assert sent_to_ir is not None and (user, sent_to_ir) in filed
++        played = {
++            (int(club), int(pid))
++            for club, lines in review["teamStatistics"].items()
++            for pid, line in lines.items()
++            if line["snaps"] > 0
++        }
++        no_snaps = sorted(collected - played)
++        moved = [
++            (pid, sorted(c for c, p in collected if p == pid))
++            for pid in names
++            if len({c for c, p in collected if p == pid}) >= 2
++        ]
++        examples = [
++            ("released before opener", user, release["id"], True),
++            ("practice-only", user, practice, False),
++            ("sent to IR", user, sent_to_ir, True),
++        ]
++        season_long = positions(initial, "active") & positions(review, "active")
++        reserve_club, reserve = next((c, pid) for c, pid in no_snaps if (c, pid) in season_long)
++        examples.append(("zero regular-season snaps", reserve_club, reserve, True))
++        if moved:
++            pid, clubs = moved[0]
++            examples.extend(("changed club", c, pid, True) for c in clubs)
++
++        def progress(action, **fields):
++            result = send(action, **fields)
++            if action in ("retention", "freeAgency"):
++                target = args.directory / action
++                if not target.exists():
++                    capture(file, target)
++            return result
++
++        advance_offseason(progress, key, review["year"])
++        send("load", key=key)
++        capture(file, args.directory / "following-season")
++        later = read_career(file, include_history=False)
++        saved = later["market"]["lastRosterSeason"]
++        assert saved["year"] == review["year"] and saved["complete"]
++        assert {(int(c), p) for c, ids in saved["playersByClub"].items() for p in ids} == filed
++        retained = read_career(args.directory / "retention" / file.name, include_history=False)
++        free_file = args.directory / "freeAgency" / file.name
++        free = read_career(free_file, include_history=False)
++        rights = retained["market"]["rights"]
++        assert rights[str(practice)] == user
++        current = positions(later, "active")
++        for p in free["market"]["freeAgents"]:
++            pid = p["id"]
++            if (user, pid) not in filed or rights.get(str(pid)) != user:
++                continue
++            next_club = next((c for c, member in current if member == pid and c != user), None)
++            if next_club is not None and (next_club, pid) not in filed:
++                examples.extend(
++                    [
++                        ("expired veteran", user, pid, True),
++                        ("signed by another club in spring", next_club, pid, False),
++                    ]
++                )
++                break
++        else:
++            raise AssertionError("No expired veteran changed teams")
++        capture(free_file, args.directory / "pending")
++        with engine(args.engine, args.directory / "pending") as bid:
++            bid("load", key=key)
++            deal = dict(key=str(pid), option="Even", years=1, annual=1000, guaranteed=500)
++            assert bid("previewTerms", **deal)["offerCheck"]["canSubmit"]
++            bid("offer", screen="Free agents", **deal)
++            bid("load", key=key)
++            pending = read_career(args.directory / "pending" / file.name, include_history=False)
++            assert any(o["playerID"] == pid and o["clubID"] == user for o in pending["market"]["offers"])
++        tickets = [
++            dict(kind=note, club=c, player=p, name=names.get(p, ""), expected=answer)
++            for note, c, p, answer in examples
++        ]
++    output = {
++        "seed": 4812,
++        "club": initial["clubs"][user]["name"],
++        "year": review["year"],
++        "observedMemberships": len(collected),
++        "filedMemberships": len(filed),
++        "zeroRegularSeasonSnapMemberships": len(no_snaps),
++        "multipleObservedClubs": len(moved),
++        "practiceOnlyMemberships": len(practices - filed),
++        "outsideWeeklySnapshots": between_week_files,
++        "examples": tickets,
++    }
++    (args.directory / "observations.json").write_text(json.dumps(output, indent=2), encoding="utf8")
++    print(json.dumps(output, indent=2))
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("directory", type=Path)
++    run(parser.parse_args())
+diff --git a/docs/playtests/prior-roster-free-agents.json b/docs/playtests/prior-roster-free-agents.json
+new file mode 100644
+index 0000000..ebf0c8a
+--- /dev/null
++++ b/docs/playtests/prior-roster-free-agents.json
+@@ -0,0 +1,183 @@
++{
++  "newCareer": {
++    "seed": 4812,
++    "club": "Channel Bay Otters",
++    "year": 2026,
++    "observedMemberships": 1766,
++    "filedMemberships": 1776,
++    "zeroRegularSeasonSnapMemberships": 85,
++    "multipleObservedClubs": 29,
++    "practiceOnlyMemberships": 1,
++    "outsideWeeklySnapshots": [
++      {
++        "club": 1,
++        "player": 127,
++        "moves": [
++          "Big Bend Rooks traded Arthur Reed, 2027 R1 (Big Bend Rooks) to Iron Harbor Riveters for Jabari Norris."
++        ]
++      },
++      {
++        "club": 1,
++        "player": 139,
++        "moves": [
++          "Iron Harbor Riveters traded Connor Bishop, 2028 R2 (Iron Harbor Riveters) to Sun Valley Kestrels for Dallas Ellington."
++        ]
++      },
++      {
++        "club": 1,
++        "player": 140,
++        "moves": [
++          "Iron Harbor Riveters traded Mohamed O'Neill, 2027 R2 (Iron Harbor Riveters) to Granite Coast Breakers for Bennett Chen."
++        ]
++      },
++      {
++        "club": 5,
++        "player": 536,
++        "moves": [
++          "Red Mesa Bighorns traded Anthony Ortiz, 2027 R2 (Red Mesa Bighorns) to Port Union Beacons for Eric Bernard."
++        ]
++      },
++      {
++        "club": 6,
++        "player": 620,
++        "moves": [
++          "Eastgate Foxes traded Bryce Soto, 2027 R2 (Eastgate Foxes) to Red Mesa Bighorns for Jared Clay."
++        ]
++      },
++      {
++        "club": 7,
++        "player": 736,
++        "moves": [
++          "Iron Harbor Riveters traded Mohamed O'Neill, 2027 R2 (Iron Harbor Riveters) to Granite Coast Breakers for Bennett Chen."
++        ]
++      },
++      {
++        "club": 12,
++        "player": 1217,
++        "moves": [
++          "Eastgate Foxes traded Bryce Soto, 2027 R2 (Eastgate Foxes) to Red Mesa Bighorns for Jared Clay."
++        ]
++      },
++      {
++        "club": 12,
++        "player": 1238,
++        "moves": [
++          "Red Mesa Bighorns traded Anthony Ortiz, 2027 R2 (Red Mesa Bighorns) to Port Union Beacons for Eric Bernard."
++        ]
++      },
++      {
++        "club": 14,
++        "player": 1436,
++        "moves": [
++          "Iron Harbor Riveters traded Connor Bishop, 2028 R2 (Iron Harbor Riveters) to Sun Valley Kestrels for Dallas Ellington."
++        ]
++      },
++      {
++        "club": 22,
++        "player": 2228,
++        "moves": [
++          "Big Bend Rooks traded Arthur Reed, 2027 R1 (Big Bend Rooks) to Iron Harbor Riveters for Jabari Norris."
++        ]
++      }
++    ],
++    "examples": [
++      {
++        "kind": "released before opener",
++        "club": 31,
++        "player": 3101,
++        "name": "Benjamin Williams",
++        "expected": true
++      },
++      {
++        "kind": "practice-only",
++        "club": 31,
++        "player": 4054,
++        "name": "Julian Garza",
++        "expected": false
++      },
++      {
++        "kind": "sent to IR",
++        "club": 31,
++        "player": 3127,
++        "name": "Matthew Barrett",
++        "expected": true
++      },
++      {
++        "kind": "zero regular-season snaps",
++        "club": 0,
++        "player": 2,
++        "name": "Charles Johnson",
++        "expected": true
++      },
++      {
++        "kind": "changed club",
++        "club": 1,
++        "player": 113,
++        "name": "Dante Nguyen",
++        "expected": true
++      },
++      {
++        "kind": "changed club",
++        "club": 29,
++        "player": 113,
++        "name": "Dante Nguyen",
++        "expected": true
++      },
++      {
++        "kind": "expired veteran",
++        "club": 31,
++        "player": 3108,
++        "name": "Andr\u00e9 Malone",
++        "expected": true
++      },
++      {
++        "kind": "signed by another club in spring",
++        "club": 9,
++        "player": 3108,
++        "name": "Andr\u00e9 Malone",
++        "expected": false
++      }
++    ]
++  },
++  "nativeChecks": {
++    "namedTransactions": 8,
++    "reopenedViews": [
++      "review",
++      "retention",
++      "free agency",
++      "pending offer",
++      "following opening day"
++    ]
++  },
++  "legacy": {
++    "spring": 2032,
++    "gamesChecked": 272,
++    "expected": {
++      "archived game": 477,
++      "practice-only file": 1
++    },
++    "namedWitnesses": [
++      {
++        "kind": "practice-only file",
++        "club": 9,
++        "player": 3030112,
++        "name": "Cedric Freeman",
++        "expected": false
++      },
++      {
++        "kind": "archived game",
++        "club": 10,
++        "player": 644,
++        "name": "Isaiah Morris",
++        "expected": true
++      },
++      {
++        "kind": "archived game",
++        "club": 13,
++        "player": 644,
++        "name": "Isaiah Morris",
++        "expected": true
++      }
++    ]
++  }
++}
