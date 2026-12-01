@@ -323,6 +323,7 @@ season-and-defense/coordinator-personnel-and-teaching.patch	281b63b9bf5f903d4884
 season-and-defense/coordinator-personnel-study.patch	4476721583683d3f5f3d5d733c26e0bd60cde20819002934d11ec1e8ed6b5d8c	3
 season-and-defense/coordinator-season-calls.patch	7aa16648e1736692d566250bb67933ddc9b3f792a052e630edbe51d90e226edd	7
 season-and-defense/corner-deployment-on-kicks.patch	a3eefb34fab4aeb62d851c937eeae302379a58f8b6c5ac0fc66e8bfa7952267a	3
+season-and-defense/covered-reads-to-an-open-running-lane.patch	22db817358e847b931ff39c0d165cee8a873b5b4c959b5497f52f5d158c32628	7
 season-and-defense/covered-recovery-trial.patch	9ed86079fb0055c771164fc6d43e84ba2a29d0e27a8da92e0a8d57627dda9d1c	2
 season-and-defense/covering-defender-first-experiment.patch	a748f84387c4335668ff29fd79cc06f0cf1ded6b6ae9d24294623849b6aaa078	3
 season-and-defense/credited-coaching-across-a-transfer.patch	8e668a44c4b18ccea26a311606e6b7984f965247691174eda7b8b347b4adacfb	4
