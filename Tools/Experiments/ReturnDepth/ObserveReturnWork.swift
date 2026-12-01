@@ -7,7 +7,7 @@ import Foundation
 struct Sample: Encodable {
     var returns = 0, yards = 0, touchdowns = 0, muffs = 0
     var positiveWork = 0, returned20 = 0, positiveWork20 = 0
-    var nextEligible = 0, onNextUnit = 0, gameExits = 0
+    var intermissions = 0, nextEligible = 0, onNextUnit = 0, gameExits = 0
 }
 
 struct SnapWitness: Encodable {
@@ -22,6 +22,7 @@ struct Audit: Encodable {
     var samples = [String: Sample]()
     var fairCatches = [Int: Int]()
     var witnesses = [SnapWitness]()
+    var rests = [String]()
     var initialSkills = [String: [String: Double]]()
 }
 
@@ -55,19 +56,23 @@ for game in calendar {
         let seed = UInt64(111_428_000 + 100 * game.id + rep)
         var simulation = try FootballGame(home: game.home == own ? team : rival,
                                           away: game.away == own ? team : rival, seed: seed)
-        var pending = [(id: Int, key: String)]()
+        var pending: (id: Int, key: String, play: PlayEvent)?
         audit.games += 1
         while !simulation.record.final {
             let initial = wear(simulation)
             guard let play = simulation.advance() else { break }
-            if play.personnel != nil {
-                if play.offenseID == own {
-                    for (id, key) in pending {
-                        audit.samples[key]!.nextEligible += 1
-                        if play.offensiveUnit.contains(id) { audit.samples[key]!.onNextUnit += 1 }
+            if let held = pending, play.personnel != nil || [.kickoff, .punt, .fieldGoal, .missedKick].contains(play.kind) {
+                let sameHalf = (play.quarter - 1) / 2 == (held.play.quarter - 1) / 2
+                if sameHalf, play.personnel != nil, play.offenseID == own {
+                    audit.samples[held.key]!.nextEligible += 1
+                    if play.offensiveUnit.contains(held.id) { audit.samples[held.key]!.onNextUnit += 1 }
+                    else if held.id == 1610, audit.rests.count < 15 {
+                        let receivers = play.offensiveUnit.compactMap { all[$0] }.filter { $0.position == .wr }.map(\.name)
+                        audit.rests.append("Week \(game.week) vs \(rival.name), seed \(seed), return play \(held.play.id): " +
+                                           "\(held.play.detail); next snap \(play.id) receivers \(receivers.joined(separator: ", ")).")
                     }
                 }
-                pending.removeAll()
+                pending = nil
             }
             let kick = play.kind == .kickoff && play.offenseID == own
             let punt = play.kind == .punt && play.puntChart?.receivingClub == own
@@ -83,6 +88,10 @@ for game in calendar {
             if play.puntChart?.muff != nil { tally.muffs += 1 }
             if play.points >= 6 && play.puntChart?.muff?.lost != true { tally.touchdowns += 1 }
             if play.injuredID == id { tally.gameExits += 1 }
+            if play.quarter == 2 || play.quarter == 4 {
+                var continuation = simulation
+                if let next = continuation.advance(), next.quarter != play.quarter { tally.intermissions += 1 }
+            }
             if after > previous { tally.positiveWork += 1 }
             if yards >= 20 {
                 tally.returned20 += 1
@@ -94,7 +103,7 @@ for game in calendar {
             }
             audit.samples[key] = tally
             if athlete.position != .cb && athlete.position != .s && play.points == 0 && play.injuredID != id {
-                pending.append((id, key))
+                pending = (id, key, play)
             }
         }
     }
