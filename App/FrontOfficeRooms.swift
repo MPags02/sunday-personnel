@@ -108,7 +108,7 @@ private struct StaffSearch: View {
                         }
                     }
                     if [.retention,.freeAgency,.draft,.camp].contains(career.market?.phase ?? .season) {
-                        NavigationLink("Interview other clubsâ€™ coordinators") {
+                        NavigationLink("Interview other clubs’ coordinators") {
                             List {
                                 ForEach(career.clubs.filter { $0.id != club }) { other in
                                     Section(other.name) {
@@ -118,7 +118,7 @@ private struct StaffSearch: View {
                                             } label: {
                                                 VStack(alignment: .leading) {
                                                     Text(coach.name).font(.headline)
-                                                    Text("\(coach.role.rawValue) Â· \(coach.recordSummary)")
+                                                    Text("\(coach.role.rawValue) · \(coach.recordSummary)")
                                                 }
                                             }
                                         }
@@ -406,7 +406,7 @@ private struct AssetPicker: View {
                             else { assets.picks.append(p.id) }
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                LabeledContent(game.pickLabel(p) + " Â· " + game.clubs[p.original].name,
+                                LabeledContent(game.pickLabel(p) + " · " + game.clubs[p.original].name,
                                                value: assets.picks.contains(p.id) ? "Selected" : "")
                                 if let quote = game.knownDraftSlot(p) { Text(quote.terms).font(.caption).foregroundStyle(.secondary) }
                             }
@@ -472,7 +472,7 @@ struct LeagueHistoryRoom: View {
                                 } label: {
                                     VStack(alignment: .leading) {
                                         Text(game.clubs[tenure.club].name).font(.headline)
-                                        Text("\(tenure.years) Â· Regular season \(tenure.regularSeason)").font(.subheadline)
+                                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
                                         if let titles = tenure.championships { Text(titles).font(.caption) }
                                     }
                                 }
@@ -499,12 +499,12 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Coaching history") {
                         List(Array(changes.reversed().enumerated()), id: \.offset) { _, move in
                             VStack(alignment: .leading) {
-                                Text("\(move.name) Â· \(move.jobTitle)").font(.headline)
-                                Text("\(String(move.year)) Â· \(game.clubs[move.club].name)")
+                                Text("\(move.name) · \(move.jobTitle)").font(.headline)
+                                Text("\(String(move.year)) · \(game.clubs[move.club].name)")
                                 if let source = move.previousClub, source != move.club {
                                     Text("Joined from \(game.clubs[source].name)").font(.caption)
                                 }
-                                if let mentor = move.mentor { Text("Previously on \(mentor)â€™s staff").font(.caption) }
+                                if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
                             }
                         }.navigationTitle("Coaching history")
                     }
@@ -541,7 +541,7 @@ private struct RetirementDirectoryRoom: View {
                 } label: {
                     VStack(alignment: .leading) {
                         Text(player.athlete.name).font(.headline)
-                        Text("\(player.athlete.position.rawValue) Â· \(game.retirementClub(player)) Â· \(String(player.year))")
+                        Text("\(player.athlete.position.rawValue) · \(game.retirementClub(player)) · \(String(player.year))")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
@@ -593,7 +593,7 @@ private struct SeasonHistoryLink: View {
                 ForEach(0..<8) { division in
                     let conference = division < 4 ? "Continental" : "Federation"
                     let region = ["North","East","South","West"][division % 4]
-                    Section(conference + " Â· " + region) {
+                    Section(conference + " · " + region) {
                         ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
                             LabeledContent(game.clubs[row.id].name, value: row.label)
                         }
@@ -602,8 +602,8 @@ private struct SeasonHistoryLink: View {
             }.navigationTitle("\(String(season.year)) season")
         } label: {
             VStack(alignment: .leading) {
-                Text("\(String(season.year)) Â· \(game.clubs[season.champion].name)").font(.headline)
-                Text("Runner-up Â· \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+                Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
+                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
             }
         }.accessibilityIdentifier("season-history-\(season.year)")
     }
@@ -690,7 +690,7 @@ private struct AwardSeasonFile: View {
                         }
                     }
                 } else {
-                    Text("\(String(year)) Â· Season statistics unavailable").foregroundStyle(.secondary)
+                    Text("\(String(year)) · Season statistics unavailable").foregroundStyle(.secondary)
                 }
             }
             if let player {
