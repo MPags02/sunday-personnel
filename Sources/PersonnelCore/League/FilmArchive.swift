@@ -4,15 +4,53 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public var id: Int { year * 1_000 + fixture }
     public let year, week, fixture: Int
     public let home, away, homePoints, awayPoints: Int
-    public let plays: [PlayEvent]
+    public internal(set) var plays: [PlayEvent]
+    public var finalChancePlayID: Int?
     public var reviewPlayID: Int?
     public var reviewNote: String?
     public var scoringSummary: GameScoringSummary?
     public var gameBook: ArchivedGameBook?
     var playoffParticipants: Set<Int>?
 
+    public var keyPlays: [PlayEvent] {
+        guard let id = finalChancePlayID, let finish = plays.first(where: { $0.id == id }) else { return plays }
+        return [finish] + plays.filter { $0.id != id }
+    }
+
+    fileprivate mutating func fileFinalChance(_ play: PlayEvent) {
+        if !plays.contains(where: { $0.id == play.id }) {
+            plays.append(play)
+            plays.sort { $0.id < $1.id }
+        }
+        finalChancePlayID = play.id
+    }
+
     public func result(for club: Int, in game: Career) -> String {
         game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
+    }
+}
+
+extension GameRecord {
+    /// The trailing offense's last nonscoring chance before the winner kept the ball or time expired.
+    var finalChance: PlayEvent? {
+        let margin = abs(homePoints - awayPoints)
+        guard (1...8).contains(margin) else { return nil }
+        let trailing = homePoints < awayPoints ? homeID : awayID
+        guard let index = events.lastIndex(where: { $0.offenseID == trailing }) else { return nil }
+        let play = events[index]
+        guard play.spike != true, play.quarter > 4 || (play.quarter == 4 && play.seconds <= 120),
+              events[index...].allSatisfy({ $0.points == 0 && $0.defensiveTryReturn == nil }) else { return nil }
+        switch play.kind {
+        case .missedKick:
+            return margin <= 3 ? play : nil
+        case .interception, .fumble:
+            return play
+        case .run, .scramble, .sack, .completion, .incompletion:
+            let onDowns = play.down == 4 && !play.firstDown && play.yards < play.toGo
+            return onDowns || index == events.indices.last ? play : nil
+        default:
+            return nil
+        }
     }
 }
 
@@ -74,6 +112,17 @@ public extension Career {
         filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
     }
 
+    internal mutating func restoreLatestFinalChance() {
+        guard let game = latestGame, game.final,
+              case let .scheduled(year, week, fixture)? = game.playedFixture,
+              let index = filmArchive?.lastIndex(where: {
+                  $0.year == year && $0.week == week && $0.fixture == fixture &&
+                  $0.home == game.homeID && $0.away == game.awayID &&
+                  $0.homePoints == game.homePoints && $0.awayPoints == game.awayPoints
+              }), filmArchive?[index].finalChancePlayID == nil, let play = game.finalChance else { return }
+        filmArchive?[index].fileFinalChance(play)
+    }
+
     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
         // The season before a first appointment has no managed club. File the league's public gamebooks.
         let featured = (userClub.map(fixture.includes) ?? true) || fixture.week == 22
@@ -131,11 +180,12 @@ public extension Career {
             let people = clubs[game.homeID].players + clubs[game.awayID].players
             note = study.matchup.note(study.count) { id in people.first(where: { $0.id == id })?.name ?? "Player #\(id)" }
         }
-        let moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
+        var moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
                                homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
                                reviewPlayID: study?.play.id, reviewNote: note,
                                scoringSummary: game.scoringSummary,
                                gameBook: archive, playoffParticipants: participants)
+        if let play = game.finalChance { moment.fileFinalChance(play) }
         if filmArchive == nil { filmArchive = [] }
         filmArchive?.append(moment)
     }

@@ -2,6 +2,90 @@ import XCTest
 @testable import PersonnelCore
 
 final class FilmArchiveTests: XCTestCase {
+    func testFinalChanceRetainsARealFourthDownStopOnceAndSurvivesReload() throws {
+        var career = Career(seed: 211)
+        try career.acceptJob(career.openings[0])
+        let user = try XCTUnwrap(career.userClub)
+        let fixture = try XCTUnwrap(career.schedule.first { $0.includes(user) })
+        var game = GameRecord(homeID: fixture.home, awayID: fixture.away)
+        game.homePoints = 17
+        game.awayPoints = 21
+        let stop = PlayEvent(id: 135, quarter: 4, seconds: 54, offenseID: fixture.home, down: 4, toGo: 3,
+                             spot: 97, kind: .incompletion, yards: 0)
+        let run = PlayEvent(id: 136, quarter: 4, seconds: 49, offenseID: fixture.away, down: 1, toGo: 10,
+                            spot: 3, kind: .run, yards: 29)
+        game.events = [stop, run]
+        career.fileGame(game, fixture: fixture)
+        let entry = try XCTUnwrap(career.archivedGame(for: fixture))
+        let encoder = PropertyListEncoder(), decoder = PropertyListDecoder()
+        let reopened = try decoder.decode(FilmEntry.self, from: encoder.encode(entry))
+        XCTAssertEqual(reopened.keyPlays.first, stop)
+        XCTAssertEqual(reopened.keyPlays.filter { $0.id == stop.id }.count, 1)
+        XCTAssertTrue(reopened.keyPlays.contains(run))
+        var old = entry
+        old.finalChancePlayID = nil
+        let legacy = try decoder.decode(FilmEntry.self, from: encoder.encode(old))
+        XCTAssertEqual(legacy.plays, legacy.keyPlays)
+
+        old.plays.removeAll { $0.id == stop.id }
+        career.filmArchive = [old]
+        game.final = true
+        game.playedFixture = .preseason(year: career.year, number: 1)
+        career.latestGame = game
+        career.restoreLatestFinalChance()
+        XCTAssertEqual(career.filmArchive, [old])
+        game.playedFixture = .scheduled(year: career.year - 1, week: fixture.week, fixture: fixture.id)
+        career.latestGame = game
+        career.restoreLatestFinalChance()
+        XCTAssertEqual(career.filmArchive, [old])
+        game.playedFixture = .scheduled(year: career.year, week: fixture.week, fixture: fixture.id)
+        career.latestGame = game
+        career.restoreLatestFinalChance()
+        career.restoreLatestFinalChance()
+        XCTAssertEqual(career.filmArchive, [entry])
+
+        game.events[0].kind = .interception
+        career.fileGame(game, fixture: fixture)
+        let pick = try XCTUnwrap(career.archivedGame(for: fixture))
+        XCTAssertEqual(pick.keyPlays.filter { $0.id == stop.id }.count, 1)
+    }
+
+    func testFinalChanceRequiresALiveOneScoreOpportunityAndTheLastLosingPossession() {
+        var game = GameRecord(homeID: 0, awayID: 1)
+        game.homePoints = 21
+        game.awayPoints = 27
+        let sack = PlayEvent(id: 155, quarter: 4, seconds: 7, offenseID: 0, down: 1, toGo: 10,
+                             spot: 53, kind: .sack, yards: -4)
+        game.events = [sack]
+        XCTAssertEqual(game.finalChance, sack)
+        game.events[0].seconds = 140
+        XCTAssertNil(game.finalChance)
+        game.events[0].quarter = 5
+        XCTAssertEqual(game.finalChance?.id, sack.id)
+        game.events[0].kind = .missedKick
+        XCTAssertNil(game.finalChance)
+        game.homePoints = 24
+        XCTAssertEqual(game.finalChance?.kind, .missedKick)
+        var later = sack
+        later.offenseID = 1
+        later.kind = .fieldGoal
+        later.points = 3
+        game.events.append(later)
+        XCTAssertNil(game.finalChance)
+        game.events[1].points = 0
+        game.events[1].kind = .kneel
+        XCTAssertEqual(game.finalChance?.kind, .missedKick)
+        game.homePoints = 27
+        XCTAssertNil(game.finalChance)
+        game.homePoints = 17
+        XCTAssertNil(game.finalChance)
+        game.homePoints = 24
+        for excluded in [PlayKind.kickoff, .punt, .kneel, .offensivePenalty] {
+            game.events[0].kind = excluded
+            XCTAssertNil(game.finalChance)
+        }
+    }
+
     func testGameBookPreservesBothTeamsAndEveryParticipantAfterAnotherWeek() throws {
         var career = Career(seed: 5931)
         try career.acceptJob(career.openings[0])
