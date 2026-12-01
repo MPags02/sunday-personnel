@@ -1,0 +1,113 @@
+{
+  "totals": {
+    "weeksWithGamesInHand": 6,
+    "divisionOutcomeBranches": 39312,
+    "unresolvedTiesWithUnknownMargins": 1088,
+    "divisionsWithAtLeastThreePossibleChampions": 32,
+    "provedDivisionOrByeStatuses": 67,
+    "clinchOrEliminationStatusesCheckedAgainstFinalField": 379,
+    "actualTiedRegularSeasonGames": 15,
+    "decidedFinalWeekDivisions": 31,
+    "weeklyLabelsChanged": 2
+  },
+  "seasons": {
+    "31967": {
+      "offer": 0,
+      "changed": [],
+      "checks": {
+        "weeksWithGamesInHand": 1,
+        "divisionOutcomeBranches": 6552,
+        "unresolvedTiesWithUnknownMargins": 175,
+        "divisionsWithAtLeastThreePossibleChampions": 4,
+        "provedDivisionOrByeStatuses": 14,
+        "clinchOrEliminationStatusesCheckedAgainstFinalField": 54
+      },
+      "tiedRegularSeasonGames": 0,
+      "settledDivisionsEnteringWeek18": 6
+    },
+    "38370": {
+      "offer": 2,
+      "changed": [],
+      "checks": {
+        "weeksWithGamesInHand": 1,
+        "divisionOutcomeBranches": 6552,
+        "divisionsWithAtLeastThreePossibleChampions": 5,
+        "unresolvedTiesWithUnknownMargins": 90,
+        "provedDivisionOrByeStatuses": 14,
+        "clinchOrEliminationStatusesCheckedAgainstFinalField": 62
+      },
+      "tiedRegularSeasonGames": 5,
+      "settledDivisionsEnteringWeek18": 6
+    },
+    "40823": {
+      "offer": 1,
+      "changed": [
+        {
+          "week": 18,
+          "club": "Red Mesa Bighorns",
+          "before": "Clinched playoff berth \u00b7 projected #3",
+          "after": "Clinched division \u00b7 projected #3"
+        }
+      ],
+      "checks": {
+        "weeksWithGamesInHand": 1,
+        "divisionOutcomeBranches": 6552,
+        "unresolvedTiesWithUnknownMargins": 233,
+        "divisionsWithAtLeastThreePossibleChampions": 5,
+        "provedDivisionOrByeStatuses": 11,
+        "clinchOrEliminationStatusesCheckedAgainstFinalField": 63
+      },
+      "tiedRegularSeasonGames": 5,
+      "settledDivisionsEnteringWeek18": 5
+    },
+    "45173": {
+      "offer": 0,
+      "changed": [],
+      "checks": {
+        "weeksWithGamesInHand": 1,
+        "divisionOutcomeBranches": 6552,
+        "divisionsWithAtLeastThreePossibleChampions": 2,
+        "unresolvedTiesWithUnknownMargins": 201,
+        "provedDivisionOrByeStatuses": 8,
+        "clinchOrEliminationStatusesCheckedAgainstFinalField": 80
+      },
+      "tiedRegularSeasonGames": 2,
+      "settledDivisionsEnteringWeek18": 5
+    },
+    "51832": {
+      "offer": 0,
+      "changed": [],
+      "checks": {
+        "weeksWithGamesInHand": 1,
+        "divisionOutcomeBranches": 6552,
+        "divisionsWithAtLeastThreePossibleChampions": 12,
+        "unresolvedTiesWithUnknownMargins": 202,
+        "provedDivisionOrByeStatuses": 6,
+        "clinchOrEliminationStatusesCheckedAgainstFinalField": 64
+      },
+      "tiedRegularSeasonGames": 1,
+      "settledDivisionsEnteringWeek18": 3
+    },
+    "91327": {
+      "offer": 0,
+      "changed": [
+        {
+          "week": 18,
+          "club": "Redwood City Lynx",
+          "before": "Clinched playoff berth \u00b7 projected #3",
+          "after": "Clinched division \u00b7 projected #3"
+        }
+      ],
+      "checks": {
+        "weeksWithGamesInHand": 1,
+        "divisionOutcomeBranches": 6552,
+        "divisionsWithAtLeastThreePossibleChampions": 4,
+        "unresolvedTiesWithUnknownMargins": 187,
+        "provedDivisionOrByeStatuses": 14,
+        "clinchOrEliminationStatusesCheckedAgainstFinalField": 56
+      },
+      "tiedRegularSeasonGames": 2,
+      "settledDivisionsEnteringWeek18": 6
+    }
+  }
+}

@@ -9,6 +9,7 @@ public struct PlayoffPicture {
     private let regularFinished: Bool
     private let postseason: [Fixture]
     private let remaining: [Int: Int]
+    private let unplayed: [Fixture]
 
     public init(schedule: [Fixture], conference: Int) {
         self.conference = conference
@@ -21,8 +22,9 @@ public struct PlayoffPicture {
         order = Array(seeds.prefix(4)) + Standings.ranked(rest).map(\.id)
         let regular = schedule.filter { $0.week <= 18 }
         regularFinished = !regular.isEmpty && regular.allSatisfy(\.played)
+        unplayed = regular.filter { !$0.played }
         var remaining: [Int: Int] = [:]
-        for game in regular where !game.played {
+        for game in unplayed {
             remaining[game.home, default: 0] += 1
             remaining[game.away, default: 0] += 1
         }
@@ -49,8 +51,8 @@ public struct PlayoffPicture {
         return "#\(seed) \(name(club))"
     }
 
-    /// Bounds deliberately treat a tied rival as able to finish ahead. Games between rivals
-    /// can only narrow these bounds. Do not announce a berth or elimination on a projection.
+    /// A possible tie can still affect a seed, unless the remaining games cannot reverse
+    /// an applicable tiebreak. An unknown final scoring margin never establishes a clinch.
     enum Guarantee: String {
         case bye = "Clinched #1 seed and bye"
         case division = "Clinched division"
@@ -65,7 +67,15 @@ public struct PlayoffPicture {
         let couldCatch = rivals.filter { $0.recordPoints + 2 * remaining[$0.id, default: 0] >= points }
         let cannotCatch = rivals.filter { $0.recordPoints > ceiling }
         if couldCatch.isEmpty { return .bye }
-        if !couldCatch.contains(where: { $0.id / 4 == club / 4 }) { return .division }
+        let divisionRivals = couldCatch.filter { $0.id / 4 == club / 4 }
+        if divisionRivals.isEmpty { return .division }
+        if divisionRivals.count == 1, let rival = divisionRivals.first,
+           rival.recordPoints + 2 * remaining[rival.id, default: 0] == points,
+           let series = table[club].against?[rival.id] {
+            let rematches = unplayed.filter { $0.includes(club) && $0.includes(rival.id) }.count
+            // In a two-club series, points minus games is wins minus losses.
+            if series.points - series.games > rematches { return .division }
+        }
         // Each division removes one champion before awarding the three wild cards. If the
         // user's club does not win its division, that division also removes a rival champion.
         func wildCards(_ group: [TeamStanding]) -> Int {
