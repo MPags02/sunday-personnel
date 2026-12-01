@@ -1,0 +1,184 @@
+From 00b0dd1ab1b58d532c4a41a1bb8add782ba7293a Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:24:31 -0600
+Subject: [PATCH] Play the four real defenders against the same two offensive
+ lines
+
+---
+ .../Alternatives/README.md                    |  7 ++
+ .../Alternatives/fixtures.py                  | 20 +++++
+ .../Alternatives/main.swift                   | 41 ++++++++++
+ .../Alternatives/release-matchups.json        | 74 +++++++++++++++++++
+ 4 files changed, 142 insertions(+)
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/Alternatives/README.md
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/Alternatives/fixtures.py
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/Alternatives/main.swift
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/Alternatives/release-matchups.json
+
+diff --git a/Tools/Experiments/InteriorRunRecognition/Alternatives/README.md b/Tools/Experiments/InteriorRunRecognition/Alternatives/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c374180c0a25b8b03dd69c36ebcccc5bf2fff367
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/Alternatives/README.md
+@@ -0,0 +1,7 @@
++# Four actual players, one DT2 spot
++
++Generate all four careers with `Tools/replay_interior_run_scouting.py`, then run `python fixtures.py CAREER_DIRECTORY matchups.json`. Compile this directory's `main.swift` against the release PersonnelCore library as described in the [parent observer](../README.md). Run `alternatives.exe matchups.json 96 alternatives.json`.
++
++Each player occupies the same roster slot in Ross's opening defense. The defender's own skills, health and tendencies and all other roster slots, coaches and opponents are retained. Cascade Ridge and North Sound are treated as home teams in this matched comparison. Both sets use the same 96 independent game seeds. The game awards all pressures, sacks and stops and can substitute players. This comparison is separate from the four full season career runs.
++
++Against Cascade Ridge, new signing Colby Salazar earned 127 pressures and 40 sacks on 4,743 defensive snaps. Retaining Isaac Bradford instead yielded 100 and 23.5 on 4,405 snaps. Drafting Jared Ross yielded 114 and 33.5 on 4,730 and drafting Sebastian Lewis yielded 108 and 30 on 4,773. Against North Sound, Ross earned 123 stops in 165 first contacts, while Lewis earned 109 in 167. The two rookies had almost exactly the same exposure, 4,838 versus 4,851 defensive snaps. No one prospective attribute is isolated when replacing an entire player.
+diff --git a/Tools/Experiments/InteriorRunRecognition/Alternatives/fixtures.py b/Tools/Experiments/InteriorRunRecognition/Alternatives/fixtures.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b77041c568b4fb82f453df3495d33d3012bcf67
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/Alternatives/fixtures.py
+@@ -0,0 +1,20 @@
++"""Export the four real opening-day participants for the controlled two-opponent comparison."""
++import argparse
++from pathlib import Path
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
++from replay_tight_end_careers import read_career, save_json
++
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("career_directory", type=Path, help="Output of replay_interior_run_scouting.py")
++parser.add_argument("output", type=Path)
++args = parser.parse_args()
++base = read_career(args.career_directory / "draft-Ross" / "opening-day.career", include_history=False)
++players = []
++for arm, player_id in [("draft-Ross", 3027155), ("draft-Lewis", 3027087), ("retain", 1935), ("sign", 332)]:
++    game = read_career(args.career_directory / arm / "opening-day.career", include_history=False)
++    team = game["clubs"][game["userClub"]]
++    players.append(next(p for p in team["players"] if p["id"] == player_id))
++save_json(args.output, {"opponents": [base["clubs"][i] for i in (18, 16)],
++                        "defense": base["clubs"][base["userClub"]], "players": players})
+diff --git a/Tools/Experiments/InteriorRunRecognition/Alternatives/main.swift b/Tools/Experiments/InteriorRunRecognition/Alternatives/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..a68bed5f35e4afd879a0992ab942b4ba326b5591
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/Alternatives/main.swift
+@@ -0,0 +1,41 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Inputs: Decodable {
++    let opponents: [GameClub]
++    let defense: GameClub
++    let players: [Athlete]
++}
++struct Work: Encodable {
++    var games = 0, snaps = 0, pressures = 0, stops = 0, contacts = 0, allowed = 0
++    var sacks = 0.0
++}
++let args = CommandLine.arguments
++let inputs = try JSONDecoder().decode(Inputs.self, from: Data(contentsOf: URL(fileURLWithPath: args[1])))
++let slot = inputs.defense.players.firstIndex { $0.id == inputs.defense.depth(at: .dt)[1].id }!
++var work: [String: Work] = [:]
++for player in inputs.players {
++    var defense = inputs.defense
++    defense.players[slot] = player
++    precondition(Set(defense.players.map(\.id)).count == defense.players.count)
++    for opponent in inputs.opponents {
++        var total = Work()
++        for i in 0..<Int(args[2])! {
++            var game = try FootballGame(home: opponent, away: defense, seed: UInt64(982420 + i))
++            let result = game.finish()
++            total.games += 1
++            total.allowed += result.homePoints
++            if let line = result.players[player.id] {
++                total.snaps += line.positionSnaps(at: .dt)
++                total.pressures += line.pressures
++                total.stops += line.runContacts?.stops ?? 0
++                total.contacts += line.runContacts?.contacts ?? 0
++                total.sacks += line.defensiveSacks
++            }
++        }
++        work[player.name + " / " + opponent.name] = total
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++try encoder.encode(work).write(to: URL(fileURLWithPath: args[3]))
+diff --git a/Tools/Experiments/InteriorRunRecognition/Alternatives/release-matchups.json b/Tools/Experiments/InteriorRunRecognition/Alternatives/release-matchups.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ceb7622f168df16f619460d962f920389e54f44c
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/Alternatives/release-matchups.json
+@@ -0,0 +1,74 @@
++{
++  "Colby Salazar \/ Cascade Ridge Stags" : {
++    "allowed" : 2030,
++    "contacts" : 120,
++    "games" : 96,
++    "pressures" : 127,
++    "sacks" : 40,
++    "snaps" : 4743,
++    "stops" : 91
++  },
++  "Colby Salazar \/ North Sound Orcas" : {
++    "allowed" : 1968,
++    "contacts" : 174,
++    "games" : 96,
++    "pressures" : 106,
++    "sacks" : 33,
++    "snaps" : 4746,
++    "stops" : 136
++  },
++  "Isaac Bradford \/ Cascade Ridge Stags" : {
++    "allowed" : 1982,
++    "contacts" : 104,
++    "games" : 96,
++    "pressures" : 100,
++    "sacks" : 23.5,
++    "snaps" : 4405,
++    "stops" : 79
++  },
++  "Isaac Bradford \/ North Sound Orcas" : {
++    "allowed" : 1977,
++    "contacts" : 148,
++    "games" : 96,
++    "pressures" : 78,
++    "sacks" : 26.5,
++    "snaps" : 4513,
++    "stops" : 109
++  },
++  "Jared Ross \/ Cascade Ridge Stags" : {
++    "allowed" : 1986,
++    "contacts" : 124,
++    "games" : 96,
++    "pressures" : 114,
++    "sacks" : 33.5,
++    "snaps" : 4730,
++    "stops" : 97
++  },
++  "Jared Ross \/ North Sound Orcas" : {
++    "allowed" : 1970,
++    "contacts" : 165,
++    "games" : 96,
++    "pressures" : 105,
++    "sacks" : 35,
++    "snaps" : 4838,
++    "stops" : 123
++  },
++  "Sebastian Lewis \/ Cascade Ridge Stags" : {
++    "allowed" : 1977,
++    "contacts" : 113,
++    "games" : 96,
++    "pressures" : 108,
++    "sacks" : 30,
++    "snaps" : 4773,
++    "stops" : 87
++  },
++  "Sebastian Lewis \/ North Sound Orcas" : {
++    "allowed" : 2030,
++    "contacts" : 167,
++    "games" : 96,
++    "pressures" : 95,
++    "sacks" : 23.5,
++    "snaps" : 4851,
++    "stops" : 109
++  }
++}
+\ No newline at end of file

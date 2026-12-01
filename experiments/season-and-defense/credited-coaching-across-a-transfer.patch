@@ -1,0 +1,261 @@
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 77b4dbb..19b5373 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -150,7 +150,7 @@ enum DevelopmentWork {
+     @discardableResult
+     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
+                       coach: StaffMember?, instruction: PlayerInstruction? = nil,
+-                      shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil,
++                      shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
+                       random: inout RandomSource) -> Int {
+         let before = player.skills, pos = player.position
+         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
+@@ -159,9 +159,24 @@ enum DevelopmentWork {
+         let fieldReps = max(0, season.snaps - teams)
+         let ownReps = local.positionSnaps(at: pos)
+         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
+-        let assignmentReps = assignment(pos, local).count
+-        let roleWork = specialist ? min(1, Double(ownReps) / 100)
+-            : min(1, Double(ownReps) / 900 + Double(assignmentReps) / 180)
++        func assignmentWork(_ line: PlayerLine) -> Double {
++            let snaps = Double(line.positionSnaps(at: pos))
++            return specialist ? snaps / 100 : snaps / 900 + Double(assignment(pos, line).count) / 180
++        }
++        let roleWork = min(1, assignmentWork(local))
++        // Use each employer's film for the role that club actually taught.
++        // Multiplying all reps by the final staff's scheme would credit the wrong drills.
++        var splitWork: [(work: Double, teachers: PlayerInstruction)] = []
++        if let clubLines, let instruction, instruction.earlierWeeks == 0,
++           Set(instruction.terms.map { $0.staff.club }).count > 1 {
++            for club in clubLines.keys.sorted() {
++                let teachers = instruction.terms.filter { $0.staff.club == club }
++                guard !teachers.isEmpty else { continue }
++                let work = assignmentWork(clubLines[club]!)
++                if work > 0 { splitWork.append((work, PlayerInstruction(terms: teachers, earlierWeeks: 0))) }
++            }
++        }
++        let totalSplitWork = splitWork.reduce(0) { $0 + $1.work }
+         let strength: (ClubInstruction) -> Double = { staff in
+             Double((staff.teaching ?? 65) + (staff.specialty == pos ? 7 : 0)) / 65
+         }
+@@ -191,11 +206,18 @@ enum DevelopmentWork {
+             (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
+         ]
+         for (skill, change) in changes {
+-            let weightedRole = instruction?.average { staff in
++            let roleStrength: (ClubInstruction) -> Double = { staff in
+                 let weight = staff.plan.map { PlayerRole.preferred(at: pos, in: $0).filmWeight(for: skill.key) } ?? 0
+                 return weight * strength(staff)
+-            } ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
+-            let roleDrills = weightedRole * roleWork * practiceAccess
++            }
++            let roleDrills: Double
++            if totalSplitWork > 0 {
++                let weightedWork = splitWork.reduce(0) { $0 + $1.work * $1.teachers.average(roleStrength) }
++                roleDrills = weightedWork / max(1, totalSplitWork) * practiceAccess
++            } else {
++                let weightedRole = instruction?.average(roleStrength) ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
++                roleDrills = weightedRole * roleWork * practiceAccess
++            }
+             let floor = skill == .speed ? 25.0 : 30.0
+             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), before[keyPath: skill.key] + change + roleDrills))
+         }
+@@ -223,11 +245,11 @@ enum DevelopmentWork {
+     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
+                          plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
+                          onPracticeSquad: Bool, recovering: Bool,
+-                         shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil,
++                         shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
+                          random: inout RandomSource) -> DevelopmentReview {
+         let before = player.skills, pos = player.position, priorTiming = player.style.patience
+         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
+-                            recovering: recovering, fieldPractice: fieldPractice, random: &random)
++                            recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, random: &random)
+         let staff = instruction?.reportingStaff(at: club)
+         let observedPlan = staff == nil ? plan : staff?.plan
+         let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index cdad53a..26b24de 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -74,6 +74,8 @@ public extension Career {
+         let practicePlayers = Set((m.reserves?.practice ?? [:]).values.flatMap { $0.map(\.id) })
+         let seasonPlans = clubs.map(\.plan)
+         let teachers = clubs.map { staffMember(.development, club: $0.id) }
++        let lastReleases = m.releasingClubsForUnsignedPlayers(in: year, clubs: clubs)
++        let hasTeamLines = teamStatistics != nil
+         var archive = playerHistory ?? [:]
+         var medical = injuriesByPlayer
+         let checkup = "Spring \(year + 1) · before retention"
+@@ -145,9 +147,11 @@ public extension Career {
+                 let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
+                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
+                 let practice = practicePlayers.contains(p.id)
++                let season = archive[p.id]?.last
+                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
+                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
+-                                                        shareAway: away, fieldPractice: fieldPractice, random: &preparation)
++                                                        shareAway: away, fieldPractice: fieldPractice,
++                                                        clubLines: season?.workByClub(in: year, hasTeamLines: hasTeamLines), random: &preparation)
+                 let review = away == 1 && local.snaps == 0 ? nil : progress
+                 fileReview(review, for: p, at: id, line: line)
+                 m.contracts[p.id]?.payYear()
+@@ -175,8 +179,13 @@ public extension Career {
+             let line = statistics[p.id] ?? PlayerLine()
+             let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: false)
+             let season = archive[p.id]?.last
+-            let formerClub = season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
+-            let local = formerClub.flatMap { season?.splits?[$0] } ?? line
++            let instruction = seasonInstruction?.instruction(for: p.id)
++            let taughtAtDeparture = lastReleases[p.id].flatMap { releasedBy in
++                instruction?.terms.contains(where: { $0.staff.club == releasedBy }) == true ? releasedBy : nil
++            }
++            let formerClub = taughtAtDeparture ?? season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
++            let clubLines = season?.workByClub(in: year, hasTeamLines: hasTeamLines)
++            let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
+             var preparation = individualReview(p.id)
+             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+                 if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
+@@ -185,18 +194,19 @@ public extension Career {
+                 }
+                 return nil
+             }
+-            let instruction = seasonInstruction?.instruction(for: p.id)
+             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
+             let staff = instruction?.reportingStaff(at: formerClub ?? -1)
+             let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1, files: practiceFiles)
+             if let staff, staff.name != nil || staff.plan != nil {
+                 let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
+                                                       coach: coach, instruction: instruction, onPracticeSquad: false,
+-                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice, random: &preparation)
++                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice,
++                                                      clubLines: clubLines, random: &preparation)
+                 fileReview(review, for: p, at: staff.club, line: line)
+             } else {
+                 DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
+-                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice, random: &preparation)
++                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice,
++                                      clubLines: clubLines, random: &preparation)
+             }
+             return p
+         }
+diff --git a/Sources/PersonnelCore/League/SeasonInstruction.swift b/Sources/PersonnelCore/League/SeasonInstruction.swift
+index 2f6e948..baa27f9 100644
+--- a/Sources/PersonnelCore/League/SeasonInstruction.swift
++++ b/Sources/PersonnelCore/League/SeasonInstruction.swift
+@@ -1,5 +1,32 @@
+ import Foundation
+ 
++extension PlayerSeason {
++    func workByClub(in completedYear: Int, hasTeamLines: Bool) -> [Int: PlayerLine]? {
++        guard year == completedYear else { return nil }
++        if let splits { return splits }
++        return hasTeamLines && club >= 0 ? [club: line] : nil
++    }
++}
++
++extension LeagueMarket {
++    // The credited club in a season line is the team with most snaps, which can differ
++    // from the last employer that taught the player. Existing saves have dated releases.
++    func releasingClubsForUnsignedPlayers(in year: Int, clubs: [GameClub]) -> [Int: Int] {
++        guard let moves = transactionSeasons?[year] else { return [:] }
++        let names = Dictionary(uniqueKeysWithValues: freeAgents.map { ($0.id, $0.name) })
++        var released: [Int: Int] = [:]
++        for move in moves where move.phase == .season {
++            guard move.playerIDs?.count == 1, let player = move.playerIDs?.first, let name = names[player],
++                  move.clubIDs?.count == 1, let club = move.clubIDs?.first, clubs.indices.contains(club) else { continue }
++            let team = clubs[club].name
++            if move.summary == "\(team) released \(name)." || move.summary == "\(team) released \(name) from its practice squad." {
++                released[player] = club
++            }
++        }
++        return released
++    }
++}
++
+ /// Only the parts of the installed staff that affect regular-season instruction.
+ struct ClubInstruction: Codable, Equatable {
+     let club: Int
+diff --git a/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift b/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift
+new file mode 100644
+index 0000000..26948bc
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SplitRoleDevelopmentTests.swift
+@@ -0,0 +1,76 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SplitRoleDevelopmentTests: XCTestCase {
++    func testRoleWorkFollowsActualClubRepsAcrossAChangeOfEmployer() throws {
++        let game = Career(seed: 83751)
++        let early = game.clubs[13], late = game.clubs[25]
++        let player = try XCTUnwrap(early.depth(at: .lb).first)
++        var start = player
++        start.age = 30
++        var work = PlayerLine()
++        work.snaps = 600
++        work.specialSnaps = 33
++        var film = FilmCounts()
++        film.coverageReads = 90
++        work.film = film
++        var coverageUnit = PlayerLine()
++        coverageUnit.snaps = 74
++        coverageUnit.specialSnaps = 74
++        var total = work
++        total.add(coverageUnit)
++        var coveragePlan = early.plan, runPlan = late.plan
++        coveragePlan.defense = .quarters
++        coveragePlan.nickelRate = 0.7
++        runPlan.nickelRate = 0.3
++        XCTAssertNotEqual(PlayerRole.preferred(at: .lb, in: coveragePlan).name, PlayerRole.preferred(at: .lb, in: runPlan).name)
++        let first = ClubInstruction(club: early.id, coach: nil, plan: coveragePlan)
++        let next = ClubInstruction(club: late.id, coach: nil, plan: runPlan)
++        let both = PlayerInstruction(terms: [.init(staff: first, weeks: 8), .init(staff: next, weeks: 10)], earlierWeeks: 0)
++        let onlyFirst = PlayerInstruction(terms: [.init(staff: first, weeks: 18)], earlierWeeks: 0)
++        let lines = [early.id: work, late.id: coverageUnit]
++        func train(_ local: PlayerLine, _ splits: [Int: PlayerLine]?, _ instruction: PlayerInstruction) -> Athlete {
++            var p = start, random = RandomSource(seed: 437)
++            DevelopmentWork.train(&p, season: total, local: local, plan: late.plan, coach: nil, instruction: instruction,
++                                  shareAway: 0, recovering: false, clubLines: splits, random: &random)
++            return p
++        }
++        let completed = train(coverageUnit, lines, both)
++        XCTAssertEqual(completed.skills, train(work, lines, both).skills)
++        XCTAssertEqual(completed.skills, train(work, nil, onlyFirst).skills)
++        XCTAssertGreaterThan(completed.skills.awareness, train(coverageUnit, nil, both).skills.awareness)
++        var half = work
++        half.snaps = 300
++        half.specialSnaps = 16
++        half.film?.coverageReads = 45
++        let onlyNext = PlayerInstruction(terms: [.init(staff: next, weeks: 18)], earlierWeeks: 0)
++        let lateWork = train(work, nil, onlyNext)
++        let divided = train(half, [early.id: half, late.id: half], both)
++        XCTAssertNotEqual(lateWork.skills.power, completed.skills.power)
++        XCTAssertEqual(divided.skills.power, (lateWork.skills.power + completed.skills.power) / 2, accuracy: 0.000001)
++        let incomplete = PlayerInstruction(terms: both.terms, earlierWeeks: 7)
++        XCTAssertEqual(train(coverageUnit, lines, incomplete).skills, train(coverageUnit, nil, incomplete).skills)
++        let single = PlayerSeason(year: 2027, club: early.id, line: work)
++        XCTAssertNil(single.workByClub(in: 2027, hasTeamLines: false))
++        XCTAssertNil(single.workByClub(in: 2028, hasTeamLines: true))
++        XCTAssertEqual(single.workByClub(in: 2027, hasTeamLines: true), [early.id: work])
++    }
++
++    func testOnlyAnActualDatedSeasonReleaseIdentifiesTheDepartingEmployer() throws {
++        var game = Career(seed: 83751)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        var ledger = try XCTUnwrap(game.market)
++        let p = try XCTUnwrap(ledger.freeAgents.first)
++        let old = game.clubs[club], latest = game.clubs[(club + 1) % game.clubs.count]
++        func release(_ team: GameClub, week: Int, phase: LeaguePhase = .season) -> LeagueTransaction {
++            LeagueTransaction(phase: phase, week: week, summary: "\(team.name) released \(p.name).",
++                              clubIDs: [team.id], playerIDs: [p.id])
++        }
++        ledger.transactionSeasons = [2027: [release(old, week: 2), release(latest, week: 22), release(old, week: 0, phase: .camp),
++            LeagueTransaction(phase: .season, week: 22, summary: "\(old.name) expressed interest in \(p.name).",
++                              clubIDs: [old.id], playerIDs: [p.id])]]
++        XCTAssertEqual(ledger.releasingClubsForUnsignedPlayers(in: 2027, clubs: game.clubs), [p.id: latest.id])
++        XCTAssertTrue(ledger.releasingClubsForUnsignedPlayers(in: 2026, clubs: game.clubs).isEmpty)
++    }
++}

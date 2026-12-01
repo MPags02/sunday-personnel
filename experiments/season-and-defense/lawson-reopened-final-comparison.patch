@@ -1,0 +1,267 @@
+diff --git a/Tools/Experiments/ThreeSpringRoles/README.md b/Tools/Experiments/ThreeSpringRoles/README.md
+index bce2382..23afd11 100644
+--- a/Tools/Experiments/ThreeSpringRoles/README.md
++++ b/Tools/Experiments/ThreeSpringRoles/README.md
+@@ -8,6 +8,8 @@ Football context matters for a transferred player. Roquan Smith described learni
+ 
+ The saved private skill values in this experiment explain the model. Its in-game scouting and coaching screens continue to use their ordinary evidence rules. [Existing potential design discussion](https://github.com/MPags02/sunday-personnel/issues/118)
+ 
++The corrected Windows package reopened both Lawson outcomes with 86.030846 technique and 82.956916 awareness. His other four ratings also matched. Carter filed the same observation on the roster and on the free-agent card. His report correctly lists zero defensive jobs for Piedmont and eight instructional weeks with the other club. All 2,026 individuals and the retirement directory matched across the post-season administrative change. Comparing the retained career against the earlier engine changed 19 players' skills. Every one of those 19 had real teaching stints with multiple teams that year. The older High Desert scenario still gave equal outcomes and season records for all 1,756 people after releasing Hassan Mason, and Theo Owusu still learned more technique on 317 pass sets than on 31. [Full comparison and changed-player teaching clubs](two-employer-review.json)
++
+ | Completed season | Daniels' defensive snaps, rookie / veteran at LB1 | Daniels' technique next spring | Daniels' awareness next spring |
+ | --- | ---: | ---: | ---: |
+ | 2027 | 855 / 52 | 93.69 / 91.39 | 61.77 / 59.33 |
+@@ -25,4 +27,5 @@ python cohort.py ENGINE SAME_PARENT_DIRECTORY reopen-veteran
+ python summarize.py SAME_PARENT_DIRECTORY recorded-springs.json
+ python transfer.py ENGINE SAME_PARENT_DIRECTORY/opening/GAME.career NEW_TRADE_DIRECTORY
+ python transfer.py CANDIDATE_ENGINE NEW_TRADE_DIRECTORY/deadline/GAME.career NEW_COMPARISON --case NEW_TRADE_DIRECTORY/deadline/case.json
++python verify.py NEW_TRADE_DIRECTORY NEW_COMPARISON NEW_TRADE_DIRECTORY/deadline/GAME.career two-employer-review.json
+ ```
+diff --git a/Tools/Experiments/ThreeSpringRoles/two-employer-review.json b/Tools/Experiments/ThreeSpringRoles/two-employer-review.json
+new file mode 100644
+index 0000000..80f5904
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/two-employer-review.json
+@@ -0,0 +1,241 @@
++{
++  "public": {
++    "people": 2026,
++    "lateReleaseChangedSkills": [
++      37
++    ],
++    "retirementsChanged": 0,
++    "keep": {
++      "skills": {
++        "power": 89.8191769045229,
++        "speed": 70.61263094970477,
++        "technique": 85.3704462505859,
++        "awareness": 81.94091568315196,
++        "hands": 68.67456158924166,
++        "stamina": 88.43060996693502
++      },
++      "review": {
++        "club": 25,
++        "coach": "Xavier Carter",
++        "role": "Zone coverage",
++        "practiceSquad": false,
++        "recovering": false,
++        "loss": 1,
++        "clubReps": 0,
++        "teachingSummary": "Other club \u00b7 8 weeks / Xavier Carter \u00b7 zone coverage \u00b7 10 weeks"
++      },
++      "screen": "Roster"
++    },
++    "release": {
++      "skills": {
++        "power": 89.8191769045229,
++        "speed": 70.61263094970477,
++        "technique": 86.0308462505859,
++        "awareness": 82.95691568315196,
++        "hands": 68.67456158924166,
++        "stamina": 88.43060996693502
++      },
++      "review": {
++        "club": 13,
++        "coach": "Roman Owusu",
++        "role": "Zone coverage",
++        "practiceSquad": false,
++        "recovering": false,
++        "gain": 3,
++        "loss": 1,
++        "clubReps": 567,
++        "teachingSummary": "Roman Owusu \u00b7 zone coverage \u00b7 8 weeks / Other club \u00b7 10 weeks"
++      },
++      "screen": "Free agents"
++    }
++  },
++  "candidate": {
++    "people": 2026,
++    "lateReleaseChangedSkills": [],
++    "retirementsChanged": 0,
++    "keep": {
++      "skills": {
++        "power": 89.8191769045229,
++        "speed": 70.61263094970477,
++        "technique": 86.0308462505859,
++        "awareness": 82.95691568315196,
++        "hands": 68.67456158924166,
++        "stamina": 88.43060996693502
++      },
++      "review": {
++        "club": 25,
++        "coach": "Xavier Carter",
++        "role": "Zone coverage",
++        "practiceSquad": false,
++        "recovering": false,
++        "gain": 3,
++        "loss": 1,
++        "clubReps": 0,
++        "teachingSummary": "Other club \u00b7 8 weeks / Xavier Carter \u00b7 zone coverage \u00b7 10 weeks"
++      },
++      "screen": "Roster"
++    },
++    "release": {
++      "skills": {
++        "power": 89.8191769045229,
++        "speed": 70.61263094970477,
++        "technique": 86.0308462505859,
++        "awareness": 82.95691568315196,
++        "hands": 68.67456158924166,
++        "stamina": 88.43060996693502
++      },
++      "review": {
++        "club": 25,
++        "coach": "Xavier Carter",
++        "role": "Zone coverage",
++        "practiceSquad": false,
++        "recovering": false,
++        "gain": 3,
++        "loss": 1,
++        "clubReps": 0,
++        "teachingSummary": "Other club \u00b7 8 weeks / Xavier Carter \u00b7 zone coverage \u00b7 10 weeks"
++      },
++      "screen": "Free agents"
++    }
++  },
++  "productionComparison": {
++    "sameSizeLeague": 2026,
++    "changedSkills": 19,
++    "changesOutsidePlayersWithMultipleTeachingClubs": 0,
++    "changed": [
++      {
++        "player": 37,
++        "teachingClubs": [
++          13,
++          25
++        ]
++      },
++      {
++        "player": 135,
++        "teachingClubs": [
++          0,
++          1
++        ]
++      },
++      {
++        "player": 334,
++        "teachingClubs": [
++          3,
++          17
++        ]
++      },
++      {
++        "player": 703,
++        "teachingClubs": [
++          7,
++          22
++        ]
++      },
++      {
++        "player": 1139,
++        "teachingClubs": [
++          3,
++          17
++        ]
++      },
++      {
++        "player": 1608,
++        "teachingClubs": [
++          14,
++          16
++        ]
++      },
++      {
++        "player": 1615,
++        "teachingClubs": [
++          11,
++          16
++        ]
++      },
++      {
++        "player": 1815,
++        "teachingClubs": [
++          18,
++          28
++        ]
++      },
++      {
++        "player": 2213,
++        "teachingClubs": [
++          16,
++          22
++        ]
++      },
++      {
++        "player": 2333,
++        "teachingClubs": [
++          23,
++          26
++        ]
++      },
++      {
++        "player": 2334,
++        "teachingClubs": [
++          23,
++          26
++        ]
++      },
++      {
++        "player": 2641,
++        "teachingClubs": [
++          23,
++          26
++        ]
++      },
++      {
++        "player": 2720,
++        "teachingClubs": [
++          16,
++          22
++        ]
++      },
++      {
++        "player": 2809,
++        "teachingClubs": [
++          18,
++          28
++        ]
++      },
++      {
++        "player": 4028,
++        "teachingClubs": [
++          14,
++          16
++        ]
++      },
++      {
++        "player": 4040,
++        "teachingClubs": [
++          1,
++          14
++        ]
++      },
++      {
++        "player": 3027049,
++        "teachingClubs": [
++          0,
++          1
++        ]
++      },
++      {
++        "player": 3027116,
++        "teachingClubs": [
++          9,
++          31
++        ]
++      },
++      {
++        "player": 3027190,
++        "teachingClubs": [
++          9,
++          31
++        ]
++      }
++    ]
++  }
++}
+\ No newline at end of file

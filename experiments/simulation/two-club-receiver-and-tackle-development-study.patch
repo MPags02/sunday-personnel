@@ -1,0 +1,475 @@
+From faff21514ff3edd530226ed47a93e8f016b9b777 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:45:18 -0600
+Subject: [PATCH] Replay the same two offseason contracts after a receiver
+ trade and a tackle trade
+
+---
+ .../midseason-receiver-and-tackle.json        | 292 ++++++++++++++++++
+ .../ThreeSpringRoles/other_positions.py       | 135 ++++++++
+ .../ThreeSpringRoles/two-midseason-trades.md  |  12 +
+ 3 files changed, 439 insertions(+)
+ create mode 100644 Tools/Experiments/ThreeSpringRoles/midseason-receiver-and-tackle.json
+ create mode 100644 Tools/Experiments/ThreeSpringRoles/other_positions.py
+ create mode 100644 Tools/Experiments/ThreeSpringRoles/two-midseason-trades.md
+
+diff --git a/Tools/Experiments/ThreeSpringRoles/midseason-receiver-and-tackle.json b/Tools/Experiments/ThreeSpringRoles/midseason-receiver-and-tackle.json
+new file mode 100644
+index 0000000..6774aa4
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/midseason-receiver-and-tackle.json
+@@ -0,0 +1,292 @@
++{
++  "originalGameSource": "cf9e29f8b99f0d443c4f83af1bd528770ae21b2c",
++  "candidateGameplaySource": "24ee7b1c4252114ed57ab1318e1a740b360dd783",
++  "repeatedFromEmptyCareers": true,
++  "archivedCases": [
++    {
++      "seed": 778013,
++      "player": "Carter Delgado",
++      "position": "WR",
++      "veteranSent": "Jack Berry",
++      "pickSent": "2027 R5 · Golden Gate Seals",
++      "depthChoice": "last",
++      "snapsByTeam": {
++        "Sun Valley Kestrels": {
++          "snaps": 304,
++          "specialSnaps": 15,
++          "targets": 28,
++          "receivingYards": 147
++        },
++        "Golden Gate Seals": {
++          "snaps": 38,
++          "targets": 7,
++          "receivingYards": 39
++        }
++      },
++      "original": {
++        "keep": {
++          "name": "Carter Delgado",
++          "currentClub": "Golden Gate Seals",
++          "observer": 28,
++          "room": "Depth chart & contracts",
++          "currentCard": [
++            "Carter Delgado",
++            "WR6",
++            "54",
++            "28",
++            "Expiring"
++          ],
++          "springSkills": {
++            "power": 61.75823882943827,
++            "speed": 62.59285587233512,
++            "technique": 66.91672764992701,
++            "awareness": 44.82613285517227,
++            "hands": 40.614861244529095,
++            "stamina": 59.24952968194921
++          },
++          "development": {
++            "club": 28,
++            "coach": "Santiago Malone",
++            "role": "Possession receiver",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 38,
++            "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
++          },
++          "seasonSnaps": 342
++        },
++        "release": {
++          "name": "Carter Delgado",
++          "currentClub": null,
++          "observer": 28,
++          "room": "Free agency",
++          "currentCard": [
++            "Carter Delgado",
++            "WR",
++            "55",
++            "Reserve workload",
++            "$0.75M"
++          ],
++          "springSkills": {
++            "power": 61.75823882943827,
++            "speed": 62.59285587233512,
++            "technique": 66.91672764992701,
++            "awareness": 45.13007359591301,
++            "hands": 41.08246238413023,
++            "stamina": 59.24952968194921
++          },
++          "development": {
++            "club": 14,
++            "coach": "Gregory Davis",
++            "role": "Possession receiver",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 289,
++            "teachingSummary": "Gregory Davis · possession receiver · 8 weeks / Other club · 10 weeks"
++          },
++          "seasonSnaps": 342
++        }
++      },
++      "candidate": {
++        "keep": {
++          "name": "Carter Delgado",
++          "currentClub": "Golden Gate Seals",
++          "observer": 28,
++          "room": "Depth chart & contracts",
++          "currentCard": [
++            "Carter Delgado",
++            "WR6",
++            "55",
++            "28",
++            "Expiring"
++          ],
++          "springSkills": {
++            "power": 61.75823882943827,
++            "speed": 62.59285587233512,
++            "technique": 66.91672764992701,
++            "awareness": 45.19177729961671,
++            "hands": 41.177391159059006,
++            "stamina": 59.24952968194921
++          },
++          "development": {
++            "club": 28,
++            "coach": "Santiago Malone",
++            "role": "Possession receiver",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 38,
++            "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
++          },
++          "seasonSnaps": 342
++        },
++        "release": {
++          "name": "Carter Delgado",
++          "currentClub": null,
++          "observer": 28,
++          "room": "Free agency",
++          "currentCard": [
++            "Carter Delgado",
++            "WR",
++            "55",
++            "Reserve workload",
++            "$0.75M"
++          ],
++          "springSkills": {
++            "power": 61.75823882943827,
++            "speed": 62.59285587233512,
++            "technique": 66.91672764992701,
++            "awareness": 45.19177729961671,
++            "hands": 41.177391159059006,
++            "stamina": 59.24952968194921
++          },
++          "development": {
++            "club": 28,
++            "coach": "Santiago Malone",
++            "role": "Possession receiver",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 38,
++            "teachingSummary": "Other club · 8 weeks / Santiago Malone · possession receiver · 10 weeks"
++          },
++          "seasonSnaps": 342
++        }
++      }
++    },
++    {
++      "seed": 778127,
++      "player": "Rowan Barrett",
++      "position": "OT",
++      "veteranSent": "Kwame Martin",
++      "pickSent": "2027 R5 · Eastgate Foxes",
++      "depthChoice": "first",
++      "snapsByTeam": {
++        "Iron Harbor Riveters": {
++          "snaps": 293,
++          "specialSnaps": 31,
++          "linePassSnaps": 169,
++          "targets": 0,
++          "receivingYards": 0
++        },
++        "Eastgate Foxes": {
++          "snaps": 700,
++          "specialSnaps": 42,
++          "linePassSnaps": 375,
++          "targets": 0,
++          "receivingYards": 0
++        }
++      },
++      "original": {
++        "keep": {
++          "name": "Rowan Barrett",
++          "currentClub": "Eastgate Foxes",
++          "observer": null,
++          "room": "Job openings",
++          "currentCard": null,
++          "springSkills": {
++            "power": 73.7472618440788,
++            "speed": 55.552761290936594,
++            "technique": 62.69443644671905,
++            "awareness": 51.524200246980485,
++            "hands": 73.99466751480644,
++            "stamina": 61.45283996681454
++          },
++          "development": {
++            "club": 6,
++            "coach": "Adam Diallo",
++            "role": "Pass protector",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 658,
++            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
++          },
++          "seasonSnaps": 993
++        },
++        "release": {
++          "name": "Rowan Barrett",
++          "currentClub": null,
++          "observer": null,
++          "room": "Job openings",
++          "currentCard": null,
++          "springSkills": {
++            "power": 73.7472618440788,
++            "speed": 55.552761290936594,
++            "technique": 62.69443644671905,
++            "awareness": 51.524200246980485,
++            "hands": 73.99466751480644,
++            "stamina": 61.45283996681454
++          },
++          "development": {
++            "club": 6,
++            "coach": "Adam Diallo",
++            "role": "Pass protector",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 658,
++            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
++          },
++          "seasonSnaps": 993
++        }
++      },
++      "candidate": {
++        "keep": {
++          "name": "Rowan Barrett",
++          "currentClub": "Eastgate Foxes",
++          "observer": null,
++          "room": "Job openings",
++          "currentCard": null,
++          "springSkills": {
++            "power": 73.7472618440788,
++            "speed": 55.552761290936594,
++            "technique": 62.696517643300254,
++            "awareness": 51.52555302475826,
++            "hands": 73.99466751480644,
++            "stamina": 61.45283996681454
++          },
++          "development": {
++            "club": 6,
++            "coach": "Adam Diallo",
++            "role": "Pass protector",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 658,
++            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
++          },
++          "seasonSnaps": 993
++        },
++        "release": {
++          "name": "Rowan Barrett",
++          "currentClub": null,
++          "observer": null,
++          "room": "Job openings",
++          "currentCard": null,
++          "springSkills": {
++            "power": 73.7472618440788,
++            "speed": 55.552761290936594,
++            "technique": 62.696517643300254,
++            "awareness": 51.52555302475826,
++            "hands": 73.99466751480644,
++            "stamina": 61.45283996681454
++          },
++          "development": {
++            "club": 6,
++            "coach": "Adam Diallo",
++            "role": "Pass protector",
++            "practiceSquad": false,
++            "recovering": false,
++            "gain": 3,
++            "clubReps": 658,
++            "teachingSummary": "Other club · 8 weeks / Adam Diallo · pass protector · 10 weeks"
++          },
++          "seasonSnaps": 993
++        }
++      }
++    }
++  ]
++}
+diff --git a/Tools/Experiments/ThreeSpringRoles/other_positions.py b/Tools/Experiments/ThreeSpringRoles/other_positions.py
+new file mode 100644
+index 0000000..053505d
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/other_positions.py
+@@ -0,0 +1,135 @@
++"""Follow a receiver and a tackle who change clubs, then keep or release each after the team's last game."""
++import argparse
++from concurrent.futures import ThreadPoolExecutor
++import json
++from pathlib import Path
++from shutil import copyfile
++
++from cohort import engine, read_career
++
++
++def write(path, record):
++    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
++
++
++def prepare(executable, root, seed, position, opening_index, depth):
++    folder = root / str(seed)
++    checkpoint = folder / "checkpoint"
++    checkpoint.mkdir(parents=True, exist_ok=False)
++    with engine(executable, checkpoint) as send:
++        key = send("new", seed=seed)["careerID"]
++        path = checkpoint / (key + ".career")
++        buyer = read_career(path, include_history=False)["openings"][opening_index]
++        send("job", key=str(buyer))
++        for _ in range(8):
++            send("week")
++        game = read_career(path, include_history=False)
++        assert game["week"] == 9 and game["userClub"] == buyer
++        reserve = next(p for p in reversed(game["clubs"][buyer]["players"])
++                       if p["position"] == position and not p.get("weeksOut", 0))
++        reserve_key = f"{buyer}/player/{reserve['id']}"
++        targets = []
++        for team in game["clubs"]:
++            if team["id"] == buyer:
++                continue
++            for player in team["players"]:
++                if player["position"] != position or player.get("weeksOut", 0) or not 23 <= player["age"] <= 29:
++                    continue
++                line = game["teamStatistics"].get(str(team["id"]), {}).get(str(player["id"]), {})
++                if line.get("snaps", 0) >= 180:
++                    targets.append((team, player, line["snaps"]))
++
++        deal = None
++        for seller, player, _ in sorted(targets, key=lambda t: abs(t[2] - 300))[:24]:
++            club = seller["id"]
++            desk = f"Trade/{club}"
++            proposal = send("tradeTarget", key=str(player["id"]), option=str(club))
++            picks = [r for r in proposal["rows"] if r["key"].startswith(f"{buyer}/pick/")]
++            send("addTradeAsset", key=reserve_key, screen=desk)
++            for round_number in (5, 4, 3, 2):
++                label = f"{game['year'] + 1} R{round_number}"
++                pick = next((r for r in picks if r["cells"][0].startswith(label)), None)
++                if pick is None:
++                    continue
++                reply = send("addTradeAsset", key=pick["key"], screen=desk)
++                if any(a["code"] == "completeProposal" for a in reply["actions"]):
++                    send("completeProposal", screen=desk)
++                    deal = seller, player, pick["cells"][0]
++                    break
++                send("removeTradeAsset", key=pick["key"], screen=desk)
++            if deal:
++                break
++            send("removeTradeAsset", key=reserve_key, screen=desk)
++            send("removeTradeAsset", key=f"{club}/player/{player['id']}", screen=desk)
++        assert deal, "No club accepted an offer in the specified range"
++        seller, player, pick = deal
++        player_key = str(player["id"])
++        roster = send("view", screen="Roster")
++        row = next(r for r in roster["rows"] if r["key"] == player_key)
++        move = "lower" if depth == "last" else "raise"
++        while any(a["code"] == move for a in row.get("actions", [])):
++            roster = send(move, key=player_key, screen="Roster")
++            row = next(r for r in roster["rows"] if r["key"] == player_key)
++        for _ in range(13):
++            send("week")
++        game = read_career(path, include_history=False)
++        assert game["week"] == 22
++        assert not any(f["week"] == 22 and buyer in (f["home"], f["away"]) for f in game["schedule"])
++        splits = {c["name"]: game["teamStatistics"].get(str(c["id"]), {}).get(player_key, {})
++                  for c in [seller, game["clubs"][buyer]]}
++        write(folder / "case.json", dict(cid=key, club=buyer, source=seller["id"], id=player["id"],
++              position=position, name=player["name"], price=pick, outgoingPlayer=reserve["name"], depthDecision=depth, splits=splits))
++
++
++def contract_decision(executable, folder, arm, choice):
++    case = json.loads((folder / "case.json").read_bytes())
++    saved = folder / arm / choice
++    saved.mkdir(parents=True, exist_ok=False)
++    key, pid = case["cid"], case["id"]
++    path = saved / (key + ".career")
++    copyfile(folder / "checkpoint" / path.name, path)
++    with engine(executable, saved) as send:
++        send("load", key=key)
++        if choice == "release":
++            roster = send("view", screen="Roster")
++            row = next(r for r in roster["rows"] if r["key"] == str(pid))
++            assert any(a["code"] == "release" for a in row.get("actions", []))
++            send("release", key=str(pid))
++        send("week")
++        send("retention")
++        send("load", key=key)
++        game = read_career(path)
++        assert game["week"] == 23
++        active = next(((t, p) for t in game["clubs"] for p in t["players"] if p["id"] == pid), None)
++        free_agent = next((p for p in game["market"]["freeAgents"] if p["id"] == pid), None)
++        assert bool(active) != bool(free_agent)
++        player = active[1] if active else free_agent
++        season = game["playerHistory"][str(pid)][-1]
++        room = ("Roster" if active else "Free agents") if game.get("userClub") is not None else "Office"
++        page = send("view", screen=room)
++        row = next((r for r in page.get("rows", []) if r["key"] == str(pid)), None)
++        if game.get("userClub") == case["club"]:
++            assert row and row["cells"]
++        write(saved / "reopened-contract-and-growth.json", dict(name=player["name"],
++              currentClub=active[0]["name"] if active else None, observer=game.get("userClub"), room=page["title"],
++              currentCard=row["cells"] if row else None, springSkills=player["skills"],
++              development=season.get("development"), seasonSnaps=season["line"]["snaps"]))
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("folder", type=Path)
++    parser.add_argument("arm", help="A new result directory name, for example original or candidate")
++    parser.add_argument("--prepare", action="store_true", help="Make both championship checkpoints with this engine")
++    args = parser.parse_args()
++    scenarios = [(778013, "WR", 0, "last"), (778127, "OT", 2, "first")]
++    with ThreadPoolExecutor(max_workers=2) as pool:
++        if args.prepare:
++            tasks = [pool.submit(prepare, args.engine, args.folder, *s) for s in scenarios]
++            for task in tasks:
++                task.result()
++        tasks = [pool.submit(contract_decision, args.engine, args.folder / str(seed), args.arm, decision)
++                 for seed, *_ in scenarios for decision in ["keep", "release"]]
++        for task in tasks:
++            task.result()
+diff --git a/Tools/Experiments/ThreeSpringRoles/two-midseason-trades.md b/Tools/Experiments/ThreeSpringRoles/two-midseason-trades.md
+new file mode 100644
+index 0000000..c39ee5f
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/two-midseason-trades.md
+@@ -0,0 +1,12 @@
++# Two trades, two offseason reviews
++
++Golden Gate sent Jack Berry and its fifth-round pick to Sun Valley for receiver Carter Delgado in Week 9. He played 304 snaps before the deal and 38 afterward as Golden Gate's last receiver. On the public game, retaining him produced a 54 OVR roster card. Releasing him after his last game produced a 55 OVR free-agent card for that same GM. The prior club's coach suddenly signed the review. The candidate credited both clubs' work and gave Delgado 55 OVR on both paths. Golden Gate's Santiago Malone remained his reporting coach.
++
++Eastgate sent Kwame Martin and its fifth-round pick to Iron Harbor for tackle Rowan Barrett, then moved him to the top of the depth chart. He played 293 snaps for Iron Harbor and 700 for Eastgate. The late contract decision gave identical skills in this case on both engines. The GM lost the Eastgate job on both paths. The replay checks the player's actual spring record and records the job-interview screen after dismissal.
++
++The public game reproduced all four original outcomes from two additional empty career folders. The candidate uses the same Week 22 saves as the original. Each branch opens retention and reloads the career before reading the player, his reporting staff and the observer's available card. [Contracts, snaps, underlying skills and visible grades](midseason-receiver-and-tackle.json)
++
++```text
++python other_positions.py ORIGINAL_ENGINE EMPTY_FOLDER original --prepare
++python other_positions.py CANDIDATE_ENGINE SAME_FOLDER candidate
++```
+-- 
+2.51.0.windows.1
+

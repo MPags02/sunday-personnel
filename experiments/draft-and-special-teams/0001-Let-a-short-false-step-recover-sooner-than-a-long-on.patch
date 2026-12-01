@@ -1,0 +1,62 @@
+From 158962acb4ae92aaa193d42af9d0d8f3ce3c3527 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:45:20 -0600
+Subject: [PATCH] Let a short false step recover sooner than a long one
+
+---
+ Sources/PersonnelCore/Football/RunFrontContact.swift | 9 ++++++---
+ Tests/PersonnelCoreTests/RunFrontContactTests.swift  | 6 ++++--
+ 2 files changed, 10 insertions(+), 5 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/RunFrontContact.swift b/Sources/PersonnelCore/Football/RunFrontContact.swift
+index 1f4d2619ce0b7f6aaf535e5ab4609028238702a4..d408fdb9bc5c85ea3714eddacdf4f407cd97c40a 100644
+--- a/Sources/PersonnelCore/Football/RunFrontContact.swift
++++ b/Sources/PersonnelCore/Football/RunFrontContact.swift
+@@ -44,7 +44,8 @@ struct RunFrontContact {
+             let distance = abs(landmark - width)
+             let shed = 0.84 + (anchor - rush) * 0.008 + reaction * 1.83
+             let recovery = edge ? 0 : Self.falseStepTravel(trackOffset: width - landmark,
+-                recognition: front.awareness, blockerTechnique: line.technique, read: blockRead.unit())
++                recognition: front.awareness, blockerTechnique: line.technique,
++                read: blockRead.unit(), step: blockRead.unit())
+             let arrival = shed + (distance + recovery) / (3.7 + front.speed * 0.019)
+             return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
+         }
+@@ -82,8 +83,10 @@ struct RunFrontContact {
+     /// Work back to the assigned gap if the tackle steps toward the wrong shoulder.
+     /// A runner already inside his reach needs no lateral read. A wider track can
+     /// cost one wrong step and one step to recover, even after the block is shed.
+-    static func falseStepTravel(trackOffset: Double, recognition: Double, blockerTechnique: Double, read: Double) -> Double {
+-        let wrongStep = min(0.55, max(0, abs(trackOffset) - 0.5) * 0.40)
++    static func falseStepTravel(trackOffset: Double, recognition: Double, blockerTechnique: Double,
++                                read: Double, step: Double) -> Double {
++        let stepLength = 0.13 + 0.42 * step * step
++        let wrongStep = min(stepLength, max(0, abs(trackOffset) - 0.5) * 0.40)
+         let readChance = min(0.95, max(0.30, 0.71 + (recognition - blockerTechnique) * 0.007))
+         return read < readChance ? 0 : 2 * wrongStep
+     }
+diff --git a/Tests/PersonnelCoreTests/RunFrontContactTests.swift b/Tests/PersonnelCoreTests/RunFrontContactTests.swift
+index 747e31111bae27f549ebbcb9c2296ae525437090..d846f07590a5cfc4518b8ead6246c4f86ed3eafe 100644
+--- a/Tests/PersonnelCoreTests/RunFrontContactTests.swift
++++ b/Tests/PersonnelCoreTests/RunFrontContactTests.swift
+@@ -3,9 +3,9 @@ import XCTest
+ 
+ final class RunFrontContactTests: XCTestCase {
+     func testReadingTheBlockOnlyChangesRecoveryOutsideTheTacklesReach() {
+-        func travel(_ offset: Double, _ recognition: Double, _ read: Double) -> Double {
++        func travel(_ offset: Double, _ recognition: Double, _ read: Double, _ step: Double = 0.5) -> Double {
+             RunFrontContact.falseStepTravel(trackOffset: offset, recognition: recognition,
+-                                            blockerTechnique: 75, read: read)
++                                            blockerTechnique: 75, read: read, step: step)
+         }
+         XCTAssertEqual(travel(0.4, 45, 0.95), 0)
+         XCTAssertEqual(travel(-2, 45, 0.60), travel(2, 45, 0.60))
+@@ -13,6 +13,8 @@ final class RunFrontContactTests: XCTestCase {
+         XCTAssertEqual(travel(2, 45, 0.10), travel(2, 95, 0.10))
+         XCTAssertEqual(travel(2, 45, 0.97), travel(2, 95, 0.97))
+         XCTAssertGreaterThan(travel(2, 45, 0.97), travel(0.75, 45, 0.97))
++        XCTAssertLessThan(travel(3, 45, 0.97, 0.2), travel(3, 45, 0.97, 0.8))
++        XCTAssertEqual(travel(0.4, 45, 0.97, 0.8), 0)
+     }
+ 
+     func testOnlyTheAssignedInteriorDefendersRecognitionCanChangeHisArrival() throws {

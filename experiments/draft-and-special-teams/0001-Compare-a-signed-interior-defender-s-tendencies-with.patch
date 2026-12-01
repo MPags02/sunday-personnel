@@ -1,0 +1,89 @@
+From 4cd4b6b3af936db1057f4848b53840b6826136ef Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:30:36 -0600
+Subject: [PATCH] Compare a signed interior defender's tendencies with an
+ active edge control
+
+---
+ .../InteriorStyle/README.md                   |  9 +++++
+ .../InteriorStyle/main.swift                  | 34 +++++++++++++++++++
+ .../InteriorStyle/release.json                | 12 +++++++
+ 3 files changed, 55 insertions(+)
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/InteriorStyle/main.swift
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/InteriorStyle/release.json
+
+diff --git a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..fda6733d1aa56a63daa763d604b76a7ae52a9b88
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/README.md
+@@ -0,0 +1,9 @@
++# Does the signed player's stored style affect his interior assignment?
++
++Generate the four standard careers with `Tools/replay_interior_run_scouting.py`. Use `sign/matchup.json`, the unmodified opener of the club that acquired Colby Salazar. Build this folder's `main.swift` against the tested PersonnelCore library and pass that JSON as the first argument and the desired result filename as the second. The baseline hash is e3d1bcd.
++
++Between his 2026 Fox River file and his 2027 Columbia Narrows file, Salazar retained his original three tendencies (vertical 0.9516, risk 0.6202, patience 0.0092). He had 23 pressures in 172 rushes in Fox River and 19 in 259 with Columbia. This observer fixes the other players, abilities, plans and 96 game seeds. It varies only those three stored numeric preferences between 0.05 and 0.95. As the team's DT2, Salazar had exactly the same complete game film in all 96 games. The same experiment on starting EDGE Jackson Fowler changed all 96. Both actually played in every paired game.
++
++The comparison isolates normal interior work on these real rosters. It does not establish what would happen when a DT takes an emergency job at another position, or that every defender should receive a universal version of the QB’s three preferences. The current scout report grades different DT capabilities, while the coach and actual opponent still affect the assignment and result.
++
++[Two possible interior playing styles and their tradeoffs](https://github.com/MPags02/sunday-personnel/issues/132)
+diff --git a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/main.swift b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c3d16caa61ee7ce27b5d35f6900ed1a225e901a
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/main.swift
+@@ -0,0 +1,34 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Matchup: Decodable {
++    let offense, defense: GameClub
++}
++struct Comparison: Encodable {
++    var games = 0, changedGameFilm = 0, missing = 0
++}
++
++let args = CommandLine.arguments
++let matchup = try JSONDecoder().decode(Matchup.self, from: Data(contentsOf: URL(fileURLWithPath: args[1])))
++var results: [String: Comparison] = [:]
++for position in [Position.dt, .edge] {
++    let depth = position == .dt ? 1 : 0
++    let player = matchup.defense.depth(at: position)[depth]
++    let slot = matchup.defense.players.firstIndex { $0.id == player.id }!
++    var low = matchup.defense, high = matchup.defense, comparison = Comparison()
++    low.players[slot].style = Tendencies(vertical: 0.05, risk: 0.05, patience: 0.05)
++    high.players[slot].style = Tendencies(vertical: 0.95, risk: 0.95, patience: 0.95)
++    for i in 0..<96 {
++        let seed = UInt64(98242 + i)
++        var a = try FootballGame(home: matchup.offense, away: low, seed: seed)
++        var b = try FootballGame(home: matchup.offense, away: high, seed: seed)
++        let lowGame = a.finish(), highGame = b.finish()
++        comparison.games += 1
++        if lowGame.events != highGame.events { comparison.changedGameFilm += 1 }
++        if lowGame.players[player.id] == nil || highGame.players[player.id] == nil { comparison.missing += 1 }
++    }
++    results[player.name] = comparison
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++try encoder.encode(results).write(to: URL(fileURLWithPath: args[2]))
+diff --git a/Tools/Experiments/InteriorRunRecognition/InteriorStyle/release.json b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/release.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f4f434a25e47c1766ff8e40fa01f27e8ef87bcf
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/InteriorStyle/release.json
+@@ -0,0 +1,12 @@
++{
++  "Colby Salazar" : {
++    "changedGameFilm" : 0,
++    "games" : 96,
++    "missing" : 0
++  },
++  "Jackson Fowler" : {
++    "changedGameFilm" : 96,
++    "games" : 96,
++    "missing" : 0
++  }
++}
+\ No newline at end of file

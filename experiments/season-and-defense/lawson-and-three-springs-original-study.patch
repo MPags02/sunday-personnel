@@ -1,0 +1,503 @@
+diff --git a/Tools/Experiments/ThreeSpringRoles/README.md b/Tools/Experiments/ThreeSpringRoles/README.md
+new file mode 100644
+index 0000000..a995aa6
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/README.md
+@@ -0,0 +1,20 @@
++# A rookie, a veteran and a deadline trade
++
++The Windows protocol replays start a fresh Piedmont Copperwings career using seed 83751. In the 2027 draft select the first available linebacker, Elijah Daniels, then sign the rest of the class and finish camp. Daniels starts LB4 behind 32-year-old Kenneth Morgan. Two GM decisions promote either Daniels or Morgan to LB1 at the start of each subsequent season the GM still holds that job. The staff selects the scheme and substitutions. Each career plays through 2029 and reopens the three completed annual reviews. `summarize.py` records all six actual skill movements, the defensive and special-teams work, the role and the observation the GM can see.
++
++For a separate matched comparison, the GM trades Kareem Quinn for Jeremiah Lawson in Week 9 of that same 2027 opening. Lawson had 567 defensive snaps and 33 on special teams in Silver Basin. He plays 74 more on special teams after moving to the bottom of Piedmont's linebacker depth chart. The two careers duplicate the same Week 22 save, release or retain Lawson, advance one game week and reopen retention. Piedmont's football season was already over. The released engine changed his technique by 0.660 and awareness by 1.016 between these actions. It also changed the private assessor from Xavier Carter to Roman Owusu. The original player inputs, recorded jobs, teachers and health were identical. [Reproduction and acceptance criteria](https://github.com/MPags02/sunday-personnel/issues/130)
++
++Football context matters for a transferred player. Roquan Smith described learning Baltimore's concepts during his midseason move from Chicago and using his first full offseason to learn the terminology. That is a reason to preserve both prior work and time with the new staff. It does not supply a numerical training coefficient. [Baltimore Ravens' interview with Smith and his coordinator](https://www.baltimoreravens.com/news/mike-macdonald-says-roquan-smith-wear-green-dot-minicamp-day-2)
++
++The saved private skill values in this experiment explain the model. Its in-game scouting and coaching screens continue to use their ordinary evidence rules. [Existing potential design discussion](https://github.com/MPags02/sunday-personnel/issues/118)
++
++```text
++python cohort.py ENGINE NEW_PARENT_DIRECTORY prepare
++python cohort.py ENGINE SAME_PARENT_DIRECTORY rookie
++python cohort.py ENGINE SAME_PARENT_DIRECTORY veteran
++python cohort.py ENGINE SAME_PARENT_DIRECTORY reopen-rookie
++python cohort.py ENGINE SAME_PARENT_DIRECTORY reopen-veteran
++python summarize.py SAME_PARENT_DIRECTORY recorded-springs.json
++python transfer.py ENGINE SAME_PARENT_DIRECTORY/opening/GAME.career NEW_TRADE_DIRECTORY
++python transfer.py CANDIDATE_ENGINE NEW_TRADE_DIRECTORY/deadline/GAME.career NEW_COMPARISON --case NEW_TRADE_DIRECTORY/deadline/case.json
++```
+diff --git a/Tools/Experiments/ThreeSpringRoles/cohort.py b/Tools/Experiments/ThreeSpringRoles/cohort.py
+new file mode 100644
+index 0000000..36ab0f9
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/cohort.py
+@@ -0,0 +1,191 @@
++"""Follow a drafted linebacker and the player initially ahead of him through three normal Windows springs."""
++
++import argparse
++import json
++import runpy
++import shutil
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def pick_to_camp(send, key=None):
++    board = send("draft")
++    chosen = None
++    while board.get("phase") == "Draft":
++        available = [r for r in board["rows"] if any(a["code"] == "pick" for a in r.get("actions", []))]
++        if chosen is None and key is not None:
++            choice = next(r for r in available if r.get("scouting", {}).get("position") == key)
++            chosen = choice
++        else:
++            choice = available[0]
++        board = send("pick", key=choice["key"], screen="Scouting")
++    return chosen
++
++
++def spring(send, keep_player=None):
++    send("freeAgency")
++    for _ in range(6):
++        send("resolve")
++    pick = pick_to_camp(send, keep_player)
++    cut = send("finishPreseason")
++    if pick:
++        player = next((r for r in cut["rows"] if r["key"] == pick["key"]), None)
++        if player and any(a["code"] == "protect" for a in player.get("actions", [])):
++            send("protect", key=pick["key"], screen="Cutdown")
++    send("camp")
++    send("next")
++    return pick
++
++
++def prepare(executable, root):
++    saves = root / "opening"
++    saves.mkdir(parents=True)
++    with engine(executable, saves) as send:
++        jobs = send("new", seed=83751)
++        cid = jobs["careerID"]
++        job = jobs["rows"][0]
++        send("job", key=job["key"])
++        send("seasonEnd")
++        office = send("retention")
++        if not office.get("phase"):
++            send("job", key=office["rows"][0]["key"])
++        pick = spring(send, keep_player="LB")
++        file = saves / (cid + ".career")
++        state = read_career(file, include_history=False)
++        club = state["userClub"]
++        depth = [p for p in state["clubs"][club]["players"] if p["position"] == "LB"]
++        rookie = next(p for p in depth if str(p["id"]) == pick["key"])
++        veteran = next(p for p in depth if p["id"] != rookie["id"] and p["age"] >= 26)
++        result = {
++            "cid": cid,
++            "club": club,
++            "clubName": state["clubs"][club]["name"],
++            "rookie": rookie["id"],
++            "veteran": veteran["id"],
++            "openingDepth": [(p["id"], p["name"], p["age"]) for p in depth],
++            "draftFile": pick["scouting"].get("brief"),
++        }
++        (root / "opening.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
++
++
++def collect(send, state, pid, year):
++    owner = next((c for c in state["clubs"] if any(p["id"] == pid for p in c["players"])), None)
++    if owner:
++        rank = [p["id"] for p in owner["players"] if p["position"] == "LB"].index(pid) + 1
++        player = next(p for p in owner["players"] if p["id"] == pid)
++        screen = "Roster" if owner["id"] == state.get("userClub") else "Club/" + str(owner["id"])
++    else:
++        rank = None
++        player = next((p for p in state["market"]["freeAgents"] if p["id"] == pid), None)
++        screen = "Free agents"
++        if player is None:
++            player = next(
++                (e["athlete"] for e in state.get("retirees", []) if e["athlete"]["id"] == pid), None
++            )
++    card = next((r for r in send("view", screen=screen)["rows"] if r["key"] == str(pid)), None)
++    season = next((r for r in state.get("playerHistory", {}).get(str(pid), []) if r["year"] == year), {})
++    line = season.get("line") or state["statistics"].get(str(pid), {})
++    return {
++        "name": player["name"] if player else None,
++        "age": player["age"] if player else None,
++        "skills": player["skills"] if player else None,
++        "club": owner["name"] if owner else None,
++        "depth": rank,
++        "line": line,
++        "review": season.get("development"),
++        "screen": screen,
++        "cardHistory": (card or {}).get("careerNotes"),
++        "cardDetail": (card or {}).get("detail"),
++    }
++
++
++def career(executable, root, priority):
++    initial = json.loads((root / "opening.json").read_text(encoding="utf-8"))
++    folder = root / priority
++    folder.mkdir()
++    cid = initial["cid"]
++    save = folder / (cid + ".career")
++    shutil.copyfile(root / "opening" / save.name, save)
++    result = []
++    with engine(executable, folder) as send:
++        send("load", key=cid)
++        for year in range(2027, 2030):
++            live = read_career(save, include_history=False)
++            if live.get("userClub") == initial["club"]:
++                page = send("view", screen="Roster")
++                row = next((r for r in page["rows"] if r["key"] == str(initial[priority])), None)
++                while row and any(a["code"] == "raise" for a in row.get("actions", [])):
++                    page = send("raise", key=row["key"], screen="Roster")
++                    row = next(r for r in page["rows"] if r["key"] == str(initial[priority]))
++            live = read_career(save, include_history=False)
++            old = {k: collect(send, live, initial[k], year) for k in ["rookie", "veteran"]}
++            send("seasonEnd")
++            shutil.copyfile(save, folder / f"{year}-review.checkpoint")
++            send("retention")
++            send("load", key=cid)
++            advanced = read_career(save)
++            new = {k: collect(send, advanced, initial[k], year) for k in ["rookie", "veteran"]}
++            result.append(
++                {
++                    "year": year,
++                    "club": live.get("userClub"),
++                    "scheme": live["clubs"][initial["club"]]["plan"]["defense"],
++                    "opening": old,
++                    "spring": new,
++                }
++            )
++            (root / (priority + ".json")).write_text(json.dumps(result, indent=2), encoding="utf-8")
++            print(
++                year,
++                priority,
++                [(k, new[k]["name"], new[k]["line"].get("snaps", 0), new[k]["review"]) for k in new],
++                flush=True,
++            )
++            if year < 2029:
++                if advanced.get("userClub") is None:
++                    jobs = send("view", screen="Office")
++                    send("job", key=jobs["rows"][0]["key"])
++                spring(send)
++
++
++def reopen_springs(executable, root, priority):
++    initial = json.loads((root / "opening.json").read_text(encoding="utf-8"))
++    results = json.loads((root / (priority + ".json")).read_text(encoding="utf-8"))
++    for season in results:
++        year = season["year"]
++        folder = root / (priority + "-reopened-" + str(year))
++        folder.mkdir()
++        cid = initial["cid"]
++        file = folder / (cid + ".career")
++        shutil.copyfile(root / priority / f"{year}-review.checkpoint", file)
++        with engine(executable, folder) as send:
++            send("load", key=cid)
++            send("retention")
++            send("load", key=cid)
++            archived = read_career(file)
++            spring = {role: collect(send, archived, initial[role], year) for role in ("rookie", "veteran")}
++            for role, player in spring.items():
++                assert player["skills"] == season["spring"][role]["skills"]
++                assert player["line"].get("snaps", 0) > 0 and player["review"] is not None
++            season["spring"] = spring
++    (root / (priority + ".json")).write_text(json.dumps(results, indent=2), encoding="utf-8")
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("engine", type=Path)
++    p.add_argument("folder", type=Path)
++    p.add_argument("mode", choices=["prepare", "rookie", "veteran", "reopen-rookie", "reopen-veteran"])
++    args = p.parse_args()
++    if args.mode == "prepare":
++        prepare(args.engine, args.folder)
++    elif args.mode.startswith("reopen-"):
++        reopen_springs(args.engine, args.folder, args.mode.removeprefix("reopen-"))
++    else:
++        career(args.engine, args.folder, args.mode)
+diff --git a/Tools/Experiments/ThreeSpringRoles/summarize.py b/Tools/Experiments/ThreeSpringRoles/summarize.py
+new file mode 100644
+index 0000000..46be14f
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/summarize.py
+@@ -0,0 +1,72 @@
++"""Keep the decision, on-field sample, six skill changes and private spring finding for each tracked player."""
++
++import argparse
++import json
++from pathlib import Path
++
++
++def read(file):
++    return json.loads(file.read_text(encoding="utf-8-sig"))
++
++
++def spring_player(year, opening, player):
++    line = player["line"]
++    review = player["review"]
++    film = line.get("film", {})
++    history = player["cardHistory"] or []
++    notes = [note for note in history if note.startswith(str(year) + " · ") and review["coach"] in note]
++    assert notes or player["screen"] != "Roster", (player["name"], player["screen"], history)
++    return {
++        "name": player["name"],
++        "startingAge": opening["age"],
++        "club": player["club"],
++        "openingRank": opening["depth"],
++        "totalSnaps": line["snaps"],
++        "defensiveSnaps": review["clubReps"],
++        "specialSnaps": line.get("specialSnaps", 0),
++        "coveredFirstReads": film.get("coverageReads", 0),
++        "coach": review["coach"],
++        "role": review["role"],
++        "healthyPractice": review.get("fieldPractice"),
++        "firstContact": line.get("runContacts"),
++        "springSkills": player["skills"],
++        "movement": {
++            key: round(value - opening["skills"][key], 3) for key, value in player["skills"].items()
++        },
++        "springScreen": player["screen"],
++        "observed": [
++            part
++            for part in notes[0].splitlines()
++            if part.startswith(("Improved", "Declined", "No clear change"))
++        ]
++        if notes
++        else [],
++    }
++
++
++def observations(directory):
++    result = {"seed": 83751, "opening": read(directory / "opening.json")}
++    result["opening"].pop("cid")
++    for priority in ["rookie", "veteran"]:
++        seasons = read(directory / (priority + ".json"))
++        assert [season["year"] for season in seasons] == [2027, 2028, 2029]
++        result[priority] = [
++            {
++                "year": s["year"],
++                "scheme": s["scheme"],
++                "players": [
++                    spring_player(s["year"], s["opening"][role], s["spring"][role])
++                    for role in ("rookie", "veteran")
++                ],
++            }
++            for s in seasons
++        ]
++    return result
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("directory", type=Path)
++    p.add_argument("output", type=Path)
++    args = p.parse_args()
++    args.output.write_text(json.dumps(observations(args.directory), indent=2), encoding="utf-8")
+diff --git a/Tools/Experiments/ThreeSpringRoles/transfer.py b/Tools/Experiments/ThreeSpringRoles/transfer.py
+new file mode 100644
+index 0000000..c7c2194
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/transfer.py
+@@ -0,0 +1,115 @@
++"""Replay Jeremiah Lawson's real two-club season, then keep or release him after the final regular-season game."""
++
++import argparse
++import json
++import shutil
++from pathlib import Path
++
++from cohort import engine, read_career
++
++
++def desk(executable, initial, folder):
++    folder.mkdir()
++    file = folder / initial.name
++    shutil.copyfile(initial, file)
++    cid = file.stem
++    with engine(executable, folder) as send:
++        send("load", key=cid)
++        for _ in range(8):
++            send("week")
++        state = read_career(file, include_history=False)
++        source = 13
++        club = state["userClub"]
++        assert state["week"] == 9 and club == 25
++        target = next(p for p in state["clubs"][source]["players"] if p["name"] == "Jeremiah Lawson")
++        outgoing = next(p for p in state["clubs"][club]["players"] if p["name"] == "Kareem Quinn")
++        room = f"Trade/{source}"
++        send("tradeTarget", key=str(target["id"]), option=str(source))
++        proposed = send("addTradeAsset", key=f"{club}/player/{outgoing['id']}", screen=room)
++        assert any(a["code"] == "completeProposal" for a in proposed["actions"])
++        send("completeProposal", screen=room)
++        roster = send("view", screen="Roster")
++        row = next(r for r in roster["rows"] if r["key"] == str(target["id"]))
++        while any(a["code"] == "lower" for a in row.get("actions", [])):
++            roster = send("lower", key=row["key"], screen="Roster")
++            row = next(r for r in roster["rows"] if r["key"] == str(target["id"]))
++        for _ in range(13):
++            send("week")
++        state = read_career(file, include_history=False)
++        assert state["week"] == 22
++        splits = {
++            t["name"]: line
++            for t in state["clubs"]
++            if (line := state["teamStatistics"].get(str(t["id"]), {}).get(str(target["id"]), {}))
++        }
++        assert splits["Silver Basin Comets"]["snaps"] == 600
++        assert splits["Piedmont Copperwings"]["snaps"] == splits["Piedmont Copperwings"]["specialSnaps"] == 74
++        case = {
++            "club": club,
++            "source": source,
++            "id": target["id"],
++            "name": target["name"],
++            "cid": cid,
++            "splits": splits,
++        }
++        (folder / "case.json").write_text(json.dumps(case, indent=2), encoding="utf-8")
++    return file
++
++
++def compare(executable, checkpoint, case, folder):
++    for label in ["keep", "release"]:
++        saves = folder / label
++        saves.mkdir()
++        file = saves / checkpoint.name
++        shutil.copyfile(checkpoint, file)
++        cid = case["cid"]
++        pid = str(case["id"])
++        with engine(executable, saves) as send:
++            send("load", key=cid)
++            if label == "release":
++                roster = send("view", screen="Roster")
++                row = next(r for r in roster["rows"] if r["key"] == pid)
++                assert any(a["code"] == "release" for a in row.get("actions", []))
++                send("release", key=pid)
++            send("week")
++            before = read_career(file)
++            send("retention")
++            send("load", key=cid)
++            after = read_career(file)
++            active = next(
++                ((c["id"], p) for c in after["clubs"] for p in c["players"] if str(p["id"]) == pid), None
++            )
++            free = next((p for p in after["market"]["freeAgents"] if str(p["id"]) == pid), None)
++            assert bool(active) != bool(free)
++            player = active[1] if active else free
++            season = after["playerHistory"][pid][-1]
++            screen = "Roster" if active else "Free agents"
++            row = next(r for r in send("view", screen=screen)["rows"] if r["key"] == pid)
++            output = {
++                "player": player["name"],
++                "status": "signed" if active else "free",
++                "club": active[0] if active else None,
++                "skills": player["skills"],
++                "review": season.get("development"),
++                "splits": season.get("splits"),
++                "medical": before.get("injuriesByPlayer", {}).get(pid),
++                "screen": screen,
++                "careerNotes": row.get("careerNotes", []),
++            }
++            (folder / (label + ".json")).write_text(json.dumps(output, indent=2), encoding="utf-8")
++            print(label, player["name"], output["skills"], flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument(
++        "source", type=Path, help="Week 1 from cohort.py prepare, or the checked Week 22 file"
++    )
++    parser.add_argument("folder", type=Path)
++    parser.add_argument("--case", type=Path, help="Reuse case.json from a completed deadline run")
++    args = parser.parse_args()
++    args.folder.mkdir()
++    checkpoint = args.source if args.case else desk(args.engine, args.source, args.folder / "deadline")
++    case_path = args.case or args.folder / "deadline/case.json"
++    compare(args.engine, checkpoint, json.loads(case_path.read_text(encoding="utf-8")), args.folder)
+diff --git a/Tools/Experiments/ThreeSpringRoles/verify.py b/Tools/Experiments/ThreeSpringRoles/verify.py
+new file mode 100644
+index 0000000..d09b71c
+--- /dev/null
++++ b/Tools/Experiments/ThreeSpringRoles/verify.py
+@@ -0,0 +1,75 @@
++"""Compare the whole league and the former team's actual private spring report on both packages."""
++
++import argparse
++import json
++from pathlib import Path
++
++from cohort import read_career
++
++
++def read(folder, arm):
++    result = json.loads((folder / (arm + ".json")).read_text(encoding="utf-8"))
++    file = next((folder / arm).glob("*.career"))
++    career = read_career(file)
++    people = {p["id"]: p["skills"] for club in career["clubs"] for p in club["players"]}
++    people.update({p["id"]: p["skills"] for p in career["market"]["freeAgents"]})
++    retired = {r["athlete"]["id"]: r["athlete"]["skills"] for r in career.get("retirees", [])}
++    people.update(retired)
++    return result, people, set(retired)
++
++
++def compare(public, candidate, checkpoint):
++    report = {}
++    file = read_career(checkpoint, include_history=False)
++    instruction = file["seasonInstruction"]
++    attendance = instruction["attendance"]
++    by_profile = [s["club"] for s in instruction["profiles"]]
++    for name, directory in (("public", public), ("candidate", candidate)):
++        keep, one, retired = read(directory, "keep")
++        cut, two, other_retired = read(directory, "release")
++        assert keep["splits"] == cut["splits"] and keep["medical"] == cut["medical"]
++        assert keep["status"] == "signed" and cut["status"] == "free"
++        assert retired == other_retired
++        assert one.keys() == two.keys()
++        changed = sorted(pid for pid in one if one[pid] != two[pid])
++        assert changed == ([37] if name == "public" else [])
++        assert keep["review"]["coach"] == "Xavier Carter"
++        assert cut["review"]["coach"] == ("Roman Owusu" if name == "public" else "Xavier Carter")
++        assert any("Xavier Carter" in note for note in keep["careerNotes"])
++        assert any("Xavier Carter" in note for note in cut["careerNotes"]) == (name == "candidate")
++        if name == "candidate":
++            assert keep["review"] == cut["review"]
++        report[name] = {
++            "people": len(one),
++            "lateReleaseChangedSkills": changed,
++            "retirementsChanged": 0,
++            "keep": {k: keep[k] for k in ("skills", "review", "screen")},
++            "release": {k: cut[k] for k in ("skills", "review", "screen")},
++        }
++    reference = read(public, "keep")[1]
++    trial = read(candidate, "keep")[1]
++    assert reference.keys() == trial.keys()
++    changed = sorted(pid for pid in trial if reference[pid] != trial[pid])
++
++    def teaching_clubs(pid):
++        return sorted({by_profile[int(profile)] for profile in attendance.get(str(pid), {})})
++
++    assert all(len(teaching_clubs(pid)) > 1 for pid in changed)
++    assert 37 in changed
++    report["productionComparison"] = {
++        "sameSizeLeague": len(trial),
++        "changedSkills": len(changed),
++        "changesOutsidePlayersWithMultipleTeachingClubs": 0,
++        "changed": [{"player": pid, "teachingClubs": teaching_clubs(pid)} for pid in changed],
++    }
++    return report
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("public", "candidate", "checkpoint", "output"):
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args()
++    args.output.write_text(
++        json.dumps(compare(args.public, args.candidate, args.checkpoint), indent=2), encoding="utf-8"
++    )

@@ -1,0 +1,220 @@
+From 60f70afc84d293aede82d38c064f4fd3734f44ab Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 20:40:59 -0600
+Subject: [PATCH] Follow coordinator tenure and compare funded punt styles on
+ the same roster
+
+---
+ .../Experiments/CoordinatorCareers/README.md  | 21 ++++
+ .../Experiments/CoordinatorCareers/main.swift | 66 +++++++++++++
+ Tools/Experiments/CoordinatorCareers/study.py | 97 +++++++++++++++++++
+ 3 files changed, 184 insertions(+)
+ create mode 100644 Tools/Experiments/CoordinatorCareers/README.md
+ create mode 100644 Tools/Experiments/CoordinatorCareers/main.swift
+ create mode 100644 Tools/Experiments/CoordinatorCareers/study.py
+
+diff --git a/Tools/Experiments/CoordinatorCareers/README.md b/Tools/Experiments/CoordinatorCareers/README.md
+new file mode 100644
+index 0000000..1589d0c
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorCareers/README.md
+@@ -0,0 +1,21 @@
++# Coordinator tenure and punt field position
++
++The two saved careers cover 25 seasons under seed 84217 and 20 under seed 41827. Every original special-teams coach stayed in place. The review found an affordable alternative for Golden Gate’s punt unit and an equally feasible switch that would have hurt Silver Basin when backed up. [Career findings and season records](https://github.com/MPags02/sunday-personnel/issues/133)
++
++The Python audit reads a normal career save, prints the appointments by role, follows the original employees, and compares net punt yards with the game's field-position expectation. A season’s rank includes teams with at least 35 punts. Coaching, the punter, the return teams and field position all affect those results. Select a club and use `--export` to save the active roster, its 17 scheduled opponents, its current coordinator and the first available coordinator with a different punt preference who fits the staff budget.
++
++```text
++python -B Tools/Experiments/CoordinatorCareers/study.py 25-year.career --club 28 --export golden-gate.plist
++CoordinatorCareers golden-gate.plist golden-gate.json
++```
++
++Compile `main.swift` against a testable PersonnelCore module. It plays identical fourth-and-12 situations with each staff instruction, at five locations, against every opponent, using 60 matching seeds per opponent and spot. The offense, defense, specialist, opponent, roster order, score and clock stay fixed within each pair. The output records receiving possessions, touchdowns and retained kicks separately. Divide `totalStart` by `receivingDrives` for the opponent’s average starting yard line. The values below come from the ending rosters replayed against that season’s opponents. Historical weekly rosters may differ.
++
++| Kick from own 25 | Incumbent opponent start | Available replacement | Replacement opponent start |
++| --- | ---: | --- | ---: |
++| Golden Gate, 2050 | 31.17 | Justin Hale | 27.36 |
++| Silver Basin, 2050 | 30.15 | Franklin Austin | 32.00 |
++| Cascade Ridge, 2045 | 35.03 | Kendall Flores | 33.64 |
++| Port Union, 2045 | 28.46 | Carlos Gao | 30.78 |
++
++Each cell used 1,020 punts. From the opponent’s 44, Golden Gate’s corresponding figures were 10.87 and 10.93. The more suitable choice can change with the punting location. These experiments cover one of a special-teams coach’s duties. [Tennessee’s actual coordinator appointments](https://www.tennesseetitans.com/team/transactions/2025)
+diff --git a/Tools/Experiments/CoordinatorCareers/main.swift b/Tools/Experiments/CoordinatorCareers/main.swift
+new file mode 100644
+index 0000000..589a910
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorCareers/main.swift
+@@ -0,0 +1,66 @@
++import Foundation
++@testable import PersonnelCore
++
++struct StaffDecision: Decodable {
++    let crew: GameClub
++    let opponents: [GameClub]
++    let current, available: StaffMember
++}
++
++struct PuntResults: Encodable {
++    var punts = 0
++    var receivingDrives = 0
++    var totalStart = 0
++    var insideTwenty = 0
++    var receivingTouchdowns = 0
++    var kickingTouchdowns = 0
++    var kickingTeamRetained = 0
++    var outOfBounds = 0
++    var touchbacks = 0
++}
++
++struct Comparison: Encodable {
++    let yardLine: Int
++    let coach: String
++    let results: PuntResults
++}
++
++func compare(_ decision: StaffDecision, coach: StaffMember, from yard: Int) throws -> PuntResults {
++    var club = decision.crew
++    club.plan.directionalPunts = coach.directionalPunts
++    var result = PuntResults()
++    for (week, opponent) in decision.opponents.enumerated() {
++        for draw in 1...60 {
++            let seed = UInt64(576200 + week * 501 + draw)
++            var game = try FootballGame(home: club, away: opponent, seed: seed, fourthQuarterSeconds: 720,
++                                        homeDriveAt: yard, homeTimeouts: 3, homeDown: 4, yardsToGo: 12)
++            guard let punt = game.advance(), punt.kind == .punt else { continue }
++            result.punts += 1
++            if punt.puntChart?.placement?.outOfBounds == true { result.outOfBounds += 1 }
++            if punt.yards + yard >= 100 { result.touchbacks += 1 }
++            if punt.points >= 6 {
++                if punt.scoringTeam == opponent.id { result.receivingTouchdowns += 1 }
++                else { result.kickingTouchdowns += 1 }
++            } else if let next = game.advance(), next.offenseID == opponent.id, next.kind != .kickoff {
++                precondition((1...99).contains(next.spot))
++                result.receivingDrives += 1
++                result.totalStart += next.spot
++                if next.spot <= 20 { result.insideTwenty += 1 }
++            } else {
++                result.kickingTeamRetained += 1
++            }
++        }
++    }
++    return result
++}
++
++let input = URL(fileURLWithPath: CommandLine.arguments[1])
++let decision = try PropertyListDecoder().decode(StaffDecision.self, from: Data(contentsOf: input))
++var report = [Comparison]()
++for yard in [12, 25, 40, 48, 56] {
++    for coach in [decision.current, decision.available] {
++        report.append(Comparison(yardLine: yard, coach: coach.name, results: try compare(decision, coach: coach, from: yard)))
++    }
++}
++let output = URL(fileURLWithPath: CommandLine.arguments[2])
++try JSONEncoder().encode(report).write(to: output, options: .atomic)
+diff --git a/Tools/Experiments/CoordinatorCareers/study.py b/Tools/Experiments/CoordinatorCareers/study.py
+new file mode 100644
+index 0000000..263c292
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorCareers/study.py
+@@ -0,0 +1,97 @@
++"""Trace coordinator tenure and export a funded, opposing punt preference from a saved career."""
++import argparse
++from collections import Counter
++from pathlib import Path
++import plistlib
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from audit_simulation import read_career
++
++
++def salary(member):
++    base = {"Head coach": 3500, "Offensive coordinator": 1300,
++            "Defensive coordinator": 1300}.get(member["role"], 550)
++    return base + int((member["teaching"] + member["adaptation"] + member["evaluation"] - 150) * base / 150)
++
++
++def season_punts(career):
++    totals = {}
++    for history in career.get("playerHistory", {}).values():
++        for season in history:
++            group = season.get("club")
++            stats = season["line"].get("punting")
++            if group is not None and stats and "expectedNet" in stats:
++                totals.setdefault((season["year"], group), Counter()).update(stats)
++    for club, players in career.get("teamStatistics", {}).items():
++        current = Counter()
++        for player in players.values():
++            stats = player.get("punting")
++            if stats and "expectedNet" in stats:
++                current.update(stats)
++        if current:
++            totals[career["year"], int(club)] = current
++    return totals
++
++
++def annual_rank(totals, club):
++    for year in sorted({year for year, who in totals}):
++        league = []
++        for (recorded_year, identifier), line in totals.items():
++            if recorded_year == year and line["punts"] >= 35:
++                difference = (line["net"] - line["expectedNet"]) / line["punts"]
++                league.append((difference, identifier))
++        for rank, (net, identifier) in enumerate(sorted(league), start=1):
++            if identifier == club:
++                yield year, round(net, 2), rank, len(league)
++
++
++def run(file, club, export):
++    career = read_career(file)
++    office = career["staffOffice"]
++    moves = office.get("appointments", [])
++    print("Recorded moves", dict(Counter(m["role"] for m in moves)))
++    if career["history"] and min(s["year"] for s in career["history"]) == 2026:
++        roles = ["Head coach", "Offensive coordinator", "Defensive coordinator", "Special teams",
++                 "Player development", "Scouting director", "Medical director"]
++        # IDs 1 through 224 were assigned in club and role order in these 2026 founding classes.
++        original = Counter()
++        for team, staff in enumerate(office["staffs"]):
++            for member in staff:
++                if member["id"] == team * len(roles) + roles.index(member["role"]) + 1:
++                    original[member["role"]] += 1
++        print("Founding employees still in their original jobs", dict(original))
++    if club is None:
++        return
++    staff = office["staffs"][club]
++    coach = next(m for m in staff if m["role"] == "Special teams")
++    budget = office["budgets"][club]
++    payroll = sum(map(salary, staff))
++    print(career["clubs"][club]["name"], coach["name"], "salary/payroll/budget in $000", salary(coach), payroll, budget)
++    print("Net minus expected per punt and rank from lowest (clubs with 35+ punts):", list(annual_rank(season_punts(career), club)))
++    alternatives = [candidate for candidate in office["candidates"] if candidate["role"] == "Special teams"
++                    and candidate["directionalPunts"] != coach["directionalPunts"]
++                    and payroll - salary(coach) + salary(candidate) <= budget]
++    print("Funded alternative styles", [(m["name"], salary(m)) for m in alternatives])
++    if export:
++        if not alternatives:
++            raise SystemExit("There is no funded alternative with the other punt preference")
++        opponents = []
++        for fixture in career["schedule"]:
++            if fixture["week"] <= 18 and club in (fixture["home"], fixture["away"]):
++                opponent = fixture["away"] if fixture["home"] == club else fixture["home"]
++                opponents.append(career["clubs"][opponent])
++        with export.open("xb") as output:
++            plistlib.dump(dict(crew=career["clubs"][club], opponents=opponents,
++                               current=coach, available=alternatives[0]), output, fmt=plistlib.FMT_BINARY)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("file", type=Path)
++    parser.add_argument("--club", type=int)
++    parser.add_argument("--export", type=Path)
++    args = parser.parse_args()
++    if args.export and args.club is None:
++        parser.error("--export requires --club")
++    run(args.file, args.club, args.export)
+-- 
+2.51.0.windows.1
+
