@@ -204,6 +204,9 @@ public extension PlayEvent {
                         let blocking = sneak.map { "\(name(blocker)) + \(name($0.guardID))" } ?? name(blocker)
                         film.chart.append(FilmFact(label: "\(track.rawValue) block", value: "\(blocking) vs \(name(defender))"))
                     }
+                    if let block = front.perimeterBlock {
+                        film.chart.append(FilmFact(label: "Perimeter block", value: "\(name(block.blockerID)) vs \(name(block.defenderID))"))
+                    }
                 }
                 if let read = runRead {
                     let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label

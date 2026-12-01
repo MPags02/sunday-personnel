@@ -20,3 +20,9 @@ Compile main.swift against a testing-enabled PersonnelCore, then run:
 ```sh
 ./matched-handoffs 3200 output.json
 ```
+
+## Candidate for the outside run
+
+On an ordinary short-yardage handoff to the outside from two-tight-end personnel, the playside attached end can be assigned the playside shoulder defender. The tackle still handles the defensive end. The additional matchup weighs whether the tight end can establish outside leverage, using his strength, technique and speed against the force defender. The resulting adjustment to the lane is signed and bounded. The relative influence is an experimental tuning choice. The optional film item names both players. An older gamebook without the assignment keeps its original chart.
+
+The candidate uses the existing two-tight-end lineup. Test the effect of the block on the field before judging a separate personnel substitution. The ClubSeasons observer uses the same ordinary interview offers as the availability study. It measures gains and conversions on charted outside runs, checks all named players were on the proper units, and records the rest of the carries and team scoring. [Open playtest](https://github.com/MPags02/sunday-personnel/issues/111)

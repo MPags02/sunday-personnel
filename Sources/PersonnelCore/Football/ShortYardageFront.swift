@@ -9,6 +9,11 @@ public struct ShortYardageFront: Codable, Equatable {
     public var goalLine: Bool { yardsToGoal <= 10 }
     public private(set) var track: Track?
     public private(set) var blockerID, defenderID: Int?
+    public struct PerimeterBlock: Codable, Equatable {
+        public let blockerID, defenderID: Int
+        let leverage: Double
+    }
+    public private(set) var perimeterBlock: PerimeterBlock?
 
     static func applies(down: Int, distance: Int, spot: Int) -> Bool {
         (down >= 3 && (1...2).contains(distance)) || spot >= 90
@@ -37,6 +42,9 @@ public struct ShortYardageFront: Codable, Equatable {
     }
 
     mutating func assign(in group: Formation, zone: Bool, option: ReadOption?, draw: Double) {
+        perimeterBlock = nil
+        blockerID = nil
+        defenderID = nil
         let back = group.back.skills, end = group.edge
         let width = end.style.vertical
         let outsideShare = (zone ? 0.45 : 0.25) + (pinched ? 0.10 : 0)
@@ -47,6 +55,19 @@ public struct ShortYardageFront: Codable, Equatable {
         if outside {
             blockerID = group.tackle.id
             defenderID = end.id
+            if option == nil && group.personnel.twoTightEnds {
+                let left = group.tackle.id == group.offense[2].id
+                let attached = group.offense[left ? 9 : 10]
+                // Use the same playside shoulder as the second-level run fit.
+                let shoulder = left ? 5 : (group.personnel.nickel ? 4 : 6)
+                let force = group.defense[shoulder]
+                if attached.position == .te, [.lb, .s, .cb].contains(force.position) {
+                    let seal = attached.skills.power * 0.45 + attached.skills.technique * 0.35 + attached.skills.speed * 0.20
+                    let shed = force.skills.power * 0.45 + force.skills.awareness * 0.35 + force.skills.speed * 0.20
+                    perimeterBlock = PerimeterBlock(blockerID: attached.id, defenderID: force.id,
+                                                    leverage: min(0.16, max(-0.16, (seal - shed) * 0.005)))
+                }
+            }
         } else {
             let left = end.id == group.defense[3].id
             blockerID = group.offense[left ? 3 : 5].id
@@ -55,6 +76,7 @@ public struct ShortYardageFront: Codable, Equatable {
     }
 
     mutating func assignSneak(_ gap: QuarterbackSneak.Gap) {
+        perimeterBlock = nil
         track = .inside
         blockerID = gap.center.id
         defenderID = gap.tackle.id
@@ -68,6 +90,7 @@ public struct ShortYardageFront: Codable, Equatable {
             let contain = end.power * 0.55 + end.speed * 0.45
             return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002
                 - 0.09 - proximity * 0.11 - (group.edge.style.vertical - 0.5) * 0.34 + (pinched ? 0.05 : 0)
+                + (perimeterBlock?.leverage ?? 0)
         }
         let left = group.edge.id == group.defense[3].id
         let guardSkills = group.offense[left ? 3 : 5].skills, center = group.offense[4].skills

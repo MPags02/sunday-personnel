@@ -2,6 +2,35 @@ import XCTest
 @testable import PersonnelCore
 
 final class ShortYardageTests: XCTestCase {
+    func testOutsideRunKeepsTheTackleAndUsesTheAttachedEndAgainstTheForcePlayer() throws {
+        let clubs = Career(seed: 91_113).clubs
+        let offense = clubs[7], defense = clubs[19]
+        func group(power: Double, heavy: Bool) throws -> Formation {
+            var club = offense
+            let second = club.depth(at: .te)[1].id
+            let i = try XCTUnwrap(club.players.firstIndex { $0.id == second })
+            club.players[i].skills.power = power
+            return Formation(attackers: try AvailableRoster(club), defenders: try AvailableRoster(defense),
+                nickel: false, heavy: heavy, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
+        }
+        func outside(_ group: Formation) -> ShortYardageFront {
+            var front = ShortYardageFront(yardsToGoal: 4, shortDown: true, group: group, plan: defense.plan,
+                                           recent: [], offenseID: offense.id, draw: 0.5)
+            front.assign(in: group, zone: false, option: nil, draw: 0)
+            return front
+        }
+        let high = try group(power: 90, heavy: true), low = try group(power: 50, heavy: true)
+        var front = outside(high)
+        XCTAssertEqual(front.blockerID, high.tackle.id)
+        XCTAssertEqual(front.defenderID, high.edge.id)
+        XCTAssertEqual(front.perimeterBlock?.blockerID, high.offense[10].id)
+        XCTAssertEqual(front.perimeterBlock?.defenderID, high.defense[6].id)
+        XCTAssertGreaterThan(front.lane(in: high), outside(low).lane(in: low))
+        XCTAssertEqual(try JSONDecoder().decode(ShortYardageFront.self, from: JSONEncoder().encode(front)), front)
+        XCTAssertNil(outside(try group(power: 90, heavy: false)).perimeterBlock)
+        front.assign(in: high, zone: false, option: nil, draw: 1)
+        XCTAssertNil(front.perimeterBlock)
+    }
     func testFieldSpaceAndPinchedGapsAreIndependent() throws {
         let clubs = Career(seed: 78340).clubs
         let off = clubs[7], def = clubs[19]
