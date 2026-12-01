@@ -553,7 +553,7 @@ final class CareerFlowTests: XCTestCase {
         assertVisibleWithoutScrolling(growth, in: app)
         growth.tap()
         let changes = estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }
-        XCTAssertTrue(changes.contains { $0.contains(" to ") || $0.contains("Around +") || $0.contains("Usually steady") })
+        XCTAssertTrue(changes.contains { $0.contains(" today · ") && ($0.contains(" to ") || $0.contains("Around +") || $0.contains("Usually steady")) })
         tap(app.buttons["Today"], app: app)
         XCTAssertEqual(estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }, readings)
         app.navigationBars.buttons.element(boundBy: 0).tap()

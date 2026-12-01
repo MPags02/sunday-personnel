@@ -821,7 +821,8 @@ private struct ProspectRatings: View {
                 }
                 ForEach(ratings) { rating in
                     let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
-                    LabeledContent(rating.label, value: showGrowth && hasGrowth ? rating.twoYearChange ?? "Unscouted" : estimate)
+                    let reading = if showGrowth, let change = rating.twoYearChange { "\(estimate) today · \(change)" } else { estimate }
+                    LabeledContent(rating.label, value: reading)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("skill-projection-\(rating.id)")
                 }
