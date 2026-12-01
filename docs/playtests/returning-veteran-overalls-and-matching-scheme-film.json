@@ -1,0 +1,124 @@
+{
+  "source": "fb10a36450dfa167477e15898b695f05ca7bb621",
+  "priorSource": "f957191b402f825b4ec0a40b9771b397a66309ce",
+  "windowsZipSha256": "e464f6e95f12c9f494f33afcbe0164cbe78b91cfe1897bbfbf10f1b21f85e52a",
+  "freeAgentsAcrossThreeCareers": 1000,
+  "springMarkets": [
+    {
+      "seed": 45173,
+      "club": "Lake City Herons",
+      "market": 346,
+      "known": 11,
+      "offered": {
+        "player": "Desmond Burgess",
+        "position": "LB",
+        "grade": 53,
+        "rival": "53–63",
+        "filedResult": "Signed with your club · Lake City Herons"
+      },
+      "familiarOutsider": {
+        "player": "Amari Jones",
+        "scout": "75–79",
+        "schemeSnaps": 287
+      }
+    },
+    {
+      "seed": 4812,
+      "club": "Channel Bay Otters",
+      "market": 321,
+      "known": 12,
+      "offered": {
+        "player": "Kai Harlan",
+        "position": "CB",
+        "grade": 45,
+        "rival": "41–55",
+        "filedResult": "Signed with your club · Channel Bay Otters"
+      },
+      "familiarOutsider": {
+        "player": "Walter Powell",
+        "scout": "83–86",
+        "schemeSnaps": 358
+      }
+    },
+    {
+      "seed": 81931,
+      "club": "Channel Bay Otters",
+      "market": 333,
+      "known": 9,
+      "offered": {
+        "player": "Damian Clemons",
+        "position": "OG",
+        "grade": 64,
+        "rival": "62–72",
+        "filedResult": "Signed with your club · Channel Bay Otters"
+      },
+      "familiarOutsider": {
+        "player": "Griffin Robinson",
+        "scout": "82–83",
+        "schemeSnaps": 952
+      }
+    }
+  ],
+  "ordinaryFreeAgentBoardsCheckedAgainstAllClubs": 32,
+  "recentFilmForOutsideClubsWithEqualScouts": {
+    "no recent snaps": {
+      "players": 245,
+      "medianWidth": 12
+    },
+    "1–99 recent snaps": {
+      "players": 272,
+      "medianWidth": 12.0
+    },
+    "100–349 recent snaps": {
+      "players": 188,
+      "medianWidth": 6.0
+    },
+    "350+ recent snaps": {
+      "players": 295,
+      "medianWidth": 2
+    }
+  },
+  "samePlayerSchemeComparison": {
+    "cases": 416,
+    "narrower": 416,
+    "equal": 0,
+    "wider": 0,
+    "rule": "At least 150 actual snaps in the installed scheme versus zero. Scout quality held at 65."
+  },
+  "historicalCareers": {
+    "older": {
+      "freeAgents": 1216,
+      "exact": 15,
+      "outsiderSchemeCredits": 0,
+      "independentlyDatedOnFieldClubPairs": 477
+    },
+    "recent": {
+      "freeAgents": 322,
+      "exact": 14,
+      "outsiderSchemeCredits": 0,
+      "sameClubMarket": {
+        "André Malone": "94",
+        "Julian Garza": "75"
+      }
+    },
+    "lakeCityDTNoahRussell": {
+      "first-spring": {
+        "Free agents": "62"
+      },
+      "filed-bid": {
+        "Bidding results": "62"
+      },
+      "second-spring": {
+        "Free agents": "65",
+        "Bidding results": "62"
+      }
+    }
+  },
+  "compactCards": [
+    "Kai Harlan | Known OVR 45  ·  Club estimate / yr $0.75M | On your roster last season | note bottom 742 pane bottom 775",
+    "Walter Powell | Scout range 83–86  ·  Club estimate / yr $13.20M | 358 snaps in your scheme | note bottom 763 pane bottom 775"
+  ],
+  "focusedNativePassed": 72,
+  "nativeTestsPassedBeforeSignedPracticeMigration": 548,
+  "appleSourceFilesParsed": 24
+}
