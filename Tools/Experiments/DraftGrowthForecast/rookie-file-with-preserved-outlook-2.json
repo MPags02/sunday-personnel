@@ -1,0 +1,62 @@
+{
+  "name": "Dallas Fox",
+  "draftDay": [
+    {
+      "label": "Anchor strength",
+      "low": 49,
+      "high": 69,
+      "id": 0,
+      "evidence": "Position workout",
+      "twoYearChange": "+1 to +3"
+    },
+    {
+      "high": 88,
+      "id": 2,
+      "evidence": "Pass protector film (122 reps)",
+      "twoYearChange": "+3 to +7",
+      "low": 74,
+      "label": "Hand technique"
+    },
+    {
+      "evidence": "Pass protector film (122 reps)",
+      "twoYearChange": "+4 to +6",
+      "high": 82,
+      "id": 3,
+      "label": "Pressure recognition",
+      "low": 66
+    },
+    {
+      "evidence": "Position workout",
+      "high": 73,
+      "low": 53,
+      "id": 1,
+      "label": "Movement speed",
+      "twoYearChange": "+1 to +2"
+    },
+    {
+      "twoYearChange": "+1 to +3",
+      "low": 56,
+      "label": "Stamina",
+      "high": 80,
+      "evidence": "Position workout",
+      "id": 5
+    }
+  ],
+  "reopenedOriginalFile": [
+    "Pick #60 · Cedar Falls Elk · Canyon Fork",
+    "2027 draft-night projection · Pass protector 65–79",
+    "Draft-night source · Game film · Landon Bishop · 2026 · Week 1\nPosition workout · Theo Fowler · 2026 · Week 1",
+    "Had protection help on 27 of 149 pass sets. Reached defenders laterally in the run game.",
+    "Pass protector · 122 unassisted pass sets on film",
+    "Movement blocker · 180 reach blocks on film",
+    "Pass protector · Landon Bishop · 2026 · Week 1\nUnassisted pass sets · 83/122 wins\nHand technique · 89/122\nPressure recognition · 82/122",
+    "Position workout · Theo Fowler · 2026 · Week 1\nSpeed and strength are still uncertain.",
+    "Anchor strength · 49–69 · 2-year change +1 to +3 · Position workout",
+    "Hand technique · 74–88 · 2-year change +3 to +7 · Pass protector film (122 reps)",
+    "Pressure recognition · 66–82 · 2-year change +4 to +6 · Pass protector film (122 reps)",
+    "Movement speed · 53–73 · 2-year change +1 to +2 · Position workout",
+    "Stamina · 56–80 · 2-year change +1 to +3 · Position workout"
+  ],
+  "currentRangesRecovered": 5,
+  "growthRangesRecovered": 5
+}

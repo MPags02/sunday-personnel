@@ -14,6 +14,7 @@ parser.add_argument("engine", type=Path)
 parser.add_argument("draft_day", type=Path)
 parser.add_argument("prospect")
 parser.add_argument("output", type=Path)
+parser.add_argument("--keep-week-one", type=Path, help="Copy the new roster save for a desktop replay.")
 args = parser.parse_args()
 career = read_career(args.draft_day, include_history=False)["id"]
 with TemporaryDirectory() as tmp:
@@ -48,3 +49,7 @@ with TemporaryDirectory() as tmp:
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
         print(result["name"],len(on_file),"filed;",result["currentRangesRecovered"],"current and",
               result["growthRangesRecovered"],"growth ranges on the reopened rookie file")
+    if args.keep_week_one:
+        args.keep_week_one.mkdir()
+        shutil.copyfile(saves / (career + ".career"), args.keep_week_one / (career + ".career"))
+        shutil.copyfile(saves / (career + ".summary"), args.keep_week_one / (career + ".summary"))

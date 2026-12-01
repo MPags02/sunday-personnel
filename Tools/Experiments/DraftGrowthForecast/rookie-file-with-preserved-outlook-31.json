@@ -1,0 +1,62 @@
+{
+  "name": "Russell Dennis",
+  "draftDay": [
+    {
+      "low": 83,
+      "evidence": "Position workout",
+      "id": 0,
+      "twoYearChange": "0 to +2",
+      "label": "Anchor strength",
+      "high": 99
+    },
+    {
+      "low": 58,
+      "evidence": "Pass protector film (42 reps)",
+      "id": 2,
+      "twoYearChange": "+2 to +8",
+      "label": "Hand technique",
+      "high": 76
+    },
+    {
+      "low": 60,
+      "evidence": "Pass protector film (42 reps)",
+      "id": 3,
+      "twoYearChange": "+2 to +6",
+      "label": "Pressure recognition",
+      "high": 80
+    },
+    {
+      "low": 49,
+      "evidence": "Position workout",
+      "id": 1,
+      "twoYearChange": "0 to +2",
+      "label": "Movement speed",
+      "high": 65
+    },
+    {
+      "low": 48,
+      "evidence": "Position workout",
+      "id": 5,
+      "twoYearChange": "+1 to +3",
+      "label": "Stamina",
+      "high": 68
+    }
+  ],
+  "reopenedOriginalFile": [
+    "Pick #42 · Bayou Port Egrets · Sagebrush State",
+    "2027 draft-night projection · Pass protector 66–82",
+    "Draft-night source · Game film · Diego Clay · 2027 · Draft\nPosition workout · Joel Allen · 2027 · Draft",
+    "Had protection help on 348 of 390 pass sets. Worked inside combinations in the run game.",
+    "Pass protector · 42 unassisted pass sets on film",
+    "Movement blocker · 104 reach blocks on film",
+    "Pass protector · Diego Clay · 2027 · Draft\nUnassisted pass sets · 29/42 wins\nHand technique · 25/42\nPressure recognition · 28/42",
+    "Position workout · Joel Allen · 2027 · Draft\nAnchor strength stood out more than speed.",
+    "Anchor strength · 83–99 · 2-year change 0 to +2 · Position workout",
+    "Hand technique · 58–76 · 2-year change +2 to +8 · Pass protector film (42 reps)",
+    "Pressure recognition · 60–80 · 2-year change +2 to +6 · Pass protector film (42 reps)",
+    "Movement speed · 49–65 · 2-year change 0 to +2 · Position workout",
+    "Stamina · 48–68 · 2-year change +1 to +3 · Position workout"
+  ],
+  "currentRangesRecovered": 5,
+  "growthRangesRecovered": 5
+}
