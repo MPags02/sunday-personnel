@@ -205,6 +205,10 @@ public extension PlayEvent {
                     if motion.handoff, let blocker = motion.blockerID, let force = motion.forceID, let sealed = motion.sealed {
                         film.chart.append(FilmFact(label: "Perimeter block",
                             value: "\(name(blocker)) vs \(name(force)) · " + (sealed ? "sealed" : "force stayed outside")))
+                        if let tackle = motion.tackleID, let pinned = motion.edgeSealed {
+                            film.chart.append(FilmFact(label: "Edge block",
+                                value: "\(name(tackle)) vs \(name(motion.edgeID)) · " + (pinned ? "sealed inside" : "edge stayed free")))
+                        }
                         if let stop = motion.finisherID, stop != motion.firstContact?.defenderID,
                            tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop))) }
                     } else if !motion.handoff {

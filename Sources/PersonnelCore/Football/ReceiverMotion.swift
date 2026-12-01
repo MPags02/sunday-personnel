@@ -6,6 +6,8 @@ public struct ReceiverMotion: Equatable, Codable {
     public let handoff, edgeFollowed: Bool
     public var blockerID, forceID: Int?
     public var sealed: Bool?
+    public var tackleID: Int?
+    public var edgeSealed: Bool?
     public var firstContact: RunRead.Contact?
     public var finisherID: Int?
     public var leftField: Bool?
@@ -19,6 +21,7 @@ extension Athlete {
 
 struct JetSweep {
     let receiver, lead, force, edge, tackle, support, backside: Athlete
+    let insideFit, farSafety: Athlete
     let handoff, follows, left: Bool
 
     /// Align a real receiver off the line on the back's run side. His motion threatens the other edge.
@@ -53,7 +56,9 @@ struct JetSweep {
         let force = group.defense[left ? 7 : 8]
         return JetSweep(receiver: receiver, lead: lead, force: force, edge: edge,
                         tackle: group.offense[left ? 2 : 6], support: group.defense[left ? 9 : 10],
-                        backside: group.defense[left ? 8 : 7], handoff: gives, follows: follows, left: left)
+                        backside: group.defense[left ? 8 : 7],
+                        insideFit: group.defense[left ? 5 : (group.personnel.nickel ? 4 : 6)],
+                        farSafety: group.defense[left ? 10 : 9], handoff: gives, follows: follows, left: left)
     }
 
     var chart: ReceiverMotion {
@@ -96,6 +101,16 @@ struct JetSweep {
 
         let reach = tackle.skills.technique * 0.55 + tackle.skills.speed * 0.45
         let shed = edge.skills.technique * 0.57 + edge.skills.power * 0.43
+        // The tackle attempts to get his helmet across the end's outside shoulder.
+        // A defender who takes his first step at the back must redirect before widening.
+        let outsideShoulder = 0.45 + random.unit() * 0.7
+        let tackleTime = 0.13 + (1.05 + outsideShoulder) / (2.55 + reach * 0.016)
+            + random.unit() * 0.23
+        let edgeTime = 0.10 + outsideShoulder / (2.50 + shed * 0.017)
+            + (follows ? 0.09 : 0.37) + random.unit() * 0.53
+        let pinned = tackleTime < edgeTime
+        film.tackleID = tackle.id
+        film.edgeSealed = pinned
         let edgeDelay = max(0.26, 0.53 + random.unit() * 1.37 + (reach - shed) * 0.016
                             + (follows ? -0.25 : 0.32))
         let forceWidth = 7.1 + random.unit() * 4.0
@@ -108,8 +123,9 @@ struct JetSweep {
         film.sealed = seal
         let rolled = safetyDown && left
         let safDepth = min(Double(yardsToGoal) + 1, (rolled ? 5.2 : 9.0) + random.unit() * 6)
-        let near = Pursuer(player: edge, width: 4.5, depth: follows ? -0.45 : 0.7,
-                           ready: edgeDelay, lateralSpeed: follows ? 2.1 : 0.25, verticalSpeed: -0.5)
+        let near = Pursuer(player: edge, width: pinned ? 3.35 : 4.5, depth: follows ? -0.45 : 0.7,
+                           ready: edgeDelay + (pinned ? 1.20 : 0),
+                           lateralSpeed: pinned ? -0.6 : (follows ? 2.1 : 0.25), verticalSpeed: -0.5)
         let contain = Pursuer(player: force, width: forceWidth, depth: forceDepth,
                               ready: seal ? 1.68 + random.unit() * 1.6 : 0.42 + random.unit() * 0.7,
                               lateralSpeed: seal ? -0.3 : 0.6, verticalSpeed: seal ? 0.2 : -0.55)
@@ -119,7 +135,15 @@ struct JetSweep {
         let chase = Pursuer(player: backside, width: -3.5 - random.unit() * 3.5, depth: 1.5 + random.unit() * 3,
                             ready: shell == .press ? 0.52 : 1.30,
                             lateralSpeed: shell == .press ? 2.4 : 0.5, verticalSpeed: 0.2)
-        let pursuit = [near, contain, deep, chase]
+        let scrape = Pursuer(player: insideFit, width: 2.1 + random.unit() * 1.9,
+                             depth: 3.8 + random.unit() * 0.8,
+                             ready: 1.05 + random.unit() * 1.10 + (73 - insideFit.skills.awareness) * 0.011,
+                             lateralSpeed: 0.7, verticalSpeed: -0.5)
+        let farDepth = min(Double(yardsToGoal) + 1, (safetyDown && !left ? 5.8 : 11.2) + random.unit() * 4.6)
+        let cross = Pursuer(player: farSafety, width: -3.5 - random.unit() * 3.5,
+                            depth: farDepth, ready: 1.2 + random.unit() * 0.95,
+                            lateralSpeed: 0.6, verticalSpeed: safetyDown && !left ? -0.8 : 0.9)
+        let pursuit = [near, contain, scrape, deep, chase, cross]
         var tried = Set<Int>()
         var time = 0.10
         while true {

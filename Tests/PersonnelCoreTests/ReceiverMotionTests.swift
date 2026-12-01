@@ -48,6 +48,7 @@ final class ReceiverMotionTests: XCTestCase {
             contain.skills.technique = force; contain.skills.power = force
             return JetSweep(receiver: motion.receiver, lead: lead, force: contain, edge: motion.edge,
                             tackle: motion.tackle, support: motion.support, backside: motion.backside,
+                            insideFit: motion.insideFit, farSafety: motion.farSafety,
                             handoff: true, follows: motion.follows, left: motion.left)
         }
         let won = sweep(blocker: 95,force: 45), lost = sweep(blocker: 45,force: 95)
@@ -66,5 +67,63 @@ final class ReceiverMotionTests: XCTestCase {
         }
         XCTAssertGreaterThan(heldBlocks, lostBlocks)
         XCTAssertGreaterThan(goodYards, badYards)
+    }
+
+    func testInjuredReceiverLeavesTheMotionPackageAndOldFilmHasNoNewAssignment() throws {
+        let league = Career(seed: 3012)
+        var offense = league.clubs[4]
+        let original = try group(heavy: true).offense[7]
+        let index = try XCTUnwrap(offense.players.firstIndex { $0.id == original.id })
+        offense.players[index].weeksOut = 4
+        let replacements = Formation(attackers: try AvailableRoster(offense), defenders: try AvailableRoster(league.clubs[10]),
+            nickel: true, heavy: true, targetDraw: 0.2, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        let relief = replacements.offense[7]
+        XCTAssertNotEqual(relief.id, original.id)
+        var staff = StaffPlan(offense: .zone, defense: .quarters)
+        staff.receiverMotionPreference = 0.99
+        var random = RandomSource(seed: 913)
+        let call = try XCTUnwrap((0..<2_000).lazy.compactMap { _ in
+            JetSweep.call(in: replacements, plan: staff, down: 2, toGo: 8, wear: [:], random: &random)
+        }.first(where: \.handoff))
+        XCTAssertEqual(call.receiver.id, relief.id)
+        let result = call.carry(underCenter: false, safetyDown: false, shell: .press, yardsToGoal: 45, random: &random)
+        let encoded = try JSONEncoder().encode(result.chart)
+        XCTAssertEqual(try JSONDecoder().decode(ReceiverMotion.self, from: encoded), result.chart)
+        var game = try FootballGame(home: offense, away: league.clubs[10], seed: 827)
+        let event = try XCTUnwrap(game.finish().events.first)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String:Any])
+        old.removeValue(forKey: "receiverMotion")
+        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: old))
+        XCTAssertNil(restored.receiverMotion)
+    }
+
+    func testLostReceiverHandoffSurvivesReopeningAndChangesPossessionAtTheBall() throws {
+        let seed: UInt64 = 962003
+        var career = Career(seed: seed)
+        try career.acceptJob(career.openings[0])
+        let date = try XCTUnwrap(career.schedule.first { $0.id == 25 })
+        let home = career.weeklyPlan(for: date.home, against: date.away).team
+        let away = career.weeklyPlan(for: date.away, against: date.home).team
+        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(date.id))
+        let stored = try JSONEncoder().encode(game.finish())
+        let box = try JSONDecoder().decode(GameRecord.self, from: stored)
+        let index = try XCTUnwrap(box.events.firstIndex { $0.receiverMotion?.handoff == true && $0.kind == .fumble })
+        let play = box.events[index]
+        let runner = try XCTUnwrap(play.carrierID)
+        let motion = try XCTUnwrap(play.receiverMotion)
+        XCTAssertEqual(motion.receiverID, runner)
+        XCTAssertEqual(motion.finisherID, play.defenderID)
+        XCTAssertNotNil(play.defenderID)
+        XCTAssertNil(play.tackle)
+        XCTAssertNil(play.passerID)
+        XCTAssertNil(play.targetID)
+        let next = box.events[index+1]
+        XCTAssertNotEqual(play.offenseID, next.offenseID)
+        XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
+        let runs = box.events.filter { $0.receiverMotion?.handoff == true && $0.carrierID == runner }
+        XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.carries, runs.count)
+        XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.yards, runs.reduce(0) { $0 + $1.yards })
+        XCTAssertTrue(play.film(name: String.init).result.contains("fumble"))
+        XCTAssertFalse(box.events.filter { $0.kind == .offensivePenalty }.contains { $0.receiverMotion != nil })
     }
 }
