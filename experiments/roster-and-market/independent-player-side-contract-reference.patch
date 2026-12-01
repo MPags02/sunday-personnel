@@ -1,0 +1,592 @@
+From f67e065063bbf8504b90bfee905d61e0b33f7755 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 19:18:47 -0600
+Subject: [PATCH] Separate player contract decisions from the bidding scout
+
+---
+ Sources/PersonnelCore/League/CampRoster.swift |  5 +-
+ .../League/ConditionalSigning.swift           |  5 +-
+ Sources/PersonnelCore/League/Contracts.swift  |  7 +-
+ .../PersonnelCore/League/DraftCapital.swift   |  5 +-
+ .../PersonnelCore/League/LeagueMarket.swift   | 25 +++++--
+ Sources/PersonnelCore/League/Offseason.swift  |  9 +--
+ .../League/ProScoutingReport.swift            | 12 ++--
+ .../PersonnelCore/League/RivalBidding.swift   | 28 ++++----
+ .../AgentContractReferenceTests.swift         | 72 +++++++++++++++++++
+ .../PersonnelCoreTests/RivalMarketTests.swift | 15 ++--
+ .../PersonnelCoreTests/TradeStaffTests.swift  |  6 +-
+ Windows/test-independent-agent.py             | 68 ++++++++++++++++++
+ 12 files changed, 210 insertions(+), 47 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/AgentContractReferenceTests.swift
+ create mode 100644 Windows/test-independent-agent.py
+
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index f83e7e0..bc0aa38 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -173,8 +173,9 @@ extension Career {
+             let value = buyer.evaluation(of: player, for: club.id)
+             let annual = min(budget, value.estimate)
+             let terms = try value.undraftedOffer ?? Deal(annual: annual, years: 1, guaranteed: annual / 4, shape: .even)
+-            guard terms.current <= budget, terms.fits(room: funding),
+-                  Evaluation.appeal(of: terms, to: player, club: club, value: value) >= ledger.acceptanceTarget(for: value) else { continue }
++            guard terms.current <= budget, terms.fits(room: funding) else { continue }
++            let personal = buyer.agentEvaluation(of: player, for: club.id)
++            guard Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= ledger.acceptanceTarget(for: personal) else { continue }
+             if let best, (terms.current, terms.guaranteed) >= (best.terms.current, best.terms.guaranteed) { continue }
+             best = (candidate.index, terms, candidate.merit)
+         }
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+index 8a63e0b..135a5c9 100644
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -231,14 +231,15 @@ extension Career {
+                         let value = recalculate ? evaluation(of: player, for: club.id, releasing: exit.player.id) : currentAssessment(player)
+                         guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
+                         let salary = min(funds[0], value.estimate)
++                        let personal = agentEvaluation(of: player, for: club.id, releasing: exit.player.id)
+                         if value.undraftedOffer == nil {
+                             // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
+                             let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
+-                            guard Evaluation.appeal(of: maximum, to: player, club: opening.club, value: value) >= ledger.acceptanceTarget(for: value) else { continue }
++                            guard Evaluation.appeal(of: maximum, to: player, club: opening.club, value: personal) >= ledger.acceptanceTarget(for: personal) else { continue }
+                         }
+                         let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
+                         let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
+-                            gradeOfIncumbent: adjustedIncumbent, value: value,
++                            gradeOfIncumbent: adjustedIncumbent, value: value, agent: personal,
+                             funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
+                         guard proposal.priority > 0 else { continue }
+                         if standardExit { fundedAtPosition.insert(player.id) }
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 1b2abac..5d71776 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -210,6 +210,9 @@ struct OfferAppeal {
+ }
+ 
+ public enum Evaluation {
++    // Club IDs start at zero. The agent keeps one independent reading from publicly observed work.
++    static let independentObserver = -1
++
+     /// Search the negotiation increments, including the exact remaining room at the top.
+     static func leastExpensiveTerms(upTo ceiling: Int, terms: (Int) -> Deal, accepted: (Deal) -> Bool) -> Deal? {
+         guard ceiling >= 750, accepted(terms(ceiling)) else { return nil }
+@@ -314,12 +317,12 @@ public enum Evaluation {
+     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
+                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
+                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
+-                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil) -> Valuation {
++                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil) -> Valuation {
+         let film = line ?? PlayerLine()
+         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
+         let seats = player.position.startingJobs(in: club.plan)
+         let depth = projectedDepth ?? club.depth(at: player.position)
+-        let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: club.id)) }
++        let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: depthObserver ?? club.id)) }
+         func role(after weeks: Int) -> Double {
+             let available = peers.lazy.filter { $0.player.weeksOut <= weeks }.prefix(seats)
+             guard available.count == seats else { return min(1, max(0.15, 0.83 + (observed - 45) * 0.032)) }
+diff --git a/Sources/PersonnelCore/League/DraftCapital.swift b/Sources/PersonnelCore/League/DraftCapital.swift
+index 55d07a1..ba9cb8b 100644
+--- a/Sources/PersonnelCore/League/DraftCapital.swift
++++ b/Sources/PersonnelCore/League/DraftCapital.swift
+@@ -71,8 +71,9 @@ extension Career {
+             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
+             let available = candidates.first { candidate in
+                 let value = evaluation(of: candidate.player, for: club.id)
+-                return value.estimate <= budget &&
+-                    Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: value) >= market.acceptanceTarget(for: value)
++                guard value.estimate <= budget else { return false }
++                let personal = agentEvaluation(of: candidate.player, for: club.id)
++                return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
+             }
+             fallback[position] = available?.grade
+         }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 1b776a0..1155ef5 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -360,6 +360,15 @@ public extension Career {
+     }
+ 
+     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
++        contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club)
++    }
++
++    /// The agent's price of this job uses public film, signed comparables and actual roster competition.
++    internal func agentEvaluation(of player: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
++        contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
++    }
++
++    private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?) -> Valuation {
+         var team = clubs[club].includingInjuredReserve(market?.reserves)
+         if let releasing { team.players.removeAll { $0.id == releasing } }
+         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
+@@ -385,7 +394,7 @@ public extension Career {
+         }
+         let current = statistics[p.id]
+         let evidence = recentContractFilm(p.id)
+-        let quality = proScoutQuality(for: p.position, club: club)
++        let quality = scout.map { proScoutQuality(for: p.position, club: $0) } ?? 65
+         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
+         let priorFilm = priorSeasons(p.id)
+         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
+@@ -394,7 +403,8 @@ public extension Career {
+         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
+                                      scoutQuality: quality,
+                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+-                                     quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: club, quality: quality).assessment)
++                                     quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: scout, quality: quality).assessment,
++                                     depthObserver: scout ?? Evaluation.independentObserver)
+         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
+            let offer = RookieScale.undraftedOffer(for: value) {
+             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
+@@ -470,7 +480,7 @@ public extension Career {
+         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
+         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
+         guard try contractOutlook(for: p, club: id, deal: deal, extending: true).fitsCap else { throw DealError.overCap }
+-        let value = evaluation(of: p, for: id, extensionMarket: market)
++        let value = agentEvaluation(of: p, for: id, extensionMarket: market)
+         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
+         let reservation = extensionReservation(for: p, club: clubs[id], value: value, market: m)
+         guard appeal >= reservation.target else { throw NegotiationError.moreSecurity }
+@@ -504,7 +514,7 @@ public extension Career {
+             guard let id = userClub, var m = market, let player = clubs[id].players.first(where: { $0.id == playerID }) else {
+                 throw DealError.notEligible
+             }
+-            let value = evaluation(of: player, for: id, extensionMarket: m)
++            let value = agentEvaluation(of: player, for: id, extensionMarket: m)
+             let reservation = extensionReservation(for: player, club: clubs[id], value: value, market: m)
+             guard let counter = Evaluation.counter(to: deal, player: player, club: clubs[id], value: value,
+                                                    target: reservation.target, cap: m.cap) else {
+@@ -711,7 +721,8 @@ public extension Career {
+             let starters = player.position.startingJobs(in: club.plan)
+             let grades = depth.map { evaluation(of: $0, for: club.id).projectedGrade }.sorted(by: >)
+             guard value.expectedRole >= 0.6, grades.count < starters || value.projectedGrade >= grades[starters - 1] + 5 else { continue }
+-            let possible = Evaluation.appeal(of: inquiry.deal, to: player, club: club, value: value) * discount
++            let personal = agentEvaluation(of: player, for: club.id)
++            let possible = Evaluation.appeal(of: inquiry.deal, to: player, club: club, value: personal) * discount
+             if possible > best { best = possible; interestedClub = club.id }
+         }
+         return interestedClub
+@@ -740,7 +751,7 @@ public extension Career {
+             }
+             offer.deal = payable
+             if ours { userOutcome = .declined }
+-            let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
++            let value = agentEvaluation(of: p, for: club.id, releasing: offer.releasing)
+             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
+             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
+                                               meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
+@@ -815,7 +826,7 @@ public extension Career {
+         } else if filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
+             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
+         } else if let declined = viable.first(where: { $0.clubID == user }) {
+-            let value = evaluation(of: p, for: user, releasing: declined.releasing)
++            let value = agentEvaluation(of: p, for: user, releasing: declined.releasing)
+             if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
+                                                 target: m.acceptanceTarget(for: value), cap: m.cap, signingWeek: regularSigningWeek) {
+                 if m.counters == nil { m.counters = [:] }
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index de49f45..8fe2105 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -222,15 +222,16 @@ public extension Career {
+                     let available = funding.min() ?? 0
+                     let annual = available >= 750 ? min(salary, available) : salary
+                     let opening = try Deal(annual: annual, years: years, guaranteed: annual * years / 2, shape: .even)
+-                    let threshold = Double(value.estimate) * 1.02
++                    let personal = agentEvaluation(of: p, for: id, extensionMarket: m)
++                    let threshold = Double(personal.estimate) * 1.02
+                     let terms: Deal?
+-                    if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: value) >= threshold {
++                    if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: personal) >= threshold {
+                         terms = opening
+                     } else {
+-                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: value, target: threshold, cap: m.cap)?.terms
++                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: personal, target: threshold, cap: m.cap)?.terms
+                     }
+                     if let terms, let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[id],
+-                        value: value, target: threshold, maximumAnnual: salary * 110 / 100,
++                        value: personal, target: threshold, maximumAnnual: salary * 110 / 100,
+                         room: (0..<terms.years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
+                         m.contracts[p.id] = funded
+                         m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id])
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 0b9b72a..f4141af 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -114,7 +114,7 @@ public extension Career {
+         proScoutingReport(for: player, observer: observer, quality: proScoutQuality(for: player.position, club: observer))
+     }
+ 
+-    internal func proScoutingReport(for player: Athlete, observer: Int, quality: Int) -> ProScoutingReport {
++    internal func proScoutingReport(for player: Athlete, observer: Int?, quality: Int) -> ProScoutingReport {
+         let recent = (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
+                      (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
+         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
+@@ -136,8 +136,8 @@ public extension Career {
+                 olderWeight = weight
+             }
+         }
+-        let practice = market?.trainingThisSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
+-        let priorPractice = market?.lastTrainingSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
++        let practice = observer.flatMap { market?.trainingThisSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
++        let priorPractice = observer.flatMap { market?.lastTrainingSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
+         // Repeated work in the same coaching environment offers less evidence than playing full games.
+         // Last year's practice predates the latest development review and receives half the weight.
+         let privateWeight = min(96, practice * 8 + priorPractice * 4)
+@@ -155,11 +155,11 @@ public extension Career {
+             baseline += share * change
+             disagreement = abs(share * change)
+         }
+-        let known = wasOnRosterLastSeason(player.id, club: observer)
+-        let matching = known ? 0 : matchingSchemeSnaps(for: player, observer: observer)
++        let known = observer.map { wasOnRosterLastSeason(player.id, club: $0) } ?? false
++        let matching = known ? 0 : (observer.map { matchingSchemeSnaps(for: player, observer: $0) } ?? 0)
+         // Film of the same assignments makes the estimate more precise without changing the player's talent.
+         let scale = 1 - 0.40 * Double(matching) / (96 + Double(matching))
+-        let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer, margin: margin * scale)
++        let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer ?? Evaluation.independentObserver, margin: margin * scale)
+         let estimate = known ? player.grade : Int(reading.rounded())
+         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
+         let lower = max(30, estimate - radius), upper = min(99, estimate + radius)
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+index d8d2dcc..5cc1db0 100644
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -42,20 +42,20 @@ extension Deal {
+ 
+ extension RivalMarketSearch {
+     /// A concrete reserve search uses the same club evaluation and agent response as an offer from the GM.
+-    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation,
++    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation, personal: Valuation,
+                              market: LeagueMarket, funding: [Int], budget: Int) -> (terms: Deal, priority: Double, note: String?)? {
+         guard let room = funding.first, initial.fits(room: funding) else { return nil }
+-        let target = market.acceptanceTarget(for: value)
++        let target = market.acceptanceTarget(for: personal)
+         let ceiling = min(market.cap, budget, value.estimate)
+         func acceptable(_ terms: Deal) -> Bool {
+-            Evaluation.appeal(of: terms, to: player, club: club, value: value) >= target
++            Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
+         }
+         let deal: Deal
+         let note: String?
+         if acceptable(initial) {
+             deal = initial
+             note = nil
+-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: value, target: target, cap: ceiling),
++        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: ceiling),
+                   counter.terms.fits(room: funding),
+                   acceptable(counter.terms) {
+             deal = counter.terms
+@@ -74,20 +74,21 @@ extension RivalMarketSearch {
+     }
+ 
+     static func startingOffer(_ initial: Deal, player: Athlete, club: GameClub, gradeOfIncumbent: Double,
+-                              value: Valuation, funding: [Int], market: LeagueMarket) -> (deal: Deal, priority: Double, note: String?) {
++                              value: Valuation, agent: @autoclosure () -> Valuation, funding: [Int], market: LeagueMarket) -> (deal: Deal, priority: Double, note: String?) {
+         let upgrade = value.projectedGrade - gradeOfIncumbent
+         guard upgrade >= 5, value.expectedRole >= 0.6, let room = funding.first, room >= 750 else { return (initial, 0, nil) }
+-        let ceiling = min(room, value.estimate), target = market.acceptanceTarget(for: value)
++        let personal = agent()
++        let ceiling = min(room, value.estimate), target = market.acceptanceTarget(for: personal)
+         func acceptable(_ terms: Deal) -> Bool {
+             terms.originalAnnual <= ceiling && terms.fits(room: funding) &&
+-                Evaluation.appeal(of: terms, to: player, club: club, value: value) >= target
++                Evaluation.appeal(of: terms, to: player, club: club, value: personal) >= target
+         }
+         let deal: Deal
+         let note: String?
+         if acceptable(initial) {
+             deal = initial
+             note = nil
+-        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: value, target: target, cap: market.cap),
++        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: personal, target: target, cap: market.cap),
+                   acceptable(counter.terms) {
+             deal = counter.terms
+             note = "The club met his agent's counter. " + counter.reason
+@@ -113,7 +114,8 @@ struct SpringReserveCandidate {
+ 
+ extension RivalMarketSearch {
+     static func alternatives(_ offers: [MarketOffer], for club: GameClub, reserves: [Int: SpringReserveCandidate],
+-                             market: LeagueMarket, funding: [Int], openings: Int) -> [MarketOffer] {
++                             market: LeagueMarket, funding: [Int], openings: Int,
++                             agentValue: (Athlete) -> Valuation) -> [MarketOffer] {
+         let limit = openings * 6
+         guard openings == 1, let first = offers.first, reserves[first.playerID] != nil else {
+             return Array(offers.prefix(limit))
+@@ -121,7 +123,7 @@ extension RivalMarketSearch {
+         var funded: [(priority: Double, offer: MarketOffer)] = []
+         for var offer in offers {
+             guard let candidate = reserves[offer.playerID],
+-                  let result = reserveOffer(offer.deal, player: candidate.player, club: club, value: candidate.value,
++                  let result = reserveOffer(offer.deal, player: candidate.player, club: club, value: candidate.value, personal: agentValue(candidate.player),
+                                             market: market, funding: funding, budget: candidate.budget) else { continue }
+             offer.deal = result.terms
+             offer.negotiationNote = result.note
+@@ -217,7 +219,7 @@ extension Career {
+                 var negotiation: String?
+                 if let incumbent, let limits = funding[p.position] {
+                     (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
+-                                                                         value: value, funding: limits, market: m)
++                                                                         value: value, agent: agentEvaluation(of: p, for: id), funding: limits, market: m)
+                 }
+                 let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
+                 let score: Double
+@@ -256,7 +258,9 @@ extension Career {
+                 }
+                 if let count = selected[pos] {
+                     let alternatives = RivalMarketSearch.alternatives(Array(candidates.map(\.offer)), for: club, reserves: reserves,
+-                                                                     market: m, funding: funding[pos] ?? [], openings: count)
++                                                                     market: m, funding: funding[pos] ?? [], openings: count) {
++                        agentEvaluation(of: $0, for: id)
++                    }
+                     plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: alternatives, openings: count))
+                 }
+             }
+diff --git a/Tests/PersonnelCoreTests/AgentContractReferenceTests.swift b/Tests/PersonnelCoreTests/AgentContractReferenceTests.swift
+new file mode 100644
+index 0000000..ba4694e
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/AgentContractReferenceTests.swift
+@@ -0,0 +1,72 @@
++import XCTest
++@testable import PersonnelCore
++
++final class AgentContractReferenceTests: XCTestCase {
++    func testChangingOnlyTheScoutingDirectorKeepsTheSameAgentTermsAndOutcome() throws {
++        var career = Career(seed: 19674)
++        let club = career.openings[1]
++        try career.acceptJob(club)
++        while !career.seasonEnded { try career.advanceWeek() }
++        try career.openRetention()
++        try career.openFreeAgency()
++        let original = career
++        let candidate = try XCTUnwrap(career.staffOffice?.candidates.first { $0.role == .scouting && $0.specialty == .ot })
++        try career.hire(candidate.id, for: .scouting)
++        XCTAssertNotEqual(original.staffMember(.scouting, club: club)?.id, career.staffMember(.scouting, club: club)?.id)
++        let player = try XCTUnwrap(original.market?.freeAgents.first { $0.id == 1002 })
++        let local = original.evaluation(of: player, for: club)
++        let revised = career.evaluation(of: player, for: club)
++        XCTAssertNotEqual(local.estimate, revised.estimate)
++        let first = original.agentEvaluation(of: player, for: club)
++        let second = career.agentEvaluation(of: player, for: club)
++        XCTAssertEqual(first.estimate, second.estimate)
++        XCTAssertEqual(first.expectedRole, second.expectedRole)
++        let terms = try Deal(annual: 2_350, years: 2, guaranteed: 2_350, shape: .even)
++        var before = original
++        try before.makeOffer(to: player.id, deal: terms)
++        try career.makeOffer(to: player.id, deal: terms)
++        try before.resolveMarketRound()
++        try career.resolveMarketRound()
++        let signed = before.clubs[club].players.contains { $0.id == player.id }
++        XCTAssertEqual(signed, career.clubs[club].players.contains { $0.id == player.id })
++        let counter = before.market?.counters?[player.id]
++        XCTAssertEqual(counter, career.market?.counters?[player.id])
++        XCTAssertTrue(signed || counter != nil)
++    }
++
++    func testAgentSeesDestinationCompetitionAndRealGuarantees() throws {
++        var career = Career(seed: 19674)
++        let club = career.openings[1]
++        try career.acceptJob(club)
++        let receiver = try XCTUnwrap(career.clubs[club].depth(at: .wr).last)
++        let destination = (club + 1) % career.clubs.count
++        career.clubs[destination].players.removeAll { $0.position == .wr }
++        let open = career.agentEvaluation(of: receiver, for: destination)
++        let crowded = career.agentEvaluation(of: receiver, for: club)
++        XCTAssertGreaterThan(open.expectedRole, crowded.expectedRole)
++        let offer = try Deal(annual: 6_000, years: 3, guaranteed: 3_000, shape: .even)
++        let secure = try Deal(annual: 6_000, years: 3, guaranteed: 18_000, shape: .even)
++        let first = Evaluation.assess(offer, for: receiver, club: career.clubs[destination], value: open)
++        let longer = Evaluation.assess(secure, for: receiver, club: career.clubs[destination], value: open)
++        let reserve = Evaluation.assess(offer, for: receiver, club: career.clubs[club], value: crowded)
++        XCTAssertGreaterThan(longer.total, first.total)
++        XCTAssertGreaterThan(first.role, reserve.role)
++    }
++
++    func testRivalCanDeclineAnAgentPriceAboveItsOwnCeiling() throws {
++        let game = Career(seed: 43681)
++        let club = game.clubs[0], market = try XCTUnwrap(game.market)
++        let receiver = try XCTUnwrap(club.depth(at: .wr).first)
++        let opening = try Deal(annual: 3_000, years: 1, guaranteed: 3_000, shape: .even)
++        let local = Valuation(estimate: 4_000, projectedGrade: 88, expectedRole: 0.9, fit: "", evidence: "")
++        let premium = Valuation(estimate: 25_000, projectedGrade: 90, expectedRole: 0.9, fit: "", evidence: "")
++        let rejected = RivalMarketSearch.startingOffer(opening, player: receiver, club: club, gradeOfIncumbent: 60,
++            value: local, agent: premium, funding: [35_000,35_000,35_000], market: market)
++        XCTAssertEqual(rejected.priority, 0)
++        XCTAssertEqual(rejected.deal, opening)
++        let funded = RivalMarketSearch.startingOffer(opening, player: receiver, club: club, gradeOfIncumbent: 60,
++            value: local, agent: local, funding: [35_000,35_000,35_000], market: market)
++        XCTAssertGreaterThan(funded.priority, 0)
++        XCTAssertLessThanOrEqual(funded.deal.originalAnnual, local.estimate)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 989a169..8f8f4fe 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -71,7 +71,7 @@ final class RivalMarketTests: XCTestCase {
+         }
+         let reserves = [players[0].id: reserve(players[0], estimate: 9_000), players[2].id: reserve(players[2], estimate: 750)]
+         func ranked(_ offers: [MarketOffer], openings: Int = 1) -> [MarketOffer] {
+-            RivalMarketSearch.alternatives(offers, for: club, reserves: reserves, market: market, funding: [750], openings: openings)
++            RivalMarketSearch.alternatives(offers, for: club, reserves: reserves, market: market, funding: [750], openings: openings) { reserves[$0.id]!.value }
+         }
+         XCTAssertEqual(ranked(bids).map(\.playerID), [players[2].id, players[1].id])
+         let startingSearch = [bids[1], bids[0], bids[2]]
+@@ -95,7 +95,7 @@ final class RivalMarketTests: XCTestCase {
+         let counter = try XCTUnwrap(Evaluation.counter(to: initial, player: player, club: club, value: value,
+                                                       target: target, cap: market.cap))
+         func offered(budget: Int, funding: [Int]) -> Deal? {
+-            RivalMarketSearch.reserveOffer(initial, player: player, club: club, value: value, market: market,
++            RivalMarketSearch.reserveOffer(initial, player: player, club: club, value: value, personal: value, market: market,
+                                            funding: funding, budget: budget)?.terms
+         }
+         let rooms = Array(repeating: 1_200, count: 3)
+@@ -122,7 +122,7 @@ final class RivalMarketTests: XCTestCase {
+                                         market.acceptanceTarget(for: value))
+         }
+         func priority(_ terms: Deal) throws -> Double {
+-            try XCTUnwrap(RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, market: market,
++            try XCTUnwrap(RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, personal: value, market: market,
+                                                         funding: [1_200, 1_200, 1_200], budget: 1_200)).priority
+         }
+         let lowerGuarantee = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
+@@ -143,9 +143,9 @@ final class RivalMarketTests: XCTestCase {
+         let futureGuarantees = try Deal(annual: 750, years: 3, guaranteed: 2_250, shape: .even)
+         XCTAssertLessThan(try priority(futureGuarantees), try priority(cheap))
+         let expensive = Valuation(estimate: 9_000, projectedGrade: 80, expectedRole: 0.40, fit: "", evidence: "")
+-        XCTAssertNil(RivalMarketSearch.reserveOffer(cheap, player: player, club: club, value: expensive, market: market,
++        XCTAssertNil(RivalMarketSearch.reserveOffer(cheap, player: player, club: club, value: expensive, personal: expensive, market: market,
+                                                     funding: [750], budget: 750))
+-        XCTAssertNil(RivalMarketSearch.reserveOffer(futureGuarantees, player: player, club: club, value: value, market: market,
++        XCTAssertNil(RivalMarketSearch.reserveOffer(futureGuarantees, player: player, club: club, value: value, personal: value, market: market,
+                                                     funding: [1_200, 600, 1_200], budget: 1_200))
+     }
+     func testSigningPlacementRechecksInjuryIncumbentsAndClubControl() throws {
+@@ -272,7 +272,8 @@ final class RivalMarketTests: XCTestCase {
+         market.round = 1
+         market.contracts = [:]
+         for id in game.clubs.indices where id != user {
+-            let room = id == buyer ? 61_000 : 0
++            // After roster reserves this funds the receiver's first offer or the corner, but not both.
++            let room = id == buyer ? 68_000 : 0
+             market.dead[id] = Array(repeating: market.cap - room, count: 4)
+         }
+         let positions: [(Position, Double)] = [(.wr, 95), (.cb, 88)]
+@@ -515,7 +516,7 @@ final class RivalMarketTests: XCTestCase {
+         market.freeAgents = pool
+         spring.market = market
+         let qb = try XCTUnwrap(pool.first { $0.position == .qb })
+-        let value = spring.evaluation(of: qb, for: user)
++        let value = spring.agentEvaluation(of: qb, for: user)
+         XCTAssertLessThan(value.expectedRole, 0.6)
+         XCTAssertGreaterThanOrEqual(spring.evaluation(of: qb, for: buyer).expectedRole, 0.8)
+         let low = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: value.estimate * 2, terms: { annual in
+diff --git a/Tests/PersonnelCoreTests/TradeStaffTests.swift b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+index 1699e32..dce32a7 100644
+--- a/Tests/PersonnelCoreTests/TradeStaffTests.swift
++++ b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+@@ -364,7 +364,7 @@ final class TradeStaffTests: XCTestCase {
+         let opening = try Deal(annual: 1_000, years: 3, guaranteed: 1_500, shape: .even)
+         let room = [15_000, 750, 750, 750]
+         let offer = RivalMarketSearch.startingOffer(opening, player: player, club: club, gradeOfIncumbent: 67,
+-                                                   value: value, funding: room, market: market)
++                                                   value: value, agent: value, funding: room, market: market)
+         let target = market.acceptanceTarget(for: value)
+         XCTAssertEqual(offer.deal.years, 1)
+         XCTAssertEqual(offer.deal.guaranteed, offer.deal.salaries[0])
+@@ -377,11 +377,11 @@ final class TradeStaffTests: XCTestCase {
+         let below = try Deal(annual: cheaper, years: 1, guaranteed: cheaper, shape: .even)
+         XCTAssertLessThan(Evaluation.appeal(of: below, to: player, club: club, value: value), target)
+         let competitive = RivalMarketSearch.startingOffer(offer.deal, player: player, club: club, gradeOfIncumbent: 67,
+-                                                         value: value, funding: room, market: market)
++                                                         value: value, agent: value, funding: room, market: market)
+         XCTAssertEqual(competitive.deal, offer.deal)
+         XCTAssertNil(competitive.note)
+         let depth = RivalMarketSearch.startingOffer(opening, player: player, club: club, gradeOfIncumbent: 86,
+-                                                   value: value, funding: room, market: market)
++                                                   value: value, agent: value, funding: room, market: market)
+         XCTAssertEqual(depth.deal, opening)
+         XCTAssertEqual(depth.priority, 0)
+     }
+diff --git a/Windows/test-independent-agent.py b/Windows/test-independent-agent.py
+new file mode 100644
+index 0000000..5d560f1
+--- /dev/null
++++ b/Windows/test-independent-agent.py
+@@ -0,0 +1,68 @@
++"""Check whether changing the buyer's scout changes an agent's answer to identical terms.
++
++Run python -B Windows/test-independent-agent.py path/to/PersonnelEngine.exe.
++Use --source-engine to reuse the original league's opening market on a later build.
++"""
++import argparse
++import json
++from pathlib import Path
++import runpy
++import shutil
++from tempfile import TemporaryDirectory
++
++
++engine = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))["engine"]
++
++
++def opening_market(executable, saves):
++    saves.mkdir()
++    with engine(executable, saves) as send:
++        page = send("new", seed=19674)
++        career = saves / (page["careerID"] + ".career")
++        send("job", key="20")
++        send("seasonEnd")
++        send("retention")
++        send("freeAgency")
++    return career
++
++
++def resolve_offer(executable, saved, folder, player, annual, hire):
++    folder.mkdir()
++    checkpoint = folder / saved.name
++    shutil.copyfile(saved, checkpoint)
++    with engine(executable, folder) as send:
++        send("load", key=checkpoint.stem)
++        if hire:
++            send("hire", key="246", option="Scouting director", screen="Staff")
++    with engine(executable, folder) as send:
++        send("load", key=checkpoint.stem)
++        card = next(r for r in send("view", screen="Free agents")["rows"] if r["key"] == str(player))
++        terms = dict(key=str(player), screen="Free agents", annual=annual, years=2, guaranteed=annual, option="Even")
++        assert send("previewTerms", **terms)["offerCheck"]["canSubmit"]
++        send("offer", **terms)
++        send("resolve")
++        send("load", key=checkpoint.stem)
++        result = next(r for r in send("view", screen="Bidding results")["rows"] if r["key"] == str(player))
++        return card["cells"], result["cells"], result["detail"]
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("--source-engine", type=Path)
++    args = parser.parse_args()
++    with TemporaryDirectory() as temp:
++        folder = Path(temp)
++        saved = opening_market(args.source_engine or args.engine, folder / "spring")
++        for player, annual in [(1002, 2350), (2502, 4250)]:
++            old, new = [resolve_offer(args.engine, saved, folder / f"{player}-{hire}", player, annual, hire)
++                        for hire in (False, True)]
++            assert old[0][4] != new[0][4], "This comparison needs directors with different price estimates."
++            assert old[0][3] == new[0][3], "The projected job must stay the same."
++            assert old[1:] == new[1:], f"The agent changed the decision for {old[0][0]}."
++            print(json.dumps({"player": old[0][0], "priceWithOldScout": old[0][4],
++                              "priceWithNewScout": new[0][4], "decision": old[1][2]}, ensure_ascii=False))
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,128 @@
+diff --git a/App/BiddingRoundRoom.swift b/App/BiddingRoundRoom.swift
+index 6dee79e..72c8577 100644
+--- a/App/BiddingRoundRoom.swift
++++ b/App/BiddingRoundRoom.swift
+@@ -8,6 +8,12 @@ struct BiddingRoundRoom: View {
+     @State private var search = ""
+     private var ours: Bool { round.managedClub == club }
+ 
++    private var currentRoundCareer: Career? {
++        guard let live = store.career, live.id == career.id, live.userClub == club,
++              round.hasCurrentActions(in: live) else { return nil }
++        return live
++    }
++
+     var body: some View {
+         let matches = round.entries.filter { entry in
+             guard ours || entry.signing != nil else { return false }
+@@ -35,9 +41,7 @@ struct BiddingRoundRoom: View {
+         return NavigationLink {
+             List {
+                 FootballPlayerCard(face: entry.card(in: career, year: round.year, observer: club, showBid: ours))
+-                if ours, let live = store.career, live.id == career.id, live.userClub == club,
+-                   let latest = live.market?.lastBiddingRound, latest.year == round.year, latest.number == round.number,
+-                   let depth = live.signingDepth(for: entry.id) {
++                if let live = currentRoundCareer, let depth = live.signingDepth(for: entry.id) {
+                     Section("Depth chart") {
+                         Text(depth.current)
+                         if let placement = depth.placement {
+@@ -50,10 +54,10 @@ struct BiddingRoundRoom: View {
+                 }
+                 Section("Bidding report") {
+                     ForEach(entry.report(clubs: career.clubs, showBid: ours), id: \.self) { Text($0) }
+-                    if ours, entry.bid?.outcome == .countered, career.agentCounter(for: entry.id, extending: false) != nil {
++                    if let live = currentRoundCareer, entry.bid?.outcome == .countered, live.agentCounter(for: entry.id, extending: false) != nil {
+                         NavigationLink("Review agent's counter") { DealEditor(player: entry.player, club: club, extending: false) }
+                     }
+-                    if ours, entry.canRevisitInterest(in: career.market) {
++                    if let live = currentRoundCareer, entry.canRevisitInterest(in: live.market) {
+                         NavigationLink("Review offer terms") { DealEditor(player: entry.player, club: club, extending: false) }
+                     }
+                 }
+diff --git a/Sources/PersonnelCore/League/BiddingRound.swift b/Sources/PersonnelCore/League/BiddingRound.swift
+index ad69de3..0ddaf47 100644
+--- a/Sources/PersonnelCore/League/BiddingRound.swift
++++ b/Sources/PersonnelCore/League/BiddingRound.swift
+@@ -98,6 +98,14 @@ public struct SpringBiddingRound: Codable, Equatable {
+     public var title: String { "\(year) free agency · Round \(number)" }
+     public var summary: String { "\(signingCount) signed · \(contestedCount) drew multiple bids" }
+ 
++    public func hasCurrentActions(in career: Career) -> Bool {
++        guard career.userClub == managedClub, career.staffOffice?.retired != true,
++              year == career.personnelYear, let ledger = career.market,
++              [.freeAgency, .draft, .camp].contains(ledger.phase),
++              let latest = ledger.lastBiddingRound else { return false }
++        return latest.year == year && latest.number == number && latest.managedClub == managedClub
++    }
++
+     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
+                         signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
+                         earlierResponses: [Int: BidOutcome] = [:], personalResponses: [Int: String] = [:],
+@@ -155,9 +163,7 @@ extension GameClub {
+ 
+ public extension Career {
+     func signingDepth(for playerID: Int) -> SigningDepth? {
+-        guard let club = userClub, staffOffice?.retired != true, let ledger = market,
+-              [.freeAgency, .draft, .camp].contains(ledger.phase), let round = ledger.lastBiddingRound,
+-              round.managedClub == club,
++        guard let club = userClub, let round = market?.lastBiddingRound, round.hasCurrentActions(in: self),
+               let entry = round.entries.first(where: { $0.id == playerID }),
+               entry.bid?.outcome == .signed, entry.signing?.club == club else { return nil }
+         return newcomerDepth(for: entry.player, at: club, context: "\(round.year)/\(round.number)") {
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 989a169..4ea9f67 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -182,6 +182,22 @@ final class RivalMarketTests: XCTestCase {
+         XCTAssertThrowsError(try game.placeSigning(second, placementKey: other.key))
+         let revised = try XCTUnwrap(game.signingDepth(for: second)?.placement)
+         XCTAssertTrue(revised.action.contains("WR2"))
++        let filed = try XCTUnwrap(game.market?.lastBiddingRound)
++        game.market?.phase = .camp
++        XCTAssertTrue(filed.hasCurrentActions(in: game))
++        XCTAssertEqual(game.signingDepth(for: second)?.placement?.key, revised.key)
++        game.market?.phase = .freeAgency
++        var nextSpring = game
++        nextSpring.year += 1
++        XCTAssertFalse(filed.hasCurrentActions(in: nextSpring))
++        XCTAssertNil(nextSpring.signingDepth(for: second))
++        XCTAssertThrowsError(try nextSpring.placeSigning(second, placementKey: revised.key))
++        XCTAssertEqual(nextSpring.clubs[club].depth(at: .wr), game.clubs[club].depth(at: .wr))
++        var laterRound = game
++        laterRound.market?.lastBiddingRound = SpringBiddingRound(year: filed.year, number: filed.number + 1,
++                                                                 managedClub: club, entries: entries)
++        XCTAssertFalse(filed.hasCurrentActions(in: laterRound))
++        XCTAssertEqual(filed.entries, entries)
+         game.userClub = (club + 1) % game.clubs.count
+         XCTAssertNil(game.signingDepth(for: second))
+         XCTAssertThrowsError(try game.placeSigning(second, placementKey: revised.key))
+diff --git a/Windows/Engine/BiddingResultsPage.swift b/Windows/Engine/BiddingResultsPage.swift
+index 98bb762..08a49cf 100644
+--- a/Windows/Engine/BiddingResultsPage.swift
++++ b/Windows/Engine/BiddingResultsPage.swift
+@@ -2,6 +2,7 @@ import Foundation
+ 
+ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddingRound) -> Page {
+     let ours = round.managedClub == club.id
++    let current = ours && round.hasCurrentActions(in: career)
+     var page = Page(screen: "Bidding results", title: round.title, subtitle: round.summary,
+                     columns: ["Player", "Pos", "Result", "Bidders", "Annual pay"])
+     page.actions = [Choice("navigate", "Back to free agents", option: "Free agents")]
+@@ -13,14 +14,14 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
+         let terms = entry.signing?.terms ?? entry.bid?.terms
+         let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
+         var actions = entry.signing.map { [Choice("navigate", "Open signing club", option: "Club/\($0.club)")] } ?? []
+-        let depth = ours ? career.signingDepth(for: entry.id) : nil
++        let depth = current ? career.signingDepth(for: entry.id) : nil
+         if let placement = depth?.placement {
+             actions.insert(Choice("placeSigning", placement.action, option: placement.key), at: 0)
+         }
+-        if ours && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
++        if current && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
+             actions.append(Choice("focus", "Review agent's counter", option: "Free agents"))
+         }
+-        if ours && entry.canRevisitInterest(in: career.market) {
++        if current && entry.canRevisitInterest(in: career.market) {
+             actions.append(Choice("focus", "Review free agent", option: "Free agents"))
+         }
+         return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,

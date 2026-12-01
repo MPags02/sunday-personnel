@@ -1,0 +1,2300 @@
+From bc57b892edeb2db10bc574b6d31d32ed2434dda8 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 19:24:18 -0600
+Subject: [PATCH] Compare whole-league scoring across eighty matched seasons
+ for the extra tight end
+
+---
+ .../MatchedHandoffs/LeagueScores/README.md    |   21 +
+ .../LeagueScores/league-scores.json           | 2122 +++++++++++++++++
+ .../MatchedHandoffs/LeagueScores/main.swift   |   42 +
+ .../MatchedHandoffs/LeagueScores/scores.py    |   71 +
+ 4 files changed, 2256 insertions(+)
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/README.md
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/league-scores.json
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/main.swift
+ create mode 100644 Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/scores.py
+
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/README.md b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/README.md
+new file mode 100644
+index 0000000..12643b9
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/README.md
+@@ -0,0 +1,21 @@
++# Scoring across the full league
++
++Does involving the second tight end on an outside run change scoring across the league? Each pair starts from the same seed and job, follows every club through 18 weeks, and matches all 272 games by fixture ID, week, home club and away club. The first 32 careers repeat the earlier club study. Another 48 use new seeds and rotate through all three job offers before observing a game.
++
++| Regular-season measure | Previous engine | Proposed blocking assignment |
++| --- | ---: | ---: |
++| Games per engine | 21,760 | 21,760 |
++| Points per team per game | 19.469 | 19.397 |
++| Team shutouts | 894 | 861 |
++| Team performances of 40+ points | 1,654 | 1,583 |
++| Games decided by eight or fewer points, including ties | 9,905 | 9,917 |
++| Ties | 262 | 262 |
++
++The difference averaged −0.072 points per team game across 80 distinct league seeds. The approximate 95% interval across seeds was −0.147 to +0.003. Among the 48 fresh careers the difference was −0.051, with an interval of −0.156 to +0.054. These 80 seasons provide little evidence of a large effect from this individual assignment. Both engines scored less than the 2024 NFL average of 22.912 points across 544 team games. The broader scoring question warrants measuring how often possessions stall and how teams finish in scoring range. [League and individual-season results](league-scores.json) · [Official 2024 NFL standings and points for](https://www.nfl.com/standings/league/2024/REG)
++
++Compile the same observer in `main.swift` separately against a testing-enabled baseline PersonnelCore at `cd42987` and the trial at `2c6e997`. Run each executable with the three job files in order and a raw output path. The extra 48 seeds are declared in the source. Then run the comparison.
++
++```text
++league-scores jobs-openings.json jobs-all-schemes.json MatchedHandoffs/ClubSeasons/jobs-holdout.json raw-scores.jsonl
++python scores.py released.jsonl trial.jsonl league-scores.json
++```
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/league-scores.json b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/league-scores.json
+new file mode 100644
+index 0000000..e2b39e1
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/league-scores.json
+@@ -0,0 +1,2122 @@
++{
++  "allLeagues": {
++    "prior": {
++      "games": 21760,
++      "points": 847297,
++      "shutouts": 894,
++      "fortyPlus": 1654,
++      "withinEight": 9905,
++      "ties": 262,
++      "selectedClubPoints": 25289,
++      "pointsPerTeamGame": 19.4691
++    },
++    "proposed": {
++      "games": 21760,
++      "points": 844164,
++      "shutouts": 861,
++      "fortyPlus": 1583,
++      "withinEight": 9917,
++      "ties": 262,
++      "selectedClubPoints": 24910,
++      "pointsPerTeamGame": 19.3972
++    },
++    "careers": 80,
++    "distinctSeeds": 80,
++    "meanDeltaPerSeed": -0.072,
++    "standardErrorAcrossSeeds": 0.0384,
++    "normalApprox95": [
++      -0.1472,
++      0.0032
++    ]
++  },
++  "previouslyObserved": {
++    "prior": {
++      "games": 8704,
++      "points": 339460,
++      "shutouts": 339,
++      "fortyPlus": 647,
++      "withinEight": 4034,
++      "ties": 106,
++      "selectedClubPoints": 9586,
++      "pointsPerTeamGame": 19.5002
++    },
++    "proposed": {
++      "games": 8704,
++      "points": 337657,
++      "shutouts": 335,
++      "fortyPlus": 643,
++      "withinEight": 3971,
++      "ties": 107,
++      "selectedClubPoints": 9333,
++      "pointsPerTeamGame": 19.3967
++    },
++    "careers": 32,
++    "distinctSeeds": 32,
++    "meanDeltaPerSeed": -0.1036,
++    "standardErrorAcrossSeeds": 0.0526,
++    "normalApprox95": [
++      -0.2067,
++      -0.0005
++    ]
++  },
++  "freshLeagues": {
++    "prior": {
++      "games": 13056,
++      "points": 507837,
++      "shutouts": 555,
++      "fortyPlus": 1007,
++      "withinEight": 5871,
++      "ties": 156,
++      "selectedClubPoints": 15703,
++      "pointsPerTeamGame": 19.4484
++    },
++    "proposed": {
++      "games": 13056,
++      "points": 506507,
++      "shutouts": 526,
++      "fortyPlus": 940,
++      "withinEight": 5946,
++      "ties": 155,
++      "selectedClubPoints": 15577,
++      "pointsPerTeamGame": 19.3975
++    },
++    "careers": 48,
++    "distinctSeeds": 48,
++    "meanDeltaPerSeed": -0.0509,
++    "standardErrorAcrossSeeds": 0.0537,
++    "normalApprox95": [
++      -0.1562,
++      0.0543
++    ]
++  },
++  "sixWeekPeriods": {
++    "1": {
++      "games": 7680,
++      "priorPoints": 300031,
++      "proposedPoints": 299276
++    },
++    "2": {
++      "games": 6400,
++      "priorPoints": 248344,
++      "proposedPoints": 248322
++    },
++    "3": {
++      "games": 7680,
++      "priorPoints": 298922,
++      "proposedPoints": 296566
++    }
++  },
++  "sourceStandings": {
++    "year": 2024,
++    "points": 12464,
++    "teamGames": 544,
++    "pointsPerTeamGame": 22.9118,
++    "url": "https://www.nfl.com/standings/league/2024/REG"
++  },
++  "leagues": [
++    {
++      "seed": 76214,
++      "interview": 1,
++      "club": 28,
++      "fresh": false,
++      "changedFinalScores": 222,
++      "prior": {
++        "games": 272,
++        "points": 12355,
++        "shutouts": 3,
++        "fortyPlus": 34,
++        "withinEight": 131,
++        "ties": 5,
++        "selectedClubPoints": 286
++      },
++      "proposed": {
++        "games": 272,
++        "points": 12050,
++        "shutouts": 7,
++        "fortyPlus": 34,
++        "withinEight": 127,
++        "ties": 3,
++        "selectedClubPoints": 254
++      }
++    },
++    {
++      "seed": 80856,
++      "interview": 1,
++      "club": 11,
++      "fresh": false,
++      "changedFinalScores": 166,
++      "prior": {
++        "games": 272,
++        "points": 10528,
++        "shutouts": 10,
++        "fortyPlus": 17,
++        "withinEight": 134,
++        "ties": 3,
++        "selectedClubPoints": 402
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10450,
++        "shutouts": 10,
++        "fortyPlus": 12,
++        "withinEight": 138,
++        "ties": 4,
++        "selectedClubPoints": 380
++      }
++    },
++    {
++      "seed": 68112,
++      "interview": 1,
++      "club": 5,
++      "fresh": false,
++      "changedFinalScores": 206,
++      "prior": {
++        "games": 272,
++        "points": 9983,
++        "shutouts": 9,
++        "fortyPlus": 10,
++        "withinEight": 138,
++        "ties": 6,
++        "selectedClubPoints": 269
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9984,
++        "shutouts": 8,
++        "fortyPlus": 14,
++        "withinEight": 129,
++        "ties": 5,
++        "selectedClubPoints": 263
++      }
++    },
++    {
++      "seed": 95179,
++      "interview": 1,
++      "club": 28,
++      "fresh": false,
++      "changedFinalScores": 215,
++      "prior": {
++        "games": 272,
++        "points": 11214,
++        "shutouts": 9,
++        "fortyPlus": 32,
++        "withinEight": 123,
++        "ties": 1,
++        "selectedClubPoints": 257
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11195,
++        "shutouts": 9,
++        "fortyPlus": 24,
++        "withinEight": 128,
++        "ties": 3,
++        "selectedClubPoints": 275
++      }
++    },
++    {
++      "seed": 44851,
++      "interview": 1,
++      "club": 31,
++      "fresh": false,
++      "changedFinalScores": 174,
++      "prior": {
++        "games": 272,
++        "points": 9975,
++        "shutouts": 11,
++        "fortyPlus": 19,
++        "withinEight": 127,
++        "ties": 5,
++        "selectedClubPoints": 236
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9907,
++        "shutouts": 12,
++        "fortyPlus": 16,
++        "withinEight": 114,
++        "ties": 2,
++        "selectedClubPoints": 214
++      }
++    },
++    {
++      "seed": 51902,
++      "interview": 1,
++      "club": 5,
++      "fresh": false,
++      "changedFinalScores": 204,
++      "prior": {
++        "games": 272,
++        "points": 10012,
++        "shutouts": 17,
++        "fortyPlus": 15,
++        "withinEight": 140,
++        "ties": 2,
++        "selectedClubPoints": 287
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9542,
++        "shutouts": 18,
++        "fortyPlus": 15,
++        "withinEight": 131,
++        "ties": 1,
++        "selectedClubPoints": 236
++      }
++    },
++    {
++      "seed": 83610,
++      "interview": 1,
++      "club": 30,
++      "fresh": false,
++      "changedFinalScores": 215,
++      "prior": {
++        "games": 272,
++        "points": 9886,
++        "shutouts": 13,
++        "fortyPlus": 16,
++        "withinEight": 118,
++        "ties": 2,
++        "selectedClubPoints": 367
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10018,
++        "shutouts": 13,
++        "fortyPlus": 18,
++        "withinEight": 122,
++        "ties": 1,
++        "selectedClubPoints": 411
++      }
++    },
++    {
++      "seed": 71264,
++      "interview": 1,
++      "club": 20,
++      "fresh": false,
++      "changedFinalScores": 166,
++      "prior": {
++        "games": 272,
++        "points": 10686,
++        "shutouts": 10,
++        "fortyPlus": 24,
++        "withinEight": 97,
++        "ties": 2,
++        "selectedClubPoints": 441
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10773,
++        "shutouts": 9,
++        "fortyPlus": 27,
++        "withinEight": 97,
++        "ties": 4,
++        "selectedClubPoints": 460
++      }
++    },
++    {
++      "seed": 91100,
++      "interview": 1,
++      "club": 22,
++      "fresh": false,
++      "changedFinalScores": 181,
++      "prior": {
++        "games": 272,
++        "points": 10115,
++        "shutouts": 17,
++        "fortyPlus": 8,
++        "withinEight": 143,
++        "ties": 4,
++        "selectedClubPoints": 309
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10195,
++        "shutouts": 11,
++        "fortyPlus": 15,
++        "withinEight": 146,
++        "ties": 4,
++        "selectedClubPoints": 265
++      }
++    },
++    {
++      "seed": 91101,
++      "interview": 1,
++      "club": 5,
++      "fresh": false,
++      "changedFinalScores": 109,
++      "prior": {
++        "games": 272,
++        "points": 11515,
++        "shutouts": 3,
++        "fortyPlus": 21,
++        "withinEight": 135,
++        "ties": 3,
++        "selectedClubPoints": 252
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11447,
++        "shutouts": 9,
++        "fortyPlus": 23,
++        "withinEight": 130,
++        "ties": 2,
++        "selectedClubPoints": 222
++      }
++    },
++    {
++      "seed": 91102,
++      "interview": 1,
++      "club": 17,
++      "fresh": false,
++      "changedFinalScores": 152,
++      "prior": {
++        "games": 272,
++        "points": 10364,
++        "shutouts": 15,
++        "fortyPlus": 17,
++        "withinEight": 119,
++        "ties": 1,
++        "selectedClubPoints": 250
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10356,
++        "shutouts": 16,
++        "fortyPlus": 13,
++        "withinEight": 125,
++        "ties": 0,
++        "selectedClubPoints": 278
++      }
++    },
++    {
++      "seed": 91103,
++      "interview": 1,
++      "club": 29,
++      "fresh": false,
++      "changedFinalScores": 205,
++      "prior": {
++        "games": 272,
++        "points": 10959,
++        "shutouts": 16,
++        "fortyPlus": 29,
++        "withinEight": 104,
++        "ties": 4,
++        "selectedClubPoints": 504
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10680,
++        "shutouts": 11,
++        "fortyPlus": 21,
++        "withinEight": 110,
++        "ties": 5,
++        "selectedClubPoints": 441
++      }
++    },
++    {
++      "seed": 91104,
++      "interview": 1,
++      "club": 15,
++      "fresh": false,
++      "changedFinalScores": 182,
++      "prior": {
++        "games": 272,
++        "points": 10894,
++        "shutouts": 8,
++        "fortyPlus": 21,
++        "withinEight": 126,
++        "ties": 6,
++        "selectedClubPoints": 300
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10956,
++        "shutouts": 7,
++        "fortyPlus": 21,
++        "withinEight": 131,
++        "ties": 3,
++        "selectedClubPoints": 288
++      }
++    },
++    {
++      "seed": 91105,
++      "interview": 1,
++      "club": 18,
++      "fresh": false,
++      "changedFinalScores": 255,
++      "prior": {
++        "games": 272,
++        "points": 10436,
++        "shutouts": 10,
++        "fortyPlus": 21,
++        "withinEight": 130,
++        "ties": 5,
++        "selectedClubPoints": 242
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10449,
++        "shutouts": 8,
++        "fortyPlus": 20,
++        "withinEight": 124,
++        "ties": 6,
++        "selectedClubPoints": 220
++      }
++    },
++    {
++      "seed": 91106,
++      "interview": 1,
++      "club": 10,
++      "fresh": false,
++      "changedFinalScores": 227,
++      "prior": {
++        "games": 272,
++        "points": 10816,
++        "shutouts": 6,
++        "fortyPlus": 18,
++        "withinEight": 129,
++        "ties": 3,
++        "selectedClubPoints": 222
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10893,
++        "shutouts": 6,
++        "fortyPlus": 13,
++        "withinEight": 138,
++        "ties": 1,
++        "selectedClubPoints": 215
++      }
++    },
++    {
++      "seed": 91107,
++      "interview": 1,
++      "club": 6,
++      "fresh": false,
++      "changedFinalScores": 232,
++      "prior": {
++        "games": 272,
++        "points": 11237,
++        "shutouts": 7,
++        "fortyPlus": 26,
++        "withinEight": 126,
++        "ties": 1,
++        "selectedClubPoints": 398
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11315,
++        "shutouts": 7,
++        "fortyPlus": 30,
++        "withinEight": 130,
++        "ties": 0,
++        "selectedClubPoints": 443
++      }
++    },
++    {
++      "seed": 91108,
++      "interview": 1,
++      "club": 21,
++      "fresh": false,
++      "changedFinalScores": 154,
++      "prior": {
++        "games": 272,
++        "points": 10952,
++        "shutouts": 11,
++        "fortyPlus": 22,
++        "withinEight": 122,
++        "ties": 3,
++        "selectedClubPoints": 202
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11025,
++        "shutouts": 8,
++        "fortyPlus": 26,
++        "withinEight": 120,
++        "ties": 4,
++        "selectedClubPoints": 215
++      }
++    },
++    {
++      "seed": 91110,
++      "interview": 1,
++      "club": 28,
++      "fresh": false,
++      "changedFinalScores": 208,
++      "prior": {
++        "games": 272,
++        "points": 10814,
++        "shutouts": 13,
++        "fortyPlus": 18,
++        "withinEight": 140,
++        "ties": 2,
++        "selectedClubPoints": 215
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10633,
++        "shutouts": 8,
++        "fortyPlus": 23,
++        "withinEight": 128,
++        "ties": 2,
++        "selectedClubPoints": 206
++      }
++    },
++    {
++      "seed": 91111,
++      "interview": 3,
++      "club": 5,
++      "fresh": false,
++      "changedFinalScores": 226,
++      "prior": {
++        "games": 272,
++        "points": 10783,
++        "shutouts": 11,
++        "fortyPlus": 15,
++        "withinEight": 117,
++        "ties": 4,
++        "selectedClubPoints": 203
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10746,
++        "shutouts": 10,
++        "fortyPlus": 13,
++        "withinEight": 134,
++        "ties": 5,
++        "selectedClubPoints": 189
++      }
++    },
++    {
++      "seed": 91113,
++      "interview": 2,
++      "club": 24,
++      "fresh": false,
++      "changedFinalScores": 198,
++      "prior": {
++        "games": 272,
++        "points": 10824,
++        "shutouts": 7,
++        "fortyPlus": 19,
++        "withinEight": 115,
++        "ties": 3,
++        "selectedClubPoints": 299
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11019,
++        "shutouts": 6,
++        "fortyPlus": 25,
++        "withinEight": 121,
++        "ties": 3,
++        "selectedClubPoints": 276
++      }
++    },
++    {
++      "seed": 630101,
++      "interview": 1,
++      "club": 3,
++      "fresh": false,
++      "changedFinalScores": 184,
++      "prior": {
++        "games": 272,
++        "points": 9866,
++        "shutouts": 12,
++        "fortyPlus": 11,
++        "withinEight": 135,
++        "ties": 5,
++        "selectedClubPoints": 284
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10036,
++        "shutouts": 12,
++        "fortyPlus": 17,
++        "withinEight": 128,
++        "ties": 3,
++        "selectedClubPoints": 297
++      }
++    },
++    {
++      "seed": 630220,
++      "interview": 2,
++      "club": 27,
++      "fresh": false,
++      "changedFinalScores": 258,
++      "prior": {
++        "games": 272,
++        "points": 9453,
++        "shutouts": 17,
++        "fortyPlus": 15,
++        "withinEight": 135,
++        "ties": 0,
++        "selectedClubPoints": 367
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9352,
++        "shutouts": 13,
++        "fortyPlus": 7,
++        "withinEight": 123,
++        "ties": 3,
++        "selectedClubPoints": 296
++      }
++    },
++    {
++      "seed": 630339,
++      "interview": 3,
++      "club": 9,
++      "fresh": false,
++      "changedFinalScores": 200,
++      "prior": {
++        "games": 272,
++        "points": 10983,
++        "shutouts": 9,
++        "fortyPlus": 28,
++        "withinEight": 112,
++        "ties": 5,
++        "selectedClubPoints": 333
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10877,
++        "shutouts": 12,
++        "fortyPlus": 22,
++        "withinEight": 110,
++        "ties": 0,
++        "selectedClubPoints": 314
++      }
++    },
++    {
++      "seed": 630458,
++      "interview": 1,
++      "club": 13,
++      "fresh": false,
++      "changedFinalScores": 226,
++      "prior": {
++        "games": 272,
++        "points": 10305,
++        "shutouts": 12,
++        "fortyPlus": 16,
++        "withinEight": 132,
++        "ties": 2,
++        "selectedClubPoints": 262
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10409,
++        "shutouts": 7,
++        "fortyPlus": 26,
++        "withinEight": 143,
++        "ties": 3,
++        "selectedClubPoints": 296
++      }
++    },
++    {
++      "seed": 630577,
++      "interview": 2,
++      "club": 24,
++      "fresh": false,
++      "changedFinalScores": 209,
++      "prior": {
++        "games": 272,
++        "points": 10851,
++        "shutouts": 6,
++        "fortyPlus": 20,
++        "withinEight": 127,
++        "ties": 3,
++        "selectedClubPoints": 335
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10640,
++        "shutouts": 9,
++        "fortyPlus": 13,
++        "withinEight": 128,
++        "ties": 5,
++        "selectedClubPoints": 370
++      }
++    },
++    {
++      "seed": 630696,
++      "interview": 3,
++      "club": 18,
++      "fresh": false,
++      "changedFinalScores": 197,
++      "prior": {
++        "games": 272,
++        "points": 11040,
++        "shutouts": 8,
++        "fortyPlus": 22,
++        "withinEight": 132,
++        "ties": 1,
++        "selectedClubPoints": 254
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10726,
++        "shutouts": 8,
++        "fortyPlus": 23,
++        "withinEight": 119,
++        "ties": 2,
++        "selectedClubPoints": 283
++      }
++    },
++    {
++      "seed": 630815,
++      "interview": 1,
++      "club": 3,
++      "fresh": false,
++      "changedFinalScores": 180,
++      "prior": {
++        "games": 272,
++        "points": 9860,
++        "shutouts": 12,
++        "fortyPlus": 25,
++        "withinEight": 122,
++        "ties": 5,
++        "selectedClubPoints": 249
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9587,
++        "shutouts": 17,
++        "fortyPlus": 22,
++        "withinEight": 107,
++        "ties": 8,
++        "selectedClubPoints": 296
++      }
++    },
++    {
++      "seed": 630934,
++      "interview": 2,
++      "club": 15,
++      "fresh": false,
++      "changedFinalScores": 169,
++      "prior": {
++        "games": 272,
++        "points": 10756,
++        "shutouts": 14,
++        "fortyPlus": 24,
++        "withinEight": 132,
++        "ties": 5,
++        "selectedClubPoints": 364
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10735,
++        "shutouts": 11,
++        "fortyPlus": 23,
++        "withinEight": 121,
++        "ties": 5,
++        "selectedClubPoints": 371
++      }
++    },
++    {
++      "seed": 631053,
++      "interview": 3,
++      "club": 4,
++      "fresh": false,
++      "changedFinalScores": 168,
++      "prior": {
++        "games": 272,
++        "points": 10743,
++        "shutouts": 6,
++        "fortyPlus": 22,
++        "withinEight": 113,
++        "ties": 1,
++        "selectedClubPoints": 403
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10507,
++        "shutouts": 8,
++        "fortyPlus": 17,
++        "withinEight": 113,
++        "ties": 4,
++        "selectedClubPoints": 384
++      }
++    },
++    {
++      "seed": 631172,
++      "interview": 1,
++      "club": 21,
++      "fresh": false,
++      "changedFinalScores": 242,
++      "prior": {
++        "games": 272,
++        "points": 11340,
++        "shutouts": 10,
++        "fortyPlus": 20,
++        "withinEight": 132,
++        "ties": 4,
++        "selectedClubPoints": 338
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11293,
++        "shutouts": 6,
++        "fortyPlus": 33,
++        "withinEight": 126,
++        "ties": 7,
++        "selectedClubPoints": 245
++      }
++    },
++    {
++      "seed": 631291,
++      "interview": 2,
++      "club": 18,
++      "fresh": false,
++      "changedFinalScores": 204,
++      "prior": {
++        "games": 272,
++        "points": 9971,
++        "shutouts": 15,
++        "fortyPlus": 20,
++        "withinEight": 129,
++        "ties": 6,
++        "selectedClubPoints": 197
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9798,
++        "shutouts": 19,
++        "fortyPlus": 17,
++        "withinEight": 116,
++        "ties": 2,
++        "selectedClubPoints": 249
++      }
++    },
++    {
++      "seed": 631410,
++      "interview": 3,
++      "club": 11,
++      "fresh": false,
++      "changedFinalScores": 204,
++      "prior": {
++        "games": 272,
++        "points": 9944,
++        "shutouts": 12,
++        "fortyPlus": 22,
++        "withinEight": 119,
++        "ties": 4,
++        "selectedClubPoints": 259
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10064,
++        "shutouts": 20,
++        "fortyPlus": 20,
++        "withinEight": 114,
++        "ties": 7,
++        "selectedClubPoints": 181
++      }
++    },
++    {
++      "seed": 771301,
++      "interview": 1,
++      "club": 0,
++      "fresh": true,
++      "changedFinalScores": 214,
++      "prior": {
++        "games": 272,
++        "points": 10165,
++        "shutouts": 17,
++        "fortyPlus": 17,
++        "withinEight": 129,
++        "ties": 3,
++        "selectedClubPoints": 290
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9793,
++        "shutouts": 13,
++        "fortyPlus": 12,
++        "withinEight": 122,
++        "ties": 4,
++        "selectedClubPoints": 284
++      }
++    },
++    {
++      "seed": 771464,
++      "interview": 2,
++      "club": 2,
++      "fresh": true,
++      "changedFinalScores": 172,
++      "prior": {
++        "games": 272,
++        "points": 9999,
++        "shutouts": 12,
++        "fortyPlus": 14,
++        "withinEight": 134,
++        "ties": 4,
++        "selectedClubPoints": 412
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9965,
++        "shutouts": 7,
++        "fortyPlus": 8,
++        "withinEight": 136,
++        "ties": 1,
++        "selectedClubPoints": 383
++      }
++    },
++    {
++      "seed": 771627,
++      "interview": 3,
++      "club": 26,
++      "fresh": true,
++      "changedFinalScores": 256,
++      "prior": {
++        "games": 272,
++        "points": 10048,
++        "shutouts": 14,
++        "fortyPlus": 16,
++        "withinEight": 127,
++        "ties": 5,
++        "selectedClubPoints": 582
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10005,
++        "shutouts": 17,
++        "fortyPlus": 13,
++        "withinEight": 142,
++        "ties": 6,
++        "selectedClubPoints": 527
++      }
++    },
++    {
++      "seed": 771790,
++      "interview": 1,
++      "club": 26,
++      "fresh": true,
++      "changedFinalScores": 205,
++      "prior": {
++        "games": 272,
++        "points": 11226,
++        "shutouts": 6,
++        "fortyPlus": 15,
++        "withinEight": 134,
++        "ties": 4,
++        "selectedClubPoints": 349
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11137,
++        "shutouts": 7,
++        "fortyPlus": 28,
++        "withinEight": 122,
++        "ties": 2,
++        "selectedClubPoints": 311
++      }
++    },
++    {
++      "seed": 771953,
++      "interview": 2,
++      "club": 14,
++      "fresh": true,
++      "changedFinalScores": 182,
++      "prior": {
++        "games": 272,
++        "points": 10322,
++        "shutouts": 14,
++        "fortyPlus": 17,
++        "withinEight": 128,
++        "ties": 3,
++        "selectedClubPoints": 416
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10396,
++        "shutouts": 12,
++        "fortyPlus": 14,
++        "withinEight": 122,
++        "ties": 3,
++        "selectedClubPoints": 413
++      }
++    },
++    {
++      "seed": 772116,
++      "interview": 3,
++      "club": 17,
++      "fresh": true,
++      "changedFinalScores": 211,
++      "prior": {
++        "games": 272,
++        "points": 9838,
++        "shutouts": 13,
++        "fortyPlus": 17,
++        "withinEight": 121,
++        "ties": 4,
++        "selectedClubPoints": 210
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9929,
++        "shutouts": 8,
++        "fortyPlus": 12,
++        "withinEight": 136,
++        "ties": 6,
++        "selectedClubPoints": 226
++      }
++    },
++    {
++      "seed": 772279,
++      "interview": 1,
++      "club": 1,
++      "fresh": true,
++      "changedFinalScores": 203,
++      "prior": {
++        "games": 272,
++        "points": 11264,
++        "shutouts": 14,
++        "fortyPlus": 23,
++        "withinEight": 134,
++        "ties": 3,
++        "selectedClubPoints": 354
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11231,
++        "shutouts": 8,
++        "fortyPlus": 23,
++        "withinEight": 147,
++        "ties": 2,
++        "selectedClubPoints": 329
++      }
++    },
++    {
++      "seed": 772442,
++      "interview": 2,
++      "club": 10,
++      "fresh": true,
++      "changedFinalScores": 191,
++      "prior": {
++        "games": 272,
++        "points": 11286,
++        "shutouts": 5,
++        "fortyPlus": 18,
++        "withinEight": 144,
++        "ties": 3,
++        "selectedClubPoints": 373
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10919,
++        "shutouts": 5,
++        "fortyPlus": 16,
++        "withinEight": 143,
++        "ties": 8,
++        "selectedClubPoints": 366
++      }
++    },
++    {
++      "seed": 772605,
++      "interview": 3,
++      "club": 21,
++      "fresh": true,
++      "changedFinalScores": 139,
++      "prior": {
++        "games": 272,
++        "points": 11049,
++        "shutouts": 11,
++        "fortyPlus": 31,
++        "withinEight": 118,
++        "ties": 3,
++        "selectedClubPoints": 215
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10928,
++        "shutouts": 10,
++        "fortyPlus": 27,
++        "withinEight": 114,
++        "ties": 2,
++        "selectedClubPoints": 221
++      }
++    },
++    {
++      "seed": 772768,
++      "interview": 1,
++      "club": 6,
++      "fresh": true,
++      "changedFinalScores": 215,
++      "prior": {
++        "games": 272,
++        "points": 10414,
++        "shutouts": 16,
++        "fortyPlus": 18,
++        "withinEight": 125,
++        "ties": 3,
++        "selectedClubPoints": 145
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10076,
++        "shutouts": 9,
++        "fortyPlus": 10,
++        "withinEight": 142,
++        "ties": 4,
++        "selectedClubPoints": 144
++      }
++    },
++    {
++      "seed": 772931,
++      "interview": 2,
++      "club": 21,
++      "fresh": true,
++      "changedFinalScores": 186,
++      "prior": {
++        "games": 272,
++        "points": 10754,
++        "shutouts": 12,
++        "fortyPlus": 29,
++        "withinEight": 127,
++        "ties": 0,
++        "selectedClubPoints": 314
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10884,
++        "shutouts": 12,
++        "fortyPlus": 30,
++        "withinEight": 118,
++        "ties": 4,
++        "selectedClubPoints": 276
++      }
++    },
++    {
++      "seed": 773094,
++      "interview": 3,
++      "club": 22,
++      "fresh": true,
++      "changedFinalScores": 176,
++      "prior": {
++        "games": 272,
++        "points": 10301,
++        "shutouts": 14,
++        "fortyPlus": 22,
++        "withinEight": 129,
++        "ties": 4,
++        "selectedClubPoints": 256
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9891,
++        "shutouts": 12,
++        "fortyPlus": 15,
++        "withinEight": 117,
++        "ties": 4,
++        "selectedClubPoints": 233
++      }
++    },
++    {
++      "seed": 773257,
++      "interview": 1,
++      "club": 23,
++      "fresh": true,
++      "changedFinalScores": 196,
++      "prior": {
++        "games": 272,
++        "points": 10757,
++        "shutouts": 14,
++        "fortyPlus": 28,
++        "withinEight": 112,
++        "ties": 4,
++        "selectedClubPoints": 297
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10691,
++        "shutouts": 9,
++        "fortyPlus": 28,
++        "withinEight": 111,
++        "ties": 3,
++        "selectedClubPoints": 353
++      }
++    },
++    {
++      "seed": 773420,
++      "interview": 2,
++      "club": 9,
++      "fresh": true,
++      "changedFinalScores": 202,
++      "prior": {
++        "games": 272,
++        "points": 10347,
++        "shutouts": 15,
++        "fortyPlus": 12,
++        "withinEight": 110,
++        "ties": 3,
++        "selectedClubPoints": 273
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10493,
++        "shutouts": 12,
++        "fortyPlus": 24,
++        "withinEight": 110,
++        "ties": 1,
++        "selectedClubPoints": 279
++      }
++    },
++    {
++      "seed": 773583,
++      "interview": 3,
++      "club": 11,
++      "fresh": true,
++      "changedFinalScores": 200,
++      "prior": {
++        "games": 272,
++        "points": 10173,
++        "shutouts": 12,
++        "fortyPlus": 11,
++        "withinEight": 129,
++        "ties": 3,
++        "selectedClubPoints": 279
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10106,
++        "shutouts": 11,
++        "fortyPlus": 5,
++        "withinEight": 140,
++        "ties": 0,
++        "selectedClubPoints": 259
++      }
++    },
++    {
++      "seed": 773746,
++      "interview": 1,
++      "club": 31,
++      "fresh": true,
++      "changedFinalScores": 198,
++      "prior": {
++        "games": 272,
++        "points": 10029,
++        "shutouts": 9,
++        "fortyPlus": 14,
++        "withinEight": 122,
++        "ties": 1,
++        "selectedClubPoints": 220
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10297,
++        "shutouts": 13,
++        "fortyPlus": 20,
++        "withinEight": 131,
++        "ties": 1,
++        "selectedClubPoints": 218
++      }
++    },
++    {
++      "seed": 773909,
++      "interview": 2,
++      "club": 19,
++      "fresh": true,
++      "changedFinalScores": 244,
++      "prior": {
++        "games": 272,
++        "points": 10507,
++        "shutouts": 19,
++        "fortyPlus": 19,
++        "withinEight": 134,
++        "ties": 4,
++        "selectedClubPoints": 225
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10438,
++        "shutouts": 14,
++        "fortyPlus": 12,
++        "withinEight": 135,
++        "ties": 3,
++        "selectedClubPoints": 232
++      }
++    },
++    {
++      "seed": 774072,
++      "interview": 3,
++      "club": 24,
++      "fresh": true,
++      "changedFinalScores": 196,
++      "prior": {
++        "games": 272,
++        "points": 10146,
++        "shutouts": 15,
++        "fortyPlus": 17,
++        "withinEight": 119,
++        "ties": 4,
++        "selectedClubPoints": 444
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10310,
++        "shutouts": 14,
++        "fortyPlus": 21,
++        "withinEight": 110,
++        "ties": 2,
++        "selectedClubPoints": 481
++      }
++    },
++    {
++      "seed": 774235,
++      "interview": 1,
++      "club": 16,
++      "fresh": true,
++      "changedFinalScores": 224,
++      "prior": {
++        "games": 272,
++        "points": 10316,
++        "shutouts": 16,
++        "fortyPlus": 16,
++        "withinEight": 115,
++        "ties": 2,
++        "selectedClubPoints": 335
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10527,
++        "shutouts": 10,
++        "fortyPlus": 24,
++        "withinEight": 127,
++        "ties": 4,
++        "selectedClubPoints": 371
++      }
++    },
++    {
++      "seed": 774398,
++      "interview": 2,
++      "club": 23,
++      "fresh": true,
++      "changedFinalScores": 176,
++      "prior": {
++        "games": 272,
++        "points": 11666,
++        "shutouts": 6,
++        "fortyPlus": 20,
++        "withinEight": 125,
++        "ties": 3,
++        "selectedClubPoints": 181
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11742,
++        "shutouts": 5,
++        "fortyPlus": 24,
++        "withinEight": 121,
++        "ties": 3,
++        "selectedClubPoints": 212
++      }
++    },
++    {
++      "seed": 774561,
++      "interview": 3,
++      "club": 4,
++      "fresh": true,
++      "changedFinalScores": 212,
++      "prior": {
++        "games": 272,
++        "points": 10033,
++        "shutouts": 13,
++        "fortyPlus": 15,
++        "withinEight": 124,
++        "ties": 6,
++        "selectedClubPoints": 356
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9983,
++        "shutouts": 16,
++        "fortyPlus": 13,
++        "withinEight": 142,
++        "ties": 6,
++        "selectedClubPoints": 299
++      }
++    },
++    {
++      "seed": 774724,
++      "interview": 1,
++      "club": 2,
++      "fresh": true,
++      "changedFinalScores": 91,
++      "prior": {
++        "games": 272,
++        "points": 10003,
++        "shutouts": 13,
++        "fortyPlus": 22,
++        "withinEight": 109,
++        "ties": 3,
++        "selectedClubPoints": 483
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9915,
++        "shutouts": 10,
++        "fortyPlus": 20,
++        "withinEight": 115,
++        "ties": 3,
++        "selectedClubPoints": 445
++      }
++    },
++    {
++      "seed": 774887,
++      "interview": 2,
++      "club": 2,
++      "fresh": true,
++      "changedFinalScores": 189,
++      "prior": {
++        "games": 272,
++        "points": 10902,
++        "shutouts": 10,
++        "fortyPlus": 25,
++        "withinEight": 133,
++        "ties": 4,
++        "selectedClubPoints": 336
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11117,
++        "shutouts": 7,
++        "fortyPlus": 22,
++        "withinEight": 134,
++        "ties": 5,
++        "selectedClubPoints": 279
++      }
++    },
++    {
++      "seed": 775050,
++      "interview": 3,
++      "club": 28,
++      "fresh": true,
++      "changedFinalScores": 177,
++      "prior": {
++        "games": 272,
++        "points": 11008,
++        "shutouts": 5,
++        "fortyPlus": 23,
++        "withinEight": 114,
++        "ties": 5,
++        "selectedClubPoints": 245
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11073,
++        "shutouts": 9,
++        "fortyPlus": 20,
++        "withinEight": 122,
++        "ties": 1,
++        "selectedClubPoints": 293
++      }
++    },
++    {
++      "seed": 775213,
++      "interview": 1,
++      "club": 26,
++      "fresh": true,
++      "changedFinalScores": 116,
++      "prior": {
++        "games": 272,
++        "points": 10298,
++        "shutouts": 13,
++        "fortyPlus": 20,
++        "withinEight": 120,
++        "ties": 3,
++        "selectedClubPoints": 341
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10375,
++        "shutouts": 16,
++        "fortyPlus": 22,
++        "withinEight": 117,
++        "ties": 5,
++        "selectedClubPoints": 336
++      }
++    },
++    {
++      "seed": 775376,
++      "interview": 2,
++      "club": 25,
++      "fresh": true,
++      "changedFinalScores": 196,
++      "prior": {
++        "games": 272,
++        "points": 11588,
++        "shutouts": 9,
++        "fortyPlus": 36,
++        "withinEight": 96,
++        "ties": 1,
++        "selectedClubPoints": 471
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11680,
++        "shutouts": 9,
++        "fortyPlus": 34,
++        "withinEight": 107,
++        "ties": 3,
++        "selectedClubPoints": 449
++      }
++    },
++    {
++      "seed": 775539,
++      "interview": 3,
++      "club": 12,
++      "fresh": true,
++      "changedFinalScores": 190,
++      "prior": {
++        "games": 272,
++        "points": 10167,
++        "shutouts": 9,
++        "fortyPlus": 14,
++        "withinEight": 132,
++        "ties": 4,
++        "selectedClubPoints": 275
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10161,
++        "shutouts": 10,
++        "fortyPlus": 16,
++        "withinEight": 126,
++        "ties": 3,
++        "selectedClubPoints": 266
++      }
++    },
++    {
++      "seed": 775702,
++      "interview": 1,
++      "club": 14,
++      "fresh": true,
++      "changedFinalScores": 203,
++      "prior": {
++        "games": 272,
++        "points": 10618,
++        "shutouts": 8,
++        "fortyPlus": 15,
++        "withinEight": 127,
++        "ties": 4,
++        "selectedClubPoints": 303
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10166,
++        "shutouts": 13,
++        "fortyPlus": 23,
++        "withinEight": 109,
++        "ties": 5,
++        "selectedClubPoints": 300
++      }
++    },
++    {
++      "seed": 775865,
++      "interview": 2,
++      "club": 19,
++      "fresh": true,
++      "changedFinalScores": 244,
++      "prior": {
++        "games": 272,
++        "points": 9961,
++        "shutouts": 11,
++        "fortyPlus": 9,
++        "withinEight": 119,
++        "ties": 2,
++        "selectedClubPoints": 526
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10014,
++        "shutouts": 8,
++        "fortyPlus": 12,
++        "withinEight": 116,
++        "ties": 2,
++        "selectedClubPoints": 461
++      }
++    },
++    {
++      "seed": 776028,
++      "interview": 3,
++      "club": 27,
++      "fresh": true,
++      "changedFinalScores": 115,
++      "prior": {
++        "games": 272,
++        "points": 9595,
++        "shutouts": 15,
++        "fortyPlus": 12,
++        "withinEight": 134,
++        "ties": 3,
++        "selectedClubPoints": 198
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9657,
++        "shutouts": 20,
++        "fortyPlus": 11,
++        "withinEight": 127,
++        "ties": 2,
++        "selectedClubPoints": 212
++      }
++    },
++    {
++      "seed": 776191,
++      "interview": 1,
++      "club": 14,
++      "fresh": true,
++      "changedFinalScores": 227,
++      "prior": {
++        "games": 272,
++        "points": 12133,
++        "shutouts": 6,
++        "fortyPlus": 38,
++        "withinEight": 122,
++        "ties": 3,
++        "selectedClubPoints": 213
++      },
++      "proposed": {
++        "games": 272,
++        "points": 12129,
++        "shutouts": 9,
++        "fortyPlus": 36,
++        "withinEight": 110,
++        "ties": 4,
++        "selectedClubPoints": 202
++      }
++    },
++    {
++      "seed": 776354,
++      "interview": 2,
++      "club": 11,
++      "fresh": true,
++      "changedFinalScores": 178,
++      "prior": {
++        "games": 272,
++        "points": 11331,
++        "shutouts": 10,
++        "fortyPlus": 19,
++        "withinEight": 123,
++        "ties": 1,
++        "selectedClubPoints": 244
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11259,
++        "shutouts": 7,
++        "fortyPlus": 14,
++        "withinEight": 142,
++        "ties": 2,
++        "selectedClubPoints": 232
++      }
++    },
++    {
++      "seed": 776517,
++      "interview": 3,
++      "club": 15,
++      "fresh": true,
++      "changedFinalScores": 196,
++      "prior": {
++        "games": 272,
++        "points": 10687,
++        "shutouts": 8,
++        "fortyPlus": 22,
++        "withinEight": 119,
++        "ties": 2,
++        "selectedClubPoints": 309
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10574,
++        "shutouts": 11,
++        "fortyPlus": 24,
++        "withinEight": 133,
++        "ties": 4,
++        "selectedClubPoints": 342
++      }
++    },
++    {
++      "seed": 776680,
++      "interview": 1,
++      "club": 2,
++      "fresh": true,
++      "changedFinalScores": 77,
++      "prior": {
++        "games": 272,
++        "points": 11535,
++        "shutouts": 8,
++        "fortyPlus": 41,
++        "withinEight": 98,
++        "ties": 2,
++        "selectedClubPoints": 399
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11386,
++        "shutouts": 10,
++        "fortyPlus": 36,
++        "withinEight": 96,
++        "ties": 1,
++        "selectedClubPoints": 405
++      }
++    },
++    {
++      "seed": 776843,
++      "interview": 2,
++      "club": 2,
++      "fresh": true,
++      "changedFinalScores": 233,
++      "prior": {
++        "games": 272,
++        "points": 10508,
++        "shutouts": 9,
++        "fortyPlus": 21,
++        "withinEight": 121,
++        "ties": 7,
++        "selectedClubPoints": 416
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10404,
++        "shutouts": 12,
++        "fortyPlus": 15,
++        "withinEight": 130,
++        "ties": 3,
++        "selectedClubPoints": 427
++      }
++    },
++    {
++      "seed": 777006,
++      "interview": 3,
++      "club": 28,
++      "fresh": true,
++      "changedFinalScores": 231,
++      "prior": {
++        "games": 272,
++        "points": 9911,
++        "shutouts": 11,
++        "fortyPlus": 26,
++        "withinEight": 124,
++        "ties": 2,
++        "selectedClubPoints": 498
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10007,
++        "shutouts": 12,
++        "fortyPlus": 26,
++        "withinEight": 121,
++        "ties": 5,
++        "selectedClubPoints": 525
++      }
++    },
++    {
++      "seed": 777169,
++      "interview": 1,
++      "club": 4,
++      "fresh": true,
++      "changedFinalScores": 166,
++      "prior": {
++        "games": 272,
++        "points": 11184,
++        "shutouts": 7,
++        "fortyPlus": 30,
++        "withinEight": 135,
++        "ties": 3,
++        "selectedClubPoints": 369
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10934,
++        "shutouts": 7,
++        "fortyPlus": 19,
++        "withinEight": 126,
++        "ties": 1,
++        "selectedClubPoints": 443
++      }
++    },
++    {
++      "seed": 777332,
++      "interview": 2,
++      "club": 24,
++      "fresh": true,
++      "changedFinalScores": 175,
++      "prior": {
++        "games": 272,
++        "points": 10151,
++        "shutouts": 8,
++        "fortyPlus": 13,
++        "withinEight": 113,
++        "ties": 3,
++        "selectedClubPoints": 233
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10493,
++        "shutouts": 9,
++        "fortyPlus": 14,
++        "withinEight": 135,
++        "ties": 5,
++        "selectedClubPoints": 276
++      }
++    },
++    {
++      "seed": 777495,
++      "interview": 3,
++      "club": 6,
++      "fresh": true,
++      "changedFinalScores": 222,
++      "prior": {
++        "games": 272,
++        "points": 10156,
++        "shutouts": 14,
++        "fortyPlus": 21,
++        "withinEight": 121,
++        "ties": 3,
++        "selectedClubPoints": 222
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10638,
++        "shutouts": 11,
++        "fortyPlus": 21,
++        "withinEight": 115,
++        "ties": 3,
++        "selectedClubPoints": 245
++      }
++    },
++    {
++      "seed": 777658,
++      "interview": 1,
++      "club": 7,
++      "fresh": true,
++      "changedFinalScores": 98,
++      "prior": {
++        "games": 272,
++        "points": 10885,
++        "shutouts": 9,
++        "fortyPlus": 19,
++        "withinEight": 133,
++        "ties": 4,
++        "selectedClubPoints": 349
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11047,
++        "shutouts": 7,
++        "fortyPlus": 19,
++        "withinEight": 141,
++        "ties": 4,
++        "selectedClubPoints": 303
++      }
++    },
++    {
++      "seed": 777821,
++      "interview": 2,
++      "club": 7,
++      "fresh": true,
++      "changedFinalScores": 229,
++      "prior": {
++        "games": 272,
++        "points": 11192,
++        "shutouts": 10,
++        "fortyPlus": 33,
++        "withinEight": 113,
++        "ties": 4,
++        "selectedClubPoints": 272
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10871,
++        "shutouts": 13,
++        "fortyPlus": 26,
++        "withinEight": 111,
++        "ties": 3,
++        "selectedClubPoints": 282
++      }
++    },
++    {
++      "seed": 777984,
++      "interview": 3,
++      "club": 21,
++      "fresh": true,
++      "changedFinalScores": 195,
++      "prior": {
++        "games": 272,
++        "points": 10130,
++        "shutouts": 19,
++        "fortyPlus": 20,
++        "withinEight": 113,
++        "ties": 4,
++        "selectedClubPoints": 222
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10184,
++        "shutouts": 9,
++        "fortyPlus": 11,
++        "withinEight": 124,
++        "ties": 6,
++        "selectedClubPoints": 239
++      }
++    },
++    {
++      "seed": 778147,
++      "interview": 1,
++      "club": 24,
++      "fresh": true,
++      "changedFinalScores": 188,
++      "prior": {
++        "games": 272,
++        "points": 10376,
++        "shutouts": 12,
++        "fortyPlus": 30,
++        "withinEight": 125,
++        "ties": 3,
++        "selectedClubPoints": 315
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10124,
++        "shutouts": 16,
++        "fortyPlus": 20,
++        "withinEight": 113,
++        "ties": 1,
++        "selectedClubPoints": 310
++      }
++    },
++    {
++      "seed": 778310,
++      "interview": 2,
++      "club": 23,
++      "fresh": true,
++      "changedFinalScores": 202,
++      "prior": {
++        "games": 272,
++        "points": 10423,
++        "shutouts": 11,
++        "fortyPlus": 28,
++        "withinEight": 97,
++        "ties": 3,
++        "selectedClubPoints": 419
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10167,
++        "shutouts": 13,
++        "fortyPlus": 28,
++        "withinEight": 116,
++        "ties": 4,
++        "selectedClubPoints": 361
++      }
++    },
++    {
++      "seed": 778473,
++      "interview": 3,
++      "club": 26,
++      "fresh": true,
++      "changedFinalScores": 229,
++      "prior": {
++        "games": 272,
++        "points": 10439,
++        "shutouts": 22,
++        "fortyPlus": 22,
++        "withinEight": 119,
++        "ties": 4,
++        "selectedClubPoints": 543
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10334,
++        "shutouts": 22,
++        "fortyPlus": 18,
++        "withinEight": 107,
++        "ties": 3,
++        "selectedClubPoints": 536
++      }
++    },
++    {
++      "seed": 778636,
++      "interview": 1,
++      "club": 31,
++      "fresh": true,
++      "changedFinalScores": 198,
++      "prior": {
++        "games": 272,
++        "points": 10549,
++        "shutouts": 12,
++        "fortyPlus": 13,
++        "withinEight": 129,
++        "ties": 4,
++        "selectedClubPoints": 204
++      },
++      "proposed": {
++        "games": 272,
++        "points": 10856,
++        "shutouts": 12,
++        "fortyPlus": 18,
++        "withinEight": 120,
++        "ties": 3,
++        "selectedClubPoints": 215
++      }
++    },
++    {
++      "seed": 778799,
++      "interview": 2,
++      "club": 25,
++      "fresh": true,
++      "changedFinalScores": 233,
++      "prior": {
++        "games": 272,
++        "points": 11745,
++        "shutouts": 7,
++        "fortyPlus": 30,
++        "withinEight": 120,
++        "ties": 4,
++        "selectedClubPoints": 318
++      },
++      "proposed": {
++        "games": 272,
++        "points": 11660,
++        "shutouts": 9,
++        "fortyPlus": 24,
++        "withinEight": 120,
++        "ties": 2,
++        "selectedClubPoints": 352
++      }
++    },
++    {
++      "seed": 778962,
++      "interview": 3,
++      "club": 28,
++      "fresh": true,
++      "changedFinalScores": 111,
++      "prior": {
++        "games": 272,
++        "points": 9722,
++        "shutouts": 12,
++        "fortyPlus": 16,
++        "withinEight": 122,
++        "ties": 2,
++        "selectedClubPoints": 454
++      },
++      "proposed": {
++        "games": 272,
++        "points": 9541,
++        "shutouts": 11,
++        "fortyPlus": 12,
++        "withinEight": 125,
++        "ties": 3,
++        "selectedClubPoints": 424
++      }
++    }
++  ],
++  "rawScheduleSHA256": {
++    "prior": "d556e9a2d30d10bd86f4dd34bb3028dc0bb99eeeb70616d08eeb901bf94b88cb",
++    "proposed": "0a0da8508f9d2882bf82a705958aa8c9fbf7c1fa6966eb00282530cb2fd47ba9"
++  }
++}
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/main.swift b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/main.swift
+new file mode 100644
+index 0000000..4b48bb4
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/main.swift
+@@ -0,0 +1,42 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Job: Codable {
++    let seed: UInt64
++    let interview: Int
++    let club: String?
++}
++
++struct League: Codable {
++    let seed: UInt64
++    let interview: Int
++    let club: Int
++    let games: [Fixture]
++}
++
++let inputs = CommandLine.arguments.dropFirst().dropLast()
++let known = try inputs.flatMap { input in
++    try JSONDecoder().decode([Job].self, from: Data(contentsOf: URL(fileURLWithPath: input)))
++}
++let fresh = (0..<48).map { index in
++    Job(seed: UInt64(771301 + 163 * index), interview: index % 3 + 1, club: nil)
++}
++let file = URL(fileURLWithPath: CommandLine.arguments.last!)
++FileManager.default.createFile(atPath: file.path, contents: nil)
++let output = try FileHandle(forWritingTo: file)
++defer { try? output.close() }
++let encoder = JSONEncoder()
++encoder.outputFormatting = .sortedKeys
++for job in known + fresh {
++    var career = Career(seed: job.seed)
++    let club = career.openings[job.interview - 1]
++    if let expected = job.club { precondition(career.clubs[club].name == expected) }
++    try career.acceptJob(club)
++    while career.week <= 18 { try career.advanceWeek() }
++    let games = career.schedule.filter { $0.week <= 18 }.sorted { $0.id < $1.id }
++    precondition(games.count == 272 && games.allSatisfy { $0.homeScore != nil && $0.awayScore != nil })
++    precondition(career.clubs.allSatisfy { team in games.filter { $0.includes(team.id) }.count == 17 })
++    let league = League(seed: job.seed, interview: job.interview, club: club, games: games)
++    try output.write(contentsOf: encoder.encode(league))
++    try output.write(contentsOf: Data([10]))
++}
+diff --git a/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/scores.py b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/scores.py
+new file mode 100644
+index 0000000..b32cc18
+--- /dev/null
++++ b/Tools/Experiments/TightEndReserveChoices/MatchedHandoffs/LeagueScores/scores.py
+@@ -0,0 +1,71 @@
++"""Compare every scheduled game in matched careers written by main.swift."""
++from collections import defaultdict
++from hashlib import sha256
++import json
++from math import sqrt
++from pathlib import Path
++from statistics import mean, stdev
++import sys
++
++def read(file):
++    with Path(file).open(encoding='utf-8') as stream:
++        return [json.loads(line) for line in stream]
++
++def totals(league):
++    games = league['games']
++    scores = [(g['homeScore'], g['awayScore']) for g in games]
++    featured = [g['homeScore'] if g['home']==league['club'] else g['awayScore']
++                for g in games if league['club'] in (g['home'],g['away'])]
++    assert len(scores)==272 and len(featured)==17
++    return dict(games=len(scores),points=sum(h+a for h,a in scores),
++                shutouts=sum((h==0)+(a==0) for h,a in scores),
++                fortyPlus=sum((h>=40)+(a>=40) for h,a in scores),
++                withinEight=sum(abs(h-a)<=8 for h,a in scores),
++                ties=sum(h==a for h,a in scores),selectedClubPoints=sum(featured))
++
++def corpus(rows):
++    result = {}
++    for arm in ('prior','proposed'):
++        total = {k:sum(r[arm][k] for r in rows) for k in rows[0][arm]}
++        total['pointsPerTeamGame'] = round(total['points']/(total['games']*2),4)
++        result[arm] = total
++    groups = defaultdict(list)
++    for row in rows:
++        groups[row['seed']].append((row['proposed']['points']-row['prior']['points']) / 544)
++    pooled = [mean(v) for v in groups.values()]
++    # Each league generation seed has equal weight here, even when a different job
++    # was taken in the same generated league. The interval describes seed variation.
++    average = mean(pooled)
++    se = stdev(pooled)/sqrt(len(pooled))
++    result.update(careers=len(rows),distinctSeeds=len(pooled),
++                  meanDeltaPerSeed=round(average,4),standardErrorAcrossSeeds=round(se,4),
++                  normalApprox95=[round(average-1.96*se,4),round(average+1.96*se,4)])
++    return result
++
++def evaluate(released, trial):
++    assert len(released)==len(trial)==80
++    rows = []
++    phases = defaultdict(lambda: [0,0,0])
++    for i,(a,b) in enumerate(zip(released,trial)):
++        assert all(a[k]==b[k] for k in ('seed','club','interview'))
++        changed = 0
++        for old,new in zip(a['games'],b['games']):
++            assert all(old[k]==new[k] for k in ('id','week','home','away'))
++            changed += any(old[k]!=new[k] for k in ('homeScore','awayScore'))
++            block = phases[str((old['week']-1)//6+1)]
++            block[0]+=1
++            block[1]+=old['homeScore']+old['awayScore']
++            block[2]+=new['homeScore']+new['awayScore']
++        rows.append(dict(seed=a['seed'],interview=a['interview'],club=a['club'],fresh=i>=32,
++                         changedFinalScores=changed,prior=totals(a),proposed=totals(b)))
++    return dict(allLeagues=corpus(rows),previouslyObserved=corpus(rows[:32]),freshLeagues=corpus(rows[32:]),
++                sixWeekPeriods={k:dict(games=v[0],priorPoints=v[1],proposedPoints=v[2]) for k,v in phases.items()},
++                sourceStandings=dict(year=2024,points=12464,teamGames=544,pointsPerTeamGame=round(12464/544,4),
++                    url='https://www.nfl.com/standings/league/2024/REG'),leagues=rows)
++
++if __name__=='__main__':
++    before, after, output = map(Path,sys.argv[1:])
++    report = evaluate(read(before),read(after))
++    report['rawScheduleSHA256'] = {k:sha256(p.read_bytes()).hexdigest() for k,p in [('prior',before),('proposed',after)]}
++    output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
++    print(json.dumps({k:report[k] for k in ('allLeagues','freshLeagues','sixWeekPeriods')},indent=2))
+-- 
+2.51.0.windows.1
+
