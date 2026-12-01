@@ -1,0 +1,125 @@
+From b5a51033bae0d97951c1c8f30f94357e38543cf6 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 03:57:40 -0600
+Subject: [PATCH] Show the filed role's relevant individual scouting ratings
+ first
+
+---
+ App/DraftComparisonRoom.swift                 |  6 ++--
+ App/PersonnelRoom.swift                       |  2 +-
+ .../PersonnelCore/League/SkillScouting.swift  | 15 +++++++++
+ .../BoardRatingOrderTests.swift               | 32 +++++++++++++++++++
+ Windows/Engine/Pages.swift                    |  2 +-
+ 5 files changed, 52 insertions(+), 5 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/BoardRatingOrderTests.swift
+
+diff --git a/App/DraftComparisonRoom.swift b/App/DraftComparisonRoom.swift
+index 4986b22..ab5b3a0 100644
+--- a/App/DraftComparisonRoom.swift
++++ b/App/DraftComparisonRoom.swift
+@@ -151,9 +151,9 @@ struct DraftComparisonRoom: View {
+                         }
+                     }
+                 }
+-                let firstRatings = prospect.individualRatings(observer: club)
+-                let otherRatings = rival.individualRatings(observer: club)
+-                let pairs = Array(zip(firstRatings, otherRatings))
++                let firstRatings = prospect.boardSkillRatings(observer: club)
++                let otherRatings = Dictionary(uniqueKeysWithValues: rival.individualRatings(observer: club).map { ($0.id, $0) })
++                let pairs = firstRatings.compactMap { first in otherRatings[first.id].map { (first, $0) } }
+                 Section("Individual ratings") {
+                     ForEach(pairs.filter { $0.0.low != nil || $0.1.low != nil }, id: \.0.id) { first, second in
+                         VStack(alignment: .leading, spacing: 4) {
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 5517044..2c3bc58 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -813,7 +813,7 @@ struct ProspectRatings: View {
+ 
+     var body: some View {
+         let drafted = prospect.draftSlot != nil
+-        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.individualRatings(observer: observer)
++        let ratings = drafted ? prospect.originalSkillRatings(observer: observer) : prospect.boardSkillRatings(observer: observer)
+         let hasGrowth = ratings.contains { $0.twoYearChange != nil }
+         List {
+             Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index bd8e018..0d5fcaa 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -130,6 +130,21 @@ public extension Prospect {
+         }
+         return ratings
+     }
++
++    /// The GM can put a particular job on this board. Keep its measured traits together
++    /// and leave all other skills in the usual positional order.
++    func boardSkillRatings(observer: Int) -> [ScoutedRating] {
++        let ratings = individualRatings(observer: observer)
++        guard let boardRole, let role = PlayerRole.options(at: athlete.position).first(where: { $0.name == boardRole }) else { return ratings }
++        let workout = role.protectionWorkout(at: athlete.position)
++        func priority(_ rating: ScoutedRating) -> Double {
++            guard let skill = PersonnelSkill(rawValue: rating.id) else { return 0 }
++            let share = max(role.contribution(of: skill), workout.first { $0.skill == skill }?.share ?? 0)
++            guard share > 0 else { return 0 }
++            return (rating.low == nil ? 1 : 2) + share
++        }
++        return ratings.sorted { priority($0) > priority($1) }
++    }
+ }
+ 
+ extension Prospect {
+diff --git a/Tests/PersonnelCoreTests/BoardRatingOrderTests.swift b/Tests/PersonnelCoreTests/BoardRatingOrderTests.swift
+new file mode 100644
+index 0000000..a0e0529
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/BoardRatingOrderTests.swift
+@@ -0,0 +1,32 @@
++import XCTest
++@testable import PersonnelCore
++
++final class BoardRatingOrderTests: XCTestCase {
++    func testOnlyAnExplicitBoardRoleReordersTheSameIndividualRatings() throws {
++        var game = Career(seed: 88_328)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        let board = try XCTUnwrap(game.draft?.board)
++        for (position, job) in [(Position.og, "Movement blocker"), (.ot, "Pass protector"),
++                                (.wr, "Possession receiver"), (.cb, "Zone coverage")] {
++            var branch = game
++            let player = try XCTUnwrap(board.first { $0.athlete.position == position })
++            let role = try XCTUnwrap(PlayerRole.options(at: position).first { $0.name == job })
++            try branch.scout(player.id, method: .workout)
++            let i = try XCTUnwrap(branch.draft?.board.firstIndex { $0.id == player.id })
++            let before = try XCTUnwrap(branch.draft?.board[i])
++            let normal = before.individualRatings(observer: club)
++            XCTAssertEqual(before.boardSkillRatings(observer: club), normal)
++            try branch.setBoardRole(role.name, for: player.id)
++            let filed = try XCTUnwrap(branch.draft?.board[i])
++            let ordered = filed.boardSkillRatings(observer: club)
++            XCTAssertEqual(ordered.sorted { $0.id < $1.id }, normal.sorted { $0.id < $1.id })
++            if position == .og { XCTAssertEqual(ordered.prefix(2).map(\.label), ["Movement speed", "Anchor strength"]) }
++            if position == .ot { XCTAssertTrue(["Movement speed", "Anchor strength"].contains(ordered[0].label)) }
++            if position == .wr { XCTAssertEqual(ordered[0].label, "Catching") }
++            if position == .cb { XCTAssertTrue(["Play recognition", "Coverage technique"].contains(ordered[0].label)) }
++            try branch.setBoardRole(nil, for: player.id)
++            XCTAssertEqual(try XCTUnwrap(branch.draft?.board[i]).boardSkillRatings(observer: club), normal)
++        }
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 3dc0f51..d60e7e9 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -1050,7 +1050,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
+                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
+                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
+-                             ratings: prospect.individualRatings(observer: t.id), visits: visits)
++                             ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
+         let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
+         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
+                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],
+-- 
+2.51.0.windows.1
+
