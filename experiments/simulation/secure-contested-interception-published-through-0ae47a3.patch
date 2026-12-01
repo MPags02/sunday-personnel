@@ -1,0 +1,1318 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 8a56447..422ac6d 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -154,6 +154,7 @@ public struct PassEvidence: Codable, Equatable {
+     public var bracket: BracketAssignment?
+     /// A charted defender within reach of the intended receiver as the ball arrives.
+     public var catchPointDefenderID: Int?
++    public var interceptionAttemptID: Int?
+     public var breakupByID: Int?
+     public var breakupContact: BreakupContact?
+     var expectedFirstReadHundredths: Int?
+@@ -663,6 +664,26 @@ public enum Passing {
+         if ball >= completion {
+             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
+                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
++            if let arrival, arrival.defender.id == targetMarker?.id {
++                // The throw is off the receiver's line. Only the defender who reached him
++                // can make this play. The harder errors to field can still be knocked away.
++                let ordinaryHold = 0.66
++                let opportunity = min(1, interception / ordinaryHold)
++                if turnover < opportunity {
++                    let grip = (arrival.defender.skills.hands - 75) * 0.006
++                    let reach = (0.6 - arrival.distance) * 0.09
++                    let secure = min(0.94, max(0.28, ordinaryHold + grip + reach))
++                    let caught = turnover < opportunity * secure
++                    var play = outcome(caught ? .intercepted : .incomplete, 0)
++                    play.catchable = false
++                    play.interceptionAttemptID = arrival.defender.id
++                    if !caught {
++                        play.breakupByID = arrival.defender.id
++                        play.breakupContact = .ball
++                    }
++                    return play
++                }
++            }
+             var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
+             miss.catchable = false
+             // Only a reachable, otherwise catchable throw can become a breakup. A tight
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 24e2118..1dc2538 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -69,6 +69,10 @@ public extension PlayEvent {
+             case .intercepted: film.result = "Interception"
+             case .thrownAway: film.result = "Throwaway"
+             }
++            if let id = pass.interceptionAttemptID {
++                let result = pass.result == .intercepted ? "secured" : "knocked away"
++                film.chart.append(FilmFact(label: "Interception chance", value: "\(name(id)) · \(result)"))
++            }
+             if let response = pressureResponse {
+                 film.chart.append(FilmFact(label: "Protection adjustment", value: response.rawValue))
+             }
+diff --git a/Tests/PersonnelCoreTests/InterceptionOpportunityTests.swift b/Tests/PersonnelCoreTests/InterceptionOpportunityTests.swift
+new file mode 100644
+index 0000000..14b8bd6
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/InterceptionOpportunityTests.swift
+@@ -0,0 +1,53 @@
++import XCTest
++@testable import PersonnelCore
++
++final class InterceptionOpportunityTests: XCTestCase {
++    func testHandsDecideAReachedChanceWithoutOpeningTheRouteOrMovingItsThrow() throws {
++        let clubs = Career(seed: 51272).clubs
++        let offense = clubs[0], defense = clubs[3]
++        let qb = try XCTUnwrap(offense.depth(at: .qb).first)
++        let receiver = try XCTUnwrap(offense.depth(at: .wr).first)
++        let back = try XCTUnwrap(offense.depth(at: .rb).first)
++        let corner = try XCTUnwrap(defense.depth(at: .cb).first)
++        let outlet = try XCTUnwrap(defense.depth(at: .lb).first)
++        var weak = PassMatchup(quarterback: qb, receiver: receiver, outlet: back, protection: 70,
++                               rush: 67, coverage: 74, attack: .spread, shell: .press)
++        weak.duties = CoverageDuties(short: corner, deep: corner, outlet: outlet)
++        weak.duties?.short.skills.hands = 45
++        weak.duties?.deep.skills.hands = 45
++        var strong = weak
++        strong.duties?.short.skills.hands = 90
++        strong.duties?.deep.skills.hands = 90
++        var seen = Set<String>()
++        for seed in 1...20_000 {
++            let low = Passing.resolve(weak, seed: UInt64(seed))
++            let high = Passing.resolve(strong, seed: UInt64(seed))
++            XCTAssertEqual(low.interceptionAttemptID, high.interceptionAttemptID)
++            if high.interceptionAttemptID == nil {
++                XCTAssertEqual(low.result, high.result)
++                if high.result == .intercepted { seen.insert("ordinary interception") }
++                if high.result == .caught { seen.insert("ordinary catch") }
++            } else {
++                XCTAssertEqual(high.interceptionAttemptID, high.catchPointDefenderID)
++                XCTAssertEqual(high.interceptionAttemptID, corner.id)
++                XCTAssertEqual(low.actionTime, high.actionTime)
++                XCTAssertEqual(low.pressureTime, high.pressureTime)
++                XCTAssertEqual(low.targetAirYards, high.targetAirYards)
++                XCTAssertEqual(low.targetOpen, high.targetOpen)
++                if low.result != high.result {
++                    XCTAssertEqual(low.result, .incomplete)
++                    XCTAssertEqual(low.breakupByID, corner.id)
++                    XCTAssertEqual(low.breakupContact, .ball)
++                    XCTAssertEqual(high.result, .intercepted)
++                    XCTAssertNil(high.breakupByID)
++                    let reopened = try PropertyListDecoder().decode(PassEvidence.self, from: PropertyListEncoder().encode(high))
++                    XCTAssertEqual(reopened.interceptionAttemptID, corner.id)
++                    seen.insert("secured")
++                } else if low.result == .intercepted { seen.insert("both secure") }
++                else { seen.insert("both break up") }
++            }
++            if seen.count == 5 { break }
++        }
++        XCTAssertEqual(seen, ["ordinary interception", "ordinary catch", "secured", "both secure", "both break up"])
++    }
++}
+diff --git a/Tools/Experiments/SecondaryBallSkills/README.md b/Tools/Experiments/SecondaryBallSkills/README.md
+index 7bbffcb..79decd1 100644
+--- a/Tools/Experiments/SecondaryBallSkills/README.md
++++ b/Tools/Experiments/SecondaryBallSkills/README.md
+@@ -22,3 +22,30 @@ python nfl.py NFLVERSE_PBP_AND_ROSTER_DIR nfl.json
+ ```
+ 
+ Compile main.swift against a testing-enabled release PersonnelCore library and module. Supply an optional numeric offset to replay another 272 fixtures. The recorded files give the named player and unit outcomes, individual season highs, position totals and every week's opponent. [Simulation finding](https://github.com/MPags02/sunday-personnel/issues/125) · [Film finding](https://github.com/MPags02/sunday-personnel/issues/124)
++
++## Reached interception trial
++
++In trial `ddd5249` an assigned defender who reaches an off-target ball can secure it or knock it away. With identical throws, changing the defender's catching skill from 45 to 90 produced 2,534 and 2,746 interceptions on 105,149 throws. The released engine gave both defenders 2,608 interceptions in 105,073 throws. All quarterback read, pressure-time, release-time and depth comparisons within each engine passed. Across two calendars, 2,439 full matchup/ball-seed pairs with a named arriving defender were identical between builds. Sixteen passes went from incomplete to intercepted and one went the other way. All 952 receiver catches in those pairs remained catches.
++
++The trial raised natural league interceptions from 3,548 on 150,916 attempts to 3,644 on 150,992 attempts over 2,176 games. Each calendar had more interceptions. This first model remains experimental. On 212 identical eligible plays in two designated calibration calendars the real defenders' average hands rating was 75.1. With their actual ratings, the first model yielded 170 picks compared with the original 155. Moving the neutral point from a 65-handed defender at one yard to a 75-handed defender at 0.6 yards yielded 155 on the same plays. These are simulator calibration choices. The other six calendars are held aside for evaluation.
++
++The `throwDepth.fieldDepth` table excludes end-zone targets on both sides. On released 20-plus-yard throws aimed short of the goal line, 281 of 9,646 had a credited non-interception breakup (2.9%). Across the five NFL seasons, 1,378 of 8,845 did (15.6%). Completion rates were 31.9% and 38.4%. The pass-breakup difference remains with plenty of incompletions to inspect. Mere proximity to a receiver provides insufficient evidence to assign a breakup. [NFL Next Gen Stats on defender assignment and ball-path leverage](https://www.nfl.com/news/next-gen-stats-new-advanced-metrics-you-need-to-know-for-the-2025-nfl-season)
++
++To reproduce `matched-calendars.json`, supply original and candidate observer output at each offset in `compare.py`. Use the names `calendar-{original,candidate}-OFFSET.json`. For offsets 0 and 51499 pass `exact-{original,candidate}-OFFSET.json` as the observer’s second argument to save matchup hashes. Also build the trial observer with `-D SECURE_SWEEP` and pass `sweep-OFFSET.json`. This records the same reached opportunities with just the assigned marker's hands shifted in six steps. The unmodified core observer supplies `field-depth-OFFSET.json`. `nfl.py` supplies `nfl-field-depth.json`. Run `season.py` under each package to write `club-CLUB-ROLE.json` and `candidate-CLUB-ROLE.json` for clubs 3 and 13, with roles `control` and `promoted`.
++
++```text
++python compare.py RESULTS_DIRECTORY matched-calendars.json
++```
++
++## Calibrated trial and reopened game film
++
++In the six held-out calendars, interceptions went from 2,617 in the release to 2,623. The first trial had 2,697. Over all eight calendars the calibrated trial recorded 3,556 interceptions on 150,997 official attempts (release 3,548/150,916), 6,764 other broken passes (6,465), and 78,129 points (78,027). Those 299 additional credited breakups still leave a substantial league-level shortfall. The separate depth study is in issue #128.
++
++On 105,138 throws replayed within the calibrated engine, the 45-hands defender intercepted 2,434 and the 90-hands defender intercepted 2,679. Both variants allowed the exact same 67,856 receiver catches. In the two calibration calendars, 2,449 separately identified full matchups and ball seeds could also be paired between the release and final trial. Seven incomplete passes became interceptions, seven interceptions became incompletions, and all 955 completed balls remained catches. A change to a possession can alter subsequent game states, so the remaining throws on the two builds cannot be paired this way.
++
++Four normal Windows seasons reconciled every club's interceptions with its opponents' quarterback lines and reopened the selected player's final card. Felix Smith in the promoted Fox River career knocked down Seth Mercer's 24-yard target with 9:25 left in the fourth at Bayou Port and secured Jeremiah Khan's 42-yard target with 8:34 left in the second at Gulf Landing. Both appear in selected-snap details and count for their correct defender. A 149-play game from the release contained two recorded interceptions and no retroactively assigned interception chances. Eight selected native tests of ball skills, catcher attribution and bracket assignments passed. The production delta uses one optional event field. The same shared film fact is consumed by both clients. These runs used the packaged Windows engine, and no Apple device build was exercised.
++
++```text
++python compare.py RESULTS_DIRECTORY matched-calendars.json --arms candidate secure
++python film.py CALIBRATED_ENGINE NEW_DIRECTORY film.json --legacy RELEASED_FOX_FINALE.career
++```
+diff --git a/Tools/Experiments/SecondaryBallSkills/compare.py b/Tools/Experiments/SecondaryBallSkills/compare.py
+new file mode 100644
+index 0000000..4f1ab3e
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/compare.py
+@@ -0,0 +1,96 @@
++"""Summarize completed fixture calendars and match individual throw inputs across builds."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++
++
++OFFSETS = [0, 28523, 51499, 90719, 117353, 130021, 206209, 778831]
++FIT_OFFSETS = [0, 51499]
++DEPTHS = ["behind line", "0-5", "6-12", "13-19", "20+"]
++
++
++def read(path):
++    return json.loads(path.read_text(encoding="utf-8-sig"))
++
++
++def matched(directory, arm, offset):
++    before = read(directory / f"exact-original-{offset}.json")
++    after = read(directory / f"exact-{arm}-{offset}.json")
++    common = before.keys() & after.keys()
++    change = Counter()
++    for key in common:
++        a, b = before[key], after[key]
++        assert a[:4] == b[:4], (a,b)
++        change[f"{a[6]} to {b[6]}"] += 1
++    return dict(before=len(before), after=len(after), matched=len(common), outcomes=dict(change))
++
++
++def league(directory, arm):
++    runs = [read(directory / f"calendar-{arm}-{offset}.json") for offset in OFFSETS]
++    keys = ["fixtures", "throws", "weak intercepted", "strong intercepted", "weak caught", "strong caught",
++            "league INT", "league PBU", "league attempts", "league points", "league passing yards", "league passing TD"]
++    return {key: [run.get(key,0) for run in runs] for key in keys}
++
++
++def seasons(directory, prefix):
++    output = []
++    for club in [3,13]:
++        for role in ["control", "promoted"]:
++            run = read(directory / f"{prefix}-{club}-{role}.json")
++            corners = {name: {key: p["season"].get(key, 0) for key in ("snaps", "interceptionsMade", "passBreakups")}
++                       for name,p in run["corners"].items()}
++            output.append(dict(team=run["team"], promoted=run["promoted"], corners=corners,
++                               teamINT=run["league"][str(club)]["interceptions"],
++                               leagueINT=sum(line["interceptions"] for line in run["league"].values()),
++                               opponentYards=sum(week["opponentPassYards"] for week in run["weekly"])))
++    return output
++
++
++def depth_table(directory):
++    sim = Counter()
++    for offset in OFFSETS:
++        sim.update(read(directory / f"field-depth-{offset}.json"))
++    real = read(directory / "nfl-field-depth.json")
++    out = {}
++    for table, prefix in [("depth", "depth "), ("fieldDepth", "field depth ")]:
++        for label in DEPTHS:
++            recorded = Counter()
++            for year in real:
++                recorded.update(year[table][label])
++            game = {key: sim[prefix + label + " " + key] for key in recorded}
++            out.setdefault(table, {})[label] = {"released": game, "NFL": dict(recorded)}
++    return out
++
++
++def sweep(directory):
++    counts = Counter()
++    for offset in FIT_OFFSETS:
++        original = read(directory / f"exact-original-{offset}.json")
++        trial = read(directory / f"sweep-{offset}.json")
++        for key in original.keys() & trial.keys():
++            a, b = original[key], trial[key]
++            if len(b) <= 7:
++                continue
++            counts["eligible"] += 1
++            counts["eligible hands sum"] += float(b[7])
++            counts["old picks"] += a[6] == "intercepted"
++            for delta, result in zip([0, 4, 8, 12, 16, 20], b[8:]):
++                counts[f"offset {delta} picks"] += result == "intercepted"
++    return dict(counts)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("directory", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("--arms", nargs="+", default=["candidate"])
++    args = parser.parse_args()
++    results = {"calendarOffsets": OFFSETS, "fitOffsets": FIT_OFFSETS, "throwDepth": depth_table(args.directory),
++               "opportunitySweep": sweep(args.directory), "league": {"released": league(args.directory,"original")},
++               "ordinarySeasons": {"released": seasons(args.directory, "club")}, "sameThrows": {}}
++    for arm in args.arms:
++        results["league"][arm] = league(args.directory, arm)
++        results["ordinarySeasons"][arm] = seasons(args.directory, arm)
++        results["sameThrows"][arm] = {n: matched(args.directory,arm,n) for n in FIT_OFFSETS}
++    args.output.write_text(json.dumps(results, indent=2), encoding="utf-8")
+diff --git a/Tools/Experiments/SecondaryBallSkills/film.py b/Tools/Experiments/SecondaryBallSkills/film.py
+new file mode 100644
+index 0000000..70493cc
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/film.py
+@@ -0,0 +1,71 @@
++"""Check the named defender on secured and broken-up interception chances after loading an ordinary career."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++from season import engine, read_career
++
++
++def play(executable, folder):
++    folder.mkdir()
++    witnesses = {}
++    with engine(executable, folder) as send:
++        key = send("new", seed=51272)["careerID"]
++        send("job", key="3")
++        send("raise", screen="Roster", key="342")
++        for week in range(1, 19):
++            send("week")
++            state = read_career(folder / (key + ".career"), include_history=False)
++            game = state.get("latestGame")
++            if not game or game["playedFixture"]["scheduled"]["week"] != week:
++                continue
++            names = {p["id"]: p["name"] for team in state["clubs"] for p in team["players"]}
++            for event in game["events"]:
++                evidence = event.get("pass", {})
++                defender = evidence.get("interceptionAttemptID")
++                if defender is None or evidence["result"] in witnesses:
++                    continue
++                assert evidence["catchPointDefenderID"] == defender
++                caught = evidence["result"] == "intercepted"
++                assert (event.get("defenderID") == defender if caught else evidence["breakupByID"] == defender)
++                assert game["players"][str(defender)]["interceptionsMade" if caught else "passBreakups"] >= 1
++                send("load", key=key)
++                film = send("view", screen="Film")
++                row = next(r for r in film["rows"] if r["key"] == str(event["id"]))
++                action = "secured" if caught else "knocked away"
++                name = names[defender]
++                assert f"Interception chance: {name} · {action}" in row.get("snapChart", []), row
++                witnesses[evidence["result"]] = dict(week=week, play=event["id"], time=row["cells"][0],
++                    game=film["subtitle"], result=row["cells"][2], defender=name, action=action,
++                    airYards=evidence["targetAirYards"], receiver=names[event["targetID"]])
++            if len(witnesses) == 2:
++                return witnesses
++    raise AssertionError(f"Missing an outcome in ordinary Fox River games: {witnesses}")
++
++
++def legacy(executable, original, folder):
++    folder.mkdir()
++    file = folder / original.name
++    shutil.copyfile(original, file)
++    game = read_career(file, include_history=False)["latestGame"]
++    picks = [event for event in game["events"] if event.get("pass", {}).get("result") == "intercepted"]
++    assert picks and all("interceptionAttemptID" not in event.get("pass", {}) for event in game["events"])
++    with engine(executable, folder) as send:
++        send("load", key=file.stem)
++        rows = send("view", screen="Film")["rows"]
++        assert len(rows) == len(game["events"])
++        assert all(not any(fact.startswith("Interception chance:") for fact in row.get("snapChart", [])) for row in rows)
++    return dict(plays=len(rows), recordedInterceptions=len(picks), retroactiveChances=0)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("folder", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("--legacy", type=Path)
++    args = parser.parse_args()
++    result = play(args.engine, args.folder)
++    if args.legacy:
++        result["oldGame"] = legacy(args.engine, args.legacy, args.folder / "old-save")
++    args.output.write_text(json.dumps(result, indent=2), encoding="utf-8")
+diff --git a/Tools/Experiments/SecondaryBallSkills/main.swift b/Tools/Experiments/SecondaryBallSkills/main.swift
+index 3af6e83..ec2b04f 100644
+--- a/Tools/Experiments/SecondaryBallSkills/main.swift
++++ b/Tools/Experiments/SecondaryBallSkills/main.swift
+@@ -18,6 +18,13 @@ func markerHands(_ hands: Double, player id: Int, in match: PassMatchup) -> Pass
+ 
+ let source = Career(seed: 51272)
+ var stats: [String: Int] = [:]
++var exactCalls: [String: [String]] = [:]
++let saveNamedArrivals = CommandLine.arguments.count > 2
++// Do not depend on a process-randomized Swift Hashable seed when matching two engine builds.
++func signature(_ value: String) -> String {
++    let hash = value.utf8.reduce(UInt64(14695981039346656037)) { ($0 ^ UInt64($1)) &* 1099511628211 }
++    return String(hash, radix: 16)
++}
+ for fixture in source.schedule where fixture.week <= 18 {
+     var fixtureSeed = UInt64(714073) + UInt64(fixture.id) * 53
+     if let argument = CommandLine.arguments.dropFirst().first, let offset = UInt64(argument) { fixtureSeed += offset }
+@@ -47,7 +54,52 @@ for fixture in source.schedule where fixture.week <= 18 {
+         if pass.catchPointDefenderID == id { stats["named arrival", default: 0] += 1 }
+         if weak.breakupContact != strong.breakupContact { stats["breakup contact changed", default: 0] += 1 }
+         if weak.result != strong.result { stats["result changed", default: 0] += 1 }
++        if saveNamedArrivals && pass.catchPointDefenderID == id {
++            let key = signature("\(match) · \(ball)")
++            let value = [String(id), String(match.quarterback.id), read, String(pass.targetAirYards ?? 0),
++                         weak.result.rawValue, strong.result.rawValue, pass.result.rawValue]
++            var observed = value
++            #if SECURE_SWEEP
++            if pass.interceptionAttemptID == id {
++                let marker = [match.duties?.short, match.duties?.deep, match.duties?.outlet,
++                              match.secondRoute?.defender].compactMap { $0 }.first { $0.id == id }!
++                observed.append(String(marker.skills.hands))
++                for delta in [0, 4, 8, 12, 16, 20] {
++                    let alternative = markerHands(marker.skills.hands - Double(delta), player: id, in: match)
++                    observed.append(Passing.resolve(alternative, seed: ball).result.rawValue)
++                }
++            }
++            #endif
++            precondition(exactCalls[key] == nil || exactCalls[key] == observed)
++            exactCalls[key] = observed
++        }
++    }
++    for event in game.record.events {
++        guard event.targetID != nil, let pass = event.pass, let air = pass.targetAirYards,
++              [.caught, .intercepted, .incomplete].contains(pass.result) else { continue }
++        let band = air < 0 ? "behind line" : air <= 5 ? "0-5" : air <= 12 ? "6-12" : air <= 19 ? "13-19" : "20+"
++        let groups = air < 100 - event.spot ? ["depth ", "field depth "] : ["depth "]
++        for group in groups {
++            let prefix = group + band
++            stats[prefix + " targets", default: 0] += 1
++            if pass.result == .caught { stats[prefix + " catches", default: 0] += 1 }
++            if pass.result == .intercepted { stats[prefix + " interceptions", default: 0] += 1 }
++            if pass.breakupByID != nil { stats[prefix + " breakups", default: 0] += 1 }
++        }
+     }
++    stats["fixtures", default: 0] += 1
++    stats["league points", default: 0] += game.record.homePoints + game.record.awayPoints
++    for line in game.record.players.values {
++        stats["league INT", default: 0] += line.interceptionsMade ?? 0
++        stats["league PBU", default: 0] += line.passBreakups ?? 0
++        stats["league attempts", default: 0] += line.attempts
++        stats["league passing TD", default: 0] += line.passTD
++        stats["league passing yards", default: 0] += line.passYards
++    }
++}
++if saveNamedArrivals {
++    let encoded = try JSONSerialization.data(withJSONObject: exactCalls, options: [.sortedKeys])
++    try encoded.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+ }
+ let output = try JSONSerialization.data(withJSONObject: stats, options: [.prettyPrinted, .sortedKeys])
+ print(String(decoding: output, as: UTF8.self))
+diff --git a/Tools/Experiments/SecondaryBallSkills/matched-calendars.json b/Tools/Experiments/SecondaryBallSkills/matched-calendars.json
+new file mode 100644
+index 0000000..898fb21
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/matched-calendars.json
+@@ -0,0 +1,830 @@
++{
++  "calendarOffsets": [
++    0,
++    28523,
++    51499,
++    90719,
++    117353,
++    130021,
++    206209,
++    778831
++  ],
++  "fitOffsets": [
++    0,
++    51499
++  ],
++  "throwDepth": {
++    "depth": {
++      "behind line": {
++        "released": {
++          "targets": 22687,
++          "catches": 18508,
++          "breakups": 1062,
++          "interceptions": 331
++        },
++        "NFL": {
++          "targets": 15071,
++          "catches": 12496,
++          "breakups": 1154,
++          "interceptions": 117
++        }
++      },
++      "0-5": {
++        "released": {
++          "targets": 52773,
++          "catches": 37933,
++          "breakups": 2636,
++          "interceptions": 1064
++        },
++        "NFL": {
++          "targets": 30195,
++          "catches": 23010,
++          "breakups": 2449,
++          "interceptions": 344
++        }
++      },
++      "6-12": {
++        "released": {
++          "targets": 50010,
++          "breakups": 2234,
++          "catches": 30950,
++          "interceptions": 1207
++        },
++        "NFL": {
++          "targets": 19893,
++          "breakups": 2411,
++          "catches": 12855,
++          "interceptions": 488
++        }
++      },
++      "13-19": {
++        "released": {
++          "targets": 6039,
++          "catches": 2774,
++          "breakups": 215,
++          "interceptions": 281
++        },
++        "NFL": {
++          "targets": 11255,
++          "catches": 6283,
++          "breakups": 1460,
++          "interceptions": 449
++        }
++      },
++      "20+": {
++        "released": {
++          "targets": 11009,
++          "catches": 3514,
++          "interceptions": 665,
++          "breakups": 318
++        },
++        "NFL": {
++          "targets": 10054,
++          "catches": 3735,
++          "interceptions": 616,
++          "breakups": 1601
++        }
++      }
++    },
++    "fieldDepth": {
++      "behind line": {
++        "released": {
++          "targets": 22687,
++          "catches": 18508,
++          "breakups": 1062,
++          "interceptions": 331
++        },
++        "NFL": {
++          "targets": 15071,
++          "catches": 12496,
++          "breakups": 1154,
++          "interceptions": 117
++        }
++      },
++      "0-5": {
++        "released": {
++          "targets": 52134,
++          "catches": 37547,
++          "breakups": 2594,
++          "interceptions": 1041
++        },
++        "NFL": {
++          "targets": 28423,
++          "catches": 22125,
++          "breakups": 2148,
++          "interceptions": 304
++        }
++      },
++      "6-12": {
++        "released": {
++          "targets": 47306,
++          "breakups": 2040,
++          "catches": 29475,
++          "interceptions": 1111
++        },
++        "NFL": {
++          "targets": 18254,
++          "breakups": 2084,
++          "catches": 12251,
++          "interceptions": 429
++        }
++      },
++      "13-19": {
++        "released": {
++          "targets": 5789,
++          "catches": 2665,
++          "breakups": 206,
++          "interceptions": 267
++        },
++        "NFL": {
++          "targets": 10234,
++          "catches": 5947,
++          "breakups": 1278,
++          "interceptions": 405
++        }
++      },
++      "20+": {
++        "released": {
++          "targets": 9646,
++          "catches": 3081,
++          "interceptions": 589,
++          "breakups": 281
++        },
++        "NFL": {
++          "targets": 8845,
++          "catches": 3400,
++          "interceptions": 547,
++          "breakups": 1378
++        }
++      }
++    }
++  },
++  "opportunitySweep": {
++    "eligible": 212,
++    "eligible hands sum": 15916.0,
++    "old picks": 155,
++    "offset 0 picks": 170,
++    "offset 4 picks": 165,
++    "offset 8 picks": 161,
++    "offset 12 picks": 157,
++    "offset 16 picks": 155,
++    "offset 20 picks": 152
++  },
++  "league": {
++    "released": {
++      "fixtures": [
++        272,
++        272,
++        272,
++        272,
++        272,
++        272,
++        272,
++        272
++      ],
++      "throws": [
++        12940,
++        13232,
++        13138,
++        13165,
++        13132,
++        13100,
++        13188,
++        13178
++      ],
++      "weak intercepted": [
++        334,
++        314,
++        342,
++        339,
++        315,
++        304,
++        332,
++        328
++      ],
++      "strong intercepted": [
++        334,
++        314,
++        342,
++        339,
++        315,
++        304,
++        332,
++        328
++      ],
++      "weak caught": [
++        8347,
++        8580,
++        8483,
++        8438,
++        8557,
++        8355,
++        8564,
++        8492
++      ],
++      "strong caught": [
++        8347,
++        8580,
++        8483,
++        8438,
++        8557,
++        8355,
++        8564,
++        8492
++      ],
++      "league INT": [
++        468,
++        414,
++        463,
++        440,
++        438,
++        427,
++        467,
++        431
++      ],
++      "league PBU": [
++        793,
++        809,
++        830,
++        834,
++        821,
++        782,
++        797,
++        799
++      ],
++      "league attempts": [
++        18739,
++        18980,
++        18886,
++        18863,
++        18828,
++        18892,
++        18885,
++        18843
++      ],
++      "league points": [
++        9512,
++        10034,
++        9522,
++        9566,
++        9971,
++        9638,
++        9867,
++        9917
++      ],
++      "league passing yards": [
++        113684,
++        119265,
++        114305,
++        115752,
++        118123,
++        115269,
++        116925,
++        117150
++      ],
++      "league passing TD": [
++        601,
++        652,
++        594,
++        617,
++        613,
++        590,
++        619,
++        631
++      ]
++    },
++    "candidate": {
++      "fixtures": [
++        272,
++        272,
++        272,
++        272,
++        272,
++        272,
++        272,
++        272
++      ],
++      "throws": [
++        12952,
++        13215,
++        13182,
++        13163,
++        13141,
++        13126,
++        13205,
++        13165
++      ],
++      "weak intercepted": [
++        328,
++        306,
++        330,
++        338,
++        296,
++        296,
++        322,
++        318
++      ],
++      "strong intercepted": [
++        350,
++        333,
++        353,
++        372,
++        330,
++        317,
++        340,
++        351
++      ],
++      "weak caught": [
++        8354,
++        8576,
++        8505,
++        8439,
++        8547,
++        8384,
++        8569,
++        8492
++      ],
++      "strong caught": [
++        8354,
++        8576,
++        8505,
++        8439,
++        8547,
++        8384,
++        8569,
++        8492
++      ],
++      "league INT": [
++        473,
++        428,
++        474,
++        468,
++        446,
++        433,
++        472,
++        450
++      ],
++      "league PBU": [
++        814,
++        827,
++        860,
++        861,
++        850,
++        804,
++        824,
++        831
++      ],
++      "league attempts": [
++        18757,
++        18960,
++        18946,
++        18843,
++        18839,
++        18909,
++        18906,
++        18832
++      ],
++      "league points": [
++        9518,
++        10028,
++        9572,
++        9668,
++        9924,
++        9687,
++        9846,
++        9925
++      ],
++      "league passing yards": [
++        113838,
++        119218,
++        114238,
++        115752,
++        117833,
++        115442,
++        117182,
++        117497
++      ],
++      "league passing TD": [
++        604,
++        649,
++        599,
++        615,
++        609,
++        594,
++        623,
++        639
++      ]
++    },
++    "secure": {
++      "fixtures": [
++        272,
++        272,
++        272,
++        272,
++        272,
++        272,
++        272,
++        272
++      ],
++      "throws": [
++        12953,
++        13251,
++        13163,
++        13149,
++        13110,
++        13163,
++        13192,
++        13157
++      ],
++      "weak intercepted": [
++        312,
++        300,
++        318,
++        319,
++        291,
++        280,
++        308,
++        306
++      ],
++      "strong intercepted": [
++        343,
++        323,
++        353,
++        353,
++        322,
++        310,
++        334,
++        341
++      ],
++      "weak caught": [
++        8359,
++        8588,
++        8488,
++        8440,
++        8530,
++        8410,
++        8566,
++        8475
++      ],
++      "strong caught": [
++        8359,
++        8588,
++        8488,
++        8440,
++        8530,
++        8410,
++        8566,
++        8475
++      ],
++      "league INT": [
++        467,
++        415,
++        466,
++        449,
++        436,
++        424,
++        462,
++        437
++      ],
++      "league PBU": [
++        828,
++        847,
++        864,
++        880,
++        855,
++        815,
++        842,
++        833
++      ],
++      "league attempts": [
++        18750,
++        19003,
++        18908,
++        18858,
++        18795,
++        18941,
++        18907,
++        18835
++      ],
++      "league points": [
++        9546,
++        10002,
++        9575,
++        9606,
++        9959,
++        9709,
++        9830,
++        9902
++      ],
++      "league passing yards": [
++        113781,
++        119410,
++        114034,
++        115595,
++        117742,
++        115444,
++        116942,
++        117137
++      ],
++      "league passing TD": [
++        604,
++        653,
++        598,
++        616,
++        614,
++        593,
++        617,
++        634
++      ]
++    }
++  },
++  "ordinarySeasons": {
++    "released": [
++      {
++        "team": "Fox River Pilots",
++        "promoted": false,
++        "corners": {
++          "Victor Collins": {
++            "snaps": 1067,
++            "interceptionsMade": 1,
++            "passBreakups": 5
++          },
++          "Felix Smith": {
++            "snaps": 576,
++            "interceptionsMade": 1,
++            "passBreakups": 1
++          }
++        },
++        "teamINT": 15,
++        "leagueINT": 491,
++        "opponentYards": 3516
++      },
++      {
++        "team": "Fox River Pilots",
++        "promoted": true,
++        "corners": {
++          "Victor Collins": {
++            "snaps": 1082,
++            "interceptionsMade": 2,
++            "passBreakups": 1
++          },
++          "Felix Smith": {
++            "snaps": 1082,
++            "interceptionsMade": 5,
++            "passBreakups": 8
++          }
++        },
++        "teamINT": 15,
++        "leagueINT": 469,
++        "opponentYards": 3468
++      },
++      {
++        "team": "Silver Basin Comets",
++        "promoted": false,
++        "corners": {
++          "Jacob Coleman": {
++            "snaps": 692,
++            "interceptionsMade": 0,
++            "passBreakups": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 1076,
++            "interceptionsMade": 5,
++            "passBreakups": 3
++          }
++        },
++        "teamINT": 15,
++        "leagueINT": 481,
++        "opponentYards": 4345
++      },
++      {
++        "team": "Silver Basin Comets",
++        "promoted": true,
++        "corners": {
++          "Jacob Coleman": {
++            "snaps": 619,
++            "interceptionsMade": 1,
++            "passBreakups": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 1051,
++            "interceptionsMade": 1,
++            "passBreakups": 0
++          }
++        },
++        "teamINT": 16,
++        "leagueINT": 496,
++        "opponentYards": 4432
++      }
++    ],
++    "candidate": [
++      {
++        "team": "Fox River Pilots",
++        "promoted": false,
++        "corners": {
++          "Victor Collins": {
++            "snaps": 765,
++            "interceptionsMade": 1,
++            "passBreakups": 4
++          },
++          "Felix Smith": {
++            "snaps": 1143,
++            "interceptionsMade": 5,
++            "passBreakups": 3
++          }
++        },
++        "teamINT": 14,
++        "leagueINT": 499,
++        "opponentYards": 3488
++      },
++      {
++        "team": "Fox River Pilots",
++        "promoted": true,
++        "corners": {
++          "Victor Collins": {
++            "snaps": 1160,
++            "interceptionsMade": 1,
++            "passBreakups": 3
++          },
++          "Felix Smith": {
++            "snaps": 1164,
++            "interceptionsMade": 4,
++            "passBreakups": 6
++          }
++        },
++        "teamINT": 15,
++        "leagueINT": 507,
++        "opponentYards": 3820
++      },
++      {
++        "team": "Silver Basin Comets",
++        "promoted": false,
++        "corners": {
++          "Jacob Coleman": {
++            "snaps": 1087,
++            "interceptionsMade": 1,
++            "passBreakups": 2
++          },
++          "Gregory Fisher": {
++            "snaps": 1062,
++            "interceptionsMade": 1,
++            "passBreakups": 1
++          }
++        },
++        "teamINT": 11,
++        "leagueINT": 467,
++        "opponentYards": 4355
++      },
++      {
++        "team": "Silver Basin Comets",
++        "promoted": true,
++        "corners": {
++          "Jacob Coleman": {
++            "snaps": 1123,
++            "interceptionsMade": 2,
++            "passBreakups": 1
++          },
++          "Gregory Fisher": {
++            "snaps": 1096,
++            "interceptionsMade": 5,
++            "passBreakups": 2
++          }
++        },
++        "teamINT": 16,
++        "leagueINT": 475,
++        "opponentYards": 4409
++      }
++    ],
++    "secure": [
++      {
++        "team": "Fox River Pilots",
++        "promoted": false,
++        "corners": {
++          "Victor Collins": {
++            "snaps": 642,
++            "interceptionsMade": 1,
++            "passBreakups": 4
++          },
++          "Felix Smith": {
++            "snaps": 1118,
++            "interceptionsMade": 4,
++            "passBreakups": 3
++          }
++        },
++        "teamINT": 15,
++        "leagueINT": 495,
++        "opponentYards": 3421
++      },
++      {
++        "team": "Fox River Pilots",
++        "promoted": true,
++        "corners": {
++          "Victor Collins": {
++            "snaps": 851,
++            "interceptionsMade": 2,
++            "passBreakups": 2
++          },
++          "Felix Smith": {
++            "snaps": 1101,
++            "interceptionsMade": 5,
++            "passBreakups": 6
++          }
++        },
++        "teamINT": 16,
++        "leagueINT": 447,
++        "opponentYards": 3724
++      },
++      {
++        "team": "Silver Basin Comets",
++        "promoted": false,
++        "corners": {
++          "Jacob Coleman": {
++            "snaps": 1104,
++            "interceptionsMade": 0,
++            "passBreakups": 0
++          },
++          "Gregory Fisher": {
++            "snaps": 925,
++            "interceptionsMade": 1,
++            "passBreakups": 3
++          }
++        },
++        "teamINT": 7,
++        "leagueINT": 461,
++        "opponentYards": 4400
++      },
++      {
++        "team": "Silver Basin Comets",
++        "promoted": true,
++        "corners": {
++          "Jacob Coleman": {
++            "snaps": 875,
++            "interceptionsMade": 4,
++            "passBreakups": 1
++          },
++          "Gregory Fisher": {
++            "snaps": 1054,
++            "interceptionsMade": 1,
++            "passBreakups": 2
++          }
++        },
++        "teamINT": 12,
++        "leagueINT": 508,
++        "opponentYards": 4552
++      }
++    ]
++  },
++  "sameThrows": {
++    "candidate": {
++      "0": {
++        "before": 1247,
++        "after": 1252,
++        "matched": 1230,
++        "outcomes": {
++          "incomplete to incomplete": 675,
++          "caught to caught": 472,
++          "intercepted to intercepted": 75,
++          "incomplete to intercepted": 8
++        }
++      },
++      "51499": {
++        "before": 1226,
++        "after": 1237,
++        "matched": 1209,
++        "outcomes": {
++          "caught to caught": 480,
++          "incomplete to incomplete": 641,
++          "intercepted to intercepted": 79,
++          "intercepted to incomplete": 1,
++          "incomplete to intercepted": 8
++        }
++      }
++    },
++    "secure": {
++      "0": {
++        "before": 1247,
++        "after": 1249,
++        "matched": 1238,
++        "outcomes": {
++          "incomplete to incomplete": 686,
++          "caught to caught": 473,
++          "intercepted to intercepted": 73,
++          "intercepted to incomplete": 4,
++          "incomplete to intercepted": 2
++        }
++      },
++      "51499": {
++        "before": 1226,
++        "after": 1231,
++        "matched": 1211,
++        "outcomes": {
++          "caught to caught": 482,
++          "incomplete to incomplete": 643,
++          "intercepted to intercepted": 78,
++          "intercepted to incomplete": 3,
++          "incomplete to intercepted": 5
++        }
++      }
++    }
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/SecondaryBallSkills/nfl.py b/Tools/Experiments/SecondaryBallSkills/nfl.py
+index 77d8540..e979d28 100644
+--- a/Tools/Experiments/SecondaryBallSkills/nfl.py
++++ b/Tools/Experiments/SecondaryBallSkills/nfl.py
+@@ -11,15 +11,32 @@ def season(directory, year):
+         positions = {r["gsis_id"]: r["position"] for r in csv.DictReader(stream) if r["gsis_id"]}
+     teams, players, types = Counter(), Counter(), Counter()
+     totals = Counter()
++    depth, fieldDepth = {}, {}
++    defended = Counter()
+     with gzip.open(directory / f"play_by_play_{year}.csv.gz", "rt", encoding="utf-8") as stream:
+         for row in csv.DictReader(stream):
+             if row["season_type"]!="REG" or row["play_type"]=="no_play" or row.get("two_point_attempt") in {"1", "1.0"}:
+                 continue
+             if row["pass_attempt"] in {"1", "1.0"} and row.get("sack") not in {"1", "1.0"}:
+                 totals["attempts"]+=1
++            targetDepth = row["air_yards"]
++            bands = []
++            if row["receiver_player_id"] and targetDepth and targetDepth != "NA" and row["pass_attempt"] in {"1","1.0"}:
++                air = float(targetDepth)
++                label = "behind line" if air < 0 else "0-5" if air <= 5 else "6-12" if air <= 12 else "13-19" if air <= 19 else "20+"
++                bands.append(depth.setdefault(label, Counter()))
++                if row["yardline_100"] not in {"", "NA"} and air < float(row["yardline_100"]):
++                    bands.append(fieldDepth.setdefault(label, Counter()))
++                for band in bands:
++                    band["targets"] += 1
++                    if row["interception"] in {"1","1.0"}: band["interceptions"] += 1
++                    if row["complete_pass"] in {"1","1.0"}: band["catches"] += 1
+             if row["interception"] not in {"1", "1.0"}:
+                 if row["pass_defense_1_player_id"] or row["pass_defense_2_player_id"]:
+                     totals["brokenUpPasses"]+=1
++                    defender = row["pass_defense_1_player_id"] or row["pass_defense_2_player_id"]
++                    defended[positions.get(defender, "unlisted")] += 1
++                    for band in bands: band["breakups"] += 1
+                 continue
+             totals["interceptions"]+=1
+             teams[row["defteam"]]+=1
+@@ -27,7 +44,8 @@ def season(directory, year):
+             players[pid]+=1
+             types[positions.get(pid,"unlisted")]+=1
+     return dict(year=year, totals=dict(totals), minClub=min(teams.values()), maxClub=max(teams.values()),
+-                topIndividual=max(players.values()), positions=dict(types))
++                topIndividual=max(players.values()), positions=dict(types), breakupsByPosition=dict(defended), depth=depth,
++                fieldDepth=fieldDepth)
+ 
+ if __name__=="__main__":
+     p=argparse.ArgumentParser(description=__doc__)
+diff --git a/Tools/Experiments/SecondaryBallSkills/reopened-film.json b/Tools/Experiments/SecondaryBallSkills/reopened-film.json
+new file mode 100644
+index 0000000..7b234b8
+--- /dev/null
++++ b/Tools/Experiments/SecondaryBallSkills/reopened-film.json
+@@ -0,0 +1,29 @@
++{
++  "incomplete": {
++    "week": 5,
++    "play": 131,
++    "time": "Q4 9:25",
++    "game": "Fox River Pilots 21   at   Bayou Port Egrets 24",
++    "result": "Pass broken up \u00b7 deep target",
++    "defender": "Felix Smith",
++    "action": "knocked away",
++    "airYards": 24,
++    "receiver": "Seth Mercer"
++  },
++  "intercepted": {
++    "week": 7,
++    "play": 51,
++    "time": "Q2 8:34",
++    "game": "Fox River Pilots 27   at   Gulf Landing Skippers 17",
++    "result": "Interception \u00b7 deep target",
++    "defender": "Felix Smith",
++    "action": "secured",
++    "airYards": 42,
++    "receiver": "Jeremiah Khan"
++  },
++  "oldGame": {
++    "plays": 149,
++    "recordedInterceptions": 2,
++    "retroactiveChances": 0
++  }
++}
+\ No newline at end of file

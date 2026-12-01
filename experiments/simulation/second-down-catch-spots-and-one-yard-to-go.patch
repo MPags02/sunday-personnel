@@ -1,0 +1,2344 @@
+From 1f1ecf094123a18c7fb7fbb79f640d9753bc79cd Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:06:01 -0600
+Subject: [PATCH] Trace who reaches the sticks on second down in 612 games and
+ five NFL seasons
+
+---
+ .../SecondDown/README.md                      |   23 +
+ .../SecondDown/compare.py                     |  100 +
+ .../SecondDown/main.swift                     |   52 +
+ .../SecondDown/second-down-outcomes.json      | 2125 +++++++++++++++++
+ 4 files changed, 2300 insertions(+)
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/SecondDown/README.md
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/SecondDown/compare.py
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/SecondDown/main.swift
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/SecondDown/second-down-outcomes.json
+
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/README.md b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/README.md
+new file mode 100644
+index 0000000..ec07bf9
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/README.md
+@@ -0,0 +1,23 @@
++# What leaves third-and-one?
++
++On second down with six to nine yards to go, a completed pass converted 64.6% of the time in 612 simulated games and 54.4% in 1,359 NFL games. The next snap was third-and-one after 7.4% of those game completions and 10.4% of the NFL completions. Short rushing plays also differed. On second-and-one through second-and-three, the offense converted 73.7% of designed runs in the game and 65.3% in the NFL. [Counts and individual seasons](second-down-outcomes.json)
++
++| Where the pass was caught on second-and-6 through second-and-9 | Game catches | Game first down | NFL catches | NFL first down | Median yards after catch, game / NFL |
++| --- | ---: | ---: | ---: | ---: | ---: |
++| At or beyond the line to gain | 801 | 100.0% | 2,082 | 99.7% | 3 / 1 |
++| One to three yards short | 469 | 63.8% | 1,507 | 49.8% | 3 / 2 |
++| Four or more yards short | 1,158 | 39.1% | 3,699 | 30.8% | 5 / 5 |
++
++Among catches one to three yards short, the receiver gained zero or fewer yards after the catch on 22.6% of game plays and 30.5% of NFL plays. Applying the NFL conversion rates to the game's number of catches in these three groups gives 57.2%, compared with the game's observed 64.0% for the same catches. That narrows the investigation to the receiver and tackler after arrival. Yards of separation, route, approach angle and defender's leverage can still differ within each group.
++
++## Reproduce
++
++Build `main.swift` against a testing-enabled copy of PersonnelCore from public main `e3d1bcd`. Each job plays a complete 17-game schedule, recording both teams. The first 24 jobs reproduce the scoring study. The following 12 use fresh seeds. In each set, the seed advances by 157 and the opening cycles through the three available clubs.
++
++```text
++second-down.exe 24 812471 original-jobs.json
++second-down.exe 12 917323 new-jobs.json
++python compare.py original-jobs.json new-jobs.json nfl-play-by-play-folder second-down-outcomes.json
++```
++
++The NFL input is the regular season from 2021 through 2025 in the nflverse play-by-play files. The comparison excludes turnovers, penalties on the measured play, and scrambles from designed runs. The catch-location split requires recorded air yards and a catch in the field of play or on the goal line. NFL completions with unspecified depth or a catch inside the end zone can still count in the overall completion denominator. NFL next-down counts use the next recorded snap with down and possession in the same half, skipping nullified plays. The game observer reads the immediate next event. The results include the separate number of plays where gain was exactly one yard short. For completed second-and-6 through second-and-9, those counts were 183 in the game and 804 in the NFL. [NFL play-by-play data and field dictionary](https://nflreadr.nflverse.com/reference/load_pbp.html)
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/compare.py b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/compare.py
+new file mode 100644
+index 0000000..1594f5f
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/compare.py
+@@ -0,0 +1,100 @@
++"""Compare clean second downs and their next scrimmage snap in completed regular seasons."""
++import csv
++import gzip
++from collections import Counter, defaultdict
++import hashlib
++import json
++from pathlib import Path
++from statistics import median
++import sys
++
++def yes(r,key):
++    return r.get(key) in ('1','1.0','TRUE')
++
++def integer(value):
++    return int(float(value)) if value not in ('','NA',None) else None
++
++def real(path):
++    snaps=[]
++    previous=None
++    games=set()
++    with gzip.open(path,'rt',encoding='utf-8') as f:
++        for r in csv.DictReader(f):
++            if r['season_type']!='REG':continue
++            game,offense=r['game_id'],r['posteam']
++            games.add(game)
++            down=integer(r['down'])
++            if down is None or not offense or r['play_type'] in ('','no_play','extra_point'):continue
++            distance=integer(r['ydstogo'])
++            if previous:
++                old,match,club,half=previous
++                if game==match and club==offense and r['game_half']==half and down==3 and distance is not None:
++                    old['followingDistance']=distance
++            previous=None
++            if down!=2 or r['play_type'] not in ('run','pass','qb_kneel','qb_spike') or yes(r,'penalty'):continue
++            gain,field=integer(r['yards_gained']),integer(r['yardline_100'])
++            if None in (gain,field,distance):continue
++            kind=('sack' if yes(r,'sack') else 'interception' if yes(r,'interception') else
++                  'completion' if yes(r,'complete_pass') else 'scramble' if yes(r,'qb_scramble') else
++                  'kneel' if r['play_type']=='qb_kneel' else 'run' if r['play_type']=='run' else 'incompletion')
++            snap=dict(distance=distance,gain=gain,field=100-field,kind=kind,air=integer(r['air_yards']),
++                      first=yes(r,'first_down') or yes(r,'pass_touchdown') or yes(r,'rush_touchdown'),
++                      turnover=yes(r,'interception') or yes(r,'fumble_lost'),followingDistance=None)
++            snaps.append(snap)
++            previous=snap,game,offense,r['game_half']
++    assert len(games) in (271,272)
++    return snaps,len(games)
++
++def summary(snaps,games):
++    groups=defaultdict(list)
++    for s in snaps:
++        if s.get('turnover'):continue
++        d=s['distance']
++        if 6<=d<=9 and s['kind'] in ('completion','incompletion','run','scramble','sack'):
++            groups['second 6–9 • '+s['kind']].append(s)
++        if 1<=d<=3 and s['kind'] in ('run','completion','incompletion','scramble','sack'):
++            groups['second 1–3 • '+s['kind']].append(s)
++        if 1<=d<=3 and s['kind']=='run':groups['second '+str(d)+' • run'].append(s)
++        if s.get('followingDistance')==1:
++            groups['next snap third-and-one • all'].append(s)
++            groups['next snap third-and-one • '+s['kind']].append(s)
++    result={}
++    for label,items in sorted(groups.items()):
++        landed=[s for s in items if s['kind']=='completion' and s.get('air') is not None and
++                s['air']<=100-s['field']]
++        geometry={}
++        for text,group in [
++            ('at or past the sticks',[s for s in landed if s['air']>=s['distance']]),
++            ('1–3 short of the sticks',[s for s in landed if 1<=s['distance']-s['air']<=3]),
++            ('4 or more short of the sticks',[s for s in landed if s['distance']-s['air']>=4])]:
++            if group:
++                geometry[text]=dict(catches=len(group),leftOne=sum(s['followingDistance']==1 if 'followingDistance' in s else False for s in group),
++                                    converted=sum(s['first'] for s in group),medianYac=median(s['gain']-s['air'] for s in group),
++                                    stoppedAtCatch=sum(s['gain']<=s['air'] for s in group))
++        result[label]=dict(snaps=len(items),snapsPerGame=round(len(items)/games,4),converted=sum(s['first'] for s in items),
++            gainedOneLessThanDistance=sum(s['gain']==s['distance']-1 and not s['first'] for s in items),
++            nextThirdAndOne=sum(s.get('followingDistance')==1 for s in items),
++            gradeByLandingPoint=geometry)
++    return dict(games=games,allSecondDownSnaps=len(snaps),groups=result)
++
++def show(record):
++    for key in ('second 6–9 • completion','second 6–9 • incompletion','second 1–3 • run','next snap third-and-one • all'):
++        r=record['groups'][key]
++        print(key,r['snaps'],round(r['snapsPerGame'],2),round(100*r['converted']/r['snaps'],1),
++              round(100*r['nextThirdAndOne']/r['snaps'],1))
++
++if __name__=='__main__':
++    known,fresh,nfl_folder,out=map(Path,sys.argv[1:])
++    prior=json.loads(known.read_bytes());holdout=json.loads(fresh.read_bytes())
++    report={'shippedSame24Jobs':summary(prior,408),'shipped12NewJobs':summary(holdout,204),
++            'shippedAll':summary(prior+holdout,612),'nfl':{}}
++    all_nfl=[]
++    games=0
++    for year in range(2021,2026):
++        p=nfl_folder/f'play_by_play_{year}.csv.gz'
++        rows,n=real(p);all_nfl.extend(rows);games+=n
++        report['nfl'][year]=summary(rows,n)
++        report['nfl'][year]['sourceSHA256']=hashlib.sha256(p.read_bytes()).hexdigest()
++    report['nflAll']=summary(all_nfl,games)
++    show(report['shippedAll']);show(report['nflAll'])
++    out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/main.swift b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/main.swift
+new file mode 100644
+index 0000000..3519e58
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/main.swift
+@@ -0,0 +1,52 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Snap: Encodable {
++    let seed, week, id, club, down, distance, field, gain: Int
++    let kind: String
++    let first, touchdown, turnover: Bool
++    let air, passer, runner, receiver, tackler: Int?
++    let target, separation: String?
++    let followingDistance: Int?
++}
++
++let args = CommandLine.arguments
++let count = Int(args[1])!
++let start = Int(args[2])!
++var snaps = [Snap]()
++for index in 0..<count {
++    let seed = start + 157 * index
++    var career = Career(seed: UInt64(seed))
++    let user = career.openings[index % 3]
++    try career.acceptJob(user)
++    var games = 0
++    while career.week <= 18 {
++        let week = career.week
++        let hasGame = career.schedule.contains { $0.week == week && $0.includes(user) }
++        try career.advanceWeek()
++        guard hasGame, let game = career.latestGame else { continue }
++        games += 1
++        for (i, play) in game.events.enumerated() where play.down == 2 {
++            guard ![.kickoff,.fieldGoal,.missedKick,.punt,.offensivePenalty,.defensivePenalty].contains(play.kind) else { continue }
++            let next = i+1 < game.events.count ? game.events[i+1] : nil
++            let nextDistance: Int? = next.flatMap {
++                guard $0.offenseID == play.offenseID, $0.down == 3,
++                      (play.quarter != 2 || $0.quarter != 3),
++                      ![.kickoff,.punt,.fieldGoal,.missedKick].contains($0.kind) else { return nil }
++                return $0.toGo
++            }
++            let td = play.points >= 6 && play.scoringTeam == play.offenseID
++            snaps.append(Snap(seed: seed, week: week, id: play.id, club: play.offenseID, down: play.down,
++                              distance: play.toGo, field: play.spot, gain: play.yards, kind: play.kind.rawValue,
++                              first: play.firstDown || td, touchdown: td, turnover: play.turnoverLostBy == play.offenseID,
++                              air: play.pass?.targetAirYards, passer: play.passerID, runner: play.carrierID,
++                              receiver: play.targetID, tackler: play.tackle?.playerID,
++                              target: play.pass?.target?.rawValue, separation: play.pass?.catchLeverage?.rawValue,
++                              followingDistance: nextDistance))
++        }
++    }
++    precondition(games == 17)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = .sortedKeys
++try encoder.encode(snaps).write(to: URL(fileURLWithPath: args[3]))
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/second-down-outcomes.json b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/second-down-outcomes.json
+new file mode 100644
+index 0000000..2065ea4
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/SecondDown/second-down-outcomes.json
+@@ -0,0 +1,2125 @@
++{
++  "shippedSame24Jobs": {
++    "games": 408,
++    "allSecondDownSnaps": 17179,
++    "groups": {
++      "next snap third-and-one • all": {
++        "snaps": 904,
++        "snapsPerGame": 2.2157,
++        "converted": 0,
++        "gainedOneLessThanDistance": 904,
++        "nextThirdAndOne": 904,
++        "gradeByLandingPoint": {
++          "1–3 short of the sticks": {
++            "catches": 138,
++            "leftOne": 138,
++            "converted": 0,
++            "medianYac": 0.5,
++            "stoppedAtCatch": 69
++          },
++          "4 or more short of the sticks": {
++            "catches": 192,
++            "leftOne": 192,
++            "converted": 0,
++            "medianYac": 6.0,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "next snap third-and-one • completion": {
++        "snaps": 330,
++        "snapsPerGame": 0.8088,
++        "converted": 0,
++        "gainedOneLessThanDistance": 330,
++        "nextThirdAndOne": 330,
++        "gradeByLandingPoint": {
++          "1–3 short of the sticks": {
++            "catches": 138,
++            "leftOne": 138,
++            "converted": 0,
++            "medianYac": 0.5,
++            "stoppedAtCatch": 69
++          },
++          "4 or more short of the sticks": {
++            "catches": 192,
++            "leftOne": 192,
++            "converted": 0,
++            "medianYac": 6.0,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "next snap third-and-one • incompletion": {
++        "snaps": 115,
++        "snapsPerGame": 0.2819,
++        "converted": 0,
++        "gainedOneLessThanDistance": 115,
++        "nextThirdAndOne": 115,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • run": {
++        "snaps": 445,
++        "snapsPerGame": 1.0907,
++        "converted": 0,
++        "gainedOneLessThanDistance": 445,
++        "nextThirdAndOne": 445,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • scramble": {
++        "snaps": 14,
++        "snapsPerGame": 0.0343,
++        "converted": 0,
++        "gainedOneLessThanDistance": 14,
++        "nextThirdAndOne": 14,
++        "gradeByLandingPoint": {}
++      },
++      "second 1 • run": {
++        "snaps": 454,
++        "snapsPerGame": 1.1127,
++        "converted": 379,
++        "gainedOneLessThanDistance": 33,
++        "nextThirdAndOne": 33,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • completion": {
++        "snaps": 664,
++        "snapsPerGame": 1.6275,
++        "converted": 624,
++        "gainedOneLessThanDistance": 18,
++        "nextThirdAndOne": 17,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 400,
++            "leftOne": 0,
++            "converted": 400,
++            "medianYac": 3.0,
++            "stoppedAtCatch": 98
++          },
++          "1–3 short of the sticks": {
++            "catches": 122,
++            "leftOne": 15,
++            "converted": 100,
++            "medianYac": 5.0,
++            "stoppedAtCatch": 17
++          },
++          "4 or more short of the sticks": {
++            "catches": 94,
++            "leftOne": 2,
++            "converted": 76,
++            "medianYac": 8.5,
++            "stoppedAtCatch": 5
++          }
++        }
++      },
++      "second 1–3 • incompletion": {
++        "snaps": 404,
++        "snapsPerGame": 0.9902,
++        "converted": 0,
++        "gainedOneLessThanDistance": 116,
++        "nextThirdAndOne": 115,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • run": {
++        "snaps": 1239,
++        "snapsPerGame": 3.0368,
++        "converted": 903,
++        "gainedOneLessThanDistance": 127,
++        "nextThirdAndOne": 127,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • sack": {
++        "snaps": 70,
++        "snapsPerGame": 0.1716,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • scramble": {
++        "snaps": 31,
++        "snapsPerGame": 0.076,
++        "converted": 31,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 2 • run": {
++        "snaps": 463,
++        "snapsPerGame": 1.1348,
++        "converted": 331,
++        "gainedOneLessThanDistance": 49,
++        "nextThirdAndOne": 49,
++        "gradeByLandingPoint": {}
++      },
++      "second 3 • run": {
++        "snaps": 322,
++        "snapsPerGame": 0.7892,
++        "converted": 193,
++        "gainedOneLessThanDistance": 45,
++        "nextThirdAndOne": 45,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • completion": {
++        "snaps": 1636,
++        "snapsPerGame": 4.0098,
++        "converted": 1033,
++        "gainedOneLessThanDistance": 124,
++        "nextThirdAndOne": 123,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 519,
++            "leftOne": 0,
++            "converted": 519,
++            "medianYac": 3,
++            "stoppedAtCatch": 133
++          },
++          "1–3 short of the sticks": {
++            "catches": 309,
++            "leftOne": 49,
++            "converted": 197,
++            "medianYac": 3,
++            "stoppedAtCatch": 72
++          },
++          "4 or more short of the sticks": {
++            "catches": 781,
++            "leftOne": 74,
++            "converted": 290,
++            "medianYac": 5,
++            "stoppedAtCatch": 91
++          }
++        }
++      },
++      "second 6–9 • incompletion": {
++        "snaps": 1025,
++        "snapsPerGame": 2.5123,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • run": {
++        "snaps": 2288,
++        "snapsPerGame": 5.6078,
++        "converted": 414,
++        "gainedOneLessThanDistance": 133,
++        "nextThirdAndOne": 133,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • sack": {
++        "snaps": 185,
++        "snapsPerGame": 0.4534,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • scramble": {
++        "snaps": 96,
++        "snapsPerGame": 0.2353,
++        "converted": 50,
++        "gainedOneLessThanDistance": 8,
++        "nextThirdAndOne": 8,
++        "gradeByLandingPoint": {}
++      }
++    }
++  },
++  "shipped12NewJobs": {
++    "games": 204,
++    "allSecondDownSnaps": 8565,
++    "groups": {
++      "next snap third-and-one • all": {
++        "snaps": 443,
++        "snapsPerGame": 2.1716,
++        "converted": 0,
++        "gainedOneLessThanDistance": 443,
++        "nextThirdAndOne": 443,
++        "gradeByLandingPoint": {
++          "1–3 short of the sticks": {
++            "catches": 66,
++            "leftOne": 66,
++            "converted": 0,
++            "medianYac": 1.0,
++            "stoppedAtCatch": 29
++          },
++          "4 or more short of the sticks": {
++            "catches": 93,
++            "leftOne": 93,
++            "converted": 0,
++            "medianYac": 6,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "next snap third-and-one • completion": {
++        "snaps": 159,
++        "snapsPerGame": 0.7794,
++        "converted": 0,
++        "gainedOneLessThanDistance": 159,
++        "nextThirdAndOne": 159,
++        "gradeByLandingPoint": {
++          "1–3 short of the sticks": {
++            "catches": 66,
++            "leftOne": 66,
++            "converted": 0,
++            "medianYac": 1.0,
++            "stoppedAtCatch": 29
++          },
++          "4 or more short of the sticks": {
++            "catches": 93,
++            "leftOne": 93,
++            "converted": 0,
++            "medianYac": 6,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "next snap third-and-one • incompletion": {
++        "snaps": 68,
++        "snapsPerGame": 0.3333,
++        "converted": 0,
++        "gainedOneLessThanDistance": 68,
++        "nextThirdAndOne": 68,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • run": {
++        "snaps": 214,
++        "snapsPerGame": 1.049,
++        "converted": 0,
++        "gainedOneLessThanDistance": 214,
++        "nextThirdAndOne": 214,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • scramble": {
++        "snaps": 2,
++        "snapsPerGame": 0.0098,
++        "converted": 0,
++        "gainedOneLessThanDistance": 2,
++        "nextThirdAndOne": 2,
++        "gradeByLandingPoint": {}
++      },
++      "second 1 • run": {
++        "snaps": 260,
++        "snapsPerGame": 1.2745,
++        "converted": 211,
++        "gainedOneLessThanDistance": 22,
++        "nextThirdAndOne": 22,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • completion": {
++        "snaps": 343,
++        "snapsPerGame": 1.6814,
++        "converted": 323,
++        "gainedOneLessThanDistance": 9,
++        "nextThirdAndOne": 9,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 204,
++            "leftOne": 0,
++            "converted": 204,
++            "medianYac": 3.0,
++            "stoppedAtCatch": 45
++          },
++          "1–3 short of the sticks": {
++            "catches": 63,
++            "leftOne": 4,
++            "converted": 56,
++            "medianYac": 5,
++            "stoppedAtCatch": 3
++          },
++          "4 or more short of the sticks": {
++            "catches": 49,
++            "leftOne": 5,
++            "converted": 36,
++            "medianYac": 8,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "second 1–3 • incompletion": {
++        "snaps": 216,
++        "snapsPerGame": 1.0588,
++        "converted": 0,
++        "gainedOneLessThanDistance": 70,
++        "nextThirdAndOne": 68,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • run": {
++        "snaps": 729,
++        "snapsPerGame": 3.5735,
++        "converted": 548,
++        "gainedOneLessThanDistance": 65,
++        "nextThirdAndOne": 65,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • sack": {
++        "snaps": 31,
++        "snapsPerGame": 0.152,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • scramble": {
++        "snaps": 20,
++        "snapsPerGame": 0.098,
++        "converted": 20,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 2 • run": {
++        "snaps": 286,
++        "snapsPerGame": 1.402,
++        "converted": 210,
++        "gainedOneLessThanDistance": 31,
++        "nextThirdAndOne": 31,
++        "gradeByLandingPoint": {}
++      },
++      "second 3 • run": {
++        "snaps": 183,
++        "snapsPerGame": 0.8971,
++        "converted": 127,
++        "gainedOneLessThanDistance": 12,
++        "nextThirdAndOne": 12,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • completion": {
++        "snaps": 837,
++        "snapsPerGame": 4.1029,
++        "converted": 565,
++        "gainedOneLessThanDistance": 59,
++        "nextThirdAndOne": 59,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 282,
++            "leftOne": 0,
++            "converted": 282,
++            "medianYac": 3.0,
++            "stoppedAtCatch": 73
++          },
++          "1–3 short of the sticks": {
++            "catches": 160,
++            "leftOne": 29,
++            "converted": 102,
++            "medianYac": 3.0,
++            "stoppedAtCatch": 34
++          },
++          "4 or more short of the sticks": {
++            "catches": 377,
++            "leftOne": 30,
++            "converted": 163,
++            "medianYac": 5,
++            "stoppedAtCatch": 43
++          }
++        }
++      },
++      "second 6–9 • incompletion": {
++        "snaps": 503,
++        "snapsPerGame": 2.4657,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • run": {
++        "snaps": 1223,
++        "snapsPerGame": 5.9951,
++        "converted": 259,
++        "gainedOneLessThanDistance": 69,
++        "nextThirdAndOne": 68,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • sack": {
++        "snaps": 87,
++        "snapsPerGame": 0.4265,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • scramble": {
++        "snaps": 38,
++        "snapsPerGame": 0.1863,
++        "converted": 17,
++        "gainedOneLessThanDistance": 1,
++        "nextThirdAndOne": 1,
++        "gradeByLandingPoint": {}
++      }
++    }
++  },
++  "shippedAll": {
++    "games": 612,
++    "allSecondDownSnaps": 25744,
++    "groups": {
++      "next snap third-and-one • all": {
++        "snaps": 1347,
++        "snapsPerGame": 2.201,
++        "converted": 0,
++        "gainedOneLessThanDistance": 1347,
++        "nextThirdAndOne": 1347,
++        "gradeByLandingPoint": {
++          "1–3 short of the sticks": {
++            "catches": 204,
++            "leftOne": 204,
++            "converted": 0,
++            "medianYac": 1.0,
++            "stoppedAtCatch": 98
++          },
++          "4 or more short of the sticks": {
++            "catches": 285,
++            "leftOne": 285,
++            "converted": 0,
++            "medianYac": 6,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "next snap third-and-one • completion": {
++        "snaps": 489,
++        "snapsPerGame": 0.799,
++        "converted": 0,
++        "gainedOneLessThanDistance": 489,
++        "nextThirdAndOne": 489,
++        "gradeByLandingPoint": {
++          "1–3 short of the sticks": {
++            "catches": 204,
++            "leftOne": 204,
++            "converted": 0,
++            "medianYac": 1.0,
++            "stoppedAtCatch": 98
++          },
++          "4 or more short of the sticks": {
++            "catches": 285,
++            "leftOne": 285,
++            "converted": 0,
++            "medianYac": 6,
++            "stoppedAtCatch": 0
++          }
++        }
++      },
++      "next snap third-and-one • incompletion": {
++        "snaps": 183,
++        "snapsPerGame": 0.299,
++        "converted": 0,
++        "gainedOneLessThanDistance": 183,
++        "nextThirdAndOne": 183,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • run": {
++        "snaps": 659,
++        "snapsPerGame": 1.0768,
++        "converted": 0,
++        "gainedOneLessThanDistance": 659,
++        "nextThirdAndOne": 659,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • scramble": {
++        "snaps": 16,
++        "snapsPerGame": 0.0261,
++        "converted": 0,
++        "gainedOneLessThanDistance": 16,
++        "nextThirdAndOne": 16,
++        "gradeByLandingPoint": {}
++      },
++      "second 1 • run": {
++        "snaps": 714,
++        "snapsPerGame": 1.1667,
++        "converted": 590,
++        "gainedOneLessThanDistance": 55,
++        "nextThirdAndOne": 55,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • completion": {
++        "snaps": 1007,
++        "snapsPerGame": 1.6454,
++        "converted": 947,
++        "gainedOneLessThanDistance": 27,
++        "nextThirdAndOne": 26,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 604,
++            "leftOne": 0,
++            "converted": 604,
++            "medianYac": 3.0,
++            "stoppedAtCatch": 143
++          },
++          "1–3 short of the sticks": {
++            "catches": 185,
++            "leftOne": 19,
++            "converted": 156,
++            "medianYac": 5,
++            "stoppedAtCatch": 20
++          },
++          "4 or more short of the sticks": {
++            "catches": 143,
++            "leftOne": 7,
++            "converted": 112,
++            "medianYac": 8,
++            "stoppedAtCatch": 5
++          }
++        }
++      },
++      "second 1–3 • incompletion": {
++        "snaps": 620,
++        "snapsPerGame": 1.0131,
++        "converted": 0,
++        "gainedOneLessThanDistance": 186,
++        "nextThirdAndOne": 183,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • run": {
++        "snaps": 1968,
++        "snapsPerGame": 3.2157,
++        "converted": 1451,
++        "gainedOneLessThanDistance": 192,
++        "nextThirdAndOne": 192,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • sack": {
++        "snaps": 101,
++        "snapsPerGame": 0.165,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • scramble": {
++        "snaps": 51,
++        "snapsPerGame": 0.0833,
++        "converted": 51,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 2 • run": {
++        "snaps": 749,
++        "snapsPerGame": 1.2239,
++        "converted": 541,
++        "gainedOneLessThanDistance": 80,
++        "nextThirdAndOne": 80,
++        "gradeByLandingPoint": {}
++      },
++      "second 3 • run": {
++        "snaps": 505,
++        "snapsPerGame": 0.8252,
++        "converted": 320,
++        "gainedOneLessThanDistance": 57,
++        "nextThirdAndOne": 57,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • completion": {
++        "snaps": 2473,
++        "snapsPerGame": 4.0408,
++        "converted": 1598,
++        "gainedOneLessThanDistance": 183,
++        "nextThirdAndOne": 182,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 801,
++            "leftOne": 0,
++            "converted": 801,
++            "medianYac": 3,
++            "stoppedAtCatch": 206
++          },
++          "1–3 short of the sticks": {
++            "catches": 469,
++            "leftOne": 78,
++            "converted": 299,
++            "medianYac": 3,
++            "stoppedAtCatch": 106
++          },
++          "4 or more short of the sticks": {
++            "catches": 1158,
++            "leftOne": 104,
++            "converted": 453,
++            "medianYac": 5.0,
++            "stoppedAtCatch": 134
++          }
++        }
++      },
++      "second 6–9 • incompletion": {
++        "snaps": 1528,
++        "snapsPerGame": 2.4967,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • run": {
++        "snaps": 3511,
++        "snapsPerGame": 5.7369,
++        "converted": 673,
++        "gainedOneLessThanDistance": 202,
++        "nextThirdAndOne": 201,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • sack": {
++        "snaps": 272,
++        "snapsPerGame": 0.4444,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • scramble": {
++        "snaps": 134,
++        "snapsPerGame": 0.219,
++        "converted": 67,
++        "gainedOneLessThanDistance": 9,
++        "nextThirdAndOne": 9,
++        "gradeByLandingPoint": {}
++      }
++    }
++  },
++  "nfl": {
++    "2021": {
++      "games": 272,
++      "allSecondDownSnaps": 11258,
++      "groups": {
++        "next snap third-and-one • all": {
++          "snaps": 839,
++          "snapsPerGame": 3.0846,
++          "converted": 0,
++          "gainedOneLessThanDistance": 817,
++          "nextThirdAndOne": 839,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 3,
++              "leftOne": 3,
++              "converted": 0,
++              "medianYac": -1,
++              "stoppedAtCatch": 3
++            },
++            "1–3 short of the sticks": {
++              "catches": 148,
++              "leftOne": 148,
++              "converted": 0,
++              "medianYac": 0.0,
++              "stoppedAtCatch": 75
++            },
++            "4 or more short of the sticks": {
++              "catches": 169,
++              "leftOne": 169,
++              "converted": 0,
++              "medianYac": 6,
++              "stoppedAtCatch": 0
++            }
++          }
++        },
++        "next snap third-and-one • completion": {
++          "snaps": 320,
++          "snapsPerGame": 1.1765,
++          "converted": 0,
++          "gainedOneLessThanDistance": 313,
++          "nextThirdAndOne": 320,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 3,
++              "leftOne": 3,
++              "converted": 0,
++              "medianYac": -1,
++              "stoppedAtCatch": 3
++            },
++            "1–3 short of the sticks": {
++              "catches": 148,
++              "leftOne": 148,
++              "converted": 0,
++              "medianYac": 0.0,
++              "stoppedAtCatch": 75
++            },
++            "4 or more short of the sticks": {
++              "catches": 169,
++              "leftOne": 169,
++              "converted": 0,
++              "medianYac": 6,
++              "stoppedAtCatch": 0
++            }
++          }
++        },
++        "next snap third-and-one • incompletion": {
++          "snaps": 49,
++          "snapsPerGame": 0.1801,
++          "converted": 0,
++          "gainedOneLessThanDistance": 42,
++          "nextThirdAndOne": 49,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • run": {
++          "snaps": 458,
++          "snapsPerGame": 1.6838,
++          "converted": 0,
++          "gainedOneLessThanDistance": 450,
++          "nextThirdAndOne": 458,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • scramble": {
++          "snaps": 12,
++          "snapsPerGame": 0.0441,
++          "converted": 0,
++          "gainedOneLessThanDistance": 12,
++          "nextThirdAndOne": 12,
++          "gradeByLandingPoint": {}
++        },
++        "second 1 • run": {
++          "snaps": 481,
++          "snapsPerGame": 1.7684,
++          "converted": 381,
++          "gainedOneLessThanDistance": 64,
++          "nextThirdAndOne": 60,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • completion": {
++          "snaps": 393,
++          "snapsPerGame": 1.4449,
++          "converted": 356,
++          "gainedOneLessThanDistance": 18,
++          "nextThirdAndOne": 18,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 257,
++              "leftOne": 0,
++              "converted": 257,
++              "medianYac": 1,
++              "stoppedAtCatch": 98
++            },
++            "1–3 short of the sticks": {
++              "catches": 81,
++              "leftOne": 15,
++              "converted": 62,
++              "medianYac": 3,
++              "stoppedAtCatch": 10
++            },
++            "4 or more short of the sticks": {
++              "catches": 55,
++              "leftOne": 3,
++              "converted": 37,
++              "medianYac": 7,
++              "stoppedAtCatch": 8
++            }
++          }
++        },
++        "second 1–3 • incompletion": {
++          "snaps": 185,
++          "snapsPerGame": 0.6801,
++          "converted": 0,
++          "gainedOneLessThanDistance": 48,
++          "nextThirdAndOne": 42,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • run": {
++          "snaps": 1179,
++          "snapsPerGame": 4.3346,
++          "converted": 794,
++          "gainedOneLessThanDistance": 190,
++          "nextThirdAndOne": 177,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • sack": {
++          "snaps": 20,
++          "snapsPerGame": 0.0735,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • scramble": {
++          "snaps": 24,
++          "snapsPerGame": 0.0882,
++          "converted": 20,
++          "gainedOneLessThanDistance": 3,
++          "nextThirdAndOne": 3,
++          "gradeByLandingPoint": {}
++        },
++        "second 2 • run": {
++          "snaps": 332,
++          "snapsPerGame": 1.2206,
++          "converted": 225,
++          "gainedOneLessThanDistance": 49,
++          "nextThirdAndOne": 45,
++          "gradeByLandingPoint": {}
++        },
++        "second 3 • run": {
++          "snaps": 366,
++          "snapsPerGame": 1.3456,
++          "converted": 188,
++          "gainedOneLessThanDistance": 77,
++          "nextThirdAndOne": 72,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • completion": {
++          "snaps": 1505,
++          "snapsPerGame": 5.5331,
++          "converted": 844,
++          "gainedOneLessThanDistance": 153,
++          "nextThirdAndOne": 148,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 433,
++              "leftOne": 1,
++              "converted": 432,
++              "medianYac": 2,
++              "stoppedAtCatch": 157
++            },
++            "1–3 short of the sticks": {
++              "catches": 311,
++              "leftOne": 77,
++              "converted": 145,
++              "medianYac": 1,
++              "stoppedAtCatch": 102
++            },
++            "4 or more short of the sticks": {
++              "catches": 761,
++              "leftOne": 70,
++              "converted": 267,
++              "medianYac": 5,
++              "stoppedAtCatch": 97
++            }
++          }
++        },
++        "second 6–9 • incompletion": {
++          "snaps": 724,
++          "snapsPerGame": 2.6618,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 5,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • run": {
++          "snaps": 1266,
++          "snapsPerGame": 4.6544,
++          "converted": 244,
++          "gainedOneLessThanDistance": 131,
++          "nextThirdAndOne": 129,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • sack": {
++          "snaps": 107,
++          "snapsPerGame": 0.3934,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • scramble": {
++          "snaps": 110,
++          "snapsPerGame": 0.4044,
++          "converted": 51,
++          "gainedOneLessThanDistance": 3,
++          "nextThirdAndOne": 3,
++          "gradeByLandingPoint": {}
++        }
++      },
++      "sourceSHA256": "82e8e33c8572d7551a7cb01478c0b728ceb6ee86c5d0ae1a6658611702bf3f67"
++    },
++    "2022": {
++      "games": 271,
++      "allSecondDownSnaps": 11214,
++      "groups": {
++        "next snap third-and-one • all": {
++          "snaps": 919,
++          "snapsPerGame": 3.3911,
++          "converted": 0,
++          "gainedOneLessThanDistance": 914,
++          "nextThirdAndOne": 919,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 4,
++              "leftOne": 4,
++              "converted": 0,
++              "medianYac": -1.0,
++              "stoppedAtCatch": 4
++            },
++            "1–3 short of the sticks": {
++              "catches": 151,
++              "leftOne": 151,
++              "converted": 0,
++              "medianYac": 1,
++              "stoppedAtCatch": 75
++            },
++            "4 or more short of the sticks": {
++              "catches": 193,
++              "leftOne": 193,
++              "converted": 0,
++              "medianYac": 6,
++              "stoppedAtCatch": 0
++            }
++          }
++        },
++        "next snap third-and-one • completion": {
++          "snaps": 348,
++          "snapsPerGame": 1.2841,
++          "converted": 0,
++          "gainedOneLessThanDistance": 347,
++          "nextThirdAndOne": 348,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 4,
++              "leftOne": 4,
++              "converted": 0,
++              "medianYac": -1.0,
++              "stoppedAtCatch": 4
++            },
++            "1–3 short of the sticks": {
++              "catches": 151,
++              "leftOne": 151,
++              "converted": 0,
++              "medianYac": 1,
++              "stoppedAtCatch": 75
++            },
++            "4 or more short of the sticks": {
++              "catches": 193,
++              "leftOne": 193,
++              "converted": 0,
++              "medianYac": 6,
++              "stoppedAtCatch": 0
++            }
++          }
++        },
++        "next snap third-and-one • incompletion": {
++          "snaps": 57,
++          "snapsPerGame": 0.2103,
++          "converted": 0,
++          "gainedOneLessThanDistance": 54,
++          "nextThirdAndOne": 57,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • run": {
++          "snaps": 490,
++          "snapsPerGame": 1.8081,
++          "converted": 0,
++          "gainedOneLessThanDistance": 489,
++          "nextThirdAndOne": 490,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • scramble": {
++          "snaps": 24,
++          "snapsPerGame": 0.0886,
++          "converted": 0,
++          "gainedOneLessThanDistance": 24,
++          "nextThirdAndOne": 24,
++          "gradeByLandingPoint": {}
++        },
++        "second 1 • run": {
++          "snaps": 423,
++          "snapsPerGame": 1.5609,
++          "converted": 329,
++          "gainedOneLessThanDistance": 68,
++          "nextThirdAndOne": 66,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • completion": {
++          "snaps": 408,
++          "snapsPerGame": 1.5055,
++          "converted": 373,
++          "gainedOneLessThanDistance": 23,
++          "nextThirdAndOne": 22,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 282,
++              "leftOne": 0,
++              "converted": 282,
++              "medianYac": 1.0,
++              "stoppedAtCatch": 116
++            },
++            "1–3 short of the sticks": {
++              "catches": 64,
++              "leftOne": 12,
++              "converted": 49,
++              "medianYac": 4.0,
++              "stoppedAtCatch": 12
++            },
++            "4 or more short of the sticks": {
++              "catches": 62,
++              "leftOne": 10,
++              "converted": 42,
++              "medianYac": 7.0,
++              "stoppedAtCatch": 4
++            }
++          }
++        },
++        "second 1–3 • incompletion": {
++          "snaps": 230,
++          "snapsPerGame": 0.8487,
++          "converted": 0,
++          "gainedOneLessThanDistance": 58,
++          "nextThirdAndOne": 54,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • run": {
++          "snaps": 1068,
++          "snapsPerGame": 3.941,
++          "converted": 705,
++          "gainedOneLessThanDistance": 199,
++          "nextThirdAndOne": 194,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • sack": {
++          "snaps": 25,
++          "snapsPerGame": 0.0923,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • scramble": {
++          "snaps": 25,
++          "snapsPerGame": 0.0923,
++          "converted": 21,
++          "gainedOneLessThanDistance": 3,
++          "nextThirdAndOne": 3,
++          "gradeByLandingPoint": {}
++        },
++        "second 2 • run": {
++          "snaps": 315,
++          "snapsPerGame": 1.1624,
++          "converted": 207,
++          "gainedOneLessThanDistance": 58,
++          "nextThirdAndOne": 57,
++          "gradeByLandingPoint": {}
++        },
++        "second 3 • run": {
++          "snaps": 330,
++          "snapsPerGame": 1.2177,
++          "converted": 169,
++          "gainedOneLessThanDistance": 73,
++          "nextThirdAndOne": 71,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • completion": {
++          "snaps": 1445,
++          "snapsPerGame": 5.3321,
++          "converted": 783,
++          "gainedOneLessThanDistance": 173,
++          "nextThirdAndOne": 164,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 395,
++              "leftOne": 2,
++              "converted": 393,
++              "medianYac": 1,
++              "stoppedAtCatch": 144
++            },
++            "1–3 short of the sticks": {
++              "catches": 333,
++              "leftOne": 80,
++              "converted": 168,
++              "medianYac": 2,
++              "stoppedAtCatch": 102
++            },
++            "4 or more short of the sticks": {
++              "catches": 717,
++              "leftOne": 82,
++              "converted": 222,
++              "medianYac": 5,
++              "stoppedAtCatch": 90
++            }
++          }
++        },
++        "second 6–9 • incompletion": {
++          "snaps": 687,
++          "snapsPerGame": 2.5351,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 3,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • run": {
++          "snaps": 1272,
++          "snapsPerGame": 4.6937,
++          "converted": 281,
++          "gainedOneLessThanDistance": 110,
++          "nextThirdAndOne": 108,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • sack": {
++          "snaps": 132,
++          "snapsPerGame": 0.4871,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • scramble": {
++          "snaps": 97,
++          "snapsPerGame": 0.3579,
++          "converted": 36,
++          "gainedOneLessThanDistance": 12,
++          "nextThirdAndOne": 12,
++          "gradeByLandingPoint": {}
++        }
++      },
++      "sourceSHA256": "22a11c660d79125406a31ebf1af83d2df58fe32ca9b1ddc13a8582bf3daa1488"
++    },
++    "2023": {
++      "games": 272,
++      "allSecondDownSnaps": 11190,
++      "groups": {
++        "next snap third-and-one • all": {
++          "snaps": 838,
++          "snapsPerGame": 3.0809,
++          "converted": 0,
++          "gainedOneLessThanDistance": 834,
++          "nextThirdAndOne": 838,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 4,
++              "leftOne": 4,
++              "converted": 0,
++              "medianYac": -1.0,
++              "stoppedAtCatch": 4
++            },
++            "1–3 short of the sticks": {
++              "catches": 149,
++              "leftOne": 149,
++              "converted": 0,
++              "medianYac": 0,
++              "stoppedAtCatch": 78
++            },
++            "4 or more short of the sticks": {
++              "catches": 170,
++              "leftOne": 170,
++              "converted": 0,
++              "medianYac": 6.0,
++              "stoppedAtCatch": 1
++            }
++          }
++        },
++        "next snap third-and-one • completion": {
++          "snaps": 323,
++          "snapsPerGame": 1.1875,
++          "converted": 0,
++          "gainedOneLessThanDistance": 321,
++          "nextThirdAndOne": 323,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 4,
++              "leftOne": 4,
++              "converted": 0,
++              "medianYac": -1.0,
++              "stoppedAtCatch": 4
++            },
++            "1–3 short of the sticks": {
++              "catches": 149,
++              "leftOne": 149,
++              "converted": 0,
++              "medianYac": 0,
++              "stoppedAtCatch": 78
++            },
++            "4 or more short of the sticks": {
++              "catches": 170,
++              "leftOne": 170,
++              "converted": 0,
++              "medianYac": 6.0,
++              "stoppedAtCatch": 1
++            }
++          }
++        },
++        "next snap third-and-one • incompletion": {
++          "snaps": 62,
++          "snapsPerGame": 0.2279,
++          "converted": 0,
++          "gainedOneLessThanDistance": 62,
++          "nextThirdAndOne": 62,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • run": {
++          "snaps": 433,
++          "snapsPerGame": 1.5919,
++          "converted": 0,
++          "gainedOneLessThanDistance": 431,
++          "nextThirdAndOne": 433,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • sack": {
++          "snaps": 1,
++          "snapsPerGame": 0.0037,
++          "converted": 0,
++          "gainedOneLessThanDistance": 1,
++          "nextThirdAndOne": 1,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • scramble": {
++          "snaps": 19,
++          "snapsPerGame": 0.0699,
++          "converted": 0,
++          "gainedOneLessThanDistance": 19,
++          "nextThirdAndOne": 19,
++          "gradeByLandingPoint": {}
++        },
++        "second 1 • run": {
++          "snaps": 408,
++          "snapsPerGame": 1.5,
++          "converted": 323,
++          "gainedOneLessThanDistance": 48,
++          "nextThirdAndOne": 43,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • completion": {
++          "snaps": 403,
++          "snapsPerGame": 1.4816,
++          "converted": 352,
++          "gainedOneLessThanDistance": 32,
++          "nextThirdAndOne": 29,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 248,
++              "leftOne": 0,
++              "converted": 248,
++              "medianYac": 1.0,
++              "stoppedAtCatch": 108
++            },
++            "1–3 short of the sticks": {
++              "catches": 72,
++              "leftOne": 17,
++              "converted": 48,
++              "medianYac": 2.0,
++              "stoppedAtCatch": 16
++            },
++            "4 or more short of the sticks": {
++              "catches": 83,
++              "leftOne": 12,
++              "converted": 56,
++              "medianYac": 9,
++              "stoppedAtCatch": 3
++            }
++          }
++        },
++        "second 1–3 • incompletion": {
++          "snaps": 212,
++          "snapsPerGame": 0.7794,
++          "converted": 0,
++          "gainedOneLessThanDistance": 69,
++          "nextThirdAndOne": 62,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • run": {
++          "snaps": 1093,
++          "snapsPerGame": 4.0184,
++          "converted": 715,
++          "gainedOneLessThanDistance": 178,
++          "nextThirdAndOne": 164,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • sack": {
++          "snaps": 35,
++          "snapsPerGame": 0.1287,
++          "converted": 0,
++          "gainedOneLessThanDistance": 1,
++          "nextThirdAndOne": 1,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • scramble": {
++          "snaps": 27,
++          "snapsPerGame": 0.0993,
++          "converted": 23,
++          "gainedOneLessThanDistance": 2,
++          "nextThirdAndOne": 1,
++          "gradeByLandingPoint": {}
++        },
++        "second 2 • run": {
++          "snaps": 325,
++          "snapsPerGame": 1.1949,
++          "converted": 210,
++          "gainedOneLessThanDistance": 62,
++          "nextThirdAndOne": 57,
++          "gradeByLandingPoint": {}
++        },
++        "second 3 • run": {
++          "snaps": 360,
++          "snapsPerGame": 1.3235,
++          "converted": 182,
++          "gainedOneLessThanDistance": 68,
++          "nextThirdAndOne": 64,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • completion": {
++          "snaps": 1423,
++          "snapsPerGame": 5.2316,
++          "converted": 755,
++          "gainedOneLessThanDistance": 161,
++          "nextThirdAndOne": 148,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 418,
++              "leftOne": 2,
++              "converted": 416,
++              "medianYac": 1.0,
++              "stoppedAtCatch": 156
++            },
++            "1–3 short of the sticks": {
++              "catches": 295,
++              "leftOne": 66,
++              "converted": 145,
++              "medianYac": 2,
++              "stoppedAtCatch": 85
++            },
++            "4 or more short of the sticks": {
++              "catches": 710,
++              "leftOne": 80,
++              "converted": 194,
++              "medianYac": 5.0,
++              "stoppedAtCatch": 93
++            }
++          }
++        },
++        "second 6–9 • incompletion": {
++          "snaps": 696,
++          "snapsPerGame": 2.5588,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • run": {
++          "snaps": 1320,
++          "snapsPerGame": 4.8529,
++          "converted": 246,
++          "gainedOneLessThanDistance": 110,
++          "nextThirdAndOne": 100,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • sack": {
++          "snaps": 124,
++          "snapsPerGame": 0.4559,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • scramble": {
++          "snaps": 103,
++          "snapsPerGame": 0.3787,
++          "converted": 45,
++          "gainedOneLessThanDistance": 6,
++          "nextThirdAndOne": 6,
++          "gradeByLandingPoint": {}
++        }
++      },
++      "sourceSHA256": "05c0db35e6e7276f11b4e8495dac0c4a08a1dbc1890b4ce3b840761e3ce7f553"
++    },
++    "2024": {
++      "games": 272,
++      "allSecondDownSnaps": 11047,
++      "groups": {
++        "next snap third-and-one • all": {
++          "snaps": 820,
++          "snapsPerGame": 3.0147,
++          "converted": 0,
++          "gainedOneLessThanDistance": 807,
++          "nextThirdAndOne": 820,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 2,
++              "leftOne": 2,
++              "converted": 0,
++              "medianYac": -1.5,
++              "stoppedAtCatch": 2
++            },
++            "1–3 short of the sticks": {
++              "catches": 131,
++              "leftOne": 131,
++              "converted": 0,
++              "medianYac": 0,
++              "stoppedAtCatch": 72
++            },
++            "4 or more short of the sticks": {
++              "catches": 168,
++              "leftOne": 168,
++              "converted": 0,
++              "medianYac": 5.0,
++              "stoppedAtCatch": 2
++            }
++          }
++        },
++        "next snap third-and-one • completion": {
++          "snaps": 301,
++          "snapsPerGame": 1.1066,
++          "converted": 0,
++          "gainedOneLessThanDistance": 293,
++          "nextThirdAndOne": 301,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 2,
++              "leftOne": 2,
++              "converted": 0,
++              "medianYac": -1.5,
++              "stoppedAtCatch": 2
++            },
++            "1–3 short of the sticks": {
++              "catches": 131,
++              "leftOne": 131,
++              "converted": 0,
++              "medianYac": 0,
++              "stoppedAtCatch": 72
++            },
++            "4 or more short of the sticks": {
++              "catches": 168,
++              "leftOne": 168,
++              "converted": 0,
++              "medianYac": 5.0,
++              "stoppedAtCatch": 2
++            }
++          }
++        },
++        "next snap third-and-one • incompletion": {
++          "snaps": 54,
++          "snapsPerGame": 0.1985,
++          "converted": 0,
++          "gainedOneLessThanDistance": 54,
++          "nextThirdAndOne": 54,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • run": {
++          "snaps": 440,
++          "snapsPerGame": 1.6176,
++          "converted": 0,
++          "gainedOneLessThanDistance": 436,
++          "nextThirdAndOne": 440,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • scramble": {
++          "snaps": 25,
++          "snapsPerGame": 0.0919,
++          "converted": 0,
++          "gainedOneLessThanDistance": 24,
++          "nextThirdAndOne": 25,
++          "gradeByLandingPoint": {}
++        },
++        "second 1 • run": {
++          "snaps": 409,
++          "snapsPerGame": 1.5037,
++          "converted": 309,
++          "gainedOneLessThanDistance": 59,
++          "nextThirdAndOne": 54,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • completion": {
++          "snaps": 419,
++          "snapsPerGame": 1.5404,
++          "converted": 378,
++          "gainedOneLessThanDistance": 19,
++          "nextThirdAndOne": 17,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 277,
++              "leftOne": 0,
++              "converted": 276,
++              "medianYac": 2,
++              "stoppedAtCatch": 99
++            },
++            "1–3 short of the sticks": {
++              "catches": 69,
++              "leftOne": 9,
++              "converted": 53,
++              "medianYac": 5,
++              "stoppedAtCatch": 8
++            },
++            "4 or more short of the sticks": {
++              "catches": 73,
++              "leftOne": 8,
++              "converted": 49,
++              "medianYac": 7,
++              "stoppedAtCatch": 7
++            }
++          }
++        },
++        "second 1–3 • incompletion": {
++          "snaps": 191,
++          "snapsPerGame": 0.7022,
++          "converted": 0,
++          "gainedOneLessThanDistance": 58,
++          "nextThirdAndOne": 54,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • run": {
++          "snaps": 1123,
++          "snapsPerGame": 4.1287,
++          "converted": 704,
++          "gainedOneLessThanDistance": 195,
++          "nextThirdAndOne": 184,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • sack": {
++          "snaps": 36,
++          "snapsPerGame": 0.1324,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • scramble": {
++          "snaps": 27,
++          "snapsPerGame": 0.0993,
++          "converted": 25,
++          "gainedOneLessThanDistance": 1,
++          "nextThirdAndOne": 1,
++          "gradeByLandingPoint": {}
++        },
++        "second 2 • run": {
++          "snaps": 362,
++          "snapsPerGame": 1.3309,
++          "converted": 219,
++          "gainedOneLessThanDistance": 67,
++          "nextThirdAndOne": 63,
++          "gradeByLandingPoint": {}
++        },
++        "second 3 • run": {
++          "snaps": 352,
++          "snapsPerGame": 1.2941,
++          "converted": 176,
++          "gainedOneLessThanDistance": 69,
++          "nextThirdAndOne": 67,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • completion": {
++          "snaps": 1452,
++          "snapsPerGame": 5.3382,
++          "converted": 805,
++          "gainedOneLessThanDistance": 143,
++          "nextThirdAndOne": 138,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 418,
++              "leftOne": 0,
++              "converted": 418,
++              "medianYac": 1.0,
++              "stoppedAtCatch": 165
++            },
++            "1–3 short of the sticks": {
++              "catches": 276,
++              "leftOne": 64,
++              "converted": 149,
++              "medianYac": 2.0,
++              "stoppedAtCatch": 78
++            },
++            "4 or more short of the sticks": {
++              "catches": 758,
++              "leftOne": 74,
++              "converted": 238,
++              "medianYac": 5.0,
++              "stoppedAtCatch": 106
++            }
++          }
++        },
++        "second 6–9 • incompletion": {
++          "snaps": 662,
++          "snapsPerGame": 2.4338,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • run": {
++          "snaps": 1251,
++          "snapsPerGame": 4.5993,
++          "converted": 263,
++          "gainedOneLessThanDistance": 106,
++          "nextThirdAndOne": 101,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • sack": {
++          "snaps": 152,
++          "snapsPerGame": 0.5588,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • scramble": {
++          "snaps": 122,
++          "snapsPerGame": 0.4485,
++          "converted": 65,
++          "gainedOneLessThanDistance": 7,
++          "nextThirdAndOne": 6,
++          "gradeByLandingPoint": {}
++        }
++      },
++      "sourceSHA256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13"
++    },
++    "2025": {
++      "games": 272,
++      "allSecondDownSnaps": 10824,
++      "groups": {
++        "next snap third-and-one • all": {
++          "snaps": 855,
++          "snapsPerGame": 3.1434,
++          "converted": 0,
++          "gainedOneLessThanDistance": 845,
++          "nextThirdAndOne": 855,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 2,
++              "leftOne": 2,
++              "converted": 0,
++              "medianYac": -1.5,
++              "stoppedAtCatch": 2
++            },
++            "1–3 short of the sticks": {
++              "catches": 123,
++              "leftOne": 123,
++              "converted": 0,
++              "medianYac": 1,
++              "stoppedAtCatch": 56
++            },
++            "4 or more short of the sticks": {
++              "catches": 198,
++              "leftOne": 198,
++              "converted": 0,
++              "medianYac": 5.0,
++              "stoppedAtCatch": 1
++            }
++          }
++        },
++        "next snap third-and-one • completion": {
++          "snaps": 323,
++          "snapsPerGame": 1.1875,
++          "converted": 0,
++          "gainedOneLessThanDistance": 320,
++          "nextThirdAndOne": 323,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 2,
++              "leftOne": 2,
++              "converted": 0,
++              "medianYac": -1.5,
++              "stoppedAtCatch": 2
++            },
++            "1–3 short of the sticks": {
++              "catches": 123,
++              "leftOne": 123,
++              "converted": 0,
++              "medianYac": 1,
++              "stoppedAtCatch": 56
++            },
++            "4 or more short of the sticks": {
++              "catches": 198,
++              "leftOne": 198,
++              "converted": 0,
++              "medianYac": 5.0,
++              "stoppedAtCatch": 1
++            }
++          }
++        },
++        "next snap third-and-one • incompletion": {
++          "snaps": 50,
++          "snapsPerGame": 0.1838,
++          "converted": 0,
++          "gainedOneLessThanDistance": 48,
++          "nextThirdAndOne": 50,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • run": {
++          "snaps": 455,
++          "snapsPerGame": 1.6728,
++          "converted": 0,
++          "gainedOneLessThanDistance": 450,
++          "nextThirdAndOne": 455,
++          "gradeByLandingPoint": {}
++        },
++        "next snap third-and-one • scramble": {
++          "snaps": 27,
++          "snapsPerGame": 0.0993,
++          "converted": 0,
++          "gainedOneLessThanDistance": 27,
++          "nextThirdAndOne": 27,
++          "gradeByLandingPoint": {}
++        },
++        "second 1 • run": {
++          "snaps": 429,
++          "snapsPerGame": 1.5772,
++          "converted": 338,
++          "gainedOneLessThanDistance": 64,
++          "nextThirdAndOne": 59,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • completion": {
++          "snaps": 355,
++          "snapsPerGame": 1.3051,
++          "converted": 328,
++          "gainedOneLessThanDistance": 14,
++          "nextThirdAndOne": 13,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 245,
++              "leftOne": 0,
++              "converted": 245,
++              "medianYac": 1,
++              "stoppedAtCatch": 102
++            },
++            "1–3 short of the sticks": {
++              "catches": 58,
++              "leftOne": 9,
++              "converted": 46,
++              "medianYac": 3.0,
++              "stoppedAtCatch": 7
++            },
++            "4 or more short of the sticks": {
++              "catches": 52,
++              "leftOne": 4,
++              "converted": 37,
++              "medianYac": 8.0,
++              "stoppedAtCatch": 3
++            }
++          }
++        },
++        "second 1–3 • incompletion": {
++          "snaps": 175,
++          "snapsPerGame": 0.6434,
++          "converted": 0,
++          "gainedOneLessThanDistance": 53,
++          "nextThirdAndOne": 48,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • run": {
++          "snaps": 1144,
++          "snapsPerGame": 4.2059,
++          "converted": 745,
++          "gainedOneLessThanDistance": 199,
++          "nextThirdAndOne": 186,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • sack": {
++          "snaps": 34,
++          "snapsPerGame": 0.125,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 1–3 • scramble": {
++          "snaps": 31,
++          "snapsPerGame": 0.114,
++          "converted": 24,
++          "gainedOneLessThanDistance": 6,
++          "nextThirdAndOne": 4,
++          "gradeByLandingPoint": {}
++        },
++        "second 2 • run": {
++          "snaps": 334,
++          "snapsPerGame": 1.2279,
++          "converted": 214,
++          "gainedOneLessThanDistance": 62,
++          "nextThirdAndOne": 61,
++          "gradeByLandingPoint": {}
++        },
++        "second 3 • run": {
++          "snaps": 381,
++          "snapsPerGame": 1.4007,
++          "converted": 193,
++          "gainedOneLessThanDistance": 73,
++          "nextThirdAndOne": 66,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • completion": {
++          "snaps": 1463,
++          "snapsPerGame": 5.3787,
++          "converted": 780,
++          "gainedOneLessThanDistance": 174,
++          "nextThirdAndOne": 159,
++          "gradeByLandingPoint": {
++            "at or past the sticks": {
++              "catches": 418,
++              "leftOne": 0,
++              "converted": 417,
++              "medianYac": 1.0,
++              "stoppedAtCatch": 174
++            },
++            "1–3 short of the sticks": {
++              "catches": 292,
++              "leftOne": 64,
++              "converted": 144,
++              "medianYac": 2.0,
++              "stoppedAtCatch": 93
++            },
++            "4 or more short of the sticks": {
++              "catches": 753,
++              "leftOne": 95,
++              "converted": 219,
++              "medianYac": 5,
++              "stoppedAtCatch": 97
++            }
++          }
++        },
++        "second 6–9 • incompletion": {
++          "snaps": 675,
++          "snapsPerGame": 2.4816,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 2,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • run": {
++          "snaps": 1208,
++          "snapsPerGame": 4.4412,
++          "converted": 253,
++          "gainedOneLessThanDistance": 104,
++          "nextThirdAndOne": 100,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • sack": {
++          "snaps": 117,
++          "snapsPerGame": 0.4301,
++          "converted": 0,
++          "gainedOneLessThanDistance": 0,
++          "nextThirdAndOne": 0,
++          "gradeByLandingPoint": {}
++        },
++        "second 6–9 • scramble": {
++          "snaps": 121,
++          "snapsPerGame": 0.4449,
++          "converted": 42,
++          "gainedOneLessThanDistance": 11,
++          "nextThirdAndOne": 10,
++          "gradeByLandingPoint": {}
++        }
++      },
++      "sourceSHA256": "c5d8ea60b5b9163a6db133a0a7a868fb4a325cda03a22e9e1cf620a6868ac280"
++    }
++  },
++  "nflAll": {
++    "games": 1359,
++    "allSecondDownSnaps": 55533,
++    "groups": {
++      "next snap third-and-one • all": {
++        "snaps": 4271,
++        "snapsPerGame": 3.1428,
++        "converted": 0,
++        "gainedOneLessThanDistance": 4217,
++        "nextThirdAndOne": 4271,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 15,
++            "leftOne": 15,
++            "converted": 0,
++            "medianYac": -1,
++            "stoppedAtCatch": 15
++          },
++          "1–3 short of the sticks": {
++            "catches": 702,
++            "leftOne": 702,
++            "converted": 0,
++            "medianYac": 0.0,
++            "stoppedAtCatch": 356
++          },
++          "4 or more short of the sticks": {
++            "catches": 898,
++            "leftOne": 898,
++            "converted": 0,
++            "medianYac": 6.0,
++            "stoppedAtCatch": 4
++          }
++        }
++      },
++      "next snap third-and-one • completion": {
++        "snaps": 1615,
++        "snapsPerGame": 1.1884,
++        "converted": 0,
++        "gainedOneLessThanDistance": 1594,
++        "nextThirdAndOne": 1615,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 15,
++            "leftOne": 15,
++            "converted": 0,
++            "medianYac": -1,
++            "stoppedAtCatch": 15
++          },
++          "1–3 short of the sticks": {
++            "catches": 702,
++            "leftOne": 702,
++            "converted": 0,
++            "medianYac": 0.0,
++            "stoppedAtCatch": 356
++          },
++          "4 or more short of the sticks": {
++            "catches": 898,
++            "leftOne": 898,
++            "converted": 0,
++            "medianYac": 6.0,
++            "stoppedAtCatch": 4
++          }
++        }
++      },
++      "next snap third-and-one • incompletion": {
++        "snaps": 272,
++        "snapsPerGame": 0.2001,
++        "converted": 0,
++        "gainedOneLessThanDistance": 260,
++        "nextThirdAndOne": 272,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • run": {
++        "snaps": 2276,
++        "snapsPerGame": 1.6748,
++        "converted": 0,
++        "gainedOneLessThanDistance": 2256,
++        "nextThirdAndOne": 2276,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • sack": {
++        "snaps": 1,
++        "snapsPerGame": 0.0007,
++        "converted": 0,
++        "gainedOneLessThanDistance": 1,
++        "nextThirdAndOne": 1,
++        "gradeByLandingPoint": {}
++      },
++      "next snap third-and-one • scramble": {
++        "snaps": 107,
++        "snapsPerGame": 0.0787,
++        "converted": 0,
++        "gainedOneLessThanDistance": 106,
++        "nextThirdAndOne": 107,
++        "gradeByLandingPoint": {}
++      },
++      "second 1 • run": {
++        "snaps": 2150,
++        "snapsPerGame": 1.582,
++        "converted": 1680,
++        "gainedOneLessThanDistance": 303,
++        "nextThirdAndOne": 282,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • completion": {
++        "snaps": 1978,
++        "snapsPerGame": 1.4555,
++        "converted": 1787,
++        "gainedOneLessThanDistance": 106,
++        "nextThirdAndOne": 99,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 1309,
++            "leftOne": 0,
++            "converted": 1308,
++            "medianYac": 1,
++            "stoppedAtCatch": 523
++          },
++          "1–3 short of the sticks": {
++            "catches": 344,
++            "leftOne": 62,
++            "converted": 258,
++            "medianYac": 4.0,
++            "stoppedAtCatch": 53
++          },
++          "4 or more short of the sticks": {
++            "catches": 325,
++            "leftOne": 37,
++            "converted": 221,
++            "medianYac": 8,
++            "stoppedAtCatch": 25
++          }
++        }
++      },
++      "second 1–3 • incompletion": {
++        "snaps": 993,
++        "snapsPerGame": 0.7307,
++        "converted": 0,
++        "gainedOneLessThanDistance": 286,
++        "nextThirdAndOne": 260,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • run": {
++        "snaps": 5607,
++        "snapsPerGame": 4.1258,
++        "converted": 3663,
++        "gainedOneLessThanDistance": 961,
++        "nextThirdAndOne": 905,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • sack": {
++        "snaps": 150,
++        "snapsPerGame": 0.1104,
++        "converted": 0,
++        "gainedOneLessThanDistance": 1,
++        "nextThirdAndOne": 1,
++        "gradeByLandingPoint": {}
++      },
++      "second 1–3 • scramble": {
++        "snaps": 134,
++        "snapsPerGame": 0.0986,
++        "converted": 113,
++        "gainedOneLessThanDistance": 15,
++        "nextThirdAndOne": 12,
++        "gradeByLandingPoint": {}
++      },
++      "second 2 • run": {
++        "snaps": 1668,
++        "snapsPerGame": 1.2274,
++        "converted": 1075,
++        "gainedOneLessThanDistance": 298,
++        "nextThirdAndOne": 283,
++        "gradeByLandingPoint": {}
++      },
++      "second 3 • run": {
++        "snaps": 1789,
++        "snapsPerGame": 1.3164,
++        "converted": 908,
++        "gainedOneLessThanDistance": 360,
++        "nextThirdAndOne": 340,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • completion": {
++        "snaps": 7288,
++        "snapsPerGame": 5.3628,
++        "converted": 3967,
++        "gainedOneLessThanDistance": 804,
++        "nextThirdAndOne": 757,
++        "gradeByLandingPoint": {
++          "at or past the sticks": {
++            "catches": 2082,
++            "leftOne": 5,
++            "converted": 2076,
++            "medianYac": 1.0,
++            "stoppedAtCatch": 796
++          },
++          "1–3 short of the sticks": {
++            "catches": 1507,
++            "leftOne": 351,
++            "converted": 751,
++            "medianYac": 2,
++            "stoppedAtCatch": 460
++          },
++          "4 or more short of the sticks": {
++            "catches": 3699,
++            "leftOne": 401,
++            "converted": 1140,
++            "medianYac": 5,
++            "stoppedAtCatch": 483
++          }
++        }
++      },
++      "second 6–9 • incompletion": {
++        "snaps": 3444,
++        "snapsPerGame": 2.5342,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 10,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • run": {
++        "snaps": 6317,
++        "snapsPerGame": 4.6483,
++        "converted": 1287,
++        "gainedOneLessThanDistance": 561,
++        "nextThirdAndOne": 538,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • sack": {
++        "snaps": 632,
++        "snapsPerGame": 0.465,
++        "converted": 0,
++        "gainedOneLessThanDistance": 0,
++        "nextThirdAndOne": 0,
++        "gradeByLandingPoint": {}
++      },
++      "second 6–9 • scramble": {
++        "snaps": 553,
++        "snapsPerGame": 0.4069,
++        "converted": 239,
++        "gainedOneLessThanDistance": 39,
++        "nextThirdAndOne": 37,
++        "gradeByLandingPoint": {}
++      }
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+

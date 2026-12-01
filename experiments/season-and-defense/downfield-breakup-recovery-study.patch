@@ -1,0 +1,524 @@
+diff --git a/Tools/Experiments/DownfieldBreakups/README.md b/Tools/Experiments/DownfieldBreakups/README.md
+new file mode 100644
+index 0000000..08d81a7
+--- /dev/null
++++ b/Tools/Experiments/DownfieldBreakups/README.md
+@@ -0,0 +1,15 @@
++# Who can break up a deep ball after recovering in coverage?
++
++Four independently generated opening leagues, 272 complete regular-season fixtures apiece, were replayed on the football source used by `d520db8` and `e3d1bcd`. The observer follows unbracketed WR and TE targets at 6+ air yards short of the goal line. It excludes screens, passes with an unknown target or assignment, and calls that never produced a targeted pass. The release's formation and QB logic choose the eligible receiver, defensive assignment, throw and timing on every snap.
++
++| Nearest charted defender on 20+ air-yard throws | Targets | Had space on the QB's read | Breakups on those open reads | Other incompletions on those open reads, excluding recorded drops |
++| --- | ---: | ---: | ---: | ---: |
++| Assigned marker arrived | 1,766 | 1,192 | 0 | 721 |
++| Another defender arrived | 270 | 266 | 31 | 155 |
++| No defender recorded within reach | 2,565 | 2,522 | 0 | 1,461 |
++
++When the assigned marker arrived, 67 passes were broken up across all reads. All 67 came on reads that were already closed. On the released model, a recovered primary defender can accompany an initially open receiver to the catch point but cannot break up that unbracketed pass. A separate arriving helper has a legal ball-contact path there. The 721 uncredited misses could include genuine misses wide of both men. These files contain no tracking evidence that all 721 should become breakups.
++
++The NFL comparison on the larger, less restricted set is 1,378 credited non-interception breakups on 8,845 throws of 20+ air yards in the field of play (15.6%). The comparable simulation sample had 281/9,646 (2.9%). The play-by-play supplies the credited defender, but does not by itself establish each original assignment or whether the QB saw the target open. [Depth comparison and its definitions](https://github.com/MPags02/sunday-personnel/issues/128) · [NFL Next Gen Stats on defender assignment and ball-path leverage](https://www.nfl.com/news/next-gen-stats-new-advanced-metrics-you-need-to-know-for-the-2025-nfl-season)
++
++Compile `main.swift` against a testing-enabled optimized `PersonnelCore`. Run the resulting executable once with each roster seed in `defenders-by-roster.json`: 39067, 51272, 61821 and 72673. Each prints its table by target depth and arrival. For the 20+ band the four rosters recorded 20/1,361, 32/912, 29/1,102 and 25/1,226 breakups, respectively.
+diff --git a/Tools/Experiments/DownfieldBreakups/defenders-by-roster.json b/Tools/Experiments/DownfieldBreakups/defenders-by-roster.json
+new file mode 100644
+index 0000000..0692fcf
+--- /dev/null
++++ b/Tools/Experiments/DownfieldBreakups/defenders-by-roster.json
+@@ -0,0 +1,430 @@
++{
++  "39067": {
++    "13-19": {
++      "assigned": {
++        "brokenUp": 10,
++        "catches": 70,
++        "drops": 4,
++        "incompleteWithoutContact": 102,
++        "intercepted": 6,
++        "openAtRelease": 126,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 65,
++        "targets": 192
++      },
++      "helper": {
++        "brokenUp": 1,
++        "catches": 10,
++        "drops": 0,
++        "incompleteWithoutContact": 10,
++        "intercepted": 1,
++        "openAtRelease": 22,
++        "openAtReleaseBreakups": 1,
++        "openAtReleaseUncreditedMisses": 10,
++        "targets": 22
++      },
++      "none recorded": {
++        "brokenUp": 2,
++        "catches": 302,
++        "drops": 8,
++        "incompleteWithoutContact": 222,
++        "intercepted": 20,
++        "openAtRelease": 549,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 220,
++        "targets": 554
++      }
++    },
++    "20+": {
++      "assigned": {
++        "brokenUp": 10,
++        "catches": 149,
++        "drops": 4,
++        "incompleteWithoutContact": 306,
++        "intercepted": 28,
++        "openAtRelease": 366,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 227,
++        "targets": 497
++      },
++      "helper": {
++        "brokenUp": 10,
++        "catches": 18,
++        "drops": 1,
++        "incompleteWithoutContact": 54,
++        "intercepted": 7,
++        "openAtRelease": 89,
++        "openAtReleaseBreakups": 9,
++        "openAtReleaseUncreditedMisses": 54,
++        "targets": 90
++      },
++      "none recorded": {
++        "brokenUp": 0,
++        "catches": 267,
++        "drops": 5,
++        "incompleteWithoutContact": 478,
++        "intercepted": 24,
++        "openAtRelease": 765,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 472,
++        "targets": 774
++      }
++    },
++    "6-12": {
++      "assigned": {
++        "brokenUp": 34,
++        "catches": 215,
++        "drops": 10,
++        "incompleteWithoutContact": 158,
++        "intercepted": 20,
++        "openAtRelease": 206,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 71,
++        "targets": 437
++      },
++      "helper": {
++        "brokenUp": 9,
++        "catches": 17,
++        "drops": 0,
++        "incompleteWithoutContact": 12,
++        "intercepted": 2,
++        "openAtRelease": 39,
++        "openAtReleaseBreakups": 9,
++        "openAtReleaseUncreditedMisses": 11,
++        "targets": 40
++      },
++      "none recorded": {
++        "brokenUp": 86,
++        "catches": 2345,
++        "drops": 59,
++        "incompleteWithoutContact": 1091,
++        "intercepted": 65,
++        "openAtRelease": 3207,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 915,
++        "targets": 3646
++      }
++    }
++  },
++  "51272": {
++    "13-19": {
++      "assigned": {
++        "brokenUp": 21,
++        "catches": 73,
++        "drops": 1,
++        "incompleteWithoutContact": 90,
++        "intercepted": 18,
++        "openAtRelease": 93,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 43,
++        "targets": 203
++      },
++      "helper": {
++        "brokenUp": 4,
++        "catches": 5,
++        "drops": 0,
++        "incompleteWithoutContact": 12,
++        "intercepted": 2,
++        "openAtRelease": 20,
++        "openAtReleaseBreakups": 4,
++        "openAtReleaseUncreditedMisses": 11,
++        "targets": 23
++      },
++      "none recorded": {
++        "brokenUp": 0,
++        "catches": 172,
++        "drops": 3,
++        "incompleteWithoutContact": 171,
++        "intercepted": 12,
++        "openAtRelease": 351,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 167,
++        "targets": 358
++      }
++    },
++    "20+": {
++      "assigned": {
++        "brokenUp": 20,
++        "catches": 119,
++        "drops": 5,
++        "incompleteWithoutContact": 252,
++        "intercepted": 31,
++        "openAtRelease": 271,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 165,
++        "targets": 427
++      },
++      "helper": {
++        "brokenUp": 8,
++        "catches": 8,
++        "drops": 0,
++        "incompleteWithoutContact": 27,
++        "intercepted": 5,
++        "openAtRelease": 47,
++        "openAtReleaseBreakups": 8,
++        "openAtReleaseUncreditedMisses": 26,
++        "targets": 48
++      },
++      "none recorded": {
++        "brokenUp": 4,
++        "catches": 172,
++        "drops": 5,
++        "incompleteWithoutContact": 240,
++        "intercepted": 16,
++        "openAtRelease": 428,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 237,
++        "targets": 437
++      }
++    },
++    "6-12": {
++      "assigned": {
++        "brokenUp": 68,
++        "catches": 283,
++        "drops": 21,
++        "incompleteWithoutContact": 216,
++        "intercepted": 29,
++        "openAtRelease": 237,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 78,
++        "targets": 617
++      },
++      "helper": {
++        "brokenUp": 8,
++        "catches": 10,
++        "drops": 0,
++        "incompleteWithoutContact": 12,
++        "intercepted": 6,
++        "openAtRelease": 27,
++        "openAtReleaseBreakups": 5,
++        "openAtReleaseUncreditedMisses": 9,
++        "targets": 36
++      },
++      "none recorded": {
++        "brokenUp": 92,
++        "catches": 2509,
++        "drops": 86,
++        "incompleteWithoutContact": 1065,
++        "intercepted": 66,
++        "openAtRelease": 3247,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 865,
++        "targets": 3818
++      }
++    }
++  },
++  "61821": {
++    "13-19": {
++      "assigned": {
++        "brokenUp": 8,
++        "catches": 63,
++        "drops": 5,
++        "incompleteWithoutContact": 48,
++        "intercepted": 13,
++        "openAtRelease": 87,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 23,
++        "targets": 137
++      },
++      "helper": {
++        "brokenUp": 5,
++        "catches": 4,
++        "drops": 0,
++        "incompleteWithoutContact": 14,
++        "intercepted": 3,
++        "openAtRelease": 26,
++        "openAtReleaseBreakups": 5,
++        "openAtReleaseUncreditedMisses": 14,
++        "targets": 26
++      },
++      "none recorded": {
++        "brokenUp": 1,
++        "catches": 236,
++        "drops": 6,
++        "incompleteWithoutContact": 195,
++        "intercepted": 13,
++        "openAtRelease": 443,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 190,
++        "targets": 451
++      }
++    },
++    "20+": {
++      "assigned": {
++        "brokenUp": 21,
++        "catches": 118,
++        "drops": 1,
++        "incompleteWithoutContact": 268,
++        "intercepted": 27,
++        "openAtRelease": 287,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 175,
++        "targets": 435
++      },
++      "helper": {
++        "brokenUp": 8,
++        "catches": 7,
++        "drops": 0,
++        "incompleteWithoutContact": 36,
++        "intercepted": 13,
++        "openAtRelease": 63,
++        "openAtReleaseBreakups": 8,
++        "openAtReleaseUncreditedMisses": 35,
++        "targets": 64
++      },
++      "none recorded": {
++        "brokenUp": 0,
++        "catches": 217,
++        "drops": 8,
++        "incompleteWithoutContact": 335,
++        "intercepted": 43,
++        "openAtRelease": 595,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 333,
++        "targets": 603
++      }
++    },
++    "6-12": {
++      "assigned": {
++        "brokenUp": 61,
++        "catches": 279,
++        "drops": 14,
++        "incompleteWithoutContact": 181,
++        "intercepted": 23,
++        "openAtRelease": 255,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 74,
++        "targets": 558
++      },
++      "helper": {
++        "brokenUp": 10,
++        "catches": 10,
++        "drops": 1,
++        "incompleteWithoutContact": 13,
++        "intercepted": 6,
++        "openAtRelease": 36,
++        "openAtReleaseBreakups": 9,
++        "openAtReleaseUncreditedMisses": 12,
++        "targets": 40
++      },
++      "none recorded": {
++        "brokenUp": 89,
++        "catches": 2550,
++        "drops": 65,
++        "incompleteWithoutContact": 1002,
++        "intercepted": 91,
++        "openAtRelease": 3283,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 844,
++        "targets": 3797
++      }
++    }
++  },
++  "72673": {
++    "13-19": {
++      "assigned": {
++        "brokenUp": 20,
++        "catches": 69,
++        "drops": 3,
++        "incompleteWithoutContact": 59,
++        "intercepted": 5,
++        "openAtRelease": 89,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 33,
++        "targets": 156
++      },
++      "helper": {
++        "brokenUp": 5,
++        "catches": 11,
++        "drops": 1,
++        "incompleteWithoutContact": 10,
++        "intercepted": 0,
++        "openAtRelease": 27,
++        "openAtReleaseBreakups": 5,
++        "openAtReleaseUncreditedMisses": 10,
++        "targets": 27
++      },
++      "none recorded": {
++        "brokenUp": 0,
++        "catches": 250,
++        "drops": 12,
++        "incompleteWithoutContact": 209,
++        "intercepted": 7,
++        "openAtRelease": 470,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 207,
++        "targets": 478
++      }
++    },
++    "20+": {
++      "assigned": {
++        "brokenUp": 16,
++        "catches": 123,
++        "drops": 3,
++        "incompleteWithoutContact": 239,
++        "intercepted": 26,
++        "openAtRelease": 268,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 154,
++        "targets": 407
++      },
++      "helper": {
++        "brokenUp": 6,
++        "catches": 15,
++        "drops": 0,
++        "incompleteWithoutContact": 41,
++        "intercepted": 6,
++        "openAtRelease": 67,
++        "openAtReleaseBreakups": 6,
++        "openAtReleaseUncreditedMisses": 40,
++        "targets": 68
++      },
++      "none recorded": {
++        "brokenUp": 3,
++        "catches": 276,
++        "drops": 4,
++        "incompleteWithoutContact": 427,
++        "intercepted": 41,
++        "openAtRelease": 734,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 419,
++        "targets": 751
++      }
++    },
++    "6-12": {
++      "assigned": {
++        "brokenUp": 54,
++        "catches": 223,
++        "drops": 9,
++        "incompleteWithoutContact": 175,
++        "intercepted": 18,
++        "openAtRelease": 209,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 70,
++        "targets": 479
++      },
++      "helper": {
++        "brokenUp": 8,
++        "catches": 12,
++        "drops": 0,
++        "incompleteWithoutContact": 9,
++        "intercepted": 1,
++        "openAtRelease": 26,
++        "openAtReleaseBreakups": 8,
++        "openAtReleaseUncreditedMisses": 6,
++        "targets": 30
++      },
++      "none recorded": {
++        "brokenUp": 81,
++        "catches": 2692,
++        "drops": 83,
++        "incompleteWithoutContact": 1204,
++        "intercepted": 82,
++        "openAtRelease": 3633,
++        "openAtReleaseBreakups": 0,
++        "openAtReleaseUncreditedMisses": 1025,
++        "targets": 4142
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/DownfieldBreakups/main.swift b/Tools/Experiments/DownfieldBreakups/main.swift
+new file mode 100644
+index 0000000..403e9ff
+--- /dev/null
++++ b/Tools/Experiments/DownfieldBreakups/main.swift
+@@ -0,0 +1,61 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Line: Codable {
++    var targets = 0
++    var catches = 0
++    var intercepted = 0
++    var brokenUp = 0
++    var drops = 0
++    var incompleteWithoutContact = 0
++    var openAtRelease = 0
++    var openAtReleaseBreakups = 0
++    var openAtReleaseUncreditedMisses = 0
++
++    mutating func record(_ pass: PassEvidence) {
++        targets += 1
++        if pass.targetOpen == true { openAtRelease += 1 }
++        switch pass.result {
++        case .caught: catches += 1
++        case .intercepted: intercepted += 1
++        case .incomplete:
++            if pass.breakupByID != nil {
++                brokenUp += 1
++                if pass.targetOpen == true { openAtReleaseBreakups += 1 }
++            }
++            else if pass.drop == true { drops += 1 }
++            else {
++                incompleteWithoutContact += 1
++                if pass.targetOpen == true { openAtReleaseUncreditedMisses += 1 }
++            }
++        default: preconditionFailure("Unexpected targeted pass")
++        }
++    }
++}
++
++let cohort = CommandLine.arguments.dropFirst().first.flatMap { UInt64($0) } ?? 51272
++let career = Career(seed: cohort)
++var stats: [String: [String: Line]] = [:]
++var games = 0
++for fixture in career.schedule where fixture.week <= 18 {
++    var game = try FootballGame(home: career.clubs[fixture.home], away: career.clubs[fixture.away],
++                                seed: 714073 + UInt64(fixture.id) * 53)
++    while !game.record.final { _ = game.advance() }
++    games += 1
++    for event in game.record.events {
++        guard let pass = event.pass, let air = pass.targetAirYards, air >= 6, air < 100 - event.spot,
++              let target = event.targetID, let marker = event.targetDefender,
++              let athlete = career.clubs[event.offenseID].players.first(where: { $0.id == target }),
++              [.wr, .te].contains(athlete.position), pass.screen == nil, pass.bracket == nil,
++              [.caught, .incomplete, .intercepted].contains(pass.result) else { continue }
++        let band = air <= 12 ? "6-12" : air <= 19 ? "13-19" : "20+"
++        let arrival: String
++        if let closest = pass.catchPointDefenderID { arrival = closest == marker ? "assigned" : "helper" }
++        else { arrival = "none recorded" }
++        stats[band, default: [:]][arrival, default: Line()].record(pass)
++    }
++}
++precondition(games == 272)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
++print(String(decoding: try encoder.encode(stats), as: UTF8.self))

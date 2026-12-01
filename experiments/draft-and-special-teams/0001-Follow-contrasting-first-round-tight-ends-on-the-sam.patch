@@ -1,0 +1,124 @@
+From 046de09186055c69abe4b3f2a5d95a26a4049418 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 19:51:21 -0600
+Subject: [PATCH] Follow contrasting first-round tight ends on the same
+ rebuilding offense
+
+---
+ Tools/Experiments/RebuildingOffense/README.md | 11 +++
+ .../RebuildingOffense/prospects.py            | 87 +++++++++++++++++++
+ 2 files changed, 98 insertions(+)
+ create mode 100644 Tools/Experiments/RebuildingOffense/prospects.py
+
+diff --git a/Tools/Experiments/RebuildingOffense/README.md b/Tools/Experiments/RebuildingOffense/README.md
+index f0595d1b0f85d078d25cd9a41da6ecb65661d960..c25fab98c712b3323c430d98184880147fc7a0f1 100644
+--- a/Tools/Experiments/RebuildingOffense/README.md
++++ b/Tools/Experiments/RebuildingOffense/README.md
+@@ -16,3 +16,14 @@ The weekly observer reads the complete featured game after each week and counts
+ For the controlled unit comparison, prepare the fixture with `python Tools/Experiments/RebuildingOffense/prepare.py careers/trade/opening-day.career opening.json`. Link `main.swift` against the release PersonnelCore library and its matching module, then pass `opening.json units.json` to the executable. It replays all 17 opponents eight times with the same random seeds and opening availability for each comparison. Lake City supplies the actual people from one position group at a time. Both teams employ wide zone. These fixed-availability games isolate positional changes. The ordinary Windows replays above include the calendar, injuries and live club decisions.
+ 
+ For the league comparison, pass the schedules file, the directory of five compressed play-by-play files named `play_by_play_2021.csv.gz` through `play_by_play_2025.csv.gz`, and an output JSON path to `nfl.py`. It uses regular-season games, counts the played 2021–25 schedule by club, and identifies possessions by game, drive and offense. Team scoring includes all points. An end-zone play starting outside the 20 can score without a red-zone snap. [NFL team standings](https://www.nfl.com/standings/league/2023/REG) · [Schedules](https://github.com/nflverse/nfldata/blob/master/data/games.csv) · [Play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
++
++## Competing first-round receiving tight ends
++
++Run `python Tools/Experiments/RebuildingOffense/prospects.py ENGINE.exe careers/market/on-clock.career tight-ends`. The replay files both scouts' reports before either selection, then spends #6 on one tight end per copy. It keeps #44 for OT Hugo Miller and promotes both rookies after camp.
++
++| Candidate | Report after film and a workout | Rookie season | Club scoring |
++| --- | --- | --- | --- |
++| Nathan Tanner | 80–92, projects to finish outlet catches, 94 of 99 catchable college throws | 64 catches on 95 targets, 700 yards, 1 TD | 119 |
++| Everett Briggs | 72–84, projects to separate underneath, 383 of 497 routes graded positively for speed | 65 catches on 92 targets, 719 yards, 1 TD | 104 |
++
++Each had a four-year contract at $4.91M a year. Both clubs went 0–17. On reopening the two actual end-of-season saves, the subsequent Windows build with the receiving-role evidence change showed Tanner open in time on 73/112 charted reads with 9/12 outlets caught. Briggs was open on 68/102 reads and caught 9/14 outlets. The denominator covers the reads the game could chart. This comparison does not assign every difference in team scoring to its chosen player.
+diff --git a/Tools/Experiments/RebuildingOffense/prospects.py b/Tools/Experiments/RebuildingOffense/prospects.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ca84343e70c80cffa79f7c4e246f967085bda522
+--- /dev/null
++++ b/Tools/Experiments/RebuildingOffense/prospects.py
+@@ -0,0 +1,87 @@
++"""From the same seed-96317 pick #6, scout two receiving tight ends and start each in a separate career."""
++import argparse
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import choose, pickable, read_career, save_json, session
++
++
++PROSPECTS = ("Nathan Tanner", "Everett Briggs")
++
++
++def replay(engine, source, folder, target):
++    folder.mkdir()
++    game = read_career(source, include_history=False)
++    save = folder / (game["id"] + ".career")
++    shutil.copyfile(source, save)
++    with session(engine, folder, game["id"]) as send:
++        board = send("view", screen="Scouting")
++        assert game["userClub"] == 23 and game["draft"]["cursor"] == 5
++        for name in PROSPECTS:
++            prospect = next(r for r in pickable(board) if name in r["cells"])
++            key = prospect["key"]
++            role = "Receiving tight end"
++            for code in ("boardRole", "film", "workout"):
++                prospect = next(r for r in pickable(board) if r["key"] == key)
++                if not any(a["code"] == code and (code != "film" or a.get("option") == role)
++                           for a in prospect.get("actions", [])):
++                    continue
++                fields = {"option": role} if code != "workout" else {}
++                board = send(code, screen="Scouting", key=key, **fields)
++            prospect = next(r for r in pickable(board) if r["key"] == key)
++            save_json(folder / (name + ".json"), prospect)
++        starters = {}
++        while board.get("phase") == "Draft":
++            pick = read_career(save, include_history=False)["draft"]["cursor"] + 1
++            pool = pickable(board)
++            if pick == 6:
++                row = next(r for r in pool if target in r["cells"])
++                starters["TE"] = row["key"]
++            elif pick == 44:
++                row = choose(pool, ("OT",))
++                starters["OT"] = row["key"]
++            else:
++                row = choose(pool, ("EDGE", "WR", "OG", "S"))
++            board = send("pick", screen="Scouting", key=row["key"])
++        cutdown = send("finishPreseason")
++        for key in starters.values():
++            row = next(r for r in cutdown["rows"] if r["key"] == key)
++            if row["cells"][2] == "Release":
++                cutdown = send("protect", screen="Cutdown", key=key)
++        send("camp")
++        send("next")
++        for position, key in starters.items():
++            roster = send("view", screen="Roster")
++            row = next(r for r in roster["rows"] if r["key"] == key)
++            while row["cells"][1] != position + "1":
++                roster = send("raise", screen="Roster", key=key)
++                row = next(r for r in roster["rows"] if r["key"] == key)
++        shutil.copyfile(save, folder / "opening-day.career")
++        for _ in range(4):
++            send("week")
++        send("seasonEnd")
++    with session(engine, folder, game["id"]) as send:
++        roster = send("view", screen="Roster")
++        player = next(r for r in roster["rows"] if r["key"] == starters["TE"])
++        save_json(folder / "reopened-tight-end.json", player)
++    game = read_career(save, include_history=False)
++    scores = [(f["homeScore"], f["awayScore"]) if f["home"] == 23 else (f["awayScore"], f["homeScore"])
++              for f in game["schedule"] if f["week"] <= 18 and 23 in (f["home"], f["away"])]
++    print(target, player["reports"]["seasonStats"][:2], sum(us > them for us, them in scores),
++          "wins,", sum(us for us, them in scores), "points")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("on_clock", type=Path)
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    output = args.output.resolve()
++    output.mkdir(parents=True, exist_ok=True)
++    if any(output.iterdir()):
++        parser.error("Choose a fresh output folder.")
++    for name in PROSPECTS:
++        replay(args.engine.resolve(strict=True), args.on_clock.resolve(strict=True), output / name, name)
