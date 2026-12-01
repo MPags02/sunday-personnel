@@ -14,6 +14,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var quarter, seconds, offenseID, down, toGo, spot: Int
     public var kind: PlayKind
     public var yards: Int
+    // Research builds alone preserve the underlying snap whose official statistics are wiped out.
+    public var snapBeforeHolding: [PlayEvent]?
     public var spike: Bool?
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
