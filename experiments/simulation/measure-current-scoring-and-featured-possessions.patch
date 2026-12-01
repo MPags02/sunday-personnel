@@ -1,0 +1,622 @@
+From 4ce84ca7a9ae0fead3e5d436c4c40db1fe771495 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 19:31:06 -0600
+Subject: [PATCH] Measure the league scoring gap in twenty-four new regular
+ seasons
+
+---
+ .../ScoringAcrossTheLeague/README.md          |  26 ++
+ .../ScoringAcrossTheLeague/compare.py         |  49 ++++
+ .../league-and-drive-results.json             | 250 ++++++++++++++++++
+ .../ScoringAcrossTheLeague/main.swift         | 108 ++++++++
+ .../nfl-regular-seasons.json                  |  70 +++++
+ .../Experiments/ScoringAcrossTheLeague/nfl.py |  59 +++++
+ 6 files changed, 562 insertions(+)
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/README.md
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/compare.py
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/league-and-drive-results.json
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/main.swift
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/nfl-regular-seasons.json
+ create mode 100644 Tools/Experiments/ScoringAcrossTheLeague/nfl.py
+
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/README.md b/Tools/Experiments/ScoringAcrossTheLeague/README.md
+new file mode 100644
+index 0000000..c2a10a0
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/README.md
+@@ -0,0 +1,26 @@
++# Where regular-season scoring falls short
++
++Twenty-four new leagues on the public game at `d520db8` averaged 19.49 points per club per game. The four completed NFL seasons from 2022 through 2025 averaged 21.77 to 23.01. In the game, 51 of 768 club seasons finished below 200 points. The lowest NFL club total across those four seasons was 236. [Full results](league-and-drive-results.json) · [NFL team totals and sources](nfl-regular-seasons.json)
++
++| Per club per game | Public starting game | Six personnel changes | 2024 NFL |
++| --- | ---: | ---: | ---: |
++| Points | 19.49 | 19.37 | 22.91 |
++| Passing TD | 1.28 | 1.27 | 1.49 |
++| Rushing TD | 0.72 | 0.71 | 0.94 |
++| Made field goals | 1.67 | 1.66 | 1.72 |
++| Punts | 4.81 | 4.84 | 3.74 |
++| Sacks taken | 2.33 | 2.32 | 2.42 |
++| Rush attempts | 26.90 | 26.90 | 27.00 |
++
++The strongest discrepancy is the frequency of touchdowns and punts. The public game's passing and rushing touchdown deficits together account for about 2.54 points of the 3.42-point gap before tries. In 408 featured games, 4,210 possessions ended in punts and 1,540 in offensive touchdowns. Among 2,330 possessions that ran at least one play from the opponent's 20 or closer, 1,270 finished with an offensive touchdown. The possession counts cover both sides of the job holder’s games. The team totals cover every club and every game.
++
++Each source plays 24 identical starting jobs without intervention. The first seed is 812471, the interval is 157, and the interview cycles from first through third. Team statistics follow the club credited with the play, including players who change teams. The drive observer closes a possession at a score, kick, lost turnover, failed fourth down, side change, halftime, or the start of overtime. The red-zone sample requires a snap from inside the 20 or exactly on it. A long scoring play can finish a possession before it qualifies. A punt that is muffed still ends the kicking offense’s drive.
++
++Compile `main.swift` separately against a testing-enabled PersonnelCore from `d520db8` and `0c9d070`. Use the resulting executables as shown below. The table uses the ordinary opening-day roster generation, 272 final scores per league, and 17 games per selected club.
++
++```text
++public-scoring.exe 24 812471 public.json
++personnel-changes-scoring.exe 24 812471 personnel-changes.json
++python nfl.py nfl-regular-seasons.json
++python compare.py public.json personnel-changes.json nfl-regular-seasons.json league-and-drive-results.json
++```
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/compare.py b/Tools/Experiments/ScoringAcrossTheLeague/compare.py
+new file mode 100644
+index 0000000..52751a8
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/compare.py
+@@ -0,0 +1,49 @@
++"""Summarize regular-season team production and separately chart the featured games."""
++from collections import Counter
++import hashlib
++import json
++from pathlib import Path
++import sys
++
++def summarize(leagues):
++    assert len(leagues)==24
++    club_seasons=[c for season in leagues for c in season['clubs']]
++    assert len(club_seasons)==24*32
++    totals=Counter()
++    for c in club_seasons:totals.update({k:v for k,v in c.items() if k!='club'})
++    team_games=17*len(club_seasons)
++    def opportunities(key):
++        result=Counter()
++        for league in leagues:result.update(league[key])
++        return dict(result)
++    ordered=sorted(c['points'] for c in club_seasons)
++    return dict(leagues=len(leagues),clubSeasons=len(club_seasons),teamGames=team_games,fixtures=team_games//2,
++                regularSeasonTotals=dict(totals),perTeamGame={k:round(v/team_games,4) for k,v in totals.items()},
++                sackPct=round(100*totals['sacks']/(totals['sacks']+totals['attempts']),3),
++                rushYardsPerCarry=round(totals['rushYards']/totals['carries'],3),
++                seasonPoints=dict(minimum=ordered[0],below200=sum(v<200 for v in ordered),below236=sum(v<236 for v in ordered),
++                                  tenthPercentile=ordered[len(ordered)//10],
++                                  median=(ordered[len(ordered)//2-1]+ordered[len(ordered)//2])/2,
++                                  ninetiethPercentile=ordered[9*len(ordered)//10],maximum=ordered[-1]),
++                featuredGames=sum(s['featuredGames'] for s in leagues),
++                featuredPossessions=opportunities('featuredDrives'),
++                possessionsStartingAtOwn20OrDeeper=opportunities('featuredDrivesStartingInsideTwenty'),
++                possessionsWithASnapInsideOpponent20=opportunities('featuredDrivesSnappingInRedZone'))
++
++def read(p):return json.loads(Path(p).read_bytes())
++if __name__=='__main__':
++    old,new,official=map(read,sys.argv[1:4])
++    assert [x['seed'] for x in old]==[x['seed'] for x in new]
++    result={'publicStartingGame':summarize(old),'sixPersonnelChanges':summarize(new),'official':official}
++    result['rawSourceSHA256']={label:hashlib.sha256(Path(path).read_bytes()).hexdigest()
++                               for label,path in zip(('publicStartingGame','sixPersonnelChanges'),sys.argv[1:3])}
++    nfl=official['standings'][2]
++    assert nfl['year']==2024
++    counts={k:v for section in ('passing','rushing','kicking','punting') for k,v in official[section]['counts'].items()}
++    result['nfl2024PerTeamGame']={k:round(v/nfl['teamGames'],4) for k,v in counts.items()}
++    result['nfl2024PerTeamGame']['points']=nfl['pointsPerTeamGame']
++    result['nfl2024SackPct']=round(100*counts['sacks']/(counts['sacks']+counts['attempts']),3)
++    Path(sys.argv[4]).write_text(json.dumps(result,indent=2)+'\n',encoding='utf8')
++    for k in ('points','passTD','rushTD','fg','fgAttempts','punts','attempts','sacks','interceptions','carries'):
++        print(k,*[result[x]['perTeamGame'][k] for x in ('publicStartingGame','sixPersonnelChanges')],result['nfl2024PerTeamGame'][k])
++    print(result['publicStartingGame']['seasonPoints'],result['publicStartingGame']['featuredPossessions'])
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/league-and-drive-results.json b/Tools/Experiments/ScoringAcrossTheLeague/league-and-drive-results.json
+new file mode 100644
+index 0000000..55b19c5
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/league-and-drive-results.json
+@@ -0,0 +1,250 @@
++{
++  "publicStartingGame": {
++    "leagues": 24,
++    "clubSeasons": 768,
++    "teamGames": 13056,
++    "fixtures": 6528,
++    "regularSeasonTotals": {
++      "attempts": 441204,
++      "carries": 351260,
++      "completions": 272890,
++      "fg": 21839,
++      "fgAttempts": 25782,
++      "interceptions": 10464,
++      "passTD": 16759,
++      "passYards": 2887550,
++      "pat": 24174,
++      "patAttempts": 25398,
++      "points": 254459,
++      "punts": 62844,
++      "rushTD": 9387,
++      "rushYards": 1548829,
++      "sacks": 30477
++    },
++    "perTeamGame": {
++      "attempts": 33.7932,
++      "carries": 26.9041,
++      "completions": 20.9015,
++      "fg": 1.6727,
++      "fgAttempts": 1.9747,
++      "interceptions": 0.8015,
++      "passTD": 1.2836,
++      "passYards": 221.1665,
++      "pat": 1.8516,
++      "patAttempts": 1.9453,
++      "points": 19.4898,
++      "punts": 4.8134,
++      "rushTD": 0.719,
++      "rushYards": 118.6297,
++      "sacks": 2.3343
++    },
++    "sackPct": 6.461,
++    "rushYardsPerCarry": 4.409,
++    "seasonPoints": {
++      "minimum": 96,
++      "below200": 51,
++      "below236": 111,
++      "tenthPercentile": 219,
++      "median": 325.0,
++      "ninetiethPercentile": 458,
++      "maximum": 597
++    },
++    "featuredGames": 408,
++    "featuredPossessions": {
++      "end of period or possession": 710,
++      "field goal": 1391,
++      "fourth down stopped": 365,
++      "missed field goal": 270,
++      "offensive touchdown": 1540,
++      "punt": 4210,
++      "turnover": 909,
++      "opponent score": 37
++    },
++    "possessionsStartingAtOwn20OrDeeper": {
++      "end of period or possession": 153,
++      "field goal": 208,
++      "fourth down stopped": 90,
++      "missed field goal": 51,
++      "offensive touchdown": 243,
++      "punt": 1247,
++      "turnover": 216,
++      "opponent score": 37
++    },
++    "possessionsWithASnapInsideOpponent20": {
++      "end of period or possession": 67,
++      "field goal": 760,
++      "fourth down stopped": 62,
++      "missed field goal": 45,
++      "offensive touchdown": 1270,
++      "turnover": 126
++    }
++  },
++  "sixPersonnelChanges": {
++    "leagues": 24,
++    "clubSeasons": 768,
++    "teamGames": 13056,
++    "fixtures": 6528,
++    "regularSeasonTotals": {
++      "attempts": 441090,
++      "carries": 351189,
++      "completions": 272887,
++      "fg": 21731,
++      "fgAttempts": 25703,
++      "interceptions": 10497,
++      "passTD": 16622,
++      "passYards": 2882276,
++      "pat": 23988,
++      "patAttempts": 25207,
++      "points": 252853,
++      "punts": 63130,
++      "rushTD": 9310,
++      "rushYards": 1545802,
++      "sacks": 30343
++    },
++    "perTeamGame": {
++      "attempts": 33.7845,
++      "carries": 26.8987,
++      "completions": 20.9013,
++      "fg": 1.6644,
++      "fgAttempts": 1.9687,
++      "interceptions": 0.804,
++      "passTD": 1.2731,
++      "passYards": 220.7626,
++      "pat": 1.8373,
++      "patAttempts": 1.9307,
++      "points": 19.3668,
++      "punts": 4.8353,
++      "rushTD": 0.7131,
++      "rushYards": 118.3978,
++      "sacks": 2.3241
++    },
++    "sackPct": 6.436,
++    "rushYardsPerCarry": 4.402,
++    "seasonPoints": {
++      "minimum": 81,
++      "below200": 52,
++      "below236": 113,
++      "tenthPercentile": 220,
++      "median": 323.0,
++      "ninetiethPercentile": 454,
++      "maximum": 597
++    },
++    "featuredGames": 408,
++    "featuredPossessions": {
++      "end of period or possession": 711,
++      "field goal": 1399,
++      "fourth down stopped": 381,
++      "missed field goal": 253,
++      "offensive touchdown": 1500,
++      "punt": 4187,
++      "turnover": 916,
++      "opponent score": 34
++    },
++    "possessionsStartingAtOwn20OrDeeper": {
++      "end of period or possession": 157,
++      "field goal": 202,
++      "fourth down stopped": 87,
++      "missed field goal": 44,
++      "offensive touchdown": 236,
++      "punt": 1259,
++      "turnover": 228,
++      "opponent score": 34
++    },
++    "possessionsWithASnapInsideOpponent20": {
++      "end of period or possession": 70,
++      "field goal": 747,
++      "fourth down stopped": 70,
++      "missed field goal": 34,
++      "offensive touchdown": 1243,
++      "turnover": 131
++    }
++  },
++  "official": {
++    "standings": [
++      {
++        "year": 2022,
++        "teamGames": 542,
++        "points": 11860,
++        "pointsPerTeamGame": 21.8819,
++        "lowestSeasonPoints": 287,
++        "highestSeasonPoints": 496,
++        "source": "https://www.nfl.com/standings/league/2022/REG"
++      },
++      {
++        "year": 2023,
++        "teamGames": 544,
++        "points": 11842,
++        "pointsPerTeamGame": 21.7684,
++        "lowestSeasonPoints": 236,
++        "highestSeasonPoints": 509,
++        "source": "https://www.nfl.com/standings/league/2023/REG"
++      },
++      {
++        "year": 2024,
++        "teamGames": 544,
++        "points": 12464,
++        "pointsPerTeamGame": 22.9118,
++        "lowestSeasonPoints": 258,
++        "highestSeasonPoints": 564,
++        "source": "https://www.nfl.com/standings/league/2024/REG"
++      },
++      {
++        "year": 2025,
++        "teamGames": 544,
++        "points": 12519,
++        "pointsPerTeamGame": 23.0129,
++        "lowestSeasonPoints": 241,
++        "highestSeasonPoints": 518,
++        "source": "https://www.nfl.com/standings/league/2025/REG"
++      }
++    ],
++    "passing": {
++      "source": "https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all",
++      "counts": {
++        "attempts": 17811,
++        "passTD": 809,
++        "interceptions": 387,
++        "sacks": 1314
++      }
++    },
++    "rushing": {
++      "source": "https://www.nfl.com/stats/team-stats/offense/rushing/2024/reg/all",
++      "counts": {
++        "carries": 14687,
++        "rushTD": 511,
++        "yards": 65174
++      }
++    },
++    "kicking": {
++      "source": "https://www.nfl.com/stats/team-stats/special-teams/field-goals/2024/reg/all",
++      "counts": {
++        "fg": 937,
++        "fgAttempts": 1115
++      }
++    },
++    "punting": {
++      "source": "https://www.nfl.com/stats/team-stats/special-teams/punts/2024/reg/all",
++      "counts": {
++        "punts": 2034
++      }
++    }
++  },
++  "rawSourceSHA256": {
++    "publicStartingGame": "05e8281670432d9d5dc7cdd325890e8c43e4ca7f6055252b41bd36f077f84e80",
++    "sixPersonnelChanges": "d8a87ecdf4fbb21ce095d59d136f41f6f4aef2e0cdc2fcdf622ca8dfcd99affd"
++  },
++  "nfl2024PerTeamGame": {
++    "attempts": 32.7408,
++    "passTD": 1.4871,
++    "interceptions": 0.7114,
++    "sacks": 2.4154,
++    "carries": 26.9982,
++    "rushTD": 0.9393,
++    "yards": 119.8051,
++    "fg": 1.7224,
++    "fgAttempts": 2.0496,
++    "punts": 3.739,
++    "points": 22.9118
++  },
++  "nfl2024SackPct": 6.871
++}
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/main.swift b/Tools/Experiments/ScoringAcrossTheLeague/main.swift
+new file mode 100644
+index 0000000..96f8ac6
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/main.swift
+@@ -0,0 +1,108 @@
++import Foundation
++@testable import PersonnelCore
++
++struct ClubScoring: Codable {
++    let club: String
++    var points = 0, passTD = 0, rushTD = 0, passYards = 0, rushYards = 0
++    var attempts = 0, completions = 0, carries = 0, interceptions = 0, sacks = 0
++    var fg = 0, fgAttempts = 0, pat = 0, patAttempts = 0, punts = 0
++    mutating func record(_ p: PlayerLine) {
++        passTD += p.passTD; rushTD += p.rushTD
++        passYards += p.passYards; rushYards += p.rushYards
++        attempts += p.attempts; completions += p.completions
++        carries += p.rushes; interceptions += p.interceptions; sacks += p.sacksTaken
++        fg += p.fieldGoals; fgAttempts += p.fieldGoalAttempts
++        pat += p.kickScoring?.extraPoints ?? 0; patAttempts += p.kickScoring?.extraPointAttempts ?? 0
++        punts += p.punting?.punts ?? 0
++    }
++}
++
++struct Possession: Codable {
++    var club: Int
++    var firstSpot: Int
++    var reachedTwenty = false
++    var snaps = 0
++    var outcome = "end of period or possession"
++}
++
++func possessions(_ game: GameRecord) -> [Possession] {
++    var result = [Possession]()
++    var drive: Possession?
++    var previousQuarter = 1
++    func end(_ outcome: String? = nil) {
++        guard var finished = drive else { return }
++        if let outcome { finished.outcome = outcome }
++        result.append(finished)
++        drive = nil
++    }
++    for play in game.events {
++        if (previousQuarter == 2 && play.quarter >= 3) || (previousQuarter <= 4 && play.quarter > 4) { end() }
++        previousQuarter = play.quarter
++        if play.kind == .kickoff { end(); continue }
++        if let d = drive, d.club != play.offenseID { end() }
++        if drive == nil { drive = Possession(club: play.offenseID, firstSpot: play.spot) }
++        if play.spot >= 80 { drive?.reachedTwenty = true }
++        if ![.offensivePenalty,.defensivePenalty,.punt,.fieldGoal,.missedKick].contains(play.kind) { drive?.snaps += 1 }
++        if play.kind == .fieldGoal { end("field goal") }
++        else if play.kind == .missedKick { end("missed field goal") }
++        else if play.kind == .punt { end("punt") }
++        else if play.points >= 6 && play.scoringTeam == play.offenseID { end("offensive touchdown") }
++        else if play.turnoverLostBy == play.offenseID { end("turnover") }
++        else if play.points > 0 { end("opponent score") }
++        else if play.down == 4 && !play.firstDown && ![.offensivePenalty,.defensivePenalty].contains(play.kind) {
++            end("fourth down stopped")
++        }
++    }
++    end()
++    return result
++}
++
++struct Season: Codable {
++    let seed: UInt64
++    let user: Int
++    let clubs: [ClubScoring]
++    let featuredDrives: [String:Int]
++    let featuredDrivesStartingInsideTwenty: [String:Int]
++    let featuredDrivesSnappingInRedZone: [String:Int]
++    let featuredGames: Int
++}
++
++let count = Int(CommandLine.arguments[1])!
++let firstSeed = UInt64(CommandLine.arguments[2])!
++let file = URL(fileURLWithPath: CommandLine.arguments[3])
++let encoder = JSONEncoder()
++encoder.outputFormatting = .sortedKeys
++var seasons = [Season]()
++for index in 0..<count {
++    let seed = firstSeed + UInt64(index) * 157
++    var career = Career(seed: seed)
++    let club = career.openings[index % 3]
++    try career.acceptJob(club)
++    var chart = [String:Int](), deep = [String:Int](), redZone = [String:Int](), featured = 0
++    while career.week <= 18 {
++        let played = career.schedule.contains { $0.week == career.week && $0.includes(club) }
++        try career.advanceWeek()
++        if played, let game = career.latestGame {
++            featured += 1
++            for drive in possessions(game) {
++                chart[drive.outcome,default:0] += 1
++                if drive.firstSpot <= 20 { deep[drive.outcome,default:0] += 1 }
++                if drive.reachedTwenty { redZone[drive.outcome,default:0] += 1 }
++            }
++        }
++    }
++    let games = career.schedule.filter { $0.week <= 18 }
++    precondition(games.count == 272 && featured == 17)
++    let clubs = career.clubs.map { team in
++        var totals = ClubScoring(club: team.name)
++        let schedule = games.filter { $0.includes(team.id) }
++        precondition(schedule.count == 17)
++        totals.points = schedule.reduce(0) { $0 + ($1.home == team.id ? $1.homeScore! : $1.awayScore!) }
++        for line in career.teamStatistics![team.id]!.values { totals.record(line) }
++        return totals
++    }
++    seasons.append(Season(seed: seed, user: club, clubs: clubs, featuredDrives: chart,
++                          featuredDrivesStartingInsideTwenty: deep,
++                          featuredDrivesSnappingInRedZone: redZone, featuredGames: featured))
++}
++try encoder.encode(seasons).write(to: file)
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/nfl-regular-seasons.json b/Tools/Experiments/ScoringAcrossTheLeague/nfl-regular-seasons.json
+new file mode 100644
+index 0000000..5a6a515
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/nfl-regular-seasons.json
+@@ -0,0 +1,70 @@
++{
++  "standings": [
++    {
++      "year": 2022,
++      "teamGames": 542,
++      "points": 11860,
++      "pointsPerTeamGame": 21.8819,
++      "lowestSeasonPoints": 287,
++      "highestSeasonPoints": 496,
++      "source": "https://www.nfl.com/standings/league/2022/REG"
++    },
++    {
++      "year": 2023,
++      "teamGames": 544,
++      "points": 11842,
++      "pointsPerTeamGame": 21.7684,
++      "lowestSeasonPoints": 236,
++      "highestSeasonPoints": 509,
++      "source": "https://www.nfl.com/standings/league/2023/REG"
++    },
++    {
++      "year": 2024,
++      "teamGames": 544,
++      "points": 12464,
++      "pointsPerTeamGame": 22.9118,
++      "lowestSeasonPoints": 258,
++      "highestSeasonPoints": 564,
++      "source": "https://www.nfl.com/standings/league/2024/REG"
++    },
++    {
++      "year": 2025,
++      "teamGames": 544,
++      "points": 12519,
++      "pointsPerTeamGame": 23.0129,
++      "lowestSeasonPoints": 241,
++      "highestSeasonPoints": 518,
++      "source": "https://www.nfl.com/standings/league/2025/REG"
++    }
++  ],
++  "passing": {
++    "source": "https://www.nfl.com/stats/team-stats/offense/passing/2024/reg/all",
++    "counts": {
++      "attempts": 17811,
++      "passTD": 809,
++      "interceptions": 387,
++      "sacks": 1314
++    }
++  },
++  "rushing": {
++    "source": "https://www.nfl.com/stats/team-stats/offense/rushing/2024/reg/all",
++    "counts": {
++      "carries": 14687,
++      "rushTD": 511,
++      "yards": 65174
++    }
++  },
++  "kicking": {
++    "source": "https://www.nfl.com/stats/team-stats/special-teams/field-goals/2024/reg/all",
++    "counts": {
++      "fg": 937,
++      "fgAttempts": 1115
++    }
++  },
++  "punting": {
++    "source": "https://www.nfl.com/stats/team-stats/special-teams/punts/2024/reg/all",
++    "counts": {
++      "punts": 2034
++    }
++  }
++}
+diff --git a/Tools/Experiments/ScoringAcrossTheLeague/nfl.py b/Tools/Experiments/ScoringAcrossTheLeague/nfl.py
+new file mode 100644
+index 0000000..9e0fabd
+--- /dev/null
++++ b/Tools/Experiments/ScoringAcrossTheLeague/nfl.py
+@@ -0,0 +1,59 @@
++"""Read complete NFL team totals for the completed regular seasons in this study."""
++import json
++from pathlib import Path
++from html.parser import HTMLParser
++from urllib.request import Request, urlopen
++import sys
++
++class Table(HTMLParser):
++    def __init__(self):
++        super().__init__()
++        self.rows=[]
++        self.row=None
++        self.cell=None
++    def handle_starttag(self,tag,attrs):
++        if tag=='tr': self.row=[]
++        if tag in {'td','th'} and self.row is not None: self.cell=[]
++    def handle_data(self,data):
++        if self.cell is not None:self.cell.append(data)
++    def handle_endtag(self,tag):
++        if tag in {'td','th'} and self.cell is not None:
++            self.row.append(' '.join(' '.join(self.cell).split()))
++            self.cell=None
++        if tag=='tr' and self.row:
++            self.rows.append(self.row)
++            self.row=None
++
++def get(url):
++    parser=Table()
++    request=Request(url,headers={'User-Agent':'Mozilla/5.0'})
++    with urlopen(request,timeout=35) as response: parser.feed(response.read().decode())
++    header,*rows=parser.rows
++    assert len(rows)==32,(url,len(rows))
++    return header,rows
++
++def standings(year):
++    url=f'https://www.nfl.com/standings/league/{year}/REG'
++    head,rows=get(url)
++    i=head.index('PF')
++    total=sum(int(r[i]) for r in rows)
++    assert total==sum(int(r[head.index('PA')]) for r in rows)
++    games=sum(int(r[head.index(k)]) for r in rows for k in ('W','L','T'))
++    return dict(year=year,teamGames=games,points=total,pointsPerTeamGame=round(total/games,4),
++                lowestSeasonPoints=min(int(r[i]) for r in rows),highestSeasonPoints=max(int(r[i]) for r in rows),source=url)
++
++def stats(path,fields):
++    url='https://www.nfl.com/stats/team-stats/'+path+'/2024/reg/all'
++    head,rows=get(url)
++    total={k:sum(int(r[head.index(field)].replace(',','')) for r in rows) for k,field in fields.items()}
++    return dict(source=url,counts=total)
++
++if __name__=='__main__':
++    data=dict(standings=[standings(y) for y in (2022,2023,2024,2025)])
++    sources={'passing':('offense/passing',{'attempts':'Att','passTD':'TD','interceptions':'INT','sacks':'Sck'}),
++             'rushing':('offense/rushing',{'carries':'Att','rushTD':'TD','yards':'Rush Yds'}),
++             'kicking':('special-teams/field-goals',{'fg':'FGM','fgAttempts':'Att'}),
++             'punting':('special-teams/punts',{'punts':'Punts'})}
++    for name,(path,fields) in sources.items():
++        data[name]=stats(path,fields)
++    Path(sys.argv[1]).write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+-- 
+2.51.0.windows.1
+
