@@ -1,0 +1,503 @@
+{
+  "horizon": "Two seasons from the draft",
+  "supported": "Ages 20–24, ranked offensive and defensive prospects with evidence for the individual skill",
+  "measuredInGame": [
+    {
+      "club": 2,
+      "prospects": [
+        {
+          "name": "Dallas Fox",
+          "ratings": [
+            {
+              "skill": "Anchor strength",
+              "low": 49,
+              "high": 69,
+              "growth": "+1 to +3",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Hand technique",
+              "low": 74,
+              "high": 88,
+              "growth": "+3 to +7",
+              "source": "Pass protector film (122 reps)"
+            },
+            {
+              "skill": "Pressure recognition",
+              "low": 66,
+              "high": 82,
+              "growth": "+4 to +6",
+              "source": "Pass protector film (122 reps)"
+            },
+            {
+              "skill": "Movement speed",
+              "low": 53,
+              "high": 73,
+              "growth": "+1 to +2",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Stamina",
+              "low": 56,
+              "high": 80,
+              "growth": "+1 to +3",
+              "source": "Position workout"
+            }
+          ]
+        },
+        {
+          "name": "Russell Dennis",
+          "ratings": [
+            {
+              "skill": "Anchor strength",
+              "low": 75,
+              "high": 95,
+              "growth": "+1 to +2",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Hand technique",
+              "low": 57,
+              "high": 75,
+              "growth": "+2 to +8",
+              "source": "Pass protector film (42 reps)"
+            },
+            {
+              "skill": "Pressure recognition",
+              "low": 57,
+              "high": 79,
+              "growth": "+2 to +6",
+              "source": "Pass protector film (42 reps)"
+            },
+            {
+              "skill": "Movement speed",
+              "low": 43,
+              "high": 63,
+              "growth": "0 to +2",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Stamina",
+              "low": 49,
+              "high": 73,
+              "growth": "+1 to +3",
+              "source": "Position workout"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "club": 31,
+      "prospects": [
+        {
+          "name": "Dallas Fox",
+          "ratings": [
+            {
+              "skill": "Anchor strength",
+              "low": 62,
+              "high": 78,
+              "growth": "+1 to +3",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Hand technique",
+              "low": 69,
+              "high": 83,
+              "growth": "+3 to +7",
+              "source": "Pass protector film (122 reps)"
+            },
+            {
+              "skill": "Pressure recognition",
+              "low": 62,
+              "high": 78,
+              "growth": "+4 to +6",
+              "source": "Pass protector film (122 reps)"
+            },
+            {
+              "skill": "Movement speed",
+              "low": 60,
+              "high": 76,
+              "growth": "+1 to +2",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Stamina",
+              "low": 62,
+              "high": 82,
+              "growth": "+1 to +3",
+              "source": "Position workout"
+            }
+          ]
+        },
+        {
+          "name": "Russell Dennis",
+          "ratings": [
+            {
+              "skill": "Anchor strength",
+              "low": 83,
+              "high": 99,
+              "growth": "0 to +2",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Hand technique",
+              "low": 58,
+              "high": 76,
+              "growth": "+2 to +8",
+              "source": "Pass protector film (42 reps)"
+            },
+            {
+              "skill": "Pressure recognition",
+              "low": 60,
+              "high": 80,
+              "growth": "+2 to +6",
+              "source": "Pass protector film (42 reps)"
+            },
+            {
+              "skill": "Movement speed",
+              "low": 49,
+              "high": 65,
+              "growth": "0 to +2",
+              "source": "Position workout"
+            },
+            {
+              "skill": "Stamina",
+              "low": 48,
+              "high": 68,
+              "growth": "+1 to +3",
+              "source": "Position workout"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "comparisonToObservedGains": {
+    "original": {
+      "players": 71,
+      "skills": 325,
+      "withinShownTypicalChange": 253,
+      "below": 16,
+      "above": 56,
+      "commonBands": [
+        {
+          "lower": 1,
+          "upper": 2,
+          "n": 80
+        },
+        {
+          "lower": 1,
+          "upper": 3,
+          "n": 60
+        },
+        {
+          "lower": 0,
+          "upper": 2,
+          "n": 41
+        },
+        {
+          "lower": 1,
+          "upper": 4,
+          "n": 26
+        },
+        {
+          "lower": 0,
+          "upper": 1,
+          "n": 25
+        },
+        {
+          "lower": 1,
+          "upper": 5,
+          "n": 10
+        },
+        {
+          "lower": 0,
+          "upper": 4,
+          "n": 8
+        },
+        {
+          "lower": 0,
+          "upper": 3,
+          "n": 8
+        },
+        {
+          "lower": 2,
+          "upper": 3,
+          "n": 7
+        },
+        {
+          "lower": 1,
+          "upper": 1,
+          "n": 7
+        },
+        {
+          "lower": 1,
+          "upper": 6,
+          "n": 6
+        },
+        {
+          "lower": 2,
+          "upper": 6,
+          "n": 6
+        },
+        {
+          "lower": 2,
+          "upper": 5,
+          "n": 5
+        },
+        {
+          "lower": 0,
+          "upper": 6,
+          "n": 4
+        },
+        {
+          "lower": 3,
+          "upper": 5,
+          "n": 4
+        },
+        {
+          "lower": 2,
+          "upper": 7,
+          "n": 4
+        },
+        {
+          "lower": 0,
+          "upper": 5,
+          "n": 3
+        },
+        {
+          "lower": 0,
+          "upper": 7,
+          "n": 3
+        },
+        {
+          "lower": 2,
+          "upper": 2,
+          "n": 3
+        },
+        {
+          "lower": 3,
+          "upper": 6,
+          "n": 3
+        },
+        {
+          "lower": 2,
+          "upper": 8,
+          "n": 3
+        },
+        {
+          "lower": 4,
+          "upper": 6,
+          "n": 2
+        },
+        {
+          "lower": 3,
+          "upper": 7,
+          "n": 2
+        },
+        {
+          "lower": 4,
+          "upper": 5,
+          "n": 2
+        },
+        {
+          "lower": 2,
+          "upper": 4,
+          "n": 2
+        },
+        {
+          "lower": 0,
+          "upper": 8,
+          "n": 1
+        }
+      ],
+      "averageSpan": 2.148
+    },
+    "fresh": {
+      "players": 48,
+      "skills": 219,
+      "withinShownTypicalChange": 158,
+      "below": 6,
+      "above": 55,
+      "commonBands": [
+        {
+          "lower": 1,
+          "upper": 2,
+          "n": 57
+        },
+        {
+          "lower": 1,
+          "upper": 3,
+          "n": 39
+        },
+        {
+          "lower": 0,
+          "upper": 2,
+          "n": 29
+        },
+        {
+          "lower": 0,
+          "upper": 1,
+          "n": 18
+        },
+        {
+          "lower": 1,
+          "upper": 4,
+          "n": 18
+        },
+        {
+          "lower": 0,
+          "upper": 3,
+          "n": 9
+        },
+        {
+          "lower": 1,
+          "upper": 1,
+          "n": 7
+        },
+        {
+          "lower": 2,
+          "upper": 4,
+          "n": 6
+        },
+        {
+          "lower": 1,
+          "upper": 5,
+          "n": 6
+        },
+        {
+          "lower": 0,
+          "upper": 7,
+          "n": 4
+        },
+        {
+          "lower": 0,
+          "upper": 6,
+          "n": 4
+        },
+        {
+          "lower": 2,
+          "upper": 5,
+          "n": 3
+        },
+        {
+          "lower": 1,
+          "upper": 6,
+          "n": 3
+        },
+        {
+          "lower": 2,
+          "upper": 3,
+          "n": 3
+        },
+        {
+          "lower": 2,
+          "upper": 6,
+          "n": 3
+        },
+        {
+          "lower": 3,
+          "upper": 5,
+          "n": 2
+        },
+        {
+          "lower": 4,
+          "upper": 5,
+          "n": 2
+        },
+        {
+          "lower": 2,
+          "upper": 7,
+          "n": 2
+        },
+        {
+          "lower": 4,
+          "upper": 6,
+          "n": 1
+        },
+        {
+          "lower": 2,
+          "upper": 8,
+          "n": 1
+        },
+        {
+          "lower": 0,
+          "upper": 5,
+          "n": 1
+        },
+        {
+          "lower": 3,
+          "upper": 6,
+          "n": 1
+        }
+      ],
+      "averageSpan": 2.059
+    }
+  },
+  "smallestWindow": {
+    "width": 760,
+    "height": 545,
+    "visibleReadings": [
+      "Dallas Fox / +3 to +7 / amount bottom 540 / last rating bottom 630 of 656",
+      "Russell Dennis / +2 to +8 / amount bottom 540 / last rating bottom 630 of 656"
+    ]
+  },
+  "normalWindowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Cascade Ridge Stags   /   2027   /   Week 1   /   $38.70M cap room",
+  "nativeChecks": 15,
+  "savedOffseason": "Unscouted and measured skills, film and workout, changed board role, save reloaded, draft, retirement.",
+  "ios": "Swift source parsed on Windows. Simulator results are tracked independently on GitHub.",
+  "twoFurtherSimulatedClasses": {
+    "total": {
+      "skills": 210,
+      "within": 159,
+      "above": 39,
+      "below": 12
+    },
+    "bySkill": {
+      "power": {
+        "skills": 48,
+        "within": 37,
+        "below": 4,
+        "above": 7
+      },
+      "speed": {
+        "skills": 48,
+        "above": 13,
+        "below": 3,
+        "within": 32
+      },
+      "stamina": {
+        "skills": 48,
+        "within": 40,
+        "above": 6,
+        "below": 2
+      },
+      "technique": {
+        "skills": 36,
+        "within": 27,
+        "above": 8,
+        "below": 1
+      },
+      "hands": {
+        "skills": 18,
+        "above": 4,
+        "within": 12,
+        "below": 2
+      },
+      "awareness": {
+        "skills": 12,
+        "within": 11,
+        "above": 1
+      }
+    },
+    "seeds": [
+      914603,
+      914727
+    ],
+    "fullResults": "https://github.com/MPags02/sunday-personnel/blob/612d4844cacea6e7b535e9a92da905365e174357/Tools/Experiments/DraftGrowthForecast/actual-card-two-year-results.json"
+  },
+  "source": "b9d88fa0d5cc603be16db632aeaf42e8a09d12ae",
+  "windowsZipSha256": "51ed649dac28b829e4a0abbf192d40926ac4a671fbad9c541e4d730604447a43",
+  "previousWindowsZipSha256": "b24ca8579d9392d0ac086b774a1769a056032bebcd445ada9177643b12080f43"
+}
