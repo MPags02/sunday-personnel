@@ -673,7 +673,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail = g.openingDepthFile(for: a, club: t.id, with: detail)
         }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
-        if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+        if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) \(a.weeksOut == 1 ? "week" : "weeks")") }
         if defender?.showsSpecialSnaps != true, let teams = line.specialTeamsFile(at: a.position, market: market) {
             detail.append(teams)
         }

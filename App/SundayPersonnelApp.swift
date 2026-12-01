@@ -158,7 +158,7 @@ private struct InterviewBrief: View {
             Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
             Section("Owner") {
                 Text(career.ownershipReport(for: club).target).font(.headline)
-                LabeledContent("Review horizon", value: "\(owner.patience) season(s)")
+                LabeledContent("Review horizon", value: "\(owner.patience) \(owner.patience == 1 ? "season" : "seasons")")
                 LabeledContent("Last season", value: career.lastSeasonRecord(for: club))
                 Text(owner.reason)
                 if let last = career.ownershipReport(for: club).priorReview { Text(last) }

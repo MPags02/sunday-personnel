@@ -113,7 +113,7 @@ struct PayrollRoom: View {
             if let career = store.career, let market = career.market {
                 Section("Cap outlook") {
                     ForEach(0..<3) { offset in
-                        LabeledContent(offset == 0 ? "Current commitments" : "In \(offset) year(s)",
+                        LabeledContent(offset == 0 ? "Current commitments" : "In \(offset) \(offset == 1 ? "year" : "years")",
                                        value: money(market.committed(career.clubs[club], year: offset)))
                     }
                     LabeledContent("Fixed annual cap", value: money(market.cap))
