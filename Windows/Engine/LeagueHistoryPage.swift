@@ -22,6 +22,27 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
     }
     let base = "History/\(year)"
     let final = finals.last { $0.year == year }
+    let playoffs = career.recordedPlayoffGames(in: year)
+    if path.last == "Playoffs" {
+        var page = Page(screen: room, title: "\(year) playoff results",
+                        subtitle: playoffs.count == 13 ? "13 final results" : "\(playoffs.count) of 13 playoff results on file",
+                        columns: ["Round", "Matchup", "Final"])
+        page.actions = [Choice("navigate", "Back to season", option: base)]
+        page.rows = playoffs.map { game in
+            let result = game.result
+            let matchup = "\(career.clubs[result.away].name) at \(career.clubs[result.home].name)"
+            let score = "\(result.awayPoints)–\(result.homePoints)"
+            let archive = "Archive/\(game.id)"
+            var actions = [Choice("navigate", "Box score", option: archive + "/Book")]
+            if case .film(let film) = game {
+                if film.gameBook == nil { actions = [] }
+                actions.append(Choice("navigate", "Open game film", option: archive))
+            }
+            return Entry(key: String(game.id), cells: [Career.weekName(result.week), matchup, score],
+                         detail: "\(matchup) · Final \(score)", actions: actions)
+        }
+        return page
+    }
     if path.last == "Final", let final {
         var film = filmArchivePage(career, room: "Archive/\(final.id)")
         film.screen = room
@@ -34,6 +55,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                     columns: ["Award / club", "Recipient / record", "Season result"])
     page.identity = ClubIdentity.all[champion.id]
     page.actions = [Choice("navigate", "League leaders", option: "Leaders/\(year)/passing"), Choice("navigate", "All seasons", option: "History")]
+    if !playoffs.isEmpty { page.actions.insert(Choice("navigate", "Playoff results", option: base + "/Playoffs"), at: 0) }
     let score = final.map { "\(career.clubs[$0.away].name) \($0.awayPoints) at \(career.clubs[$0.home].name) \($0.homePoints)" }
     page.rows = [Entry(key: "final", cells: ["Championship", champion.name, "vs \(runner.name)"],
                        detail: score ?? "\(champion.name) beat \(runner.name).",

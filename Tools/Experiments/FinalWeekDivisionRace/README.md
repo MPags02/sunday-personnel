@@ -17,3 +17,15 @@ python box.py PersonnelEngine.exe STUDY_DIRECTORY
 The box check can reopen those same untouched saves with both builds. It uses the archived team totals and both sets of game-day player lines. Only games with archived highlights offer film.
 
 The release opened 14 of 78 playoff boxes. The candidate opened all 78, covering 1,181 team statistics and 6,891 player rows. An older actual season retained two featured boxes, and its eleven unrecorded games stayed score-only. Six upcoming wild-card games also stayed score-only. [Results by career and named Week 19 example](../../../docs/playtests/opposing-playoff-boxes-by-season.json)
+
+## After the next camp
+
+At opening day 2027 in the same Lake City save, the new schedule had no wild-card games yet. The 2026 history file could still open the championship, and the save still contained all twelve other playoff boxes. A dated playoff-results action now opens the recorded matchups for the selected season. A partial earlier archive shows its real number of recorded games. The Windows filter and Apple search both accept a club or round name. [Rollover issue](https://github.com/MPags02/sunday-personnel/issues/112) · [Original 2027 history menu and saved result](../../../docs/playtests/previous-postseason-after-opening-day.json)
+
+```text
+python nextcamp.py PersonnelEngine.exe REVIEW_2026.career
+python pastyears.py PersonnelEngine.exe REVIEW_2026.career --advance
+python pastyears.py PersonnelEngine.exe OLDER_PARTIAL_REVIEW.career
+```
+
+The two-season check advances through two drafts and camps and reopens the career on the following opening day. It checks the actual team names, points, stored team totals and game-day roster names against each dated row. Fixture 272 recurs each year. [Two-year and older partial results](../../../docs/playtests/dated-postseason-boxes-after-two-camps.json)
