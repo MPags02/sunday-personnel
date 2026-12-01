@@ -1,0 +1,183 @@
+{
+  "newCareer": {
+    "seed": 4812,
+    "club": "Channel Bay Otters",
+    "year": 2026,
+    "observedMemberships": 1766,
+    "filedMemberships": 1776,
+    "zeroRegularSeasonSnapMemberships": 85,
+    "multipleObservedClubs": 29,
+    "practiceOnlyMemberships": 1,
+    "outsideWeeklySnapshots": [
+      {
+        "club": 1,
+        "player": 127,
+        "moves": [
+          "Big Bend Rooks traded Arthur Reed, 2027 R1 (Big Bend Rooks) to Iron Harbor Riveters for Jabari Norris."
+        ]
+      },
+      {
+        "club": 1,
+        "player": 139,
+        "moves": [
+          "Iron Harbor Riveters traded Connor Bishop, 2028 R2 (Iron Harbor Riveters) to Sun Valley Kestrels for Dallas Ellington."
+        ]
+      },
+      {
+        "club": 1,
+        "player": 140,
+        "moves": [
+          "Iron Harbor Riveters traded Mohamed O'Neill, 2027 R2 (Iron Harbor Riveters) to Granite Coast Breakers for Bennett Chen."
+        ]
+      },
+      {
+        "club": 5,
+        "player": 536,
+        "moves": [
+          "Red Mesa Bighorns traded Anthony Ortiz, 2027 R2 (Red Mesa Bighorns) to Port Union Beacons for Eric Bernard."
+        ]
+      },
+      {
+        "club": 6,
+        "player": 620,
+        "moves": [
+          "Eastgate Foxes traded Bryce Soto, 2027 R2 (Eastgate Foxes) to Red Mesa Bighorns for Jared Clay."
+        ]
+      },
+      {
+        "club": 7,
+        "player": 736,
+        "moves": [
+          "Iron Harbor Riveters traded Mohamed O'Neill, 2027 R2 (Iron Harbor Riveters) to Granite Coast Breakers for Bennett Chen."
+        ]
+      },
+      {
+        "club": 12,
+        "player": 1217,
+        "moves": [
+          "Eastgate Foxes traded Bryce Soto, 2027 R2 (Eastgate Foxes) to Red Mesa Bighorns for Jared Clay."
+        ]
+      },
+      {
+        "club": 12,
+        "player": 1238,
+        "moves": [
+          "Red Mesa Bighorns traded Anthony Ortiz, 2027 R2 (Red Mesa Bighorns) to Port Union Beacons for Eric Bernard."
+        ]
+      },
+      {
+        "club": 14,
+        "player": 1436,
+        "moves": [
+          "Iron Harbor Riveters traded Connor Bishop, 2028 R2 (Iron Harbor Riveters) to Sun Valley Kestrels for Dallas Ellington."
+        ]
+      },
+      {
+        "club": 22,
+        "player": 2228,
+        "moves": [
+          "Big Bend Rooks traded Arthur Reed, 2027 R1 (Big Bend Rooks) to Iron Harbor Riveters for Jabari Norris."
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "kind": "released before opener",
+        "club": 31,
+        "player": 3101,
+        "name": "Benjamin Williams",
+        "expected": true
+      },
+      {
+        "kind": "practice-only",
+        "club": 31,
+        "player": 4054,
+        "name": "Julian Garza",
+        "expected": false
+      },
+      {
+        "kind": "sent to IR",
+        "club": 31,
+        "player": 3127,
+        "name": "Matthew Barrett",
+        "expected": true
+      },
+      {
+        "kind": "zero regular-season snaps",
+        "club": 0,
+        "player": 2,
+        "name": "Charles Johnson",
+        "expected": true
+      },
+      {
+        "kind": "changed club",
+        "club": 1,
+        "player": 113,
+        "name": "Dante Nguyen",
+        "expected": true
+      },
+      {
+        "kind": "changed club",
+        "club": 29,
+        "player": 113,
+        "name": "Dante Nguyen",
+        "expected": true
+      },
+      {
+        "kind": "expired veteran",
+        "club": 31,
+        "player": 3108,
+        "name": "Andr\u00e9 Malone",
+        "expected": true
+      },
+      {
+        "kind": "signed by another club in spring",
+        "club": 9,
+        "player": 3108,
+        "name": "Andr\u00e9 Malone",
+        "expected": false
+      }
+    ]
+  },
+  "nativeChecks": {
+    "namedTransactions": 8,
+    "reopenedViews": [
+      "review",
+      "retention",
+      "free agency",
+      "pending offer",
+      "following opening day"
+    ]
+  },
+  "legacy": {
+    "spring": 2032,
+    "gamesChecked": 272,
+    "expected": {
+      "archived game": 477,
+      "practice-only file": 1
+    },
+    "namedWitnesses": [
+      {
+        "kind": "practice-only file",
+        "club": 9,
+        "player": 3030112,
+        "name": "Cedric Freeman",
+        "expected": false
+      },
+      {
+        "kind": "archived game",
+        "club": 10,
+        "player": 644,
+        "name": "Isaiah Morris",
+        "expected": true
+      },
+      {
+        "kind": "archived game",
+        "club": 13,
+        "player": 644,
+        "name": "Isaiah Morris",
+        "expected": true
+      }
+    ]
+  }
+}
