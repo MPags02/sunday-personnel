@@ -6,17 +6,22 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
         let career = Career(seed: 523965)
         var season: [Int: PlayerLine] = [:]
         var observedContact = false, observedPAT = false, observedPuntReturn = false
-        for seed in [11, 31, 379] {
+        var sweepContacts = Set<Bool>()
+        let original = [11, 31, 379]
+        for (index, seed) in (original + Array(380...420)).enumerated() {
             var engine = try FootballGame(home: career.clubs[0], away: career.clubs[1], seed: UInt64(seed))
             let game = engine.finish()
             for (id, line) in game.players {
                 let contacts = game.events.compactMap { play -> (PlayEvent, RunRead.Contact)? in
                     guard play.kind == .run || play.kind == .fumble,
-                          let contact = play.runRead?.firstContact ?? play.readOption?.firstContact ?? play.sneak?.firstContact,
+                          let contact = play.runRead?.firstContact ?? play.readOption?.firstContact ?? play.sneak?.firstContact ?? play.receiverMotion?.firstContact,
                           contact.defenderID == id else { return nil }
                     return (play, contact)
                 }
                 XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
+                for (play, contact) in contacts where play.receiverMotion?.handoff == true {
+                    sweepContacts.insert(contact.escaped)
+                }
                 let stops = contacts.filter { play, contact in
                     let forcedByFirst = play.runRead?.openStop?.forcedOut == true && play.runRead?.openStop?.defenderID == contact.defenderID
                     return play.kind == .run && play.points == 0 && (play.ranOutOfBounds != true || forcedByFirst)
@@ -46,8 +51,10 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
                 }
                 season[id, default: PlayerLine()].add(line)
             }
+            if index + 1 >= original.count && sweepContacts.count == 2 { break }
         }
         XCTAssertTrue(observedContact && observedPAT && observedPuntReturn)
+        XCTAssertEqual(sweepContacts, [false, true])
         let kicker = try XCTUnwrap(season.values.first { $0.fieldGoalAttempts > 0 && ($0.kickScoring?.extraPointAttempts ?? 0) > 0 })
         XCTAssertTrue(kicker.defenseOrSpecialTeamsHeadline(at: .k)?.contains("XP") == true)
         let linebacker = try XCTUnwrap(season.values.first { ($0.runContacts?.contacts ?? 0) > 0 })

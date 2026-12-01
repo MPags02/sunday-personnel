@@ -643,6 +643,10 @@ public struct GameRecord: Codable, Equatable {
             chart(runner) { $0.carries += 1; $0.wideZone += zone }
             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
             for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }
+            if let motion = event.receiverMotion, motion.handoff, motion.sealed != nil,
+               let blocker = motion.blockerID, event.offensiveUnit[7...10].contains(blocker) {
+                chart(blocker) { $0.blocks += 1 }
+            }
             for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
         }
         if let pass = event.pass {

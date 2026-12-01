@@ -55,7 +55,12 @@ final class ShortYardageCallTests: XCTestCase {
             var game = try FootballGame(home: career.clubs[7], away: career.clubs[19], seed: UInt64(seed))
             for p in game.finish().events {
                 guard let under = p.personnel?.underCenter else { continue }
-                XCTAssertTrue((3...4).contains(p.down) && (1...2).contains(p.toGo) && p.spot < 99)
+                if p.receiverMotion?.handoff == true {
+                    XCTAssertEqual(p.carrierID, p.receiverMotion?.receiverID)
+                    XCTAssertNil(p.runRead)
+                } else {
+                    XCTAssertTrue((3...4).contains(p.down) && (1...2).contains(p.toGo) && p.spot < 99)
+                }
                 XCTAssertNil(p.spike)
                 if p.sneak != nil { XCTAssertTrue(under); XCTAssertEqual(p.toGo, 1); seen.insert("sneak") }
                 if p.pass != nil { seen.insert(under ? "under-center pass" : "shotgun pass") }
