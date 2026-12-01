@@ -1,0 +1,1005 @@
+{
+  "seasons": [
+    {
+      "seed": 310967,
+      "club": 31,
+      "games": 17,
+      "paired_flags": 34,
+      "original_positions": {
+        "OT": 34
+      },
+      "candidate_positions": {
+        "OG": 13,
+        "OT": 10,
+        "C": 8,
+        "TE": 2,
+        "unassigned": 1
+      },
+      "league_reopen": {
+        "year": 2026,
+        "week": 19,
+        "club": 31,
+        "player_lines": 1624,
+        "team_lines": 32,
+        "league_schedule_entries": 278,
+        "verified": [
+          "year",
+          "week",
+          "userClub",
+          "random",
+          "statistics",
+          "teamStatistics",
+          "schedule",
+          "injuriesByPlayer"
+        ]
+      },
+      "cases": [
+        {
+          "week": 1,
+          "play": 65,
+          "original": "Darnell Carey",
+          "candidate": "Esteban Blackwell",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 1,
+          "play": 137,
+          "original": "Nolan Dunham",
+          "candidate": "Nolan Dunham",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 1,
+          "play": 142,
+          "original": "Jamal Cross",
+          "candidate": "Luis Bryant",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 2,
+          "play": 33,
+          "original": "Nolan Dunham",
+          "candidate": "Isaac Kelley",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 2,
+          "play": 127,
+          "original": "Mario Mack",
+          "candidate": "Fernando Williams",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 2,
+          "play": 135,
+          "original": "Darnell Carey",
+          "candidate": "Clifton Baker",
+          "duty": "Protection help"
+        },
+        {
+          "week": 3,
+          "play": 37,
+          "original": "Thomas Hamilton",
+          "candidate": "Tariq Lane",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 4,
+          "play": 19,
+          "original": "Darnell Carey",
+          "candidate": "Tyler Greene",
+          "duty": "Blitz pickup"
+        },
+        {
+          "week": 4,
+          "play": 41,
+          "original": "Darnell Carey",
+          "candidate": "Isaac Kelley",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 4,
+          "play": 49,
+          "original": "Darnell Carey",
+          "candidate": "Darnell Carey",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 4,
+          "play": 65,
+          "original": "Darnell Carey",
+          "candidate": "Darnell Carey",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 4,
+          "play": 113,
+          "original": "Clayton Taylor",
+          "candidate": "Quincy L\u00f3pez",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 4,
+          "play": 150,
+          "original": "Avery Ahmed",
+          "candidate": "Darius Patterson",
+          "duty": "Entry block"
+        },
+        {
+          "week": 5,
+          "play": 13,
+          "original": "Nolan Dunham",
+          "candidate": "Isaac Kelley",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 5,
+          "play": 40,
+          "original": "Nolan Dunham",
+          "candidate": "Jacob Davis",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 5,
+          "play": 43,
+          "original": "Darnell Carey",
+          "candidate": "Esteban Blackwell",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 5,
+          "play": 53,
+          "original": "Darnell Carey",
+          "candidate": "Darnell Carey",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 5,
+          "play": 61,
+          "original": "Hunter Little",
+          "candidate": "Brennan Jefferson",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 5,
+          "play": 78,
+          "original": "Hunter Little",
+          "candidate": "Seth Owusu",
+          "duty": "Short-yardage front"
+        },
+        {
+          "week": 5,
+          "play": 92,
+          "original": "Darnell Carey",
+          "candidate": "Esteban Blackwell",
+          "duty": "Entry block"
+        },
+        {
+          "week": 5,
+          "play": 116,
+          "original": "Hunter Little",
+          "candidate": "Brennan Jefferson",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 10,
+          "play": 28,
+          "original": "Nolan Dunham",
+          "candidate": "Tyler Greene",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 10,
+          "play": 120,
+          "original": "Colby Ross",
+          "candidate": "Kurt Mensah",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 12,
+          "play": 40,
+          "original": "George Hayes",
+          "candidate": "George Richardson",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 91,
+          "original": "Benjamin Shah",
+          "candidate": "Benjamin Shah",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 16,
+          "play": 5,
+          "original": "Curtis Campbell",
+          "candidate": "Curtis Campbell",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 16,
+          "play": 27,
+          "original": "Kenneth Miller",
+          "candidate": "Kenneth Miller",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 16,
+          "play": 44,
+          "original": "Nolan Dunham",
+          "candidate": "Isaac Kelley",
+          "duty": "Entry block"
+        },
+        {
+          "week": 17,
+          "play": 33,
+          "original": "Nolan Dunham",
+          "candidate": "Nolan Dunham",
+          "duty": "Short-yardage front"
+        },
+        {
+          "week": 17,
+          "play": 56,
+          "original": "Clayton Taylor",
+          "candidate": null,
+          "duty": null
+        },
+        {
+          "week": 17,
+          "play": 114,
+          "original": "Nolan Dunham",
+          "candidate": "Clifton Baker",
+          "duty": "Screen block"
+        },
+        {
+          "week": 18,
+          "play": 15,
+          "original": "Theo Perry",
+          "candidate": "Theo Perry",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 18,
+          "play": 44,
+          "original": "Nolan Dunham",
+          "candidate": "Nolan Dunham",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 18,
+          "play": 142,
+          "original": "Nolan Dunham",
+          "candidate": "Tyler Greene",
+          "duty": "Pass protection"
+        }
+      ]
+    },
+    {
+      "seed": 581201,
+      "club": 19,
+      "games": 17,
+      "paired_flags": 50,
+      "original_positions": {
+        "OT": 50
+      },
+      "candidate_positions": {
+        "OT": 17,
+        "C": 3,
+        "OG": 20,
+        "RB": 4,
+        "WR": 1,
+        "unassigned": 2,
+        "TE": 3
+      },
+      "league_reopen": {
+        "year": 2026,
+        "week": 19,
+        "club": 19,
+        "player_lines": 1632,
+        "team_lines": 32,
+        "league_schedule_entries": 278,
+        "verified": [
+          "year",
+          "week",
+          "userClub",
+          "random",
+          "statistics",
+          "teamStatistics",
+          "schedule",
+          "injuriesByPlayer"
+        ]
+      },
+      "cases": [
+        {
+          "week": 1,
+          "play": 86,
+          "original": "Noah Evans",
+          "candidate": "Noah Evans",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 2,
+          "play": 81,
+          "original": "Rashad Okafor",
+          "candidate": "Rashad Okafor",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 2,
+          "play": 155,
+          "original": "Cecil Hayward",
+          "candidate": "Cecil Hayward",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 3,
+          "play": 24,
+          "original": "Kofi Soto",
+          "candidate": "Kurt Gilbert",
+          "duty": "Entry block"
+        },
+        {
+          "week": 3,
+          "play": 91,
+          "original": "Rashad Okafor",
+          "candidate": "Cameron Sawyer",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 3,
+          "play": 126,
+          "original": "Rashad Okafor",
+          "candidate": "William Roberts",
+          "duty": "Entry block"
+        },
+        {
+          "week": 3,
+          "play": 129,
+          "original": "Rashad Okafor",
+          "candidate": "Cameron Sawyer",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 4,
+          "play": 12,
+          "original": "Cecil Hayward",
+          "candidate": "Liam Abbott",
+          "duty": "Protection help"
+        },
+        {
+          "week": 4,
+          "play": 25,
+          "original": "Leandro Griffin",
+          "candidate": "Joshua Lindsey",
+          "duty": "Screen block"
+        },
+        {
+          "week": 4,
+          "play": 31,
+          "original": "Cecil Hayward",
+          "candidate": "Mason Flores",
+          "duty": "Entry block"
+        },
+        {
+          "week": 4,
+          "play": 129,
+          "original": "Leandro Griffin",
+          "candidate": "Leandro Griffin",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 5,
+          "play": 29,
+          "original": "Asa Duncan",
+          "candidate": "Anton Bradford",
+          "duty": "Entry block"
+        },
+        {
+          "week": 5,
+          "play": 45,
+          "original": "Rafael Archer",
+          "candidate": null,
+          "duty": null
+        },
+        {
+          "week": 5,
+          "play": 125,
+          "original": "Rafael Archer",
+          "candidate": "Rafael Archer",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 6,
+          "play": 51,
+          "original": "Cecil Hayward",
+          "candidate": "Cecil Hayward",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 6,
+          "play": 81,
+          "original": "Rashad Okafor",
+          "candidate": "Cameron Sawyer",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 7,
+          "play": 60,
+          "original": "Drew Clarke",
+          "candidate": "Avery Gilbert",
+          "duty": "Entry block"
+        },
+        {
+          "week": 7,
+          "play": 142,
+          "original": "Leandro Patel",
+          "candidate": "Leandro Patel",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 8,
+          "play": 67,
+          "original": "Leandro Patel",
+          "candidate": "Liam Abbott",
+          "duty": "Protection help"
+        },
+        {
+          "week": 8,
+          "play": 90,
+          "original": "Leandro Patel",
+          "candidate": "Leandro Patel",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 8,
+          "play": 111,
+          "original": "Leandro Patel",
+          "candidate": "Leandro Patel",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 8,
+          "play": 134,
+          "original": "Leandro Patel",
+          "candidate": "Connor Blake",
+          "duty": "Protection help"
+        },
+        {
+          "week": 9,
+          "play": 7,
+          "original": "Leandro Patel",
+          "candidate": "Liam Abbott",
+          "duty": "Protection help"
+        },
+        {
+          "week": 9,
+          "play": 58,
+          "original": "Avery Gallagher",
+          "candidate": "Avery Gallagher",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 9,
+          "play": 75,
+          "original": "Mason Joseph",
+          "candidate": "Mason Joseph",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 9,
+          "play": 102,
+          "original": "Mason Joseph",
+          "candidate": "Cyrus Joseph",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 10,
+          "play": 39,
+          "original": "Cecil Hayward",
+          "candidate": "Cecil Hayward",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 10,
+          "play": 147,
+          "original": "Leandro Patel",
+          "candidate": "Benjamin King",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 11,
+          "original": "Curtis Mack",
+          "candidate": "Christian Palmer",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 53,
+          "original": "Jesse Corbett",
+          "candidate": "Malachi Baldwin",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 153,
+          "original": "Cecil Hayward",
+          "candidate": "Cameron Sawyer",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 158,
+          "original": "Cecil Hayward",
+          "candidate": "Liam Abbott",
+          "duty": "Protection help"
+        },
+        {
+          "week": 13,
+          "play": 13,
+          "original": "Cecil Hayward",
+          "candidate": "Mason Flores",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 13,
+          "play": 38,
+          "original": "Ronan Clarke",
+          "candidate": "Ronan Clarke",
+          "duty": "Short-yardage front"
+        },
+        {
+          "week": 13,
+          "play": 139,
+          "original": "Rashad Okafor",
+          "candidate": "Oliver Salazar",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 14,
+          "play": 3,
+          "original": "Avery Gallagher",
+          "candidate": "Avery Gallagher",
+          "duty": "Entry block"
+        },
+        {
+          "week": 14,
+          "play": 15,
+          "original": "Avery Gallagher",
+          "candidate": "Jeremy Porter",
+          "duty": "Entry block"
+        },
+        {
+          "week": 14,
+          "play": 34,
+          "original": "Cecil Hayward",
+          "candidate": null,
+          "duty": null
+        },
+        {
+          "week": 14,
+          "play": 77,
+          "original": "Avery Gallagher",
+          "candidate": "Jeremy Porter",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 14,
+          "play": 148,
+          "original": "Carson Davis",
+          "candidate": "Ahmad Singh",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 15,
+          "play": 125,
+          "original": "Cecil Hayward",
+          "candidate": "Connor Blake",
+          "duty": "Protection help"
+        },
+        {
+          "week": 16,
+          "play": 20,
+          "original": "Rashad Okafor",
+          "candidate": "Cameron Sawyer",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 16,
+          "play": 23,
+          "original": "Cecil Hayward",
+          "candidate": "Cecil Hayward",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 16,
+          "play": 36,
+          "original": "Cecil Hayward",
+          "candidate": "Mason Flores",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 16,
+          "play": 76,
+          "original": "Rashad Okafor",
+          "candidate": "Cameron Sawyer",
+          "duty": "Short-yardage front"
+        },
+        {
+          "week": 16,
+          "play": 120,
+          "original": "Cecil Hayward",
+          "candidate": "Cecil Hayward",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 17,
+          "play": 45,
+          "original": "Cecil Hayward",
+          "candidate": "William Roberts",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 17,
+          "play": 89,
+          "original": "Franklin Hamilton",
+          "candidate": "Franklin Hamilton",
+          "duty": "Entry block"
+        },
+        {
+          "week": 18,
+          "play": 100,
+          "original": "Rashad Okafor",
+          "candidate": "Cameron Sawyer",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 18,
+          "play": 123,
+          "original": "Rashad Okafor",
+          "candidate": "Connor Blake",
+          "duty": "Protection help"
+        }
+      ]
+    },
+    {
+      "seed": 702351,
+      "club": 2,
+      "games": 17,
+      "paired_flags": 35,
+      "original_positions": {
+        "OT": 35
+      },
+      "candidate_positions": {
+        "OG": 12,
+        "OT": 16,
+        "TE": 3,
+        "RB": 1,
+        "C": 3
+      },
+      "league_reopen": {
+        "year": 2026,
+        "week": 19,
+        "club": 2,
+        "player_lines": 1633,
+        "team_lines": 32,
+        "league_schedule_entries": 278,
+        "verified": [
+          "year",
+          "week",
+          "userClub",
+          "random",
+          "statistics",
+          "teamStatistics",
+          "schedule",
+          "injuriesByPlayer"
+        ]
+      },
+      "cases": [
+        {
+          "week": 2,
+          "play": 42,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Gilbert",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 2,
+          "play": 75,
+          "original": "Levi Young",
+          "candidate": "Hugo Alston",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 2,
+          "play": 167,
+          "original": "Jalen Okoro",
+          "candidate": "Jalen Okoro",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 2,
+          "play": 171,
+          "original": "Jalen Okoro",
+          "candidate": "Jalen Okoro",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 3,
+          "play": 43,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Gilbert",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 4,
+          "play": 93,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Jackson",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 4,
+          "play": 138,
+          "original": "Brandon Abbott",
+          "candidate": "Micah Watson",
+          "duty": "Protection help"
+        },
+        {
+          "week": 5,
+          "play": 53,
+          "original": "Ren\u00e9 Hale",
+          "candidate": "Ren\u00e9 Hale",
+          "duty": "Short-yardage front"
+        },
+        {
+          "week": 5,
+          "play": 119,
+          "original": "Andr\u00e9s Hill",
+          "candidate": "Andr\u00e9s Hill",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 5,
+          "play": 143,
+          "original": "Levi Young",
+          "candidate": "Isaiah Gilbert",
+          "duty": "Cutback block"
+        },
+        {
+          "week": 6,
+          "play": 94,
+          "original": "Levi Young",
+          "candidate": "Corey Price",
+          "duty": "Protection help"
+        },
+        {
+          "week": 8,
+          "play": 115,
+          "original": "Kurt Myers",
+          "candidate": "Kurt Myers",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 9,
+          "play": 62,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Gilbert",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 10,
+          "play": 25,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Jackson",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 11,
+          "play": 90,
+          "original": "Carlos Austin",
+          "candidate": "Bryce Hampton",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 70,
+          "original": "Troy Reese",
+          "candidate": "Troy Reese",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 12,
+          "play": 89,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Gilbert",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 111,
+          "original": "Rory Buchanan",
+          "candidate": "Rory Buchanan",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 12,
+          "play": 137,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Gilbert",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 13,
+          "play": 50,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Jackson",
+          "duty": "Short-yardage front"
+        },
+        {
+          "week": 13,
+          "play": 79,
+          "original": "Levi Young",
+          "candidate": "Hugo Alston",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 14,
+          "play": 68,
+          "original": "Amir Rhodes",
+          "candidate": "Nico Roberts",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 14,
+          "play": 107,
+          "original": "Amir Rhodes",
+          "candidate": "Jamal Mitchell",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 14,
+          "play": 140,
+          "original": "Terrence Alvarez",
+          "candidate": "Terrence Alvarez",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 15,
+          "play": 27,
+          "original": "Isaiah Jackson",
+          "candidate": "Isaiah Jackson",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 15,
+          "play": 127,
+          "original": "Carlos Austin",
+          "candidate": "Griffin Barrett",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 16,
+          "play": 106,
+          "original": "Levi Young",
+          "candidate": "Colby Singh",
+          "duty": "Protection help"
+        },
+        {
+          "week": 16,
+          "play": 134,
+          "original": "Walter Khan",
+          "candidate": "Justin Mack",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 17,
+          "play": 15,
+          "original": "Darnell Davis",
+          "candidate": "Darnell Davis",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 17,
+          "play": 130,
+          "original": "Daniel Cook",
+          "candidate": "Noah Morgan",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 18,
+          "play": 60,
+          "original": "Troy Reese",
+          "candidate": "Troy Reese",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 18,
+          "play": 111,
+          "original": "Troy Reese",
+          "candidate": "Troy Reese",
+          "duty": "Front-side block"
+        },
+        {
+          "week": 18,
+          "play": 162,
+          "original": "Troy Reese",
+          "candidate": "Austin Corbett",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 18,
+          "play": 163,
+          "original": "Rory Buchanan",
+          "candidate": "Rory Buchanan",
+          "duty": "Pass protection"
+        },
+        {
+          "week": 18,
+          "play": 186,
+          "original": "Levi Young",
+          "candidate": "Leandro Banks",
+          "duty": "Screen block"
+        }
+      ]
+    }
+  ],
+  "same_week_13_checkpoint": {
+    "original": {
+      "week": {
+        "scheduled": {
+          "year": 2026,
+          "week": 13,
+          "fixture": 78
+        }
+      },
+      "score": [
+        38,
+        14
+      ],
+      "play": 5,
+      "kind": "offensivePenalty",
+      "yards": -8,
+      "detail": "Holding on Kai O'Neill during the block. The down is replayed.",
+      "main_row": [
+        "Q1 13:58",
+        "Channel Bay Otters",
+        "Holding on Kai O'Neill during the block",
+        "-8"
+      ],
+      "holding_chart": [],
+      "who_played_the_block": null
+    },
+    "candidate": {
+      "week": {
+        "scheduled": {
+          "year": 2026,
+          "week": 13,
+          "fixture": 78
+        }
+      },
+      "score": [
+        38,
+        14
+      ],
+      "play": 5,
+      "kind": "offensivePenalty",
+      "yards": -8,
+      "detail": "Holding on Malcolm Ward during the block. The down is replayed.",
+      "main_row": [
+        "Q1 13:58",
+        "Channel Bay Otters",
+        "Holding on Malcolm Ward during the block",
+        "-8"
+      ],
+      "holding_chart": [
+        "Holding block: Perimeter lead \u00b7 Malcolm Ward vs. Kenneth Blair"
+      ],
+      "who_played_the_block": {
+        "blockerID": 3026045,
+        "defenderID": 643,
+        "duty": "Perimeter lead"
+      }
+    }
+  }
+}

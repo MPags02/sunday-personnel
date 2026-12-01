@@ -38,6 +38,7 @@ python -X utf8 "$study/nfl.py" path/to/season-csv-files
 ```
 
 The football comparison uses `play_by_play_YYYY.csv.gz` and `roster_YYYY.csv` for each of the five years. The observer is based on [485d196](https://github.com/MPags02/sunday-personnel/commit/485d1960fc80982214689f6e70439361e99a044b).
+
 ## Underlying blocking assignments
 
 A diagnostic-only build records the original snap before the flag wipes its official statistics. It reproduced all 104 original flags and outcomes. On the 56 dropbacks the named tackle always had at least one protection assignment. The same plays included 17 first-arriving guard or center matchups, eight tight ends and five backs who physically contacted a rusher, and four receiver screen blocks.
@@ -45,3 +46,47 @@ A diagnostic-only build records the original snap before the flag wipes its offi
 On 15 of the 48 running plays, other players had the recorded engagements. A five-yard Channel Bay jet handoff in Week 13 had receiver Malcolm Ward seal Kenneth Blair while tackle Kai O’Neill took the flag. In Week 10, guard Brett Romero lost the entry to Reuben Diallo on a three-yard loss, and tackle Simon Irving took the flag. Four other running plays included the charged tackle in the chart and 29 lacked a filed blocker at the point of attack. An uncharted assignment cannot establish which player committed an infraction. [Diagnostics](https://github.com/MPags02/sunday-personnel/commit/f7268826cb79c88f82f57ab14c6920b99b60d626) · [Matched examples](pre-enforcement-results.json)
 
 The first correction assigned the initial interior combination when no more specific action was charted. All 816 independently seeded games matched on the clock, winners, flags and each participant’s complete box. Of 1,782 flags, this version named a guard 854 times, a tackle 517 times and a center 272 times. In ordinary handoffs the engine already evaluates both the inside and outside defenders against the runner’s initial path. The interior-only fallback overlooked the outside defender even when he was the earlier threat. The full five-test native suite specific to the trial and the previous fourth-down correction passed. [Original trial](https://github.com/MPags02/sunday-personnel/commit/859cdd000b3d04d176437a6d5295575996230e34) · [Paired results](interior-trial.json)
+
+## Following the actual threat
+
+The second trial preserves the earlier of the two front-side rushes already evaluated against the runner's initial path. On a read-option give the unblocked read end is ineligible. A documented entry loss, climbing block, cutback, explicitly assigned short-yardage block, sneak double team or jet lead can establish a more specific engagement. On a pass, the candidates are the assigned rush duels and an actual helping or screen block. A helper who misses the rusher has no contact to charge. A defender without a blocker has no opponent to charge. When no eligible engagement is modeled, the flag stays with the team. The original flag probability and field enforcement still govern the call. [Runtime and tests](https://github.com/MPags02/sunday-personnel/commit/2aacd48722432c0198d6a6243fe6d3f916aa931a)
+
+| Named position | Original | Interior fallback | First threat to the run |
+| --- | ---: | ---: | ---: |
+| Tackle | 1,782 | 517 | 686 |
+| Guard | 0 | 854 | 733 |
+| Center | 0 | 272 | 224 |
+| Tight end | 0 | 39 | 39 |
+| Wide receiver | 0 | 30 | 30 |
+| Running back | 0 | 30 | 30 |
+| Team only | 0 | 40 | 40 |
+
+The three held-out 272-game calendars use seeds 83190, 552317 and 1926831. All 1,782 calls, including 10 declines, matched by fixture, snap, team, clock, spot, distance and decision. Final scores, snap outcomes, injuries, named primary participants and every player’s complete box matched. The box comparison canonicalizes the ordering of two enum-keyed dictionaries before hashing. Fourteen focused native tests passed. [Matched calendars and assignments](front-side-trial.json)
+
+Three signed Week 19 careers had 119 matching flags, 4,889 identical player-season lines, 96 identical team-season lines, and matching schedules, injuries and random state. These careers use the release with the fourth-down decision from #165. A separate, previously saved Week 13 input reproduces an earlier Channel Bay play under both versions. Ward replaced Kai O’Neill as the charged blocker, and the optional chart identifies the perimeter matchup with Blair. The offense lost eight yards on both builds and the game finished 38–14. Both player snap logs and the accepted-penalty page contained the play. [Signed careers and the named gamebook](signed-final.json)
+
+The remaining position gap is largest on ordinary running plays. Of 1,369 readable NFL runs with a holding flag, 276 named a tight end and 167 a receiver. Of 693 running-play flags with a named block in the second trial, ten named a receiver on a jet lead and none named a tight end. Some open-field pursuit calculations already use an eligible receiver’s power and technique in the defender’s release time. Further work needs to establish the blocker’s location, whether he engaged that defender and whether the block affected the runner's path before assigning him a foul. Todd Gurley described the perimeter and tight-end blocking that mattered on his own runs. [NFL extract by action](nfl-results.json) · [Gurley on his blockers](https://www.therams.com/news/gurley-appreciates-teammates-for-creating-run-lanes)
+
+### Reproduce the Week 13 matchup
+
+`$original` is the Windows build used for the original 104-flag comparison. Generate the pregame input with that build to preserve the route through the first twelve weeks. `$released` is the fourth-down release at 1f037bd and `$candidate` is the runtime at 2aacd48. Use a fresh output folder for each invocation.
+
+```powershell
+$study = 'Tools/Experiments/WhoCommittedTheHold'
+python -X utf8 "$study/checkpoint.py" $original before-week-13 310967 13
+$save = (Get-ChildItem before-week-13/*.career).FullName
+python -X utf8 "$study/week.py" $released $save accepted-on-tackle 5
+python -X utf8 "$study/week.py" $candidate $save accepted-on-lead 5
+```
+
+### Repeat the league comparison
+
+Build the optimized Swift library in each checkout with `swift build -c release`. The included PowerShell helper links the same observer against either compiled Windows core. The two optional charts produced by the research builds are read through their saved representation, allowing this source to run against the original too. [Saved matched records](matched-records.zip) · [Exact runtime and test patch against 1f037bd](named-holding-final.zip)
+
+```powershell
+& "$study/build-observer.ps1" $releasedCheckout "$study/calendars.swift" "$PWD/old.exe"
+& "$study/build-observer.ps1" $candidateCheckout "$study/calendars.swift" "$PWD/new.exe"
+./old.exe 83190 552317 1926831 > old.json
+./new.exe 83190 552317 1926831 > new.json
+python -X utf8 "$study/compare_calendars.py" old.json new.json
+```
