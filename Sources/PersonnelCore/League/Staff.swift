@@ -171,6 +171,11 @@ public struct StaffOffice: Codable, Equatable {
 }
 
 extension StaffMember {
+    var receiverMotionPreference: Double {
+        var preference = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0x9525072fe8c81e05)
+        return preference.unit()
+    }
+
     var fourthDownWillingness: Double {
         var tendency = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0xb63a40eb571fd28c)
         return tendency.unit()
@@ -239,6 +244,7 @@ public extension Career {
         }
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.sneakPreference = caller.sneakPreference
+        clubs[id].plan.receiverMotionPreference = caller.receiverMotionPreference
         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100

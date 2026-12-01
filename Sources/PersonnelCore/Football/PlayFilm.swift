@@ -194,12 +194,24 @@ public extension PlayEvent {
             switch kind {
             case .run, .kneel, .fumble:
                 let title: String
-                if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
+                if receiverMotion?.handoff == true { title = kind == .fumble ? "Jet handoff · fumble" : "Jet handoff" }
+                else if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
                 else if let readOption {
                     title = (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "")
                 } else { title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble") }
                 film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
                 film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
+                if let motion = receiverMotion {
+                    if motion.handoff, let blocker = motion.blockerID, let force = motion.forceID, let sealed = motion.sealed {
+                        film.chart.append(FilmFact(label: "Perimeter block",
+                            value: "\(name(blocker)) vs \(name(force)) · " + (sealed ? "sealed" : "force stayed outside")))
+                        if let stop = motion.finisherID, stop != motion.firstContact?.defenderID,
+                           tackle?.playerID == stop { film.credits.append(FilmFact(label: "Tackle", value: name(stop))) }
+                    } else if !motion.handoff {
+                        film.chart.append(FilmFact(label: "Jet fake", value: "\(name(motion.receiverID)) · "
+                            + name(motion.edgeID) + (motion.edgeFollowed ? " widened" : " held the edge")))
+                    }
+                }
                 if let read = readOption {
                     film.credits.append(FilmFact(label: "Read defender", value: "\(name(read.edgeID)) · \(read.edge.rawValue)"))
                     let readResult = read.correct ? "Correct" : "Wrong read"

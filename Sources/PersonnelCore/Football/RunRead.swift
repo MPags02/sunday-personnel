@@ -96,7 +96,8 @@ public struct RunRead: Codable, Equatable {
 
 extension PlayEvent {
     var carriedTackleAcrossGoal: Bool {
-        runRead?.firstContact?.yardsFromLine != nil && runRead?.firstContact?.escaped == false
+        let wrap = runRead?.firstContact ?? receiverMotion?.firstContact
+        return wrap?.yardsFromLine != nil && wrap?.escaped == false
             && kind == .run && scoringTeam == offenseID && points >= 6
     }
 }

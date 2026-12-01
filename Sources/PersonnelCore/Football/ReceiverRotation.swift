@@ -98,6 +98,9 @@ extension AvailableRoster {
 
 extension PlayEvent {
     func receiverExertion(_ id: Int) -> Double {
+        if let motion = receiverMotion, motion.receiverID == id {
+            return motion.handoff ? 0.43 + min(0.18, Double(max(0, yards)) * 0.006) : 0.28
+        }
         guard let pass else { return 0.21 }
         // A long-developing play takes more out of every receiver who releases.
         let time = min(1, max(0, (pass.actionTime - 1.2) / 2))
