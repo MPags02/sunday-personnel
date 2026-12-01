@@ -177,6 +177,12 @@ On runs, the call defines gap responsibilities and the back's landmark. Blockers
 
 ## 6. Coaching, development and availability
 
+### Draft-night development outlook
+
+In the individual ratings view, a GM can switch from the staff’s current assessment to typical change over the next two seasons. Both views use the position’s football labels, such as ball placement, route running and anchor strength. The growth view needs a filed observation for that skill. A prospect’s age, position and public rank establish the comparison group. A rating already near 99 has less room to rise.
+
+Keep the ordinary draft card short. A forward estimate belongs with the individual ratings and can be read in one line per skill. Use a typical change in rating points. A second overall would give the GM little indication of what a player can learn. Reps, teaching, injuries and the player’s actual assignments still determine what happens in his career. Evaluate this draft-night view before extending it to veteran contracts or changing the development engine. [Eight scouting staffs and two-year outcomes](https://github.com/MPags02/sunday-personnel/tree/65afabc631822a3db18c4aa86432b648e4c70e28/Tools/Experiments/DraftGrowthForecast)
+
 The GM interviews head coaches and approves staff hires and promotions within the budget. The head coach sets the team's identity, names play callers and decides how much discretion each coordinator gets. An offensive head coach who calls plays preserves more continuity when the OC leaves. A head coach who handed over the offense may face a real change of identity with the same roster. Candidates bring teaching strengths, personnel preferences and evidence from past jobs. An assistant interviewing for a first head job has less evidence of how they will manage a full staff.
 
 ### What hiring a scheme buys
