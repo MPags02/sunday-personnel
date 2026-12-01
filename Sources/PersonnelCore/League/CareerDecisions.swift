@@ -33,7 +33,7 @@ public extension Career {
             let calls = Set((tradeInbox ?? []).map(\.id))
             try advanceWeek()
             var events: [CalendarEvent] = []
-            if week == 9 { events.append(CalendarEvent(.deadline, "The trade deadline falls at the end of this week.")) }
+            if let deadline = tradeDeadlineNotice { events.append(CalendarEvent(.deadline, deadline)) }
             if week == 19 {
                 let field = PlayoffPicture(schedule: schedule, conference: club / 16)
                 let status = field.status(for: club, entering: week) { clubs[$0].name }
