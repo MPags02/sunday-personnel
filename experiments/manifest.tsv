@@ -370,6 +370,7 @@ season-and-defense/broadcast-defensive-try.patch	1e535b38147fa9a21fe68d46c3b0497
 season-and-defense/charted-screen-tackle-help.patch	61346dff9194459ed5384e14483cef9cbcb0f52012e7499901ce155439d7bba7	5
 season-and-defense/clean-dropbacks-before-a-run.patch	edf6f8dabb5f6a7e058048833350bc56ee5443b5e52bd808018030273526a2e3	5
 season-and-defense/clean-pocket-from-snap-and-pff-grades.patch	4da5cef89e65172231555db62d97557cd7f34bc542a7c3cead2c462f86ac66cf	5
+season-and-defense/climbing-linebacker-source-and-portable-replays.patch	5b802b0a0921909fac4d2fbfb3ac9c1c473b06eca7744e1d5e625460038c8ef8	21
 season-and-defense/clinched-division-and-six-matched-races.patch	408eb7ad44f173f2eec2ebf9b4e4f05059bf925c0a61d61bcbb572f66efb71da	8
 season-and-defense/club-owned-draft-files.patch	05c4f7ed7e2989c1eb84cad25be55cd6862198c8ecede1965ca8c5989c36fae9	7
 season-and-defense/coach-called-wr-jet-handoff.patch	831c4c1841f8cf0841debaf5ca1b59213134658bbdbea3247c937f424a652268	14
