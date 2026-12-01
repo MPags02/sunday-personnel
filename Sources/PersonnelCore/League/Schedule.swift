@@ -72,7 +72,8 @@ public enum CalendarMaker {
                 fixtures.append(Fixture(id: fixtures.count, week: week, home: game.0, away: game.1))
             }
         }
-        return ByeWeeks.spread(in: fixtures, year: year, divisionFinish: finish)
+        let withByes = ByeWeeks.spread(in: fixtures, year: year, divisionFinish: finish)
+        return RivalryCalendar.arrange(withByes, year: year, divisionFinish: finish)
     }
 }
 
