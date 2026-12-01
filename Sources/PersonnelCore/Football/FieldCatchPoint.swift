@@ -54,6 +54,7 @@ enum FieldCatchPoint {
     struct Arrival {
         let defender: Athlete
         let distance: Double
+        let markerTrackedBall: Bool
     }
 
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
@@ -79,7 +80,8 @@ enum FieldCatchPoint {
             change = 0.72 + (receiver.skills.technique - defender.skills.technique) * 0.031
                 + (receiver.skills.speed - defender.skills.speed) * 0.012
         }
-        if phase.unit() < facing { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
+        let sawFlight = phase.unit() < facing
+        if sawFlight { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
         var room = min(15, max(0.15, initial + flight * change))
         var nearest = defender
         if let support {
@@ -118,7 +120,21 @@ enum FieldCatchPoint {
             if helpRoom < room { room = helpRoom; nearest = helper }
         }
         guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
-        return Arrival(defender: nearest, distance: room)
+        return Arrival(defender: nearest, distance: room,
+                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial)
+    }
+
+    /// A defender coming back from trail must get a hand to the near side of the receiver's catch radius.
+    static func recoversToBall(_ arrival: Arrival, receiver: Athlete, placement: Double, seed: UInt64) -> Bool {
+        guard arrival.markerTrackedBall else { return false }
+        let offset = 1.10 * sqrt(placement)
+        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+        let bearing = 2 * Double.pi * draw.unit()
+        let towardMarker = offset * cos(bearing)
+        guard towardMarker > arrival.distance / 2 else { return false }
+        let remaining = hypot(arrival.distance - towardMarker, offset * sin(bearing))
+        let reach = max(0.45, min(0.90, 0.68 + (arrival.defender.skills.technique - receiver.skills.hands) * 0.003))
+        return remaining <= reach
     }
 
     /// The quarterback and receiver have completed their part of an otherwise catchable throw.
