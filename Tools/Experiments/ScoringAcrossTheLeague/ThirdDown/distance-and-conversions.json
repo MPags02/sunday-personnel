@@ -1,0 +1,351 @@
+{
+  "third": {
+    "nflAttempts": 6874,
+    "nflConversions": 2728,
+    "gameAttempts": 11268,
+    "gameConversions": 4235,
+    "nflOverallPct": 39.69,
+    "gameOverallPct": 37.58,
+    "nflRatesAppliedToGameDistanceMixPct": 38.31,
+    "distance": [
+      {
+        "distance": "1 or less",
+        "nfl": {
+          "attempts": 814,
+          "converted": 566,
+          "yardsToGo": 814,
+          "calledPass": 202,
+          "completion": 109,
+          "completedShort": 2,
+          "sack": 16,
+          "interception": 5
+        },
+        "game": {
+          "attempts": 857,
+          "calledPass": 236,
+          "completedShort": 2,
+          "completion": 138,
+          "converted": 589,
+          "fumble": 7,
+          "interception": 4,
+          "kneel": 1,
+          "rush": 613,
+          "sack": 12,
+          "scramble": 5,
+          "yardsToGo": 857
+        },
+        "nflConversionPct": 69.53,
+        "gameConversionPct": 68.73,
+        "nflAttemptShare": 0.1184,
+        "gameAttemptShare": 0.0761
+      },
+      {
+        "distance": "2-3",
+        "nfl": {
+          "attempts": 1166,
+          "converted": 609,
+          "yardsToGo": 2906,
+          "calledPass": 810,
+          "completion": 405,
+          "completedShort": 36,
+          "sack": 66,
+          "interception": 15
+        },
+        "game": {
+          "attempts": 1793,
+          "calledPass": 1012,
+          "completedShort": 49,
+          "completion": 578,
+          "converted": 1022,
+          "fumble": 2,
+          "interception": 27,
+          "kneel": 1,
+          "rush": 778,
+          "sack": 64,
+          "scramble": 30,
+          "yardsToGo": 4493
+        },
+        "nflConversionPct": 52.23,
+        "gameConversionPct": 57.0,
+        "nflAttemptShare": 0.1696,
+        "gameAttemptShare": 0.1591
+      },
+      {
+        "distance": "4-6",
+        "nfl": {
+          "attempts": 1715,
+          "converted": 768,
+          "yardsToGo": 8535,
+          "calledPass": 1564,
+          "completion": 784,
+          "completedShort": 134,
+          "sack": 154,
+          "interception": 24
+        },
+        "game": {
+          "attempts": 3009,
+          "calledPass": 2416,
+          "completedShort": 274,
+          "completion": 1365,
+          "converted": 1363,
+          "fumble": 7,
+          "interception": 65,
+          "kneel": 3,
+          "rush": 583,
+          "sack": 162,
+          "scramble": 91,
+          "yardsToGo": 15092
+        },
+        "nflConversionPct": 44.78,
+        "gameConversionPct": 45.3,
+        "nflAttemptShare": 0.2495,
+        "gameAttemptShare": 0.267
+      },
+      {
+        "distance": "7-10",
+        "nfl": {
+          "attempts": 1856,
+          "converted": 598,
+          "yardsToGo": 15850,
+          "calledPass": 1742,
+          "completion": 808,
+          "completedShort": 291,
+          "sack": 176,
+          "interception": 43
+        },
+        "game": {
+          "attempts": 3564,
+          "calledPass": 2895,
+          "completedShort": 569,
+          "completion": 1478,
+          "converted": 1035,
+          "fumble": 4,
+          "interception": 61,
+          "kneel": 10,
+          "rush": 655,
+          "sack": 289,
+          "scramble": 111,
+          "yardsToGo": 30411
+        },
+        "nflConversionPct": 32.22,
+        "gameConversionPct": 29.04,
+        "nflAttemptShare": 0.27,
+        "gameAttemptShare": 0.3163
+      },
+      {
+        "distance": "11+",
+        "nfl": {
+          "attempts": 1323,
+          "converted": 187,
+          "yardsToGo": 20330,
+          "calledPass": 1136,
+          "completion": 612,
+          "completedShort": 449,
+          "sack": 117,
+          "interception": 31
+        },
+        "game": {
+          "attempts": 2045,
+          "calledPass": 1648,
+          "completedShort": 642,
+          "completion": 839,
+          "converted": 226,
+          "fumble": 4,
+          "interception": 32,
+          "kneel": 48,
+          "rush": 345,
+          "sack": 175,
+          "scramble": 72,
+          "yardsToGo": 30351
+        },
+        "nflConversionPct": 14.13,
+        "gameConversionPct": 11.05,
+        "nflAttemptShare": 0.1925,
+        "gameAttemptShare": 0.1815
+      }
+    ]
+  },
+  "fourth": {
+    "nflAttempts": 766,
+    "nflConversions": 435,
+    "gameAttempts": 887,
+    "gameConversions": 504,
+    "nflOverallPct": 56.79,
+    "gameOverallPct": 56.82,
+    "nflRatesAppliedToGameDistanceMixPct": 57.51,
+    "distance": [
+      {
+        "distance": "1 or less",
+        "nfl": {
+          "attempts": 298,
+          "converted": 213,
+          "yardsToGo": 298,
+          "calledPass": 65,
+          "completion": 37,
+          "completedShort": 2,
+          "sack": 6,
+          "interception": 1
+        },
+        "game": {
+          "attempts": 362,
+          "calledPass": 102,
+          "completedShort": 4,
+          "completion": 54,
+          "converted": 255,
+          "fumble": 3,
+          "interception": 3,
+          "kneel": 0,
+          "rush": 257,
+          "sack": 7,
+          "scramble": 5,
+          "yardsToGo": 362
+        },
+        "nflConversionPct": 71.48,
+        "gameConversionPct": 70.44,
+        "nflAttemptShare": 0.389,
+        "gameAttemptShare": 0.4081
+      },
+      {
+        "distance": "2-3",
+        "nfl": {
+          "attempts": 214,
+          "converted": 124,
+          "yardsToGo": 528,
+          "calledPass": 186,
+          "completion": 103,
+          "completedShort": 6,
+          "sack": 14,
+          "interception": 3
+        },
+        "game": {
+          "attempts": 286,
+          "calledPass": 216,
+          "completedShort": 7,
+          "completion": 126,
+          "converted": 169,
+          "fumble": 0,
+          "interception": 7,
+          "kneel": 0,
+          "rush": 70,
+          "sack": 13,
+          "scramble": 6,
+          "yardsToGo": 625
+        },
+        "nflConversionPct": 57.94,
+        "gameConversionPct": 59.09,
+        "nflAttemptShare": 0.2794,
+        "gameAttemptShare": 0.3224
+      },
+      {
+        "distance": "4-6",
+        "nfl": {
+          "attempts": 123,
+          "converted": 59,
+          "yardsToGo": 583,
+          "calledPass": 117,
+          "completion": 56,
+          "completedShort": 9,
+          "sack": 3,
+          "interception": 4
+        },
+        "game": {
+          "attempts": 87,
+          "calledPass": 74,
+          "completedShort": 9,
+          "completion": 41,
+          "converted": 34,
+          "fumble": 0,
+          "interception": 2,
+          "kneel": 0,
+          "rush": 13,
+          "sack": 5,
+          "scramble": 1,
+          "yardsToGo": 419
+        },
+        "nflConversionPct": 47.97,
+        "gameConversionPct": 39.08,
+        "nflAttemptShare": 0.1606,
+        "gameAttemptShare": 0.0981
+      },
+      {
+        "distance": "7-10",
+        "nfl": {
+          "attempts": 82,
+          "converted": 27,
+          "yardsToGo": 698,
+          "calledPass": 77,
+          "completion": 30,
+          "completedShort": 7,
+          "sack": 5,
+          "interception": 6
+        },
+        "game": {
+          "attempts": 79,
+          "calledPass": 75,
+          "completedShort": 16,
+          "completion": 47,
+          "converted": 35,
+          "fumble": 0,
+          "interception": 2,
+          "kneel": 0,
+          "rush": 4,
+          "sack": 4,
+          "scramble": 3,
+          "yardsToGo": 666
+        },
+        "nflConversionPct": 32.93,
+        "gameConversionPct": 44.3,
+        "nflAttemptShare": 0.107,
+        "gameAttemptShare": 0.0891
+      },
+      {
+        "distance": "11+",
+        "nfl": {
+          "attempts": 49,
+          "converted": 12,
+          "yardsToGo": 757,
+          "calledPass": 48,
+          "completion": 15,
+          "completedShort": 5,
+          "sack": 5,
+          "interception": 3
+        },
+        "game": {
+          "attempts": 73,
+          "calledPass": 71,
+          "completedShort": 26,
+          "completion": 37,
+          "converted": 11,
+          "fumble": 0,
+          "interception": 1,
+          "kneel": 0,
+          "rush": 2,
+          "sack": 9,
+          "scramble": 3,
+          "yardsToGo": 1125
+        },
+        "nflConversionPct": 24.49,
+        "gameConversionPct": 15.07,
+        "nflAttemptShare": 0.064,
+        "gameAttemptShare": 0.0823
+      }
+    ]
+  },
+  "officialDowns": {
+    "third": [
+      6874,
+      2728
+    ],
+    "fourth": [
+      766,
+      435
+    ],
+    "source": "https://www.nfl.com/stats/team-stats/offense/downs/2024/reg/all"
+  },
+  "playData": {
+    "games": 272,
+    "source": "https://github.com/nflverse/nflverse-data/releases/tag/pbp",
+    "sourceSHA256": "323fe04d88243977fafb83749d797cf5aa742cd4056e24b1de9d3215db286b13"
+  },
+  "featuredGames": 408
+}
