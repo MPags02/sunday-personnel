@@ -1,0 +1,544 @@
+{
+  "signedDraftRooms": [
+    {
+      "seed": 88328,
+      "club": "Blue Ridge Lanterns",
+      "clock": "On the clock  ·  Round 3, pick 71 overall  ·  Next club pick #103  ·  6 scouting visits left.\n4 years · $1.01M/yr · $3.03M guaranteed",
+      "reports": [
+        {
+          "player": "Samir Acosta",
+          "original": {
+            "film": [
+              47,
+              69
+            ],
+            "withWorkout": [
+              40,
+              56
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "candidate": {
+            "film": [
+              42,
+              64
+            ],
+            "withWorkout": [
+              35,
+              53
+            ],
+            "filmTakeaway": "Can arrive late on outside runs.",
+            "checkedTakeaway": "Can arrive late on outside runs."
+          },
+          "movementRatingOnVisit": 35.0,
+          "collegeMovementReps": 20,
+          "gamesAndEntirePlayerLineMatchedWithScoutingOnly": 17,
+          "rookieSeasonOnUpdatedBuild": {
+            "games": 17,
+            "snaps": 1074,
+            "sacksAllowed": 3,
+            "chartedPassSets": 261,
+            "pressuresAllowed": 21,
+            "runBlocks": 432
+          },
+          "earlierSaveArchivedGrade": "Movement speed · 40–56 · 2-year change 0 to +2 · Movement blocker film (20 reps) + Position workout"
+        },
+        {
+          "player": "Hugo Boyd",
+          "original": {
+            "film": [
+              38,
+              52
+            ],
+            "withWorkout": [
+              43,
+              55
+            ],
+            "filmTakeaway": "Can arrive late on outside runs.",
+            "checkedTakeaway": "Can arrive late on outside runs."
+          },
+          "candidate": {
+            "film": [
+              35,
+              50
+            ],
+            "withWorkout": [
+              41,
+              53
+            ],
+            "filmTakeaway": "Can arrive late on outside runs.",
+            "checkedTakeaway": "Can arrive late on outside runs."
+          },
+          "movementRatingOnVisit": 55.0,
+          "collegeMovementReps": 92,
+          "gamesAndEntirePlayerLineMatchedWithScoutingOnly": 17,
+          "rookieSeasonOnUpdatedBuild": {
+            "games": 17,
+            "snaps": 1029,
+            "sacksAllowed": 4,
+            "chartedPassSets": 223,
+            "pressuresAllowed": 21,
+            "runBlocks": 469
+          },
+          "earlierSaveArchivedGrade": "Movement speed · 43–55 · 2-year change 0 to +2 · Movement blocker film (92 reps) + Position workout"
+        }
+      ],
+      "startingSaveSHA256": "44e0d92691f7c93332b8e78ea0cdfac4feccbbbebbb1a724a4388ca1312a9208"
+    },
+    {
+      "seed": 88371,
+      "club": "Sun Valley Kestrels",
+      "clock": "On the clock  ·  Round 4, pick 114 overall  ·  Next club pick #146  ·  6 scouting visits left.\n4 years · $0.82M/yr · $1.64M guaranteed",
+      "reports": [
+        {
+          "player": "Mohamed Cobb",
+          "original": {
+            "film": [
+              44,
+              68
+            ],
+            "withWorkout": [
+              55,
+              71
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "candidate": {
+            "film": [
+              37,
+              67
+            ],
+            "withWorkout": [
+              52,
+              71
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "movementRatingOnVisit": 65.0,
+          "collegeMovementReps": 13
+        },
+        {
+          "player": "Clayton Baptiste",
+          "original": {
+            "film": [
+              60,
+              78
+            ],
+            "withWorkout": [
+              65,
+              79
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "candidate": {
+            "film": [
+              57,
+              78
+            ],
+            "withWorkout": [
+              63,
+              79
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "movementRatingOnVisit": 76.0,
+          "collegeMovementReps": 43
+        }
+      ],
+      "startingSaveSHA256": "5e03e3b30bfc76c5cec85de32d01eda0cb93716b440a5347b2c356508b17f153"
+    },
+    {
+      "seed": 88328,
+      "club": "Gulf Landing Skippers",
+      "clock": "On the clock  ·  Round 3, pick 74 overall  ·  Next club pick #106  ·  6 scouting visits left.\n4 years · $0.99M/yr · $2.97M guaranteed",
+      "reports": [
+        {
+          "player": "Lincoln Bradford",
+          "original": {
+            "film": [
+              40,
+              68
+            ],
+            "withWorkout": [
+              41,
+              57
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "candidate": {
+            "film": [
+              30,
+              66
+            ],
+            "withWorkout": [
+              38,
+              56
+            ],
+            "filmTakeaway": "Can he reach the defender on a stretch run?",
+            "checkedTakeaway": "Can he reach the defender on a stretch run?"
+          },
+          "movementRatingOnVisit": 53.0,
+          "collegeMovementReps": 7
+        },
+        {
+          "player": "Nathan Bernard",
+          "original": {
+            "film": [
+              30,
+              42
+            ],
+            "withWorkout": [
+              32,
+              42
+            ],
+            "filmTakeaway": "Can arrive late on outside runs.",
+            "checkedTakeaway": "Can arrive late on outside runs."
+          },
+          "candidate": {
+            "film": [
+              28,
+              41
+            ],
+            "withWorkout": [
+              31,
+              41
+            ],
+            "filmTakeaway": "Can arrive late on outside runs.",
+            "checkedTakeaway": "Can arrive late on outside runs."
+          },
+          "movementRatingOnVisit": 33.0,
+          "collegeMovementReps": 216
+        }
+      ],
+      "startingSaveSHA256": "e0e73687b9df2ee04fb5b54f193177a447ba90b92ff2821b831a88ee6af2e7ba"
+    }
+  ],
+  "twentyFourDraftClasses": {
+    "filedRatings": 123324,
+    "unaffectedControls": 120014,
+    "movementFilm": {
+      "All line | Film only | 1-30 reps": {
+        "original": {
+          "n": 392,
+          "bias": 6.1964,
+          "mae": 8.5765,
+          "belowRange": 97,
+          "aboveRange": 8,
+          "meanWidth": 23.0102
+        },
+        "candidate": {
+          "n": 392,
+          "bias": 0.8929,
+          "mae": 6.8342,
+          "belowRange": 19,
+          "aboveRange": 20,
+          "meanWidth": 25.7194
+        }
+      },
+      "All line | Film only | 18+ above usual movement for grade": {
+        "original": {
+          "n": 94,
+          "bias": -2.3191,
+          "mae": 5.1915,
+          "belowRange": 4,
+          "aboveRange": 12,
+          "meanWidth": 17.6383
+        },
+        "candidate": {
+          "n": 94,
+          "bias": -4.4149,
+          "mae": 6.117,
+          "belowRange": 1,
+          "aboveRange": 15,
+          "meanWidth": 20.5106
+        }
+      },
+      "All line | Film only | All": {
+        "original": {
+          "n": 1655,
+          "bias": 3.826,
+          "mae": 5.8955,
+          "belowRange": 304,
+          "aboveRange": 38,
+          "meanWidth": 17.3474
+        },
+        "candidate": {
+          "n": 1655,
+          "bias": 0.5257,
+          "mae": 4.9275,
+          "belowRange": 92,
+          "aboveRange": 79,
+          "meanWidth": 19.0042
+        }
+      }
+    }
+  },
+  "eightAdditionalDraftClasses": {
+    "filedRatings": 41197,
+    "unaffectedControls": 40017,
+    "movementFilm": {
+      "All line | Film only | 1-30 reps": {
+        "original": {
+          "n": 137,
+          "bias": 5.2591,
+          "mae": 7.6387,
+          "belowRange": 28,
+          "aboveRange": 1,
+          "meanWidth": 22.9124
+        },
+        "candidate": {
+          "n": 137,
+          "bias": -0.2847,
+          "mae": 6.8978,
+          "belowRange": 6,
+          "aboveRange": 9,
+          "meanWidth": 25.635
+        }
+      },
+      "All line | Film only | 18+ above usual movement for grade": {
+        "original": {
+          "n": 32,
+          "bias": -1.5,
+          "mae": 4.4375,
+          "belowRange": 2,
+          "aboveRange": 1,
+          "meanWidth": 16.875
+        },
+        "candidate": {
+          "n": 32,
+          "bias": -3.5938,
+          "mae": 5.875,
+          "belowRange": 1,
+          "aboveRange": 2,
+          "meanWidth": 20.0625
+        }
+      },
+      "All line | Film only | All": {
+        "original": {
+          "n": 590,
+          "bias": 3.2847,
+          "mae": 5.4186,
+          "belowRange": 102,
+          "aboveRange": 9,
+          "meanWidth": 17.0271
+        },
+        "candidate": {
+          "n": 590,
+          "bias": 0.0347,
+          "mae": 4.8364,
+          "belowRange": 25,
+          "aboveRange": 35,
+          "meanWidth": 18.6458
+        }
+      }
+    }
+  },
+  "veteranDecisions": {
+    "moneyUnits": "Thousands of dollars",
+    "previous": {
+      "tags": 15,
+      "signedBeforeMarket": [
+        {
+          "id": 1353,
+          "club": 13,
+          "name": "Everett Irving",
+          "position": "P",
+          "tag": true,
+          "annual": 8244,
+          "years": 1,
+          "guaranteed": 8244
+        },
+        {
+          "id": 2953,
+          "club": 29,
+          "name": "Marcel Austin",
+          "position": "P",
+          "tag": true,
+          "annual": 8272,
+          "years": 1,
+          "guaranteed": 8272
+        }
+      ],
+      "followingSeason": [
+        {
+          "id": 2953,
+          "club": 29,
+          "earned": 8272,
+          "snaps": 149,
+          "punting": {
+            "punts": 73,
+            "yards": 3218,
+            "net": 2831,
+            "insideTwenty": 34,
+            "expectedNet": 2705,
+            "placement": {
+              "charted": 73,
+              "outOfBounds": 11
+            }
+          }
+        },
+        {
+          "id": 1353,
+          "club": 13,
+          "earned": 8244,
+          "snaps": 133,
+          "punting": {
+            "punts": 60,
+            "yards": 2886,
+            "net": 2552,
+            "insideTwenty": 37,
+            "expectedNet": 2212,
+            "placement": {
+              "charted": 60,
+              "outOfBounds": 2
+            }
+          }
+        },
+        {
+          "id": 1324,
+          "club": 7,
+          "earned": 20112,
+          "snaps": 400,
+          "punting": null
+        }
+      ]
+    },
+    "updated": {
+      "tags": 6,
+      "signedBeforeMarket": [
+        {
+          "id": 1324,
+          "club": 13,
+          "name": "Victor Ferguson",
+          "position": "OG",
+          "tag": true,
+          "annual": 17778,
+          "years": 1,
+          "guaranteed": 17778
+        },
+        {
+          "id": 1353,
+          "club": 13,
+          "name": "Everett Irving",
+          "position": "P",
+          "tag": false,
+          "annual": 7200,
+          "years": 1,
+          "guaranteed": 7200
+        },
+        {
+          "id": 2953,
+          "club": 29,
+          "name": "Marcel Austin",
+          "position": "P",
+          "tag": false,
+          "annual": 7200,
+          "years": 1,
+          "guaranteed": 7200
+        }
+      ],
+      "followingSeason": [
+        {
+          "id": 2953,
+          "club": 29,
+          "earned": 7200,
+          "snaps": 99,
+          "punting": {
+            "punts": 53,
+            "yards": 2469,
+            "net": 2135,
+            "insideTwenty": 26,
+            "expectedNet": 2005,
+            "placement": {
+              "charted": 53,
+              "outOfBounds": 4
+            }
+          }
+        },
+        {
+          "id": 1353,
+          "club": 13,
+          "earned": 7200,
+          "snaps": 135,
+          "punting": {
+            "punts": 74,
+            "yards": 3638,
+            "net": 3225,
+            "insideTwenty": 42,
+            "expectedNet": 2793,
+            "placement": {
+              "charted": 74,
+              "outOfBounds": 1
+            }
+          }
+        },
+        {
+          "id": 1324,
+          "club": 13,
+          "earned": 17778,
+          "snaps": 1024,
+          "punting": null
+        }
+      ]
+    },
+    "humanClubDecisions": {
+      "tag": {
+        "agreement": {
+          "annual": 22176,
+          "years": 1,
+          "guaranteed": 22176
+        },
+        "designated": 1308,
+        "counter": null
+      },
+      "extend 18480": {
+        "agreement": {
+          "annual": 18480,
+          "years": 1,
+          "guaranteed": 18480
+        },
+        "designated": null,
+        "counter": null
+      },
+      "extend 15000": {
+        "agreement": {
+          "annual": 15000,
+          "years": 1,
+          "guaranteed": 7500
+        },
+        "designated": null,
+        "counter": null
+      },
+      "extend 750": {
+        "agreement": null,
+        "designated": null,
+        "counter": {
+          "salaries": [
+            18480,
+            15400,
+            12320
+          ],
+          "guaranteed": 33264,
+          "originalAnnual": 15400
+        }
+      }
+    }
+  },
+  "desktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Gulf Landing Skippers   /   2027   /   Week 1   /   $23.43M cap room",
+  "minimumSizeGuardReportsVisible": [
+    "Samir Acosta",
+    "Hugo Boyd"
+  ],
+  "originalScoutingStudy": "https://github.com/MPags02/sunday-personnel/tree/0e6338e30259d2e25a50a0f50675163d9b28178d/Tools/Experiments/IndividualScoutRanges",
+  "originalContractStudy": "https://github.com/MPags02/sunday-personnel/tree/44b73b2c1032b03985f393af9acbf1c29bcba4d0/Tools/Experiments/FranchiseTagRenewal",
+  "nativeTestsPassed": 652,
+  "source": "2091889c18ad29d67561df4fd881d578a108870e",
+  "windowsZipSha256": "fbd35846e7103f0d8bfc25be492c69ab9c2e3d97663cf0b04b91360d726c5de9",
+  "previousWindowsZipSha256": "b0d726a094da350a4b5d734ea62eedc64112b53e7ed070a7e12ccad11c267c0d"
+}
