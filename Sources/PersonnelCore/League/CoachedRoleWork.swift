@@ -7,7 +7,8 @@ struct CoachedRoleWork: Codable, Equatable {
 
     init(_ line: PlayerLine, at position: Position) {
         snaps = line.positionSnaps(at: position)
-        assignments = DevelopmentWork.assignment(position, line).count
+        // Receivers get separate handling and strength work from the handoffs and blocks they took.
+        assignments = position == .wr ? ReceiverGroundWork(line).routes : DevelopmentWork.assignment(position, line).count
     }
 
     mutating func add(_ work: Self) {
