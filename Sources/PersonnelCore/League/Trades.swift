@@ -409,10 +409,10 @@ public extension Career {
         for pos in Position.allCases where positions.contains(pos) {
             let healthy = projected.depth(at: pos).filter { $0.weeksOut == 0 }
             let jobs = pos.startingJobs(in: projected.plan)
-            let starters = healthy.prefix(jobs).map(\.name)
+            let starters = healthy.prefix(jobs).map { nameWithOverall($0, observer: club) }
             let open = jobs - starters.count
             let top = starters + (open > 0 ? ["\(open) open \(open == 1 ? "job" : "jobs")"] : [])
-            let cover = healthy.dropFirst(jobs).first.map { "Next up · " + $0.name } ?? "No healthy reserve."
+            let cover = healthy.dropFirst(jobs).first.map { "Next up · " + nameWithOverall($0, observer: club) } ?? "No healthy reserve."
             lines.append("\(pos.rawValue) after trade · \(top.joined(separator: ", ")). \(cover)")
         }
         return lines

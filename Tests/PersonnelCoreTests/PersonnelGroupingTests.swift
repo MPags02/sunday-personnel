@@ -84,7 +84,8 @@ final class PersonnelGroupingTests: XCTestCase {
             sample.clubs[club].plan.offense = attack
             let heavy = attack == .protected
             let room = try XCTUnwrap(sample.tradeImpact(proposal, for: club).first { $0.hasPrefix("TE after trade") })
-            XCTAssertTrue(room.contains(heavy ? "\(starter.name), \(second.name)." : "Next up · \(second.name)"))
+            let first = sample.nameWithOverall(starter, observer: club), next = sample.nameWithOverall(second, observer: club)
+            XCTAssertTrue(room.contains(heavy ? "\(first), \(next)." : "Next up · \(next)"), room)
             let available = try AvailableRoster(sample.clubs[club])
             let kicker = available.specialist(.k)
             XCTAssertEqual(available.specialTeams(.kickoffCoverage, specialist: kicker).first { $0.position == .te }?.id, heavy ? third.id : second.id)
