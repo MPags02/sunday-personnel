@@ -1,0 +1,771 @@
+diff --git a/Tools/Experiments/InterceptionReturnFumbles/README.md b/Tools/Experiments/InterceptionReturnFumbles/README.md
+new file mode 100644
+index 0000000..65f04fe
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFumbles/README.md
+@@ -0,0 +1,15 @@
++# When the interceptor loses the ball
++
++Four fresh game careers produced 1,569 intercepted passes over 1,088 games. The ball was returned on 1,421 picks. In all 1,527 cases with a scoreless interception followed by another snap in the same period, the intercepting team owned that next snap. No interception recorded a fumble by the returner. The same games recorded 354 ordinary fumble events on other plays. [Per-season simulation results](four-current-weekly-leagues.json)
++
++In the 2021–25 NFL regular seasons, the play-by-play credited 2,055 interceptions on plays other than conversion tries. On 29 of those plays, the interception and fumble were credited to the same player. The throwing club recovered eight, the intercepting club recovered 14, and seven went out of bounds with possession retained. Players from the original offense drew forced-fumble credit on 21. Three other plays contained a quarterback fumble and an interception, with different players credited. [Credited plays and totals](credited-2021-to-2025.json) · [Underlying play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
++
++Minnesota receiver Jalen Nailor forced and recovered the ball after Riq Woolen intercepted a pass in their 2025 game against Seattle. In another case that season, Arizona center Hjalte Froholdt forced Coby Bryant’s fumble and Trey Benson recovered. Both plays kept the quarterback’s interception and the defender’s return in the gamebook. [NFL film of Nailor’s recovery](https://www.nfl.com/videos/two-turnovers-in-one-play-nailor-s-perfect-tackle-ceases-woolen-s-int-return-for-a-fumble-recovery)
++
++The game needs the ball carrier, forcing player, recovering player and final possession from the same play. Scoring and return yardage must reconcile with the field spots. The observed rate is small. A future change should also preserve the far more common return that ends with a tackle or at the sideline.
++
++## Replay
++
++Run `python gamebooks.py DIRECTORY OUTPUT.json` against the five yearly compressed play-by-play CSVs. The observer includes credited interceptions on live penalty plays and also counts the subset without a penalty flag. The recovery follows the indexed fumbler and recovering team. A separate count records fumbles out of bounds with possession retained.
++
++Link `games.swift` against the release-built, test-enabled PersonnelCore module from commit `ddf1cadfd1f2104d18c481c37b155d08aef85dd8`. Run the executable with seeds 311759, 853199, 631327 and 516067. Each league accepts its first actual appointment and advances through the regular season. The observer plays every week’s scheduled games against those clubs’ actual coach game plans. It varies the kickoff seed by fixture and keeps its observed games separate from the league’s weekly advance. The check compares the credited pass outcome with the next possession and also scans the play record for a fumble.
+diff --git a/Tools/Experiments/InterceptionReturnFumbles/credited-2021-to-2025.json b/Tools/Experiments/InterceptionReturnFumbles/credited-2021-to-2025.json
+new file mode 100644
+index 0000000..e6cc804
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFumbles/credited-2021-to-2025.json
+@@ -0,0 +1,570 @@
++{
++  "bySeason": {
++    "2021": {
++      "interceptions": 440,
++      "interceptionsWithoutPenalty": 426,
++      "interceptionsWithAnyFumble": 8,
++      "interceptorFumbles": 6,
++      "interceptingClubRecovered": 3,
++      "interceptorFumblesWithoutPenalty": 5,
++      "namedOriginalOffenseForcedFumble": 2,
++      "throwingClubRecovered": 1,
++      "outOfBoundsPossessionRetained": 2
++    },
++    "2022": {
++      "interceptions": 418,
++      "interceptionsWithoutPenalty": 405,
++      "interceptionsWithAnyFumble": 6,
++      "interceptorFumbles": 5,
++      "interceptingClubRecovered": 5,
++      "interceptorFumblesWithoutPenalty": 5,
++      "namedOriginalOffenseForcedFumble": 4
++    },
++    "2023": {
++      "interceptions": 430,
++      "interceptionsWithoutPenalty": 416,
++      "interceptionsWithAnyFumble": 7,
++      "interceptorFumbles": 7,
++      "outOfBoundsPossessionRetained": 3,
++      "interceptorFumblesWithoutPenalty": 6,
++      "interceptingClubRecovered": 2,
++      "namedOriginalOffenseForcedFumble": 6,
++      "throwingClubRecovered": 2
++    },
++    "2024": {
++      "interceptions": 387,
++      "interceptionsWithoutPenalty": 373,
++      "interceptionsWithAnyFumble": 5,
++      "interceptorFumbles": 5,
++      "outOfBoundsPossessionRetained": 1,
++      "interceptorFumblesWithoutPenalty": 5,
++      "namedOriginalOffenseForcedFumble": 4,
++      "throwingClubRecovered": 1,
++      "interceptingClubRecovered": 3
++    },
++    "2025": {
++      "interceptions": 380,
++      "interceptionsWithoutPenalty": 361,
++      "interceptionsWithAnyFumble": 6,
++      "interceptorFumbles": 6,
++      "throwingClubRecovered": 4,
++      "interceptorFumblesWithoutPenalty": 5,
++      "namedOriginalOffenseForcedFumble": 5,
++      "interceptingClubRecovered": 1,
++      "outOfBoundsPossessionRetained": 1
++    }
++  },
++  "totals": {
++    "interceptions": 2055,
++    "interceptionsWithoutPenalty": 1981,
++    "interceptionsWithAnyFumble": 32,
++    "interceptorFumbles": 29,
++    "interceptingClubRecovered": 14,
++    "interceptorFumblesWithoutPenalty": 26,
++    "namedOriginalOffenseForcedFumble": 21,
++    "throwingClubRecovered": 8,
++    "outOfBoundsPossessionRetained": 7
++  },
++  "matchedInterceptorFumbles": [
++    {
++      "game": "2021_03_IND_TEN",
++      "play": 823,
++      "season": 2021,
++      "interceptor": "D.Leonard",
++      "throwingClub": "TEN",
++      "interceptingClub": "IND",
++      "quarter": 1,
++      "clock": "00:21",
++      "forcer": [
++        "D.Quessenberry"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "D.Leonard",
++      "creditedReturnYards": "4",
++      "penalty": false
++    },
++    {
++      "game": "2021_07_CAR_NYG",
++      "play": 1731,
++      "season": 2021,
++      "interceptor": "J.Bradberry",
++      "throwingClub": "CAR",
++      "interceptingClub": "NYG",
++      "quarter": 2,
++      "clock": "03:28",
++      "forcer": [],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "J.Bradberry",
++      "creditedReturnYards": "14",
++      "penalty": false
++    },
++    {
++      "game": "2021_08_TEN_IND",
++      "play": 1479,
++      "season": 2021,
++      "interceptor": "T.Lewis",
++      "throwingClub": "TEN",
++      "interceptingClub": "IND",
++      "quarter": 2,
++      "clock": "04:32",
++      "forcer": [],
++      "outcome": "throwingClubRecovered",
++      "recovery": "A.Firkser",
++      "creditedReturnYards": "8",
++      "penalty": false
++    },
++    {
++      "game": "2021_11_CIN_LV",
++      "play": 3099,
++      "season": 2021,
++      "interceptor": "E.Apple",
++      "throwingClub": "LV",
++      "interceptingClub": "CIN",
++      "quarter": 4,
++      "clock": "04:51",
++      "forcer": [],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "E.Apple",
++      "creditedReturnYards": "0",
++      "penalty": true
++    },
++    {
++      "game": "2021_12_PHI_NYG",
++      "play": 1741,
++      "season": 2021,
++      "interceptor": "T.Crowder",
++      "throwingClub": "PHI",
++      "interceptingClub": "NYG",
++      "quarter": 2,
++      "clock": "00:08",
++      "forcer": [
++        "D.Smith"
++      ],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "9",
++      "penalty": false
++    },
++    {
++      "game": "2021_17_DET_SEA",
++      "play": 4087,
++      "season": 2021,
++      "interceptor": "U.Amadi",
++      "throwingClub": "DET",
++      "interceptingClub": "SEA",
++      "quarter": 4,
++      "clock": "05:08",
++      "forcer": [],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "12",
++      "penalty": false
++    },
++    {
++      "game": "2022_03_CIN_NYJ",
++      "play": 1633,
++      "season": 2022,
++      "interceptor": "L.Wilson",
++      "throwingClub": "NYJ",
++      "interceptingClub": "CIN",
++      "quarter": 2,
++      "clock": "06:44",
++      "forcer": [
++        "G.Fant"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "T.Flowers",
++      "creditedReturnYards": "41",
++      "penalty": false
++    },
++    {
++      "game": "2022_03_HOU_CHI",
++      "play": 857,
++      "season": 2022,
++      "interceptor": "J.Pitre",
++      "throwingClub": "CHI",
++      "interceptingClub": "HOU",
++      "quarter": 1,
++      "clock": "02:54",
++      "forcer": [
++        "C.Kmet"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "J.Pitre",
++      "creditedReturnYards": "2",
++      "penalty": false
++    },
++    {
++      "game": "2022_06_DEN_LAC",
++      "play": 3193,
++      "season": 2022,
++      "interceptor": "B.Browning",
++      "throwingClub": "LAC",
++      "interceptingClub": "DEN",
++      "quarter": 4,
++      "clock": "10:41",
++      "forcer": [
++        "J.Palmer"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "B.Browning",
++      "creditedReturnYards": "-6",
++      "penalty": false
++    },
++    {
++      "game": "2022_15_LA_GB",
++      "play": 2893,
++      "season": 2022,
++      "interceptor": "R.Douglas",
++      "throwingClub": "LA",
++      "interceptingClub": "GB",
++      "quarter": 4,
++      "clock": "12:09",
++      "forcer": [],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "A.Amos",
++      "creditedReturnYards": "0",
++      "penalty": false
++    },
++    {
++      "game": "2022_17_NYJ_SEA",
++      "play": 3366,
++      "season": 2022,
++      "interceptor": "M.Jackson",
++      "throwingClub": "NYJ",
++      "interceptingClub": "SEA",
++      "quarter": 4,
++      "clock": "09:32",
++      "forcer": [
++        "C.Davis"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "T.Woolen",
++      "creditedReturnYards": "22",
++      "penalty": false
++    },
++    {
++      "game": "2023_02_WAS_DEN",
++      "play": 2693,
++      "season": 2023,
++      "interceptor": "E.Forbes",
++      "throwingClub": "DEN",
++      "interceptingClub": "WAS",
++      "quarter": 3,
++      "clock": "10:33",
++      "forcer": [],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "3",
++      "penalty": false
++    },
++    {
++      "game": "2023_04_ATL_JAX",
++      "play": 1495,
++      "season": 2023,
++      "interceptor": "A.Cisco",
++      "throwingClub": "ATL",
++      "interceptingClub": "JAX",
++      "quarter": 2,
++      "clock": "04:31",
++      "forcer": [
++        "K.Smith"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "F.Oluokun",
++      "creditedReturnYards": "18",
++      "penalty": false
++    },
++    {
++      "game": "2023_06_MIN_CHI",
++      "play": 3940,
++      "season": 2023,
++      "interceptor": "B.Murphy",
++      "throwingClub": "CHI",
++      "interceptingClub": "MIN",
++      "quarter": 4,
++      "clock": "02:05",
++      "forcer": [
++        "D.Moore"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "B.Murphy",
++      "creditedReturnYards": "37",
++      "penalty": false
++    },
++    {
++      "game": "2023_06_NO_HOU",
++      "play": 527,
++      "season": 2023,
++      "interceptor": "Z.Baun",
++      "throwingClub": "HOU",
++      "interceptingClub": "NO",
++      "quarter": 1,
++      "clock": "06:05",
++      "forcer": [
++        "N.Collins"
++      ],
++      "outcome": "throwingClubRecovered",
++      "recovery": "T.Howard",
++      "creditedReturnYards": "10",
++      "penalty": false
++    },
++    {
++      "game": "2023_14_DET_CHI",
++      "play": 1009,
++      "season": 2023,
++      "interceptor": "J.Johnson",
++      "throwingClub": "DET",
++      "interceptingClub": "CHI",
++      "quarter": 2,
++      "clock": "14:12",
++      "forcer": [
++        "A.St. Brown"
++      ],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "7",
++      "penalty": true
++    },
++    {
++      "game": "2023_15_KC_NE",
++      "play": 3448,
++      "season": 2023,
++      "interceptor": "Ja.Tavai",
++      "throwingClub": "KC",
++      "interceptingClub": "NE",
++      "quarter": 4,
++      "clock": "09:20",
++      "forcer": [
++        "C.Humphrey"
++      ],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "2",
++      "penalty": false
++    },
++    {
++      "game": "2023_18_NYJ_NE",
++      "play": 3564,
++      "season": 2023,
++      "interceptor": "A.Davis",
++      "throwingClub": "NE",
++      "interceptingClub": "NYJ",
++      "quarter": 4,
++      "clock": "03:00",
++      "forcer": [
++        "M.Gesicki"
++      ],
++      "outcome": "throwingClubRecovered",
++      "recovery": "V.Lowe",
++      "creditedReturnYards": "14",
++      "penalty": false
++    },
++    {
++      "game": "2024_04_KC_LAC",
++      "play": 453,
++      "season": 2024,
++      "interceptor": "K.Fulton",
++      "throwingClub": "KC",
++      "interceptingClub": "LAC",
++      "quarter": 1,
++      "clock": "06:16",
++      "forcer": [
++        "R.Rice"
++      ],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "29",
++      "penalty": false
++    },
++    {
++      "game": "2024_07_LAC_ARI",
++      "play": 183,
++      "season": 2024,
++      "interceptor": "T.Tart",
++      "throwingClub": "ARI",
++      "interceptingClub": "LAC",
++      "quarter": 1,
++      "clock": "12:04",
++      "forcer": [
++        "J.Conner"
++      ],
++      "outcome": "throwingClubRecovered",
++      "recovery": "Mi.Wilson",
++      "creditedReturnYards": "4",
++      "penalty": false
++    },
++    {
++      "game": "2024_09_LA_SEA",
++      "play": 3665,
++      "season": 2024,
++      "interceptor": "K.Kinchens",
++      "throwingClub": "SEA",
++      "interceptingClub": "LA",
++      "quarter": 4,
++      "clock": "11:17",
++      "forcer": [],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "K.Kinchens",
++      "creditedReturnYards": "103",
++      "penalty": false
++    },
++    {
++      "game": "2024_17_GB_MIN",
++      "play": 2542,
++      "season": 2024,
++      "interceptor": "C.Valentine",
++      "throwingClub": "MIN",
++      "interceptingClub": "GB",
++      "quarter": 3,
++      "clock": "07:15",
++      "forcer": [
++        "J.Nailor"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "K.Brooks",
++      "creditedReturnYards": "31",
++      "penalty": false
++    },
++    {
++      "game": "2024_18_CHI_GB",
++      "play": 2371,
++      "season": 2024,
++      "interceptor": "X.McKinney",
++      "throwingClub": "CHI",
++      "interceptingClub": "GB",
++      "quarter": 3,
++      "clock": "11:03",
++      "forcer": [
++        "D.Wright"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "E.Cooper",
++      "creditedReturnYards": "17",
++      "penalty": false
++    },
++    {
++      "game": "2025_04_SEA_ARI",
++      "play": 402,
++      "season": 2025,
++      "interceptor": "C.Bryant",
++      "throwingClub": "ARI",
++      "interceptingClub": "SEA",
++      "quarter": 1,
++      "clock": "08:58",
++      "forcer": [
++        "H.Froholdt"
++      ],
++      "outcome": "throwingClubRecovered",
++      "recovery": "T.Benson",
++      "creditedReturnYards": "15",
++      "penalty": false
++    },
++    {
++      "game": "2025_05_TEN_ARI",
++      "play": 4224,
++      "season": 2025,
++      "interceptor": "D.Taylor-Demerson",
++      "throwingClub": "TEN",
++      "interceptingClub": "ARI",
++      "quarter": 4,
++      "clock": "04:53",
++      "forcer": [],
++      "outcome": "throwingClubRecovered",
++      "recovery": "T.Lockett",
++      "creditedReturnYards": "0",
++      "penalty": false
++    },
++    {
++      "game": "2025_08_SF_HOU",
++      "play": 2130,
++      "season": 2025,
++      "interceptor": "D.Lenoir",
++      "throwingClub": "HOU",
++      "interceptingClub": "SF",
++      "quarter": 2,
++      "clock": "00:11",
++      "forcer": [
++        "L.Tomlinson"
++      ],
++      "outcome": "interceptingClubRecovered",
++      "recovery": "M.Williams",
++      "creditedReturnYards": "26",
++      "penalty": false
++    },
++    {
++      "game": "2025_11_KC_DEN",
++      "play": 2597,
++      "season": 2025,
++      "interceptor": "J.McMillian",
++      "throwingClub": "KC",
++      "interceptingClub": "DEN",
++      "quarter": 3,
++      "clock": "10:23",
++      "forcer": [
++        "T.Thornton"
++      ],
++      "outcome": "outOfBoundsPossessionRetained",
++      "recovery": "",
++      "creditedReturnYards": "16",
++      "penalty": true
++    },
++    {
++      "game": "2025_13_MIN_SEA",
++      "play": 3546,
++      "season": 2025,
++      "interceptor": "T.Woolen",
++      "throwingClub": "MIN",
++      "interceptingClub": "SEA",
++      "quarter": 4,
++      "clock": "05:48",
++      "forcer": [
++        "J.Nailor"
++      ],
++      "outcome": "throwingClubRecovered",
++      "recovery": "J.Nailor",
++      "creditedReturnYards": "30",
++      "penalty": false
++    },
++    {
++      "game": "2025_14_PHI_LAC",
++      "play": 1390,
++      "season": 2025,
++      "interceptor": "D.Hand",
++      "throwingClub": "PHI",
++      "interceptingClub": "LAC",
++      "quarter": 2,
++      "clock": "08:31",
++      "forcer": [
++        "W.Shipley"
++      ],
++      "outcome": "throwingClubRecovered",
++      "recovery": "J.Hurts",
++      "creditedReturnYards": "7",
++      "penalty": false
++    }
++  ],
++  "otherOrUnmatchedFumbles": [
++    {
++      "game": "2021_06_KC_WAS",
++      "play": "2181",
++      "interceptor": "B.McCain",
++      "fumbler": "P.Mahomes",
++      "secondFumbler": ""
++    },
++    {
++      "game": "2021_17_DET_SEA",
++      "play": "2323",
++      "interceptor": "D.Reed",
++      "fumbler": "T.Boyle",
++      "secondFumbler": ""
++    },
++    {
++      "game": "2022_06_BAL_NYG",
++      "play": "3449",
++      "interceptor": "J.Love",
++      "fumbler": "L.Jackson",
++      "secondFumbler": ""
++    }
++  ]
++}
+diff --git a/Tools/Experiments/InterceptionReturnFumbles/four-current-weekly-leagues.json b/Tools/Experiments/InterceptionReturnFumbles/four-current-weekly-leagues.json
+new file mode 100644
+index 0000000..f640c1f
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFumbles/four-current-weekly-leagues.json
+@@ -0,0 +1,46 @@
++[
++  {
++    "allOrdinaryFumbleEvents" : 121,
++    "attemptsToReturn" : 377,
++    "eligibleFollowingSnaps" : 401,
++    "games" : 272,
++    "interceptedPasses" : 413,
++    "returnTouchdowns" : 7,
++    "seed" : 311759,
++    "throwingClubKeptPossession" : 0,
++    "twoTurnoverDescriptions" : 0
++  },
++  {
++    "allOrdinaryFumbleEvents" : 80,
++    "attemptsToReturn" : 344,
++    "eligibleFollowingSnaps" : 370,
++    "games" : 272,
++    "interceptedPasses" : 381,
++    "returnTouchdowns" : 10,
++    "seed" : 853199,
++    "throwingClubKeptPossession" : 0,
++    "twoTurnoverDescriptions" : 0
++  },
++  {
++    "allOrdinaryFumbleEvents" : 84,
++    "attemptsToReturn" : 359,
++    "eligibleFollowingSnaps" : 389,
++    "games" : 272,
++    "interceptedPasses" : 397,
++    "returnTouchdowns" : 5,
++    "seed" : 631327,
++    "throwingClubKeptPossession" : 0,
++    "twoTurnoverDescriptions" : 0
++  },
++  {
++    "allOrdinaryFumbleEvents" : 69,
++    "attemptsToReturn" : 341,
++    "eligibleFollowingSnaps" : 367,
++    "games" : 272,
++    "interceptedPasses" : 378,
++    "returnTouchdowns" : 6,
++    "seed" : 516067,
++    "throwingClubKeptPossession" : 0,
++    "twoTurnoverDescriptions" : 0
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/InterceptionReturnFumbles/gamebooks.py b/Tools/Experiments/InterceptionReturnFumbles/gamebooks.py
+new file mode 100644
+index 0000000..10a43c0
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFumbles/gamebooks.py
+@@ -0,0 +1,59 @@
++"""Count credited interception-return fumbles by the original interceptor in NFL play-by-play."""
++import argparse
++from collections import Counter
++import csv
++import gzip
++import json
++from pathlib import Path
++
++
++def survey(directory):
++    seasons={}
++    plays=[]
++    ambiguous=[]
++    for year in range(2021,2026):
++        counts=Counter()
++        with gzip.open(directory/f'play_by_play_{year}.csv.gz','rt',encoding='utf-8-sig') as file:
++            for p in csv.DictReader(file):
++                if p['season_type']!='REG' or p['interception']!='1' or p['two_point_attempt']=='1' or p['play_type']=='no_play':
++                    continue
++                counts['interceptions']+=1
++                if p['penalty']!='1':counts['interceptionsWithoutPenalty']+=1
++                if p['fumble']!='1':continue
++                counts['interceptionsWithAnyFumble']+=1
++                pick=p['interception_player_id']
++                candidates=[i for i in ('1','2') if pick and p[f'fumbled_{i}_player_id']==pick and p[f'fumbled_{i}_team']==p['defteam']]
++                if not candidates:
++                    ambiguous.append(dict(game=p['game_id'],play=p['play_id'],interceptor=p['interception_player_name'],
++                                          fumbler=p['fumbled_1_player_name'],secondFumbler=p['fumbled_2_player_name']))
++                    continue
++                assert len(candidates)==1
++                idx=candidates[0]
++                recovering=p[f'fumble_recovery_{idx}_team']
++                outcome='throwingClubRecovered' if recovering==p['posteam'] else 'interceptingClubRecovered' if recovering==p['defteam'] else 'recoveryUnspecified'
++                if outcome=='recoveryUnspecified' and p['fumble_out_of_bounds']=='1' and p['fumble_lost']=='0':
++                    outcome='outOfBoundsPossessionRetained'
++                counts['interceptorFumbles']+=1
++                counts[outcome]+=1
++                if p['penalty']!='1':counts['interceptorFumblesWithoutPenalty']+=1
++                forced=[p[f'forced_fumble_player_{n}_player_name'] for n in ('1','2') if p[f'forced_fumble_player_{n}_team']==p['posteam']]
++                if forced:counts['namedOriginalOffenseForcedFumble']+=1
++                plays.append(dict(game=p['game_id'],play=int(p['play_id']),season=year,interceptor=p['interception_player_name'],
++                                  throwingClub=p['posteam'],interceptingClub=p['defteam'],quarter=int(p['qtr']),clock=p['time'],
++                                  forcer=forced,outcome=outcome,recovery=p[f'fumble_recovery_{idx}_player_name'],
++                                  creditedReturnYards=p['return_yards'],penalty=p['penalty']=='1'))
++        seasons[year]=counts
++    totals=sum(seasons.values(),Counter())
++    assert totals['interceptorFumbles']==len(plays)
++    assert totals['interceptionsWithAnyFumble']==len(plays)+len(ambiguous)
++    return dict(bySeason=seasons,totals=totals,matchedInterceptorFumbles=plays,otherOrUnmatchedFumbles=ambiguous)
++
++
++if __name__=='__main__':
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('directory',type=Path)
++    parser.add_argument('output',type=Path)
++    args=parser.parse_args()
++    result=survey(args.directory)
++    args.output.write_text(json.dumps(result,indent=2)+'\n',encoding='utf8')
++    print(result['totals'])
+diff --git a/Tools/Experiments/InterceptionReturnFumbles/games.swift b/Tools/Experiments/InterceptionReturnFumbles/games.swift
+new file mode 100644
+index 0000000..5d2f963
+--- /dev/null
++++ b/Tools/Experiments/InterceptionReturnFumbles/games.swift
+@@ -0,0 +1,50 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Season: Encodable {
++    let seed: UInt64
++    var games = 0, interceptedPasses = 0, attemptsToReturn = 0, returnTouchdowns = 0
++    var eligibleFollowingSnaps = 0, throwingClubKeptPossession = 0, twoTurnoverDescriptions = 0
++    var allOrdinaryFumbleEvents = 0
++}
++
++var results: [Season] = []
++for arg in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(arg)!
++    var league = try Career.firstAppointment(seed: seed)
++    try league.acceptJob(league.openings[0])
++    var season = Season(seed: seed)
++    while league.week <= 18 {
++        for fixture in league.schedule where fixture.week == league.week {
++            let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++            let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++            var game = try FootballGame(home: home, away: away, seed: seed * 1_000_003 + UInt64(fixture.id))
++            let book = game.finish()
++            season.games += 1
++            for (index, event) in book.events.enumerated() {
++                if event.kind == .fumble { season.allOrdinaryFumbleEvents += 1 }
++                guard event.kind == .interception || event.pass?.result == .intercepted else { continue }
++                season.interceptedPasses += 1
++                if event.returnerID != nil { season.attemptsToReturn += 1 }
++                if event.kind == .fumble || event.detail.lowercased().contains("fumbl") {
++                    season.twoTurnoverDescriptions += 1
++                }
++                if event.points > 0 {
++                    if event.points >= 6 { season.returnTouchdowns += 1 }
++                    continue
++                }
++                guard index + 1 < book.events.count else { continue }
++                let next = book.events[index + 1]
++                guard next.quarter == event.quarter, next.kind != .kickoff else { continue }
++                season.eligibleFollowingSnaps += 1
++                if next.offenseID == event.offenseID { season.throwingClubKeptPossession += 1 }
++            }
++        }
++        try league.advanceWeek()
++    }
++    precondition(season.games == 272)
++    results.append(season)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++FileHandle.standardOutput.write(try encoder.encode(results))

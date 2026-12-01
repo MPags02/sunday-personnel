@@ -1,0 +1,131 @@
+From 20461ab5f19b002c4cb1d9081f863ca1aae189cf Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 06:06:22 -0600
+Subject: [PATCH] Show the previous regular-season job at the next cutdown
+
+---
+ App/CutdownRoom.swift                         |  8 ++++++
+ Sources/PersonnelCore/League/CampRoster.swift |  6 ++++-
+ .../PersonnelCoreTests/CampRosterTests.swift  | 26 +++++++++++++++++++
+ Windows/Engine/Pages.swift                    | 10 ++++---
+ 4 files changed, 46 insertions(+), 4 deletions(-)
+
+diff --git a/App/CutdownRoom.swift b/App/CutdownRoom.swift
+index a0e8e52..5d197e8 100644
+--- a/App/CutdownRoom.swift
++++ b/App/CutdownRoom.swift
+@@ -40,6 +40,11 @@ struct CutdownRoom: View {
+                                     DisclosureGroup {
+                                         if item.athlete.position == .k {
+                                             Text(item.evidence)
++                                        }
++                                        if let previousWork = item.previousWork {
++                                            Text(previousWork)
++                                        }
++                                        if item.athlete.position == .k {
+                                             Text("\(item.role) · \(item.rosterNote)")
+                                         } else {
+                                             Text(item.rosterNote)
+@@ -51,6 +56,9 @@ struct CutdownRoom: View {
+                                             Button(item.protected ? "Let staff decide" : "Protect roster spot") {
+                                                 store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
+                                             }
++                                            NavigationLink("Player file") {
++                                                AthleteCard(athlete: item.athlete, line: career.statistics[item.id], depthClub: club)
++                                            }
+                                         }
+                                     } label: {
+                                         HStack {
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index d0e0946..8b52840 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -206,6 +206,7 @@ public struct CampPlayer: Identifiable {
+     public let role: String
+     public let rosterNote: String
+     public let evidence: String
++    public let previousWork: String?
+     public let capHit, releaseCharge: Int
+     public let projectedRank: Int?
+     public var id: Int { athlete.id }
+@@ -281,6 +282,9 @@ public extension Career {
+             let deal = decision == .release ? market?.contracts[p.id] : ledger.contracts[p.id]
+             let role = PlayerRole.preferred(at: p.position, in: team.plan).name
+             let evidence = campEvidence(for: p, signing: decision == .sign)
++            let previousWork = decision == .sign ? nil : latestStatSeason(for: p.id).flatMap { season in
++                season.line.snaps > 0 ? "\(season.year) regular season · \(season.line.snapSummary(at: p.position))" : nil
++            }
+             let depth = team.depth(at: p.position)
+             let rank = depth.firstIndex(where: { $0.id == p.id }).map { $0 + 1 }
+             let note: String
+@@ -294,7 +298,7 @@ public extension Career {
+                 note = "\(cover) \(destination)"
+             }
+             return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
+-                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0,
++                              role: role, rosterNote: note, evidence: evidence, previousWork: previousWork, capHit: deal?.current ?? 0,
+                               releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
+         }
+         var changes: [CampRosterChange] = []
+diff --git a/Tests/PersonnelCoreTests/CampRosterTests.swift b/Tests/PersonnelCoreTests/CampRosterTests.swift
+index 77c5f78..998f204 100644
+--- a/Tests/PersonnelCoreTests/CampRosterTests.swift
++++ b/Tests/PersonnelCoreTests/CampRosterTests.swift
+@@ -2,6 +2,32 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class CampRosterTests: XCTestCase {
++    func testCutdownSeparatesPriorRegularSeasonAndCurrentCampForAnIncumbent() throws {
++        var game = Career(seed: 741)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        game.market?.phase = .camp
++        let safety = try XCTUnwrap(game.clubs[club].depth(at: .s).last)
++        func row(_ game: Career) throws -> CampPlayer {
++            try XCTUnwrap(game.campProjection(for: club).players.first { $0.id == safety.id })
++        }
++        var rookie = PlayerLine()
++        rookie.snaps = 317
++        rookie.specialSnaps = 291
++        game.statistics[safety.id] = rookie
++        var camp = PlayerLine()
++        camp.snaps = 9
++        camp.specialSnaps = 9
++        game.preseasonStatistics = [safety.id: camp]
++        let reviewed = try row(game)
++        XCTAssertEqual(reviewed.previousWork, "\(game.year) regular season · 26 defense · 291 special teams snaps")
++        XCTAssertTrue(reviewed.evidence.contains("9 snaps · 9 on special teams"))
++        game.statistics[safety.id]?.specialSnaps = nil
++        XCTAssertEqual(try row(game).previousWork, "\(game.year) regular season · 317 snaps")
++        game.statistics[safety.id] = PlayerLine()
++        XCTAssertNil(try row(game).previousWork)
++    }
++
+     func testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction() throws {
+         var game = Career(seed: 741)
+         let club = game.openings[0]
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 3b65ca6..86955d3 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -457,10 +457,14 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+             let face = PlayerCardFace(p, career: g.id, affiliation: team.name, edition: "\(g.year + 1) training camp",
+                                       grade: grade.grade, gradeLabel: grade.label,
+                                       context: status, contextLabel: "Proposed 53")
+-            let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
++            let actions = item.decision == .sign ? [] : [
++                Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot"),
++                Choice("focus", "Player file", option: "Roster")
++            ]
++            let previousWork = item.previousWork.map { $0 + "\n" } ?? ""
+             let football = p.position == .k
+-                ? "\(item.evidence)\n\n\(item.role) · \(item.rosterNote)"
+-                : "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
++                ? "\(item.evidence)\n\n\(previousWork)\(item.role) · \(item.rosterNote)"
++                : "\(previousWork)\(item.rosterNote)\n\n\(item.role) · \(item.evidence)"
+             return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
+                          detail: "\(football)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
+                          actions: actions, card: face)
+-- 
+2.51.0.windows.1
+

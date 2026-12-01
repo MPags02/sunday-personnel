@@ -1,0 +1,288 @@
+From fde91e79a49aadbd24b11495d9fb851dd89041c7 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 06:01:23 -0600
+Subject: [PATCH] Show and file a workload comparison for young free-agent
+ quarterbacks
+
+---
+ App/ClubTabs.swift                            |  6 ++
+ App/PersonnelRoom.swift                       |  3 +
+ .../PersonnelCore/League/LeagueMarket.swift   |  4 +
+ .../League/QuarterbackSigningComparison.swift | 52 ++++++++++++
+ .../QuarterbackSigningComparisonTests.swift   | 85 +++++++++++++++++++
+ Windows/Engine/ContractPreview.swift          |  6 +-
+ Windows/Engine/Pages.swift                    |  5 ++
+ 7 files changed, 159 insertions(+), 2 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/QuarterbackSigningComparison.swift
+ create mode 100644 Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 69886c0..9fd67d1 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -464,6 +464,7 @@ struct AthleteCard: View {
+             if let career = store.career {
+                 let prospect = career.collegeFile(for: athlete.id)
+                 let seasons = career.priorSeasons(athlete.id)
++                let signingNotes = career.quarterbackSigningNotes(for: athlete.id)
+                 Section {
+                     if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
+                         NavigationLink("Development · \(String(recent.year))") {
+@@ -471,6 +472,9 @@ struct AthleteCard: View {
+                                 Section("Season review · \(String(recent.year))") {
+                                     ForEach(review.findings(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                 }
++                                if !signingNotes.isEmpty {
++                                    Section("At signing") { ForEach(signingNotes, id: \.self) { Text($0) } }
++                                }
+                                 if let call = prospect?.selectionProjection {
+                                     Section("Draft night · \(String(call.year))") {
+                                         LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+@@ -485,6 +489,8 @@ struct AthleteCard: View {
+                                 }
+                             }.navigationTitle("Development")
+                         }
++                    } else if !signingNotes.isEmpty {
++                        DisclosureGroup("At signing") { ForEach(signingNotes, id: \.self) { Text($0) } }
+                     }
+                     if let prospect {
+                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 2c3bc58..74caf93 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -319,6 +319,9 @@ struct DealEditor: View {
+                         }
+                     }
+                     Section("Offer") {
++                        if !extending, let comparison = career.springQuarterbackComparison(for: player) {
++                            Text(comparison).font(.footnote)
++                        }
+                         if let term = career.initialRookieTerm(for: player, club: club), !extending {
+                             LabeledContent("First rookie contract", value: "\(term) years")
+                         } else { Stepper("Years · \(years)", value: $years, in: 1...7) }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 0b4ac36..4a17488 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -116,6 +116,7 @@ public struct LeagueMarket: Codable, Equatable {
+     public var frozenTagPrices: [String: Int]?
+     public var reserves: ReserveLists?
+     public var signings: [Int: SigningReport]?
++    var quarterbackSigningComparisons: [Int: [QuarterbackSigningComparison]]?
+     public var lastBiddingRound: SpringBiddingRound?
+     public var counters: [Int: AgentCounter]?
+     var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
+@@ -813,6 +814,9 @@ public extension Career {
+                 bidders: finalBidders.count, terms: winner.deal, reason: reason,
+                 roundBidders: freeAgency ? earlierBidders.union(finalBidders).count : nil, previousTarget: followups[winner.clubID]?.id,
+                 releasedPlayerID: winner.releasing)
++            if freeAgency, let comparison = QuarterbackSigningComparison(player: p, firstSeason: year + 1, club: winner.clubID) {
++                m.fileQuarterbackComparison(comparison, playerID: p.id)
++            }
+             clubs[winner.clubID].players.append(p)
+             m.contracts[p.id] = winner.deal
+             if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
+diff --git a/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift b/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift
+new file mode 100644
+index 0000000..e8c5473
+--- /dev/null
++++ b/Sources/PersonnelCore/League/QuarterbackSigningComparison.swift
+@@ -0,0 +1,52 @@
++/// Filed when the player signs. Historical benchmarks persist even if future cohorts are recalibrated.
++struct QuarterbackSigningComparison: Codable, Equatable {
++    let firstSeason, club: Int
++    let benchmark: String
++
++    init?(player: Athlete, firstSeason: Int, club: Int) {
++        guard let benchmark = Self.benchmark(for: player) else { return nil }
++        self.firstSeason = firstSeason
++        self.club = club
++        self.benchmark = benchmark
++    }
++
++    static func benchmark(for player: Athlete) -> String? {
++        guard player.position == .qb, (22...25).contains(player.age) else { return nil }
++        return "QBs aged 22–25 · two-year median gain in coverage processing\n0–50 regular-season attempts · +1 point  |  400+ · +4 points"
++    }
++}
++
++extension LeagueMarket {
++    mutating func fileQuarterbackComparison(_ comparison: QuarterbackSigningComparison, playerID: Int) {
++        if quarterbackSigningComparisons == nil { quarterbackSigningComparisons = [:] }
++        var files = quarterbackSigningComparisons?[playerID] ?? []
++        guard !files.contains(where: { $0.firstSeason == comparison.firstSeason && $0.club == comparison.club }) else { return }
++        files.append(comparison)
++        quarterbackSigningComparisons?[playerID] = files
++    }
++}
++
++public extension Career {
++    func springQuarterbackComparison(for player: Athlete) -> String? {
++        guard market?.phase == .freeAgency else { return nil }
++        return QuarterbackSigningComparison.benchmark(for: player)
++    }
++
++    func quarterbackSigningNotes(for playerID: Int) -> [String] {
++        guard let files = market?.quarterbackSigningComparisons?[playerID] else { return [] }
++        let seasons = priorSeasons(playerID)
++        return files.reversed().map { file in
++            let last = file.firstSeason + 1
++            let years = file.firstSeason...last
++            let team = clubs.indices.contains(file.club) ? clubs[file.club].name : "Signing club"
++            let title = "\(team) · spring \(file.firstSeason)"
++            var attempts = seasons.filter { years.contains($0.year) }.reduce(0) { $0 + $1.line.attempts }
++            if years.contains(year), !seasons.contains(where: { $0.year == year }) {
++                attempts += statistics[playerID]?.attempts ?? 0
++            }
++            let result = year < file.firstSeason ? "Regular season starts in \(file.firstSeason)" :
++                "\(file.firstSeason)–\(last) · \(attempts) recorded regular-season \(attempts == 1 ? "attempt" : "attempts")"
++            return [title, file.benchmark, result].joined(separator: "\n")
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift b/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift
+new file mode 100644
+index 0000000..a15f92c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/QuarterbackSigningComparisonTests.swift
+@@ -0,0 +1,85 @@
++import XCTest
++@testable import PersonnelCore
++
++final class QuarterbackSigningComparisonTests: XCTestCase {
++    func testTheComparisonUsesAgeAndPositionOnlyWhenNegotiatingInSpring() throws {
++        var game = Career(seed: 551_783)
++        var passer = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
++        var receiver = try XCTUnwrap(game.clubs[0].depth(at: .wr).first)
++        receiver.age = 24
++        passer.age = 23
++        XCTAssertNil(game.springQuarterbackComparison(for: passer))
++        game.market?.phase = .freeAgency
++        XCTAssertNil(game.springQuarterbackComparison(for: receiver))
++        let baseline = try XCTUnwrap(game.springQuarterbackComparison(for: passer))
++        XCTAssertTrue(baseline.contains("two-year median"))
++        XCTAssertTrue(baseline.contains("0–50 regular-season attempts"))
++        XCTAssertTrue(baseline.contains("400+"))
++        for age in [21, 22, 25, 26] {
++            passer.age = age
++            passer.skills.awareness = age.isMultiple(of: 2) ? 99 : 30
++            let expected = (22...25).contains(age) ? baseline : nil
++            XCTAssertEqual(game.springQuarterbackComparison(for: passer), expected)
++            XCTAssertEqual(QuarterbackSigningComparison(player: passer, firstSeason: 2030, club: 2)?.benchmark, expected)
++        }
++        game.market?.phase = .camp
++        passer.age = 24
++        XCTAssertNil(game.springQuarterbackComparison(for: passer))
++    }
++
++    func testFiledWindowUsesOfficialAttemptsAndPreservesSeparateDealsAcrossReload() throws {
++        var game = Career(seed: 551_783)
++        var passer = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
++        passer.age = 24
++        let id = passer.id
++        let initial = try XCTUnwrap(QuarterbackSigningComparison(player: passer, firstSeason: 2030, club: 2))
++        let later = try XCTUnwrap(QuarterbackSigningComparison(player: passer, firstSeason: 2031, club: 3))
++        XCTAssertTrue(game.quarterbackSigningNotes(for: id).isEmpty)
++        game.year = 2029
++        game.market?.fileQuarterbackComparison(initial, playerID: id)
++        game.market?.fileQuarterbackComparison(initial, playerID: id)
++        XCTAssertEqual(game.quarterbackSigningNotes(for: id).count, 1)
++        XCTAssertTrue(game.quarterbackSigningNotes(for: id)[0].contains("starts in 2030"))
++        game.year = 2030
++        func attempts(_ count: Int) -> PlayerLine {
++            var line = PlayerLine()
++            line.attempts = count
++            return line
++        }
++        game.statistics[id] = attempts(51)
++        XCTAssertTrue(game.quarterbackSigningNotes(for: id)[0].contains("51 recorded regular-season attempts"))
++        game.playerHistory = [id: [PlayerSeason(year: 2030, club: 2, line: attempts(51),
++                                                 splits: [2: attempts(21), 3: attempts(30)])]]
++        // Rollover can retain both the final live line and the filed totals. Count the complete season once.
++        XCTAssertTrue(game.quarterbackSigningNotes(for: id)[0].contains("51 recorded regular-season attempts"))
++        game.year = 2031
++        game.market?.fileQuarterbackComparison(later, playerID: id)
++        game.statistics[id] = attempts(349)
++        let reloaded = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
++        let notes = reloaded.quarterbackSigningNotes(for: id)
++        XCTAssertEqual(notes.count, 2)
++        XCTAssertTrue(notes[0].contains("spring 2031"))
++        XCTAssertTrue(notes[0].contains("349 recorded"))
++        XCTAssertTrue(notes[1].contains("spring 2030"))
++        XCTAssertTrue(notes[1].contains("400 recorded"))
++        XCTAssertTrue(notes.allSatisfy { $0.contains(initial.benchmark) })
++        game.year = 2035
++        game.statistics[id] = attempts(999)
++        game.playerHistory?[id]?.append(PlayerSeason(year: 2031, club: 3, line: attempts(349)))
++        XCTAssertEqual(game.quarterbackSigningNotes(for: id), notes)
++    }
++
++    func testAnOlderUnsignedFileAndFailedOfferHaveNoInventedDatedProjection() throws {
++        var game = Career(seed: 551_783)
++        let id = game.clubs[0].depth(at: .qb)[0].id
++        XCTAssertNil(game.market?.quarterbackSigningComparisons)
++        let old = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
++        XCTAssertTrue(old.quarterbackSigningNotes(for: id).isEmpty)
++        game.market?.phase = .freeAgency
++        try game.acceptJob(game.openings[0])
++        let cheap = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        XCTAssertThrowsError(try game.makeOffer(to: id, deal: cheap))
++        try game.resolveMarketRound()
++        XCTAssertTrue(game.quarterbackSigningNotes(for: id).isEmpty)
++    }
++}
+diff --git a/Windows/Engine/ContractPreview.swift b/Windows/Engine/ContractPreview.swift
+index 2a4bd77..efcfc01 100644
+--- a/Windows/Engine/ContractPreview.swift
++++ b/Windows/Engine/ContractPreview.swift
+@@ -19,7 +19,7 @@ struct OfferCheck: Encodable {
+     let summary: String
+     let canSubmit: Bool
+ 
+-    init(_ outlook: ContractOutlook) {
++    init(_ outlook: ContractOutlook, development: String? = nil) {
+         var lines: [String] = []
+         if let first = outlook.seasons.first {
+             let remaining = first.room >= 0 ? "\(contractDollars(first.room)) signing room left" : "\(contractDollars(-first.room)) short"
+@@ -30,6 +30,7 @@ struct OfferCheck: Encodable {
+             }
+         }
+         if outlook.needsRosterSpot { lines.append("Choose a player to release if signed.") }
++        if let development { lines.append(development) }
+         summary = lines.joined(separator: "\n")
+         canSubmit = outlook.fitsCap && !outlook.needsRosterSpot
+     }
+@@ -42,7 +43,8 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
+     let outlook = try game.contractOutlook(for: player, club: id, deal: deal, extending: extending, releasing: releasing)
+     var page = Page(screen: "Contract preview", title: player.name, subtitle: "",
+                     columns: ["Season", "Cap charge", "Room after deal", "Owed if cut afterward"])
+-    page.offerCheck = OfferCheck(outlook)
++    let development = extending ? nil : game.springQuarterbackComparison(for: player)
++    page.offerCheck = OfferCheck(outlook, development: development)
+     let over = outlook.seasons.filter { $0.room < 0 }.map { String($0.year) }
+     page.rows = outlook.seasons.map { season in
+         let year = String(season.year)
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 3b65ca6..8993da4 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -550,6 +550,8 @@ struct PlayerReports: Encodable {
+             notes += review.evidence(for: season, at: player.position, observer: observer)
+             development = notes
+         }
++        let comparisons = g.quarterbackSigningNotes(for: player.id)
++        if !comparisons.isEmpty { development = (development ?? []) + comparisons }
+     }
+ }
+ 
+@@ -762,6 +764,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         if market {
+             let scout = g.proScoutingReport(for: a, observer: t.id)
++            if let comparison = g.springQuarterbackComparison(for: a) {
++                reports.development = (reports.development ?? []) + [comparison]
++            }
+             if let outlook = g.specialistMarketOutlook(for: a) {
+                 reports.development = (reports.development ?? []) + ["2-year outlook · " + outlook]
+             }

@@ -1,0 +1,933 @@
+From 6b821dd87a458a7f46d6d451cb4ba47fca6616cb Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 06:08:41 -0600
+Subject: [PATCH] Follow late defensive picks into their second cutdown
+
+---
+ .../YearTwoCutdown/PrivateQaDesktop.cs        |  65 +++
+ .../YearTwoCutdown/compare_cutdown.py         |  50 ++
+ .../YearTwoCutdown/private-cutdown.ps1        |  65 +++
+ Tools/replay_late_defenders.py                | 180 ++++++
+ ...ate-defensive-picks-at-second-cutdown.json | 522 ++++++++++++++++++
+ 5 files changed, 882 insertions(+)
+ create mode 100644 Tools/Experiments/YearTwoCutdown/PrivateQaDesktop.cs
+ create mode 100644 Tools/Experiments/YearTwoCutdown/compare_cutdown.py
+ create mode 100644 Tools/Experiments/YearTwoCutdown/private-cutdown.ps1
+ create mode 100644 Tools/replay_late_defenders.py
+ create mode 100644 docs/playtests/late-defensive-picks-at-second-cutdown.json
+
+diff --git a/Tools/Experiments/YearTwoCutdown/PrivateQaDesktop.cs b/Tools/Experiments/YearTwoCutdown/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/YearTwoCutdown/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+diff --git a/Tools/Experiments/YearTwoCutdown/compare_cutdown.py b/Tools/Experiments/YearTwoCutdown/compare_cutdown.py
+new file mode 100644
+index 0000000..db6a24a
+--- /dev/null
++++ b/Tools/Experiments/YearTwoCutdown/compare_cutdown.py
+@@ -0,0 +1,50 @@
++"""Replay the same second-year pre-approval career on stock and candidate engines."""
++import argparse
++from pathlib import Path
++import shutil
++import sys
++from tempfile import TemporaryDirectory
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import read_career, session
++
++
++def inspect(engine, fixture, player):
++    with TemporaryDirectory() as temp:
++        folder = Path(temp)
++        state = read_career(fixture, include_history=False)
++        shutil.copyfile(fixture, folder / (state["id"] + ".career"))
++        with session(engine, folder, state["id"]) as send:
++            cuts = send("view", screen="Cutdown")
++            entry = next(r for r in cuts["rows"] if r["cells"][0] == player)
++            key = entry["key"]
++            original = {r["key"]: r["cells"] for r in cuts["rows"]}
++            protected = send("protect", screen="Cutdown", key=key)
++            changes = protected["subtitle"]
++            changed = {r["key"]: r["cells"] for r in protected["rows"]}
++            assert changed[key][2] == "Protected"
++            restored = send("unprotect", screen="Cutdown", key=key)
++            assert {r["key"]: r["cells"] for r in restored["rows"]} == original
++            roster = send("view", screen="Roster")
++            reports = next(r for r in roster["rows"] if r["key"] == key)["reports"]
++            return original, changed, changes, entry, reports
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("stock", type=Path)
++    parser.add_argument("candidate", type=Path)
++    parser.add_argument("fixture", type=Path)
++    parser.add_argument("player")
++    args = parser.parse_args()
++    stock = inspect(args.stock.resolve(), args.fixture, args.player)
++    candidate = inspect(args.candidate.resolve(), args.fixture, args.player)
++    assert stock[:3] == candidate[:3], "Cutdown decisions, cost or displacement changed."
++    assert stock[4] == candidate[4], "The existing file changed."
++    new = candidate[3]
++    assert not any(a["title"] == "Player file" for a in stock[3]["actions"])
++    assert any(a["title"] == "Player file" and a["option"] == "Roster" for a in new["actions"])
++    print(args.player, "-", new["detail"].splitlines()[0])
++    for note in (candidate[4].get("draftOverview") or [])[:3]:
++        print(note)
++    print(len(stock[0]), "identical player decisions and costs; protecting and reversing produced:", candidate[2])
+diff --git a/Tools/Experiments/YearTwoCutdown/private-cutdown.ps1 b/Tools/Experiments/YearTwoCutdown/private-cutdown.ps1
+new file mode 100644
+index 0000000..6150aba
+--- /dev/null
++++ b/Tools/Experiments/YearTwoCutdown/private-cutdown.ps1
+@@ -0,0 +1,65 @@
++﻿param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$ExpectedWork, [Parameter(Mandatory)][string]$ExpectedPlayer,
++      [Parameter(Mandatory)][string]$Log, [switch]$Original, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++Add-Type -Path "$PSScriptRoot/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_GAME_REVIEW_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Executable "' + $exe +
++             '" -CareerFile "' + $fixture + '" -ExpectedWork "' + $ExpectedWork + '" -ExpectedPlayer "' + $ExpectedPlayer +
++             '" -Log "' + $Log + '" -OnPrivate'
++    if ($Original) { $child += ' -Original' }
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_GAME_REVIEW_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_GAME_REVIEW_QA)
++$harness = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../../../Windows/test-desktop.ps1"))
++$split = [regex]::Match($harness,'(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'The Windows harness has changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)','while ($timer.Elapsed.TotalSeconds -lt 35)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ([IO.Path]::GetFileName($fixture)))
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_GAME_REVIEW_QA,$exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Office
++    (WaitControl 'Review proposed 53' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++    $null = WaitControl 'Approve proposed 53' -ByName
++    SearchBoard $ExpectedPlayer
++    $protect = WaitControl 'Protect roster spot' -ByName
++    $viewport = (WaitControl ReportScroll).Current.BoundingRectangle
++    $detail = WaitControl Detail
++    $facts = $detail.Current.Name
++    Write-Output ($ExpectedPlayer + [Environment]::NewLine + $facts)
++    if (!$viewport.Contains($protect.Current.BoundingRectangle)) { throw 'Roster action requires scrolling.' }
++    if ($Original) {
++        if ($facts.Contains($ExpectedWork)) { throw 'Stock cutdown unexpectedly has the measured workload.' }
++    } else {
++        if (!$facts.StartsWith($ExpectedWork)) { throw 'Missing the selected player workload.' }
++        $top = $detail.Current.BoundingRectangle.Top
++        if ($top -lt $viewport.Top -or $top + 42 -gt $viewport.Bottom) { throw 'The first two workload lines do not fit.' }
++        $file = WaitControl 'Player file' -ByName
++        if (!$viewport.Contains($file.Current.BoundingRectangle)) { throw 'Player file requires scrolling.' }
++        Write-Output ("Visible at 760x545; workload top " + $top + "; viewport " + $viewport + "; file " + $file.Current.BoundingRectangle)
++        $file.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++        $compact = WaitControl CompactName
++        if ($compact.Current.Name -ne $ExpectedPlayer) { throw ('Opened the wrong player: ' + $compact.Current.Name) }
++        ChooseBoardOption player-files 'Original scouting file'
++        $all = (WindowRoot).FindAll($scope,[System.Windows.Automation.Condition]::TrueCondition)
++        $lines = @($all | Where-Object { $_.Current.AutomationId -like 'draft-overview-*' } | ForEach-Object { $_.Current.Name })
++        if ($lines.Count -lt 3 -or $lines[0] -notmatch '2027 draft' -or $lines[2] -notmatch '2027 regular season') { throw 'No dated original scouting comparison opened.' }
++        Write-Output ($lines -join [Environment]::NewLine)
++    }
++    Click Careers
++    $null = WaitControl load
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try { & ([scriptblock]::Create($header+$body)) -Executable $exe *> $Log; exit 0 }
++catch { ($_|Out-String) | Add-Content $Log; exit 1 }
+diff --git a/Tools/replay_late_defenders.py b/Tools/replay_late_defenders.py
+new file mode 100644
+index 0000000..af2f02a
+--- /dev/null
++++ b/Tools/replay_late_defenders.py
+@@ -0,0 +1,180 @@
++"""Scout defenders, choose from a late board and follow their actual roster decisions for two seasons."""
++import argparse
++import json
++from pathlib import Path
++import re
++import shutil
++
++from replay_tight_end_careers import advance_market, pickable, read_career, session
++
++
++def write(path, data):
++    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
++
++
++def rows(page):
++    return {r["key"]: r for r in page["rows"]}
++
++
++def role_targets(send, board):
++    targets = {}
++    for position, role, target_rank in [("CB", "Man coverage", 149), ("LB", "Run-fit linebacker", 171),
++                                        ("EDGE", "Pass rusher", 181), ("S", "Zone coverage", 199),
++                                        ("DT", "Run defender", 213)]:
++        options = [r for r in board["rows"] if r.get("scouting", {}).get("position") == position]
++        selected = min(options, key=lambda r: abs(r["scouting"]["rank"] - target_rank))
++        key = selected["key"]
++        board = send("boardRole", screen="Scouting", key=key, option=role)
++        board = send("film", screen="Scouting", key=key, option=role)
++        send("pin", screen="Scouting", key=key)
++        send("week")
++        board = send("workout", screen="Scouting", key=key)
++        targets[key] = rows(board)[key]["scouting"]
++    return targets
++
++
++def draft(send, targets, cohort, first_year, secondary=False):
++    board = send("draft")
++    while board.get("phase") == "Draft":
++        available = pickable(board)
++        rd = int(re.search(r"Round (\d+)", board["subtitle"]).group(1))
++        viable = [r for r in available if r["key"] in targets]
++        if first_year and secondary and rd in (5, 6):
++            backs = [r for r in available if r["scouting"]["position"] in ("CB", "S")]
++            if backs:
++                back = next((r for r in backs if r["key"] in targets), backs[0])
++                role = "Man coverage" if back["scouting"]["position"] == "CB" else "Zone coverage"
++                board = send("boardRole", screen="Scouting", key=back["key"], option=role)
++                back = rows(board)[back["key"]]
++                if not any(v["method"] == "Game film" and v.get("roleName") == role for v in back["scouting"]["visits"]):
++                    if any(a["code"] == "film" and a.get("option") == role for a in back["actions"]):
++                        board = send("film", screen="Scouting", key=back["key"], option=role)
++                available = pickable(board)
++                viable = [rows(board)[back["key"]]]
++        if first_year and rd >= 5 and viable:
++            pick = min(viable, key=lambda r: r["scouting"]["rank"])
++            cohort[pick["key"]] = {"name": pick["scouting"]["name"], "clock": board["subtitle"],
++                                   "report": pick["scouting"], "alternatives": [
++                                       r["scouting"] for r in available if r["key"] != pick["key"]
++                                   ][:3]}
++        else:
++            pick = next((r for r in available if r["scouting"]["position"] in ("OT", "OG", "WR", "RB")
++                         and r["key"] not in targets), available[0])
++        board = send("pick", screen="Scouting", key=pick["key"])
++
++
++def inspect_players(send, state, cohort):
++    club_pages = {}
++    free_agents = None
++    own = rows(send("view", screen="Roster"))
++    reports = {}
++    for key, chosen in cohort.items():
++        employer = next((c for c in state["clubs"] if any(str(p["id"]) == key for p in c["players"])), None)
++        status = "Active roster" if employer else None
++        if not employer:
++            reserves = (state.get("market") or {}).get("reserves") or {}
++            for collection, label in (("practice", "Practice squad"), ("injured", "Injured reserve")):
++                for club_id, members in (reserves.get(collection) or {}).items():
++                    if any(str(p["id"]) == key for p in members):
++                        employer = state["clubs"][int(club_id)]
++                        status = label
++            if not employer and any(str(p["id"]) == key for p in state["market"].get("freeAgents", [])):
++                status = "Free agent"
++        player = own.get(key)
++        if not player and employer and status == "Active roster":
++            index = employer["id"]
++            if index not in club_pages:
++                club_pages[index] = rows(send("view", screen=f"Club/{index}"))
++            player = club_pages[index].get(key)
++        elif not player and status == "Free agent":
++            if free_agents is None:
++                free_agents = rows(send("view", screen="Free agents"))
++            player = free_agents.get(key)
++        reports[key] = {"name": chosen["name"], "club": employer and employer["name"], "status": status, "row": player,
++                        "line": state["statistics"].get(key), "history": state.get("playerHistory", {}).get(key, [])}
++    return reports
++
++
++def run(engine, out, seed, job, secondary):
++    case = out / f"{seed}-{job}"
++    case.mkdir(parents=True)
++    with session(engine, case) as send:
++        jobs = send("new", seed=seed)
++        save = case / (jobs["careerID"] + ".career")
++        offer = jobs["rows"][job]
++        send("job", key=offer["key"])
++        targets = role_targets(send, send("view", screen="Scouting"))
++        write(case / "board.json", {"job": offer["cells"], "studied": targets})
++        send("seasonEnd")
++        cohort = {}
++        for year in [1, 2]:
++            advance_market(send)
++            draft(send, targets, cohort, year == 1, secondary)
++            if year == 1:
++                assert cohort, "No studied late-round defender reached this draft"
++                write(case / "selections.json", cohort)
++                print(seed, offer["cells"][0], [(p["name"], p["clock"]) for p in cohort.values()], flush=True)
++            cuts = rows(send("finishPreseason"))
++            if year == 2:
++                shutil.copyfile(save, case / "second-cutdown.career")
++            write(case / f"camp-{year}.json", {k: cuts.get(k) for k in cohort})
++            if year == 1:
++                for key in cohort:
++                    if cuts.get(key) and cuts[key]["cells"][2] == "Release":
++                        cuts = rows(send("protect", screen="Cutdown", key=key))
++            send("camp")
++            send("next")
++            roster = rows(send("view", screen="Roster"))
++            write(case / f"opening-{year}.json", {k: roster.get(k) for k in cohort})
++            send("week")
++            state = read_career(save, include_history=False)
++            game = state["latestGame"]
++            write(case / f"week1-{year}.json", {k: game["players"].get(k) for k in cohort})
++            send("seasonEnd")
++            state = read_career(save)
++            result = inspect_players(send, state, cohort)
++            write(case / f"season-{year}.json", result)
++            shutil.copyfile(save, case / f"season-{year}.career")
++            print(seed, year, [(p["name"], p["club"], (p["line"] or {}).get("snaps")) for p in result.values()], flush=True)
++
++
++def review_returnees(engine, out, original):
++    """Follow the incoming GM's actual camp, preserving club-private prior scouting."""
++    out.mkdir(parents=True)
++    state = read_career(original, include_history=False)
++    save = out / (state["id"] + ".career")
++    shutil.copyfile(original, save)
++    with session(engine, out, state["id"]) as send:
++        advance_market(send)
++        draft(send, {}, {}, False)
++        page = send("finishPreseason")
++        shutil.copyfile(save, out / "second-cutdown.career")
++        state = read_career(save, include_history=False)
++        draft_year = state["year"]
++        returnees = {}
++        for entry in page["rows"]:
++            key = entry["key"]
++            prospect = state["draftArchive"].get(key) or {}
++            if prospect.get("collegeClassYear") != draft_year or (prospect.get("draftSlot") or 0) < 129:
++                continue
++            last = state["market"]["lastSeason"].get(key)
++            if last and last.get("snaps", 0):
++                returnees[key] = {"row": entry, "lastSeason": last, "selection": prospect.get("draftSlot")}
++        write(out / "returnees.json", returnees)
++        for k, row in returnees.items():
++            print(k, row["row"]["cells"][:3], row["lastSeason"]["snaps"], row["lastSeason"].get("specialSnaps"), flush=True)
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("output", type=Path)
++    cli.add_argument("seed", type=int)
++    cli.add_argument("job", type=int)
++    cli.add_argument("--secondary", action="store_true", help="Study and select a remaining defensive back on day three.")
++    cli.add_argument("--camp-source", type=Path, help="Replay the next cutdown from an authentic end-of-year career.")
++    args = cli.parse_args()
++    if args.camp_source:
++        review_returnees(args.engine.resolve(), args.output.resolve(), args.camp_source.resolve())
++    else:
++        run(args.engine.resolve(), args.output.resolve(), args.seed, args.job, args.secondary)
+diff --git a/docs/playtests/late-defensive-picks-at-second-cutdown.json b/docs/playtests/late-defensive-picks-at-second-cutdown.json
+new file mode 100644
+index 0000000..05aa1d6
+--- /dev/null
++++ b/docs/playtests/late-defensive-picks-at-second-cutdown.json
+@@ -0,0 +1,522 @@
++{
++  "base": "f6279d8bcd43824dbeef4eddd1c76dc600fc44d4",
++  "windowsEngineSHA256": "f1746ba9238759f07ed0fe1029346e5f11e76d7f2a5955348290e76d56842ac6",
++  "careers": [
++    {
++      "seed": 73511,
++      "job": 0,
++      "firstJob": "Iron Harbor Riveters",
++      "prioritizeDefensiveBacks": false,
++      "draftPicks": [
++        {
++          "id": 3027202,
++          "player": "Eric Mitchell",
++          "overallPick": 143,
++          "roleAtPick": "Man coverage",
++          "takeawayAtPick": "No film study yet.",
++          "availablePlayers": [
++            "QB Ian James",
++            "TE Esteban Alexander",
++            "LB Theo Jennings"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "High Desert Owls",
++              "totalSnaps": 326,
++              "specialTeamsSnapsAsRecorded": 304,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Man coverage",
++                "No film study yet.",
++                "2027 regular season · Man first reads · 0 of 2 stayed covered"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "High Desert Owls",
++              "totalSnaps": 303,
++              "specialTeamsSnapsAsRecorded": 288,
++              "originalScoutingFileOnThisCard": [
++                "Pick #143 · High Desert Owls · Gulf Landing",
++                "2027 regular season · 2/3 first-contact stops · 0 INT · 0 PD"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        },
++        {
++          "id": 3027262,
++          "player": "Kurt Gray",
++          "overallPick": 175,
++          "roleAtPick": "Pass rusher",
++          "takeawayAtPick": "No film study yet.",
++          "availablePlayers": [
++            "LB Jabari Beasley",
++            "RB Blake Roberts",
++            "QB Gregory Bishop"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "High Desert Owls",
++              "totalSnaps": 57,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Pass rusher",
++                "No film study yet.",
++                "2027 regular season · 1 pressure on 17 charted rushes"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": null,
++              "totalSnaps": 0,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": null
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        }
++      ]
++    },
++    {
++      "seed": 73515,
++      "job": 1,
++      "firstJob": "Gulf Landing Skippers",
++      "prioritizeDefensiveBacks": false,
++      "draftPicks": [
++        {
++          "id": 3027048,
++          "player": "Charles Esparza",
++          "overallPick": 160,
++          "roleAtPick": "Run defender",
++          "takeawayAtPick": "Can be late to read the run.",
++          "availablePlayers": [
++            "OG Desmond Lowe",
++            "TE Logan Beck",
++            "QB Ellis Allen"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Gulf Landing Skippers",
++              "totalSnaps": 482,
++              "specialTeamsSnapsAsRecorded": 48,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Run defender",
++                "Can be late to read the run.",
++                "2027 regular season · 17/20 first-contact stops against the run"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "Gulf Landing Skippers",
++              "totalSnaps": 2,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": [
++                "Pick #160 · Gulf Landing Skippers · Piedmont A&M",
++                "2027 regular season · 0 sacks · 9 pressures"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        }
++      ]
++    },
++    {
++      "seed": 73518,
++      "job": 2,
++      "firstJob": "Magnolia Forge",
++      "prioritizeDefensiveBacks": false,
++      "draftPicks": [
++        {
++          "id": 3027087,
++          "player": "Heath Aguilar",
++          "overallPick": 150,
++          "roleAtPick": "Pass rusher",
++          "takeawayAtPick": "Can be slow to reach the quarterback.",
++          "availablePlayers": [
++            "DT Warren Ellis",
++            "TE Micah Albright",
++            "DT Orlando Thompson"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Magnolia Forge",
++              "totalSnaps": 558,
++              "specialTeamsSnapsAsRecorded": 241,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Pass rusher",
++                "Can be slow to reach the quarterback.",
++                "2027 regular season · 3 pressures on 86 charted rushes"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": null,
++              "totalSnaps": 0,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": null
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        },
++        {
++          "id": 3027052,
++          "player": "Warren Ellis",
++          "overallPick": 182,
++          "roleAtPick": "Run defender",
++          "takeawayAtPick": "Can lose his gap against the run.",
++          "availablePlayers": [
++            "LB Leon Daniels",
++            "TE Tyler Hansen",
++            "OG Lorenzo Vega"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Magnolia Forge",
++              "totalSnaps": 74,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Run defender",
++                "Can lose his gap against the run.",
++                "2027 regular season · 1/1 first-contact stops against the run"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": null,
++              "totalSnaps": 0,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": null
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        }
++      ]
++    },
++    {
++      "seed": 73521,
++      "job": 1,
++      "firstJob": "Gulf Landing Skippers",
++      "prioritizeDefensiveBacks": true,
++      "draftPicks": [
++        {
++          "id": 3027107,
++          "player": "Devon Butler",
++          "overallPick": 169,
++          "roleAtPick": "Man coverage",
++          "takeawayAtPick": "Can he carry a receiver in man coverage?",
++          "availablePlayers": [
++            "LB Ronan Austin",
++            "DT Nico Williams",
++            "S Lincoln Fields"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Gulf Landing Skippers",
++              "totalSnaps": 70,
++              "specialTeamsSnapsAsRecorded": 69,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Man coverage",
++                "Can he carry a receiver in man coverage?",
++                "2027 regular season · No first-read coverage charted"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "Gulf Landing Skippers",
++              "totalSnaps": 21,
++              "specialTeamsSnapsAsRecorded": 21,
++              "originalScoutingFileOnThisCard": [
++                "Pick #169 · Gulf Landing Skippers · Columbia Heights",
++                "2027 regular season · 1 defense · 69 special teams snaps"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        },
++        {
++          "id": 3027103,
++          "player": "Nico Williams",
++          "overallPick": 201,
++          "roleAtPick": "Run defender",
++          "takeawayAtPick": "Can lose his gap against the run.",
++          "availablePlayers": [
++            "DT Jared Davis",
++            "DT William Porter",
++            "DT Cecil Ingram"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Gulf Landing Skippers",
++              "totalSnaps": 896,
++              "specialTeamsSnapsAsRecorded": 83,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Run defender",
++                "Can lose his gap against the run.",
++                "2027 regular season · 8/13 first-contact stops against the run"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": null,
++              "totalSnaps": 0,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": null
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        }
++      ]
++    },
++    {
++      "seed": 73527,
++      "job": 2,
++      "firstJob": "North Sound Orcas",
++      "prioritizeDefensiveBacks": true,
++      "draftPicks": [
++        {
++          "id": 3027139,
++          "player": "Jamal Jones",
++          "overallPick": 156,
++          "roleAtPick": "Man coverage",
++          "takeawayAtPick": "Can he carry a receiver in man coverage?",
++          "availablePlayers": [
++            "EDGE Russell Greene",
++            "S Jabari Felton",
++            "DT Dominic Chang"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "North Sound Orcas",
++              "totalSnaps": 33,
++              "specialTeamsSnapsAsRecorded": 1,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Man coverage",
++                "Can he carry a receiver in man coverage?",
++                "2027 regular season · Man first reads · 1 of 2 stayed covered"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "North Sound Orcas",
++              "totalSnaps": 122,
++              "specialTeamsSnapsAsRecorded": 52,
++              "originalScoutingFileOnThisCard": [
++                "Pick #156 · North Sound Orcas · Palmetto Bay",
++                "2027 regular season · 0 INT · 0 PD"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        },
++        {
++          "id": 3027043,
++          "player": "Jabari Felton",
++          "overallPick": 188,
++          "roleAtPick": "Zone coverage",
++          "takeawayAtPick": "Can he recognize routes entering his zone?",
++          "availablePlayers": [
++            "DT Dominic Chang",
++            "CB Seth Burns",
++            "S Manuel Murphy"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "North Sound Orcas",
++              "totalSnaps": 317,
++              "specialTeamsSnapsAsRecorded": 291,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can he recognize routes entering his zone?",
++                "2027 regular season · No first-read coverage charted"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "North Sound Orcas",
++              "totalSnaps": 803,
++              "specialTeamsSnapsAsRecorded": 313,
++              "originalScoutingFileOnThisCard": [
++                "Pick #188 · North Sound Orcas · Port Union",
++                "2027 regular season · 0 INT · 0 PD"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": null
++        }
++      ]
++    },
++    {
++      "seed": 73534,
++      "job": 2,
++      "firstJob": "Port Union Beacons",
++      "prioritizeDefensiveBacks": true,
++      "draftPicks": [
++        {
++          "id": 3027160,
++          "player": "Cedric Bradford",
++          "overallPick": 148,
++          "roleAtPick": "Zone coverage",
++          "takeawayAtPick": "Can he recognize routes entering his zone?",
++          "availablePlayers": [
++            "EDGE Pablo Sawyer",
++            "DT Rory Nash",
++            "CB Leo Moore"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Port Union Beacons",
++              "totalSnaps": 472,
++              "specialTeamsSnapsAsRecorded": 201,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can he recognize routes entering his zone?",
++                "2027 regular season · Zone first reads · 1 of 4 stayed covered"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "Port Union Beacons",
++              "totalSnaps": 1181,
++              "specialTeamsSnapsAsRecorded": 138,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can he recognize routes entering his zone?",
++                "2027 regular season · Zone first reads · 1 of 4 stayed covered"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": "Keep"
++        },
++        {
++          "id": 3027088,
++          "player": "Alexander Taylor",
++          "overallPick": 180,
++          "roleAtPick": "Zone coverage",
++          "takeawayAtPick": "Can lose a receiver between zones.",
++          "availablePlayers": [
++            "EDGE Pablo Sawyer",
++            "DT Rory Nash",
++            "QB Devin Clemons"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Port Union Beacons",
++              "totalSnaps": 150,
++              "specialTeamsSnapsAsRecorded": 111,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can lose a receiver between zones.",
++                "2027 regular season · Zone first reads · 1 of 2 stayed covered"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "Port Union Beacons",
++              "totalSnaps": 828,
++              "specialTeamsSnapsAsRecorded": 52,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can lose a receiver between zones.",
++                "2027 regular season · Zone first reads · 1 of 2 stayed covered"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": "Keep"
++        }
++      ]
++    },
++    {
++      "seed": 73539,
++      "job": 0,
++      "firstJob": "Rain City Cedars",
++      "prioritizeDefensiveBacks": true,
++      "draftPicks": [
++        {
++          "id": 3027263,
++          "player": "Taylor Gibson",
++          "overallPick": 145,
++          "roleAtPick": "Zone coverage",
++          "takeawayAtPick": "Can lose a receiver between zones.",
++          "availablePlayers": [
++            "LB Fernando Fernández",
++            "EDGE Carson López",
++            "DT Jamal Greene"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Rain City Cedars",
++              "totalSnaps": 239,
++              "specialTeamsSnapsAsRecorded": 219,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can lose a receiver between zones.",
++                "2027 regular season · No first-read coverage charted"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "Rain City Cedars",
++              "totalSnaps": 1152,
++              "specialTeamsSnapsAsRecorded": 73,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can lose a receiver between zones.",
++                "2027 regular season · No first-read coverage charted"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": "Keep"
++        },
++        {
++          "id": 3027262,
++          "player": "Jalen Brown",
++          "overallPick": 177,
++          "roleAtPick": "Zone coverage",
++          "takeawayAtPick": "Can be late to recognize a route.",
++          "availablePlayers": [
++            "LB Fernando Fernández",
++            "C Jonah Shah",
++            "OG Ahmad Norris"
++          ],
++          "seasons": [
++            {
++              "year": 2027,
++              "activeClub": "Rain City Cedars",
++              "totalSnaps": 2,
++              "specialTeamsSnapsAsRecorded": null,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can be late to recognize a route.",
++                "2027 regular season · No first-read coverage charted"
++              ]
++            },
++            {
++              "year": 2028,
++              "activeClub": "Rain City Cedars",
++              "totalSnaps": 430,
++              "specialTeamsSnapsAsRecorded": 356,
++              "originalScoutingFileOnThisCard": [
++                "2027 draft · Zone coverage",
++                "Can be late to recognize a route.",
++                "2027 regular season · No first-read coverage charted"
++              ]
++            }
++          ],
++          "secondCampInSameGMRoom": "Keep"
++        }
++      ]
++    }
++  ]
++}
+-- 
+2.51.0.windows.1
+

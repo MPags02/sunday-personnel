@@ -1,0 +1,1780 @@
+diff --git a/Tools/Experiments/InterceptionPursuit/FirstContact/README.md b/Tools/Experiments/InterceptionPursuit/FirstContact/README.md
+new file mode 100644
+index 0000000..40f39f1
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuit/FirstContact/README.md
+@@ -0,0 +1,23 @@
++# Who intercepted the pass and who reached the runner?
++
++Six released 272-game calendars yielded 2,397 interceptions secured in the field. The cornerbacks had 1,469, the safeties 570 and the linebackers 358. No tackle or edge recorded one. Among 1,680 NFL field picks, 36 belonged to defensive ends, 25 to tackles and five to nose tackles. These groups exclude all players listed as outside linebackers. In the passer's own territory, the identity and location of the player who can first touch the ball change who is available to pursue.
++
++Cam Heyward deflected and secured Justin Fields' pass at the line. A.J. Epenesa likewise tipped and caught a Patrick Mahomes pass. Aidan Hutchinson's 20-yard return against the Giants came from dropping into coverage. Those plays require different assignments, ball paths and realistic recovery chances. The five-season NFL field data include just five TDs on 48 negative-air-yard picks by DE/DT/NT. [Steelers film](https://www.steelers.com/video/highlight-heyward-locks-down-interception) · [Buffalo game report](https://www.buffalobills.com/news/bills-20-chiefs-17-final-score-game-highlights-stats-to-know) · [NFL game analysis](https://www.nfl.com/news/2022-nfl-season-week-11-what-we-learned-from-sunday-s-games)
++
++## Contact after an interception
++
++The held field-return pursuit model allows the runner to maintain full acceleration when a real reachable opponent misses. A separate first-contact comparison looked at carrier speed three frames before and three frames after charted contact. It used the NFL/PFF 2022 Weeks 1–9 tackle sample, a moving carrier at 3.5 or more yards per second, no accepted foul, and a named nearest defender within 1.5 yards with a missed tackle and no eventual tackle or assist. These were ordinary scrimmage carriers. The tracking collection contains no sample of tracked interceptions. [NFL data definitions](https://www.kaggle.com/competitions/nfl-big-data-bowl-2024/data?select=players.csv) · [NFL tracking system](https://operations.nfl.com/game-operations-logistics/technology/performance-tracking-data-next-gen-stats)
++
++Across 1,002 such plays, the median after/before speed ratio was 0.900, with an interquartile range of 0.784–0.997. Restricting to 845 isolated contacts with exactly one nearby defender gave 0.907 (0.797–1.006). In the experimental patch, a failed reach can cost speed in proportion to how narrowly the runner escaped the attempted wrap. Other pursuers continue moving while he regains speed.
++
++| Fixed original catches | Previous experiment | With the missed-wrap speed cost |
++| --- | ---: | ---: |
++| Development scores, 1,297 throws | 211 | 202 |
++| Held-out scores, 1,100 throws | 208 | 202 |
++| LB scores on catches behind the line, 111 throws | 57 | 57 |
++| Non-scoring 14–19 yard gains | 189 | 195 |
++| Zero-yard returns | 701 | 701 |
++
++The experiment makes only a small difference to the excess scores and leaves the behind-line problem intact. The tracking is a comparison for the physical response after a missed tackle; it cannot establish the locations of offensive linemen or velocities of linebackers at a real interception.
++
++Run `python first_contact.py <folder-of-2024-tackling-parquet-files>` with DuckDB installed. To replay the six game samples, apply `physical-first-miss.patch` to field-candidate commit `6192741` and use the parent folder's `build-observer.ps1 -Observer field` against the original public core. The public runtime and the end-zone-only candidate stay separately reproducible.
+diff --git a/Tools/Experiments/InterceptionPursuit/FirstContact/first_contact.py b/Tools/Experiments/InterceptionPursuit/FirstContact/first_contact.py
+new file mode 100644
+index 0000000..0e843c3
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuit/FirstContact/first_contact.py
+@@ -0,0 +1,51 @@
++"""Measure the speed of the carrier on either side of a charted, missed first contact."""
++import argparse
++import json
++from pathlib import Path
++
++import duckdb
++
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("data", type=Path)
++args = parser.parse_args()
++db = duckdb.connect()
++for table in ("tracking_all_weeks", "tackles", "plays"):
++    path = str(args.data / (table + ".parq")).replace("'", "''")
++    db.sql(f"CREATE VIEW {table} AS SELECT * FROM read_parquet('{path}')")
++db.sql("""
++CREATE TEMP TABLE measured AS
++WITH tag AS (
++  SELECT t.gameId, t.playId, t.frameId, t.nflId, t.x, t.y, t.club, t.s
++  FROM tracking_all_weeks t JOIN plays p USING(gameId,playId)
++  WHERE t.event='first_contact' AND t.nflId=p.ballCarrierId AND p.foulName1 IS NULL
++  QUALIFY row_number() OVER(PARTITION BY t.gameId,t.playId ORDER BY t.frameId)=1
++), close AS (
++  SELECT c.*, t.nflId defender, t.displayName name, sqrt(pow(c.x-t.x,2)+pow(c.y-t.y,2)) distance,
++  count(*) FILTER(WHERE sqrt(pow(c.x-t.x,2)+pow(c.y-t.y,2)) <= 1.5) OVER(PARTITION BY c.gameId,c.playId) crowd
++  FROM tag c JOIN tracking_all_weeks t USING(gameId,playId,frameId) WHERE t.club != c.club AND lower(t.club) != 'football' AND t.nflId IS NOT NULL
++  QUALIFY row_number() OVER(PARTITION BY c.gameId,c.playId ORDER BY distance,t.nflId)=1
++)
++SELECT c.gameId,c.playId,c.name,c.crowd, b.s beforeSpeed, c.s contactSpeed,a.s afterSpeed,
++       lead.s laterSpeed, least(abs(a.dir-b.dir),360-abs(a.dir-b.dir)) AS angle,
++       tc.pff_missedTackle missed, tc.tackle,tc.assist
++FROM close c JOIN tackles tc ON(tc.gameId=c.gameId AND tc.playId=c.playId AND tc.nflId=c.defender)
++JOIN tracking_all_weeks b ON(b.gameId=c.gameId AND b.playId=c.playId AND b.nflId=c.nflId AND b.frameId::INT=c.frameId::INT-3)
++JOIN tracking_all_weeks a ON(a.gameId=c.gameId AND a.playId=c.playId AND a.nflId=c.nflId AND a.frameId::INT=c.frameId::INT+3)
++LEFT JOIN tracking_all_weeks lead ON(lead.gameId=c.gameId AND lead.playId=c.playId AND lead.nflId=c.nflId AND lead.frameId::INT=c.frameId::INT+6)
++WHERE c.distance <= 1.5 AND b.s>=3.5
++""")
++data = {}
++for label, where in {
++    "miss": "missed=1 AND tackle=0 AND assist=0",
++    "miss without a second close opponent": "missed=1 AND tackle=0 AND assist=0 AND crowd=1",
++    "named tackle": "missed=0 AND (tackle=1 OR assist=1)",
++}.items():
++    row = db.sql(f"""
++    SELECT count(*), quantile_cont(beforeSpeed,0.5), quantile_cont(afterSpeed,0.5),
++           quantile_cont(afterSpeed/beforeSpeed,[.1,.25,.5,.75,.9]),
++           quantile_cont(laterSpeed/beforeSpeed,[.25,.5,.75]),
++           quantile_cont(angle,[.25,.5,.75]), sum((afterSpeed < beforeSpeed * .8)::INT)
++    FROM measured WHERE {where}
++    """).fetchall()[0]
++    data[label] = dict(zip(("n","beforeMedian","afterMedian","speedRatio","ratioAfterSixFrames","angleDegrees","lostAtLeastTwentyPct"),row))
++print(json.dumps(data,indent=2))
+diff --git a/Tools/Experiments/InterceptionPursuit/FirstContact/matched.json b/Tools/Experiments/InterceptionPursuit/FirstContact/matched.json
+new file mode 100644
+index 0000000..318ac00
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuit/FirstContact/matched.json
+@@ -0,0 +1,1289 @@
++[
++  {
++    "endZone" : 33,
++    "field" : 450,
++    "fixtures" : 272,
++    "goal" : 1,
++    "named" : {
++      "1-6" : "Mohamed Alvarez from own 64, 5 yards, sideline, play 68 game 867888249",
++      "14-19" : "Jay Hawkins from own 33, 14 yards, Sebastian Gray, play 47 game 867888197",
++      "20-39" : "Anthony Griffin from own 26, 35 yards, Brennan Buchanan, play 36 game 867888197",
++      "40-70" : "Jacob Liu from own 5, 66 yards, Mario Martin, play 32 game 867888464",
++      "7-13" : "Marcus Marshall from own 11, 12 yards, Griffin Clemons, play 30 game 867888249",
++      "71+" : "Darnell Okafor from own 8, 76 yards, Samuel Conley, play 18 game 867888265",
++      "negative" : "Paul Morales from own 84, -1 yards, Carlos Anderson, play 58 game 867888443",
++      "score" : "David Baker from own 67, 33 yards, touchdown, play 32 game 867888204",
++      "zero" : "Mitchell Diallo from own 42, 0 yards, Marcel Banks, play 33 game 867888223"
++    },
++    "results" : {
++      "air 0-9" : {
++        "1-6" : 48,
++        "14-19" : 12,
++        "20-39" : 22,
++        "40-70" : 11,
++        "7-13" : 19,
++        "negative" : 1,
++        "score" : 46,
++        "zero" : 46
++      },
++      "air 10-19" : {
++        "1-6" : 26,
++        "14-19" : 7,
++        "20-39" : 15,
++        "40-70" : 1,
++        "7-13" : 25,
++        "negative" : 2,
++        "score" : 2,
++        "zero" : 37
++      },
++      "air 20+" : {
++        "1-6" : 31,
++        "14-19" : 13,
++        "20-39" : 7,
++        "7-13" : 12,
++        "zero" : 36
++      },
++      "air negative" : {
++        "1-6" : 3,
++        "40-70" : 1,
++        "71+" : 1,
++        "negative" : 1,
++        "score" : 19,
++        "zero" : 6
++      },
++      "behind line \/ CB" : {
++        "1-6" : 2,
++        "score" : 6,
++        "zero" : 1
++      },
++      "behind line \/ LB" : {
++        "1-6" : 1,
++        "40-70" : 1,
++        "71+" : 1,
++        "negative" : 1,
++        "score" : 10,
++        "zero" : 4
++      },
++      "behind line \/ Perimeter screen" : {
++        "1-6" : 1,
++        "score" : 6,
++        "zero" : 1
++      },
++      "behind line \/ Running back screen" : {
++        "1-6" : 1,
++        "negative" : 1,
++        "score" : 1,
++        "zero" : 1
++      },
++      "behind line \/ S" : {
++        "score" : 3,
++        "zero" : 1
++      },
++      "behind line \/ Tight end screen" : {
++        "score" : 1
++      },
++      "behind line \/ ordinary pass" : {
++        "1-6" : 1,
++        "40-70" : 1,
++        "71+" : 1,
++        "score" : 11,
++        "zero" : 4
++      },
++      "charted at ball" : {
++        "1-6" : 13,
++        "20-39" : 2,
++        "40-70" : 1,
++        "7-13" : 6,
++        "score" : 1,
++        "zero" : 12
++      },
++      "charted ball attempt" : {
++        "1-6" : 29,
++        "14-19" : 8,
++        "20-39" : 10,
++        "40-70" : 1,
++        "7-13" : 14,
++        "negative" : 1,
++        "zero" : 37
++      },
++      "errant throw" : {
++        "1-6" : 66,
++        "14-19" : 24,
++        "20-39" : 32,
++        "40-70" : 11,
++        "7-13" : 36,
++        "71+" : 1,
++        "negative" : 3,
++        "score" : 66,
++        "zero" : 76
++      },
++      "fast" : {
++        "1-6" : 103,
++        "14-19" : 29,
++        "20-39" : 35,
++        "40-70" : 6,
++        "7-13" : 51,
++        "71+" : 1,
++        "negative" : 4,
++        "score" : 98,
++        "zero" : 123
++      },
++      "finish" : {
++        "sideline" : 56,
++        "tackled" : 327,
++        "touchdown" : 67
++      },
++      "other stopped" : {
++        "1-6" : 22,
++        "14-19" : 25,
++        "20-39" : 33,
++        "40-70" : 12,
++        "7-13" : 44,
++        "negative" : 1,
++        "zero" : 8
++      },
++      "position CB" : {
++        "1-6" : 64,
++        "14-19" : 16,
++        "20-39" : 35,
++        "40-70" : 6,
++        "7-13" : 33,
++        "negative" : 2,
++        "score" : 36,
++        "zero" : 84
++      },
++      "position LB" : {
++        "1-6" : 12,
++        "14-19" : 3,
++        "20-39" : 4,
++        "40-70" : 6,
++        "7-13" : 9,
++        "71+" : 1,
++        "negative" : 1,
++        "score" : 21,
++        "zero" : 14
++      },
++      "position S" : {
++        "1-6" : 32,
++        "14-19" : 13,
++        "20-39" : 5,
++        "40-70" : 1,
++        "7-13" : 14,
++        "negative" : 1,
++        "score" : 10,
++        "zero" : 27
++      },
++      "result" : {
++        "1-6" : 108,
++        "14-19" : 32,
++        "20-39" : 44,
++        "40-70" : 13,
++        "7-13" : 56,
++        "71+" : 1,
++        "negative" : 4,
++        "score" : 67,
++        "zero" : 125
++      },
++      "slow" : {
++        "1-6" : 111,
++        "14-19" : 36,
++        "20-39" : 54,
++        "40-70" : 10,
++        "7-13" : 73,
++        "71+" : 1,
++        "negative" : 4,
++        "score" : 34,
++        "zero" : 127
++      },
++      "tackler" : {
++        "C" : 9,
++        "OG" : 18,
++        "OT" : 31,
++        "QB" : 39,
++        "RB" : 38,
++        "TE" : 52,
++        "WR" : 140
++      },
++      "target stopped" : {
++        "1-6" : 76,
++        "14-19" : 1,
++        "40-70" : 1,
++        "7-13" : 1,
++        "71+" : 1,
++        "negative" : 3,
++        "zero" : 99
++      }
++    },
++    "seed" : 168817
++  },
++  {
++    "endZone" : 22,
++    "field" : 415,
++    "fixtures" : 272,
++    "goal" : 0,
++    "named" : {
++      "1-6" : "Donovan Russell from own 45, 4 yards, sideline, play 168 game 2608034549",
++      "14-19" : "Ezra Hansen from own 47, 14 yards, Luis Nguyen, play 51 game 2608034452",
++      "20-39" : "Griffin Acosta from own 30, 22 yards, sideline, play 128 game 2608034452",
++      "40-70" : "Blake Hardy from own 14, 44 yards, Arthur Park, play 146 game 2608034473",
++      "7-13" : "Justin Stokes from own 36, 9 yards, Diego Alston, play 17 game 2608034443",
++      "71+" : "Dominic Atkinson from own 7, 72 yards, Clifton Acosta, play 11 game 2608034707",
++      "negative" : "Corey Brooks from own 7, -1 yards, Colby Baldwin, play 46 game 2608034623",
++      "score" : "André Morris from own 22, 78 yards, touchdown, play 162 game 2608034443",
++      "zero" : "Jeremy O'Neill from own 60, 0 yards, Adrian Salazar, play 64 game 2608034549"
++    },
++    "results" : {
++      "air 0-9" : {
++        "1-6" : 39,
++        "14-19" : 14,
++        "20-39" : 22,
++        "40-70" : 3,
++        "7-13" : 21,
++        "71+" : 1,
++        "negative" : 2,
++        "score" : 46,
++        "zero" : 48
++      },
++      "air 10-19" : {
++        "1-6" : 24,
++        "14-19" : 13,
++        "20-39" : 14,
++        "40-70" : 1,
++        "7-13" : 22,
++        "negative" : 1,
++        "score" : 2,
++        "zero" : 38
++      },
++      "air 20+" : {
++        "1-6" : 13,
++        "14-19" : 9,
++        "20-39" : 9,
++        "7-13" : 6,
++        "negative" : 1,
++        "zero" : 24
++      },
++      "air negative" : {
++        "1-6" : 8,
++        "14-19" : 1,
++        "20-39" : 1,
++        "40-70" : 1,
++        "7-13" : 1,
++        "71+" : 1,
++        "negative" : 1,
++        "score" : 16,
++        "zero" : 12
++      },
++      "behind line \/ CB" : {
++        "1-6" : 3,
++        "14-19" : 1,
++        "20-39" : 1,
++        "7-13" : 1,
++        "negative" : 1,
++        "score" : 4,
++        "zero" : 2
++      },
++      "behind line \/ LB" : {
++        "1-6" : 3,
++        "71+" : 1,
++        "score" : 9,
++        "zero" : 6
++      },
++      "behind line \/ Perimeter screen" : {
++        "1-6" : 3,
++        "20-39" : 1,
++        "7-13" : 1,
++        "71+" : 1,
++        "negative" : 1,
++        "score" : 4,
++        "zero" : 2
++      },
++      "behind line \/ Running back screen" : {
++        "40-70" : 1,
++        "score" : 3,
++        "zero" : 2
++      },
++      "behind line \/ S" : {
++        "1-6" : 2,
++        "40-70" : 1,
++        "score" : 3,
++        "zero" : 4
++      },
++      "behind line \/ Tight end screen" : {
++        "14-19" : 1,
++        "score" : 2
++      },
++      "behind line \/ ordinary pass" : {
++        "1-6" : 5,
++        "score" : 7,
++        "zero" : 8
++      },
++      "charted at ball" : {
++        "1-6" : 10,
++        "14-19" : 5,
++        "20-39" : 2,
++        "7-13" : 5,
++        "score" : 3,
++        "zero" : 12
++      },
++      "charted ball attempt" : {
++        "1-6" : 11,
++        "14-19" : 7,
++        "20-39" : 6,
++        "7-13" : 6,
++        "negative" : 1,
++        "zero" : 30
++      },
++      "errant throw" : {
++        "1-6" : 63,
++        "14-19" : 25,
++        "20-39" : 38,
++        "40-70" : 5,
++        "7-13" : 39,
++        "71+" : 2,
++        "negative" : 4,
++        "score" : 61,
++        "zero" : 80
++      },
++      "fast" : {
++        "1-6" : 81,
++        "14-19" : 33,
++        "20-39" : 34,
++        "40-70" : 5,
++        "7-13" : 41,
++        "negative" : 5,
++        "score" : 95,
++        "zero" : 121
++      },
++      "finish" : {
++        "sideline" : 40,
++        "tackled" : 311,
++        "touchdown" : 64
++      },
++      "other stopped" : {
++        "1-6" : 19,
++        "14-19" : 24,
++        "20-39" : 38,
++        "40-70" : 5,
++        "7-13" : 41,
++        "71+" : 2,
++        "negative" : 2,
++        "zero" : 14
++      },
++      "position CB" : {
++        "1-6" : 45,
++        "14-19" : 26,
++        "20-39" : 36,
++        "40-70" : 2,
++        "7-13" : 35,
++        "negative" : 5,
++        "score" : 29,
++        "zero" : 74
++      },
++      "position LB" : {
++        "1-6" : 12,
++        "14-19" : 1,
++        "20-39" : 5,
++        "7-13" : 5,
++        "71+" : 1,
++        "score" : 21,
++        "zero" : 14
++      },
++      "position S" : {
++        "1-6" : 27,
++        "14-19" : 10,
++        "20-39" : 5,
++        "40-70" : 3,
++        "7-13" : 10,
++        "71+" : 1,
++        "score" : 14,
++        "zero" : 34
++      },
++      "result" : {
++        "1-6" : 84,
++        "14-19" : 37,
++        "20-39" : 46,
++        "40-70" : 5,
++        "7-13" : 50,
++        "71+" : 2,
++        "negative" : 5,
++        "score" : 64,
++        "zero" : 122
++      },
++      "slow" : {
++        "1-6" : 91,
++        "14-19" : 37,
++        "20-39" : 52,
++        "40-70" : 9,
++        "7-13" : 62,
++        "negative" : 5,
++        "score" : 36,
++        "zero" : 123
++      },
++      "tackler" : {
++        "C" : 9,
++        "OG" : 21,
++        "OT" : 26,
++        "QB" : 41,
++        "RB" : 35,
++        "TE" : 68,
++        "WR" : 111
++      },
++      "target stopped" : {
++        "1-6" : 54,
++        "14-19" : 7,
++        "20-39" : 2,
++        "7-13" : 4,
++        "negative" : 3,
++        "zero" : 96
++      }
++    },
++    "seed" : 507301
++  },
++  {
++    "endZone" : 27,
++    "field" : 432,
++    "fixtures" : 272,
++    "goal" : 1,
++    "named" : {
++      "1-6" : "Hugo Gibson from own 46, 2 yards, Paul Ross, play 132 game 3291468699",
++      "14-19" : "Jack Emery from own 66, 19 yards, sideline, play 14 game 3291468846",
++      "20-39" : "Jordan Diallo from own 41, 20 yards, sideline, play 26 game 3291468846",
++      "40-70" : "Manuel Emery from own 46, 47 yards, Dominic Ortiz, play 49 game 3291468716",
++      "7-13" : "Everett Torres from own 69, 8 yards, Nathan Evans, play 1 game 3291468794",
++      "71+" : "Luis Fisher from own 1, 79 yards, Axel Jackson, play 89 game 3291468911",
++      "negative" : "Curtis Boyd from own 50, -1 yards, Cole Brown, play 2 game 3291468872",
++      "score" : "Ahmad Coleman from own 63, 37 yards, touchdown, play 83 game 3291468818",
++      "zero" : "Aaron Sanders from own 87, 0 yards, Amir Ellington, play 92 game 3291468699"
++    },
++    "results" : {
++      "air 0-9" : {
++        "1-6" : 47,
++        "14-19" : 11,
++        "20-39" : 19,
++        "40-70" : 4,
++        "7-13" : 17,
++        "71+" : 3,
++        "negative" : 3,
++        "score" : 48,
++        "zero" : 50
++      },
++      "air 10-19" : {
++        "1-6" : 23,
++        "14-19" : 14,
++        "20-39" : 12,
++        "40-70" : 1,
++        "7-13" : 14,
++        "score" : 4,
++        "zero" : 47
++      },
++      "air 20+" : {
++        "1-6" : 25,
++        "14-19" : 14,
++        "20-39" : 5,
++        "7-13" : 3,
++        "negative" : 1,
++        "zero" : 35
++      },
++      "air negative" : {
++        "1-6" : 3,
++        "14-19" : 1,
++        "20-39" : 2,
++        "71+" : 1,
++        "score" : 19,
++        "zero" : 6
++      },
++      "behind line \/ CB" : {
++        "1-6" : 2,
++        "20-39" : 2,
++        "score" : 6,
++        "zero" : 1
++      },
++      "behind line \/ LB" : {
++        "71+" : 1,
++        "score" : 11,
++        "zero" : 4
++      },
++      "behind line \/ Perimeter screen" : {
++        "1-6" : 2,
++        "20-39" : 2,
++        "score" : 6,
++        "zero" : 1
++      },
++      "behind line \/ Running back screen" : {
++        "71+" : 1
++      },
++      "behind line \/ S" : {
++        "1-6" : 1,
++        "14-19" : 1,
++        "score" : 2,
++        "zero" : 1
++      },
++      "behind line \/ Tight end screen" : {
++        "1-6" : 1,
++        "score" : 2
++      },
++      "behind line \/ ordinary pass" : {
++        "14-19" : 1,
++        "score" : 11,
++        "zero" : 5
++      },
++      "charted at ball" : {
++        "1-6" : 12,
++        "14-19" : 5,
++        "20-39" : 2,
++        "7-13" : 1,
++        "score" : 3,
++        "zero" : 22
++      },
++      "charted ball attempt" : {
++        "1-6" : 20,
++        "14-19" : 6,
++        "20-39" : 7,
++        "7-13" : 3,
++        "negative" : 1,
++        "score" : 2,
++        "zero" : 32
++      },
++      "errant throw" : {
++        "1-6" : 66,
++        "14-19" : 29,
++        "20-39" : 29,
++        "40-70" : 5,
++        "7-13" : 30,
++        "71+" : 4,
++        "negative" : 3,
++        "score" : 66,
++        "zero" : 84
++      },
++      "fast" : {
++        "1-6" : 89,
++        "14-19" : 38,
++        "20-39" : 30,
++        "40-70" : 2,
++        "7-13" : 29,
++        "71+" : 2,
++        "negative" : 4,
++        "score" : 103,
++        "zero" : 135
++      },
++      "finish" : {
++        "sideline" : 43,
++        "tackled" : 318,
++        "touchdown" : 71
++      },
++      "other stopped" : {
++        "1-6" : 18,
++        "14-19" : 33,
++        "20-39" : 33,
++        "40-70" : 5,
++        "7-13" : 27,
++        "71+" : 4,
++        "negative" : 1,
++        "zero" : 7
++      },
++      "position CB" : {
++        "1-6" : 64,
++        "14-19" : 28,
++        "20-39" : 26,
++        "40-70" : 3,
++        "7-13" : 24,
++        "71+" : 2,
++        "negative" : 4,
++        "score" : 38,
++        "zero" : 76
++      },
++      "position LB" : {
++        "1-6" : 9,
++        "14-19" : 1,
++        "20-39" : 4,
++        "7-13" : 6,
++        "71+" : 1,
++        "score" : 25,
++        "zero" : 15
++      },
++      "position S" : {
++        "1-6" : 25,
++        "14-19" : 11,
++        "20-39" : 8,
++        "40-70" : 2,
++        "7-13" : 4,
++        "71+" : 1,
++        "score" : 8,
++        "zero" : 47
++      },
++      "result" : {
++        "1-6" : 98,
++        "14-19" : 40,
++        "20-39" : 38,
++        "40-70" : 5,
++        "7-13" : 34,
++        "71+" : 4,
++        "negative" : 4,
++        "score" : 71,
++        "zero" : 138
++      },
++      "slow" : {
++        "1-6" : 102,
++        "14-19" : 44,
++        "20-39" : 47,
++        "40-70" : 14,
++        "7-13" : 43,
++        "71+" : 1,
++        "negative" : 4,
++        "score" : 37,
++        "zero" : 140
++      },
++      "tackler" : {
++        "C" : 11,
++        "OG" : 17,
++        "OT" : 29,
++        "QB" : 31,
++        "RB" : 29,
++        "TE" : 61,
++        "WR" : 140
++      },
++      "target stopped" : {
++        "1-6" : 72,
++        "14-19" : 1,
++        "7-13" : 2,
++        "negative" : 3,
++        "zero" : 112
++      }
++    },
++    "seed" : 640239
++  },
++  {
++    "endZone" : 23,
++    "field" : 403,
++    "fixtures" : 272,
++    "goal" : 0,
++    "named" : {
++      "1-6" : "James Baldwin from own 39, 2 yards, Landon Ward, play 99 game 509539939",
++      "14-19" : "Curtis Gao from own 32, 15 yards, Leandro Howard, play 14 game 509540079",
++      "20-39" : "Ian Patterson from own 33, 21 yards, Arjun Akins, play 29 game 509539939",
++      "40-70" : "Isaac Avery from own 20, 53 yards, Henry McKenzie, play 11 game 509540079",
++      "7-13" : "Rashad Ortiz from own 60, 10 yards, sideline, play 137 game 509540021",
++      "negative" : "Laurence Owusu from own 77, -1 yards, Bryce Carey, play 17 game 509540137",
++      "score" : "Levi Little from own 72, 28 yards, touchdown, play 144 game 509539940",
++      "zero" : "Mitchell Turner from own 21, 0 yards, Orlando Watson, play 71 game 509539939"
++    },
++    "results" : {
++      "air 0-9" : {
++        "1-6" : 47,
++        "14-19" : 7,
++        "20-39" : 21,
++        "40-70" : 9,
++        "7-13" : 27,
++        "score" : 52,
++        "zero" : 61
++      },
++      "air 10-19" : {
++        "1-6" : 19,
++        "14-19" : 6,
++        "20-39" : 3,
++        "40-70" : 2,
++        "7-13" : 21,
++        "score" : 1,
++        "zero" : 33
++      },
++      "air 20+" : {
++        "1-6" : 10,
++        "14-19" : 9,
++        "20-39" : 4,
++        "7-13" : 12,
++        "zero" : 12
++      },
++      "air negative" : {
++        "1-6" : 5,
++        "14-19" : 1,
++        "20-39" : 4,
++        "40-70" : 2,
++        "7-13" : 1,
++        "negative" : 1,
++        "score" : 22,
++        "zero" : 11
++      },
++      "behind line \/ CB" : {
++        "1-6" : 3,
++        "14-19" : 1,
++        "20-39" : 2,
++        "40-70" : 1,
++        "7-13" : 1,
++        "score" : 10,
++        "zero" : 3
++      },
++      "behind line \/ LB" : {
++        "1-6" : 2,
++        "20-39" : 1,
++        "negative" : 1,
++        "score" : 9,
++        "zero" : 6
++      },
++      "behind line \/ Perimeter screen" : {
++        "1-6" : 3,
++        "14-19" : 1,
++        "20-39" : 2,
++        "40-70" : 1,
++        "7-13" : 1,
++        "score" : 10,
++        "zero" : 3
++      },
++      "behind line \/ Running back screen" : {
++        "score" : 2,
++        "zero" : 2
++      },
++      "behind line \/ S" : {
++        "20-39" : 1,
++        "40-70" : 1,
++        "score" : 3,
++        "zero" : 2
++      },
++      "behind line \/ Tight end screen" : {
++        "score" : 1
++      },
++      "behind line \/ ordinary pass" : {
++        "1-6" : 2,
++        "20-39" : 2,
++        "40-70" : 1,
++        "negative" : 1,
++        "score" : 9,
++        "zero" : 6
++      },
++      "charted at ball" : {
++        "1-6" : 8,
++        "14-19" : 1,
++        "20-39" : 3,
++        "7-13" : 2,
++        "score" : 2,
++        "zero" : 22
++      },
++      "charted ball attempt" : {
++        "1-6" : 14,
++        "14-19" : 11,
++        "20-39" : 1,
++        "7-13" : 14,
++        "zero" : 17
++      },
++      "errant throw" : {
++        "1-6" : 59,
++        "14-19" : 11,
++        "20-39" : 28,
++        "40-70" : 13,
++        "7-13" : 45,
++        "negative" : 1,
++        "score" : 73,
++        "zero" : 78
++      },
++      "fast" : {
++        "1-6" : 79,
++        "14-19" : 20,
++        "20-39" : 25,
++        "40-70" : 4,
++        "7-13" : 52,
++        "negative" : 1,
++        "score" : 107,
++        "zero" : 115
++      },
++      "finish" : {
++        "sideline" : 52,
++        "tackled" : 276,
++        "touchdown" : 75
++      },
++      "other stopped" : {
++        "1-6" : 21,
++        "14-19" : 16,
++        "20-39" : 22,
++        "40-70" : 11,
++        "7-13" : 42,
++        "zero" : 11
++      },
++      "position CB" : {
++        "1-6" : 52,
++        "14-19" : 15,
++        "20-39" : 23,
++        "40-70" : 10,
++        "7-13" : 38,
++        "score" : 42,
++        "zero" : 58
++      },
++      "position LB" : {
++        "1-6" : 13,
++        "14-19" : 1,
++        "20-39" : 4,
++        "40-70" : 1,
++        "7-13" : 2,
++        "negative" : 1,
++        "score" : 20,
++        "zero" : 19
++      },
++      "position S" : {
++        "1-6" : 16,
++        "14-19" : 7,
++        "20-39" : 5,
++        "40-70" : 2,
++        "7-13" : 21,
++        "score" : 13,
++        "zero" : 40
++      },
++      "result" : {
++        "1-6" : 81,
++        "14-19" : 23,
++        "20-39" : 32,
++        "40-70" : 13,
++        "7-13" : 61,
++        "negative" : 1,
++        "score" : 75,
++        "zero" : 117
++      },
++      "slow" : {
++        "1-6" : 96,
++        "14-19" : 33,
++        "20-39" : 53,
++        "40-70" : 12,
++        "7-13" : 54,
++        "negative" : 1,
++        "score" : 36,
++        "zero" : 118
++      },
++      "tackler" : {
++        "C" : 6,
++        "OG" : 25,
++        "OT" : 24,
++        "QB" : 23,
++        "RB" : 40,
++        "TE" : 52,
++        "WR" : 106
++      },
++      "target stopped" : {
++        "1-6" : 50,
++        "14-19" : 1,
++        "20-39" : 1,
++        "40-70" : 2,
++        "7-13" : 8,
++        "negative" : 1,
++        "zero" : 90
++      }
++    },
++    "seed" : 99113
++  },
++  {
++    "endZone" : 32,
++    "field" : 371,
++    "fixtures" : 272,
++    "goal" : 0,
++    "named" : {
++      "1-6" : "Aidan Nash from own 51, 1 yards, Pedro Brooks, play 6 game 219042623",
++      "14-19" : "Ethan Douglas from own 12, 17 yards, Beau Duarte, play 101 game 219042632",
++      "20-39" : "Tristan Burgess from own 52, 21 yards, Ronan Irving, play 150 game 219042694",
++      "40-70" : "Casey Mack from own 41, 42 yards, Cody Sanders, play 89 game 219042678",
++      "7-13" : "Solomon Burgess from own 73, 11 yards, Emerson Lane, play 35 game 219042623",
++      "71+" : "Kwame Freeman from own 10, 87 yards, Christian Lee, play 30 game 219042824",
++      "negative" : "Lincoln Andrade from own 45, -1 yards, Edwin Avery, play 90 game 219042766",
++      "score" : "Dorian Bradford from own 69, 31 yards, touchdown, play 90 game 219042756",
++      "zero" : "Ian Reynolds from own 7, 0 yards, David Barrett, play 59 game 219042639"
++    },
++    "results" : {
++      "air 0-9" : {
++        "1-6" : 28,
++        "14-19" : 8,
++        "20-39" : 19,
++        "40-70" : 6,
++        "7-13" : 22,
++        "71+" : 2,
++        "negative" : 2,
++        "score" : 44,
++        "zero" : 44
++      },
++      "air 10-19" : {
++        "1-6" : 16,
++        "14-19" : 6,
++        "20-39" : 10,
++        "40-70" : 2,
++        "7-13" : 15,
++        "score" : 5,
++        "zero" : 29
++      },
++      "air 20+" : {
++        "1-6" : 17,
++        "14-19" : 15,
++        "20-39" : 9,
++        "7-13" : 5,
++        "zero" : 30
++      },
++      "air negative" : {
++        "1-6" : 4,
++        "40-70" : 1,
++        "7-13" : 3,
++        "score" : 16,
++        "zero" : 13
++      },
++      "behind line \/ CB" : {
++        "1-6" : 1,
++        "7-13" : 1,
++        "score" : 6,
++        "zero" : 3
++      },
++      "behind line \/ LB" : {
++        "1-6" : 2,
++        "7-13" : 1,
++        "score" : 7,
++        "zero" : 8
++      },
++      "behind line \/ Perimeter screen" : {
++        "1-6" : 1,
++        "7-13" : 1,
++        "score" : 6,
++        "zero" : 3
++      },
++      "behind line \/ Running back screen" : {
++        "1-6" : 1,
++        "score" : 1,
++        "zero" : 1
++      },
++      "behind line \/ S" : {
++        "1-6" : 1,
++        "40-70" : 1,
++        "7-13" : 1,
++        "score" : 3,
++        "zero" : 2
++      },
++      "behind line \/ Tight end screen" : {
++        "score" : 3
++      },
++      "behind line \/ ordinary pass" : {
++        "1-6" : 2,
++        "40-70" : 1,
++        "7-13" : 2,
++        "score" : 6,
++        "zero" : 9
++      },
++      "charted at ball" : {
++        "1-6" : 3,
++        "14-19" : 2,
++        "20-39" : 1,
++        "7-13" : 5,
++        "score" : 2,
++        "zero" : 15
++      },
++      "charted ball attempt" : {
++        "1-6" : 13,
++        "14-19" : 9,
++        "20-39" : 5,
++        "40-70" : 1,
++        "7-13" : 8,
++        "score" : 3,
++        "zero" : 26
++      },
++      "errant throw" : {
++        "1-6" : 49,
++        "14-19" : 18,
++        "20-39" : 32,
++        "40-70" : 8,
++        "7-13" : 32,
++        "71+" : 2,
++        "negative" : 2,
++        "score" : 60,
++        "zero" : 75
++      },
++      "fast" : {
++        "1-6" : 63,
++        "14-19" : 28,
++        "20-39" : 24,
++        "40-70" : 4,
++        "7-13" : 41,
++        "71+" : 1,
++        "negative" : 2,
++        "score" : 96,
++        "zero" : 112
++      },
++      "finish" : {
++        "sideline" : 41,
++        "tackled" : 265,
++        "touchdown" : 65
++      },
++      "other stopped" : {
++        "1-6" : 9,
++        "14-19" : 21,
++        "20-39" : 32,
++        "40-70" : 8,
++        "7-13" : 33,
++        "71+" : 1,
++        "zero" : 7
++      },
++      "position CB" : {
++        "1-6" : 43,
++        "14-19" : 22,
++        "20-39" : 31,
++        "40-70" : 6,
++        "7-13" : 27,
++        "71+" : 2,
++        "negative" : 2,
++        "score" : 40,
++        "zero" : 70
++      },
++      "position LB" : {
++        "1-6" : 9,
++        "20-39" : 2,
++        "40-70" : 2,
++        "7-13" : 9,
++        "score" : 12,
++        "zero" : 13
++      },
++      "position S" : {
++        "1-6" : 13,
++        "14-19" : 7,
++        "20-39" : 5,
++        "40-70" : 1,
++        "7-13" : 9,
++        "score" : 13,
++        "zero" : 33
++      },
++      "result" : {
++        "1-6" : 65,
++        "14-19" : 29,
++        "20-39" : 38,
++        "40-70" : 9,
++        "7-13" : 45,
++        "71+" : 2,
++        "negative" : 2,
++        "score" : 65,
++        "zero" : 116
++      },
++      "slow" : {
++        "1-6" : 69,
++        "14-19" : 38,
++        "20-39" : 48,
++        "40-70" : 12,
++        "7-13" : 52,
++        "negative" : 2,
++        "score" : 33,
++        "zero" : 117
++      },
++      "tackler" : {
++        "C" : 9,
++        "OG" : 19,
++        "OT" : 22,
++        "QB" : 27,
++        "RB" : 40,
++        "TE" : 39,
++        "WR" : 109
++      },
++      "target stopped" : {
++        "1-6" : 52,
++        "40-70" : 1,
++        "7-13" : 4,
++        "71+" : 1,
++        "negative" : 2,
++        "zero" : 94
++      }
++    },
++    "seed" : 42607
++  },
++  {
++    "endZone" : 25,
++    "field" : 326,
++    "fixtures" : 272,
++    "goal" : 0,
++    "named" : {
++      "1-6" : "Jack Holmes from own 40, 3 yards, Barrett Mercer, play 132 game 1547662123",
++      "14-19" : "Julián Marshall from own 67, 18 yards, Garrett O'Brien, play 112 game 1547662124",
++      "20-39" : "Miles Farley from own 57, 22 yards, Samir King, play 145 game 1547662103",
++      "40-70" : "Kendall Grant from own 53, 44 yards, Ronan Marshall, play 151 game 1547662152",
++      "7-13" : "Nelson Romero from own 39, 11 yards, Bennett Russell, play 3 game 1547662267",
++      "negative" : "Ahmad Lee from own 15, -2 yards, DeAndre Flores, play 60 game 1547662133",
++      "score" : "Malachi Sawyer from own 32, 68 yards, touchdown, play 60 game 1547662190",
++      "zero" : "Clayton Davis from own 65, 0 yards, Matthew Fox, play 72 game 1547662084"
++    },
++    "results" : {
++      "air 0-9" : {
++        "1-6" : 36,
++        "14-19" : 11,
++        "20-39" : 17,
++        "40-70" : 4,
++        "7-13" : 17,
++        "score" : 38,
++        "zero" : 28
++      },
++      "air 10-19" : {
++        "1-6" : 13,
++        "14-19" : 6,
++        "20-39" : 12,
++        "7-13" : 13,
++        "negative" : 1,
++        "score" : 5,
++        "zero" : 21
++      },
++      "air 20+" : {
++        "1-6" : 11,
++        "14-19" : 17,
++        "20-39" : 10,
++        "7-13" : 6,
++        "zero" : 24
++      },
++      "air negative" : {
++        "1-6" : 3,
++        "20-39" : 1,
++        "40-70" : 2,
++        "7-13" : 1,
++        "score" : 19,
++        "zero" : 10
++      },
++      "behind line \/ CB" : {
++        "1-6" : 1,
++        "20-39" : 1,
++        "40-70" : 1,
++        "7-13" : 1,
++        "score" : 3,
++        "zero" : 2
++      },
++      "behind line \/ LB" : {
++        "1-6" : 2,
++        "40-70" : 1,
++        "score" : 11,
++        "zero" : 7
++      },
++      "behind line \/ Perimeter screen" : {
++        "1-6" : 1,
++        "7-13" : 1,
++        "score" : 2,
++        "zero" : 2
++      },
++      "behind line \/ Running back screen" : {
++        "40-70" : 1,
++        "score" : 1,
++        "zero" : 2
++      },
++      "behind line \/ S" : {
++        "score" : 5,
++        "zero" : 1
++      },
++      "behind line \/ Tight end screen" : {
++        "20-39" : 1,
++        "40-70" : 1,
++        "score" : 1,
++        "zero" : 1
++      },
++      "behind line \/ ordinary pass" : {
++        "1-6" : 2,
++        "score" : 15,
++        "zero" : 5
++      },
++      "charted at ball" : {
++        "1-6" : 11,
++        "14-19" : 5,
++        "20-39" : 3,
++        "7-13" : 1,
++        "score" : 1,
++        "zero" : 3
++      },
++      "charted ball attempt" : {
++        "1-6" : 9,
++        "14-19" : 8,
++        "20-39" : 3,
++        "7-13" : 9,
++        "score" : 1,
++        "zero" : 21
++      },
++      "errant throw" : {
++        "1-6" : 43,
++        "14-19" : 21,
++        "20-39" : 34,
++        "40-70" : 6,
++        "7-13" : 27,
++        "negative" : 1,
++        "score" : 60,
++        "zero" : 59
++      },
++      "fast" : {
++        "1-6" : 61,
++        "14-19" : 25,
++        "20-39" : 37,
++        "40-70" : 5,
++        "7-13" : 32,
++        "negative" : 1,
++        "score" : 84,
++        "zero" : 81
++      },
++      "finish" : {
++        "sideline" : 30,
++        "tackled" : 234,
++        "touchdown" : 62
++      },
++      "other stopped" : {
++        "1-6" : 18,
++        "14-19" : 28,
++        "20-39" : 30,
++        "40-70" : 4,
++        "7-13" : 31,
++        "zero" : 4
++      },
++      "position CB" : {
++        "1-6" : 32,
++        "14-19" : 22,
++        "20-39" : 27,
++        "40-70" : 5,
++        "7-13" : 24,
++        "negative" : 1,
++        "score" : 33,
++        "zero" : 51
++      },
++      "position LB" : {
++        "1-6" : 15,
++        "14-19" : 1,
++        "20-39" : 3,
++        "40-70" : 1,
++        "7-13" : 7,
++        "score" : 19,
++        "zero" : 13
++      },
++      "position S" : {
++        "1-6" : 16,
++        "14-19" : 11,
++        "20-39" : 10,
++        "7-13" : 6,
++        "score" : 10,
++        "zero" : 19
++      },
++      "result" : {
++        "1-6" : 63,
++        "14-19" : 34,
++        "20-39" : 40,
++        "40-70" : 6,
++        "7-13" : 37,
++        "negative" : 1,
++        "score" : 62,
++        "zero" : 83
++      },
++      "slow" : {
++        "1-6" : 70,
++        "14-19" : 36,
++        "20-39" : 46,
++        "40-70" : 17,
++        "7-13" : 45,
++        "71+" : 2,
++        "negative" : 1,
++        "score" : 26,
++        "zero" : 83
++      },
++      "tackler" : {
++        "C" : 14,
++        "OG" : 11,
++        "OT" : 23,
++        "QB" : 28,
++        "RB" : 30,
++        "TE" : 44,
++        "WR" : 84
++      },
++      "target stopped" : {
++        "1-6" : 43,
++        "14-19" : 1,
++        "20-39" : 5,
++        "40-70" : 2,
++        "7-13" : 2,
++        "negative" : 1,
++        "zero" : 65
++      }
++    },
++    "seed" : 301043
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/InterceptionPursuit/FirstContact/physical-first-miss.patch b/Tools/Experiments/InterceptionPursuit/FirstContact/physical-first-miss.patch
+new file mode 100644
+index 0000000..f8ec9c1
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuit/FirstContact/physical-first-miss.patch
+@@ -0,0 +1,40 @@
++--- a/Sources/PersonnelCore/Football/InterceptionPursuit.swift
+++++ b/Sources/PersonnelCore/Football/InterceptionPursuit.swift
++@@ -101,10 +101,15 @@
++         let targetAhead = chasers.contains { $0.athlete.id == event.targetID && $0.forward > 0.5 }
++         let backstep = targetAhead ? reverseTime : 0
++         var t = 0.0, beaten = Set<Int>()
++-        while t < 24 {
++-            let moving = max(0, t - gathering), running = max(0, moving - backstep)
++-            let building = min(running, (top - initialSpeed) / acceleration)
++-            let travel = initialSpeed * building + 0.5 * acceleration * building * building + top * (running - building)
+++        var nextStart = gathering + backstep, carried = 0.0, startSpeed = initialSpeed
+++        var steadyUntil = nextStart
+++        while t < 30 {
+++            let moving = max(0, t - gathering)
+++            let steady = max(0, min(t, steadyUntil) - nextStart)
+++            let running = max(0, t - steadyUntil)
+++            let building = min(running, (top - startSpeed) / acceleration)
+++            let travel = carried + startSpeed * (steady + building) + 0.5 * acceleration * building * building + top * (running - building)
+++            var incoming = min(top, startSpeed + running * acceleration)
++             let retreat = min(backstep, moving) * 2.35
++             let forward = max(Double(1 - own), travel / hypot(1, angle) - retreat)
++             let across = width + side * carryOut * min(t, gathering) + angle * min(26, travel)
++@@ -124,6 +129,17 @@
++                     return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .tackled, pursuerID: chaser.athlete.id, returnTenths: Int((t * 10).rounded())))
++                 }
++                 beaten.insert(chaser.athlete.id)
+++                guard incoming >= 3.5 else { continue }
+++                let threshold = max(0.32, min(0.99, held))
+++                let escape = (chaser.wrap - threshold) / (1 - threshold)
+++                let retained = min(1, 0.50 + 0.57 * pow(escape, 0.60))
+++                if retained < 1 {
+++                    incoming *= retained
+++                    startSpeed = incoming
+++                    carried = travel
+++                    nextStart = t
+++                    steadyUntil = t + 0.30
+++                }
++             }
++             t += 0.12
++         }
+diff --git a/Tools/Experiments/InterceptionPursuit/FirstContact/player-positions.json b/Tools/Experiments/InterceptionPursuit/FirstContact/player-positions.json
+new file mode 100644
+index 0000000..220f0ca
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuit/FirstContact/player-positions.json
+@@ -0,0 +1,61 @@
++{
++  "public": {
++    "seasons": "2026",
++    "regions": {
++      "end zone": {
++        "CB": 101,
++        "S": 44,
++        "LB": 17,
++        "EDGE": 0,
++        "DT": 0
++      },
++      "field": {
++        "CB": 1469,
++        "S": 570,
++        "LB": 358,
++        "EDGE": 0,
++        "DT": 0
++      },
++      "opponent goal": {
++        "CB": 2,
++        "S": 0,
++        "LB": 0,
++        "EDGE": 0,
++        "DT": 0
++      }
++    }
++  },
++  "NFL": {
++    "seasons": "2021-25",
++    "regions": {
++      "end zone": {
++        "CB": 93,
++        "DB": 0,
++        "FS": 56,
++        "SS": 42,
++        "S": 0,
++        "LB": 0,
++        "OLB": 6,
++        "ILB": 9,
++        "MLB": 3,
++        "DE": 1,
++        "DT": 1,
++        "NT": 0
++      },
++      "field": {
++        "CB": 673,
++        "DB": 0,
++        "FS": 330,
++        "SS": 284,
++        "S": 0,
++        "LB": 2,
++        "OLB": 109,
++        "ILB": 162,
++        "MLB": 54,
++        "DE": 36,
++        "DT": 25,
++        "NT": 5
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/InterceptionPursuit/FirstContact/tracking.json b/Tools/Experiments/InterceptionPursuit/FirstContact/tracking.json
+new file mode 100644
+index 0000000..afd9126
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuit/FirstContact/tracking.json
+@@ -0,0 +1,71 @@
++{
++  "miss": {
++    "n": 1002,
++    "beforeMedian": 5.889999866485596,
++    "afterMedian": 5.275000095367432,
++    "speedRatio": [
++      0.6234021186828613,
++      0.7838042378425598,
++      0.8998254537582397,
++      0.997137725353241,
++      1.0958373546600342
++    ],
++    "ratioAfterSixFrames": [
++      0.6491384506225586,
++      0.8307858109474182,
++      0.9765596389770508
++    ],
++    "angleDegrees": [
++      5.730005264282227,
++      12.435005187988281,
++      21.177499771118164
++    ],
++    "lostAtLeastTwentyPct": 285
++  },
++  "miss without a second close opponent": {
++    "n": 845,
++    "beforeMedian": 5.96999979019165,
++    "afterMedian": 5.420000076293945,
++    "speedRatio": [
++      0.6238411068916321,
++      0.7968036532402039,
++      0.9072356224060059,
++      1.0057636499404907,
++      1.0983573198318481
++    ],
++    "ratioAfterSixFrames": [
++      0.6753554344177246,
++      0.8476702570915222,
++      0.9842181205749512
++    ],
++    "angleDegrees": [
++      5.6999969482421875,
++      12.430007934570312,
++      21.32000732421875
++    ],
++    "lostAtLeastTwentyPct": 221
++  },
++  "named tackle": {
++    "n": 5560,
++    "beforeMedian": 5.610000133514404,
++    "afterMedian": 4.429999828338623,
++    "speedRatio": [
++      0.5007964372634888,
++      0.6453149318695068,
++      0.793360710144043,
++      0.9239951372146606,
++      1.0286321640014648
++    ],
++    "ratioAfterSixFrames": [
++      0.45000001788139343,
++      0.6242990493774414,
++      0.7991284132003784
++    ],
++    "angleDegrees": [
++      5.279998779296875,
++      11.305000305175781,
++      20.902502059936523
++    ],
++    "lostAtLeastTwentyPct": 2851
++  }
++}
+diff --git a/Tools/Experiments/InterceptionPursuitOriginals/line-interceptions-and-a-missed-wrap.patch.zip b/Tools/Experiments/InterceptionPursuitOriginals/line-interceptions-and-a-missed-wrap.patch.zip
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a7278ff4c9fa832707cc92948475a637fc63d9f
+GIT binary patch
+literal 9747
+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
+J=obXU{{hZw?dAXg
+
+literal 0
+HcmV?d00001
+
+diff --git a/Tools/Experiments/InterceptionPursuitOriginals/missed-wrap-source.json b/Tools/Experiments/InterceptionPursuitOriginals/missed-wrap-source.json
+new file mode 100644
+index 0000000..e65b0f8
+--- /dev/null
++++ b/Tools/Experiments/InterceptionPursuitOriginals/missed-wrap-source.json
+@@ -0,0 +1,5 @@
++{
++  "base": "d8dd03395dc4451049d4bb3e582fbac7402eddd5",
++  "commit": "2aeb6c7aaafd9f12777e0ca184164cda1b74feca",
++  "sha256": "d63cd6d736068014050bd665b5122d2cfb43ca60c53df3744a42252debff38ac"
++}

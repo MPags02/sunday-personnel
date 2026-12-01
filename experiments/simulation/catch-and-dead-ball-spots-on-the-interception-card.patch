@@ -1,0 +1,73 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 4a98624..da9f128 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -898,6 +898,8 @@ public struct FootballGame {
+                     return
+                 }
+             }
++            // The nearby screen blocker is evidence only when the return chart used him.
++            event.pass?.interceptedScreenEscort = nil
+             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
+             if catchSpot >= 100 { changePossession(at: 20) }
+             else {
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 6c9e4cc..fc6c28e 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -499,7 +499,11 @@ public extension PlayEvent {
+                 let catchMark = pick.fieldedAt < 0 ? "\(-pick.fieldedAt) yd deep" : pick.fieldedAt == 0 ? "Goal line" : "Own \(pick.fieldedAt)"
+                 film.chart.append(FilmFact(label: "Intercepted at", value: catchMark))
+                 if pick.finish == .touchback || pick.finish == .momentum {
+-                    film.chart.append(FilmFact(label: "Ball awarded", value: "Own \(pick.finish == .momentum ? pick.fieldedAt : 20)"))
++                    film.credits.append(FilmFact(label: "Ball awarded", value: yardLine(pick.finish == .momentum ? pick.fieldedAt : 20)))
++                } else if let returnYards {
++                    let deadBall = (pick.returnFrom ?? pick.fieldedAt) + returnYards
++                    let end = pick.finish == .touchdown ? "Touchdown" : yardLine(deadBall)
++                    film.credits.append(FilmFact(label: "Return", value: "\(catchMark) → \(end)"))
+                 }
+             }
+         }
+diff --git a/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift b/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift
+index 473a83e..0a25003 100644
+--- a/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift
++++ b/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift
+@@ -16,6 +16,23 @@ final class EndZoneInterceptionTests: XCTestCase {
+         XCTAssertTrue(lastChance.bringItOut(cb, from: -4, closest: 3, laneThreats: 2, towardsField: 1, decision: 0.4))
+     }
+ 
++    func testScreenInterceptedInTheFieldDoesNotFileAnUnusedEscort() throws {
++        let seed: UInt64 = 516079
++        var league = Career(seed: seed)
++        try league.acceptJob(league.openings[0])
++        let fixture = try XCTUnwrap(league.schedule.first { $0.id == 206 })
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        let play = try XCTUnwrap(game.finish().events.first { $0.id == 126 })
++        XCTAssertEqual(play.kind, .interception)
++        XCTAssertEqual(play.spot, 95)
++        XCTAssertEqual(play.pass?.targetAirYards, 1)
++        XCTAssertEqual(play.returnYards, 3)
++        XCTAssertNil(play.interceptionRun)
++        XCTAssertNil(play.pass?.interceptedScreenEscort)
++    }
++
+     func testSignedFixturesKeepTheAwardTheLiveRunAndOriginalGoalDistinct() throws {
+         let seed: UInt64 = 99113
+         var league = Career(seed: seed)
+@@ -65,6 +82,14 @@ final class EndZoneInterceptionTests: XCTestCase {
+                     if chart.finish == .touchdown { XCTAssertEqual(spot, 100); XCTAssertGreaterThanOrEqual(p.points, 6) }
+                     else { XCTAssertTrue((1...99).contains(spot)) }
+                 }
++                let film = p.film(name: { String($0) })
++                if chart.finish == .momentum || chart.finish == .touchback {
++                    XCTAssertEqual(film.credits.first { $0.label == "Ball awarded" }?.value, "Own \(spot)")
++                } else {
++                    let start = try XCTUnwrap(film.chart.first { $0.label == "Intercepted at" }?.value)
++                    let end = chart.finish == .touchdown ? "Touchdown" : spot == 50 ? "Midfield" : spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)"
++                    XCTAssertEqual(film.credits.first { $0.label == "Return" }?.value, "\(start) → \(end)")
++                }
+                 if chart.finish != .touchdown, i + 1 < book.events.count, book.events[i+1].quarter == p.quarter {
+                     XCTAssertEqual(book.events[i+1].spot, spot)
+                     XCTAssertNotEqual(book.events[i+1].offenseID, p.offenseID)
