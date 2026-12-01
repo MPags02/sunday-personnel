@@ -1,6 +1,7 @@
 name: Play on iPhone
 on:
   push:
+    branches: [main]
     paths:
       - 'App/**'
       - 'Sources/PersonnelCore/**'
