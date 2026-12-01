@@ -1,0 +1,64 @@
+From e01c7af0e93089705806f3216c28b6cff1ae2ec1 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 05:36:17 -0600
+Subject: [PATCH] Charge an ordinary timeout only while time remains at the
+ whistle
+
+---
+ .../PersonnelCore/Football/FootballGame.swift |  6 +++--
+ .../FieldGoalClockTests.swift                 | 25 +++++++++++++++++++
+ 2 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f79c076..8377d08 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -317,8 +317,10 @@ public struct FootballGame {
+                     event.timeoutTeam = rosters[side].club.id
+                     event.timeoutClock = stopAt
+                 } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
+-                    timeouts[clockManager] -= 1
+-                    event.timeoutTeam = rosters[clockManager].club.id
++                    if atWhistle > 0 {
++                        timeouts[clockManager] -= 1
++                        event.timeoutTeam = rosters[clockManager].club.id
++                    }
+                 } else {
+                     clockRunning = true
+                     if quarter == 2 && seconds <= 47 && timeouts[side] == 0 && 117 - spot <= kickRange
+diff --git a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+index e07c557..aca28a3 100644
+--- a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
++++ b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+@@ -3,6 +3,31 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class FieldGoalClockTests: XCTestCase {
++    func testOrdinaryTimeoutNeedsTimeLeftAtTheWhistle() throws {
++        let league = Career(seed: 72431)
++        let home = league.clubs[12], away = league.clubs[23]
++        for quarter in [2, 4] {
++            for seconds in [3, 20] {
++                var observed = 0
++                for seed in 0..<48 {
++                    var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
++                                                regulationQuarter: quarter, seconds: seconds, homeDriveAt: 20,
++                                                homeTimeouts: 1, homeDeficit: 4)
++                    let play = try XCTUnwrap(game.advance())
++                    guard [.run, .scramble, .completion, .sack].contains(play.kind),
++                          play.ranOutOfBounds != true, play.points == 0, play.injuredID == nil else { continue }
++                    observed += 1
++                    if seconds == 3 {
++                        XCTAssertNil(play.timeoutTeam)
++                    } else {
++                        XCTAssertEqual(play.timeoutTeam, home.id)
++                    }
++                }
++                XCTAssertGreaterThan(observed, 0)
++            }
++        }
++    }
++
+     func testStaffCanTakeThreeFirstAndStillLeaveTimeForAnotherPossession() throws {
+         let club = Career(seed: 8701).clubs[0]
+         var coach = club.plan, kicker = try XCTUnwrap(club.depth(at: .k).first)

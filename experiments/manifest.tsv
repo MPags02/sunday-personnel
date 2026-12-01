@@ -1,5 +1,6 @@
 file	sha256	files_in_diff
 draft-and-special-teams/0001-Carry-live-return-work-into-the-next-series.patch	742d2684c998b5c5e4235ee15b461c9cb03c5a8defd5d1fb3105e9a1d61e57ff	2
+draft-and-special-teams/0001-Charge-an-ordinary-timeout-only-while-time-remains-a.patch	3cbe701c68b2848c97aa282b346aa27309708df0fe38f5f8fc4b5f3f30e0f87d	2
 draft-and-special-teams/0001-Check-each-club-for-a-real-return-opening-before-cam.patch	efd7c6f885039d93b21352f4a7eeea8ad81bcaea4a84ea11608c6c44a3a4db69	2
 draft-and-special-teams/0001-Check-individual-college-scout-bands-against-real-gu.patch	c710f7904190a43fc1f0d05c8d4e07ec79ad0cbeff60c70c71a4eb3d8809bf03	8
 draft-and-special-teams/0001-Check-interior-defenders-early-travel-against-NFL-ha.patch	1e3bd0964dd87ddd0e9c112bc02c8036c6d292a52c4e88b929d9e3688da91ec0	3
@@ -8,6 +9,7 @@ draft-and-special-teams/0001-Compare-actual-field-goals-in-preseason-kicker-deci
 draft-and-special-teams/0001-Compare-college-pickup-film-against-matched-rushers-.patch	465030c61457fea9e224d618cbd72ea8a311bd8125ef473ab76e4ddcf724435b	16
 draft-and-special-teams/0001-Compare-draft-clock-reservation-prices-on-the-same-n.patch	355681b74560b27a7b7dbd8de8ac30a66dd6b9252664c98282bf426024290ba8	2
 draft-and-special-teams/0001-Compare-early-backside-tackle-depth-with-actual-runn.patch	0a3a1f37c883efc0ba3c4b3b9273cf490915bae240bd80efaa34af1baa107482	3
+draft-and-special-teams/0001-Compare-final-whistle-timeouts-on-complete-saved-gam.patch	f2d6913ab9301e484c8aa7527803653c614c06d78c9d2abdcc755e98c306b0c9	1
 draft-and-special-teams/0001-Compare-retirement-by-age-in-saved-Windows-season-re.patch	8f4974c6586cd58d4fd13e01b071c355727621158ba92f55b4a4f748bfc39e9c	1
 draft-and-special-teams/0001-Compare-rookie-defensive-linemen-with-their-filed-ro.patch	a0e57dd874607e885ceaf3fa31319ff16238c642d5067bcfe508a4b414981bde	2
 draft-and-special-teams/0001-Compare-rookie-pass-protectors-on-charged-sacks-and-.patch	69524cbbdb03278a4f4eb0e7571245a0dd40f26761913a62ca5a67e3c821df79	5
@@ -438,7 +440,9 @@ season-and-defense/defensive-tries.patch	879ba474c5630c0d6d3b83462eb270ce25f0e0f
 season-and-defense/distinct-practice-player-fixture.patch	8e9d6e68a10b89bef18825c53662932411022a636cb52dfcf2097f7665f60016	1
 season-and-defense/downfield-breakup-recovery-study.patch	6efe56898bc410a8fba87f86ee79379b96bdf077d1d5c2d5b46a89faf653edec	3
 season-and-defense/emergency-placekicking.patch	3f44b75b2f56eebc4593382af4ed4535871106609dff118ff53835541ca0a458	10
+season-and-defense/end-zone-choice-above-the-field-pursuit-arm.patch	8aac8b9e088c8d600af9c534994400094a2ff8fa9b1027a8372a8235a64d99ec	6
 season-and-defense/entire-scramble-slide-comparison.patch	aa2647aa3d542fb8fc9fd08842b3eb9f95b227c53e68fece5c9df49949021870	15
+season-and-defense/field-interception-return-through-the-offensive-pursuit.patch	69fdb70ad05567fab3ec048dceb26207565a1dedb6e25bb8503bc582649a43a0	9
 season-and-defense/field-position.patch	514b68a253cfeb4be83266cb9fd610d9280dc838362a9391ca1714172f7c4335	15
 season-and-defense/file-in-game-medical-exits-and-depth-replay.patch	af2b58678c15e2ebc60cfa93453f21d7f16de5ab2533fa0ae06b7bdeaf1aadac	10
 season-and-defense/filed-emergency-punt-test.patch	9d85b79b14e6962311d77cd25f068d44d6e8b72a5a38f0c76cdf7a65ba1ceb7c	1
@@ -801,6 +805,7 @@ simulation/third-down-distance-in-featured-games-and-the-nfl.patch	c972cf606f4b4
 simulation/third-down-receiver-landmarks.patch	2e8c624cc84ba0e9ec2bdca0e27af00a8cb35a06d1df8ee9f12753e1622e9824	5
 simulation/third-edge-rusher-over-a-guard-in-six-back-personnel.patch	6332f1100322ff38696f9f8fb2d7ed660d6abf1090955c2c56585d82e541e8b7	9
 simulation/three-development-hires-and-the-benched-passer.patch	8397a49c3b137b6fe5d6e64331efe2ff9e5c6306bc11c5fd3560889acf9ff33e	1
+simulation/three-new-draft-classes-and-their-second-development-reviews.patch	fe457d21950ff2a208d107cf3853026fa4beeb02256a54c717af0977598ac204	13
 simulation/trace-rushing-and-receiving-through-four-quarters.patch	e8e46b96c2dc64bb3655bd322194ef712726c5993b14e42d37c2be3d54121651	2
 simulation/trial-two-year-draft-growth-view-on-scouted-skills.patch	be6d6d9bc98d1b04f1e75d8b1b63f39a78f7014c58e862cf17c9275860b9772b	7
 simulation/two-club-receiver-and-tackle-development-study.patch	bcf56f434fd7c1bfb660a31687f55d35a3195993c280b0a9d78c9d887023a11e	3

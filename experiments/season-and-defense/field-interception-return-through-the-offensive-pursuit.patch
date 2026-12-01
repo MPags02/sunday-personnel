@@ -1,0 +1,398 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index bf911b5..82814f6 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -243,7 +243,7 @@ public struct FootballGame {
+                     event.runSupportID = group.defense[9].id
+                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
+                 }
+-                handleBall(&event)
++                handleBall(&event, group: group)
+                 if !kneel {
+                     let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
+                     if safetyDown && event.kind == .completion && event.pass?.target == .downfield && event.yards >= 15 {
+@@ -277,7 +277,12 @@ public struct FootballGame {
+         }
+ 
+         let change = originalSide != side
+-        let liveSeconds = event.spike == true ? 1 : random.integer(4...9)
++        var liveSeconds = event.spike == true ? 1 : random.integer(4...9)
++        if let run = event.interceptionRun, let pass = event.pass {
++            let flight = 0.25 + Double(abs(pass.targetAirYards ?? 0)) / 18.5
++            let untilDown = pass.actionTime + flight + Double(run.returnTenths) / 10
++            liveSeconds = max(liveSeconds, Int(untilDown.rounded(.up)))
++        }
+         var elapsed = liveSeconds
+         let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+         if !deadBall {
+@@ -501,6 +506,7 @@ public struct FootballGame {
+         var pass = Passing.resolve(matchup, seed: draw) { player in
+             event.tackle = TackleCredit(playerID: player)
+         }
++        if pass.result == .intercepted { pass.interceptedScreenEscort = matchup.screen?.blocker.id }
+         let firstDuel = pass.rushLane == .interior ? inside : outside
+         let opposite = pass.rushLane == .interior ? outside : inside
+         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
+@@ -847,20 +853,26 @@ public struct FootballGame {
+         }
+     }
+ 
+-    private mutating func handleBall(_ event: inout PlayEvent) {
++    private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
+         if event.kind == .interception {
+             let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
+             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
+             if catchSpot >= 100 { changePossession(at: 20) }
+-            else {
+-                let gained = random.unit() < 0.055 ? random.integer(20...70) : random.integer(0...13)
+-                event.returnerID = event.defenderID
+-                event.returnYards = min(catchSpot, gained)
+-                if gained >= catchSpot {
++            else if let interceptor = group.defense.first(where: { $0.id == event.defenderID }) {
++                let geometry = random.next(), chase = random.next()
++                let returned = InterceptionPursuit.run(interceptor, offense: group.offense, event: event,
++                    own: 100 - catchSpot, catchSeed: geometry, chaseSeed: chase, screenEscort: event.pass?.interceptedScreenEscort)
++                event.interceptionRun = returned.chart
++                event.returnerID = interceptor.id
++                event.returnYards = returned.yards
++                if returned.chart.finish == .touchdown {
+                     event.detail += " Returned for a defensive touchdown."
+                     touchdown(for: 1 - side, event: &event)
+-                } else { changePossession(at: 100 - catchSpot + gained) }
+-            }
++                } else {
++                    if returned.chart.finish == .sideline { event.ranOutOfBounds = true }
++                    changePossession(at: 100 - catchSpot + returned.yards)
++                }
++            } else { changePossession(at: 100 - catchSpot) }
+             return
+         }
+         event.yards = min(100 - spot, max(-spot, event.yards))
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 6ab54d9..2c21eb3 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -23,6 +23,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var runSupportID: Int?
+     public var injuredID, recoveryWeeks: Int?
+     public var returnerID, returnYards: Int?
++    var interceptionRun: InterceptionRun?
+     public var puntStopID: Int?
+     public var tackle: TackleCredit?
+     public var ranOutOfBounds: Bool?
+diff --git a/Sources/PersonnelCore/Football/InterceptionPursuit.swift b/Sources/PersonnelCore/Football/InterceptionPursuit.swift
+new file mode 100644
+index 0000000..39794ff
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/InterceptionPursuit.swift
+@@ -0,0 +1,133 @@
++import Foundation
++
++struct InterceptionRun: Codable, Equatable {
++    let fieldedAt: Int
++    let finish: Finish
++    let pursuerID: Int?
++    let returnTenths: Int
++
++    enum Finish: String, Codable {
++        case tackled, sideline, touchdown
++    }
++}
++
++struct InterceptionPursuit {
++    struct Outcome {
++        let yards: Int
++        let chart: InterceptionRun
++    }
++
++    private struct Chaser {
++        let athlete: Athlete
++        let forward, across, reaction, topSpeed, acceleration, wrap: Double
++
++        func canReach(forward x: Double, across y: Double, at time: Double) -> Bool {
++            let running = max(0, time - reaction)
++            guard time >= reaction else { return false }
++            let building = min(running, topSpeed / acceleration)
++            let reach = 0.5 * acceleration * building * building + topSpeed * (running - building)
++            return hypot(x - forward, y - across) <= reach + 0.88
++        }
++    }
++
++    /// Coordinates are yards towards the intercepting club's opponent and across from midfield.
++    /// The intended target starts at the pass. The other players turn from their routes,
++    /// the pocket or their actual protection duty when they recognize the change of possession.
++    static func run(_ interceptor: Athlete, offense: [Athlete], event: PlayEvent, own: Int,
++                    catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil) -> Outcome {
++        var catchDraw = RandomSource(seed: catchSeed), pursuit = RandomSource(seed: chaseSeed)
++        let air = Double(event.pass?.targetAirYards ?? 0)
++        let slot = offense.firstIndex { $0.id == event.targetID } ?? 9
++        let side = slot == 7 || slot == 9 ? -1.0 : slot == 8 || slot == 10 ? 1.0 : (catchDraw.unit() < 0.5 ? -1 : 1)
++        let nearBoundary = slot == 7 || slot == 8
++        let pattern = event.pass?.secondRead?.targeted == true ? event.pass?.secondRead?.verticalPattern : event.pass?.firstVerticalPattern
++        let width: Double
++        let insideHook = interceptor.position == .lb && pattern != .corner &&
++            event.pass?.screen != .perimeter && (event.pass?.target == .outlet || slot == 1 || slot == 9 || slot == 10)
++        if insideHook { width = side * (0.8 + 9.5 * catchDraw.unit()) }
++        else if pattern == .post { width = side * (1.0 + 10 * catchDraw.unit()) }
++        else if pattern == .corner { width = side * (17 + 9.5 * (1 - pow(catchDraw.unit(), 1.45))) }
++        else { width = side * (nearBoundary ? 6 + 20.5 * (1 - pow(catchDraw.unit(), 1.35)) : 2 + 15 * catchDraw.unit()) }
++        let short = min(1, max(0, (18 - air) / 18))
++        let undercut = event.pass?.catchPointDefenderID != interceptor.id && catchDraw.unit() < 0.32 + short * 0.23
++        let gathering = (undercut ? 0.13 : 0.26) + (undercut ? 0.45 : 0.85) * catchDraw.unit()
++        let carryOut = (pattern == .corner || catchDraw.unit() < 0.42) ? 1.4 + 3.4 * catchDraw.unit() : 0
++        let cut = min(1, max(0, (interceptor.skills.awareness - 45) / 55))
++        let goesOutside = pursuit.unit() < 0.68 - 0.26 * cut * abs(width) / 26.67
++        let angle = (goesOutside ? side : -side) * (0.10 + 0.42 * pursuit.unit())
++        let reverseTime = pursuit.unit() < 0.055 && !undercut && own > 2 ? 0.40 + 0.46 * pursuit.unit() : 0
++        let top = max(5.7, 8.45 + 0.051 * (interceptor.skills.speed - 68))
++        let acceleration = max(3.1, 5.15 + 0.035 * (interceptor.skills.power - 68) + 0.020 * (interceptor.skills.speed - 68))
++        let initialSpeed = undercut ? (1.1 + 2.4 * catchDraw.unit()) : 0.48 * catchDraw.unit()
++        var chasers = [Chaser]()
++        for (i, player) in offense.enumerated() {
++            let target = player.id == event.targetID
++            let x, y, delay: Double
++            if target {
++                let gap = (undercut ? 1.7 : 0.25) + pow(catchDraw.unit(),1.5) * (undercut ? 5.8 : 4.8)
++                let bearing = 2 * Double.pi * catchDraw.unit()
++                x = (undercut ? cos(bearing) - 0.45 : cos(bearing)) * gap
++                y = width + sin(bearing) * gap
++                delay = (undercut ? 0.63 : 0.17) + catchDraw.unit() * (undercut ? 1.0 : 0.56)
++            } else if player.id == screenEscort {
++                x = -0.2 - 3.2 * catchDraw.unit()
++                y = width - side * (0.5 + 2.4 * catchDraw.unit())
++                delay = 0.20 + 0.7 * catchDraw.unit()
++            } else if player.id == event.passerID {
++                x = air + 4 + 3 * catchDraw.unit()
++                y = (catchDraw.unit() - 0.5) * 4
++                delay = 0.45 + 1.35 * catchDraw.unit() + (event.pass?.pressured == true ? 0.7 : 0)
++            } else if (2...6).contains(i) || event.pass?.pickup?.playerID == player.id {
++                x = air + 1.5 - min(5, max(0, air) * 0.2) * catchDraw.unit()
++                y = (Double(i) - 4) * 1.55 + (catchDraw.unit() - 0.5) * 2.8
++                delay = max(0.25, 0.85 + 1.4 * catchDraw.unit() - max(0, air) * 0.028)
++            } else {
++                let deep = player.id == event.firstReadID ? event.pass?.lookedDeep :
++                    (event.pass?.secondRead?.receiverID == player.id ? event.pass?.secondRead?.deep : nil)
++                let routeDepth = deep == true ? 12 + 12 * catchDraw.unit() :
++                    (i == 1 ? -2 + 7 * catchDraw.unit() : 3 + 10 * catchDraw.unit())
++                x = air - routeDepth
++                let sign = i == 7 || i == 9 ? -1.0 : 1.0
++                y = sign * ((i == 7 || i == 8) ? 10 + 14 * catchDraw.unit() : 2 + 11 * catchDraw.unit())
++                delay = 0.50 + 1.75 * catchDraw.unit()
++            }
++            let skill = player.skills
++            let fromBall = hypot(x, y - width)
++            let sight = fromBall < 3 && !target ? min(delay, 0.12 + fromBall * 0.13) : delay
++            chasers.append(Chaser(athlete: player, forward: x, across: y,
++                reaction: max(0.05, sight + (68 - skill.awareness) * 0.006), topSpeed: max(5.1, 8.45 + (skill.speed - 68) * 0.051),
++                acceleration: max(3, 4.65 + (skill.speed - 68) * 0.032), wrap: pursuit.unit()))
++        }
++        let targetAhead = chasers.contains { $0.athlete.id == event.targetID && $0.forward > 0.5 }
++        let backstep = targetAhead ? reverseTime : 0
++        var t = 0.0, beaten = Set<Int>()
++        while t < 24 {
++            let moving = max(0, t - gathering), running = max(0, moving - backstep)
++            let building = min(running, (top - initialSpeed) / acceleration)
++            let travel = initialSpeed * building + 0.5 * acceleration * building * building + top * (running - building)
++            let retreat = min(backstep, moving) * 2.35
++            let forward = max(Double(1 - own), travel / hypot(1, angle) - retreat)
++            let across = width + side * carryOut * min(t, gathering) + angle * min(26, travel)
++            let yards = min(100 - own, Int(forward.rounded()))
++            if forward >= Double(100 - own) {
++                return Outcome(yards: 100 - own, chart: .init(fieldedAt: own, finish: .touchdown, pursuerID: nil, returnTenths: Int((t * 10).rounded())))
++            }
++            if abs(across) >= 26.67 {
++                return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .sideline, pursuerID: nil, returnTenths: Int((t * 10).rounded())))
++            }
++            for chaser in chasers where !beaten.contains(chaser.athlete.id) {
++                guard chaser.canReach(forward: forward, across: across, at: t) else { continue }
++                let body = chaser.athlete.skills
++                let balance = (body.power - interceptor.skills.power) * 0.0038 + (body.awareness - interceptor.skills.awareness) * 0.0018
++                let held = (travel < 0.5 ? 0.97 : 0.72) + balance - min(0.12, travel * 0.006)
++                if chaser.wrap < max(0.32,min(0.99,held)) {
++                    return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .tackled, pursuerID: chaser.athlete.id, returnTenths: Int((t * 10).rounded())))
++                }
++                beaten.insert(chaser.athlete.id)
++            }
++            t += 0.12
++        }
++        // At even the minimum running speed the ball crosses both goal lines within this time.
++        preconditionFailure("Interception return exceeded the length of the field")
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 2c4526c..34fdcf1 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -131,6 +131,8 @@ public struct PassEvidence: Codable, Equatable {
+     public var firstVerticalPattern: VerticalPattern?
+     public var firstBreakAtMarker: Int?
+     public var screen: ScreenKind?
++    /// The escort was releasing when the screen was intercepted. A block need not have occurred.
++    var interceptedScreenEscort: Int?
+     public var screenBlock: ScreenBlock?
+     public var catchPursuit: CatchPursuit?
+     /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 6a14835..6195321 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -422,6 +422,7 @@ public extension PlayEvent {
+             film.chart.append(FilmFact(label: "Finish", value: "Out of bounds"))
+         }
+         if let tackle, tackleEligible {
++            if kind == .interception { film.chart.append(FilmFact(label: "Return tackle", value: name(tackle.playerID))) }
+             // Run contact, pursuit stops, sacks and punt coverage already name their finisher.
+             if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
+                 || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
+diff --git a/Sources/PersonnelCore/Football/TackleCredit.swift b/Sources/PersonnelCore/Football/TackleCredit.swift
+index b0c0eca..a071217 100644
+--- a/Sources/PersonnelCore/Football/TackleCredit.swift
++++ b/Sources/PersonnelCore/Football/TackleCredit.swift
+@@ -62,6 +62,9 @@ extension PlayEvent {
+         }
+         switch kind {
+         case .run, .scramble, .completion, .sack, .punt: return true
++        case .interception:
++            guard let id = interceptionRun?.pursuerID else { return false }
++            return interceptionRun?.finish == .tackled && offensiveUnit.contains(id)
+         default: return false
+         }
+     }
+@@ -97,6 +100,8 @@ extension PlayEvent {
+             if let finish = pass?.sackFinish { tackle = TackleCredit(playerID: finish.firstID, assistID: finish.tackleAssistID ?? finish.sharedID) }
+         case .punt:
+             if let id = puntStopID, returnerID != nil { tackle = TackleCredit(playerID: id) }
++        case .interception:
++            tackle = interceptionRun?.pursuerID.map { TackleCredit(playerID: $0) }
+         default:
+             tackle = nil
+         }
+diff --git a/Tests/PersonnelCoreTests/InterceptionPursuitTests.swift b/Tests/PersonnelCoreTests/InterceptionPursuitTests.swift
+new file mode 100644
+index 0000000..76cc492
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/InterceptionPursuitTests.swift
+@@ -0,0 +1,75 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class InterceptionPursuitTests: XCTestCase {
++    func testFullGamesPreserveTheInterceptorAndNameOnlyAnActualOffensivePursuer() throws {
++        let seed: UInt64 = 168817
++        var career = Career(seed: seed)
++        try career.acceptJob(career.openings[0])
++        var short = 0, middle = 0, zero = 0, scores = 0, cleanFilm = 0
++        for fixture in career.schedule.prefix(96) {
++            let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++            let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++            let names = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id,$0.name) })
++            var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(fixture.id))
++            let book = game.finish()
++            var yards = [Int:Int](), touchdowns = [Int:Int](), stops = [Int:Int]()
++            for (i, play) in book.events.enumerated() where play.kind == .interception {
++                let who = try XCTUnwrap(play.defenderID), air = try XCTUnwrap(play.pass?.targetAirYards)
++                let origin = min(100, 100 - play.spot - air)
++                if origin <= 0 { XCTAssertNil(play.returnerID); continue }
++                let run = try XCTUnwrap(play.interceptionRun), gain = try XCTUnwrap(play.returnYards)
++                XCTAssertEqual(run.fieldedAt, origin)
++                XCTAssertEqual(play.returnerID, who)
++                XCTAssertTrue(play.defensiveUnit.contains(who))
++                XCTAssertGreaterThanOrEqual(run.returnTenths, 0)
++                yards[who, default: 0] += gain
++                let defense = play.offenseID == home.id ? away.id : home.id
++                if run.finish == .touchdown {
++                    XCTAssertEqual(origin + gain, 100)
++                    XCTAssertEqual(play.scoringTeam, defense)
++                    XCTAssertGreaterThanOrEqual(play.points, 6)
++                    XCTAssertNil(play.tackle)
++                    touchdowns[who, default: 0] += 1
++                    scores += 1
++                } else if i + 1 < book.events.count {
++                    let next = book.events[i+1]
++                    if next.quarter == play.quarter {
++                        XCTAssertEqual(next.offenseID, defense)
++                        XCTAssertEqual(next.down, 1)
++                        XCTAssertEqual(next.spot, origin + gain)
++                    }
++                }
++                if run.finish == .tackled {
++                    let stop = try XCTUnwrap(run.pursuerID)
++                    XCTAssertTrue(play.offensiveUnit.contains(stop))
++                    XCTAssertEqual(play.tackle?.playerID, stop)
++                    let text = play.film(name: { names[$0] ?? "Unknown" }).chart
++                    XCTAssertTrue(text.contains { $0.label == "Return tackle" && $0.value == names[stop] })
++                    stops[stop, default: 0] += 1
++                } else { XCTAssertNil(run.pursuerID) }
++                if gain == 0 { zero += 1 }
++                if (1...6).contains(gain) { short += 1 }
++                if (14...19).contains(gain) && run.finish != .touchdown { middle += 1 }
++                if cleanFilm == 0 {
++                    let data = try JSONEncoder().encode(play)
++                    XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: data), play)
++                    var obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String:Any])
++                    obj.removeValue(forKey: "interceptionRun")
++                    obj.removeValue(forKey: "tackle")
++                    let old = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: obj))
++                    XCTAssertNil(old.interceptionRun)
++                    XCTAssertFalse(old.film(name: { names[$0] ?? "Unknown" }).chart.contains { $0.label == "Return tackle" })
++                    cleanFilm += 1
++                }
++            }
++            for (who, value) in yards {
++                XCTAssertEqual(book.players[who]?.returnBreakdown?.interceptions.yards, value)
++                XCTAssertEqual(book.players[who]?.returnBreakdown?.interceptions.touchdowns, touchdowns[who, default: 0])
++            }
++            for (who, value) in stops { XCTAssertGreaterThanOrEqual(book.players[who]?.recordedTackles?.solo ?? 0, value) }
++        }
++        XCTAssertGreaterThan(min(short,middle,zero,scores,cleanFilm), 0)
++    }
++}
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 8734d85..f541580 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -1502,13 +1502,20 @@ def recorded_tackle_credits(play):
+                 or defender not in unit or (steering is not None and (steering not in unit or steering == defender))
+                 or stop["forcedOut"] != bool(play.get("ranOutOfBounds"))):
+             raise ValueError(f"Open-field finish disagrees with the recorded run at play {play['id']}")
++    pick = play.get("interceptionRun")
++    if kind == "interception" and pick:
++        who = pick.get("pursuerID")
++        if (who is None) != (chart is None) or (chart and (
++                pick["finish"] != "tackled" or who != chart["playerID"] or chart.get("assistID") is not None)):
++            raise ValueError(f"Return tackle disagrees with the interception at play {play['id']}")
+     if chart is None:
+         return ()
+-    if (kind not in {"run", "scramble", "completion", "sack", "punt"} or play.get("points")
++    if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"} or play.get("points")
++            or (kind == "interception" and pick is None)
+             or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
+         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
+     first, helper = chart["playerID"], chart.get("assistID")
+-    unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
++    unit = play.get("offensiveUnit" if kind in {"punt", "interception"} else "defensiveUnit", [])
+     if first not in unit or (helper is not None and (helper not in unit or helper == first)):
+         raise ValueError(f"Invalid tackle participants at play {play['id']}")
+     if kind == "punt":
+diff --git a/Tools/test_audit_tackles.py b/Tools/test_audit_tackles.py
+index 9841281..22cd559 100644
+--- a/Tools/test_audit_tackles.py
++++ b/Tools/test_audit_tackles.py
+@@ -27,6 +27,16 @@ class RecordedTackleAuditTests(unittest.TestCase):
+             recorded_tackle_credits({**punt, "puntFairCatch": {"receiverID": 12}})
+         self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
+ 
++    def test_interception_return_uses_the_actual_pursuer_from_the_original_offense(self):
++        pick = {"id": 8, "kind": "interception", "offensiveUnit": [13, 19], "defensiveUnit": [24],
++                "defenderID": 24, "returnerID": 24, "interceptionRun": {"finish": "tackled", "pursuerID": 13},
++                "tackle": {"playerID": 13}}
++        self.assertEqual(recorded_tackle_credits(pick), ((13, "solo"),))
++        for change in ({"tackle": {"playerID": 24}}, {"tackle": None}, {"interceptionRun": None},
++                       {"interceptionRun": {"finish": "touchdown", "pursuerID": 13}}, {"points": 6}):
++            with self.subTest(change=change), self.assertRaises(ValueError):
++                recorded_tackle_credits({**pick, **change})
++
+     def test_forced_exit_belongs_to_the_defender_who_removed_the_runner_from_the_field(self):
+         play = {"id": 12, "kind": "run", "defensiveUnit": [7, 9], "carrierID": 14,
+                 "ranOutOfBounds": True, "tackle": {"playerID": 9},

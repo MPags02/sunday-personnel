@@ -1,0 +1,269 @@
+diff --git a/Sources/PersonnelCore/Football/EndZoneInterception.swift b/Sources/PersonnelCore/Football/EndZoneInterception.swift
+new file mode 100644
+index 0000000..34f08c4
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/EndZoneInterception.swift
+@@ -0,0 +1,17 @@
++struct InterceptionSituation {
++    let quarter, seconds, defensiveLead, opponentsTimeouts: Int
++
++    func bringItOut(_ player: Athlete, from spot: Int, closest: Double, laneThreats: Int,
++                    towardsField: Double, decision: Double) -> Bool {
++        let canFinish = quarter == 4 && defensiveLead > 0 && seconds <= max(3, 40 * (3 - opponentsTimeouts))
++        if canFinish { return false }
++        let noOffensiveSnap = quarter == 4 && defensiveLead < 0 && seconds <= 5
++        let crossingPlane = spot == 0 ? 2.0 + towardsField * 0.45 : 0.0
++        let returnValue = 14.35 + crossingPlane + min(7, closest) * 2.25 + towardsField
++            - Double(min(3, laneThreats)) * 1.3 + (player.skills.speed - 70) * 0.075
++        let caution = (player.skills.awareness - 68) * 0.035
++        let pressure = quarter >= 4 && defensiveLead > 0 && seconds <= 120 ? 3.0 : 0
++        let threshold = 20.0 - Double(spot) + caution + pressure - (noOffensiveSnap ? 11 : 0)
++        return returnValue + (decision - 0.5) * 7 > threshold
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 82814f6..f87f539 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -856,13 +856,22 @@ public struct FootballGame {
+     private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
+         if event.kind == .interception {
+             let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
+-            let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
+-            if catchSpot >= 100 { changePossession(at: 20) }
+-            else if let interceptor = group.defense.first(where: { $0.id == event.defenderID }) {
+-                let geometry = random.next(), chase = random.next()
++            let own = min(100, max(-9, 100 - spot - depth))
++            if let interceptor = group.defense.first(where: { $0.id == event.defenderID }) {
++                var fielding = RandomSource(seed: random.state ^ 0xb56b00a1dc7e93ef)
++                let geometry = own <= 0 ? fielding.next() : random.next()
++                let chase = own <= 0 ? fielding.next() : random.next()
++                let lead = side == 0 ? record.awayPoints - record.homePoints : record.homePoints - record.awayPoints
++                let situation = InterceptionSituation(quarter: quarter, seconds: seconds, defensiveLead: lead,
++                    opponentsTimeouts: timeouts[side])
+                 let returned = InterceptionPursuit.run(interceptor, offense: group.offense, event: event,
+-                    own: 100 - catchSpot, catchSeed: geometry, chaseSeed: chase, screenEscort: event.pass?.interceptedScreenEscort)
++                    own: own, catchSeed: geometry, chaseSeed: chase, screenEscort: event.pass?.interceptedScreenEscort,
++                    situation: situation)
+                 event.interceptionRun = returned.chart
++                if returned.chart.finish == .touchback || returned.chart.finish == .momentum {
++                    changePossession(at: returned.chart.finish == .momentum ? own : 20)
++                    return
++                }
+                 event.returnerID = interceptor.id
+                 event.returnYards = returned.yards
+                 if returned.chart.finish == .touchdown {
+@@ -870,9 +879,9 @@ public struct FootballGame {
+                     touchdown(for: 1 - side, event: &event)
+                 } else {
+                     if returned.chart.finish == .sideline { event.ranOutOfBounds = true }
+-                    changePossession(at: 100 - catchSpot + returned.yards)
++                    changePossession(at: (returned.chart.returnFrom ?? own) + returned.yards)
+                 }
+-            } else { changePossession(at: 100 - catchSpot) }
++            } else { changePossession(at: own <= 0 ? 20 : own) }
+             return
+         }
+         event.yards = min(100 - spot, max(-spot, event.yards))
+diff --git a/Sources/PersonnelCore/Football/InterceptionPursuit.swift b/Sources/PersonnelCore/Football/InterceptionPursuit.swift
+index 39794ff..4572b6f 100644
+--- a/Sources/PersonnelCore/Football/InterceptionPursuit.swift
++++ b/Sources/PersonnelCore/Football/InterceptionPursuit.swift
+@@ -2,12 +2,14 @@ import Foundation
+ 
+ struct InterceptionRun: Codable, Equatable {
+     let fieldedAt: Int
++    var returnFrom: Int?
++    var attemptedFromEndZone: Bool?
+     let finish: Finish
+     let pursuerID: Int?
+     let returnTenths: Int
+ 
+     enum Finish: String, Codable {
+-        case tackled, sideline, touchdown
++        case tackled, sideline, touchdown, touchback, momentum
+     }
+ }
+ 
+@@ -34,7 +36,8 @@ struct InterceptionPursuit {
+     /// The intended target starts at the pass. The other players turn from their routes,
+     /// the pocket or their actual protection duty when they recognize the change of possession.
+     static func run(_ interceptor: Athlete, offense: [Athlete], event: PlayEvent, own: Int,
+-                    catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil) -> Outcome {
++                    catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil,
++                    situation: InterceptionSituation? = nil) -> Outcome {
+         var catchDraw = RandomSource(seed: catchSeed), pursuit = RandomSource(seed: chaseSeed)
+         let air = Double(event.pass?.targetAirYards ?? 0)
+         let slot = offense.firstIndex { $0.id == event.targetID } ?? 9
+@@ -100,20 +103,47 @@ struct InterceptionPursuit {
+         }
+         let targetAhead = chasers.contains { $0.athlete.id == event.targetID && $0.forward > 0.5 }
+         let backstep = targetAhead ? reverseTime : 0
++        var origin = own
++        if let situation, own <= 4 {
++            let closest = chasers.map { hypot($0.forward, $0.across - width) }.min() ?? 20
++            let threats = chasers.filter { $0.forward > 0 && $0.forward < 8 && abs($0.across - width) < 4 }.count
++            if own > 0 && !undercut && air >= 12 {
++                // A defender running with a vertical route can secure it before his momentum stops.
++                // A deliberate reversal after he turns is different and gets no momentum exception.
++                let drift = catchDraw.unit() < 0.55 ? 0.4 + 4.1 * catchDraw.unit() : 0
++                if drift >= Double(own) { origin = min(0, own - Int(drift.rounded())) }
++            }
++            if origin <= 0 {
++                let leave = situation.bringItOut(interceptor, from: origin, closest: closest,
++                    laneThreats: threats, towardsField: initialSpeed, decision: catchDraw.unit())
++                if !leave {
++                    return Outcome(yards: 0, chart: .init(fieldedAt: own, returnFrom: origin, attemptedFromEndZone: false,
++                        finish: own > 0 ? .momentum : .touchback, pursuerID: nil, returnTenths: Int((gathering * 10).rounded())))
++                }
++            }
++        }
+         var t = 0.0, beaten = Set<Int>()
++        func result(_ gain: Int, _ finish: InterceptionRun.Finish, _ who: Int?) -> Outcome {
++            let deadInEndZone = origin <= 0 && origin + gain <= 0
++            return Outcome(yards: deadInEndZone ? 0 : gain,
++                chart: .init(fieldedAt: own, returnFrom: origin == own && own > 0 ? nil : origin,
++                    attemptedFromEndZone: origin <= 0 ? true : nil,
++                    finish: deadInEndZone ? (own > 0 ? .momentum : .touchback) : finish,
++                    pursuerID: who, returnTenths: Int((t * 10).rounded())))
++        }
+         while t < 24 {
+             let moving = max(0, t - gathering), running = max(0, moving - backstep)
+             let building = min(running, (top - initialSpeed) / acceleration)
+             let travel = initialSpeed * building + 0.5 * acceleration * building * building + top * (running - building)
+             let retreat = min(backstep, moving) * 2.35
+-            let forward = max(Double(1 - own), travel / hypot(1, angle) - retreat)
++            let forward = max(origin > 0 ? Double(1 - origin) : 0, travel / hypot(1, angle) - retreat)
+             let across = width + side * carryOut * min(t, gathering) + angle * min(26, travel)
+-            let yards = min(100 - own, Int(forward.rounded()))
+-            if forward >= Double(100 - own) {
+-                return Outcome(yards: 100 - own, chart: .init(fieldedAt: own, finish: .touchdown, pursuerID: nil, returnTenths: Int((t * 10).rounded())))
++            let yards = min(100 - origin, Int(forward.rounded()))
++            if forward >= Double(100 - origin) {
++                return result(100 - origin, .touchdown, nil)
+             }
+             if abs(across) >= 26.67 {
+-                return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .sideline, pursuerID: nil, returnTenths: Int((t * 10).rounded())))
++                return result(min(99 - origin, yards), .sideline, nil)
+             }
+             for chaser in chasers where !beaten.contains(chaser.athlete.id) {
+                 guard chaser.canReach(forward: forward, across: across, at: t) else { continue }
+@@ -121,7 +151,7 @@ struct InterceptionPursuit {
+                 let balance = (body.power - interceptor.skills.power) * 0.0038 + (body.awareness - interceptor.skills.awareness) * 0.0018
+                 let held = (travel < 0.5 ? 0.97 : 0.72) + balance - min(0.12, travel * 0.006)
+                 if chaser.wrap < max(0.32,min(0.99,held)) {
+-                    return Outcome(yards: min(99 - own, yards), chart: .init(fieldedAt: own, finish: .tackled, pursuerID: chaser.athlete.id, returnTenths: Int((t * 10).rounded())))
++                    return result(min(99 - origin, yards), .tackled, chaser.athlete.id)
+                 }
+                 beaten.insert(chaser.athlete.id)
+             }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 6195321..ab0d4f4 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -478,6 +478,17 @@ public extension PlayEvent {
+                 film.chart.append(FilmFact(label: "Inside end", value: name(defensiveUnit[side.inside])))
+             }
+         }
++        if let pick = interceptionRun {
++            if pick.finish == .touchback { film.result += " · touchback" }
++            if pick.finish == .momentum { film.result += " · momentum to end zone" }
++            if pick.fieldedAt <= 0 || pick.returnFrom != nil {
++                let catchMark = pick.fieldedAt < 0 ? "\(-pick.fieldedAt) yd deep" : pick.fieldedAt == 0 ? "Goal line" : "Own \(pick.fieldedAt)"
++                film.chart.append(FilmFact(label: "Intercepted at", value: catchMark))
++                if pick.finish == .touchback || pick.finish == .momentum {
++                    film.chart.append(FilmFact(label: "Ball awarded", value: "Own \(pick.finish == .momentum ? pick.fieldedAt : 20)"))
++                }
++            }
++        }
+         if kind == .interception, let returnYards, !returnDistanceInColumn { film.result += " · \(returnYards)-yard return" }
+         return film
+     }
+diff --git a/Sources/PersonnelCore/Football/TackleCredit.swift b/Sources/PersonnelCore/Football/TackleCredit.swift
+index a071217..857b281 100644
+--- a/Sources/PersonnelCore/Football/TackleCredit.swift
++++ b/Sources/PersonnelCore/Football/TackleCredit.swift
+@@ -64,7 +64,7 @@ extension PlayEvent {
+         case .run, .scramble, .completion, .sack, .punt: return true
+         case .interception:
+             guard let id = interceptionRun?.pursuerID else { return false }
+-            return interceptionRun?.finish == .tackled && offensiveUnit.contains(id)
++            return offensiveUnit.contains(id)
+         default: return false
+         }
+     }
+diff --git a/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift b/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift
+new file mode 100644
+index 0000000..c483d53
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/EndZoneInterceptionTests.swift
+@@ -0,0 +1,69 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class EndZoneInterceptionTests: XCTestCase {
++    func testClockDistanceAndVisibleTrafficChangeTheDecisionBeforeTheReturn() throws {
++        let league = Career(seed: 168817)
++        let cb = try XCTUnwrap(league.clubs[0].players.first { $0.position == .cb })
++        let ordinary = InterceptionSituation(quarter: 2, seconds: 468, defensiveLead: 0, opponentsTimeouts: 2)
++        let protectedLead = InterceptionSituation(quarter: 4, seconds: 18, defensiveLead: 3, opponentsTimeouts: 1)
++        let lastChance = InterceptionSituation(quarter: 4, seconds: 3, defensiveLead: -3, opponentsTimeouts: 2)
++        XCTAssertFalse(protectedLead.bringItOut(cb, from: 0, closest: 8, laneThreats: 0, towardsField: 4, decision: 1))
++        XCTAssertFalse(ordinary.bringItOut(cb, from: -8, closest: 0.4, laneThreats: 2, towardsField: 0, decision: 0.5))
++        XCTAssertTrue(ordinary.bringItOut(cb, from: 0, closest: 5, laneThreats: 0, towardsField: 3, decision: 0.5))
++        XCTAssertFalse(ordinary.bringItOut(cb, from: -4, closest: 3, laneThreats: 2, towardsField: 1, decision: 0.4))
++        XCTAssertTrue(lastChance.bringItOut(cb, from: -4, closest: 3, laneThreats: 2, towardsField: 1, decision: 0.4))
++    }
++
++    func testSignedFixturesKeepTheAwardTheLiveRunAndOriginalGoalDistinct() throws {
++        let seed: UInt64 = 168817
++        var league = Career(seed: seed)
++        try league.acceptJob(league.openings[0])
++        var knee = 0, ran = 0, fromField = 0
++        for f in league.schedule where f.week <= 18 {
++            let home = league.weeklyPlan(for: f.home, against: f.away).team
++            let away = league.weeklyPlan(for: f.away, against: f.home).team
++            var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(f.id))
++            let book = game.finish()
++            for (i, p) in book.events.enumerated() where p.kind == .interception {
++                let chart = try XCTUnwrap(p.interceptionRun)
++                let origin = min(100, max(-9,100 - p.spot - (try XCTUnwrap(p.pass?.targetAirYards))))
++                XCTAssertEqual(chart.fieldedAt, origin)
++                guard origin <= 0 || chart.finish == .momentum else { continue }
++                let spot: Int
++                if chart.finish == .touchback || chart.finish == .momentum {
++                    XCTAssertNil(p.returnerID)
++                    XCTAssertNil(p.returnYards)
++                    XCTAssertEqual(p.points, 0)
++                    if chart.finish == .momentum {
++                        fromField += 1
++                        XCTAssertGreaterThan(origin, 0)
++                        XCTAssertLessThanOrEqual(try XCTUnwrap(chart.returnFrom), 0)
++                        spot = origin
++                    } else {
++                        knee += 1
++                        XCTAssertLessThanOrEqual(origin, 0)
++                        spot = 20
++                    }
++                } else {
++                    ran += 1
++                    XCTAssertTrue(chart.attemptedFromEndZone == true)
++                    XCTAssertEqual(p.defenderID, p.returnerID)
++                    spot = (chart.returnFrom ?? origin) + (try XCTUnwrap(p.returnYards))
++                    if chart.finish == .touchdown { XCTAssertEqual(spot, 100); XCTAssertGreaterThanOrEqual(p.points, 6) }
++                    else { XCTAssertTrue((1...99).contains(spot)) }
++                }
++                if chart.finish != .touchdown, i + 1 < book.events.count, book.events[i+1].quarter == p.quarter {
++                    XCTAssertEqual(book.events[i+1].spot, spot)
++                    XCTAssertNotEqual(book.events[i+1].offenseID, p.offenseID)
++                    XCTAssertEqual(book.events[i+1].down, 1)
++                }
++                XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(p)),p)
++            }
++        }
++        XCTAssertGreaterThan(knee,0)
++        XCTAssertGreaterThan(ran,0)
++        XCTAssertGreaterThan(fromField,0)
++    }
++}
