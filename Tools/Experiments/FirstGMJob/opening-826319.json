@@ -1,0 +1,219 @@
+{
+  "seed": 826319,
+  "initialOffer": 2,
+  "vacancies": [
+    {
+      "club": "Silver Basin Comets",
+      "cells": [
+        "Silver Basin Comets",
+        "7 wins",
+        "Win 7 games",
+        "4 yr",
+        "$48.85M"
+      ],
+      "offer": "Extension talks split the front office.\n\n$48.85M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nQuincy Morris, 21, already holds a starting EDGE job with 4 years of team control. His staff grade is 90. The coaches see him in the pass rusher role.\n\nDT Logan Lewis, 33, starts ahead of Kwame Finch, 23. The club's staff grades them 80 and 77."
+    },
+    {
+      "club": "Cypress City Kings",
+      "cells": [
+        "Cypress City Kings",
+        "7 wins",
+        "Reach the playoffs",
+        "4 yr",
+        "$41.75M"
+      ],
+      "offer": "Ownership changed direction after the season.\n\n$41.75M cap room · 6 picks in the next draft. The first selection currently owned is in round 2.\n\nMateo Baptiste and Devin Burgess are approaching free agency at CB. 2 reserves at that position have at least two years under contract.\n\nAmari Mensah, 21, already holds a starting OG job with 2 years of team control. His staff grade is 90. The coaches see him in the pass protector role."
+    },
+    {
+      "club": "Lake City Herons",
+      "cells": [
+        "Lake City Herons",
+        "14 wins",
+        "Reach the conference final",
+        "2 yr",
+        "$18.90M"
+      ],
+      "offer": "The previous GM retired.\n\n$18.90M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nJordan Alvarez, 21, already holds a starting OG job with 4 years of team control. His staff grade is 99. The coaches see him in the pass protector role.\n\nSeth Chen and Brennan Daniels are approaching free agency at OT. 2 reserves at that position have at least two years under contract."
+    }
+  ],
+  "before": {
+    "year": 2026,
+    "club": "Lake City Herons",
+    "roster": {
+      "count": 53,
+      "aged27Plus": 25,
+      "withSeasonStats": 0,
+      "aged27PlusWithSeasonStats": 0
+    },
+    "market": {
+      "count": 70,
+      "aged27Plus": 40,
+      "withSeasonStats": 0,
+      "aged27PlusWithSeasonStats": 0
+    },
+    "examples": [
+      {
+        "cells": [
+          "Tristan Cooper",
+          "QB1",
+          "64–76",
+          "22",
+          "3 yr · $6.15M/yr"
+        ],
+        "stats": [],
+        "publicGrade": "64–76",
+        "heading": [
+          "Timing passer  ·  Identify the rush and deliver to the first open window.",
+          "",
+          "This staff values early releases.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Seth Chen",
+          "OT1",
+          "84–96",
+          "32",
+          "1 yr · $7.20M/yr"
+        ],
+        "stats": [],
+        "publicGrade": "84–96",
+        "heading": [
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          "",
+          "The run game leans on power.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "David Andrade",
+          "OT",
+          "65–77",
+          "Reserve workload",
+          "$4.85M"
+        ],
+        "stats": [],
+        "publicGrade": "65–77",
+        "heading": [
+          "Reserve workload · No position snaps recorded",
+          "",
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          ""
+        ]
+      }
+    ],
+    "leagueHistory": [],
+    "savedCompletedYears": []
+  },
+  "nextYear": {
+    "year": 2027,
+    "club": "Lake City Herons",
+    "roster": {
+      "count": 53,
+      "aged27Plus": 21,
+      "withSeasonStats": 44,
+      "aged27PlusWithSeasonStats": 20
+    },
+    "market": {
+      "count": 226,
+      "aged27Plus": 147,
+      "withSeasonStats": 158,
+      "aged27PlusWithSeasonStats": 125
+    },
+    "examples": [
+      {
+        "cells": [
+          "Tristan Cooper",
+          "QB1",
+          "70",
+          "23",
+          "2 yr · $6.15M/yr"
+        ],
+        "stats": [
+          "2026 regular season · 355/556 comp/att · 3780 pass yd · 19 TD · 13 INT · 54 sacks taken · 2 rush TD",
+          "1101 snaps",
+          "34 carries · 101 rush yd",
+          "QB sneaks · 7 for 7 yd · 2 TD · 5 first downs · 5 charted contacts",
+          "Scrambles · 15 for 106 yd",
+          "Kneels · 12 for -12 yd",
+          "Downfield looks / throws · 135/72",
+          "151 pressured dropbacks",
+          "Charted pressures by first read · Downfield 72/135 · Short 79/486",
+          "66 progressions · 38 second-read throws · 17 late pressures",
+          "37 clean second-read windows · 17 cut short on 66 charted progressions",
+          "Downfield-route throws · 72/552 attempts excluding spikes"
+        ],
+        "publicGrade": "70",
+        "heading": [
+          "Timing passer  ·  Identify the rush and deliver to the first open window.",
+          "",
+          "This staff values early releases.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Devin Brooks",
+          "OT1",
+          "75",
+          "25",
+          "2 yr · $5.75M/yr"
+        ],
+        "stats": [
+          "2026 regular season · 4 sacks allowed · 249 charted pass blocks",
+          "915 offense · 75 special teams · 511 recorded in pass protection",
+          "37 pressures allowed on 249 charted pass blocks · 4 after the first threat · 33 first pressures vs 34.7 expected on 249 comparable snaps",
+          "373 run-blocking snaps (112 wide zone)",
+          "224/249 charted pass sets without chip contact · 10 missed chips"
+        ],
+        "publicGrade": "75",
+        "heading": [
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          "",
+          "The run game leans on power.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Mohamed Adeyemi",
+          "RB",
+          "52–63",
+          "Reserve workload",
+          "$0.75M"
+        ],
+        "stats": [
+          "2026 regular season · 4 carries · 8 rush yd · 0 rush TD",
+          "14 offense · 96 special teams snaps",
+          "Contact · -0.7 yd before / 3.0 after per carry (3 charted)",
+          "Kick returns · 35 for 810 yd",
+          "Open on first read · 0/2",
+          "4 designed carries (1 wide zone)"
+        ],
+        "publicGrade": "52–63",
+        "heading": [
+          "Reserve workload · 14 recent position snaps · 14 snaps in your scheme",
+          "2026 film · Kick returns · 35 for 810 yd",
+          "",
+          "Power runner  ·  Hit the first crease and sustain contact behind the guards."
+        ]
+      }
+    ],
+    "leagueHistory": [
+      [
+        "2026",
+        "Laurel City Swifts",
+        "Lake City Herons"
+      ]
+    ],
+    "savedCompletedYears": [
+      2026
+    ]
+  },
+  "secondsToNew": 0.12,
+  "secondsToPlayThrough": 31.55,
+  "originalBytes": 486326,
+  "afterOneSeasonBytes": 5127003
+}

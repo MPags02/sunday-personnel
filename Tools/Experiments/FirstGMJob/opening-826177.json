@@ -1,0 +1,217 @@
+{
+  "seed": 826177,
+  "initialOffer": 0,
+  "vacancies": [
+    {
+      "club": "Magnolia Forge",
+      "cells": [
+        "Magnolia Forge",
+        "3 wins",
+        "Win 5 games",
+        "1 yr",
+        "$53.25M"
+      ],
+      "offer": "Ownership changed direction after the season.\n\n$53.25M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nCB Rafael Quinn, 31, starts ahead of Isaiah Scott, 22. The club's staff grades them 64 and 64.\n\nBrandon Reid, 23, already holds a starting EDGE job with 3 years of team control. His staff grade is 79. The coaches see him in the run defender role."
+    },
+    {
+      "club": "Tidewater Ospreys",
+      "cells": [
+        "Tidewater Ospreys",
+        "8 wins",
+        "Finish with a winning record",
+        "2 yr",
+        "$52.10M"
+      ],
+      "offer": "Extension talks split the front office.\n\n$52.10M cap room · 6 picks in the next draft. The first selection currently owned is in round 2.\n\nFrancisco Singh, 24, already holds a starting OT job with 3 years of team control. His staff grade is 89. The coaches see him in the pass protector role.\n\nTheo Park and Xavier Alvarez are approaching free agency at WR. 3 reserves at that position have at least two years under contract."
+    },
+    {
+      "club": "Flint Hills Copperheads",
+      "cells": [
+        "Flint Hills Copperheads",
+        "10 wins",
+        "Reach the conference final",
+        "4 yr",
+        "$51.05M"
+      ],
+      "offer": "The previous GM left for another club.\n\n$51.05M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nDorian Shah and Sean Boyd are approaching free agency at DT. 1 reserves at that position have at least two years under contract.\n\nEdwin Carroll, 24, already holds a starting WR job with 3 years of team control. His staff grade is 83. The coaches see him in the field stretcher role."
+    }
+  ],
+  "before": {
+    "year": 2026,
+    "club": "Magnolia Forge",
+    "roster": {
+      "count": 53,
+      "aged27Plus": 34,
+      "withSeasonStats": 0,
+      "aged27PlusWithSeasonStats": 0
+    },
+    "market": {
+      "count": 70,
+      "aged27Plus": 39,
+      "withSeasonStats": 0,
+      "aged27PlusWithSeasonStats": 0
+    },
+    "examples": [
+      {
+        "cells": [
+          "Cole Boyd",
+          "QB1",
+          "72–86",
+          "34",
+          "1 yr · $13.35M/yr"
+        ],
+        "stats": [],
+        "publicGrade": "72–86",
+        "heading": [
+          "Vertical passer  ·  Hold for the downfield break and drive the ball outside.",
+          "",
+          "The coordinator wants downfield reads.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Asa Fuller",
+          "OT1",
+          "81–95",
+          "33",
+          "4 yr · $10.75M/yr"
+        ],
+        "stats": [],
+        "publicGrade": "81–95",
+        "heading": [
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          "",
+          "The run game leans on power.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Mateo Hall",
+          "DT",
+          "64–78",
+          "Starter workload",
+          "$5.55M"
+        ],
+        "stats": [],
+        "publicGrade": "64–78",
+        "heading": [
+          "Starter workload · No position snaps recorded",
+          "",
+          "Run defender  ·  Hold the gap and keep the linebackers clean.",
+          ""
+        ]
+      }
+    ],
+    "leagueHistory": [],
+    "savedCompletedYears": []
+  },
+  "nextYear": {
+    "year": 2027,
+    "club": "Lake City Herons",
+    "roster": {
+      "count": 53,
+      "aged27Plus": 28,
+      "withSeasonStats": 42,
+      "aged27PlusWithSeasonStats": 28
+    },
+    "market": {
+      "count": 232,
+      "aged27Plus": 156,
+      "withSeasonStats": 178,
+      "aged27PlusWithSeasonStats": 140
+    },
+    "examples": [
+      {
+        "cells": [
+          "Daniel Porter",
+          "QB1",
+          "65",
+          "35",
+          "1 yr · $5.90M/yr"
+        ],
+        "stats": [
+          "2026 regular season · 273/464 comp/att · 3021 pass yd · 10 TD · 6 INT · 46 sacks taken",
+          "818 snaps",
+          "9 carries · 61 rush yd",
+          "Scrambles · 8 for 62 yd",
+          "Kneels · 1 for -1 yd",
+          "Downfield looks / throws · 68/27",
+          "113 pressured dropbacks",
+          "Charted pressures by first read · Downfield 40/68 · Short 73/447",
+          "35 progressions · 20 second-read throws · 8 late pressures",
+          "20 clean second-read windows · 8 cut short on 35 charted progressions",
+          "Downfield-route throws · 27/461 attempts excluding spikes"
+        ],
+        "publicGrade": "65",
+        "heading": [
+          "Timing passer  ·  Identify the rush and deliver to the first open window.",
+          "",
+          "This staff values early releases.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Oliver Harlan",
+          "OT1",
+          "78",
+          "31",
+          "2 yr · $10.60M/yr"
+        ],
+        "stats": [
+          "2026 regular season · 8 sacks allowed · 330 charted pass blocks",
+          "1088 offense · 65 special teams · 665 recorded in pass protection",
+          "31 pressures allowed on 330 charted pass blocks · 3 after the first threat · 28 first pressures vs 41.5 expected on 330 comparable snaps",
+          "388 run-blocking snaps (73 wide zone)",
+          "303/330 charted pass sets without chip contact · 5 missed chips"
+        ],
+        "publicGrade": "78",
+        "heading": [
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          "",
+          "The run game leans on power.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Alonzo Coleman",
+          "TE",
+          "55–63",
+          "Reserve workload",
+          "$0.75M"
+        ],
+        "stats": [
+          "2026 regular season · 0/1 rec/tgt · 0 rec yd · 0 rec TD",
+          "23 offense · 313 special teams snaps",
+          "Catches/targets · Under 20 air yd 0/1 · 20+ air yd 0/0",
+          "Open on first read · 0/2",
+          "1 successful chip on 2 pickups. Bought time for the intended read on 0."
+        ],
+        "publicGrade": "55–63",
+        "heading": [
+          "Reserve workload · 23 recent position snaps · 125 preseason snaps",
+          "2026 film · No deep targets on 1 charted throw",
+          "",
+          "Route preference · Pushes routes downfield"
+        ]
+      }
+    ],
+    "leagueHistory": [
+      [
+        "2026",
+        "Iron Harbor Riveters",
+        "Channel Bay Otters"
+      ]
+    ],
+    "savedCompletedYears": [
+      2026
+    ]
+  },
+  "secondsToNew": 0.12,
+  "secondsToPlayThrough": 31.53,
+  "originalBytes": 486613,
+  "afterOneSeasonBytes": 5165137
+}

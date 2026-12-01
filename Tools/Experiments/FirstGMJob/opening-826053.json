@@ -1,0 +1,226 @@
+{
+  "seed": 826053,
+  "initialOffer": 1,
+  "vacancies": [
+    {
+      "club": "Laurel City Swifts",
+      "cells": [
+        "Laurel City Swifts",
+        "7 wins",
+        "Win 6 games",
+        "2 yr",
+        "$36.35M"
+      ],
+      "offer": "Extension talks split the front office.\n\n$36.35M cap room · 8 picks in the next draft. The club has 2 first-round picks, including one from Mill Creek Foundry.\n\nJulián Knight, 22, already holds a starting EDGE job with 3 years of team control. His staff grade is 85. The coaches see him in the pass rusher role.\n\nTE Asa Berry, 33, starts ahead of Cole Cobb, 21. The club's staff grades them 69 and 67."
+    },
+    {
+      "club": "Gulf Landing Skippers",
+      "cells": [
+        "Gulf Landing Skippers",
+        "8 wins",
+        "Reach the playoffs",
+        "2 yr",
+        "$18.70M"
+      ],
+      "offer": "The previous GM left for another club.\n\n$18.70M cap room · 6 picks in the next draft. The first selection currently owned is in round 2.\n\nDevin Gordon and Blake Little are approaching free agency at S. 1 reserves at that position have at least two years under contract.\n\nCyrus Howard, 23, already holds a starting CB job with 3 years of team control. His staff grade is 99. The coaches see him in the man coverage role."
+    },
+    {
+      "club": "Rain City Cedars",
+      "cells": [
+        "Rain City Cedars",
+        "10 wins",
+        "Reach the conference final",
+        "2 yr",
+        "$13.30M"
+      ],
+      "offer": "The previous GM retired.\n\n$13.30M cap room · 7 picks in the next draft. The club holds its own first-round pick.\n\nThe club has $13.3M in cap room. Its largest commitment is OT George Campbell at $20.8M this year.\n\nCharles Rhodes-Smith, 21, already holds a starting CB job with 3 years of team control. His staff grade is 85. The coaches see him in the zone coverage role."
+    }
+  ],
+  "before": {
+    "year": 2026,
+    "club": "Gulf Landing Skippers",
+    "roster": {
+      "count": 53,
+      "aged27Plus": 34,
+      "withSeasonStats": 0,
+      "aged27PlusWithSeasonStats": 0
+    },
+    "market": {
+      "count": 70,
+      "aged27Plus": 50,
+      "withSeasonStats": 0,
+      "aged27PlusWithSeasonStats": 0
+    },
+    "examples": [
+      {
+        "cells": [
+          "Keane Aldridge",
+          "QB1",
+          "63–77",
+          "24",
+          "2 yr · $4.50M/yr"
+        ],
+        "stats": [],
+        "publicGrade": "63–77",
+        "heading": [
+          "Vertical passer  ·  Hold for the downfield break and drive the ball outside.",
+          "",
+          "The coordinator wants downfield reads.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Alonzo Holland",
+          "OT1",
+          "67–81",
+          "22",
+          "3 yr · $4.55M/yr"
+        ],
+        "stats": [],
+        "publicGrade": "67–81",
+        "heading": [
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          "",
+          "The run game leans on power.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Brett Armstrong",
+          "EDGE",
+          "73–87",
+          "Starter workload",
+          "$13.55M"
+        ],
+        "stats": [],
+        "publicGrade": "73–87",
+        "heading": [
+          "Starter workload · No position snaps recorded",
+          "",
+          "Pass rusher  ·  Win a one-on-one and shorten the quarterback's clock.",
+          ""
+        ]
+      }
+    ],
+    "leagueHistory": [],
+    "savedCompletedYears": []
+  },
+  "nextYear": {
+    "year": 2027,
+    "club": "Gulf Landing Skippers",
+    "roster": {
+      "count": 53,
+      "aged27Plus": 29,
+      "withSeasonStats": 43,
+      "aged27PlusWithSeasonStats": 29
+    },
+    "market": {
+      "count": 217,
+      "aged27Plus": 137,
+      "withSeasonStats": 157,
+      "aged27PlusWithSeasonStats": 122
+    },
+    "examples": [
+      {
+        "cells": [
+          "Keane Aldridge",
+          "QB1",
+          "65",
+          "25",
+          "1 yr · $4.50M/yr"
+        ],
+        "stats": [
+          "2026 regular season · 348/635 comp/att · 4229 pass yd · 29 TD · 20 INT · 42 sacks taken · 2 rush TD",
+          "1058 snaps",
+          "29 carries · 90 rush yd",
+          "Read option · 4 keeps / 8 gives · 7/12 correct · 3 late",
+          "Designed keeps · 4 for 21 yd · 0 first downs · 3 charted contacts",
+          "QB sneaks · 2 for 2 yd · 1 TD · 2 first downs · 1 charted contact",
+          "Scrambles · 13 for 77 yd · 1 TD",
+          "Kneels · 10 for -10 yd",
+          "Downfield looks / throws · 237/140",
+          "176 pressured dropbacks",
+          "Charted pressures by first read · Downfield 116/237 · Short 60/445",
+          "6 designed carries (0 wide zone)",
+          "15 progressions · 7 second-read throws · 7 late pressures",
+          "6 clean second-read windows · 7 cut short on 15 charted progressions",
+          "Downfield-route throws · 140/627 attempts excluding spikes"
+        ],
+        "publicGrade": "65",
+        "heading": [
+          "Vertical passer  ·  Hold for the downfield break and drive the ball outside.",
+          "",
+          "The coordinator wants downfield reads.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Alonzo Holland",
+          "OT1",
+          "73",
+          "23",
+          "2 yr · $4.55M/yr"
+        ],
+        "stats": [
+          "2026 regular season · 10 sacks allowed · 373 charted pass blocks",
+          "1084 offense · 75 special teams · 707 recorded in pass protection",
+          "44 pressures allowed on 373 charted pass blocks · 2 after the first threat · 42 first pressures vs 61.0 expected on 373 comparable snaps",
+          "332 run-blocking snaps (105 wide zone)",
+          "314/373 charted pass sets without chip contact · 14 missed chips"
+        ],
+        "publicGrade": "73",
+        "heading": [
+          "Pass protector  ·  Protect the corner against the edge rush.",
+          "",
+          "The run game leans on power.",
+          ""
+        ]
+      },
+      {
+        "cells": [
+          "Louis Reese",
+          "TE",
+          "69–71",
+          "Reserve workload",
+          "$2.35M"
+        ],
+        "stats": [
+          "2026 regular season · 59/85 rec/tgt · 791 rec yd · 8 rec TD",
+          "986 offense · 313 special teams snaps",
+          "Catches/targets · Under 20 air yd 52/74 · 20+ air yd 7/11",
+          "0 sacks allowed · 2 charted pass blocks",
+          "Open on first read · 64/112",
+          "63 catchable targets · 4 drops",
+          "0 pressures allowed on 2 charted pass blocks · 0 first pressures vs 0.4 expected on 2 comparable snaps",
+          "2/2 charted pass sets without chip contact",
+          "Second read · open on 7/15 · 7/9 caught",
+          "36 successful chips on 60 pickups. Bought time for the intended read on 1."
+        ],
+        "publicGrade": "69–71",
+        "heading": [
+          "Reserve workload · 986 recent position snaps · 39 preseason snaps",
+          "2026 film · 7/11 on targets of 20+ air yards",
+          "",
+          "Route preference · Mixes short and vertical breaks"
+        ]
+      }
+    ],
+    "leagueHistory": [
+      [
+        "2026",
+        "Gulf Landing Skippers",
+        "Piedmont Copperwings"
+      ]
+    ],
+    "savedCompletedYears": [
+      2026
+    ]
+  },
+  "secondsToNew": 0.12,
+  "secondsToPlayThrough": 31.19,
+  "originalBytes": 485235,
+  "afterOneSeasonBytes": 5150651
+}
