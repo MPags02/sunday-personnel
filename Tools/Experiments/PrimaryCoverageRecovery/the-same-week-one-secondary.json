@@ -1,0 +1,210 @@
+{
+  "openingFileSha256": "eed9a55538873e8ca78db7a9ac1bda46504706ba288528cb0f2a31ab7830ea5c",
+  "seasons": {
+    "baseline-corner-job-for-matched-recovery": {
+      "seed": 1127017,
+      "club": "Prairie City Bison",
+      "corner": [
+        "Ezra Reynolds",
+        "CB2",
+        "72",
+        "28",
+        "2 yr · $5.75M/yr"
+      ],
+      "promoted": false,
+      "games": 17,
+      "totalClubBreakups": 14,
+      "selectedCornerBreakups": 2,
+      "types": {},
+      "examples": {}
+    },
+    "matched-defender-first": {
+      "seed": 1127017,
+      "club": "Prairie City Bison",
+      "corner": [
+        "Ezra Reynolds",
+        "CB2",
+        "72",
+        "28",
+        "2 yr · $5.75M/yr"
+      ],
+      "promoted": false,
+      "games": 17,
+      "totalClubBreakups": 16,
+      "selectedCornerBreakups": 2,
+      "types": {
+        "direct breakup": 2
+      },
+      "examples": {
+        "direct breakup": {
+          "week": 1,
+          "name": "Jesse Duarte",
+          "target": "Asher Lowe",
+          "airYards": 11,
+          "snap": [
+            "Q1 14:51",
+            "Big Bend Rooks",
+            "Pass broken up · downfield route",
+            "0"
+          ],
+          "detail": "Q1 14:51 · 1 & 10 · Own 24 · Big Bend Rooks\nTarget: Asher Lowe\nPressure: Owen Cooper\nBreakup: Jesse Duarte",
+          "chart": [
+            "In coverage: Jesse Duarte",
+            "Contact: At the ball",
+            "Target depth: 11 air yd",
+            "Deep safety: Jesse Duarte",
+            "Pickup: Devon Armstrong vs. Amir Reese · contact",
+            "Quarterback: Jalen Tanner",
+            "First read: Asher Lowe · Post",
+            "Blocker: Marcel Clarke",
+            "QB decision: 2.22 s",
+            "Route ready: 2.10 s",
+            "Rush lane: Interior",
+            "Pressure arrival: 2.15 s",
+            "Offense: Wide zone",
+            "Coverage: Disguised zone"
+          ]
+        }
+      }
+    },
+    "matched-defender-first-promoted": {
+      "seed": 1127017,
+      "club": "Prairie City Bison",
+      "corner": [
+        "Ezra Reynolds",
+        "CB2",
+        "72",
+        "28",
+        "2 yr · $5.75M/yr"
+      ],
+      "promoted": true,
+      "games": 17,
+      "totalClubBreakups": 20,
+      "selectedCornerBreakups": 1,
+      "types": {},
+      "examples": {}
+    },
+    "matched-both": {
+      "seed": 1127017,
+      "club": "Prairie City Bison",
+      "corner": [
+        "Ezra Reynolds",
+        "CB2",
+        "72",
+        "28",
+        "2 yr · $5.75M/yr"
+      ],
+      "promoted": false,
+      "games": 17,
+      "totalClubBreakups": 19,
+      "selectedCornerBreakups": 0,
+      "types": {
+        "direct breakup": 2,
+        "interception attempt": 2
+      },
+      "examples": {
+        "direct breakup": {
+          "week": 1,
+          "name": "Jesse Duarte",
+          "target": "Asher Lowe",
+          "airYards": 11,
+          "snap": [
+            "Q1 14:51",
+            "Big Bend Rooks",
+            "Pass broken up · downfield route",
+            "0"
+          ],
+          "detail": "Q1 14:51 · 1 & 10 · Own 24 · Big Bend Rooks\nTarget: Asher Lowe\nPressure: Owen Cooper\nBreakup: Jesse Duarte",
+          "chart": [
+            "In coverage: Jesse Duarte",
+            "Contact: At the ball",
+            "Target depth: 11 air yd",
+            "Deep safety: Jesse Duarte",
+            "Pickup: Devon Armstrong vs. Amir Reese · contact",
+            "Quarterback: Jalen Tanner",
+            "First read: Asher Lowe · Post",
+            "Blocker: Marcel Clarke",
+            "QB decision: 2.22 s",
+            "Route ready: 2.10 s",
+            "Rush lane: Interior",
+            "Pressure arrival: 2.15 s",
+            "Offense: Wide zone",
+            "Coverage: Disguised zone"
+          ]
+        },
+        "interception attempt": {
+          "week": 3,
+          "name": "Corey Ahmed",
+          "target": "Silas Chang",
+          "airYards": 35,
+          "snap": [
+            "Q2 7:05",
+            "Prairie City Bison",
+            "Pass broken up · deep target",
+            "0"
+          ],
+          "detail": "Q2 7:05 · 1 & 10 · Own 10 · Prairie City Bison\nTarget: Silas Chang\nBreakup: Corey Ahmed",
+          "chart": [
+            "Interception chance: Corey Ahmed · knocked away",
+            "In coverage: Corey Ahmed",
+            "Contact: At the ball",
+            "Target depth: 35 air yd",
+            "Line help: Landon Shah with Ellis Brooks vs. Curtis Shah",
+            "Quarterback: Drew Lee",
+            "First read: Silas Chang · Post",
+            "Blocker: Abel Aldridge",
+            "QB decision: 3.60 s",
+            "Route ready: 3.50 s",
+            "Offense: Spread vertical",
+            "Coverage: Disguised zone"
+          ]
+        }
+      }
+    },
+    "matched-both-promoted": {
+      "seed": 1127017,
+      "club": "Prairie City Bison",
+      "corner": [
+        "Ezra Reynolds",
+        "CB2",
+        "72",
+        "28",
+        "2 yr · $5.75M/yr"
+      ],
+      "promoted": true,
+      "games": 17,
+      "totalClubBreakups": 18,
+      "selectedCornerBreakups": 3,
+      "types": {
+        "direct breakup": 1
+      },
+      "examples": {
+        "direct breakup": {
+          "week": 15,
+          "name": "Mohamed Beasley",
+          "target": "Blake Vega",
+          "airYards": 11,
+          "snap": [
+            "Q3 5:09",
+            "Prairie City Bison",
+            "Pass broken up",
+            "0"
+          ],
+          "detail": "Q3 5:09 · 1 & 10 · Own 31 · Prairie City Bison\nTarget: Blake Vega\nBreakup: Mohamed Beasley",
+          "chart": [
+            "In coverage: Mohamed Beasley",
+            "Contact: At the ball",
+            "Target depth: 11 air yd",
+            "Quarterback: Drew Lee",
+            "First read: Blake Vega",
+            "Blocker: Emilio Rhodes-Smith",
+            "QB decision: 1.71 s",
+            "Route ready: 1.61 s",
+            "Offense: Spread vertical",
+            "Coverage: Split safeties"
+          ]
+        }
+      }
+    }
+  }
+}

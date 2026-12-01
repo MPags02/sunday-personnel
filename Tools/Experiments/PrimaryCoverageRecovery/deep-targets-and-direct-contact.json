@@ -1,0 +1,134 @@
+{
+  "release": {
+    "firstSix": {
+      "fixtures": 1632,
+      "deepTargets": {
+        "broken": 298,
+        "caught": 2959,
+        "directTouch": 202,
+        "drops": 88,
+        "failedInterception": 96,
+        "intercepted": 482,
+        "total": 8676
+      },
+      "openReadWithMarkerAtBall": {
+        "broken": 39,
+        "caught": 706,
+        "directTouch": 0,
+        "drops": 25,
+        "failedInterception": 39,
+        "intercepted": 78,
+        "total": 1858
+      }
+    },
+    "fourNewLeagues": {
+      "fixtures": 1088,
+      "deepTargets": {
+        "broken": 221,
+        "caught": 1758,
+        "directTouch": 148,
+        "drops": 59,
+        "failedInterception": 73,
+        "intercepted": 294,
+        "total": 5275
+      },
+      "openReadWithMarkerAtBall": {
+        "broken": 30,
+        "caught": 412,
+        "directTouch": 0,
+        "drops": 14,
+        "failedInterception": 30,
+        "intercepted": 46,
+        "total": 1127
+      }
+    }
+  },
+  "swatOnly": {
+    "firstSix": {
+      "fixtures": 1632,
+      "deepTargets": {
+        "broken": 392,
+        "caught": 2841,
+        "directTouch": 296,
+        "drops": 84,
+        "failedInterception": 96,
+        "intercepted": 483,
+        "total": 8644
+      },
+      "openReadWithMarkerAtBall": {
+        "broken": 136,
+        "caught": 606,
+        "directTouch": 96,
+        "drops": 25,
+        "failedInterception": 40,
+        "intercepted": 77,
+        "total": 1867
+      }
+    },
+    "fourNewLeagues": {
+      "fixtures": 1088,
+      "deepTargets": {
+        "broken": 279,
+        "caught": 1704,
+        "directTouch": 208,
+        "drops": 59,
+        "failedInterception": 71,
+        "intercepted": 300,
+        "total": 5311
+      },
+      "openReadWithMarkerAtBall": {
+        "broken": 89,
+        "caught": 359,
+        "directTouch": 58,
+        "drops": 14,
+        "failedInterception": 31,
+        "intercepted": 45,
+        "total": 1144
+      }
+    }
+  },
+  "receiverAndMarker": {
+    "firstSix": {
+      "fixtures": 1632,
+      "deepTargets": {
+        "broken": 412,
+        "caught": 3139,
+        "directTouch": 318,
+        "drops": 93,
+        "failedInterception": 94,
+        "intercepted": 476,
+        "total": 8633
+      },
+      "openReadWithMarkerAtBall": {
+        "broken": 159,
+        "caught": 678,
+        "directTouch": 118,
+        "drops": 25,
+        "failedInterception": 41,
+        "intercepted": 78,
+        "total": 1872
+      }
+    },
+    "fourNewLeagues": {
+      "fixtures": 1088,
+      "deepTargets": {
+        "broken": 282,
+        "caught": 1876,
+        "directTouch": 214,
+        "drops": 64,
+        "failedInterception": 68,
+        "intercepted": 294,
+        "total": 5268
+      },
+      "openReadWithMarkerAtBall": {
+        "broken": 100,
+        "caught": 413,
+        "directTouch": 68,
+        "drops": 17,
+        "failedInterception": 32,
+        "intercepted": 45,
+        "total": 1151
+      }
+    }
+  }
+}
