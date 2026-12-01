@@ -97,6 +97,7 @@ public struct LeagueMarket: Codable, Equatable {
     var lastRosterSeason: FiledRosterSeason?
     var activeDepartures: [Int: Set<Int>]?
     var signedPracticeClubs: [Int: Set<Int>]?
+    var priorPracticeReceipts: PracticeContractReceipts?
     var recordedFromOpening: Bool?
     public var freeAgents: [Athlete] = []
     public var rights: [Int: Int] = [:]
@@ -314,6 +315,7 @@ public extension Career {
             market = LeagueMarket(clubs: clubs, random: &random)
             if seasonEnded { market?.phase = .review }
         }
+        recoverPracticeContracts(for: market?.phase == .season ? year - 1 : year)
         if market?.comparables == nil { updateComparables() }
         if market?.newsYear == nil {
             let offseason = market?.phase != .season && market?.phase != .review

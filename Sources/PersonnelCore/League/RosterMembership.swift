@@ -9,6 +9,11 @@ struct FiledRosterSeason: Equatable, Codable {
     var practiceByClub: [Int: Set<Int>]?
 }
 
+struct PracticeContractReceipts: Codable, Equatable {
+    let year: Int
+    let playersByClub: [Int: Set<Int>]
+}
+
 extension LeagueMarket {
     mutating func recordPracticeMembership(_ player: Int, club: Int) {
         guard phase == .season else { return }
@@ -24,9 +29,35 @@ extension LeagueMarket {
 }
 
 extension Career {
+    // Older versions announced signed practice moves before they recorded membership.
+    // Read the closed year's receipts once, independently of current team and training time.
+    mutating func recoverPracticeContracts(for completedYear: Int) {
+        guard let ledger = market, ledger.priorPracticeReceipts?.year != completedYear,
+              let records = ledger.transactionSeasons?[completedYear] else { return }
+        let candidates = records.filter {
+            $0.phase == .season && (1...22).contains($0.week) && $0.summary.hasSuffix("practice squad.")
+                && $0.clubIDs?.count == 1 && $0.playerIDs?.count == 1
+        }
+        let personnel = candidates.isEmpty ? [:] : currentPersonnel()
+        var signed: [Int: Set<Int>] = [:]
+        for move in candidates {
+            guard let club = move.clubIDs?.first, clubs.indices.contains(club), let player = move.playerIDs?.first,
+                  let name = personnel[player]?.player.name ?? playerHistory?[player]?.last?.name
+                      ?? retirees?.first(where: { $0.id == player })?.athlete.name else { continue }
+            let team = clubs[club].name
+            if move.summary == "\(name) joined the \(team) practice squad."
+                || move.summary == "\(team) released \(name) from its practice squad." {
+                signed[club, default: []].insert(player)
+            }
+        }
+        market?.priorPracticeReceipts = .init(year: completedYear, playersByClub: signed)
+    }
+
+
     /// A player who leaves before the final has already been filed by his outgoing club.
     /// The remaining active and injured players are still identifiable before spring roster moves.
     mutating func fileCompetitiveRosters() {
+        recoverPracticeContracts(for: year)
         guard var ledger = market else { return }
         let previous = ledger.lastRosterSeason.flatMap { $0.year == year ? $0 : nil }
         guard previous?.practiceByClub == nil else { return }
@@ -61,6 +92,8 @@ extension Career {
     public func wasOnRosterLastSeason(_ player: Int, club: Int) -> Bool {
         guard clubs.indices.contains(club) else { return false }
         let target = market?.phase == .season || (market == nil && !seasonEnded) ? year - 1 : year
+        if let receipts = market?.priorPracticeReceipts, receipts.year == target,
+           receipts.playersByClub[club]?.contains(player) == true { return true }
         // Only contracted active and practice players accrue healthy attendance for that
         // club. This also recovers a signed practice stint from an older active-only archive.
         for attendance in [market?.trainingThisSeason, market?.lastTrainingSeason] {
