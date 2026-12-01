@@ -1,0 +1,20 @@
+{
+  "field-interception-return-through-the-offensive-pursuit": {
+    "base": "ec0a5639b0221a736a9815430623564c741a6ff1",
+    "commit": "6192741f5b87a83f49db57356cd07a2b5b2f6bfb",
+    "branch": "experiment/return-a-fielded-pick-through-the-offensive-pursuit",
+    "originalPatchSHA256": "69fdb70ad05567fab3ec048dceb26207565a1dedb6e25bb8503bc582649a43a0"
+  },
+  "end-zone-choice-above-the-field-pursuit-arm": {
+    "base": "bea196b026914c7adf8167e1f5429d2854baf8de",
+    "commit": "68f5a457f94e16942d7344496446d0eb621cadba",
+    "branch": "experiment/judge-the-return-from-inside-the-end-zone",
+    "originalPatchSHA256": "e5b2b1b7e7f3c1880fd288553eb2a4374fcc19d6c63ad049016a2bc327b4a78e"
+  },
+  "own-end-zone-interception-choice-independent": {
+    "base": "ec0a5639b0221a736a9815430623564c741a6ff1",
+    "commit": "89fed3ef1d96987e23fcffdab23c5a20e83a35fd",
+    "branch": "experiment/bring-an-end-zone-interception-out-or-take-the-20",
+    "originalPatchSHA256": "356d71a601160bf466b8952ae605a3ab44e572eb24d40927f529bc0e1a26509f"
+  }
+}
