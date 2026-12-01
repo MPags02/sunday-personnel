@@ -41,6 +41,7 @@ draft-and-special-teams/0001-Measure-the-length-of-a-first-shoulder-step-at-five
 draft-and-special-teams/0001-Measure-the-tackle-pressure-reference-on-actual-call.patch	0bbfc7fe16f01a4cbefb1efcf973e6db50f27178af62a56c00aa6d57254733a1	4
 draft-and-special-teams/0001-Measure-when-the-second-interior-blocker-reaches-the.patch	a2c17f704d9a67a2db4c927f912d11194369edcb5b53860ecd24fc5f0e89b61b	1
 draft-and-special-teams/0001-Play-the-four-real-defenders-against-the-same-two-of.patch	49a523859bdd6213d79941c2ffa158ea26d9acd9b83febdf5acf6dc156bcf44c	4
+draft-and-special-teams/0001-Play-the-midseason-trade-deadline-and-follow-two-rea.patch	1585d9264c4c54bf00fc25ef0076ffee459d9d00e1ed24742ad019d0422029ae	2
 draft-and-special-teams/0001-Preserve-the-held-four-rusher-protection-trial-and-r.patch	054e626866763822e068b76b123d1f4382b1cdfc61a3898e0127491436c5b204	14
 draft-and-special-teams/0001-Preserve-the-rejected-interior-pass-calendar-and-sam.patch	9694c09c4a97d3e2c72cb82b47435144256efeba4b8888e769f4d15227d50457	2
 draft-and-special-teams/0001-Price-recorded-return-work-for-an-actual-available-a.patch	69ff08b3152e3d81cd1f42e2a4d9c4607aceb7ff64f1c39ac2d04eeb3babedf8	9
@@ -690,6 +691,7 @@ simulation/two-score-decisions-final.patch	2d7bec4b49b74014d46bb66f6e50f093d2dfc
 simulation/two-season-nfl-single-player-dime-substitutions.patch	96a84fcccd65497f5f98962073d276773889e40a80ba1b1a85977611afd7cd17	3
 simulation/two-year-scout-outlooks-from-eight-ordinary-draft-boards.patch	7331858f27ee7b668c47600d7ba27842dc9b790e2a42684cb124be61c46afa46	14
 simulation/underneath-route-breaks-first.patch	ab662bcc35df24d9bb01d27e0f243b10bb957ab4fc3b7454c936e16382c8d150	5
+simulation/vacancies-after-twelve-more-winters.patch	a18cac28b52e2056949fbe40d5461c9c37fb06214c09c29ac4da6c96ed9fa9df	3
 simulation/verified-conditional-offer-contract.patch	b469be5797e23a3f02a6810886ab2cae4f302d559012655a3426611c428ce28e	1
 simulation/verified-passer-peak-workloads.patch	58638441414450928efc77ec6ab071b161986e7ab0491992c411b12a88dc7a72	2
 simulation/verified-return-observer-next-offense-and-camp-film.patch	59bbf088b78c489d159170eaeb4df532ee8f1d47f1d6f4c17c09a27aa89e25ad	3

@@ -1,0 +1,209 @@
+diff --git a/Tools/Experiments/FirstGMJob/README.md b/Tools/Experiments/FirstGMJob/README.md
+index 613c5aa..f5e7184 100644
+--- a/Tools/Experiments/FirstGMJob/README.md
++++ b/Tools/Experiments/FirstGMJob/README.md
+@@ -21,3 +21,5 @@ The first test played 2025 and its offseason on three seeds. All 32 clubs made t
+ On this Windows workstation these isolated runs took 7.8–8.6 seconds from generation through a verified disk reopen and produced 4.50–4.60 MB saves. The existing calendar requires a featured club. For this trial one stand-in received no user offers, had a protected prior job and was excluded from the interview list. The prototype keeps championship film and clears that stand-in's private featured-game archive. The existing league does not model a distinct front-office incumbent for every other club during this transition. A shipping background calendar should give all 32 clubs their usual roster and market decisions, draw vacancies from actual departures, handle winters with fewer than three dismissals, and retain an incoming club's own film. Time on iPhone is still unmeasured.
+ 
+ Build `PlayBeforeHiring.swift` with an optimized testing-enabled PersonnelCore, using the game source at [b79de24](https://github.com/MPags02/sunday-personnel/commit/b79de24). Invoke the resulting executable with a seed and empty save directory. Then run `python inspect_inherited_jobs.py ENGINE SAVED_LEAGUE EMPTY_OUTPUT`. The second program opens each offer on a separate copy through the desktop game's normal commands. The playable new-career entry point still uses its original generator.
++
++Twelve additional simulated winters produced two to seven openings after performance reviews. In seed 826529 only Gulf Landing and Cascade Ridge had such a vacancy. To preserve the three-offer design, a club going through a planned retirement or an open succession search could also interview the incoming GM. Model the departure on the calendar so the game can identify who handled free agency and the draft. Pittsburgh announced Kevin Colbert would step down after the draft. Baltimore announced its in-house successor a year ahead, so a planned handover can also leave a club unavailable to outside applicants. [Twelve winters](vacancies-in-twelve-additional-winters.json) · [Pittsburgh’s announcement](https://www.steelers.com/news/rooney-colbert-to-retire-after-draft) · [Baltimore’s handover](https://www.baltimoreravens.com/news/eric-decosta-officially-starting-as-ravens-general-manager)
+diff --git a/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py b/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py
+index 0f1b641..43abbbe 100644
+--- a/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py
++++ b/Tools/Experiments/FirstGMJob/inspect_inherited_jobs.py
+@@ -36,6 +36,7 @@ def inspect(executable, source, destination):
+             membership = state["market"]["lastRosterSeason"]
+             assert membership["year"] == 2025 and membership["complete"]
+             former = set(membership["playersByClub"][str(club)])
++            former.update(membership.get("practiceByClub", {}).get(str(club), []))
+             expected = former.intersection(int(r["key"]) for r in free_agents)
+             assert {int(r["key"]) for r in known} == expected
+             send("week")
+diff --git a/Tools/Experiments/FirstGMJob/vacancies-in-twelve-additional-winters.json b/Tools/Experiments/FirstGMJob/vacancies-in-twelve-additional-winters.json
+new file mode 100644
+index 0000000..20413fa
+--- /dev/null
++++ b/Tools/Experiments/FirstGMJob/vacancies-in-twelve-additional-winters.json
+@@ -0,0 +1,181 @@
++[
++  {
++    "seed": 826401,
++    "reviewedVacancies": 3,
++    "offeredClubs": [
++      20,
++      30,
++      10
++    ],
++    "elapsedSeconds": 7.73
++  },
++  {
++    "seed": 826437,
++    "reviewedVacancies": 4,
++    "offeredClubs": [
++      5,
++      20,
++      6
++    ],
++    "elapsedSeconds": 7.1
++  },
++  {
++    "seed": 826459,
++    "reviewedVacancies": 5,
++    "offeredClubs": [
++      17,
++      7,
++      4
++    ],
++    "elapsedSeconds": 7.67
++  },
++  {
++    "seed": 826493,
++    "reviewedVacancies": 3,
++    "offeredClubs": [
++      5,
++      19,
++      29
++    ],
++    "elapsedSeconds": 8.11
++  },
++  {
++    "seed": 826529,
++    "reviewedVacancies": 2,
++    "offeredClubs": [
++      10,
++      18
++    ],
++    "elapsedSeconds": 7.84,
++    "reopenedJobs": [
++      {
++        "club": "Gulf Landing Skippers",
++        "record": {
++          "wins": 8,
++          "losses": 9,
++          "ties": 0
++        },
++        "job": [
++          "Gulf Landing Skippers",
++          "8 wins",
++          "Win 7 games",
++          "1 yr",
++          "$10.28M"
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 31,
++          "withSeasonStats": 44,
++          "aged27PlusWithSeasonStats": 30
++        },
++        "freeAgents": {
++          "count": 221,
++          "aged27Plus": 140,
++          "withSeasonStats": 153,
++          "aged27PlusWithSeasonStats": 120
++        },
++        "ownFormerPlayersWithExactGrade": 5,
++        "weekAfterReopen": 2
++      },
++      {
++        "club": "Cascade Ridge Stags",
++        "record": {
++          "wins": 7,
++          "losses": 10,
++          "ties": 0
++        },
++        "job": [
++          "Cascade Ridge Stags",
++          "7 wins",
++          "Finish with a winning record",
++          "1 yr",
++          "$2.47M"
++        ],
++        "roster": {
++          "count": 53,
++          "aged27Plus": 25,
++          "withSeasonStats": 44,
++          "aged27PlusWithSeasonStats": 23
++        },
++        "freeAgents": {
++          "count": 221,
++          "aged27Plus": 140,
++          "withSeasonStats": 153,
++          "aged27PlusWithSeasonStats": 120
++        },
++        "ownFormerPlayersWithExactGrade": 3,
++        "weekAfterReopen": 2
++      }
++    ]
++  },
++  {
++    "seed": 826561,
++    "reviewedVacancies": 5,
++    "offeredClubs": [
++      13,
++      15,
++      27
++    ],
++    "elapsedSeconds": 7.37
++  },
++  {
++    "seed": 826579,
++    "reviewedVacancies": 3,
++    "offeredClubs": [
++      24,
++      16,
++      10
++    ],
++    "elapsedSeconds": 7.57
++  },
++  {
++    "seed": 826613,
++    "reviewedVacancies": 4,
++    "offeredClubs": [
++      26,
++      24,
++      27
++    ],
++    "elapsedSeconds": 8.14
++  },
++  {
++    "seed": 826651,
++    "reviewedVacancies": 3,
++    "offeredClubs": [
++      27,
++      4,
++      20
++    ],
++    "elapsedSeconds": 7.69
++  },
++  {
++    "seed": 826679,
++    "reviewedVacancies": 7,
++    "offeredClubs": [
++      13,
++      1,
++      26
++    ],
++    "elapsedSeconds": 7.04
++  },
++  {
++    "seed": 826703,
++    "reviewedVacancies": 5,
++    "offeredClubs": [
++      11,
++      15,
++      7
++    ],
++    "elapsedSeconds": 7.44
++  },
++  {
++    "seed": 826741,
++    "reviewedVacancies": 6,
++    "offeredClubs": [
++      4,
++      2,
++      14
++    ],
++    "elapsedSeconds": 7.9
++  }
++]
