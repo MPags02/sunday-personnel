@@ -1,0 +1,42 @@
+# What can a GM project on draft night?
+
+Six ordinary Windows careers each produced a 224-player draft. We followed all 1,344 selections through two offseason reviews. Three draft classes supplied the comparison groups. We then made forecasts for the other 672 players without using their future depth chart, health, skill values or development reviews. All 1,344 players could be located at both reviews.
+
+| Forecast of change over two years | Average absolute error, rating points | Observations inside a nominal 60% range |
+| --- | ---: | ---: |
+| Typical gain for that skill across the league | 1.07 | 61.5% |
+| Add the position group | 1.05 | 62.0% |
+| Add age and public draft-board rank | 0.98 | 58.6% |
+| Use position and the playing time that ultimately happened | 0.84 | 58.8% |
+
+Each held-out player contributed six observed skill changes. For each skill, the forecast uses the median change of comparable trainees. The range spans their 20th through 80th percentiles. Age and rank reduced average error in each of the three unseen drafts. The final row measures how much the eventual workload helps explain. Its inputs become available after the draft.
+
+### What happened to the linemen
+
+| Recorded offensive snaps over two seasons | Offensive linemen | Median technique gain | Median awareness gain |
+| --- | ---: | ---: | ---: |
+| Under 100 | 44 | +1.51 | +0.91 |
+| 100–799 | 13 | +2.66 | +2.36 |
+| 800 or more | 69 | +5.00 | +4.64 |
+
+These players earned their opportunities in separate careers with different coaches, injuries and competitors. The differences describe those outcomes. For a controlled example of changing one player’s starting opportunities, see the [three-season linebacker replay](https://github.com/MPags02/sunday-personnel/tree/5215b57da2de4575d5319f811c06b7655ec9bfb3/Tools/Experiments/ThreeSpringRoles).
+
+Cam Jurgens offers a real example of why the type of opportunity belongs in a scouting projection. His line coach Jeff Stoutland described how playing guard beside Jason Kelce let Jurgens hear live protection adjustments before he became the starting center. Bucky Brooks described how scouts use film and coached workouts to evaluate which limitations a tackle can improve. [Stoutland interview](https://www.philadelphiaeagles.com/news/3-and-out-jeff-stoutland-explains-why-cam-jurgens-was-able-to-replace-jason-kelce-at-center) · [Brooks on tackle evaluation](https://www.nfl.com/news/tricky-part-of-ot-evaluation-is-production-vs-potential-09000d5d81eead0b)
+
+**Design implication.** A draft file can name a skill, the evidence for it and an opportunity that could develop it. The next experiment should estimate that opportunity using only the roster available when the GM makes the pick, then check later outcomes. An exact future overall would imply substantially more information than this study measured.
+
+### Reproduce
+
+Build the Windows game at `a848904`. Use a new output directory. Each job advances the regular season, accepts an available job if needed, drafts from the normal board and reopens both spring reviews. The same pick policy is used in all six careers.
+
+```text
+python record.py PersonnelEngine.exe career-output 621157 0
+python record.py PersonnelEngine.exe career-output 621269 1
+python record.py PersonnelEngine.exe career-output 621383 2
+python record.py PersonnelEngine.exe career-output 735283 1
+python record.py PersonnelEngine.exe career-output 735397 2
+python record.py PersonnelEngine.exe career-output 735511 0
+python compare.py career-output held-out-draft-results.json
+```
+
+Skill values at entry and after the second season supply the outcome that the study scores. The draft-time predictors use only public rank, position group and age. The rank groups split at 64 and the age groups at 22. Groups with fewer than 20 training players fall back to their broader group. The workload diagnostic uses charted offensive or defensive scheme snaps, which excludes kicking and special-teams work. The receipt breaks out every skill, every held-out class and the first tackle drafted after pick 96 in each class. [Complete results](held-out-draft-results.json)

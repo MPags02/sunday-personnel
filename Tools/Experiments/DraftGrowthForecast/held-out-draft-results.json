@@ -1,0 +1,415 @@
+{
+  "trainingSeeds": [
+    621157,
+    621269,
+    621383
+  ],
+  "heldOutSeeds": [
+    735283,
+    735397,
+    735511
+  ],
+  "trainingStatus": {
+    "activeOrAvailable/activeOrAvailable": 672
+  },
+  "heldOutStatus": {
+    "activeOrAvailable/activeOrAvailable": 672
+  },
+  "forecasts": {
+    "league": {
+      "allSkills": {
+        "n": 4032,
+        "medianPredictionMAE": 1.066,
+        "insideMiddle60Percent": 0.615,
+        "averageWidth": 2.398
+      },
+      "bySkill": {
+        "power": {
+          "n": 672,
+          "medianPredictionMAE": 0.848,
+          "insideMiddle60Percent": 0.625,
+          "averageWidth": 1.859
+        },
+        "speed": {
+          "n": 672,
+          "medianPredictionMAE": 0.729,
+          "insideMiddle60Percent": 0.597,
+          "averageWidth": 1.487
+        },
+        "technique": {
+          "n": 672,
+          "medianPredictionMAE": 1.807,
+          "insideMiddle60Percent": 0.613,
+          "averageWidth": 4.214
+        },
+        "awareness": {
+          "n": 672,
+          "medianPredictionMAE": 1.548,
+          "insideMiddle60Percent": 0.612,
+          "averageWidth": 3.8
+        },
+        "hands": {
+          "n": 672,
+          "medianPredictionMAE": 0.7,
+          "insideMiddle60Percent": 0.615,
+          "averageWidth": 1.244
+        },
+        "stamina": {
+          "n": 672,
+          "medianPredictionMAE": 0.764,
+          "insideMiddle60Percent": 0.626,
+          "averageWidth": 1.787
+        }
+      },
+      "byClass": {
+        "735283": {
+          "n": 1344,
+          "medianPredictionMAE": 1.069,
+          "insideMiddle60Percent": 0.61,
+          "averageWidth": 2.398
+        },
+        "735397": {
+          "n": 1344,
+          "medianPredictionMAE": 1.095,
+          "insideMiddle60Percent": 0.615,
+          "averageWidth": 2.398
+        },
+        "735511": {
+          "n": 1344,
+          "medianPredictionMAE": 1.034,
+          "insideMiddle60Percent": 0.619,
+          "averageWidth": 2.398
+        }
+      }
+    },
+    "position": {
+      "allSkills": {
+        "n": 4032,
+        "medianPredictionMAE": 1.048,
+        "insideMiddle60Percent": 0.62,
+        "averageWidth": 2.396
+      },
+      "bySkill": {
+        "power": {
+          "n": 672,
+          "medianPredictionMAE": 0.841,
+          "insideMiddle60Percent": 0.619,
+          "averageWidth": 1.877
+        },
+        "speed": {
+          "n": 672,
+          "medianPredictionMAE": 0.72,
+          "insideMiddle60Percent": 0.585,
+          "averageWidth": 1.422
+        },
+        "technique": {
+          "n": 672,
+          "medianPredictionMAE": 1.809,
+          "insideMiddle60Percent": 0.615,
+          "averageWidth": 4.129
+        },
+        "awareness": {
+          "n": 672,
+          "medianPredictionMAE": 1.536,
+          "insideMiddle60Percent": 0.61,
+          "averageWidth": 3.693
+        },
+        "hands": {
+          "n": 672,
+          "medianPredictionMAE": 0.629,
+          "insideMiddle60Percent": 0.638,
+          "averageWidth": 1.466
+        },
+        "stamina": {
+          "n": 672,
+          "medianPredictionMAE": 0.752,
+          "insideMiddle60Percent": 0.65,
+          "averageWidth": 1.792
+        }
+      },
+      "byClass": {
+        "735283": {
+          "n": 1344,
+          "medianPredictionMAE": 1.067,
+          "insideMiddle60Percent": 0.612,
+          "averageWidth": 2.403
+        },
+        "735397": {
+          "n": 1344,
+          "medianPredictionMAE": 1.067,
+          "insideMiddle60Percent": 0.618,
+          "averageWidth": 2.388
+        },
+        "735511": {
+          "n": 1344,
+          "medianPredictionMAE": 1.009,
+          "insideMiddle60Percent": 0.629,
+          "averageWidth": 2.399
+        }
+      }
+    },
+    "publicDraftInformation": {
+      "allSkills": {
+        "n": 4032,
+        "medianPredictionMAE": 0.984,
+        "insideMiddle60Percent": 0.586,
+        "averageWidth": 2.097
+      },
+      "bySkill": {
+        "power": {
+          "n": 672,
+          "medianPredictionMAE": 0.824,
+          "insideMiddle60Percent": 0.582,
+          "averageWidth": 1.73
+        },
+        "speed": {
+          "n": 672,
+          "medianPredictionMAE": 0.689,
+          "insideMiddle60Percent": 0.567,
+          "averageWidth": 1.304
+        },
+        "technique": {
+          "n": 672,
+          "medianPredictionMAE": 1.724,
+          "insideMiddle60Percent": 0.565,
+          "averageWidth": 3.699
+        },
+        "awareness": {
+          "n": 672,
+          "medianPredictionMAE": 1.396,
+          "insideMiddle60Percent": 0.573,
+          "averageWidth": 3.031
+        },
+        "hands": {
+          "n": 672,
+          "medianPredictionMAE": 0.589,
+          "insideMiddle60Percent": 0.601,
+          "averageWidth": 1.269
+        },
+        "stamina": {
+          "n": 672,
+          "medianPredictionMAE": 0.683,
+          "insideMiddle60Percent": 0.625,
+          "averageWidth": 1.546
+        }
+      },
+      "byClass": {
+        "735283": {
+          "n": 1344,
+          "medianPredictionMAE": 1.027,
+          "insideMiddle60Percent": 0.577,
+          "averageWidth": 2.086
+        },
+        "735397": {
+          "n": 1344,
+          "medianPredictionMAE": 1.003,
+          "insideMiddle60Percent": 0.58,
+          "averageWidth": 2.068
+        },
+        "735511": {
+          "n": 1344,
+          "medianPredictionMAE": 0.922,
+          "insideMiddle60Percent": 0.6,
+          "averageWidth": 2.136
+        }
+      }
+    },
+    "actualFutureWorkDiagnostic": {
+      "allSkills": {
+        "n": 4032,
+        "medianPredictionMAE": 0.842,
+        "insideMiddle60Percent": 0.588,
+        "averageWidth": 1.759
+      },
+      "bySkill": {
+        "power": {
+          "n": 672,
+          "medianPredictionMAE": 0.768,
+          "insideMiddle60Percent": 0.576,
+          "averageWidth": 1.562
+        },
+        "speed": {
+          "n": 672,
+          "medianPredictionMAE": 0.628,
+          "insideMiddle60Percent": 0.571,
+          "averageWidth": 1.303
+        },
+        "technique": {
+          "n": 672,
+          "medianPredictionMAE": 1.538,
+          "insideMiddle60Percent": 0.583,
+          "averageWidth": 3.248
+        },
+        "awareness": {
+          "n": 672,
+          "medianPredictionMAE": 1.035,
+          "insideMiddle60Percent": 0.574,
+          "averageWidth": 2.134
+        },
+        "hands": {
+          "n": 672,
+          "medianPredictionMAE": 0.544,
+          "insideMiddle60Percent": 0.6,
+          "averageWidth": 1.181
+        },
+        "stamina": {
+          "n": 672,
+          "medianPredictionMAE": 0.539,
+          "insideMiddle60Percent": 0.621,
+          "averageWidth": 1.126
+        }
+      },
+      "byClass": {
+        "735283": {
+          "n": 1344,
+          "medianPredictionMAE": 0.865,
+          "insideMiddle60Percent": 0.593,
+          "averageWidth": 1.748
+        },
+        "735397": {
+          "n": 1344,
+          "medianPredictionMAE": 0.843,
+          "insideMiddle60Percent": 0.597,
+          "averageWidth": 1.763
+        },
+        "735511": {
+          "n": 1344,
+          "medianPredictionMAE": 0.818,
+          "insideMiddle60Percent": 0.573,
+          "averageWidth": 1.767
+        }
+      }
+    }
+  },
+  "observedWorkInHeldOutCareers": {
+    "all": {
+      "under100": {
+        "players": 190,
+        "medianTwoYearChanges": {
+          "power": 0.74,
+          "speed": 0.54,
+          "technique": 1.86,
+          "awareness": 1.05,
+          "hands": 0.46,
+          "stamina": 0.66
+        }
+      },
+      "100to799": {
+        "players": 147,
+        "medianTwoYearChanges": {
+          "power": 1.27,
+          "speed": 0.9,
+          "technique": 2.82,
+          "awareness": 2.27,
+          "hands": 0.78,
+          "stamina": 1.37
+        }
+      },
+      "800plus": {
+        "players": 335,
+        "medianTwoYearChanges": {
+          "power": 1.79,
+          "speed": 1.61,
+          "technique": 4.72,
+          "awareness": 4.35,
+          "hands": 1.1,
+          "stamina": 2.3
+        }
+      }
+    },
+    "offensiveLine": {
+      "under100": {
+        "players": 44,
+        "medianTwoYearChanges": {
+          "power": 0.6,
+          "speed": 0.45,
+          "technique": 1.51,
+          "awareness": 0.91,
+          "hands": 0.38,
+          "stamina": 0.51
+        }
+      },
+      "100to799": {
+        "players": 13,
+        "medianTwoYearChanges": {
+          "power": 1.16,
+          "speed": 0.97,
+          "technique": 2.66,
+          "awareness": 2.36,
+          "hands": 0.52,
+          "stamina": 1.19
+        }
+      },
+      "800plus": {
+        "players": 69,
+        "medianTwoYearChanges": {
+          "power": 1.82,
+          "speed": 1.49,
+          "technique": 5.0,
+          "awareness": 4.64,
+          "hands": 0.95,
+          "stamina": 2.24
+        }
+      }
+    }
+  },
+  "firstTackleTakenAfterPick96InEachHeldOutDraft": [
+    {
+      "seed": 735283,
+      "name": "Benjamin Hernández",
+      "draftSlot": 142,
+      "age": 24,
+      "publicRank": 186,
+      "positionSnapsInEachSeason": [
+        0,
+        0
+      ],
+      "observedChanges": {
+        "power": 0.41,
+        "speed": 0.31,
+        "technique": 1.03,
+        "awareness": 0.71,
+        "hands": 0.26,
+        "stamina": 0.42
+      }
+    },
+    {
+      "seed": 735397,
+      "name": "Corey Dalton",
+      "draftSlot": 100,
+      "age": 24,
+      "publicRank": 118,
+      "positionSnapsInEachSeason": [
+        1122,
+        39
+      ],
+      "observedChanges": {
+        "power": 1.65,
+        "speed": 1.91,
+        "technique": 2.0,
+        "awareness": 2.94,
+        "hands": 0.5,
+        "stamina": 1.4
+      }
+    },
+    {
+      "seed": 735511,
+      "name": "Micah Bellamy",
+      "draftSlot": 115,
+      "age": 23,
+      "publicRank": 92,
+      "positionSnapsInEachSeason": [
+        1125,
+        0
+      ],
+      "observedChanges": {
+        "power": 0.51,
+        "speed": 0.39,
+        "technique": 2.32,
+        "awareness": 3.46,
+        "hands": 0.32,
+        "stamina": 1.02
+      }
+    }
+  ]
+}
