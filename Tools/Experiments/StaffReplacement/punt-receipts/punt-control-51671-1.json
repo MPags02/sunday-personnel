@@ -1,0 +1,835 @@
+[
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 10,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1128,
+      "attempts" : 2860,
+      "expectedNet" : 12164,
+      "insideTwenty" : 187,
+      "net" : 15408,
+      "passingYards" : 19949,
+      "points" : 1460,
+      "punts" : 323,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 180,
+          "net" : 14924,
+          "punts" : 314
+        }
+      },
+      "rushes" : 1951,
+      "rushingYards" : 6354,
+      "sacks" : 86
+    },
+    "draws" : 80,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 1233,
+      "attempts" : 2899,
+      "expectedNet" : 12078,
+      "insideTwenty" : 159,
+      "net" : 14349,
+      "passingYards" : 20442,
+      "points" : 1555,
+      "punts" : 321,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 157,
+          "net" : 14159,
+          "punts" : 316
+        }
+      },
+      "rushes" : 1906,
+      "rushingYards" : 5985,
+      "sacks" : 79
+    },
+    "staff" : "Jordan Greene",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 34,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1355,
+      "attempts" : 2946,
+      "expectedNet" : 11648,
+      "insideTwenty" : 138,
+      "net" : 13289,
+      "passingYards" : 19946,
+      "points" : 1617,
+      "punts" : 309,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 136,
+          "net" : 13009,
+          "punts" : 302
+        }
+      },
+      "rushes" : 2007,
+      "rushingYards" : 7737,
+      "sacks" : 82
+    },
+    "draws" : 80,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 1450,
+      "attempts" : 2994,
+      "expectedNet" : 12429,
+      "insideTwenty" : 141,
+      "net" : 12892,
+      "passingYards" : 19772,
+      "points" : 1492,
+      "punts" : 330,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 136,
+          "net" : 12557,
+          "punts" : 322
+        }
+      },
+      "rushes" : 1930,
+      "rushingYards" : 7120,
+      "sacks" : 72
+    },
+    "staff" : "Jordan Greene",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 18,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1646,
+      "attempts" : 3095,
+      "expectedNet" : 11770,
+      "insideTwenty" : 186,
+      "net" : 14365,
+      "passingYards" : 20103,
+      "points" : 1567,
+      "punts" : 312,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 186,
+          "net" : 14365,
+          "punts" : 312
+        }
+      },
+      "rushes" : 1950,
+      "rushingYards" : 6650,
+      "sacks" : 97
+    },
+    "draws" : 80,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 1622,
+      "attempts" : 3151,
+      "expectedNet" : 12481,
+      "insideTwenty" : 163,
+      "net" : 14369,
+      "passingYards" : 20885,
+      "points" : 1691,
+      "punts" : 331,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 161,
+          "net" : 14286,
+          "punts" : 329
+        }
+      },
+      "rushes" : 1993,
+      "rushingYards" : 6580,
+      "sacks" : 104
+    },
+    "staff" : "Jordan Greene",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 19,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1389,
+      "attempts" : 3167,
+      "expectedNet" : 14605,
+      "insideTwenty" : 194,
+      "net" : 17776,
+      "passingYards" : 18691,
+      "points" : 1291,
+      "punts" : 387,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 191,
+          "net" : 17381,
+          "punts" : 378
+        }
+      },
+      "rushes" : 1865,
+      "rushingYards" : 6854,
+      "sacks" : 105
+    },
+    "draws" : 80,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 1385,
+      "attempts" : 3125,
+      "expectedNet" : 14186,
+      "insideTwenty" : 194,
+      "net" : 16425,
+      "passingYards" : 18577,
+      "points" : 1199,
+      "punts" : 377,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 192,
+          "net" : 16153,
+          "punts" : 370
+        }
+      },
+      "rushes" : 1866,
+      "rushingYards" : 6906,
+      "sacks" : 107
+    },
+    "staff" : "Jordan Greene",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 31,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1674,
+      "attempts" : 3260,
+      "expectedNet" : 9815,
+      "insideTwenty" : 149,
+      "net" : 11482,
+      "passingYards" : 18888,
+      "points" : 1680,
+      "punts" : 261,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 149,
+          "net" : 11482,
+          "punts" : 261
+        }
+      },
+      "rushes" : 2063,
+      "rushingYards" : 10333,
+      "sacks" : 66
+    },
+    "draws" : 80,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 1741,
+      "attempts" : 3345,
+      "expectedNet" : 10288,
+      "insideTwenty" : 134,
+      "net" : 11626,
+      "passingYards" : 19286,
+      "points" : 1699,
+      "punts" : 273,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 134,
+          "net" : 11626,
+          "punts" : 273
+        }
+      },
+      "rushes" : 2037,
+      "rushingYards" : 9956,
+      "sacks" : 79
+    },
+    "staff" : "Jordan Greene",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 17,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1740,
+      "attempts" : 3033,
+      "expectedNet" : 12158,
+      "insideTwenty" : 165,
+      "net" : 14355,
+      "passingYards" : 18169,
+      "points" : 1468,
+      "punts" : 323,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 163,
+          "net" : 14132,
+          "punts" : 318
+        }
+      },
+      "rushes" : 1731,
+      "rushingYards" : 6108,
+      "sacks" : 90
+    },
+    "draws" : 80,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 1757,
+      "attempts" : 3037,
+      "expectedNet" : 11917,
+      "insideTwenty" : 155,
+      "net" : 13193,
+      "passingYards" : 18361,
+      "points" : 1532,
+      "punts" : 316,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 155,
+          "net" : 13193,
+          "punts" : 316
+        }
+      },
+      "rushes" : 1752,
+      "rushingYards" : 6324,
+      "sacks" : 89
+    },
+    "staff" : "Jordan Greene",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 17,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1300,
+      "attempts" : 3127,
+      "expectedNet" : 14966,
+      "insideTwenty" : 231,
+      "net" : 18800,
+      "passingYards" : 17775,
+      "points" : 1051,
+      "punts" : 397,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 230,
+          "net" : 18700,
+          "punts" : 395
+        }
+      },
+      "rushes" : 1737,
+      "rushingYards" : 4712,
+      "sacks" : 98
+    },
+    "draws" : 80,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 1421,
+      "attempts" : 3202,
+      "expectedNet" : 14588,
+      "insideTwenty" : 187,
+      "net" : 16876,
+      "passingYards" : 17955,
+      "points" : 1167,
+      "punts" : 387,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 183,
+          "net" : 16530,
+          "punts" : 379
+        }
+      },
+      "rushes" : 1732,
+      "rushingYards" : 5159,
+      "sacks" : 82
+    },
+    "staff" : "Jordan Greene",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 27,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1601,
+      "attempts" : 3297,
+      "expectedNet" : 15632,
+      "insideTwenty" : 238,
+      "net" : 18954,
+      "passingYards" : 19506,
+      "points" : 1311,
+      "punts" : 416,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 236,
+          "net" : 18746,
+          "punts" : 411
+        }
+      },
+      "rushes" : 1801,
+      "rushingYards" : 5026,
+      "sacks" : 99
+    },
+    "draws" : 80,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 1659,
+      "attempts" : 3287,
+      "expectedNet" : 15057,
+      "insideTwenty" : 205,
+      "net" : 17281,
+      "passingYards" : 19714,
+      "points" : 1365,
+      "punts" : 401,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 203,
+          "net" : 17085,
+          "punts" : 396
+        }
+      },
+      "rushes" : 1769,
+      "rushingYards" : 4819,
+      "sacks" : 88
+    },
+    "staff" : "Jordan Greene",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 14,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1860,
+      "attempts" : 3248,
+      "expectedNet" : 13327,
+      "insideTwenty" : 184,
+      "net" : 15861,
+      "passingYards" : 19992,
+      "points" : 1207,
+      "punts" : 355,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 182,
+          "net" : 15536,
+          "punts" : 348
+        }
+      },
+      "rushes" : 1638,
+      "rushingYards" : 5302,
+      "sacks" : 126
+    },
+    "draws" : 80,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 1811,
+      "attempts" : 3260,
+      "expectedNet" : 14391,
+      "insideTwenty" : 181,
+      "net" : 16481,
+      "passingYards" : 19608,
+      "points" : 1227,
+      "punts" : 382,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 180,
+          "net" : 16201,
+          "punts" : 376
+        }
+      },
+      "rushes" : 1724,
+      "rushingYards" : 5454,
+      "sacks" : 97
+    },
+    "staff" : "Jordan Greene",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 22,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2097,
+      "attempts" : 3342,
+      "expectedNet" : 12013,
+      "insideTwenty" : 164,
+      "net" : 13888,
+      "passingYards" : 19313,
+      "points" : 1371,
+      "punts" : 319,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 164,
+          "net" : 13888,
+          "punts" : 319
+        }
+      },
+      "rushes" : 1746,
+      "rushingYards" : 7214,
+      "sacks" : 115
+    },
+    "draws" : 80,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 2153,
+      "attempts" : 3306,
+      "expectedNet" : 12898,
+      "insideTwenty" : 167,
+      "net" : 14240,
+      "passingYards" : 19261,
+      "points" : 1285,
+      "punts" : 343,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 167,
+          "net" : 14240,
+          "punts" : 343
+        }
+      },
+      "rushes" : 1706,
+      "rushingYards" : 7181,
+      "sacks" : 127
+    },
+    "staff" : "Jordan Greene",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 14,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1885,
+      "attempts" : 3303,
+      "expectedNet" : 13904,
+      "insideTwenty" : 183,
+      "net" : 16903,
+      "passingYards" : 19123,
+      "points" : 1286,
+      "punts" : 368,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 181,
+          "net" : 16769,
+          "punts" : 365
+        }
+      },
+      "rushes" : 1712,
+      "rushingYards" : 5753,
+      "sacks" : 89
+    },
+    "draws" : 80,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 1827,
+      "attempts" : 3347,
+      "expectedNet" : 14600,
+      "insideTwenty" : 168,
+      "net" : 17008,
+      "passingYards" : 19125,
+      "points" : 1284,
+      "punts" : 387,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 168,
+          "net" : 17008,
+          "punts" : 387
+        }
+      },
+      "rushes" : 1753,
+      "rushingYards" : 5874,
+      "sacks" : 85
+    },
+    "staff" : "Jordan Greene",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 28,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1822,
+      "attempts" : 3294,
+      "expectedNet" : 14837,
+      "insideTwenty" : 233,
+      "net" : 18253,
+      "passingYards" : 17996,
+      "points" : 1215,
+      "punts" : 393,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 232,
+          "net" : 18058,
+          "punts" : 389
+        }
+      },
+      "rushes" : 1811,
+      "rushingYards" : 6557,
+      "sacks" : 95
+    },
+    "draws" : 80,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 1838,
+      "attempts" : 3279,
+      "expectedNet" : 15149,
+      "insideTwenty" : 213,
+      "net" : 17477,
+      "passingYards" : 17789,
+      "points" : 1174,
+      "punts" : 403,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 210,
+          "net" : 17243,
+          "punts" : 398
+        }
+      },
+      "rushes" : 1808,
+      "rushingYards" : 6639,
+      "sacks" : 108
+    },
+    "staff" : "Jordan Greene",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 19,
+    "actualFor" : 16,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1443,
+      "attempts" : 2968,
+      "expectedNet" : 12541,
+      "insideTwenty" : 155,
+      "net" : 13929,
+      "passingYards" : 17992,
+      "points" : 1350,
+      "punts" : 333,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 155,
+          "net" : 13929,
+          "punts" : 333
+        }
+      },
+      "rushes" : 1789,
+      "rushingYards" : 5257,
+      "sacks" : 67
+    },
+    "draws" : 80,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 1398,
+      "attempts" : 2995,
+      "expectedNet" : 13146,
+      "insideTwenty" : 141,
+      "net" : 13519,
+      "passingYards" : 18278,
+      "points" : 1376,
+      "punts" : 349,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 139,
+          "net" : 13228,
+          "punts" : 342
+        }
+      },
+      "rushes" : 1786,
+      "rushingYards" : 5294,
+      "sacks" : 86
+    },
+    "staff" : "Jordan Greene",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 28,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1515,
+      "attempts" : 3022,
+      "expectedNet" : 10180,
+      "insideTwenty" : 168,
+      "net" : 12471,
+      "passingYards" : 17387,
+      "points" : 1557,
+      "punts" : 271,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 166,
+          "net" : 12367,
+          "punts" : 269
+        }
+      },
+      "rushes" : 1849,
+      "rushingYards" : 7952,
+      "sacks" : 61
+    },
+    "draws" : 80,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 1564,
+      "attempts" : 3026,
+      "expectedNet" : 10192,
+      "insideTwenty" : 167,
+      "net" : 12040,
+      "passingYards" : 17722,
+      "points" : 1623,
+      "punts" : 271,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 167,
+          "net" : 12040,
+          "punts" : 271
+        }
+      },
+      "rushes" : 1842,
+      "rushingYards" : 7661,
+      "sacks" : 56
+    },
+    "staff" : "Jordan Greene",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 23,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1417,
+      "attempts" : 3148,
+      "expectedNet" : 13496,
+      "insideTwenty" : 183,
+      "net" : 16353,
+      "passingYards" : 21014,
+      "points" : 1377,
+      "punts" : 359,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 182,
+          "net" : 16193,
+          "punts" : 355
+        }
+      },
+      "rushes" : 1862,
+      "rushingYards" : 6222,
+      "sacks" : 93
+    },
+    "draws" : 80,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 1464,
+      "attempts" : 3177,
+      "expectedNet" : 13105,
+      "insideTwenty" : 149,
+      "net" : 14670,
+      "passingYards" : 20780,
+      "points" : 1314,
+      "punts" : 349,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 148,
+          "net" : 14534,
+          "punts" : 346
+        }
+      },
+      "rushes" : 1799,
+      "rushingYards" : 6008,
+      "sacks" : 96
+    },
+    "staff" : "Jordan Greene",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 13,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1307,
+      "attempts" : 2997,
+      "expectedNet" : 13701,
+      "insideTwenty" : 158,
+      "net" : 15570,
+      "passingYards" : 19550,
+      "points" : 1367,
+      "punts" : 364,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 157,
+          "net" : 15294,
+          "punts" : 358
+        }
+      },
+      "rushes" : 1932,
+      "rushingYards" : 6154,
+      "sacks" : 79
+    },
+    "draws" : 80,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 1306,
+      "attempts" : 3009,
+      "expectedNet" : 13324,
+      "insideTwenty" : 128,
+      "net" : 13880,
+      "passingYards" : 20050,
+      "points" : 1330,
+      "punts" : 354,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 127,
+          "net" : 13626,
+          "punts" : 348
+        }
+      },
+      "rushes" : 1889,
+      "rushingYards" : 6175,
+      "sacks" : 104
+    },
+    "staff" : "Jordan Greene",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 24,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1721,
+      "attempts" : 3216,
+      "expectedNet" : 11984,
+      "insideTwenty" : 188,
+      "net" : 14736,
+      "passingYards" : 21243,
+      "points" : 1656,
+      "punts" : 318,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 188,
+          "net" : 14736,
+          "punts" : 318
+        }
+      },
+      "rushes" : 1966,
+      "rushingYards" : 7450,
+      "sacks" : 95
+    },
+    "draws" : 80,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 1642,
+      "attempts" : 3163,
+      "expectedNet" : 11448,
+      "insideTwenty" : 148,
+      "net" : 13281,
+      "passingYards" : 20841,
+      "points" : 1681,
+      "punts" : 304,
+      "returningPlayers" : {
+        "Osman Maxwell" : {
+          "insideTwenty" : 146,
+          "net" : 13008,
+          "punts" : 298
+        }
+      },
+      "rushes" : 2070,
+      "rushingYards" : 7869,
+      "sacks" : 93
+    },
+    "staff" : "Jordan Greene",
+    "week" : 18
+  }
+]

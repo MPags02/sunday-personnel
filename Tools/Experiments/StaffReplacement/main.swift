@@ -27,6 +27,7 @@ func enteringGames(_ opening: Career) throws -> Career {
 
 struct Totals: Encodable {
     var points = 0, allowed = 0, attempts = 0, passingYards = 0, sacks = 0, rushes = 0, rushingYards = 0
+    var punts = 0, net = 0, expectedNet = 0, insideTwenty = 0
     var returningPlayers = [String: [String: Int]]()
     mutating func record(_ game: GameRecord, club: GameClub, home: Bool, returning: Set<Int>) {
         points += home ? game.homePoints : game.awayPoints
@@ -38,12 +39,19 @@ struct Totals: Encodable {
             sacks += line.sacksTaken
             rushes += line.rushes
             rushingYards += line.rushYards
+            if let punt = line.punting {
+                punts += punt.punts
+                net += punt.net
+                expectedNet += punt.expectedNet
+                insideTwenty += punt.insideTwenty
+            }
             if returning.contains(person.id) {
                 let role: [String: Int]
                 switch person.position {
                 case .qb: role = ["attempts": line.attempts, "passYards": line.passYards, "sacks": line.sacksTaken]
                 case .wr: role = ["targets": line.targets, "catches": line.catches, "receivingYards": line.receivingYards]
                 case .edge: role = ["pressures": line.pressures, "rushOpportunities": line.film?.rushOpportunities ?? 0]
+                case .p: role = ["punts": line.punting?.punts ?? 0, "net": line.punting?.net ?? 0, "insideTwenty": line.punting?.insideTwenty ?? 0]
                 default: role = ["targetsAgainst": line.film?.timesTargeted ?? 0, "catchesAgainst": line.film?.catchesAllowed ?? 0]
                 }
                 var counts = returningPlayers[person.name, default: [:]]
@@ -67,9 +75,10 @@ var career = try readCareer(args[2])
 let club = Int(args[3])!, alternateID = Int(args[4])!, draws = Int(args[5])!
 let alternate = before.staffOffice!.candidates.first { $0.id == alternateID }!
 let role = alternate.role
-precondition([StaffRole.offense, .defense].contains(role))
+precondition([StaffRole.offense, .defense, .special].contains(role))
 let incumbent = career.staffMember(role, club: club)!
-let returning = Set((role == .offense ? [Position.qb, .wr] : [.edge, .cb]).compactMap { position in
+let positions: [Position] = role == .special ? [.p] : (role == .offense ? [.qb, .wr] : [.edge, .cb])
+let returning = Set(positions.compactMap { position in
     let older = Set(before.clubs[club].players.filter { $0.position == position }.map(\.id))
     return career.clubs[club].players.filter { older.contains($0.id) }.max {
         (before.statistics[$0.id]?.snaps ?? 0) < (before.statistics[$1.id]?.snaps ?? 0)

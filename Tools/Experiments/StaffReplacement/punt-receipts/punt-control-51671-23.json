@@ -1,0 +1,835 @@
+[
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 12,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1766,
+      "attempts" : 2389,
+      "expectedNet" : 14976,
+      "insideTwenty" : 192,
+      "net" : 16993,
+      "passingYards" : 15839,
+      "points" : 1539,
+      "punts" : 398,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 189,
+          "net" : 16854,
+          "punts" : 395
+        }
+      },
+      "rushes" : 2561,
+      "rushingYards" : 11673,
+      "sacks" : 190
+    },
+    "draws" : 80,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 1647,
+      "attempts" : 2282,
+      "expectedNet" : 14542,
+      "insideTwenty" : 199,
+      "net" : 17077,
+      "passingYards" : 15289,
+      "points" : 1494,
+      "punts" : 387,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 198,
+          "net" : 17030,
+          "punts" : 386
+        }
+      },
+      "rushes" : 2688,
+      "rushingYards" : 11925,
+      "sacks" : 185
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 19,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1943,
+      "attempts" : 2188,
+      "expectedNet" : 13687,
+      "insideTwenty" : 184,
+      "net" : 15976,
+      "passingYards" : 13537,
+      "points" : 1378,
+      "punts" : 364,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 181,
+          "net" : 15706,
+          "punts" : 357
+        }
+      },
+      "rushes" : 2275,
+      "rushingYards" : 10627,
+      "sacks" : 135
+    },
+    "draws" : 80,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 1941,
+      "attempts" : 2142,
+      "expectedNet" : 13548,
+      "insideTwenty" : 198,
+      "net" : 16184,
+      "passingYards" : 13220,
+      "points" : 1375,
+      "punts" : 360,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 198,
+          "net" : 16184,
+          "punts" : 360
+        }
+      },
+      "rushes" : 2323,
+      "rushingYards" : 10690,
+      "sacks" : 150
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 15,
+    "actualFor" : 17,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1473,
+      "attempts" : 2137,
+      "expectedNet" : 13593,
+      "insideTwenty" : 192,
+      "net" : 16265,
+      "passingYards" : 14034,
+      "points" : 1346,
+      "punts" : 361,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 191,
+          "net" : 16169,
+          "punts" : 359
+        }
+      },
+      "rushes" : 2323,
+      "rushingYards" : 10445,
+      "sacks" : 156
+    },
+    "draws" : 80,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 1494,
+      "attempts" : 2091,
+      "expectedNet" : 12574,
+      "insideTwenty" : 200,
+      "net" : 15370,
+      "passingYards" : 14185,
+      "points" : 1525,
+      "punts" : 335,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 200,
+          "net" : 15321,
+          "punts" : 334
+        }
+      },
+      "rushes" : 2383,
+      "rushingYards" : 11176,
+      "sacks" : 160
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 38,
+    "actualFor" : 13,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 2423,
+      "attempts" : 2388,
+      "expectedNet" : 12709,
+      "insideTwenty" : 173,
+      "net" : 14549,
+      "passingYards" : 17554,
+      "points" : 1727,
+      "punts" : 338,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 173,
+          "net" : 14329,
+          "punts" : 333
+        }
+      },
+      "rushes" : 2445,
+      "rushingYards" : 11049,
+      "sacks" : 141
+    },
+    "draws" : 80,
+    "opponent" : 19,
+    "original" : {
+      "allowed" : 2491,
+      "attempts" : 2408,
+      "expectedNet" : 12079,
+      "insideTwenty" : 183,
+      "net" : 14406,
+      "passingYards" : 17670,
+      "points" : 1736,
+      "punts" : 322,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 181,
+          "net" : 14223,
+          "punts" : 318
+        }
+      },
+      "rushes" : 2427,
+      "rushingYards" : 10626,
+      "sacks" : 132
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 21,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1801,
+      "attempts" : 2124,
+      "expectedNet" : 10703,
+      "insideTwenty" : 159,
+      "net" : 12853,
+      "passingYards" : 14207,
+      "points" : 1647,
+      "punts" : 285,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 159,
+          "net" : 12853,
+          "punts" : 285
+        }
+      },
+      "rushes" : 2277,
+      "rushingYards" : 10116,
+      "sacks" : 117
+    },
+    "draws" : 80,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 1723,
+      "attempts" : 2064,
+      "expectedNet" : 10824,
+      "insideTwenty" : 174,
+      "net" : 13223,
+      "passingYards" : 13513,
+      "points" : 1570,
+      "punts" : 287,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 173,
+          "net" : 13134,
+          "punts" : 285
+        }
+      },
+      "rushes" : 2250,
+      "rushingYards" : 9950,
+      "sacks" : 106
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 19,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1122,
+      "attempts" : 2144,
+      "expectedNet" : 16357,
+      "insideTwenty" : 231,
+      "net" : 19800,
+      "passingYards" : 15154,
+      "points" : 1323,
+      "punts" : 434,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 227,
+          "net" : 19407,
+          "punts" : 425
+        }
+      },
+      "rushes" : 2554,
+      "rushingYards" : 8093,
+      "sacks" : 119
+    },
+    "draws" : 80,
+    "opponent" : 17,
+    "original" : {
+      "allowed" : 1240,
+      "attempts" : 2171,
+      "expectedNet" : 16984,
+      "insideTwenty" : 252,
+      "net" : 21078,
+      "passingYards" : 15411,
+      "points" : 1336,
+      "punts" : 451,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 249,
+          "net" : 20879,
+          "punts" : 447
+        }
+      },
+      "rushes" : 2517,
+      "rushingYards" : 7996,
+      "sacks" : 130
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 17,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1718,
+      "attempts" : 2360,
+      "expectedNet" : 15205,
+      "insideTwenty" : 203,
+      "net" : 17447,
+      "passingYards" : 16377,
+      "points" : 1480,
+      "punts" : 404,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 202,
+          "net" : 17287,
+          "punts" : 401
+        }
+      },
+      "rushes" : 2429,
+      "rushingYards" : 9497,
+      "sacks" : 209
+    },
+    "draws" : 80,
+    "opponent" : 16,
+    "original" : {
+      "allowed" : 1579,
+      "attempts" : 2245,
+      "expectedNet" : 13534,
+      "insideTwenty" : 212,
+      "net" : 16110,
+      "passingYards" : 15632,
+      "points" : 1515,
+      "punts" : 360,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 209,
+          "net" : 15943,
+          "punts" : 356
+        }
+      },
+      "rushes" : 2534,
+      "rushingYards" : 10330,
+      "sacks" : 193
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 22,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1682,
+      "attempts" : 2243,
+      "expectedNet" : 17051,
+      "insideTwenty" : 213,
+      "net" : 19448,
+      "passingYards" : 13987,
+      "points" : 1261,
+      "punts" : 453,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 212,
+          "net" : 19348,
+          "punts" : 449
+        }
+      },
+      "rushes" : 2394,
+      "rushingYards" : 9632,
+      "sacks" : 230
+    },
+    "draws" : 80,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 1650,
+      "attempts" : 2303,
+      "expectedNet" : 16350,
+      "insideTwenty" : 219,
+      "net" : 19192,
+      "passingYards" : 14562,
+      "points" : 1316,
+      "punts" : 434,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 217,
+          "net" : 19059,
+          "punts" : 431
+        }
+      },
+      "rushes" : 2376,
+      "rushingYards" : 9361,
+      "sacks" : 230
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 16,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 2235,
+      "attempts" : 2444,
+      "expectedNet" : 12412,
+      "insideTwenty" : 161,
+      "net" : 13931,
+      "passingYards" : 17689,
+      "points" : 1716,
+      "punts" : 330,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 160,
+          "net" : 13886,
+          "punts" : 329
+        }
+      },
+      "rushes" : 2304,
+      "rushingYards" : 9189,
+      "sacks" : 144
+    },
+    "draws" : 80,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 2344,
+      "attempts" : 2457,
+      "expectedNet" : 13263,
+      "insideTwenty" : 180,
+      "net" : 15391,
+      "passingYards" : 16815,
+      "points" : 1600,
+      "punts" : 352,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 178,
+          "net" : 15258,
+          "punts" : 349
+        }
+      },
+      "rushes" : 2189,
+      "rushingYards" : 8629,
+      "sacks" : 162
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 18,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1421,
+      "attempts" : 2131,
+      "expectedNet" : 13569,
+      "insideTwenty" : 194,
+      "net" : 15401,
+      "passingYards" : 15178,
+      "points" : 1660,
+      "punts" : 361,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 194,
+          "net" : 15281,
+          "punts" : 358
+        }
+      },
+      "rushes" : 2522,
+      "rushingYards" : 10048,
+      "sacks" : 131
+    },
+    "draws" : 80,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 1451,
+      "attempts" : 2191,
+      "expectedNet" : 13766,
+      "insideTwenty" : 208,
+      "net" : 16145,
+      "passingYards" : 15198,
+      "points" : 1639,
+      "punts" : 366,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 208,
+          "net" : 16114,
+          "punts" : 365
+        }
+      },
+      "rushes" : 2424,
+      "rushingYards" : 10077,
+      "sacks" : 136
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 19,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 2109,
+      "attempts" : 2089,
+      "expectedNet" : 14338,
+      "insideTwenty" : 175,
+      "net" : 16767,
+      "passingYards" : 13150,
+      "points" : 1190,
+      "punts" : 380,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 175,
+          "net" : 16767,
+          "punts" : 380
+        }
+      },
+      "rushes" : 1928,
+      "rushingYards" : 7856,
+      "sacks" : 191
+    },
+    "draws" : 80,
+    "opponent" : 8,
+    "original" : {
+      "allowed" : 2101,
+      "attempts" : 2086,
+      "expectedNet" : 13805,
+      "insideTwenty" : 192,
+      "net" : 16776,
+      "passingYards" : 13450,
+      "points" : 1206,
+      "punts" : 366,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 192,
+          "net" : 16776,
+          "punts" : 366
+        }
+      },
+      "rushes" : 1937,
+      "rushingYards" : 7751,
+      "sacks" : 190
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 30,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1903,
+      "attempts" : 2177,
+      "expectedNet" : 12612,
+      "insideTwenty" : 144,
+      "net" : 13339,
+      "passingYards" : 16044,
+      "points" : 1663,
+      "punts" : 335,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 143,
+          "net" : 13220,
+          "punts" : 332
+        }
+      },
+      "rushes" : 2453,
+      "rushingYards" : 11929,
+      "sacks" : 172
+    },
+    "draws" : 80,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 1901,
+      "attempts" : 2216,
+      "expectedNet" : 12510,
+      "insideTwenty" : 159,
+      "net" : 13594,
+      "passingYards" : 16351,
+      "points" : 1584,
+      "punts" : 333,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 158,
+          "net" : 13413,
+          "punts" : 329
+        }
+      },
+      "rushes" : 2388,
+      "rushingYards" : 11507,
+      "sacks" : 184
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 29,
+    "actualFor" : 17,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1576,
+      "attempts" : 2248,
+      "expectedNet" : 13741,
+      "insideTwenty" : 174,
+      "net" : 16177,
+      "passingYards" : 15672,
+      "points" : 1337,
+      "punts" : 365,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 174,
+          "net" : 16059,
+          "punts" : 362
+        }
+      },
+      "rushes" : 2218,
+      "rushingYards" : 7804,
+      "sacks" : 164
+    },
+    "draws" : 80,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 1507,
+      "attempts" : 2271,
+      "expectedNet" : 14969,
+      "insideTwenty" : 210,
+      "net" : 18211,
+      "passingYards" : 15861,
+      "points" : 1307,
+      "punts" : 397,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 206,
+          "net" : 17991,
+          "punts" : 392
+        }
+      },
+      "rushes" : 2212,
+      "rushingYards" : 7790,
+      "sacks" : 163
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 9,
+    "actualFor" : 3,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1602,
+      "attempts" : 2081,
+      "expectedNet" : 14248,
+      "insideTwenty" : 193,
+      "net" : 16866,
+      "passingYards" : 13384,
+      "points" : 1259,
+      "punts" : 378,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 192,
+          "net" : 16553,
+          "punts" : 371
+        }
+      },
+      "rushes" : 2140,
+      "rushingYards" : 9250,
+      "sacks" : 177
+    },
+    "draws" : 80,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 1620,
+      "attempts" : 2112,
+      "expectedNet" : 14629,
+      "insideTwenty" : 220,
+      "net" : 17894,
+      "passingYards" : 13135,
+      "points" : 1222,
+      "punts" : 388,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 218,
+          "net" : 17718,
+          "punts" : 384
+        }
+      },
+      "rushes" : 2060,
+      "rushingYards" : 8742,
+      "sacks" : 176
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 29,
+    "actualFor" : 23,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 2033,
+      "attempts" : 2283,
+      "expectedNet" : 12144,
+      "insideTwenty" : 155,
+      "net" : 13612,
+      "passingYards" : 16669,
+      "points" : 1760,
+      "punts" : 323,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 153,
+          "net" : 13257,
+          "punts" : 316
+        }
+      },
+      "rushes" : 2455,
+      "rushingYards" : 11350,
+      "sacks" : 174
+    },
+    "draws" : 80,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 2032,
+      "attempts" : 2289,
+      "expectedNet" : 12078,
+      "insideTwenty" : 170,
+      "net" : 14024,
+      "passingYards" : 16873,
+      "points" : 1824,
+      "punts" : 321,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 169,
+          "net" : 13855,
+          "punts" : 317
+        }
+      },
+      "rushes" : 2464,
+      "rushingYards" : 11620,
+      "sacks" : 168
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 17,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1967,
+      "attempts" : 2174,
+      "expectedNet" : 13058,
+      "insideTwenty" : 181,
+      "net" : 15166,
+      "passingYards" : 13274,
+      "points" : 1313,
+      "punts" : 347,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 180,
+          "net" : 15086,
+          "punts" : 345
+        }
+      },
+      "rushes" : 2169,
+      "rushingYards" : 9377,
+      "sacks" : 158
+    },
+    "draws" : 80,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 1907,
+      "attempts" : 2163,
+      "expectedNet" : 14206,
+      "insideTwenty" : 236,
+      "net" : 17701,
+      "passingYards" : 13394,
+      "points" : 1293,
+      "punts" : 378,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 234,
+          "net" : 17532,
+          "punts" : 374
+        }
+      },
+      "rushes" : 2181,
+      "rushingYards" : 9265,
+      "sacks" : 170
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 19,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1575,
+      "attempts" : 2045,
+      "expectedNet" : 12228,
+      "insideTwenty" : 185,
+      "net" : 14554,
+      "passingYards" : 14042,
+      "points" : 1526,
+      "punts" : 324,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 185,
+          "net" : 14554,
+          "punts" : 324
+        }
+      },
+      "rushes" : 2347,
+      "rushingYards" : 10990,
+      "sacks" : 139
+    },
+    "draws" : 80,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 1605,
+      "attempts" : 2096,
+      "expectedNet" : 12095,
+      "insideTwenty" : 191,
+      "net" : 14761,
+      "passingYards" : 14633,
+      "points" : 1575,
+      "punts" : 321,
+      "returningPlayers" : {
+        "Garrett Freeman" : {
+          "insideTwenty" : 190,
+          "net" : 14711,
+          "punts" : 320
+        }
+      },
+      "rushes" : 2314,
+      "rushingYards" : 11029,
+      "sacks" : 163
+    },
+    "staff" : "Marcus Joseph",
+    "week" : 18
+  }
+]

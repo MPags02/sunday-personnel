@@ -1,0 +1,699 @@
+[
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 16,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1806,
+      "attempts" : 2911,
+      "expectedNet" : 13314,
+      "insideTwenty" : 145,
+      "net" : 14720,
+      "passingYards" : 20188,
+      "points" : 1830,
+      "punts" : 352,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1709,
+      "rushingYards" : 7530,
+      "sacks" : 194
+    },
+    "draws" : 80,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 1665,
+      "attempts" : 2953,
+      "expectedNet" : 13741,
+      "insideTwenty" : 170,
+      "net" : 16044,
+      "passingYards" : 20011,
+      "points" : 1771,
+      "punts" : 363,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1720,
+      "rushingYards" : 7460,
+      "sacks" : 207
+    },
+    "staff" : "Tariq Malone",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 15,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1358,
+      "attempts" : 2872,
+      "expectedNet" : 18050,
+      "insideTwenty" : 170,
+      "net" : 19667,
+      "passingYards" : 16765,
+      "points" : 1287,
+      "punts" : 478,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1635,
+      "rushingYards" : 6676,
+      "sacks" : 245
+    },
+    "draws" : 80,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 1374,
+      "attempts" : 2841,
+      "expectedNet" : 16924,
+      "insideTwenty" : 196,
+      "net" : 19704,
+      "passingYards" : 17609,
+      "points" : 1311,
+      "punts" : 448,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1624,
+      "rushingYards" : 6676,
+      "sacks" : 238
+    },
+    "staff" : "Tariq Malone",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 33,
+    "actualFor" : 26,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 2342,
+      "attempts" : 2774,
+      "expectedNet" : 15205,
+      "insideTwenty" : 113,
+      "net" : 14619,
+      "passingYards" : 16903,
+      "points" : 1223,
+      "punts" : 403,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1334,
+      "rushingYards" : 6026,
+      "sacks" : 260
+    },
+    "draws" : 80,
+    "opponent" : 8,
+    "original" : {
+      "allowed" : 2274,
+      "attempts" : 2802,
+      "expectedNet" : 14953,
+      "insideTwenty" : 128,
+      "net" : 14864,
+      "passingYards" : 16775,
+      "points" : 1252,
+      "punts" : 397,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1380,
+      "rushingYards" : 6299,
+      "sacks" : 239
+    },
+    "staff" : "Tariq Malone",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 3,
+    "actualFor" : 9,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1644,
+      "attempts" : 2823,
+      "expectedNet" : 12733,
+      "insideTwenty" : 121,
+      "net" : 13034,
+      "passingYards" : 17876,
+      "points" : 1519,
+      "punts" : 338,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1661,
+      "rushingYards" : 7096,
+      "sacks" : 174
+    },
+    "draws" : 80,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 1561,
+      "attempts" : 2838,
+      "expectedNet" : 13751,
+      "insideTwenty" : 169,
+      "net" : 14822,
+      "passingYards" : 17068,
+      "points" : 1474,
+      "punts" : 367,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1642,
+      "rushingYards" : 7147,
+      "sacks" : 181
+    },
+    "staff" : "Tariq Malone",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 16,
+    "actualFor" : 10,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1623,
+      "attempts" : 2649,
+      "expectedNet" : 13349,
+      "insideTwenty" : 117,
+      "net" : 13738,
+      "passingYards" : 16065,
+      "points" : 1500,
+      "punts" : 353,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1604,
+      "rushingYards" : 8913,
+      "sacks" : 227
+    },
+    "draws" : 80,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 1720,
+      "attempts" : 2707,
+      "expectedNet" : 14168,
+      "insideTwenty" : 124,
+      "net" : 14532,
+      "passingYards" : 15326,
+      "points" : 1377,
+      "punts" : 376,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1567,
+      "rushingYards" : 8689,
+      "sacks" : 254
+    },
+    "staff" : "Tariq Malone",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 16,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1587,
+      "attempts" : 2945,
+      "expectedNet" : 14317,
+      "insideTwenty" : 82,
+      "net" : 12981,
+      "passingYards" : 19305,
+      "points" : 1569,
+      "punts" : 379,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1665,
+      "rushingYards" : 6559,
+      "sacks" : 180
+    },
+    "draws" : 80,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 1592,
+      "attempts" : 2946,
+      "expectedNet" : 13828,
+      "insideTwenty" : 93,
+      "net" : 13069,
+      "passingYards" : 19173,
+      "points" : 1528,
+      "punts" : 367,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1631,
+      "rushingYards" : 6473,
+      "sacks" : 184
+    },
+    "staff" : "Tariq Malone",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 34,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1836,
+      "attempts" : 2680,
+      "expectedNet" : 11484,
+      "insideTwenty" : 133,
+      "net" : 12039,
+      "passingYards" : 18929,
+      "points" : 1819,
+      "punts" : 305,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1643,
+      "rushingYards" : 7288,
+      "sacks" : 198
+    },
+    "draws" : 80,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 1798,
+      "attempts" : 2660,
+      "expectedNet" : 11653,
+      "insideTwenty" : 158,
+      "net" : 12970,
+      "passingYards" : 18688,
+      "points" : 1843,
+      "punts" : 310,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1544,
+      "rushingYards" : 7153,
+      "sacks" : 206
+    },
+    "staff" : "Tariq Malone",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 21,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1416,
+      "attempts" : 2966,
+      "expectedNet" : 15927,
+      "insideTwenty" : 133,
+      "net" : 15966,
+      "passingYards" : 19341,
+      "points" : 1669,
+      "punts" : 422,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1919,
+      "rushingYards" : 8299,
+      "sacks" : 212
+    },
+    "draws" : 80,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 1316,
+      "attempts" : 2906,
+      "expectedNet" : 16449,
+      "insideTwenty" : 134,
+      "net" : 17672,
+      "passingYards" : 18795,
+      "points" : 1650,
+      "punts" : 436,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1955,
+      "rushingYards" : 8554,
+      "sacks" : 203
+    },
+    "staff" : "Tariq Malone",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 34,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1509,
+      "attempts" : 2822,
+      "expectedNet" : 11658,
+      "insideTwenty" : 115,
+      "net" : 12507,
+      "passingYards" : 18631,
+      "points" : 1718,
+      "punts" : 309,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1732,
+      "rushingYards" : 9255,
+      "sacks" : 206
+    },
+    "draws" : 80,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 1320,
+      "attempts" : 2752,
+      "expectedNet" : 12186,
+      "insideTwenty" : 133,
+      "net" : 13243,
+      "passingYards" : 18001,
+      "points" : 1782,
+      "punts" : 323,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1823,
+      "rushingYards" : 9241,
+      "sacks" : 188
+    },
+    "staff" : "Tariq Malone",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 13,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1792,
+      "attempts" : 2840,
+      "expectedNet" : 15476,
+      "insideTwenty" : 135,
+      "net" : 15942,
+      "passingYards" : 16293,
+      "points" : 1492,
+      "punts" : 409,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1661,
+      "rushingYards" : 8548,
+      "sacks" : 218
+    },
+    "draws" : 80,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 1767,
+      "attempts" : 2862,
+      "expectedNet" : 14482,
+      "insideTwenty" : 150,
+      "net" : 15248,
+      "passingYards" : 16719,
+      "points" : 1531,
+      "punts" : 384,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1688,
+      "rushingYards" : 8625,
+      "sacks" : 201
+    },
+    "staff" : "Tariq Malone",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 19,
+    "actualFor" : 13,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1910,
+      "attempts" : 3094,
+      "expectedNet" : 13240,
+      "insideTwenty" : 137,
+      "net" : 13467,
+      "passingYards" : 21840,
+      "points" : 1950,
+      "punts" : 352,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1904,
+      "rushingYards" : 9541,
+      "sacks" : 215
+    },
+    "draws" : 80,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 1793,
+      "attempts" : 3106,
+      "expectedNet" : 12961,
+      "insideTwenty" : 143,
+      "net" : 13248,
+      "passingYards" : 21378,
+      "points" : 1989,
+      "punts" : 344,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1864,
+      "rushingYards" : 9353,
+      "sacks" : 201
+    },
+    "staff" : "Tariq Malone",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 24,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1166,
+      "attempts" : 2875,
+      "expectedNet" : 13462,
+      "insideTwenty" : 144,
+      "net" : 14523,
+      "passingYards" : 20511,
+      "points" : 1832,
+      "punts" : 357,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1880,
+      "rushingYards" : 8333,
+      "sacks" : 169
+    },
+    "draws" : 80,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 1174,
+      "attempts" : 2802,
+      "expectedNet" : 13011,
+      "insideTwenty" : 137,
+      "net" : 14132,
+      "passingYards" : 20566,
+      "points" : 1838,
+      "punts" : 346,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1919,
+      "rushingYards" : 8759,
+      "sacks" : 164
+    },
+    "staff" : "Tariq Malone",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 14,
+    "actualFor" : 33,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1714,
+      "attempts" : 2923,
+      "expectedNet" : 11391,
+      "insideTwenty" : 109,
+      "net" : 11075,
+      "passingYards" : 20893,
+      "points" : 1897,
+      "punts" : 308,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1793,
+      "rushingYards" : 9116,
+      "sacks" : 184
+    },
+    "draws" : 80,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 1594,
+      "attempts" : 2928,
+      "expectedNet" : 10762,
+      "insideTwenty" : 106,
+      "net" : 10621,
+      "passingYards" : 20713,
+      "points" : 1898,
+      "punts" : 288,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1918,
+      "rushingYards" : 9398,
+      "sacks" : 170
+    },
+    "staff" : "Tariq Malone",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 14,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1594,
+      "attempts" : 2989,
+      "expectedNet" : 17734,
+      "insideTwenty" : 175,
+      "net" : 18924,
+      "passingYards" : 17041,
+      "points" : 1046,
+      "punts" : 478,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1628,
+      "rushingYards" : 6206,
+      "sacks" : 304
+    },
+    "draws" : 80,
+    "opponent" : 26,
+    "original" : {
+      "allowed" : 1508,
+      "attempts" : 3022,
+      "expectedNet" : 17275,
+      "insideTwenty" : 181,
+      "net" : 19564,
+      "passingYards" : 18125,
+      "points" : 1127,
+      "punts" : 464,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1627,
+      "rushingYards" : 6474,
+      "sacks" : 295
+    },
+    "staff" : "Tariq Malone",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 16,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1973,
+      "attempts" : 3107,
+      "expectedNet" : 14532,
+      "insideTwenty" : 113,
+      "net" : 13975,
+      "passingYards" : 20025,
+      "points" : 1674,
+      "punts" : 385,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1661,
+      "rushingYards" : 7594,
+      "sacks" : 201
+    },
+    "draws" : 80,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 1977,
+      "attempts" : 3100,
+      "expectedNet" : 14223,
+      "insideTwenty" : 120,
+      "net" : 14182,
+      "passingYards" : 19951,
+      "points" : 1590,
+      "punts" : 376,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1714,
+      "rushingYards" : 7711,
+      "sacks" : 207
+    },
+    "staff" : "Tariq Malone",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 20,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 1454,
+      "attempts" : 2902,
+      "expectedNet" : 12250,
+      "insideTwenty" : 108,
+      "net" : 12130,
+      "passingYards" : 21099,
+      "points" : 2077,
+      "punts" : 325,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1845,
+      "rushingYards" : 9164,
+      "sacks" : 173
+    },
+    "draws" : 80,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 1554,
+      "attempts" : 2870,
+      "expectedNet" : 13466,
+      "insideTwenty" : 135,
+      "net" : 13636,
+      "passingYards" : 19298,
+      "points" : 1941,
+      "punts" : 357,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1817,
+      "rushingYards" : 9377,
+      "sacks" : 172
+    },
+    "staff" : "Tariq Malone",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 23,
+    "alternative" : "James Ellington",
+    "counterfactual" : {
+      "allowed" : 2177,
+      "attempts" : 2828,
+      "expectedNet" : 12853,
+      "insideTwenty" : 96,
+      "net" : 12804,
+      "passingYards" : 19791,
+      "points" : 1524,
+      "punts" : 340,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1499,
+      "rushingYards" : 6762,
+      "sacks" : 224
+    },
+    "draws" : 80,
+    "opponent" : 8,
+    "original" : {
+      "allowed" : 2156,
+      "attempts" : 2891,
+      "expectedNet" : 12796,
+      "insideTwenty" : 100,
+      "net" : 12977,
+      "passingYards" : 19797,
+      "points" : 1582,
+      "punts" : 339,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1530,
+      "rushingYards" : 6988,
+      "sacks" : 223
+    },
+    "staff" : "Tariq Malone",
+    "week" : 18
+  }
+]

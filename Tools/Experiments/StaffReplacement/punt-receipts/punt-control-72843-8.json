@@ -1,0 +1,699 @@
+[
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 38,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2225,
+      "attempts" : 3150,
+      "expectedNet" : 11115,
+      "insideTwenty" : 87,
+      "net" : 10813,
+      "passingYards" : 22742,
+      "points" : 1783,
+      "punts" : 294,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1983,
+      "rushingYards" : 6042,
+      "sacks" : 90
+    },
+    "draws" : 80,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 2212,
+      "attempts" : 3201,
+      "expectedNet" : 10858,
+      "insideTwenty" : 87,
+      "net" : 10722,
+      "passingYards" : 22722,
+      "points" : 1802,
+      "punts" : 288,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1929,
+      "rushingYards" : 5764,
+      "sacks" : 99
+    },
+    "staff" : "Beau Palmer",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 17,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1514,
+      "attempts" : 2773,
+      "expectedNet" : 10656,
+      "insideTwenty" : 84,
+      "net" : 10872,
+      "passingYards" : 20249,
+      "points" : 1861,
+      "punts" : 282,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2212,
+      "rushingYards" : 9061,
+      "sacks" : 106
+    },
+    "draws" : 80,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 1494,
+      "attempts" : 2767,
+      "expectedNet" : 10850,
+      "insideTwenty" : 79,
+      "net" : 10661,
+      "passingYards" : 20162,
+      "points" : 1892,
+      "punts" : 287,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2197,
+      "rushingYards" : 9287,
+      "sacks" : 98
+    },
+    "staff" : "Beau Palmer",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 34,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2003,
+      "attempts" : 2922,
+      "expectedNet" : 6930,
+      "insideTwenty" : 66,
+      "net" : 7193,
+      "passingYards" : 26586,
+      "points" : 2947,
+      "punts" : 184,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2499,
+      "rushingYards" : 12473,
+      "sacks" : 56
+    },
+    "draws" : 80,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 1959,
+      "attempts" : 2907,
+      "expectedNet" : 6766,
+      "insideTwenty" : 56,
+      "net" : 6797,
+      "passingYards" : 26867,
+      "points" : 2951,
+      "punts" : 180,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2483,
+      "rushingYards" : 12612,
+      "sacks" : 51
+    },
+    "staff" : "Beau Palmer",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 36,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2412,
+      "attempts" : 3119,
+      "expectedNet" : 10967,
+      "insideTwenty" : 91,
+      "net" : 9899,
+      "passingYards" : 23503,
+      "points" : 2083,
+      "punts" : 291,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2053,
+      "rushingYards" : 8317,
+      "sacks" : 133
+    },
+    "draws" : 80,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 2248,
+      "attempts" : 3102,
+      "expectedNet" : 11219,
+      "insideTwenty" : 99,
+      "net" : 9990,
+      "passingYards" : 23124,
+      "points" : 2053,
+      "punts" : 298,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2107,
+      "rushingYards" : 8259,
+      "sacks" : 126
+    },
+    "staff" : "Beau Palmer",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 20,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2175,
+      "attempts" : 3155,
+      "expectedNet" : 10904,
+      "insideTwenty" : 81,
+      "net" : 10535,
+      "passingYards" : 23161,
+      "points" : 2097,
+      "punts" : 288,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2122,
+      "rushingYards" : 8917,
+      "sacks" : 113
+    },
+    "draws" : 80,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 2210,
+      "attempts" : 3149,
+      "expectedNet" : 10360,
+      "insideTwenty" : 77,
+      "net" : 9755,
+      "passingYards" : 22856,
+      "points" : 2021,
+      "punts" : 274,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2119,
+      "rushingYards" : 8825,
+      "sacks" : 112
+    },
+    "staff" : "Beau Palmer",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 24,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2852,
+      "attempts" : 3259,
+      "expectedNet" : 6792,
+      "insideTwenty" : 71,
+      "net" : 6935,
+      "passingYards" : 27981,
+      "points" : 2804,
+      "punts" : 180,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2130,
+      "rushingYards" : 8932,
+      "sacks" : 54
+    },
+    "draws" : 80,
+    "opponent" : 14,
+    "original" : {
+      "allowed" : 2751,
+      "attempts" : 3222,
+      "expectedNet" : 6908,
+      "insideTwenty" : 59,
+      "net" : 6642,
+      "passingYards" : 27486,
+      "points" : 2738,
+      "punts" : 183,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2137,
+      "rushingYards" : 9066,
+      "sacks" : 61
+    },
+    "staff" : "Beau Palmer",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 24,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2047,
+      "attempts" : 2961,
+      "expectedNet" : 10604,
+      "insideTwenty" : 75,
+      "net" : 10005,
+      "passingYards" : 20675,
+      "points" : 1639,
+      "punts" : 281,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1878,
+      "rushingYards" : 7522,
+      "sacks" : 119
+    },
+    "draws" : 80,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 2075,
+      "attempts" : 2960,
+      "expectedNet" : 11113,
+      "insideTwenty" : 85,
+      "net" : 10672,
+      "passingYards" : 20240,
+      "points" : 1580,
+      "punts" : 294,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1902,
+      "rushingYards" : 7343,
+      "sacks" : 141
+    },
+    "staff" : "Beau Palmer",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 15,
+    "actualFor" : 10,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1832,
+      "attempts" : 3121,
+      "expectedNet" : 12965,
+      "insideTwenty" : 78,
+      "net" : 11987,
+      "passingYards" : 19840,
+      "points" : 1822,
+      "punts" : 343,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2291,
+      "rushingYards" : 9204,
+      "sacks" : 81
+    },
+    "draws" : 80,
+    "opponent" : 20,
+    "original" : {
+      "allowed" : 1950,
+      "attempts" : 3077,
+      "expectedNet" : 12890,
+      "insideTwenty" : 74,
+      "net" : 11459,
+      "passingYards" : 19279,
+      "points" : 1791,
+      "punts" : 341,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2303,
+      "rushingYards" : 9047,
+      "sacks" : 86
+    },
+    "staff" : "Beau Palmer",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 36,
+    "actualFor" : 31,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2509,
+      "attempts" : 3159,
+      "expectedNet" : 7607,
+      "insideTwenty" : 50,
+      "net" : 6872,
+      "passingYards" : 23932,
+      "points" : 2454,
+      "punts" : 201,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2298,
+      "rushingYards" : 10284,
+      "sacks" : 68
+    },
+    "draws" : 80,
+    "opponent" : 21,
+    "original" : {
+      "allowed" : 2514,
+      "attempts" : 3203,
+      "expectedNet" : 7287,
+      "insideTwenty" : 51,
+      "net" : 6328,
+      "passingYards" : 24565,
+      "points" : 2480,
+      "punts" : 193,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2249,
+      "rushingYards" : 10178,
+      "sacks" : 70
+    },
+    "staff" : "Beau Palmer",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 25,
+    "actualFor" : 27,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2029,
+      "attempts" : 3008,
+      "expectedNet" : 11689,
+      "insideTwenty" : 95,
+      "net" : 11905,
+      "passingYards" : 20049,
+      "points" : 1922,
+      "punts" : 309,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2112,
+      "rushingYards" : 8925,
+      "sacks" : 114
+    },
+    "draws" : 80,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 1994,
+      "attempts" : 3012,
+      "expectedNet" : 11086,
+      "insideTwenty" : 88,
+      "net" : 11116,
+      "passingYards" : 20428,
+      "points" : 1898,
+      "punts" : 293,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2108,
+      "rushingYards" : 8936,
+      "sacks" : 114
+    },
+    "staff" : "Beau Palmer",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 7,
+    "actualFor" : 19,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1090,
+      "attempts" : 2673,
+      "expectedNet" : 12618,
+      "insideTwenty" : 116,
+      "net" : 13354,
+      "passingYards" : 19989,
+      "points" : 1781,
+      "punts" : 334,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2158,
+      "rushingYards" : 7307,
+      "sacks" : 146
+    },
+    "draws" : 80,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 1083,
+      "attempts" : 2704,
+      "expectedNet" : 12383,
+      "insideTwenty" : 113,
+      "net" : 12941,
+      "passingYards" : 19719,
+      "points" : 1749,
+      "punts" : 328,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2133,
+      "rushingYards" : 7418,
+      "sacks" : 136
+    },
+    "staff" : "Beau Palmer",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 7,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2405,
+      "attempts" : 2732,
+      "expectedNet" : 16989,
+      "insideTwenty" : 91,
+      "net" : 14467,
+      "passingYards" : 15356,
+      "points" : 1038,
+      "punts" : 449,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1635,
+      "rushingYards" : 6871,
+      "sacks" : 360
+    },
+    "draws" : 80,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 2390,
+      "attempts" : 2788,
+      "expectedNet" : 17869,
+      "insideTwenty" : 88,
+      "net" : 14841,
+      "passingYards" : 15310,
+      "points" : 994,
+      "punts" : 473,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1616,
+      "rushingYards" : 6613,
+      "sacks" : 373
+    },
+    "staff" : "Beau Palmer",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 17,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2177,
+      "attempts" : 2920,
+      "expectedNet" : 15283,
+      "insideTwenty" : 147,
+      "net" : 16394,
+      "passingYards" : 19621,
+      "points" : 1781,
+      "punts" : 404,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1901,
+      "rushingYards" : 8247,
+      "sacks" : 277
+    },
+    "draws" : 80,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 2222,
+      "attempts" : 2917,
+      "expectedNet" : 15341,
+      "insideTwenty" : 145,
+      "net" : 16061,
+      "passingYards" : 19916,
+      "points" : 1824,
+      "punts" : 406,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1864,
+      "rushingYards" : 8219,
+      "sacks" : 266
+    },
+    "staff" : "Beau Palmer",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 46,
+    "actualFor" : 24,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2384,
+      "attempts" : 2983,
+      "expectedNet" : 19073,
+      "insideTwenty" : 125,
+      "net" : 18051,
+      "passingYards" : 18976,
+      "points" : 1249,
+      "punts" : 505,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1682,
+      "rushingYards" : 5756,
+      "sacks" : 391
+    },
+    "draws" : 80,
+    "opponent" : 27,
+    "original" : {
+      "allowed" : 2344,
+      "attempts" : 2894,
+      "expectedNet" : 19323,
+      "insideTwenty" : 107,
+      "net" : 18183,
+      "passingYards" : 18385,
+      "points" : 1223,
+      "punts" : 511,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1684,
+      "rushingYards" : 6089,
+      "sacks" : 359
+    },
+    "staff" : "Beau Palmer",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 22,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1884,
+      "attempts" : 3039,
+      "expectedNet" : 18436,
+      "insideTwenty" : 171,
+      "net" : 19866,
+      "passingYards" : 16991,
+      "points" : 1278,
+      "punts" : 488,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1793,
+      "rushingYards" : 6205,
+      "sacks" : 265
+    },
+    "draws" : 80,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 1908,
+      "attempts" : 3038,
+      "expectedNet" : 18320,
+      "insideTwenty" : 153,
+      "net" : 19005,
+      "passingYards" : 16749,
+      "points" : 1138,
+      "punts" : 485,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1768,
+      "rushingYards" : 5833,
+      "sacks" : 284
+    },
+    "staff" : "Beau Palmer",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 6,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1430,
+      "attempts" : 2658,
+      "expectedNet" : 19438,
+      "insideTwenty" : 161,
+      "net" : 20469,
+      "passingYards" : 15033,
+      "points" : 1021,
+      "punts" : 514,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1714,
+      "rushingYards" : 6476,
+      "sacks" : 383
+    },
+    "draws" : 80,
+    "opponent" : 10,
+    "original" : {
+      "allowed" : 1385,
+      "attempts" : 2625,
+      "expectedNet" : 19156,
+      "insideTwenty" : 144,
+      "net" : 19936,
+      "passingYards" : 15048,
+      "points" : 1013,
+      "punts" : 506,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1742,
+      "rushingYards" : 6636,
+      "sacks" : 373
+    },
+    "staff" : "Beau Palmer",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 23,
+    "actualFor" : 38,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2227,
+      "attempts" : 2995,
+      "expectedNet" : 12630,
+      "insideTwenty" : 96,
+      "net" : 12830,
+      "passingYards" : 24473,
+      "points" : 2261,
+      "punts" : 334,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2059,
+      "rushingYards" : 9057,
+      "sacks" : 222
+    },
+    "draws" : 80,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 2107,
+      "attempts" : 2974,
+      "expectedNet" : 12726,
+      "insideTwenty" : 110,
+      "net" : 12736,
+      "passingYards" : 23077,
+      "points" : 1925,
+      "punts" : 337,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2010,
+      "rushingYards" : 8677,
+      "sacks" : 248
+    },
+    "staff" : "Beau Palmer",
+    "week" : 18
+  }
+]

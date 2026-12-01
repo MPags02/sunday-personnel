@@ -1,0 +1,835 @@
+[
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 23,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 2220,
+      "attempts" : 2597,
+      "expectedNet" : 10833,
+      "insideTwenty" : 93,
+      "net" : 10113,
+      "passingYards" : 21476,
+      "points" : 1835,
+      "punts" : 289,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 92,
+          "net" : 10040,
+          "punts" : 287
+        }
+      },
+      "rushes" : 2553,
+      "rushingYards" : 8958,
+      "sacks" : 54
+    },
+    "draws" : 80,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 2181,
+      "attempts" : 2687,
+      "expectedNet" : 11001,
+      "insideTwenty" : 102,
+      "net" : 10908,
+      "passingYards" : 21251,
+      "points" : 1796,
+      "punts" : 293,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 101,
+          "net" : 10869,
+          "punts" : 292
+        }
+      },
+      "rushes" : 2521,
+      "rushingYards" : 8889,
+      "sacks" : 57
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 37,
+    "actualFor" : 34,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1497,
+      "attempts" : 2473,
+      "expectedNet" : 12030,
+      "insideTwenty" : 121,
+      "net" : 11795,
+      "passingYards" : 19322,
+      "points" : 1717,
+      "punts" : 321,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 117,
+          "net" : 11551,
+          "punts" : 316
+        }
+      },
+      "rushes" : 2956,
+      "rushingYards" : 10575,
+      "sacks" : 69
+    },
+    "draws" : 80,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 1555,
+      "attempts" : 2454,
+      "expectedNet" : 10714,
+      "insideTwenty" : 110,
+      "net" : 10868,
+      "passingYards" : 19518,
+      "points" : 1782,
+      "punts" : 286,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 110,
+          "net" : 10840,
+          "punts" : 285
+        }
+      },
+      "rushes" : 2938,
+      "rushingYards" : 10498,
+      "sacks" : 62
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 41,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1793,
+      "attempts" : 2467,
+      "expectedNet" : 8636,
+      "insideTwenty" : 93,
+      "net" : 9168,
+      "passingYards" : 21292,
+      "points" : 2203,
+      "punts" : 231,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 93,
+          "net" : 9168,
+          "punts" : 231
+        }
+      },
+      "rushes" : 2967,
+      "rushingYards" : 13016,
+      "sacks" : 34
+    },
+    "draws" : 80,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 1737,
+      "attempts" : 2456,
+      "expectedNet" : 8159,
+      "insideTwenty" : 80,
+      "net" : 8913,
+      "passingYards" : 20778,
+      "points" : 2151,
+      "punts" : 218,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 80,
+          "net" : 8913,
+          "punts" : 218
+        }
+      },
+      "rushes" : 3051,
+      "rushingYards" : 13411,
+      "sacks" : 36
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 38,
+    "actualFor" : 20,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1775,
+      "attempts" : 2451,
+      "expectedNet" : 8835,
+      "insideTwenty" : 93,
+      "net" : 9275,
+      "passingYards" : 19322,
+      "points" : 1711,
+      "punts" : 236,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 92,
+          "net" : 9125,
+          "punts" : 232
+        }
+      },
+      "rushes" : 2600,
+      "rushingYards" : 11521,
+      "sacks" : 44
+    },
+    "draws" : 80,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 1757,
+      "attempts" : 2446,
+      "expectedNet" : 9110,
+      "insideTwenty" : 99,
+      "net" : 9856,
+      "passingYards" : 19400,
+      "points" : 1797,
+      "punts" : 243,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 96,
+          "net" : 9583,
+          "punts" : 237
+        }
+      },
+      "rushes" : 2615,
+      "rushingYards" : 11653,
+      "sacks" : 44
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 30,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1082,
+      "attempts" : 2503,
+      "expectedNet" : 13300,
+      "insideTwenty" : 91,
+      "net" : 11492,
+      "passingYards" : 18445,
+      "points" : 1556,
+      "punts" : 356,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 91,
+          "net" : 11492,
+          "punts" : 356
+        }
+      },
+      "rushes" : 2946,
+      "rushingYards" : 10326,
+      "sacks" : 43
+    },
+    "draws" : 80,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 1058,
+      "attempts" : 2446,
+      "expectedNet" : 14002,
+      "insideTwenty" : 105,
+      "net" : 12584,
+      "passingYards" : 18419,
+      "points" : 1504,
+      "punts" : 375,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 105,
+          "net" : 12491,
+          "punts" : 372
+        }
+      },
+      "rushes" : 2918,
+      "rushingYards" : 10428,
+      "sacks" : 44
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 28,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1456,
+      "attempts" : 2097,
+      "expectedNet" : 9080,
+      "insideTwenty" : 110,
+      "net" : 9379,
+      "passingYards" : 18224,
+      "points" : 1945,
+      "punts" : 244,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 110,
+          "net" : 9379,
+          "punts" : 244
+        }
+      },
+      "rushes" : 2652,
+      "rushingYards" : 10948,
+      "sacks" : 28
+    },
+    "draws" : 80,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 1585,
+      "attempts" : 2146,
+      "expectedNet" : 8969,
+      "insideTwenty" : 106,
+      "net" : 9695,
+      "passingYards" : 18465,
+      "points" : 1918,
+      "punts" : 240,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 106,
+          "net" : 9695,
+          "punts" : 240
+        }
+      },
+      "rushes" : 2597,
+      "rushingYards" : 10569,
+      "sacks" : 27
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 24,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1874,
+      "attempts" : 2538,
+      "expectedNet" : 9284,
+      "insideTwenty" : 69,
+      "net" : 8536,
+      "passingYards" : 18121,
+      "points" : 1758,
+      "punts" : 248,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 69,
+          "net" : 8536,
+          "punts" : 248
+        }
+      },
+      "rushes" : 2677,
+      "rushingYards" : 12460,
+      "sacks" : 45
+    },
+    "draws" : 80,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 1832,
+      "attempts" : 2456,
+      "expectedNet" : 8932,
+      "insideTwenty" : 69,
+      "net" : 8523,
+      "passingYards" : 18307,
+      "points" : 1814,
+      "punts" : 238,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 69,
+          "net" : 8525,
+          "punts" : 237
+        }
+      },
+      "rushes" : 2700,
+      "rushingYards" : 12428,
+      "sacks" : 47
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 31,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1574,
+      "attempts" : 2458,
+      "expectedNet" : 9486,
+      "insideTwenty" : 79,
+      "net" : 9343,
+      "passingYards" : 18364,
+      "points" : 1769,
+      "punts" : 253,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 79,
+          "net" : 9343,
+          "punts" : 253
+        }
+      },
+      "rushes" : 2801,
+      "rushingYards" : 12591,
+      "sacks" : 44
+    },
+    "draws" : 80,
+    "opponent" : 16,
+    "original" : {
+      "allowed" : 1667,
+      "attempts" : 2450,
+      "expectedNet" : 9177,
+      "insideTwenty" : 71,
+      "net" : 8989,
+      "passingYards" : 18009,
+      "points" : 1765,
+      "punts" : 244,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 71,
+          "net" : 8989,
+          "punts" : 244
+        }
+      },
+      "rushes" : 2816,
+      "rushingYards" : 12677,
+      "sacks" : 35
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 15,
+    "actualFor" : 24,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1724,
+      "attempts" : 2300,
+      "expectedNet" : 8035,
+      "insideTwenty" : 86,
+      "net" : 8240,
+      "passingYards" : 18397,
+      "points" : 2016,
+      "punts" : 214,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 85,
+          "net" : 8113,
+          "punts" : 211
+        }
+      },
+      "rushes" : 2743,
+      "rushingYards" : 11919,
+      "sacks" : 44
+    },
+    "draws" : 80,
+    "opponent" : 17,
+    "original" : {
+      "allowed" : 1700,
+      "attempts" : 2344,
+      "expectedNet" : 8273,
+      "insideTwenty" : 82,
+      "net" : 8619,
+      "passingYards" : 17996,
+      "points" : 1861,
+      "punts" : 220,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 82,
+          "net" : 8573,
+          "punts" : 219
+        }
+      },
+      "rushes" : 2757,
+      "rushingYards" : 12296,
+      "sacks" : 55
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 31,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1493,
+      "attempts" : 2419,
+      "expectedNet" : 11993,
+      "insideTwenty" : 104,
+      "net" : 11894,
+      "passingYards" : 17810,
+      "points" : 1514,
+      "punts" : 320,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 104,
+          "net" : 11894,
+          "punts" : 320
+        }
+      },
+      "rushes" : 2595,
+      "rushingYards" : 9734,
+      "sacks" : 43
+    },
+    "draws" : 80,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 1458,
+      "attempts" : 2443,
+      "expectedNet" : 11848,
+      "insideTwenty" : 133,
+      "net" : 12511,
+      "passingYards" : 18494,
+      "points" : 1606,
+      "punts" : 317,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 133,
+          "net" : 12511,
+          "punts" : 317
+        }
+      },
+      "rushes" : 2578,
+      "rushingYards" : 9875,
+      "sacks" : 44
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 27,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1409,
+      "attempts" : 2349,
+      "expectedNet" : 10017,
+      "insideTwenty" : 88,
+      "net" : 9442,
+      "passingYards" : 20022,
+      "points" : 2336,
+      "punts" : 267,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 88,
+          "net" : 9334,
+          "punts" : 264
+        }
+      },
+      "rushes" : 3138,
+      "rushingYards" : 13180,
+      "sacks" : 22
+    },
+    "draws" : 80,
+    "opponent" : 19,
+    "original" : {
+      "allowed" : 1412,
+      "attempts" : 2335,
+      "expectedNet" : 9834,
+      "insideTwenty" : 83,
+      "net" : 9705,
+      "passingYards" : 20001,
+      "points" : 2225,
+      "punts" : 262,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 83,
+          "net" : 9592,
+          "punts" : 259
+        }
+      },
+      "rushes" : 3113,
+      "rushingYards" : 12981,
+      "sacks" : 22
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 18,
+    "actualFor" : 20,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1942,
+      "attempts" : 2521,
+      "expectedNet" : 8773,
+      "insideTwenty" : 84,
+      "net" : 8925,
+      "passingYards" : 19293,
+      "points" : 1859,
+      "punts" : 234,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 84,
+          "net" : 8925,
+          "punts" : 234
+        }
+      },
+      "rushes" : 2629,
+      "rushingYards" : 11011,
+      "sacks" : 43
+    },
+    "draws" : 80,
+    "opponent" : 15,
+    "original" : {
+      "allowed" : 1899,
+      "attempts" : 2475,
+      "expectedNet" : 8865,
+      "insideTwenty" : 92,
+      "net" : 9345,
+      "passingYards" : 19236,
+      "points" : 1854,
+      "punts" : 237,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 92,
+          "net" : 9345,
+          "punts" : 237
+        }
+      },
+      "rushes" : 2581,
+      "rushingYards" : 11003,
+      "sacks" : 51
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 34,
+    "actualFor" : 53,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 2344,
+      "attempts" : 2266,
+      "expectedNet" : 4698,
+      "insideTwenty" : 60,
+      "net" : 5279,
+      "passingYards" : 20908,
+      "points" : 2800,
+      "punts" : 125,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 59,
+          "net" : 5177,
+          "punts" : 123
+        }
+      },
+      "rushes" : 2864,
+      "rushingYards" : 16364,
+      "sacks" : 26
+    },
+    "draws" : 80,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 2320,
+      "attempts" : 2219,
+      "expectedNet" : 4893,
+      "insideTwenty" : 69,
+      "net" : 5671,
+      "passingYards" : 20572,
+      "points" : 2777,
+      "punts" : 130,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 68,
+          "net" : 5564,
+          "punts" : 128
+        }
+      },
+      "rushes" : 2858,
+      "rushingYards" : 16225,
+      "sacks" : 19
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 6,
+    "actualFor" : 17,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 557,
+      "attempts" : 2296,
+      "expectedNet" : 15642,
+      "insideTwenty" : 197,
+      "net" : 17923,
+      "passingYards" : 15709,
+      "points" : 1380,
+      "punts" : 420,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 197,
+          "net" : 17714,
+          "punts" : 415
+        }
+      },
+      "rushes" : 2962,
+      "rushingYards" : 9877,
+      "sacks" : 72
+    },
+    "draws" : 80,
+    "opponent" : 23,
+    "original" : {
+      "allowed" : 545,
+      "attempts" : 2248,
+      "expectedNet" : 15498,
+      "insideTwenty" : 220,
+      "net" : 18638,
+      "passingYards" : 15406,
+      "points" : 1403,
+      "punts" : 416,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 218,
+          "net" : 18463,
+          "punts" : 412
+        }
+      },
+      "rushes" : 2999,
+      "rushingYards" : 9740,
+      "sacks" : 65
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 24,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1785,
+      "attempts" : 2397,
+      "expectedNet" : 9785,
+      "insideTwenty" : 132,
+      "net" : 11210,
+      "passingYards" : 18004,
+      "points" : 1820,
+      "punts" : 261,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 131,
+          "net" : 11169,
+          "punts" : 260
+        }
+      },
+      "rushes" : 2692,
+      "rushingYards" : 10973,
+      "sacks" : 45
+    },
+    "draws" : 80,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 1629,
+      "attempts" : 2329,
+      "expectedNet" : 10507,
+      "insideTwenty" : 159,
+      "net" : 12632,
+      "passingYards" : 17190,
+      "points" : 1896,
+      "punts" : 280,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 159,
+          "net" : 12632,
+          "punts" : 280
+        }
+      },
+      "rushes" : 2773,
+      "rushingYards" : 11487,
+      "sacks" : 61
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 13,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1662,
+      "attempts" : 2527,
+      "expectedNet" : 12718,
+      "insideTwenty" : 146,
+      "net" : 13970,
+      "passingYards" : 18186,
+      "points" : 1705,
+      "punts" : 340,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 146,
+          "net" : 13891,
+          "punts" : 338
+        }
+      },
+      "rushes" : 2738,
+      "rushingYards" : 9159,
+      "sacks" : 61
+    },
+    "draws" : 80,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 1595,
+      "attempts" : 2544,
+      "expectedNet" : 12815,
+      "insideTwenty" : 170,
+      "net" : 14473,
+      "passingYards" : 18048,
+      "points" : 1653,
+      "punts" : 342,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 170,
+          "net" : 14473,
+          "punts" : 342
+        }
+      },
+      "rushes" : 2703,
+      "rushingYards" : 9341,
+      "sacks" : 46
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 34,
+    "alternative" : "Francisco Howard",
+    "counterfactual" : {
+      "allowed" : 1809,
+      "attempts" : 2431,
+      "expectedNet" : 8303,
+      "insideTwenty" : 99,
+      "net" : 8812,
+      "passingYards" : 18963,
+      "points" : 2151,
+      "punts" : 222,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 99,
+          "net" : 8812,
+          "punts" : 222
+        }
+      },
+      "rushes" : 2829,
+      "rushingYards" : 13206,
+      "sacks" : 48
+    },
+    "draws" : 80,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 1803,
+      "attempts" : 2448,
+      "expectedNet" : 8833,
+      "insideTwenty" : 94,
+      "net" : 9336,
+      "passingYards" : 19045,
+      "points" : 2212,
+      "punts" : 236,
+      "returningPlayers" : {
+        "Owen Pierce" : {
+          "insideTwenty" : 94,
+          "net" : 9302,
+          "punts" : 235
+        }
+      },
+      "rushes" : 2951,
+      "rushingYards" : 13652,
+      "sacks" : 47
+    },
+    "staff" : "Benjamin Walden",
+    "week" : 18
+  }
+]

@@ -1,0 +1,699 @@
+[
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 27,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1024,
+      "attempts" : 2890,
+      "expectedNet" : 11092,
+      "insideTwenty" : 85,
+      "net" : 9641,
+      "passingYards" : 21900,
+      "points" : 2137,
+      "punts" : 295,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2586,
+      "rushingYards" : 10745,
+      "sacks" : 159
+    },
+    "draws" : 80,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 972,
+      "attempts" : 2890,
+      "expectedNet" : 11460,
+      "insideTwenty" : 84,
+      "net" : 10068,
+      "passingYards" : 21737,
+      "points" : 2213,
+      "punts" : 305,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2577,
+      "rushingYards" : 10807,
+      "sacks" : 155
+    },
+    "staff" : "Levi Holland",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 34,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2131,
+      "attempts" : 2897,
+      "expectedNet" : 8708,
+      "insideTwenty" : 91,
+      "net" : 9331,
+      "passingYards" : 22359,
+      "points" : 1953,
+      "punts" : 231,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1951,
+      "rushingYards" : 8950,
+      "sacks" : 180
+    },
+    "draws" : 80,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 2083,
+      "attempts" : 2875,
+      "expectedNet" : 9304,
+      "insideTwenty" : 110,
+      "net" : 9890,
+      "passingYards" : 21468,
+      "points" : 1861,
+      "punts" : 247,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1939,
+      "rushingYards" : 8889,
+      "sacks" : 187
+    },
+    "staff" : "Levi Holland",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 7,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2321,
+      "attempts" : 3001,
+      "expectedNet" : 12013,
+      "insideTwenty" : 68,
+      "net" : 10637,
+      "passingYards" : 20570,
+      "points" : 1513,
+      "punts" : 319,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1693,
+      "rushingYards" : 6708,
+      "sacks" : 221
+    },
+    "draws" : 80,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 2313,
+      "attempts" : 3033,
+      "expectedNet" : 11533,
+      "insideTwenty" : 78,
+      "net" : 10020,
+      "passingYards" : 20750,
+      "points" : 1506,
+      "punts" : 306,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1705,
+      "rushingYards" : 6942,
+      "sacks" : 226
+    },
+    "staff" : "Levi Holland",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 3,
+    "actualFor" : 11,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1765,
+      "attempts" : 2957,
+      "expectedNet" : 14933,
+      "insideTwenty" : 129,
+      "net" : 15096,
+      "passingYards" : 22108,
+      "points" : 1639,
+      "punts" : 396,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1986,
+      "rushingYards" : 5115,
+      "sacks" : 228
+    },
+    "draws" : 80,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 1843,
+      "attempts" : 3029,
+      "expectedNet" : 14299,
+      "insideTwenty" : 125,
+      "net" : 14854,
+      "passingYards" : 22898,
+      "points" : 1565,
+      "punts" : 379,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1925,
+      "rushingYards" : 4894,
+      "sacks" : 240
+    },
+    "staff" : "Levi Holland",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 24,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2135,
+      "attempts" : 3153,
+      "expectedNet" : 8921,
+      "insideTwenty" : 88,
+      "net" : 9514,
+      "passingYards" : 25700,
+      "points" : 1953,
+      "punts" : 239,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2100,
+      "rushingYards" : 7212,
+      "sacks" : 145
+    },
+    "draws" : 80,
+    "opponent" : 7,
+    "original" : {
+      "allowed" : 2028,
+      "attempts" : 3152,
+      "expectedNet" : 9558,
+      "insideTwenty" : 76,
+      "net" : 10121,
+      "passingYards" : 25858,
+      "points" : 2033,
+      "punts" : 255,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2186,
+      "rushingYards" : 7517,
+      "sacks" : 132
+    },
+    "staff" : "Levi Holland",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 22,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1911,
+      "attempts" : 2961,
+      "expectedNet" : 10121,
+      "insideTwenty" : 105,
+      "net" : 11238,
+      "passingYards" : 22401,
+      "points" : 1424,
+      "punts" : 270,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1665,
+      "rushingYards" : 4211,
+      "sacks" : 135
+    },
+    "draws" : 80,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 1918,
+      "attempts" : 3023,
+      "expectedNet" : 9303,
+      "insideTwenty" : 99,
+      "net" : 10283,
+      "passingYards" : 23673,
+      "points" : 1585,
+      "punts" : 249,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1718,
+      "rushingYards" : 4336,
+      "sacks" : 133
+    },
+    "staff" : "Levi Holland",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 37,
+    "actualFor" : 7,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2400,
+      "attempts" : 3057,
+      "expectedNet" : 12630,
+      "insideTwenty" : 106,
+      "net" : 12928,
+      "passingYards" : 22785,
+      "points" : 1647,
+      "punts" : 335,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1686,
+      "rushingYards" : 4738,
+      "sacks" : 190
+    },
+    "draws" : 80,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 2397,
+      "attempts" : 3004,
+      "expectedNet" : 12207,
+      "insideTwenty" : 103,
+      "net" : 12282,
+      "passingYards" : 22709,
+      "points" : 1665,
+      "punts" : 324,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1716,
+      "rushingYards" : 5170,
+      "sacks" : 210
+    },
+    "staff" : "Levi Holland",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 30,
+    "actualFor" : 13,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1461,
+      "attempts" : 2827,
+      "expectedNet" : 11580,
+      "insideTwenty" : 96,
+      "net" : 12204,
+      "passingYards" : 19450,
+      "points" : 1483,
+      "punts" : 307,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2065,
+      "rushingYards" : 8036,
+      "sacks" : 188
+    },
+    "draws" : 80,
+    "opponent" : 30,
+    "original" : {
+      "allowed" : 1450,
+      "attempts" : 2793,
+      "expectedNet" : 12098,
+      "insideTwenty" : 103,
+      "net" : 12559,
+      "passingYards" : 18261,
+      "points" : 1420,
+      "punts" : 321,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1954,
+      "rushingYards" : 7359,
+      "sacks" : 204
+    },
+    "staff" : "Levi Holland",
+    "week" : 9
+  },
+  {
+    "actualAgainst" : 25,
+    "actualFor" : 29,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1725,
+      "attempts" : 2789,
+      "expectedNet" : 12380,
+      "insideTwenty" : 105,
+      "net" : 13147,
+      "passingYards" : 20923,
+      "points" : 1717,
+      "punts" : 329,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1959,
+      "rushingYards" : 7299,
+      "sacks" : 202
+    },
+    "draws" : 80,
+    "opponent" : 31,
+    "original" : {
+      "allowed" : 1810,
+      "attempts" : 2791,
+      "expectedNet" : 12305,
+      "insideTwenty" : 107,
+      "net" : 12666,
+      "passingYards" : 20400,
+      "points" : 1591,
+      "punts" : 327,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1901,
+      "rushingYards" : 7090,
+      "sacks" : 199
+    },
+    "staff" : "Levi Holland",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 0,
+    "actualFor" : 16,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1482,
+      "attempts" : 2853,
+      "expectedNet" : 12625,
+      "insideTwenty" : 117,
+      "net" : 13623,
+      "passingYards" : 20025,
+      "points" : 1739,
+      "punts" : 335,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2133,
+      "rushingYards" : 9002,
+      "sacks" : 217
+    },
+    "draws" : 80,
+    "opponent" : 28,
+    "original" : {
+      "allowed" : 1503,
+      "attempts" : 2848,
+      "expectedNet" : 13262,
+      "insideTwenty" : 125,
+      "net" : 13938,
+      "passingYards" : 19215,
+      "points" : 1594,
+      "punts" : 352,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2109,
+      "rushingYards" : 8780,
+      "sacks" : 237
+    },
+    "staff" : "Levi Holland",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 28,
+    "actualFor" : 27,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2068,
+      "attempts" : 2911,
+      "expectedNet" : 11194,
+      "insideTwenty" : 70,
+      "net" : 10211,
+      "passingYards" : 21272,
+      "points" : 1778,
+      "punts" : 297,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1930,
+      "rushingYards" : 8347,
+      "sacks" : 196
+    },
+    "draws" : 80,
+    "opponent" : 29,
+    "original" : {
+      "allowed" : 1950,
+      "attempts" : 2803,
+      "expectedNet" : 11306,
+      "insideTwenty" : 78,
+      "net" : 10495,
+      "passingYards" : 20043,
+      "points" : 1696,
+      "punts" : 300,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1895,
+      "rushingYards" : 8099,
+      "sacks" : 182
+    },
+    "staff" : "Levi Holland",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 30,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1726,
+      "attempts" : 2891,
+      "expectedNet" : 10633,
+      "insideTwenty" : 118,
+      "net" : 11783,
+      "passingYards" : 21183,
+      "points" : 1844,
+      "punts" : 282,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2174,
+      "rushingYards" : 7957,
+      "sacks" : 162
+    },
+    "draws" : 80,
+    "opponent" : 9,
+    "original" : {
+      "allowed" : 1753,
+      "attempts" : 3027,
+      "expectedNet" : 10065,
+      "insideTwenty" : 108,
+      "net" : 10993,
+      "passingYards" : 21918,
+      "points" : 1909,
+      "punts" : 267,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2210,
+      "rushingYards" : 8138,
+      "sacks" : 160
+    },
+    "staff" : "Levi Holland",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 35,
+    "actualFor" : 25,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 2206,
+      "attempts" : 3066,
+      "expectedNet" : 10559,
+      "insideTwenty" : 79,
+      "net" : 9148,
+      "passingYards" : 24429,
+      "points" : 2051,
+      "punts" : 282,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1957,
+      "rushingYards" : 7758,
+      "sacks" : 196
+    },
+    "draws" : 80,
+    "opponent" : 12,
+    "original" : {
+      "allowed" : 2278,
+      "attempts" : 3064,
+      "expectedNet" : 10371,
+      "insideTwenty" : 82,
+      "net" : 8699,
+      "passingYards" : 24436,
+      "points" : 2036,
+      "punts" : 276,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2021,
+      "rushingYards" : 7969,
+      "sacks" : 203
+    },
+    "staff" : "Levi Holland",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 13,
+    "actualFor" : 19,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1646,
+      "attempts" : 2843,
+      "expectedNet" : 11776,
+      "insideTwenty" : 100,
+      "net" : 11288,
+      "passingYards" : 20302,
+      "points" : 1712,
+      "punts" : 312,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2089,
+      "rushingYards" : 7606,
+      "sacks" : 219
+    },
+    "draws" : 80,
+    "opponent" : 17,
+    "original" : {
+      "allowed" : 1592,
+      "attempts" : 2833,
+      "expectedNet" : 12567,
+      "insideTwenty" : 105,
+      "net" : 12139,
+      "passingYards" : 20308,
+      "points" : 1738,
+      "punts" : 334,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2035,
+      "rushingYards" : 7288,
+      "sacks" : 216
+    },
+    "staff" : "Levi Holland",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 10,
+    "actualFor" : 23,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 895,
+      "attempts" : 2917,
+      "expectedNet" : 14148,
+      "insideTwenty" : 92,
+      "net" : 12385,
+      "passingYards" : 19820,
+      "points" : 1665,
+      "punts" : 377,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2460,
+      "rushingYards" : 9244,
+      "sacks" : 181
+    },
+    "draws" : 80,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 1013,
+      "attempts" : 2960,
+      "expectedNet" : 14322,
+      "insideTwenty" : 100,
+      "net" : 12587,
+      "passingYards" : 19693,
+      "points" : 1569,
+      "punts" : 381,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2354,
+      "rushingYards" : 8793,
+      "sacks" : 186
+    },
+    "staff" : "Levi Holland",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 34,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1953,
+      "attempts" : 2709,
+      "expectedNet" : 8290,
+      "insideTwenty" : 95,
+      "net" : 9091,
+      "passingYards" : 21607,
+      "points" : 1964,
+      "punts" : 221,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1970,
+      "rushingYards" : 9273,
+      "sacks" : 179
+    },
+    "draws" : 80,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 2020,
+      "attempts" : 2724,
+      "expectedNet" : 8363,
+      "insideTwenty" : 85,
+      "net" : 9016,
+      "passingYards" : 21935,
+      "points" : 2015,
+      "punts" : 223,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 1924,
+      "rushingYards" : 9155,
+      "sacks" : 169
+    },
+    "staff" : "Levi Holland",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 31,
+    "actualFor" : 23,
+    "alternative" : "Benjamin Hernández",
+    "counterfactual" : {
+      "allowed" : 1790,
+      "attempts" : 2912,
+      "expectedNet" : 11951,
+      "insideTwenty" : 61,
+      "net" : 9840,
+      "passingYards" : 19771,
+      "points" : 1579,
+      "punts" : 318,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2051,
+      "rushingYards" : 9478,
+      "sacks" : 242
+    },
+    "draws" : 80,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 1772,
+      "attempts" : 2859,
+      "expectedNet" : 12437,
+      "insideTwenty" : 63,
+      "net" : 10358,
+      "passingYards" : 19948,
+      "points" : 1644,
+      "punts" : 331,
+      "returningPlayers" : {
+
+      },
+      "rushes" : 2022,
+      "rushingYards" : 9240,
+      "sacks" : 255
+    },
+    "staff" : "Levi Holland",
+    "week" : 18
+  }
+]

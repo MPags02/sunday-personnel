@@ -1,0 +1,835 @@
+[
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 15,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2113,
+      "attempts" : 3443,
+      "expectedNet" : 8481,
+      "insideTwenty" : 66,
+      "net" : 7725,
+      "passingYards" : 22734,
+      "points" : 1954,
+      "punts" : 225,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 66,
+          "net" : 7725,
+          "punts" : 225
+        }
+      },
+      "rushes" : 2118,
+      "rushingYards" : 8441,
+      "sacks" : 49
+    },
+    "draws" : 80,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 2091,
+      "attempts" : 3493,
+      "expectedNet" : 8598,
+      "insideTwenty" : 71,
+      "net" : 7672,
+      "passingYards" : 23648,
+      "points" : 2025,
+      "punts" : 228,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 71,
+          "net" : 7672,
+          "punts" : 228
+        }
+      },
+      "rushes" : 2130,
+      "rushingYards" : 8506,
+      "sacks" : 50
+    },
+    "staff" : "Avery Fuller",
+    "week" : 1
+  },
+  {
+    "actualAgainst" : 25,
+    "actualFor" : 20,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1783,
+      "attempts" : 3450,
+      "expectedNet" : 10130,
+      "insideTwenty" : 80,
+      "net" : 10009,
+      "passingYards" : 22167,
+      "points" : 1703,
+      "punts" : 269,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 80,
+          "net" : 10009,
+          "punts" : 269
+        }
+      },
+      "rushes" : 1967,
+      "rushingYards" : 7051,
+      "sacks" : 71
+    },
+    "draws" : 80,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 1781,
+      "attempts" : 3471,
+      "expectedNet" : 10165,
+      "insideTwenty" : 92,
+      "net" : 9919,
+      "passingYards" : 22220,
+      "points" : 1628,
+      "punts" : 270,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 92,
+          "net" : 9919,
+          "punts" : 270
+        }
+      },
+      "rushes" : 1964,
+      "rushingYards" : 6820,
+      "sacks" : 63
+    },
+    "staff" : "Avery Fuller",
+    "week" : 2
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 27,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1366,
+      "attempts" : 2994,
+      "expectedNet" : 12365,
+      "insideTwenty" : 109,
+      "net" : 12546,
+      "passingYards" : 18538,
+      "points" : 1451,
+      "punts" : 328,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 109,
+          "net" : 12454,
+          "punts" : 325
+        }
+      },
+      "rushes" : 1835,
+      "rushingYards" : 5232,
+      "sacks" : 56
+    },
+    "draws" : 80,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 1350,
+      "attempts" : 3034,
+      "expectedNet" : 12629,
+      "insideTwenty" : 119,
+      "net" : 12851,
+      "passingYards" : 18928,
+      "points" : 1443,
+      "punts" : 335,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 118,
+          "net" : 12723,
+          "punts" : 332
+        }
+      },
+      "rushes" : 1864,
+      "rushingYards" : 5057,
+      "sacks" : 41
+    },
+    "staff" : "Avery Fuller",
+    "week" : 3
+  },
+  {
+    "actualAgainst" : 33,
+    "actualFor" : 14,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1336,
+      "attempts" : 3031,
+      "expectedNet" : 9509,
+      "insideTwenty" : 74,
+      "net" : 8001,
+      "passingYards" : 22023,
+      "points" : 1798,
+      "punts" : 253,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 74,
+          "net" : 8001,
+          "punts" : 253
+        }
+      },
+      "rushes" : 2119,
+      "rushingYards" : 7738,
+      "sacks" : 43
+    },
+    "draws" : 80,
+    "opponent" : 3,
+    "original" : {
+      "allowed" : 1510,
+      "attempts" : 3081,
+      "expectedNet" : 9490,
+      "insideTwenty" : 60,
+      "net" : 7365,
+      "passingYards" : 22702,
+      "points" : 1835,
+      "punts" : 253,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 60,
+          "net" : 7365,
+          "punts" : 253
+        }
+      },
+      "rushes" : 2038,
+      "rushingYards" : 7565,
+      "sacks" : 43
+    },
+    "staff" : "Avery Fuller",
+    "week" : 4
+  },
+  {
+    "actualAgainst" : 26,
+    "actualFor" : 22,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2155,
+      "attempts" : 3427,
+      "expectedNet" : 10121,
+      "insideTwenty" : 89,
+      "net" : 10270,
+      "passingYards" : 23842,
+      "points" : 2054,
+      "punts" : 269,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 89,
+          "net" : 10270,
+          "punts" : 269
+        }
+      },
+      "rushes" : 2064,
+      "rushingYards" : 7373,
+      "sacks" : 57
+    },
+    "draws" : 80,
+    "opponent" : 2,
+    "original" : {
+      "allowed" : 2155,
+      "attempts" : 3441,
+      "expectedNet" : 9979,
+      "insideTwenty" : 91,
+      "net" : 9874,
+      "passingYards" : 24365,
+      "points" : 2063,
+      "punts" : 265,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 91,
+          "net" : 9874,
+          "punts" : 265
+        }
+      },
+      "rushes" : 2064,
+      "rushingYards" : 7253,
+      "sacks" : 64
+    },
+    "staff" : "Avery Fuller",
+    "week" : 5
+  },
+  {
+    "actualAgainst" : 17,
+    "actualFor" : 24,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1572,
+      "attempts" : 3102,
+      "expectedNet" : 9792,
+      "insideTwenty" : 97,
+      "net" : 10031,
+      "passingYards" : 21942,
+      "points" : 1771,
+      "punts" : 260,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 97,
+          "net" : 9914,
+          "punts" : 257
+        }
+      },
+      "rushes" : 1911,
+      "rushingYards" : 6301,
+      "sacks" : 37
+    },
+    "draws" : 80,
+    "opponent" : 1,
+    "original" : {
+      "allowed" : 1532,
+      "attempts" : 3095,
+      "expectedNet" : 10610,
+      "insideTwenty" : 96,
+      "net" : 10364,
+      "passingYards" : 21695,
+      "points" : 1757,
+      "punts" : 282,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 96,
+          "net" : 10312,
+          "punts" : 281
+        }
+      },
+      "rushes" : 1926,
+      "rushingYards" : 6468,
+      "sacks" : 39
+    },
+    "staff" : "Avery Fuller",
+    "week" : 6
+  },
+  {
+    "actualAgainst" : 24,
+    "actualFor" : 23,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1607,
+      "attempts" : 3051,
+      "expectedNet" : 8760,
+      "insideTwenty" : 49,
+      "net" : 7616,
+      "passingYards" : 23261,
+      "points" : 1845,
+      "punts" : 232,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 47,
+          "net" : 7430,
+          "punts" : 226
+        }
+      },
+      "rushes" : 1964,
+      "rushingYards" : 7041,
+      "sacks" : 50
+    },
+    "draws" : 80,
+    "opponent" : 0,
+    "original" : {
+      "allowed" : 1497,
+      "attempts" : 3054,
+      "expectedNet" : 9257,
+      "insideTwenty" : 51,
+      "net" : 8253,
+      "passingYards" : 22916,
+      "points" : 1817,
+      "punts" : 245,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 51,
+          "net" : 8253,
+          "punts" : 245
+        }
+      },
+      "rushes" : 1963,
+      "rushingYards" : 7349,
+      "sacks" : 48
+    },
+    "staff" : "Avery Fuller",
+    "week" : 7
+  },
+  {
+    "actualAgainst" : 35,
+    "actualFor" : 31,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2442,
+      "attempts" : 3367,
+      "expectedNet" : 8607,
+      "insideTwenty" : 87,
+      "net" : 8816,
+      "passingYards" : 24686,
+      "points" : 2225,
+      "punts" : 229,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 87,
+          "net" : 8816,
+          "punts" : 229
+        }
+      },
+      "rushes" : 2057,
+      "rushingYards" : 8972,
+      "sacks" : 56
+    },
+    "draws" : 80,
+    "opponent" : 19,
+    "original" : {
+      "allowed" : 2410,
+      "attempts" : 3361,
+      "expectedNet" : 8297,
+      "insideTwenty" : 82,
+      "net" : 8408,
+      "passingYards" : 24944,
+      "points" : 2263,
+      "punts" : 221,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 82,
+          "net" : 8408,
+          "punts" : 221
+        }
+      },
+      "rushes" : 2052,
+      "rushingYards" : 9171,
+      "sacks" : 59
+    },
+    "staff" : "Avery Fuller",
+    "week" : 8
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 17,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2019,
+      "attempts" : 3302,
+      "expectedNet" : 9200,
+      "insideTwenty" : 88,
+      "net" : 9032,
+      "passingYards" : 23260,
+      "points" : 2109,
+      "punts" : 244,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 88,
+          "net" : 9032,
+          "punts" : 244
+        }
+      },
+      "rushes" : 2098,
+      "rushingYards" : 7901,
+      "sacks" : 54
+    },
+    "draws" : 80,
+    "opponent" : 16,
+    "original" : {
+      "allowed" : 1886,
+      "attempts" : 3204,
+      "expectedNet" : 9119,
+      "insideTwenty" : 84,
+      "net" : 8872,
+      "passingYards" : 22440,
+      "points" : 2051,
+      "punts" : 242,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 83,
+          "net" : 8822,
+          "punts" : 241
+        }
+      },
+      "rushes" : 2118,
+      "rushingYards" : 8265,
+      "sacks" : 44
+    },
+    "staff" : "Avery Fuller",
+    "week" : 10
+  },
+  {
+    "actualAgainst" : 12,
+    "actualFor" : 15,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 981,
+      "attempts" : 2911,
+      "expectedNet" : 9487,
+      "insideTwenty" : 92,
+      "net" : 10369,
+      "passingYards" : 21840,
+      "points" : 2021,
+      "punts" : 251,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 92,
+          "net" : 10369,
+          "punts" : 251
+        }
+      },
+      "rushes" : 2341,
+      "rushingYards" : 8626,
+      "sacks" : 43
+    },
+    "draws" : 80,
+    "opponent" : 17,
+    "original" : {
+      "allowed" : 938,
+      "attempts" : 2898,
+      "expectedNet" : 9177,
+      "insideTwenty" : 96,
+      "net" : 9789,
+      "passingYards" : 21882,
+      "points" : 2012,
+      "punts" : 243,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 96,
+          "net" : 9789,
+          "punts" : 243
+        }
+      },
+      "rushes" : 2367,
+      "rushingYards" : 8545,
+      "sacks" : 43
+    },
+    "staff" : "Avery Fuller",
+    "week" : 11
+  },
+  {
+    "actualAgainst" : 20,
+    "actualFor" : 28,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1448,
+      "attempts" : 2890,
+      "expectedNet" : 7173,
+      "insideTwenty" : 75,
+      "net" : 7603,
+      "passingYards" : 20259,
+      "points" : 2222,
+      "punts" : 191,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 75,
+          "net" : 7603,
+          "punts" : 191
+        }
+      },
+      "rushes" : 2242,
+      "rushingYards" : 9574,
+      "sacks" : 24
+    },
+    "draws" : 80,
+    "opponent" : 18,
+    "original" : {
+      "allowed" : 1379,
+      "attempts" : 2816,
+      "expectedNet" : 6893,
+      "insideTwenty" : 69,
+      "net" : 7290,
+      "passingYards" : 19861,
+      "points" : 2276,
+      "punts" : 183,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 69,
+          "net" : 7290,
+          "punts" : 183
+        }
+      },
+      "rushes" : 2247,
+      "rushingYards" : 9554,
+      "sacks" : 23
+    },
+    "staff" : "Avery Fuller",
+    "week" : 12
+  },
+  {
+    "actualAgainst" : 25,
+    "actualFor" : 22,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1753,
+      "attempts" : 3103,
+      "expectedNet" : 10797,
+      "insideTwenty" : 69,
+      "net" : 9459,
+      "passingYards" : 20378,
+      "points" : 1716,
+      "punts" : 287,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 68,
+          "net" : 9372,
+          "punts" : 285
+        }
+      },
+      "rushes" : 1902,
+      "rushingYards" : 5586,
+      "sacks" : 49
+    },
+    "draws" : 80,
+    "opponent" : 13,
+    "original" : {
+      "allowed" : 1798,
+      "attempts" : 3047,
+      "expectedNet" : 11424,
+      "insideTwenty" : 62,
+      "net" : 9957,
+      "passingYards" : 20265,
+      "points" : 1739,
+      "punts" : 304,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 62,
+          "net" : 9791,
+          "punts" : 299
+        }
+      },
+      "rushes" : 1903,
+      "rushingYards" : 5380,
+      "sacks" : 43
+    },
+    "staff" : "Avery Fuller",
+    "week" : 13
+  },
+  {
+    "actualAgainst" : 33,
+    "actualFor" : 14,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2019,
+      "attempts" : 3383,
+      "expectedNet" : 11511,
+      "insideTwenty" : 114,
+      "net" : 11896,
+      "passingYards" : 20514,
+      "points" : 1698,
+      "punts" : 305,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 113,
+          "net" : 11871,
+          "punts" : 304
+        }
+      },
+      "rushes" : 1865,
+      "rushingYards" : 6763,
+      "sacks" : 57
+    },
+    "draws" : 80,
+    "opponent" : 11,
+    "original" : {
+      "allowed" : 1898,
+      "attempts" : 3372,
+      "expectedNet" : 10849,
+      "insideTwenty" : 112,
+      "net" : 11337,
+      "passingYards" : 20033,
+      "points" : 1594,
+      "punts" : 289,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 111,
+          "net" : 11312,
+          "punts" : 288
+        }
+      },
+      "rushes" : 1896,
+      "rushingYards" : 7038,
+      "sacks" : 54
+    },
+    "staff" : "Avery Fuller",
+    "week" : 14
+  },
+  {
+    "actualAgainst" : 27,
+    "actualFor" : 24,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 2205,
+      "attempts" : 3376,
+      "expectedNet" : 9302,
+      "insideTwenty" : 86,
+      "net" : 9039,
+      "passingYards" : 23350,
+      "points" : 2064,
+      "punts" : 248,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 85,
+          "net" : 8979,
+          "punts" : 246
+        }
+      },
+      "rushes" : 2048,
+      "rushingYards" : 7925,
+      "sacks" : 58
+    },
+    "draws" : 80,
+    "opponent" : 22,
+    "original" : {
+      "allowed" : 2200,
+      "attempts" : 3327,
+      "expectedNet" : 9448,
+      "insideTwenty" : 91,
+      "net" : 9252,
+      "passingYards" : 22691,
+      "points" : 2036,
+      "punts" : 251,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 91,
+          "net" : 9230,
+          "punts" : 250
+        }
+      },
+      "rushes" : 2056,
+      "rushingYards" : 8038,
+      "sacks" : 60
+    },
+    "staff" : "Avery Fuller",
+    "week" : 15
+  },
+  {
+    "actualAgainst" : 42,
+    "actualFor" : 21,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1943,
+      "attempts" : 3493,
+      "expectedNet" : 10882,
+      "insideTwenty" : 64,
+      "net" : 9436,
+      "passingYards" : 21057,
+      "points" : 1891,
+      "punts" : 289,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 64,
+          "net" : 9436,
+          "punts" : 289
+        }
+      },
+      "rushes" : 2223,
+      "rushingYards" : 8941,
+      "sacks" : 44
+    },
+    "draws" : 80,
+    "opponent" : 6,
+    "original" : {
+      "allowed" : 1847,
+      "attempts" : 3461,
+      "expectedNet" : 10719,
+      "insideTwenty" : 93,
+      "net" : 9155,
+      "passingYards" : 21711,
+      "points" : 1880,
+      "punts" : 286,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 93,
+          "net" : 9094,
+          "punts" : 284
+        }
+      },
+      "rushes" : 2184,
+      "rushingYards" : 8579,
+      "sacks" : 45
+    },
+    "staff" : "Avery Fuller",
+    "week" : 16
+  },
+  {
+    "actualAgainst" : 22,
+    "actualFor" : 20,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1901,
+      "attempts" : 3257,
+      "expectedNet" : 11731,
+      "insideTwenty" : 120,
+      "net" : 12244,
+      "passingYards" : 22097,
+      "points" : 1757,
+      "punts" : 312,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 118,
+          "net" : 11935,
+          "punts" : 305
+        }
+      },
+      "rushes" : 1937,
+      "rushingYards" : 7075,
+      "sacks" : 64
+    },
+    "draws" : 80,
+    "opponent" : 5,
+    "original" : {
+      "allowed" : 1836,
+      "attempts" : 3256,
+      "expectedNet" : 10837,
+      "insideTwenty" : 117,
+      "net" : 11214,
+      "passingYards" : 21557,
+      "points" : 1713,
+      "punts" : 288,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 115,
+          "net" : 10932,
+          "punts" : 281
+        }
+      },
+      "rushes" : 1966,
+      "rushingYards" : 7309,
+      "sacks" : 59
+    },
+    "staff" : "Avery Fuller",
+    "week" : 17
+  },
+  {
+    "actualAgainst" : 21,
+    "actualFor" : 17,
+    "alternative" : "Dallas Cameron",
+    "counterfactual" : {
+      "allowed" : 1613,
+      "attempts" : 2987,
+      "expectedNet" : 10940,
+      "insideTwenty" : 109,
+      "net" : 11443,
+      "passingYards" : 19282,
+      "points" : 1395,
+      "punts" : 291,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 108,
+          "net" : 11401,
+          "punts" : 290
+        }
+      },
+      "rushes" : 1807,
+      "rushingYards" : 5927,
+      "sacks" : 54
+    },
+    "draws" : 80,
+    "opponent" : 4,
+    "original" : {
+      "allowed" : 1600,
+      "attempts" : 3075,
+      "expectedNet" : 10676,
+      "insideTwenty" : 122,
+      "net" : 10994,
+      "passingYards" : 19593,
+      "points" : 1522,
+      "punts" : 284,
+      "returningPlayers" : {
+        "Bradley Walden" : {
+          "insideTwenty" : 122,
+          "net" : 10942,
+          "punts" : 283
+        }
+      },
+      "rushes" : 1847,
+      "rushingYards" : 6260,
+      "sacks" : 49
+    },
+    "staff" : "Avery Fuller",
+    "week" : 18
+  }
+]
