@@ -1,0 +1,241 @@
+{
+  "public": {
+    "people": 2026,
+    "lateReleaseChangedSkills": [
+      37
+    ],
+    "retirementsChanged": 0,
+    "keep": {
+      "skills": {
+        "power": 89.8191769045229,
+        "speed": 70.61263094970477,
+        "technique": 85.3704462505859,
+        "awareness": 81.94091568315196,
+        "hands": 68.67456158924166,
+        "stamina": 88.43060996693502
+      },
+      "review": {
+        "club": 25,
+        "coach": "Xavier Carter",
+        "role": "Zone coverage",
+        "practiceSquad": false,
+        "recovering": false,
+        "loss": 1,
+        "clubReps": 0,
+        "teachingSummary": "Other club \u00b7 8 weeks / Xavier Carter \u00b7 zone coverage \u00b7 10 weeks"
+      },
+      "screen": "Roster"
+    },
+    "release": {
+      "skills": {
+        "power": 89.8191769045229,
+        "speed": 70.61263094970477,
+        "technique": 86.0308462505859,
+        "awareness": 82.95691568315196,
+        "hands": 68.67456158924166,
+        "stamina": 88.43060996693502
+      },
+      "review": {
+        "club": 13,
+        "coach": "Roman Owusu",
+        "role": "Zone coverage",
+        "practiceSquad": false,
+        "recovering": false,
+        "gain": 3,
+        "loss": 1,
+        "clubReps": 567,
+        "teachingSummary": "Roman Owusu \u00b7 zone coverage \u00b7 8 weeks / Other club \u00b7 10 weeks"
+      },
+      "screen": "Free agents"
+    }
+  },
+  "candidate": {
+    "people": 2026,
+    "lateReleaseChangedSkills": [],
+    "retirementsChanged": 0,
+    "keep": {
+      "skills": {
+        "power": 89.8191769045229,
+        "speed": 70.61263094970477,
+        "technique": 86.0308462505859,
+        "awareness": 82.95691568315196,
+        "hands": 68.67456158924166,
+        "stamina": 88.43060996693502
+      },
+      "review": {
+        "club": 25,
+        "coach": "Xavier Carter",
+        "role": "Zone coverage",
+        "practiceSquad": false,
+        "recovering": false,
+        "gain": 3,
+        "loss": 1,
+        "clubReps": 0,
+        "teachingSummary": "Other club \u00b7 8 weeks / Xavier Carter \u00b7 zone coverage \u00b7 10 weeks"
+      },
+      "screen": "Roster"
+    },
+    "release": {
+      "skills": {
+        "power": 89.8191769045229,
+        "speed": 70.61263094970477,
+        "technique": 86.0308462505859,
+        "awareness": 82.95691568315196,
+        "hands": 68.67456158924166,
+        "stamina": 88.43060996693502
+      },
+      "review": {
+        "club": 25,
+        "coach": "Xavier Carter",
+        "role": "Zone coverage",
+        "practiceSquad": false,
+        "recovering": false,
+        "gain": 3,
+        "loss": 1,
+        "clubReps": 0,
+        "teachingSummary": "Other club \u00b7 8 weeks / Xavier Carter \u00b7 zone coverage \u00b7 10 weeks"
+      },
+      "screen": "Free agents"
+    }
+  },
+  "productionComparison": {
+    "sameSizeLeague": 2026,
+    "changedSkills": 19,
+    "changesOutsidePlayersWithMultipleTeachingClubs": 0,
+    "changed": [
+      {
+        "player": 37,
+        "teachingClubs": [
+          13,
+          25
+        ]
+      },
+      {
+        "player": 135,
+        "teachingClubs": [
+          0,
+          1
+        ]
+      },
+      {
+        "player": 334,
+        "teachingClubs": [
+          3,
+          17
+        ]
+      },
+      {
+        "player": 703,
+        "teachingClubs": [
+          7,
+          22
+        ]
+      },
+      {
+        "player": 1139,
+        "teachingClubs": [
+          3,
+          17
+        ]
+      },
+      {
+        "player": 1608,
+        "teachingClubs": [
+          14,
+          16
+        ]
+      },
+      {
+        "player": 1615,
+        "teachingClubs": [
+          11,
+          16
+        ]
+      },
+      {
+        "player": 1815,
+        "teachingClubs": [
+          18,
+          28
+        ]
+      },
+      {
+        "player": 2213,
+        "teachingClubs": [
+          16,
+          22
+        ]
+      },
+      {
+        "player": 2333,
+        "teachingClubs": [
+          23,
+          26
+        ]
+      },
+      {
+        "player": 2334,
+        "teachingClubs": [
+          23,
+          26
+        ]
+      },
+      {
+        "player": 2641,
+        "teachingClubs": [
+          23,
+          26
+        ]
+      },
+      {
+        "player": 2720,
+        "teachingClubs": [
+          16,
+          22
+        ]
+      },
+      {
+        "player": 2809,
+        "teachingClubs": [
+          18,
+          28
+        ]
+      },
+      {
+        "player": 4028,
+        "teachingClubs": [
+          14,
+          16
+        ]
+      },
+      {
+        "player": 4040,
+        "teachingClubs": [
+          1,
+          14
+        ]
+      },
+      {
+        "player": 3027049,
+        "teachingClubs": [
+          0,
+          1
+        ]
+      },
+      {
+        "player": 3027116,
+        "teachingClubs": [
+          9,
+          31
+        ]
+      },
+      {
+        "player": 3027190,
+        "teachingClubs": [
+          9,
+          31
+        ]
+      }
+    ]
+  }
+}

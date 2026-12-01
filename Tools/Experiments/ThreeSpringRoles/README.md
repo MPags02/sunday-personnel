@@ -8,6 +8,8 @@ Football context matters for a transferred player. Roquan Smith described learni
 
 The saved private skill values in this experiment explain the model. Its in-game scouting and coaching screens continue to use their ordinary evidence rules. [Existing potential design discussion](https://github.com/MPags02/sunday-personnel/issues/118)
 
+The corrected Windows package reopened both Lawson outcomes with 86.030846 technique and 82.956916 awareness. His other four ratings also matched. Carter filed the same observation on the roster and on the free-agent card. His report correctly lists zero defensive jobs for Piedmont and eight instructional weeks with the other club. All 2,026 individuals and the retirement directory matched across the post-season administrative change. Comparing the retained career against the earlier engine changed 19 players' skills. Every one of those 19 had real teaching stints with multiple teams that year. The older High Desert scenario still gave equal outcomes and season records for all 1,756 people after releasing Hassan Mason, and Theo Owusu still learned more technique on 317 pass sets than on 31. [Full comparison and changed-player teaching clubs](two-employer-review.json)
+
 | Completed season | Daniels' defensive snaps, rookie / veteran at LB1 | Daniels' technique next spring | Daniels' awareness next spring |
 | --- | ---: | ---: | ---: |
 | 2027 | 855 / 52 | 93.69 / 91.39 | 61.77 / 59.33 |
@@ -25,4 +27,5 @@ python cohort.py ENGINE SAME_PARENT_DIRECTORY reopen-veteran
 python summarize.py SAME_PARENT_DIRECTORY recorded-springs.json
 python transfer.py ENGINE SAME_PARENT_DIRECTORY/opening/GAME.career NEW_TRADE_DIRECTORY
 python transfer.py CANDIDATE_ENGINE NEW_TRADE_DIRECTORY/deadline/GAME.career NEW_COMPARISON --case NEW_TRADE_DIRECTORY/deadline/case.json
+python verify.py NEW_TRADE_DIRECTORY NEW_COMPARISON NEW_TRADE_DIRECTORY/deadline/GAME.career two-employer-review.json
 ```
