@@ -1,13 +1,21 @@
 import Foundation
 
-/// The active and injured-reserve roster during one competitive season.
+/// Confirmed club employment during one competitive season.
 struct FiledRosterSeason: Equatable, Codable {
     let year: Int
     let complete: Bool
     var playersByClub: [Int: Set<Int>]
+    // Older files chart active and injured-reserve players only.
+    var practiceByClub: [Int: Set<Int>]?
 }
 
 extension LeagueMarket {
+    mutating func recordPracticeMembership(_ player: Int, club: Int) {
+        guard phase == .season else { return }
+        if signedPracticeClubs == nil { signedPracticeClubs = [:] }
+        signedPracticeClubs?[club, default: []].insert(player)
+    }
+
     mutating func recordActiveDeparture(_ player: Int, from club: Int) {
         guard phase == .season else { return }
         if activeDepartures == nil { activeDepartures = [:] }
@@ -19,9 +27,15 @@ extension Career {
     /// A player who leaves before the final has already been filed by his outgoing club.
     /// The remaining active and injured players are still identifiable before spring roster moves.
     mutating func fileCompetitiveRosters() {
-        guard var ledger = market, ledger.lastRosterSeason?.year != year else { return }
-        var members = ledger.activeDepartures ?? [:]
+        guard var ledger = market else { return }
+        let previous = ledger.lastRosterSeason.flatMap { $0.year == year ? $0 : nil }
+        guard previous?.practiceByClub == nil else { return }
+        var members = previous?.playersByClub ?? ledger.activeDepartures ?? [:]
+        var practice = ledger.signedPracticeClubs ?? [:]
         for team in clubs {
+            if let signed = ledger.reserves?.practice[team.id] {
+                practice[team.id, default: []].formUnion(signed.map(\.id))
+            }
             members[team.id, default: []].formUnion(team.players.map(\.id))
             if let injured = ledger.reserves?.injured[team.id] {
                 members[team.id, default: []].formUnion(injured.map(\.id))
@@ -34,20 +48,32 @@ extension Career {
                 members[club, default: []].formUnion(lines.compactMap { $0.value.snaps > 0 ? $0.key : nil })
             }
         }
-        ledger.lastRosterSeason = .init(year: year, complete: ledger.recordedFromOpening == true, playersByClub: members)
+        ledger.lastRosterSeason = .init(year: year, complete: previous?.complete ?? (ledger.recordedFromOpening == true),
+                                        playersByClub: members, practiceByClub: practice)
+        ledger.signedPracticeClubs = nil
         ledger.activeDepartures = nil
         ledger.recordedFromOpening = nil
         market = ledger
     }
 
-    /// True when this club employed the athlete on its active roster or injured reserve
-    /// during the previous completed season. A new offer, camp invite or practice-only contract
-    /// carries no evidence of that season's active membership.
+    /// True when this club employed the athlete on its active roster, injured reserve
+    /// or signed practice squad in the previous completed season.
     public func wasOnRosterLastSeason(_ player: Int, club: Int) -> Bool {
         guard clubs.indices.contains(club) else { return false }
         let target = market?.phase == .season || (market == nil && !seasonEnded) ? year - 1 : year
+        // Only contracted active and practice players accrue healthy attendance for that
+        // club. This also recovers a signed practice stint from an older active-only archive.
+        for attendance in [market?.trainingThisSeason, market?.lastTrainingSeason] {
+            if attendance?.year == target, (attendance?.healthyWeeksByClub?[club]?[player] ?? 0) > 0 { return true }
+        }
+        if target == year, market?.phase == .review,
+           market?.reserves?.practice[club]?.contains(where: { $0.id == player }) == true { return true }
+        let season = playerHistory?[player]?.last(where: { $0.year == target })
+        // Zero-snap practice reviews are filed with the actual year-end club. The review's
+        // teaching club can differ when a player moved during the season.
+        if let season, season.line.snaps == 0, season.club == club, season.development?.practiceSquad == true { return true }
         if let file = market?.lastRosterSeason, file.year == target {
-            if file.playersByClub[club]?.contains(player) == true { return true }
+            if file.playersByClub[club]?.contains(player) == true || file.practiceByClub?[club]?.contains(player) == true { return true }
             if file.complete { return false }
         }
         if target == year {
@@ -57,9 +83,8 @@ extension Career {
                 if market?.reserves?.injured[club]?.contains(where: { $0.id == player }) == true { return true }
             }
         }
-        // An older season's attributed on-field work supports familiarity. A zero-snap
-        // year-end development row can also belong to a practice player.
-        guard let season = playerHistory?[player]?.last(where: { $0.year == target }) else { return false }
+        // Use the club credited with the actual work on older game files.
+        guard let season else { return false }
         if let splits = season.splits { return (splits[club]?.snaps ?? 0) > 0 }
         return season.club == club && season.line.snaps > 0
     }

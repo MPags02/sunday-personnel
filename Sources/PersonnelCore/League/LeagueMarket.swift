@@ -96,6 +96,7 @@ public struct LeagueMarket: Codable, Equatable {
     var activePayroll: ActivePayroll?
     var lastRosterSeason: FiledRosterSeason?
     var activeDepartures: [Int: Set<Int>]?
+    var signedPracticeClubs: [Int: Set<Int>]?
     var recordedFromOpening: Bool?
     public var freeAgents: [Athlete] = []
     public var rights: [Int: Int] = [:]

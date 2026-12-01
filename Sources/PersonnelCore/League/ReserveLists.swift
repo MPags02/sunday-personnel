@@ -261,6 +261,7 @@ public extension Career {
         guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
         lists.practice[club, default: []].append(player)
+        m.recordPracticeMembership(id, club: club)
         m.contracts[id] = terms
         m.unsignedSpringMarket?.players.remove(id)
         m.reserves = lists
@@ -274,6 +275,7 @@ public extension Career {
         guard let club = userClub, var ledger = market, [.camp,.season].contains(ledger.phase),
               let index = ledger.reserves?.practice[club]?.firstIndex(where: { $0.id == id }),
               let player = ledger.reserves?.practice[club]?.remove(at: index) else { throw DealError.notEligible }
+        ledger.recordPracticeMembership(id, club: club)
         let old = ledger.contracts.removeValue(forKey: id)
         if let old { ledger.chargeRelease(old, club: club) }
         if let extensionDeal = ledger.extensions.removeValue(forKey: id) {
