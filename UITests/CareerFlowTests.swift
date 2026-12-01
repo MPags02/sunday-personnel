@@ -64,6 +64,31 @@ final class CareerFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
+    func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "26901"
+        app.launch()
+        tap(app.buttons["Start a career"], app: app)
+        tap(firstJob(in: app), app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        let injury = app.buttons["week-starter-injuries"]
+        for week in 1...17 {
+            tap(app.buttons["Advance week \(week)"], app: app)
+            let next = app.buttons["Advance week \(week + 1)"]
+            XCTAssertTrue(next.waitForExistence(timeout: 40))
+            if injury.exists { break }
+        }
+        assertVisibleWithoutScrolling(injury, in: app)
+        let several = injury.label.contains("starters injured")
+        injury.tap()
+        if several {
+            XCTAssertTrue(app.navigationBars["New starter injuries"].waitForExistence(timeout: 10))
+            tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Out '")).firstMatch, app: app)
+        }
+        XCTAssertTrue(app.navigationBars["Depth chart"].waitForExistence(timeout: 10))
+        capture("Depth chart after a new starter injury", in: app)
+    }
+
     func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "111428"

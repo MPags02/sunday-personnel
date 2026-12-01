@@ -54,6 +54,20 @@ struct ClubTabs: View {
         }
     }
 
+    @ViewBuilder private func injuredStarterDepth(_ injuries: WeeklyStarterInjuries) -> some View {
+        if injuries.players.count == 1, let player = injuries.players.first {
+            DepthChart(career: career, club: club, editable: true, startingAt: player.position)
+        } else {
+            List(injuries.players) { player in
+                NavigationLink {
+                    DepthChart(career: career, club: club, editable: true, startingAt: player.position)
+                } label: {
+                    LabeledContent("\(player.position.rawValue) \(player.name)", value: WeeklyStarterInjuries.absence(player))
+                }
+            }.navigationTitle("New starter injuries")
+        }
+    }
+
     private var office: some View {
         let team = career.clubs[club]
         let owner = career.ownershipReport(for: club)
@@ -71,7 +85,7 @@ struct ClubTabs: View {
                     if let progress = owner.progress { Text(progress).font(.caption) }
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
-            if let events = career.calendarEvents, let first = events.first {
+            if let events = career.officeCalendarEvents, let first = events.first {
                 Section("Calendar stopped") {
                     NavigationLink { calendarDestination(first) } label: {
                         Text(first.subject == .deadline ? career.tradeDeadlineNotice ?? first.detail : first.detail)
@@ -84,7 +98,7 @@ struct ClubTabs: View {
                         }
                     }
                 }
-            } else if let notice = career.calendarNotice {
+            } else if career.calendarEvents == nil, let notice = career.calendarNotice {
                 Section("Calendar stopped") { Text(notice) }
             }
             if !career.seasonEnded {
@@ -100,6 +114,10 @@ struct ClubTabs: View {
                     if let deadline = career.tradeDeadlineNotice, career.calendarEvents?.contains(where: { $0.subject == .deadline }) != true {
                         NavigationLink(deadline) { TradeDesk(club: club) }
                             .accessibilityIdentifier("week-trade-deadline")
+                    }
+                    if let injuries = career.weeklyStarterInjuries(for: club) {
+                        NavigationLink(injuries.title) { injuredStarterDepth(injuries) }
+                            .accessibilityIdentifier("week-starter-injuries")
                     }
                     if let fixture {
                         let other = fixture.home == club ? fixture.away : fixture.home

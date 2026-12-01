@@ -1,0 +1,39 @@
+import Foundation
+
+public struct WeeklyStarterInjuries {
+    public let players: [Athlete]
+
+    public static func absence(_ player: Athlete) -> String {
+        "Out \(player.weeksOut) \(player.weeksOut == 1 ? "week" : "weeks")"
+    }
+
+    public var title: String {
+        if players.count == 1, let player = players.first {
+            return "\(player.position.rawValue) \(player.name) · \(Self.absence(player))"
+        }
+        return "\(players.count) starters injured"
+    }
+}
+
+public extension Career {
+    func weeklyStarterInjuries(for club: Int) -> WeeklyStarterInjuries? {
+        guard market?.phase == .season, week > 1, clubs.indices.contains(club) else { return nil }
+        let recordedStops = Set((calendarEvents ?? []).filter { $0.subject == .injury }.compactMap(\.playerID))
+        let players = clubs[club].players.filter { player in
+            guard player.weeksOut > 0 else { return false }
+            let injury = injuriesByPlayer?[player.id]?.last { record in
+                record.club == club && record.year == year && !record.preseason && record.week == week - 1
+            }
+            // The original game report remembers who was starting before the injury.
+            // Older calendars can also explicitly identify a starter they stopped for.
+            return injury?.followUp?.otherStarters != nil || (userClub == club && recordedStops.contains(player.id))
+        }
+        return players.isEmpty ? nil : WeeklyStarterInjuries(players: players)
+    }
+
+    /// Named starter injuries get one live roster link, including after a calendar stop.
+    var officeCalendarEvents: [CalendarEvent]? {
+        guard market?.phase == .season else { return calendarEvents }
+        return calendarEvents?.filter { $0.subject != .injury || $0.playerID == nil }
+    }
+}
