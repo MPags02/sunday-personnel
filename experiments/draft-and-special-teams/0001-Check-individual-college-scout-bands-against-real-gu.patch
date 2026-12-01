@@ -1,0 +1,1134 @@
+From 7b3c2c0bcb77398bbf70b6d1bc1dc88becf77b12 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 03:24:48 -0600
+Subject: [PATCH] Check individual college scout bands against real guard
+ choices and full rookie seasons
+
+---
+ .../IndividualScoutRanges/README.md           |  30 +++
+ .../IndividualScoutRanges/ranges.swift        |  49 ++++
+ .../results/original-visits-88326.json        | 204 ++++++++++++++++
+ .../results/original-visits-88328.json        | 198 ++++++++++++++++
+ .../results/rookie-3027243.json               | 220 ++++++++++++++++++
+ .../results/rookie-3027255.json               | 220 ++++++++++++++++++
+ .../IndividualScoutRanges/rookie.py           |  67 ++++++
+ .../IndividualScoutRanges/windows.py          |  70 ++++++
+ 8 files changed, 1058 insertions(+)
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/README.md
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/ranges.swift
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/original-visits-88326.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/original-visits-88328.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/rookie-3027243.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/results/rookie-3027255.json
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/rookie.py
+ create mode 100644 Tools/Experiments/IndividualScoutRanges/windows.py
+
+diff --git a/Tools/Experiments/IndividualScoutRanges/README.md b/Tools/Experiments/IndividualScoutRanges/README.md
+new file mode 100644
+index 0000000..567214c
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/README.md
+@@ -0,0 +1,30 @@
++# Checking what a small college film sample can tell a GM
++
++On Windows at Blue Ridge’s 2027 third-round selection, pick 80, the GM could take either Samir Acosta or Hugo Boyd at guard. Both had a filed movement-blocker study. Acosta’s scout projected 47–69 movement speed after 20 reach blocks. Boyd’s projected 38–52 after 92. The underlying skills on these same dates were 35 and 55. A workout brought their ranges to 40–56 and 43–55. The tests treat the underlying attributes as an audit reference. The GM sees the earned ranges, film and workout.
++
++Two copies of the same on-clock save produced two actual rookie seasons. Both guards started camp at OG4; the GM promoted either to OG1, closed the game, reopened it and played all 17 games. Acosta had 451 run-blocking snaps (179 wide zone), Boyd 417 (199 wide zone). These are opportunities. They do not establish an individual block win or explain all of the difference between the teams' rushing results. The archived cards and individual game calendars are in `results/`.
++
++Sun Valley provides a second scout comparison. Everett Grant’s 25 movement blocks produced a speed range of 67–89 (actual 53); Jeremiah Burns’s 58 produced 64–80 (actual 83). Independent position workouts distinguished the two, 57–71 versus 66–80. The retained clock is pick 7 because one of those guards had already gone by the club’s second-round pick. We did not count Sun Valley as a realistic second-round draft fork.
++
++For the population study, every player from each ordinary new career got separate copies of a week-one GM visit budget. We filed an individual workout, an individual interview, each eligible role film, and each available film plus workout and interview. Only after reading the public ranges did the observer read the corresponding hidden skill. The twelve discovery classes use seeds 88321–88332. Among guards with up to 30 reach blocks, the average movement estimate was 7.15 points high across 99 prospects. The 67 tackles averaged 6.03 high. Corner, receiver, linebacker and running-back film speed estimates with equally small samples each averaged within one point. Eighteen new classes, seeds 88371–88388, were reserved for model evaluation.
++
++The NFL Next Gen Stats draft team uses position-specific models and evaluates physical testing separately from production. The 2024 line workouts offer concrete examples of evaluators cross-checking measured splits against how a player actually moves in field drills. The game’s existing movement scale is its own scale. [Next Gen Stats draft methodology](https://www.nfl.com/news/next-gen-stats-draft-model-can-predict-prospects-pro-success-0ap3000001103347) · [NFL offensive line workouts](https://www.nfl.com/news/2024-nfl-scouting-combine-stock-up-stock-down-day-4-five-offensive-linemen-star-in-indianapolis)
++
++### Replay
++
++Use a private copy of the Windows engine from public `44a750b` (executable SHA-256 `D358242BB15514C035750BFC1D69835417A53600A35BA5258E96EDA5D0FF689E`). The normal GM observer starts a fresh career and keeps its saves exclusively in the named scratch folder.
++
++```powershell
++python windows.py $engine "$study/blue-ridge" 88328 OG 'Samir Acosta' 'Hugo Boyd' --round 3
++python rookie.py $engine "$study/blue-ridge" 'Samir Acosta'
++python rookie.py $engine "$study/blue-ridge" 'Hugo Boyd'
++python windows.py $engine "$study/sun-valley" 88326 OG 'Everett Grant' 'Jeremiah Burns' --round 2
++```
++
++Build the optimized `PersonnelCore` with test support, then use its matching products directory for both `-I` and `-L`. Each TSV is independently generated from the actual hired-GM career constructor. The normal Windows sessions and this observer agree on the names, ranks, measured reps, and speed ranges.
++
++```powershell
++swiftc -O -I $products -L $products -lPersonnelCore ranges.swift -o "$study/ranges.exe"
++& "$study/ranges.exe" "$study/discovery.tsv" 88321 88332
++& "$study/ranges.exe" "$study/holdout.tsv" 88371 88388
++```
+diff --git a/Tools/Experiments/IndividualScoutRanges/ranges.swift b/Tools/Experiments/IndividualScoutRanges/ranges.swift
+new file mode 100644
+index 0000000..394a874
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/ranges.swift
+@@ -0,0 +1,49 @@
++import Foundation
++@testable import PersonnelCore
++
++// The public row is read before the audit looks up the underlying skill. Each study starts
++// from the same unstudied, hired-GM state. No extra visits are granted to a club.
++let out = URL(fileURLWithPath: CommandLine.arguments[1])
++let start = Int(CommandLine.arguments[2])!, end = Int(CommandLine.arguments[3])!
++let header = "seed\tclub\tid\tname\tposition\trank\trole\tstudy\tskill\tlabel\tlow\thigh\ttruth\tgrade\treps\tweight\n"
++try Data(header.utf8).write(to: out)
++let stream = try FileHandle(forWritingTo: out)
++_ = try stream.seekToEnd()
++func measure(_ game: Career, i: Int, role: PlayerRole?, study: String, seed: Int) -> String {
++    let p = game.draft!.board[i], club = game.userClub!
++    let ratings = p.individualRatings(observer: club)
++    return ratings.compactMap { read -> String? in
++        guard let low = read.low, let high = read.high, let skill = PersonnelSkill(rawValue: read.id) else { return nil }
++        let truth = p.athlete.skills[keyPath: skill.key]
++        let sample = role.flatMap { p.assignment(for: $0)?.skillSample(for: skill).count } ?? 0
++        return [String(seed), String(club), String(p.id), p.athlete.name, p.athlete.position.rawValue,
++                String(p.publicRank ?? 0), role?.name ?? "", study, String(skill.rawValue), read.label,
++                String(low), String(high), String(truth), String(p.athlete.grade), String(sample),
++                p.visits.map { String($0.weight ?? 0) }.joined(separator: "/")].joined(separator: "\t") + "\n"
++    }.joined()
++}
++for seed in start...end {
++    var game = try Career.firstAppointment(seed: UInt64(seed))
++    try game.acceptJob(game.openings.first!)
++    let board = game.draft!.board
++    var result = ""
++    for i in board.indices {
++        let p = board[i]
++        for method: ScoutMethod in [.workout, .interview] {
++            var trial = game
++            try trial.scout(p.id, method: method)
++            result += measure(trial, i: i, role: nil, study: method.rawValue, seed: seed)
++        }
++        for role in PlayerRole.options(at: p.athlete.position) where (p.assignment(for: role)?.reps ?? 0) > 0 {
++            var trial = game
++            try trial.scout(p.id, method: .film, roleName: role.name)
++            result += measure(trial, i: i, role: role, study: "Film only", seed: seed)
++            try trial.scout(p.id, method: .workout)
++            try trial.scout(p.id, method: .interview)
++            result += measure(trial, i: i, role: role, study: "All three", seed: seed)
++        }
++    }
++    try stream.write(contentsOf: Data(result.utf8))
++    print("Class", seed, board.count, "prospects")
++}
++try stream.close()
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/original-visits-88326.json b/Tools/Experiments/IndividualScoutRanges/results/original-visits-88326.json
+new file mode 100644
+index 0000000..3f006de
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/original-visits-88326.json
+@@ -0,0 +1,204 @@
++{
++  "seed": 88326,
++  "club": "Sun Valley Kestrels",
++  "pairs": {
++    "3027072": {
++      "film": {
++        "player": "Everett Grant",
++        "role": {
++          "role": "Movement blocker",
++          "takeaway": "Keeps the running lane open.",
++          "strength": "Projects to seal the lane after the reach · 16/25 reach blocks graded positively for anchor strength",
++          "source": "Game film · Russell Hughes · 2026 · Week 1",
++          "question": "Can he reach the defender and seal a running lane before pursuit arrives?"
++        },
++        "skills": {
++          "twoYearChange": "+1 to +2",
++          "id": 1,
++          "label": "Movement speed",
++          "low": 67,
++          "high": 89,
++          "evidence": "Movement blocker film (25 reps)"
++        },
++        "rank": 40,
++        "visits": [
++          {
++            "filedOn": "2026 · Week 1",
++            "source": "Russell Hughes",
++            "finding": "Reach blocks · 14/25 wins\nAnchor strength · 16/25\nMovement speed · 17/25",
++            "method": "Game film",
++            "roleName": "Movement blocker"
++          }
++        ]
++      },
++      "withWorkout": {
++        "player": "Everett Grant",
++        "role": {
++          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2",
++          "role": "Movement blocker",
++          "takeaway": "Keeps the running lane open.",
++          "strength": "Projects to seal the lane after the reach · 16/25 reach blocks graded positively for anchor strength",
++          "question": "Can he reach the defender on a stretch run? 17/25 reach blocks graded positively for movement speed."
++        },
++        "skills": {
++          "low": 57,
++          "twoYearChange": "+1 to +2",
++          "high": 71,
++          "label": "Movement speed",
++          "id": 1,
++          "evidence": "Movement blocker film (25 reps) + Position workout"
++        },
++        "rank": 40,
++        "visits": [
++          {
++            "method": "Game film",
++            "finding": "Reach blocks · 14/25 wins\nAnchor strength · 16/25\nMovement speed · 17/25",
++            "filedOn": "2026 · Week 1",
++            "roleName": "Movement blocker",
++            "source": "Russell Hughes"
++          },
++          {
++            "finding": "Anchor strength stood out more than speed.",
++            "source": "André Finch",
++            "method": "Position workout",
++            "filedOn": "2026 · Week 2"
++          }
++        ]
++      },
++      "onClock": {
++        "player": "Everett Grant",
++        "role": {
++          "takeaway": "Keeps the running lane open.",
++          "role": "Movement blocker",
++          "question": "Can he reach the defender on a stretch run? 17/25 reach blocks graded positively for movement speed.",
++          "strength": "Projects to seal the lane after the reach · 16/25 reach blocks graded positively for anchor strength",
++          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2"
++        },
++        "skills": {
++          "low": 57,
++          "id": 1,
++          "twoYearChange": "+1 to +2",
++          "label": "Movement speed",
++          "evidence": "Movement blocker film (25 reps) + Position workout",
++          "high": 71
++        },
++        "rank": 40,
++        "visits": [
++          {
++            "finding": "Reach blocks · 14/25 wins\nAnchor strength · 16/25\nMovement speed · 17/25",
++            "filedOn": "2026 · Week 1",
++            "method": "Game film",
++            "source": "Russell Hughes",
++            "roleName": "Movement blocker"
++          },
++          {
++            "method": "Position workout",
++            "finding": "Anchor strength stood out more than speed.",
++            "source": "André Finch",
++            "filedOn": "2026 · Week 2"
++          }
++        ]
++      }
++    },
++    "3027044": {
++      "film": {
++        "player": "Jeremiah Burns",
++        "role": {
++          "question": "Can he reach the defender on a stretch run? 38/58 reach blocks graded positively for movement speed.",
++          "strength": "Projects to seal the lane after the reach · 44/58 reach blocks graded positively for anchor strength",
++          "source": "Game film · Russell Hughes · 2026 · Week 1",
++          "role": "Movement blocker",
++          "takeaway": "Keeps the running lane open."
++        },
++        "skills": {
++          "label": "Movement speed",
++          "evidence": "Movement blocker film (58 reps)",
++          "high": 80,
++          "twoYearChange": "+1 to +2",
++          "low": 64,
++          "id": 1
++        },
++        "rank": 49,
++        "visits": [
++          {
++            "roleName": "Movement blocker",
++            "finding": "Reach blocks · 41/58 wins\nAnchor strength · 44/58\nMovement speed · 38/58",
++            "source": "Russell Hughes",
++            "method": "Game film",
++            "filedOn": "2026 · Week 1"
++          }
++        ]
++      },
++      "withWorkout": {
++        "player": "Jeremiah Burns",
++        "role": {
++          "role": "Movement blocker",
++          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2",
++          "strength": "Projects to seal the lane after the reach · 44/58 reach blocks graded positively for anchor strength",
++          "takeaway": "Keeps the running lane open.",
++          "question": "Can he reach the defender on a stretch run? 38/58 reach blocks graded positively for movement speed."
++        },
++        "skills": {
++          "low": 66,
++          "id": 1,
++          "evidence": "Movement blocker film (58 reps) + Position workout",
++          "high": 80,
++          "label": "Movement speed",
++          "twoYearChange": "+1 to +2"
++        },
++        "rank": 49,
++        "visits": [
++          {
++            "roleName": "Movement blocker",
++            "finding": "Reach blocks · 41/58 wins\nAnchor strength · 44/58\nMovement speed · 38/58",
++            "source": "Russell Hughes",
++            "method": "Game film",
++            "filedOn": "2026 · Week 1"
++          },
++          {
++            "filedOn": "2026 · Week 2",
++            "source": "André Finch",
++            "method": "Position workout",
++            "finding": "Anchor strength stood out."
++          }
++        ]
++      },
++      "onClock": {
++        "player": "Jeremiah Burns",
++        "role": {
++          "strength": "Projects to seal the lane after the reach · 44/58 reach blocks graded positively for anchor strength",
++          "question": "Can he reach the defender on a stretch run? 38/58 reach blocks graded positively for movement speed.",
++          "takeaway": "Keeps the running lane open.",
++          "source": "Game film · Russell Hughes · 2026 · Week 1\nPosition workout · André Finch · 2026 · Week 2",
++          "role": "Movement blocker"
++        },
++        "skills": {
++          "low": 66,
++          "id": 1,
++          "high": 80,
++          "twoYearChange": "+1 to +2",
++          "evidence": "Movement blocker film (58 reps) + Position workout",
++          "label": "Movement speed"
++        },
++        "rank": 49,
++        "visits": [
++          {
++            "roleName": "Movement blocker",
++            "filedOn": "2026 · Week 1",
++            "method": "Game film",
++            "source": "Russell Hughes",
++            "finding": "Reach blocks · 41/58 wins\nAnchor strength · 44/58\nMovement speed · 38/58"
++          },
++          {
++            "filedOn": "2026 · Week 2",
++            "source": "André Finch",
++            "finding": "Anchor strength stood out.",
++            "method": "Position workout"
++          }
++        ]
++      }
++    }
++  },
++  "position": "OG",
++  "clock": "On the clock  ·  Round 1, pick 7 overall  ·  Next club pick #39  ·  6 scouting visits left.\n4 years · $4.66M/yr · $18.64M guaranteed"
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/original-visits-88328.json b/Tools/Experiments/IndividualScoutRanges/results/original-visits-88328.json
+new file mode 100644
+index 0000000..b9a891f
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/original-visits-88328.json
+@@ -0,0 +1,198 @@
++{
++  "seed": 88328,
++  "club": "Blue Ridge Lanterns",
++  "pairs": {
++    "3027255": {
++      "film": {
++        "player": "Samir Acosta",
++        "role": {
++          "question": "Can he seal the lane after the reach? 15/20 reach blocks graded positively for anchor strength.",
++          "source": "Game film · Eli Myers · 2026 · Week 1",
++          "role": "Movement blocker",
++          "takeaway": "Can he reach the defender on a stretch run?"
++        },
++        "skills": {
++          "id": 1,
++          "twoYearChange": "0 to +2",
++          "label": "Movement speed",
++          "high": 69,
++          "low": 47,
++          "evidence": "Movement blocker film (20 reps)"
++        },
++        "rank": 96,
++        "visits": [
++          {
++            "method": "Game film",
++            "roleName": "Movement blocker",
++            "source": "Eli Myers",
++            "filedOn": "2026 · Week 1",
++            "finding": "Reach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20"
++          }
++        ]
++      },
++      "withWorkout": {
++        "player": "Samir Acosta",
++        "role": {
++          "role": "Movement blocker",
++          "concern": "May struggle to reach the defender on a stretch run · workout movement speed 25–49 · 9/20 reach blocks graded positively for movement speed",
++          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
++          "takeaway": "Can he reach the defender on a stretch run?"
++        },
++        "skills": {
++          "high": 56,
++          "twoYearChange": "0 to +2",
++          "label": "Movement speed",
++          "id": 1,
++          "low": 40,
++          "evidence": "Movement blocker film (20 reps) + Position workout"
++        },
++        "rank": 96,
++        "visits": [
++          {
++            "finding": "Reach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20",
++            "method": "Game film",
++            "roleName": "Movement blocker",
++            "filedOn": "2026 · Week 1",
++            "source": "Eli Myers"
++          },
++          {
++            "filedOn": "2026 · Week 2",
++            "method": "Position workout",
++            "source": "Mitchell Alexander",
++            "finding": "Anchor strength stood out more than speed."
++          }
++        ]
++      },
++      "onClock": {
++        "player": "Samir Acosta",
++        "role": {
++          "role": "Movement blocker",
++          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
++          "takeaway": "Can he reach the defender on a stretch run?",
++          "concern": "May struggle to reach the defender on a stretch run · workout movement speed 25–49 · 9/20 reach blocks graded positively for movement speed"
++        },
++        "skills": {
++          "twoYearChange": "0 to +2",
++          "evidence": "Movement blocker film (20 reps) + Position workout",
++          "low": 40,
++          "label": "Movement speed",
++          "high": 56,
++          "id": 1
++        },
++        "rank": 96,
++        "visits": [
++          {
++            "source": "Eli Myers",
++            "finding": "Reach blocks · 11/20 wins\nAnchor strength · 15/20\nMovement speed · 9/20",
++            "filedOn": "2026 · Week 1",
++            "method": "Game film",
++            "roleName": "Movement blocker"
++          },
++          {
++            "source": "Mitchell Alexander",
++            "method": "Position workout",
++            "filedOn": "2026 · Week 2",
++            "finding": "Anchor strength stood out more than speed."
++          }
++        ]
++      }
++    },
++    "3027243": {
++      "film": {
++        "player": "Hugo Boyd",
++        "role": {
++          "takeaway": "Can arrive late on outside runs.",
++          "concern": "May struggle to reach the defender on a stretch run · 32/92 reach blocks graded positively for movement speed",
++          "role": "Movement blocker",
++          "source": "Game film · Eli Myers · 2026 · Week 1"
++        },
++        "skills": {
++          "label": "Movement speed",
++          "low": 38,
++          "id": 1,
++          "high": 52,
++          "evidence": "Movement blocker film (92 reps)",
++          "twoYearChange": "0 to +2"
++        },
++        "rank": 95,
++        "visits": [
++          {
++            "roleName": "Movement blocker",
++            "filedOn": "2026 · Week 1",
++            "finding": "Reach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
++            "source": "Eli Myers",
++            "method": "Game film"
++          }
++        ]
++      },
++      "withWorkout": {
++        "player": "Hugo Boyd",
++        "role": {
++          "takeaway": "Can arrive late on outside runs.",
++          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
++          "role": "Movement blocker",
++          "concern": "May struggle to reach the defender on a stretch run · 32/92 reach blocks graded positively for movement speed"
++        },
++        "skills": {
++          "high": 55,
++          "low": 43,
++          "label": "Movement speed",
++          "evidence": "Movement blocker film (92 reps) + Position workout",
++          "twoYearChange": "0 to +2",
++          "id": 1
++        },
++        "rank": 95,
++        "visits": [
++          {
++            "finding": "Reach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
++            "filedOn": "2026 · Week 1",
++            "source": "Eli Myers",
++            "method": "Game film",
++            "roleName": "Movement blocker"
++          },
++          {
++            "filedOn": "2026 · Week 2",
++            "source": "Mitchell Alexander",
++            "method": "Position workout",
++            "finding": "Anchor strength was a concern."
++          }
++        ]
++      },
++      "onClock": {
++        "player": "Hugo Boyd",
++        "role": {
++          "source": "Game film · Eli Myers · 2026 · Week 1\nPosition workout · Mitchell Alexander · 2026 · Week 2",
++          "takeaway": "Can arrive late on outside runs.",
++          "role": "Movement blocker",
++          "concern": "May struggle to reach the defender on a stretch run · 32/92 reach blocks graded positively for movement speed"
++        },
++        "skills": {
++          "twoYearChange": "0 to +2",
++          "high": 55,
++          "id": 1,
++          "low": 43,
++          "evidence": "Movement blocker film (92 reps) + Position workout",
++          "label": "Movement speed"
++        },
++        "rank": 95,
++        "visits": [
++          {
++            "finding": "Reach blocks · 39/92 wins\nAnchor strength · 48/92\nMovement speed · 32/92",
++            "roleName": "Movement blocker",
++            "source": "Eli Myers",
++            "method": "Game film",
++            "filedOn": "2026 · Week 1"
++          },
++          {
++            "method": "Position workout",
++            "source": "Mitchell Alexander",
++            "finding": "Anchor strength was a concern.",
++            "filedOn": "2026 · Week 2"
++          }
++        ]
++      }
++    }
++  },
++  "position": "OG",
++  "clock": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed"
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/rookie-3027243.json b/Tools/Experiments/IndividualScoutRanges/results/rookie-3027243.json
+new file mode 100644
+index 0000000..7a98668
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/rookie-3027243.json
+@@ -0,0 +1,220 @@
++{
++  "name": "Hugo Boyd",
++  "club": "Blue Ridge Lanterns",
++  "pick": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed",
++  "default": "OG4",
++  "opening": "OG1",
++  "games": [
++    {
++      "week": 1,
++      "opponent": 31,
++      "score": [
++        26,
++        19
++      ]
++    },
++    {
++      "week": 2,
++      "opponent": 25,
++      "score": [
++        22,
++        10
++      ]
++    },
++    {
++      "week": 3,
++      "opponent": 14,
++      "score": [
++        6,
++        12
++      ]
++    },
++    {
++      "week": 4,
++      "opponent": 23,
++      "score": [
++        16,
++        10
++      ]
++    },
++    {
++      "week": 5,
++      "opponent": 20,
++      "score": [
++        27,
++        20
++      ]
++    },
++    {
++      "week": 6,
++      "opponent": 26,
++      "score": [
++        13,
++        21
++      ]
++    },
++    {
++      "week": 7,
++      "opponent": 12,
++      "score": [
++        28,
++        14
++      ]
++    },
++    {
++      "week": 8,
++      "opponent": 25,
++      "score": [
++        14,
++        22
++      ]
++    },
++    {
++      "week": 9,
++      "opponent": 16,
++      "score": [
++        30,
++        26
++      ]
++    },
++    {
++      "week": 10,
++      "opponent": 26,
++      "score": [
++        10,
++        24
++      ]
++    },
++    {
++      "week": 11,
++      "opponent": 27,
++      "score": [
++        3,
++        18
++      ]
++    },
++    {
++      "week": 12,
++      "opponent": 22,
++      "score": [
++        19,
++        10
++      ]
++    },
++    {
++      "week": 13,
++      "opponent": 15,
++      "score": [
++        6,
++        24
++      ]
++    },
++    {
++      "week": 15,
++      "opponent": 8,
++      "score": [
++        16,
++        6
++      ]
++    },
++    {
++      "week": 16,
++      "opponent": 21,
++      "score": [
++        23,
++        16
++      ]
++    },
++    {
++      "week": 17,
++      "opponent": 13,
++      "score": [
++        15,
++        3
++      ]
++    },
++    {
++      "week": 18,
++      "opponent": 27,
++      "score": [
++        18,
++        18
++      ]
++    }
++  ],
++  "line": {
++    "snaps": 913,
++    "schemeSnaps": {
++      "offense/Wide zone": 871
++    },
++    "linePassSnaps": 422,
++    "attempts": 0,
++    "completions": 0,
++    "passYards": 0,
++    "interceptions": 0,
++    "sacksTaken": 0,
++    "passTD": 0,
++    "rushes": 0,
++    "rushYards": 0,
++    "rushTD": 0,
++    "targets": 0,
++    "catches": 0,
++    "receivingYards": 0,
++    "receivingTD": 0,
++    "defensiveSacks": 0.0,
++    "takeaways": 0,
++    "pressures": 0,
++    "fieldGoals": 0,
++    "fieldGoalAttempts": 0,
++    "film": {
++      "firstReads": 0,
++      "wonWindow": 0,
++      "catchableTargets": 0,
++      "drops": 0,
++      "deepLooks": 0,
++      "deepAttempts": 0,
++      "pressuredDropbacks": 0,
++      "passBlocks": 190,
++      "pressuresAllowed": 20,
++      "blockingReference": {
++        "sets": 190,
++        "pressures": 19,
++        "expectedHundredths": 1558
++      },
++      "rushPressureSample": {
++        "rushes": 0,
++        "joined": 0,
++        "passBlocks": 190,
++        "additionalAllowed": 1
++      },
++      "assignments": {
++        "carries": 0,
++        "blocks": 417,
++        "runsFaced": 0,
++        "wideZone": 199,
++        "soloSets": 187,
++        "aidedSets": 3,
++        "manReads": 0,
++        "zoneReads": 0,
++        "chipContact": {
++          "made": 3,
++          "missed": 0
++        },
++        "lineHelpGiven": 9,
++        "lineHelpReceived": 10
++      },
++      "sackProtection": {
++        "sets": 190,
++        "sacksAllowed": 4
++      }
++    },
++    "specialSnaps": 42
++  },
++  "draft": [
++    "2027 draft · Movement blocker",
++    "Can arrive late on outside runs.",
++    "2027 regular season · 417 run-blocking snaps (199 wide zone)"
++  ],
++  "statsOnCard": null,
++  "detail": "Movement blocker  ·  Reach the defender and seal a running lane before pursuit arrives.\n\nThe run scheme demands movement.\n\n2027 regular season · All clubs · 20 pressures allowed on 190 charted blocks · 19 first, 15.6 expected. The medical file lists 1 injury absence in three seasons. Based on 52 comparable deals.\n\nClub estimate  ·  $3.10M per year\n\nSpecial teams · 42 snaps · 0 punt coverage stops under 10 yards\n\nCurrent contract  ·  4 yr · $0.95M/yr · $1.90M guaranteed · Even\n\n417 run-blocking snaps (199 wide zone)\n\n187/190 charted pass sets without chip contact\n\nInterior line assists · 10 received · 9 given\n\n20 pressures allowed on 190 charted blocks"
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/results/rookie-3027255.json b/Tools/Experiments/IndividualScoutRanges/results/rookie-3027255.json
+new file mode 100644
+index 0000000..e6f90bb
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/results/rookie-3027255.json
+@@ -0,0 +1,220 @@
++{
++  "name": "Samir Acosta",
++  "club": "Blue Ridge Lanterns",
++  "pick": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed",
++  "default": "OG4",
++  "opening": "OG1",
++  "games": [
++    {
++      "week": 1,
++      "opponent": 31,
++      "score": [
++        19,
++        13
++      ]
++    },
++    {
++      "week": 2,
++      "opponent": 25,
++      "score": [
++        6,
++        21
++      ]
++    },
++    {
++      "week": 3,
++      "opponent": 14,
++      "score": [
++        23,
++        20
++      ]
++    },
++    {
++      "week": 4,
++      "opponent": 23,
++      "score": [
++        13,
++        28
++      ]
++    },
++    {
++      "week": 5,
++      "opponent": 20,
++      "score": [
++        24,
++        34
++      ]
++    },
++    {
++      "week": 6,
++      "opponent": 26,
++      "score": [
++        17,
++        30
++      ]
++    },
++    {
++      "week": 7,
++      "opponent": 12,
++      "score": [
++        22,
++        23
++      ]
++    },
++    {
++      "week": 8,
++      "opponent": 25,
++      "score": [
++        17,
++        20
++      ]
++    },
++    {
++      "week": 9,
++      "opponent": 16,
++      "score": [
++        16,
++        21
++      ]
++    },
++    {
++      "week": 10,
++      "opponent": 26,
++      "score": [
++        14,
++        17
++      ]
++    },
++    {
++      "week": 11,
++      "opponent": 27,
++      "score": [
++        27,
++        19
++      ]
++    },
++    {
++      "week": 12,
++      "opponent": 22,
++      "score": [
++        6,
++        7
++      ]
++    },
++    {
++      "week": 13,
++      "opponent": 15,
++      "score": [
++        30,
++        23
++      ]
++    },
++    {
++      "week": 15,
++      "opponent": 8,
++      "score": [
++        13,
++        10
++      ]
++    },
++    {
++      "week": 16,
++      "opponent": 21,
++      "score": [
++        31,
++        6
++      ]
++    },
++    {
++      "week": 17,
++      "opponent": 13,
++      "score": [
++        24,
++        23
++      ]
++    },
++    {
++      "week": 18,
++      "opponent": 27,
++      "score": [
++        10,
++        13
++      ]
++    }
++  ],
++  "line": {
++    "snaps": 1052,
++    "schemeSnaps": {
++      "offense/Wide zone": 988
++    },
++    "linePassSnaps": 509,
++    "attempts": 0,
++    "completions": 0,
++    "passYards": 0,
++    "interceptions": 0,
++    "sacksTaken": 0,
++    "passTD": 0,
++    "rushes": 0,
++    "rushYards": 0,
++    "rushTD": 0,
++    "targets": 0,
++    "catches": 0,
++    "receivingYards": 0,
++    "receivingTD": 0,
++    "defensiveSacks": 0.0,
++    "takeaways": 0,
++    "pressures": 0,
++    "fieldGoals": 0,
++    "fieldGoalAttempts": 0,
++    "film": {
++      "firstReads": 0,
++      "wonWindow": 0,
++      "catchableTargets": 0,
++      "drops": 0,
++      "deepLooks": 0,
++      "deepAttempts": 0,
++      "pressuredDropbacks": 0,
++      "passBlocks": 237,
++      "pressuresAllowed": 20,
++      "blockingReference": {
++        "sets": 237,
++        "pressures": 20,
++        "expectedHundredths": 1906
++      },
++      "rushPressureSample": {
++        "rushes": 0,
++        "joined": 0,
++        "passBlocks": 237,
++        "additionalAllowed": 0
++      },
++      "assignments": {
++        "carries": 0,
++        "blocks": 451,
++        "runsFaced": 0,
++        "wideZone": 179,
++        "soloSets": 232,
++        "aidedSets": 5,
++        "manReads": 0,
++        "zoneReads": 0,
++        "chipContact": {
++          "made": 3,
++          "missed": 2
++        },
++        "lineHelpGiven": 8,
++        "lineHelpReceived": 15
++      },
++      "sackProtection": {
++        "sets": 237,
++        "sacksAllowed": 3
++      }
++    },
++    "specialSnaps": 64
++  },
++  "draft": [
++    "2027 draft · Movement blocker",
++    "Can he reach the defender on a stretch run?",
++    "2027 regular season · 451 run-blocking snaps (179 wide zone)"
++  ],
++  "statsOnCard": null,
++  "detail": "Movement blocker  ·  Reach the defender and seal a running lane before pursuit arrives.\n\nThe run scheme demands movement.\n\n2027 regular season · All clubs · 20 pressures allowed on 237 charted blocks · 20 first, 19.1 expected. Based on 52 comparable deals.\n\nClub estimate  ·  $3.40M per year\n\nSpecial teams · 64 snaps · 0 punt coverage stops under 10 yards\n\nCurrent contract  ·  4 yr · $0.95M/yr · $1.90M guaranteed · Even\n\n451 run-blocking snaps (179 wide zone)\n\n234/237 charted pass sets without chip contact · 2 missed chips\n\nInterior line assists · 15 received · 8 given\n\n20 pressures allowed on 237 charted blocks"
++}
+diff --git a/Tools/Experiments/IndividualScoutRanges/rookie.py b/Tools/Experiments/IndividualScoutRanges/rookie.py
+new file mode 100644
+index 0000000..b5e1521
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/rookie.py
+@@ -0,0 +1,67 @@
++"""Draft either guard on the genuine third-round clock, put him at OG1, and play every week."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import pickable, read_career, session
++
++
++def play(executable, league, name):
++    picks = json.loads((league / "visits.json").read_text(encoding="utf8"))
++    key = next(key for key, values in picks["pairs"].items() if values["film"]["player"] == name)
++    original = league / "on-clock.career"
++    state = read_career(original, include_history=False)
++    club = state["userClub"]
++    folder = Path(tempfile.mkdtemp(prefix="rookie-" + key + "-", dir=league))
++    save = folder / (state["id"] + ".career")
++    shutil.copyfile(original, save)
++    def member(page):
++        return next(row for row in page["rows"] if row["key"] == key)
++    with session(executable, folder, state["id"]) as send:
++        board = send("pick", key=key, screen="Scouting")
++        while board.get("phase") == "Draft":
++            pool = pickable(board)
++            pick = next((r for r in pool if r["scouting"]["position"] in ("WR", "CB", "LB")), pool[0])
++            board = send("pick", key=pick["key"], screen="Scouting")
++        camp = member(send("finishPreseason"))
++        if camp["cells"][2] != "Keep":
++            send("protect", key=key, screen="Cutdown")
++        send("camp")
++        send("next")
++        pro = member(send("view", screen="Roster"))
++        default = pro["cells"][1]
++        while any(a["code"] == "raise" for a in pro.get("actions", [])):
++            pro = member(send("raise", key=key, screen="Roster"))
++        assert pro["cells"][1] == "OG1"
++    with session(executable, folder, state["id"]) as send:
++        assert member(send("view", screen="Roster"))["cells"][1] == "OG1"
++        weeks = []
++        for week in range(1, 19):
++            send("week")
++            state = read_career(save, include_history=False)
++            fixture = next((g for g in state["schedule"] if g["week"] == week and club in (g["home"], g["away"])), None)
++            if not fixture: continue
++            box = state["latestGame"]
++            assert (box["homeID"], box["awayID"]) == (fixture["home"], fixture["away"])
++            weeks.append({"week": week, "opponent": fixture["home"] if club == fixture["away"] else fixture["away"],
++                          "score": [box["homePoints"], box["awayPoints"]]})
++        row = member(send("view", screen="Roster"))
++        line = state["teamStatistics"][str(club)].get(key, {})
++        result = {"name": name, "club": picks["club"], "pick": picks["clock"], "default": default,
++                  "opening": pro["cells"][1], "games": weeks, "line": line, "draft": row["reports"]["draftOverview"],
++                  "statsOnCard": row.get("stats"), "detail": row["detail"]}
++        assert len(weeks) == 17 and line["film"]["assignments"]["blocks"] > 0
++        (league / ("rookie-" + key + ".json")).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("league", type=Path)
++    cli.add_argument("name")
++    args = cli.parse_args()
++    play(args.engine.resolve(), args.league.resolve(), args.name)
+diff --git a/Tools/Experiments/IndividualScoutRanges/windows.py b/Tools/Experiments/IndividualScoutRanges/windows.py
+new file mode 100644
+index 0000000..12441f0
+--- /dev/null
++++ b/Tools/Experiments/IndividualScoutRanges/windows.py
+@@ -0,0 +1,70 @@
++"""Study actual college movement film and cross-check the same players in workouts."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import sys
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from replay_tight_end_careers import advance_market, pickable, session
++
++
++def report(page, key, label):
++    row = next(row for row in page["rows"] if row["key"] == key)
++    player = row["scouting"]
++    return {"player": player["name"], "role": player["brief"], "skills": next(r for r in player["ratings"] if r["label"] == label),
++            "rank": player["rank"], "visits": player["visits"]}
++
++
++def play(engine, dest, seed, names, position, target_round):
++    role, skill = ("Pass rusher", "Closing speed") if position == "DT" else ("Movement blocker", "Movement speed")
++    dest.mkdir(parents=True, exist_ok=False)
++    files = dest / "saves"
++    files.mkdir()
++    with session(engine, files) as send:
++        jobs = send("new", seed=seed)
++        club = jobs["rows"][0]
++        identity = jobs["careerID"]
++        send("job", key=club["key"])
++        board = send("view", screen="Scouting")
++        pair = [next(row["key"] for row in board["rows"] if row["scouting"]["name"] == name) for name in names]
++        output = {"seed": seed, "club": club["cells"][0], "pairs": {}, "position": position}
++        for key in pair:
++            board = send("boardRole", key=key, screen="Scouting", option=role)
++            original = report(board, key, skill)
++            assert "low" not in original["skills"]
++            board = send("film", key=key, screen="Scouting", option=role)
++            output["pairs"][key] = {"film": report(board, key, skill)}
++        send("week")
++        for key in pair:
++            view = send("workout", key=key, screen="Scouting")
++            output["pairs"][key]["withWorkout"] = report(view, key, skill)
++        send("seasonEnd")
++        advance_market(send)
++        board = send("draft")
++        while True:
++            pool = pickable(board)
++            ids = {r["key"] for r in pool}
++            if not all(key in ids for key in pair): break
++            shutil.copyfile(files / (identity + ".career"), dest / "on-clock.career")
++            output["clock"] = board["subtitle"]
++            for key in pair:
++                output["pairs"][key]["onClock"] = report(board, key, skill)
++                assert output["pairs"][key]["onClock"]["skills"] == output["pairs"][key]["withWorkout"]["skills"]
++            if f"Round {target_round}," in board["subtitle"]: break
++            pick = next(r for r in pool if r["scouting"]["position"] in ("WR", "LB", "CB") and r["key"] not in pair)
++            board = send("pick", screen="Scouting", key=pick["key"])
++    assert (dest / "on-clock.career").exists()
++    (dest / "visits.json").write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("directory", type=Path)
++    parser.add_argument("seed", type=int)
++    parser.add_argument("position")
++    parser.add_argument("names", nargs=2)
++    parser.add_argument("--round", dest="target_round", type=int, default=3)
++    args = parser.parse_args()
++    play(args.engine.resolve(), args.directory.resolve(), args.seed, args.names, args.position, args.target_round)
+-- 
+2.51.0.windows.1
+

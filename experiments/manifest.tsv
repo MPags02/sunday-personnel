@@ -1,6 +1,7 @@
 file	sha256	files_in_diff
 draft-and-special-teams/0001-Carry-live-return-work-into-the-next-series.patch	742d2684c998b5c5e4235ee15b461c9cb03c5a8defd5d1fb3105e9a1d61e57ff	2
 draft-and-special-teams/0001-Check-each-club-for-a-real-return-opening-before-cam.patch	efd7c6f885039d93b21352f4a7eeea8ad81bcaea4a84ea11608c6c44a3a4db69	2
+draft-and-special-teams/0001-Check-individual-college-scout-bands-against-real-gu.patch	c710f7904190a43fc1f0d05c8d4e07ec79ad0cbeff60c70c71a4eb3d8809bf03	8
 draft-and-special-teams/0001-Check-interior-defenders-early-travel-against-NFL-ha.patch	1e3bd0964dd87ddd0e9c112bc02c8036c6d292a52c4e88b929d9e3688da91ec0	3
 draft-and-special-teams/0001-Compare-a-signed-interior-defender-s-tendencies-with.patch	818fb9bdefb9fa062ae361016afc163f10128bd419600ea3abae6674bb903987	3
 draft-and-special-teams/0001-Compare-actual-field-goals-in-preseason-kicker-decis.patch	6cbbedb8d5506e796279aa048857b632d1e0af0536b77213612cd7c57ddf0e4d	11
@@ -456,6 +457,7 @@ season-and-defense/muffed-punts-after-pursuit.patch	af667643bb9641cae20843c13b34
 season-and-defense/muffed-punts-alone.patch	03f09ebe9a3ec109298ad1fa03302d630c96fc4dce1e15bede8f513fc255c51b	13
 season-and-defense/muffed-punts-public-alone.patch	f88d5b5cd65c683c905cf4aabf63e39ddf4d9ca433ee56c4ed40cffe78fdd91b	14
 season-and-defense/observe-goal-line-quarterback-pursuit.patch	a2efd3958502f6d24ec92b0d42c65572f399dd1eb32d97e1e1dc42a1114d4517	7
+season-and-defense/observe-original.patch	260a404e4de49cedd5ac80c8457f8d4c841a393d9484052ed8a219588910d5f0	2
 season-and-defense/one-context.patch	5ad0815ce980728241621110c04a1f24ef257dc784013bba080e879aa8f12c17	6
 season-and-defense/only-current-spring-actions.patch	db7eceaa2373c5a1cc4ee27d5b34feb802997b92bc32ff3395114b31e03fa761	4
 season-and-defense/opposing-playoff-boxes-and-six-reopened-careers.patch	54516d6580e428ce97fcb19ded45a429686d6b3c62efbaf7cc1c7a9630a453a5	14

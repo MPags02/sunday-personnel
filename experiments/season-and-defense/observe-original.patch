@@ -1,0 +1,26 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9bc542b..913daea 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -875,6 +875,8 @@ public struct FootballGame {
+         let interfered = event.pass?.target != nil && targetOpen == true
+             && [.incompletion,.interception].contains(originalKind)
+         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
++            event.traceHoldingKind = originalKind
++            event.traceHoldingGain = event.yards
+             event.kind = .offensivePenalty
+             event.yards = -min(10, spot / 2)
+             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index dcbf371..2e9303b 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -15,6 +15,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var kind: PlayKind
+     public var yards: Int
+     public var spike: Bool?
++    public var traceHoldingKind: PlayKind?
++    public var traceHoldingGain: Int?
+     public var passerID, carrierID, targetID, defenderID: Int?
+     public var firstReadID, blockerID, rusherID: Int?
+     public var coverID: Int?
