@@ -211,7 +211,9 @@ extension Prospect {
             // Workouts and legacy reports retain their original standalone estimates.
             if let tapeObserver {
                 let priorWeight = 10_000.0 / (15 * 15)
-                weighted += Double(Evaluation.grade(athlete, observer: tapeObserver)) * priorWeight
+                let broad = Double(Evaluation.grade(athlete, observer: tapeObserver))
+                let prior = rating == .speed ? max(30, broad + athlete.position.typicalSpeedAdjustment) : broad
+                weighted += prior * priorWeight
                 total += priorWeight
             }
             let center = min(99, max(25, Int((weighted / total).rounded())))

@@ -5,6 +5,13 @@ public enum Position: String, CaseIterable, Codable, Identifiable {
     case edge = "EDGE", dt = "DT", lb = "LB", cb = "CB", s = "S", k = "K", p = "P"
     public var id: Self { self }
 
+    var typicalSpeedAdjustment: Double {
+        switch self {
+        case .ot, .og, .c, .dt: return -Skills.lineMovementOffset
+        default: return 0
+        }
+    }
+
     public var rosterSize: Int {
         switch self {
         case .qb: return 3
