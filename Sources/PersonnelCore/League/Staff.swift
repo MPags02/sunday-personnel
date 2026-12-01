@@ -338,11 +338,14 @@ public extension Career {
         }
         var changed = Set(vacancies)
         let successful = Standings.ranked(finish.standings).prefix(12).map(\.id)
+        let staffBeforeSearches = front.staffs
         for id in vacancies where id != user {
             if random.unit() < 0.55 {
-                let source = successful[random.integer(0...(successful.count - 1))]
+                let first = random.integer(0...(successful.count - 1))
                 let role: StaffRole = random.unit() < 0.5 ? .offense : .defense
-                if let assistant = front.staffs[source].first(where: { $0.role == role }),
+                // A spring replacement hasn't worked for the team whose finish prompted the interview.
+                let interview = front.seasonCoordinator(role, clubs: successful, startingAt: first, before: staffBeforeSearches)
+                if let (source, assistant) = interview,
                    front.promote(assistant.id, from: source, to: id, year: year) {
                     if source == userClub {
                         front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
@@ -364,6 +367,18 @@ public extension Career {
         front.replenish(random: &random)
         staffOffice = front
         for id in changed { refreshScheme(id) }
+    }
+}
+
+extension StaffOffice {
+    func seasonCoordinator(_ role: StaffRole, clubs: [Int], startingAt first: Int, before: [[StaffMember]]) -> (Int, StaffMember)? {
+        for offset in clubs.indices {
+            let club = clubs[(first + offset) % clubs.count]
+            guard let coach = before[club].first(where: { $0.role == role }),
+                  staffs[club].contains(where: { $0.id == coach.id && $0.role == role }) else { continue }
+            return (club, coach)
+        }
+        return nil
     }
 }
 
