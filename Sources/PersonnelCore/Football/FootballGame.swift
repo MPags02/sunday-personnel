@@ -317,8 +317,10 @@ public struct FootballGame {
                     event.timeoutTeam = rosters[side].club.id
                     event.timeoutClock = stopAt
                 } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
-                    timeouts[clockManager] -= 1
-                    event.timeoutTeam = rosters[clockManager].club.id
+                    if atWhistle > 0 {
+                        timeouts[clockManager] -= 1
+                        event.timeoutTeam = rosters[clockManager].club.id
+                    }
                 } else {
                     clockRunning = true
                     if quarter == 2 && seconds <= 47 && timeouts[side] == 0 && 117 - spot <= kickRange

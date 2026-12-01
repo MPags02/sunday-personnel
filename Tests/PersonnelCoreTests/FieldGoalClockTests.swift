@@ -3,6 +3,31 @@ import XCTest
 @testable import PersonnelCore
 
 final class FieldGoalClockTests: XCTestCase {
+    func testOrdinaryTimeoutNeedsTimeLeftAtTheWhistle() throws {
+        let league = Career(seed: 72431)
+        let home = league.clubs[12], away = league.clubs[23]
+        for quarter in [2, 4] {
+            for seconds in [3, 20] {
+                var observed = 0
+                for seed in 0..<48 {
+                    var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
+                                                regulationQuarter: quarter, seconds: seconds, homeDriveAt: 20,
+                                                homeTimeouts: 1, homeDeficit: 4)
+                    let play = try XCTUnwrap(game.advance())
+                    guard [.run, .scramble, .completion, .sack].contains(play.kind),
+                          play.ranOutOfBounds != true, play.points == 0, play.injuredID == nil else { continue }
+                    observed += 1
+                    if seconds == 3 {
+                        XCTAssertNil(play.timeoutTeam)
+                    } else {
+                        XCTAssertEqual(play.timeoutTeam, home.id)
+                    }
+                }
+                XCTAssertGreaterThan(observed, 0)
+            }
+        }
+    }
+
     func testStaffCanTakeThreeFirstAndStillLeaveTimeForAnotherPossession() throws {
         let club = Career(seed: 8701).clubs[0]
         var coach = club.plan, kicker = try XCTUnwrap(club.depth(at: .k).first)
