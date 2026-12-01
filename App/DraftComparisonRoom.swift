@@ -151,9 +151,9 @@ struct DraftComparisonRoom: View {
                         }
                     }
                 }
-                let firstRatings = prospect.individualRatings(observer: club)
-                let otherRatings = rival.individualRatings(observer: club)
-                let pairs = Array(zip(firstRatings, otherRatings))
+                let firstRatings = prospect.boardSkillRatings(observer: club)
+                let otherRatings = Dictionary(uniqueKeysWithValues: rival.individualRatings(observer: club).map { ($0.id, $0) })
+                let pairs = firstRatings.compactMap { first in otherRatings[first.id].map { (first, $0) } }
                 Section("Individual ratings") {
                     ForEach(pairs.filter { $0.0.low != nil || $0.1.low != nil }, id: \.0.id) { first, second in
                         VStack(alignment: .leading, spacing: 4) {

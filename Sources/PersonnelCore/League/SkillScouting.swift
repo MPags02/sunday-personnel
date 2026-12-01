@@ -130,6 +130,21 @@ public extension Prospect {
         }
         return ratings
     }
+
+    /// The GM can put a particular job on this board. Keep its measured traits together
+    /// and leave all other skills in the usual positional order.
+    func boardSkillRatings(observer: Int) -> [ScoutedRating] {
+        let ratings = individualRatings(observer: observer)
+        guard let boardRole, let role = PlayerRole.options(at: athlete.position).first(where: { $0.name == boardRole }) else { return ratings }
+        let workout = role.protectionWorkout(at: athlete.position)
+        func priority(_ rating: ScoutedRating) -> Double {
+            guard let skill = PersonnelSkill(rawValue: rating.id) else { return 0 }
+            let share = max(role.contribution(of: skill), workout.first { $0.skill == skill }?.share ?? 0)
+            guard share > 0 else { return 0 }
+            return (rating.low == nil ? 1 : 2) + share
+        }
+        return ratings.sorted { priority($0) > priority($1) }
+    }
 }
 
 extension Prospect {
