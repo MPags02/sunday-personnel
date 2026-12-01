@@ -190,7 +190,8 @@ extension Career {
                 let value = evaluation(of: p, for: id)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
                 let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
-                var term = m.phase == .season ? 1 : (p.age >= 30 ? random.integer(1...2) : random.integer(1...4))
+                let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
+                var term = p.age >= 30 ? (proposedYears + 1) / 2 : proposedYears
                 var guarantee = random.integer(35...75)
                 let preference = random.unit()
                 var spending = budget
@@ -215,6 +216,13 @@ extension Career {
                 let salary = min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
                 var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
+                if spring, p.age >= 30, proposedYears > 2, let incumbent, let limits = funding[p.position],
+                   let alternative = RivalMarketSearch.veteranStartingTerms(short: deal, years: proposedYears,
+                        guaranteePercent: guarantee, player: p, club: club, incumbent: incumbent, value: value,
+                        agent: agentEvaluation(of: p, for: id), room: limits, market: m),
+                   scoutedContractValue(of: p, for: id).coachPrefers == nil {
+                    deal = alternative
+                }
                 var priorityGain = 0.0
                 var negotiation: String?
                 if let incumbent, let limits = funding[p.position] {
