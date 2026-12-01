@@ -109,7 +109,7 @@ public extension Prospect {
                     return "\(role) · \(line.rushes) \(line.rushes == 1 ? "carry" : "carries") · Run scheme uncharted"
                 }
                 guard line.snaps > 0 else { return nil }
-                if let special = line.specialSnaps {
+                if let special = line.specialSnaps, (0...line.snaps).contains(special) {
                     if special == line.snaps { return "\(role) · No offensive snaps" }
                     let offense = line.positionSnaps(at: .rb)
                     return "\(role) · No carries on \(offense) offensive \(offense == 1 ? "snap" : "snaps")"
@@ -123,10 +123,26 @@ public extension Prospect {
             let known = "\(count)/\(duties.carries) \(attempts) \(zone ? "in wide zone" : "outside wide zone")"
             sample = uncharted > 0 ? "\(known) · \(uncharted) other \(uncharted == 1 ? "carry" : "carries") uncharted" : known
         case (.wr, "Field stretcher"), (.wr, "Possession receiver"):
-            guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
+            guard line.targets > 0 else {
+                if line.snaps == 0 { return nil }
+                if let special = line.specialSnaps {
+                    if special == line.snaps { return "No offensive snaps · \(special) on special teams" }
+                    let offense = line.snaps - special
+                    return "No receiving targets on \(offense) offensive \(offense == 1 ? "snap" : "snaps")"
+                }
+                return "No receiving targets · \(line.snaps) total \(line.snaps == 1 ? "snap" : "snaps")"
+            }
+            guard let depth = line.film?.receivingDepth, depth.targets > 0 else {
+                return "Target depth uncharted · \(line.targets) \(line.targets == 1 ? "target" : "targets")"
+            }
             let deep = role == "Field stretcher"
             let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
-            sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
+            let catches = deep ? depth.deepCatches : depth.catches - depth.deepCatches
+            let distance = deep ? "20+ air yards" : "Under 20 air yards"
+            let outcome = count == 0 ? "No targets" : "\(catches) \(catches == 1 ? "catch" : "catches") on \(count) \(count == 1 ? "target" : "targets")"
+            let missing = max(0, line.targets - depth.targets)
+            let scope = missing > 0 ? "\(depth.targets) charted, \(missing) uncharted" : "\(depth.targets) total"
+            sample = "\(distance) · \(outcome) (\(scope))"
         case (.edge, "Run defender"), (.dt, "Run defender"):
             if let result = line.firstRunContactResult {
                 sample = result

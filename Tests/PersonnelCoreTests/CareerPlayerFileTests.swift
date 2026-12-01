@@ -300,7 +300,26 @@ final class CareerPlayerFileTests: XCTestCase {
         line.film = FilmCounts()
         line.film?.receivingDepth = depth
         line.targets = 5
-        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Field stretcher · 1/2 charted targets at 20+ air yards")
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Field stretcher · 20+ air yards · 0 catches on 1 target (2 charted, 3 uncharted)")
+        receiver.boardRole = "Possession receiver"
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Possession receiver · Under 20 air yards · 1 catch on 1 target (2 charted, 3 uncharted)")
+        line.targets = 2
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Possession receiver · Under 20 air yards · 1 catch on 1 target (2 total)")
+        var vertical = ReceivingDepth()
+        vertical.record(airYards: 24, caught: true)
+        line.film?.receivingDepth = vertical
+        line.targets = 1
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Possession receiver · Under 20 air yards · No targets (1 total)")
+        line.film?.receivingDepth = nil
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Target depth uncharted · 1 target")
+        line.targets = 0
+        line.snaps = 41
+        line.film?.firstReads = 3
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "No receiving targets · 41 total snaps")
+        line.specialSnaps = 40
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "No receiving targets on 1 offensive snap")
+        line.specialSnaps = 41
+        XCTAssertEqual(receiver.professionalRoleSample(in: line), "No offensive snaps · 41 on special teams")
     }
 
     func testRunFitReviewsCiteThePlayersOwnContactAndKeepOtherClubObservationsPrivate() throws {
