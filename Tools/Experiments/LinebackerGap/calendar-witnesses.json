@@ -1,0 +1,51 @@
+{
+  "28501": {
+    "broken Inside": "fixture 26 play 145, Quincy Cameron vs Oliver Holt, climb Axel Ingram, first -1, gain 3, primary none, game rush TFL 0",
+    "broken Outside": "fixture 269 play 2, Gavin Castillo vs Carter Joseph, climb Levi Chapman, first -2, gain 5, primary none, game rush TFL 0",
+    "loss Inside": "fixture 115 play 30, Dorian Hines vs Cedric Cobb, climb Clifton Fox, first -2, gain -1, primary Cedric Cobb, game rush TFL 2",
+    "loss Outside": "fixture 50 play 42, José Bowen vs Miles Hughes, climb Blake Francis, first -3, gain -1, primary Miles Hughes, game rush TFL 1",
+    "recovered Inside": "fixture 111 play 24, Malcolm Okafor vs Harold Reid, climb Leon Phillips, first -1, gain 1, primary Harold Reid, game rush TFL 0",
+    "sealed front": "fixture 8 play 131, Austin Miller vs Bradley Baker, climb Franklin Watson, first -1, gain 0, primary Jabari Taylor, game rush TFL 0"
+  },
+  "843917": {
+    "broken Inside": "fixture 54 play 16, Marcus Alexander vs Victor Singh, climb Casey Lane, first -3, gain 2, primary none, game rush TFL 0",
+    "broken Outside": "fixture 46 play 118, Manuel Garza vs Isaiah Fernández, climb Ezra Irving, first -3, gain 8, primary none, game rush TFL 0",
+    "loss Inside": "fixture 116 play 19, Julian McKenzie vs Donovan Knight, climb Cody Monroe, first -2, gain -2, primary Donovan Knight, game rush TFL 1",
+    "loss Outside": "fixture 72 play 79, Brian Evans vs Cecil Bradford, climb Gregory Fuller, first -3, gain -2, primary Cecil Bradford, game rush TFL 1",
+    "recovered Inside": "fixture 104 play 62, Jack Moore vs Ethan Nash, climb José Jordan, first -1, gain 0, primary Ethan Nash, game rush TFL 0",
+    "sealed front": "fixture 0 play 7, Quincy Choi vs Ryan Reed, climb Jalen Myers, first 0, gain 3, primary Cecil Park, game rush TFL 1"
+  },
+  "71318": {
+    "broken Inside": "fixture 58 play 150, Kai Briggs vs Troy Baldwin, climb Paul Boyd, first -3, gain 5, primary none, game rush TFL 0",
+    "broken Outside": "fixture 167 play 141, Elijah Bryant vs Abraham Alston, climb Kelvin Carroll, first -4, gain 9, primary none, game rush TFL 0",
+    "loss Inside": "fixture 127 play 23, Griffin Ramírez vs Aaron Harris, climb Jamal McCall, first -3, gain -2, primary Aaron Harris, game rush TFL 2",
+    "loss Outside": "fixture 94 play 12, Nathan Kaur vs Avery Ward, climb Landon Hughes, first -3, gain -1, primary Avery Ward, game rush TFL 2",
+    "recovered Inside": "fixture 56 play 61, Luis Jennings vs Mason Butler, climb Remy Atkinson, first -2, gain 0, primary Mason Butler, game rush TFL 0",
+    "recovered Outside": "fixture 250 play 87, René Irving vs Avery Ward, climb Barrett Buckley, first -2, gain 0, primary Avery Ward, game rush TFL 0",
+    "sealed front": "fixture 30 play 32, Nathan Kaur vs Abraham Alston, climb Santiago Duncan, first 0, gain 0, primary Barrett Quinn, game rush TFL 0"
+  },
+  "962003": {
+    "broken Inside": "fixture 107 play 46, Mohamed Phillips vs Jabari Guzmán, climb Devin Howard, first -2, gain 8, primary none, game rush TFL 0",
+    "broken Outside": "fixture 168 play 28, Edgar Nelson vs Jabari Guzmán, climb Jared Burgess, first -3, gain 10, primary none, game rush TFL 0",
+    "loss Inside": "fixture 68 play 19, Connor Daniels vs Clifton Buckley, climb Asa Gates, first -3, gain -3, primary Clifton Buckley, game rush TFL 1",
+    "loss Outside": "fixture 106 play 139, Theo Park vs Brett Cooper, climb Warren Phillips, first -3, gain -1, primary Brett Cooper, game rush TFL 1",
+    "recovered Inside": "fixture 106 play 31, Maxwell Joseph vs Brett Cooper, climb Seth Barnes, first -2, gain 0, primary Brett Cooper, game rush TFL 1",
+    "recovered Outside": "fixture 118 play 75, Dorian Lane vs Mateo Phillips, climb Carlos Rhodes-Smith, first -3, gain 0, primary none, game rush TFL 0",
+    "sealed front": "fixture 8 play 33, Micah Duncan vs Dominic Ramírez, climb Victor Porter, first -2, gain 1, primary Emerson Patel, game rush TFL 0"
+  },
+  "405793": {
+    "broken Inside": "fixture 63 play 115, Cole Lewis vs Malachi Booker, climb Orlando Reid, first -3, gain 3, primary none, game rush TFL 0",
+    "broken Outside": "fixture 210 play 147, Jacob Thompson vs Morgan Monroe, climb Jack Park, first -3, gain 4, primary none, game rush TFL 0",
+    "loss Inside": "fixture 0 play 50, Aaron Norris vs Sterling Patterson, climb Kofi McKenzie, first -3, gain -2, primary Sterling Patterson, game rush TFL 1",
+    "loss Outside": "fixture 133 play 82, Pablo Gray vs Dominic Daniels, climb Brett Cobb, first -3, gain -1, primary Dominic Daniels, game rush TFL 1",
+    "recovered Inside": "fixture 63 play 51, Quincy Watson vs Chris Sawyer, climb Trevor Gray, first -1, gain 0, primary Chris Sawyer, game rush TFL 1",
+    "sealed front": "fixture 0 play 13, Noel Knight vs Sterling Patterson, climb William James, first 0, gain 7, primary none, game rush TFL 1"
+  },
+  "1127017": {
+    "broken Inside": "fixture 86 play 148, Paul Serrano vs Mario McBride, climb Everett Mensah, first -3, gain 8, primary none, game rush TFL 1",
+    "loss Inside": "fixture 9 play 98, Alexander Corbett vs Laurence Hamilton, climb Carter Bishop, first -3, gain -1, primary Laurence Hamilton, game rush TFL 1",
+    "loss Outside": "fixture 201 play 62, Darius Delgado vs Heath Reed, climb Hassan Cameron, first -3, gain -2, primary Heath Reed, game rush TFL 1",
+    "recovered Inside": "fixture 256 play 101, Nelson Ingram vs Darius Adeyemi, climb Cyrus Gibbs, first -2, gain 0, primary none, game rush TFL 0",
+    "sealed front": "fixture 10 play 50, Paul Blair vs Beau Fowler, climb Ellis Brooks, first -1, gain 1, primary Jacob Quinn, game rush TFL 0"
+  }
+}

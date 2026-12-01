@@ -1,0 +1,103 @@
+{
+  "2021": {
+    "rb_carries": 11642,
+    "negative": 1005,
+    "named_primary_tfl": 954,
+    "listed_roles": {
+      "CB": 49,
+      "DE": 24,
+      "DT": 27,
+      "EDGE": 231,
+      "FS": 13,
+      "ILB": 19,
+      "INTERIOR_LINE": 250,
+      "MLB": 200,
+      "NT": 1,
+      "OLB": 26,
+      "SAFETY": 56,
+      "SLOT_CB": 39,
+      "SS": 19
+    }
+  },
+  "2022": {
+    "rb_carries": 11617,
+    "negative": 1045,
+    "named_primary_tfl": 1027,
+    "listed_roles": {
+      "CB": 55,
+      "DE": 33,
+      "DT": 42,
+      "EDGE": 237,
+      "FS": 7,
+      "ILB": 24,
+      "INTERIOR_LINE": 254,
+      "LB": 2,
+      "MLB": 207,
+      "NT": 8,
+      "OLB": 55,
+      "SAFETY": 62,
+      "SLOT_CB": 33,
+      "SS": 8
+    }
+  },
+  "2023": {
+    "rb_carries": 11526,
+    "negative": 1111,
+    "named_primary_tfl": 1099,
+    "listed_roles": {
+      "CB": 50,
+      "DE": 25,
+      "DT": 33,
+      "EDGE": 280,
+      "FS": 9,
+      "ILB": 19,
+      "INTERIOR_LINE": 234,
+      "MLB": 237,
+      "NT": 7,
+      "OLB": 71,
+      "SAFETY": 77,
+      "SLOT_CB": 39,
+      "SS": 18
+    }
+  },
+  "2024": {
+    "rb_carries": 11568,
+    "negative": 1089,
+    "named_primary_tfl": 1087,
+    "listed_roles": {
+      "CB": 93,
+      "DE": 30,
+      "DT": 37,
+      "EDGE": 247,
+      "FS": 10,
+      "ILB": 39,
+      "INTERIOR_LINE": 252,
+      "MLB": 210,
+      "NT": 3,
+      "OLB": 42,
+      "SAFETY": 65,
+      "SLOT_CB": 41,
+      "SS": 18
+    }
+  },
+  "2025": {
+    "rb_carries": 11644,
+    "negative": 1063,
+    "named_primary_tfl": 1063,
+    "listed_roles": {
+      "CB": 72,
+      "DE": 35,
+      "DT": 38,
+      "EDGE": 253,
+      "FS": 6,
+      "ILB": 14,
+      "INTERIOR_LINE": 258,
+      "MLB": 213,
+      "NT": 1,
+      "OLB": 40,
+      "SAFETY": 80,
+      "SLOT_CB": 33,
+      "SS": 20
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "original": {
+    "games": 816,
+    "points": 34328,
+    "yards_per_back_carry": 4.3778,
+    "ordinary_handoff_loss_finishers": {
+      "DT": 1040,
+      "EDGE": 621,
+      "LB": 221,
+      "S": 137
+    },
+    "lb_pct_of_named_ordinary_handoff_losses": 10.95,
+    "running_back_yardage_leader_by_seed": {
+      "28501": 1969,
+      "843917": 1794,
+      "71318": 2447
+    },
+    "counts": {
+      "20+": 814,
+      "40+": 127,
+      "back carries": 37084,
+      "back fumbles": 264,
+      "back touchdowns": 1032,
+      "back yards": 162346,
+      "early first contact DT": 3931,
+      "early first contact EDGE": 2554,
+      "early first contact S": 465,
+      "early loss DT": 1040,
+      "early loss EDGE": 621,
+      "early loss S": 136,
+      "early ordinary carries": 7132,
+      "early unassigned": 182,
+      "escaped ordinary first contact": 5072
+    }
+  },
+  "pilot": {
+    "games": 816,
+    "points": 34019,
+    "yards_per_back_carry": 4.3431,
+    "ordinary_handoff_loss_finishers": {
+      "DT": 987,
+      "EDGE": 564,
+      "LB": 692,
+      "S": 140
+    },
+    "lb_pct_of_named_ordinary_handoff_losses": 29.04,
+    "running_back_yardage_leader_by_seed": {
+      "28501": 1902,
+      "843917": 1677,
+      "71318": 2404
+    },
+    "counts": {
+      "20+": 823,
+      "40+": 129,
+      "back carries": 37060,
+      "back fumbles": 264,
+      "back touchdowns": 1030,
+      "back yards": 160956,
+      "cleared": 679,
+      "cleared Inside": 561,
+      "cleared Outside": 118,
+      "cleared and credited loss": 476,
+      "cleared and missed": 67,
+      "early first contact DT": 3513,
+      "early first contact EDGE": 2322,
+      "early first contact LB": 679,
+      "early first contact S": 463,
+      "early loss DT": 987,
+      "early loss EDGE": 564,
+      "early loss LB": 476,
+      "early loss S": 138,
+      "early ordinary carries": 7129,
+      "early unassigned": 152,
+      "escaped ordinary first contact": 5045,
+      "sealed": 1968
+    }
+  },
+  "candidate": {
+    "games": 816,
+    "points": 34022,
+    "yards_per_back_carry": 4.3493,
+    "ordinary_handoff_loss_finishers": {
+      "DT": 1024,
+      "EDGE": 604,
+      "LB": 546,
+      "S": 138
+    },
+    "lb_pct_of_named_ordinary_handoff_losses": 23.62,
+    "running_back_yardage_leader_by_seed": {
+      "28501": 1902,
+      "843917": 1671,
+      "71318": 2345
+    },
+    "counts": {
+      "20+": 822,
+      "40+": 126,
+      "back carries": 37092,
+      "back fumbles": 267,
+      "back touchdowns": 1023,
+      "back yards": 161325,
+      "cleared": 464,
+      "cleared Inside": 402,
+      "cleared Outside": 62,
+      "cleared and credited loss": 328,
+      "cleared and missed": 44,
+      "early first contact DT": 3644,
+      "early first contact EDGE": 2442,
+      "early first contact LB": 464,
+      "early first contact S": 463,
+      "early loss DT": 1024,
+      "early loss EDGE": 604,
+      "early loss LB": 328,
+      "early loss S": 137,
+      "early ordinary carries": 7163,
+      "early unassigned": 150,
+      "escaped ordinary first contact": 5073,
+      "sealed": 1082
+    }
+  }
+}

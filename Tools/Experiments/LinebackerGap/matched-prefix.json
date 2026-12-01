@@ -1,0 +1,152 @@
+{
+  "single_frame": {
+    "games": 272,
+    "counts": {
+      "same front across at the mesh": 353,
+      "same broken first tackle": 1372,
+      "same play after climber sealed": 483,
+      "identical whole game": 123,
+      "same cutback": 194,
+      "different after linebacker won climb": 149,
+      "previously no named contact": 6,
+      "first change was a broken tackle": 19
+    },
+    "existing_contact_spots_on_changes": {
+      "-2": 50,
+      "-1": 63,
+      "0": 21,
+      "-3": 9
+    },
+    "first_examples": {
+      "broken": {
+        "fixture": "26",
+        "week": "1",
+        "play": "145",
+        "runner": "Quincy Cameron",
+        "climber": "Axel Ingram",
+        "linebacker": "Oliver Holt",
+        "track": "Inside",
+        "gain": "3",
+        "depth": "-1",
+        "finish": "",
+        "original": {
+          "gain": "1",
+          "first": "",
+          "depth": "",
+          "finish": ""
+        }
+      },
+      "loss": {
+        "fixture": "50",
+        "week": "1",
+        "play": "42",
+        "runner": "José Bowen",
+        "climber": "Blake Francis",
+        "linebacker": "Miles Hughes",
+        "track": "Outside",
+        "gain": "-1",
+        "depth": "-3",
+        "finish": "Miles Hughes",
+        "original": {
+          "gain": "6",
+          "first": "Quentin Andrade",
+          "depth": "-2",
+          "finish": ""
+        }
+      },
+      "recovered": {
+        "fixture": "246",
+        "week": "2",
+        "play": "25",
+        "runner": "Mohamed Gray",
+        "climber": "Aidan Baldwin",
+        "linebacker": "David Thompson",
+        "track": "Inside",
+        "gain": "0",
+        "depth": "-2",
+        "finish": "David Thompson",
+        "original": {
+          "gain": "2",
+          "first": "Christian Serrano",
+          "depth": "-1",
+          "finish": ""
+        }
+      }
+    }
+  },
+  "separate_yard": {
+    "games": 272,
+    "counts": {
+      "same front across at the mesh": 390,
+      "same broken first tackle": 1528,
+      "same play after climber sealed": 280,
+      "identical whole game": 154,
+      "same cutback": 211,
+      "different after linebacker won climb": 118,
+      "previously no named contact": 6,
+      "first change was a broken tackle": 16
+    },
+    "existing_contact_spots_on_changes": {
+      "-2": 24,
+      "-1": 61,
+      "0": 25,
+      "-3": 2
+    },
+    "first_examples": {
+      "broken": {
+        "fixture": "26",
+        "week": "1",
+        "play": "145",
+        "runner": "Quincy Cameron",
+        "climber": "Axel Ingram",
+        "linebacker": "Oliver Holt",
+        "track": "Inside",
+        "gain": "3",
+        "depth": "-1",
+        "finish": "",
+        "original": {
+          "gain": "1",
+          "first": "",
+          "depth": "",
+          "finish": ""
+        }
+      },
+      "loss": {
+        "fixture": "50",
+        "week": "1",
+        "play": "42",
+        "runner": "José Bowen",
+        "climber": "Blake Francis",
+        "linebacker": "Miles Hughes",
+        "track": "Outside",
+        "gain": "-1",
+        "depth": "-3",
+        "finish": "Miles Hughes",
+        "original": {
+          "gain": "6",
+          "first": "Quentin Andrade",
+          "depth": "-2",
+          "finish": ""
+        }
+      },
+      "recovered": {
+        "fixture": "138",
+        "week": "9",
+        "play": "22",
+        "runner": "Chase Holt",
+        "climber": "André Williams",
+        "linebacker": "Jeremy Ford",
+        "track": "Inside",
+        "gain": "0",
+        "depth": "-1",
+        "finish": "Jeremy Ford",
+        "original": {
+          "gain": "1",
+          "first": "Corey Clarke",
+          "depth": "0",
+          "finish": "Corey Clarke"
+        }
+      }
+    }
+  }
+}
