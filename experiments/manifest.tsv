@@ -626,6 +626,7 @@ simulation/reconcile-complete-careers-from-draft-to-retirement.patch	d559224765c
 simulation/reconcile-field-goals-with-nfl-blocks.patch	ffa112717d526c3143dd57699f05c10e9df383b220caa08ed1eb49bae2921e87	5
 simulation/reconcile-sixth-back-jobs-on-three-actual-career-saves.patch	340f66b34594e13c9cc45fcc0ee5dcdd3b243256b18f124401b9215dc1b00de9	5
 simulation/record-season-rush-leaders.patch	21e2d97b73c2a32e9108bc1a428dfbd9dd5be29bb3c25ca7008b1ae63aed0721	2
+simulation/recover-all-five-growth-estimates-on-two-actual-rookie-files.patch	3b2a139b536d5df8989ac7b6bd62bd36f72175e28f4fbf5e5d12172316f81501	4
 simulation/recovery-dialog-wait.patch	730c2b597eb0670cc0854f1a758de9e2f06bbc9a9d802f684fac02ecdae36952	1
 simulation/replay-red-zone-coaching-on-generated-teams.patch	3de3cae0c7d2a567b7684255a98bf2bdb0cffb8c8b5ea1c8327f3d0f161ffdf7	1
 simulation/return-work-on-veteran-scout-reports.patch	1c811fb60e7e45e76487918e23298fa5e2484716531dc1c78b9eabe2671c2220	2
