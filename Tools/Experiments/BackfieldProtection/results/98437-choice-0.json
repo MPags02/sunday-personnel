@@ -1,0 +1,858 @@
+{
+  "player": {
+    "id": "3027140",
+    "name": "Christian Phillips",
+    "rank": 104
+  },
+  "club": "North Sound Orcas",
+  "opening": {
+    "room": [
+      "Christian Phillips",
+      "RB1",
+      "62–74",
+      "20",
+      "4 yr · $0.84M/yr"
+    ],
+    "default": "RB3",
+    "camp": "Keep",
+    "clubRead": "Staff view · Hits the first crease · pass protection\n\nCoach assignment · Zone runner\n\nLimited professional evidence. Based on 65 comparable deals.\n\nClub estimate  ·  $1.10M per year\n\nCurrent contract  ·  4 yr · $0.84M/yr · $1.68M guaranteed · Even",
+    "draft": [
+      "Pick #102 · North Sound Orcas · Kingsport",
+      "2027 draft-night projection · Zone runner 56–70",
+      "Draft-night source · Game film · Ian Scott · 2026 · Week 5\nInterview · Simon Finch · 2026 · Week 5\nPosition workout · Paul Austin · 2026 · Week 6",
+      "Pressed the edge before choosing a cutback. Shared the backfield on 40 other running downs.",
+      "Zone runner · 54 zone carries on film",
+      "Power runner · 10 gap-scheme carries on film",
+      "Zone runner · Ian Scott · 2026 · Week 5\nZone runner · 31/54 carries graded as wins\nSpeed held up · 27/54\nVision held up · 31/54\nPressed a developing block: 19/29\nHit an open crease: 10/16\nGot downhill vs. penetration: 5/9",
+      "Power runner · Ian Scott · 2026 · Week 5\nPower runner · 7/10 carries graded as wins\nSmall film sample\nPressed a developing block: 1/4\nHit an open crease: 4/4\nGot downhill vs. penetration: 2/2",
+      "Interview · Simon Finch · 2026 · Week 5\nHis answer left the adjustment unclear.",
+      "Position workout · Paul Austin · 2026 · Week 6\nPower stood out more than speed.",
+      "Speed · 46–60 · 2-year change 0 to +1 · Zone runner film (54 reps) + Position workout",
+      "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (54 reps) + Interview",
+      "Power · 63–79 · 2-year change +1 to +3 · Power runner film (10 reps) + Position workout",
+      "Ball handling · 55–79 · 2-year change +1 to +3 · Position workout",
+      "Running technique · 52–80 · 2-year change +2 to +5 · Power runner film (10 reps)",
+      "Stamina · 53–77 · 2-year change 0 to +2 · Position workout"
+    ]
+  },
+  "work": {
+    "snaps": 397,
+    "rushes": 178,
+    "rushYards": 684,
+    "targets": 20,
+    "catches": 11,
+    "receivingYards": 76
+  },
+  "pickups": {
+    "sets": 38,
+    "contacts": 27,
+    "releases": 3,
+    "expectedHundredths": 2624
+  },
+  "weekly": [
+    {
+      "week": 1,
+      "opponent": 17,
+      "pickups": [
+        {
+          "week": 1,
+          "id": 11,
+          "down": 1,
+          "distance": 10,
+          "spot": 61,
+          "kind": "completion",
+          "rushName": "Luis Campbell",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 72,
+            "opponentID": 227,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 1,
+          "id": 72,
+          "down": 2,
+          "distance": 3,
+          "spot": 52,
+          "kind": "incompletion",
+          "rushName": "Aidan Baldwin",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 76,
+            "opponentID": 1735,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 1,
+          "id": 74,
+          "down": 1,
+          "distance": 10,
+          "spot": 78,
+          "kind": "incompletion",
+          "rushName": "Gabriel Fowler",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 81,
+            "opponentID": 1734,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "opponent": 25,
+      "pickups": [
+        {
+          "week": 2,
+          "id": 81,
+          "down": 1,
+          "distance": 10,
+          "spot": 49,
+          "kind": "completion",
+          "rushName": "Jamal Buchanan",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 72,
+            "opponentID": 2527,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 3,
+      "opponent": 18,
+      "pickups": []
+    },
+    {
+      "week": 4,
+      "opponent": 2,
+      "pickups": [
+        {
+          "week": 4,
+          "id": 85,
+          "down": 1,
+          "distance": 10,
+          "spot": 37,
+          "kind": "incompletion",
+          "rushName": "Mitchell Malone",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 56,
+            "opponentID": 4035,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "opponent": 31,
+      "pickups": [
+        {
+          "week": 5,
+          "id": 24,
+          "down": 1,
+          "distance": 10,
+          "spot": 45,
+          "kind": "completion",
+          "rushName": "Julian Nguyen",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": true,
+            "expectedContact": 64,
+            "opponentID": 3128,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 27,
+          "down": 3,
+          "distance": 11,
+          "spot": 79,
+          "kind": "completion",
+          "rushName": "Julian Nguyen",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 60,
+            "opponentID": 3128,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 54,
+          "down": 1,
+          "distance": 10,
+          "spot": 36,
+          "kind": "completion",
+          "rushName": "Mason Durán",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 72,
+            "opponentID": 3131,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 55,
+          "down": 1,
+          "distance": 10,
+          "spot": 75,
+          "kind": "completion",
+          "rushName": "Victor Smith",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 68,
+            "opponentID": 3132,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 70,
+          "down": 1,
+          "distance": 10,
+          "spot": 35,
+          "kind": "incompletion",
+          "rushName": "Julian Nguyen",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 60,
+            "opponentID": 3128,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 77,
+          "down": 2,
+          "distance": 10,
+          "spot": 27,
+          "kind": "incompletion",
+          "rushName": "Mason Durán",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 68,
+            "opponentID": 3131,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 78,
+          "down": 3,
+          "distance": 10,
+          "spot": 27,
+          "kind": "scramble",
+          "rushName": "Mason Durán",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 68,
+            "opponentID": 3131,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 94,
+          "down": 1,
+          "distance": 10,
+          "spot": 61,
+          "kind": "incompletion",
+          "rushName": "Julian Nguyen",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 60,
+            "opponentID": 3128,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 5,
+          "id": 142,
+          "down": 1,
+          "distance": 10,
+          "spot": 51,
+          "kind": "completion",
+          "rushName": "Mason Durán",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 72,
+            "opponentID": 3131,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "opponent": 30,
+      "pickups": [
+        {
+          "week": 6,
+          "id": 3,
+          "down": 2,
+          "distance": 17,
+          "spot": 25,
+          "kind": "completion",
+          "rushName": "Solomon Serrano",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 51,
+            "opponentID": 3032,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "opponent": 17,
+      "pickups": [
+        {
+          "week": 7,
+          "id": 8,
+          "down": 3,
+          "distance": 3,
+          "spot": 59,
+          "kind": "incompletion",
+          "rushName": "Garrett Thompson",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 65,
+            "opponentID": 3027025,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 7,
+          "id": 78,
+          "down": 2,
+          "distance": 11,
+          "spot": 36,
+          "kind": "incompletion",
+          "rushName": "Aidan Mack",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 86,
+            "opponentID": 3026091,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 7,
+          "id": 109,
+          "down": 3,
+          "distance": 1,
+          "spot": 34,
+          "kind": "interception",
+          "rushName": "Alonzo Norris",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 60,
+            "opponentID": 827,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 7,
+          "id": 150,
+          "down": 1,
+          "distance": 10,
+          "spot": 35,
+          "kind": "completion",
+          "rushName": "Luis Campbell",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 72,
+            "opponentID": 227,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "opponent": 4,
+      "pickups": []
+    },
+    {
+      "week": 9,
+      "opponent": 7,
+      "pickups": [
+        {
+          "week": 9,
+          "id": 140,
+          "down": 1,
+          "distance": 10,
+          "spot": 55,
+          "kind": "completion",
+          "rushName": "Damon Curtis",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 81,
+            "opponentID": 3027018,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 9,
+          "id": 146,
+          "down": 1,
+          "distance": 10,
+          "spot": 85,
+          "kind": "incompletion",
+          "rushName": "Leandro Owusu",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 94,
+            "opponentID": 734,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "opponent": 19,
+      "pickups": [
+        {
+          "week": 10,
+          "id": 83,
+          "down": 3,
+          "distance": 18,
+          "spot": 68,
+          "kind": "completion",
+          "rushName": "Fernando Brown",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 75,
+            "opponentID": 1430,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 11,
+      "opponent": 6,
+      "pickups": [
+        {
+          "week": 11,
+          "id": 25,
+          "down": 2,
+          "distance": 9,
+          "spot": 34,
+          "kind": "completion",
+          "rushName": "Dominic Rivera",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 57,
+            "opponentID": 628,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 11,
+          "id": 26,
+          "down": 3,
+          "distance": 1,
+          "spot": 42,
+          "kind": "incompletion",
+          "rushName": "Dominic Rivera",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": true,
+            "expectedContact": 57,
+            "opponentID": 628,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 11,
+          "id": 30,
+          "down": 1,
+          "distance": 10,
+          "spot": 54,
+          "kind": "completion",
+          "rushName": "Jordan Davenport",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 78,
+            "opponentID": 629,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "opponent": 20,
+      "pickups": [
+        {
+          "week": 12,
+          "id": 16,
+          "down": 2,
+          "distance": 5,
+          "spot": 83,
+          "kind": "incompletion",
+          "rushName": "Xavier Ross",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 68,
+            "opponentID": 2027,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 13,
+      "opponent": 29,
+      "pickups": [
+        {
+          "week": 13,
+          "id": 6,
+          "down": 2,
+          "distance": 9,
+          "spot": 25,
+          "kind": "completion",
+          "rushName": "Drew Norris",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 61,
+            "opponentID": 3130,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 13,
+          "id": 34,
+          "down": 1,
+          "distance": 10,
+          "spot": 39,
+          "kind": "completion",
+          "rushName": "Drew Norris",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": true,
+            "expectedContact": 61,
+            "opponentID": 3130,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 13,
+          "id": 59,
+          "down": 2,
+          "distance": 7,
+          "spot": 93,
+          "kind": "incompletion",
+          "rushName": "Drew Norris",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 61,
+            "opponentID": 3130,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 15,
+      "opponent": 19,
+      "pickups": [
+        {
+          "week": 15,
+          "id": 35,
+          "down": 3,
+          "distance": 10,
+          "spot": 40,
+          "kind": "incompletion",
+          "rushName": "Osman Owusu",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 81,
+            "opponentID": 1934,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 15,
+          "id": 44,
+          "down": 2,
+          "distance": 5,
+          "spot": 59,
+          "kind": "scramble",
+          "rushName": "Alexander Fisher",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 58,
+            "opponentID": 828,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 15,
+          "id": 85,
+          "down": 1,
+          "distance": 10,
+          "spot": 15,
+          "kind": "completion",
+          "rushName": "Alexander Fisher",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 61,
+            "opponentID": 828,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 15,
+          "id": 87,
+          "down": 1,
+          "distance": 10,
+          "spot": 26,
+          "kind": "completion",
+          "rushName": "Abel Ross",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 71,
+            "opponentID": 1928,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 16,
+      "opponent": 28,
+      "pickups": [
+        {
+          "week": 16,
+          "id": 121,
+          "down": 2,
+          "distance": 2,
+          "spot": 37,
+          "kind": "incompletion",
+          "rushName": "Mitchell Alexander",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 81,
+            "opponentID": 2834,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 17,
+      "opponent": 5,
+      "pickups": [
+        {
+          "week": 17,
+          "id": 79,
+          "down": 3,
+          "distance": 8,
+          "spot": 32,
+          "kind": "interception",
+          "rushName": "Alec Taylor",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 68,
+            "opponentID": 529,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 17,
+          "id": 124,
+          "down": 2,
+          "distance": 10,
+          "spot": 23,
+          "kind": "completion",
+          "rushName": "Ezra Jones",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 73,
+            "opponentID": 532,
+            "lane": "Interior"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "opponent": 18,
+      "pickups": [
+        {
+          "week": 18,
+          "id": 11,
+          "down": 3,
+          "distance": 6,
+          "spot": 20,
+          "kind": "completion",
+          "rushName": "Andrés Grant",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 69,
+            "opponentID": 3129,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        },
+        {
+          "week": 18,
+          "id": 17,
+          "down": 3,
+          "distance": 1,
+          "spot": 51,
+          "kind": "completion",
+          "rushName": "Esteban Patterson",
+          "pickup": {
+            "playerID": 3027140,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 86,
+            "opponentID": 3026019,
+            "lane": "Edge"
+          },
+          "passer": "Bennett Flores"
+        }
+      ]
+    }
+  ],
+  "professionalOriginal": [
+    "Pick #102 · North Sound Orcas · Kingsport",
+    "2027 draft-night projection · Zone runner 56–70",
+    "Draft-night source · Game film · Ian Scott · 2026 · Week 5\nInterview · Simon Finch · 2026 · Week 5\nPosition workout · Paul Austin · 2026 · Week 6",
+    "Pressed the edge before choosing a cutback. Shared the backfield on 40 other running downs.",
+    "Zone runner · 54 zone carries on film",
+    "Power runner · 10 gap-scheme carries on film",
+    "Zone runner · Ian Scott · 2026 · Week 5\nZone runner · 31/54 carries graded as wins\nSpeed held up · 27/54\nVision held up · 31/54\nPressed a developing block: 19/29\nHit an open crease: 10/16\nGot downhill vs. penetration: 5/9",
+    "Power runner · Ian Scott · 2026 · Week 5\nPower runner · 7/10 carries graded as wins\nSmall film sample\nPressed a developing block: 1/4\nHit an open crease: 4/4\nGot downhill vs. penetration: 2/2",
+    "Interview · Simon Finch · 2026 · Week 5\nHis answer left the adjustment unclear.",
+    "Position workout · Paul Austin · 2026 · Week 6\nPower stood out more than speed.",
+    "Speed · 46–60 · 2-year change 0 to +1 · Zone runner film (54 reps) + Position workout",
+    "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (54 reps) + Interview",
+    "Power · 63–79 · 2-year change +1 to +3 · Power runner film (10 reps) + Position workout",
+    "Ball handling · 55–79 · 2-year change +1 to +3 · Position workout",
+    "Running technique · 52–80 · 2-year change +2 to +5 · Power runner film (10 reps)",
+    "Stamina · 53–77 · 2-year change 0 to +2 · Position workout",
+    "2027 rookie workload regular season · 397 snaps · 236 carries, targets and protection pickups · 178 designed carries (60 wide zone) · 1/1 charted pass sets without chip contact · 27 successful chips on 38 pickups. Bought time for the intended read on 3."
+  ],
+  "onCard": "Staff view · Hits the first crease · pass protection\n\nCoach assignment · Zone runner\n\n2027 regular season · All clubs · 684 yards on 178 carries.\n11/20 rec/tgt · 76 rec yd · 14/20 catchable.\n27 successful chips on 38 pickups. Bought time for the intended read on 3. Based on 65 comparable deals.\n\nClub estimate  ·  $0.90M per year\n\nCurrent contract  ·  4 yr · $0.84M/yr · $0.84M guaranteed · Even\n\n178 designed carries (60 wide zone)\n\n1/1 charted pass sets without chip contact\n\n2027 · 178 car · 684 rush yd · 11/20 rec/tgt · 76 rec yd · 6 scrimmage TD"
+}

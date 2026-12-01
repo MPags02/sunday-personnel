@@ -1,0 +1,310 @@
+{
+  "player": {
+    "id": "3027268",
+    "name": "Isaac Mensah",
+    "rank": 125
+  },
+  "club": "Lake City Herons",
+  "opening": {
+    "room": [
+      "Isaac Mensah",
+      "RB1",
+      "69–79",
+      "23",
+      "4 yr · $0.83M/yr"
+    ],
+    "default": "RB4",
+    "camp": "Keep",
+    "clubRead": "Staff view · Varies his cuts · checkdown option\n\nCoach assignment · Power runner\n\nLimited professional evidence. Based on 66 comparable deals.\n\nClub estimate  ·  $2.45M per year\n\nCurrent contract  ·  4 yr · $0.83M/yr · $1.66M guaranteed · Even",
+    "draft": [
+      "Pick #108 · Lake City Herons · Western Bluff",
+      "2027 draft-night projection · Power runner 62–76",
+      "Draft-night source · Game film · Malik Carroll · 2026 · Week 1\nPosition workout · Keith Avery · 2026 · Week 2",
+      "Read the first crease between the tackles. Shared the backfield on 192 other running downs.",
+      "Zone runner · 25 zone carries on film",
+      "Power runner · 142 gap-scheme carries on film",
+      "Zone runner · Malik Carroll · 2026 · Week 1\nZone runner · 12/25 carries graded as wins\nSpeed held up · 16/25\nVision held up · 12/25\nPressed a developing block: 5/10\nHit an open crease: 5/10\nGot downhill vs. penetration: 4/5",
+      "Power runner · Malik Carroll · 2026 · Week 1\nPower runner · 84/142 carries graded as wins\nPower held up · 91/142\nRunning technique held up · 62/142\nPressed a developing block: 20/39\nHit an open crease: 57/76\nGot downhill vs. penetration: 20/27",
+      "Interview · Kai Beck · 2026 · Week 1\nHis answer left the adjustment unclear.",
+      "Position workout · Keith Avery · 2026 · Week 2\nSpeed stood out.",
+      "Speed · 68–82 · 2-year change 0 to +1 · Zone runner film (25 reps) + Position workout",
+      "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (25 reps) + Interview",
+      "Power · 68–78 · 2-year change +1 to +3 · Power runner film (142 reps) + Position workout",
+      "Ball handling · 62–84 · 2-year change +1 to +3 · Position workout",
+      "Running technique · 45–61 · 2-year change +2 to +5 · Power runner film (142 reps)",
+      "Stamina · 72–94 · 2-year change 0 to +2 · Position workout"
+    ]
+  },
+  "work": {
+    "snaps": 587,
+    "rushes": 187,
+    "rushYards": 682,
+    "targets": 83,
+    "catches": 60,
+    "receivingYards": 284
+  },
+  "pickups": {
+    "sets": 8,
+    "contacts": 7,
+    "releases": 0,
+    "expectedHundredths": 576
+  },
+  "weekly": [
+    {
+      "week": 1,
+      "opponent": 1,
+      "pickups": []
+    },
+    {
+      "week": 2,
+      "opponent": 2,
+      "pickups": []
+    },
+    {
+      "week": 3,
+      "opponent": 31,
+      "pickups": [
+        {
+          "week": 3,
+          "id": 35,
+          "down": 2,
+          "distance": 2,
+          "spot": 32,
+          "kind": "completion",
+          "rushName": "Zachary Dawson",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 66,
+            "opponentID": 2827,
+            "lane": "Edge"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "opponent": 3,
+      "pickups": [
+        {
+          "week": 4,
+          "id": 44,
+          "down": 2,
+          "distance": 6,
+          "spot": 38,
+          "kind": "completion",
+          "rushName": "Jack Berry",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": false,
+            "boughtRelease": false,
+            "expectedContact": 60,
+            "opponentID": 328,
+            "lane": "Edge"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "opponent": 13,
+      "pickups": []
+    },
+    {
+      "week": 7,
+      "opponent": 1,
+      "pickups": []
+    },
+    {
+      "week": 8,
+      "opponent": 14,
+      "pickups": [
+        {
+          "week": 8,
+          "id": 37,
+          "down": 1,
+          "distance": 10,
+          "spot": 8,
+          "kind": "completion",
+          "rushName": "Dorian Price",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 80,
+            "opponentID": 1430,
+            "lane": "Edge"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "opponent": 12,
+      "pickups": []
+    },
+    {
+      "week": 10,
+      "opponent": 28,
+      "pickups": [
+        {
+          "week": 10,
+          "id": 59,
+          "down": 2,
+          "distance": 10,
+          "spot": 45,
+          "kind": "completion",
+          "rushName": "Dominic Washington",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 71,
+            "opponentID": 2831,
+            "lane": "Edge"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 11,
+      "opponent": 29,
+      "pickups": [
+        {
+          "week": 11,
+          "id": 89,
+          "down": 1,
+          "distance": 10,
+          "spot": 38,
+          "kind": "completion",
+          "rushName": "Cedric Joseph",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 61,
+            "opponentID": 3026179,
+            "lane": "Edge"
+          },
+          "passer": "Dante Fields"
+        },
+        {
+          "week": 11,
+          "id": 96,
+          "down": 1,
+          "distance": 10,
+          "spot": 77,
+          "kind": "incompletion",
+          "rushName": "Isaiah Alston",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 73,
+            "opponentID": 2932,
+            "lane": "Interior"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "opponent": 15,
+      "pickups": []
+    },
+    {
+      "week": 13,
+      "opponent": 4,
+      "pickups": []
+    },
+    {
+      "week": 14,
+      "opponent": 3,
+      "pickups": [
+        {
+          "week": 14,
+          "id": 106,
+          "down": 2,
+          "distance": 6,
+          "spot": 70,
+          "kind": "completion",
+          "rushName": "Leon Butler",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 94,
+            "opponentID": 3027023,
+            "lane": "Interior"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 15,
+      "opponent": 16,
+      "pickups": []
+    },
+    {
+      "week": 16,
+      "opponent": 11,
+      "pickups": []
+    },
+    {
+      "week": 17,
+      "opponent": 30,
+      "pickups": [
+        {
+          "week": 17,
+          "id": 83,
+          "down": 3,
+          "distance": 5,
+          "spot": 40,
+          "kind": "completion",
+          "rushName": "Warren Cobb",
+          "pickup": {
+            "playerID": 3027268,
+            "madeContact": true,
+            "boughtRelease": false,
+            "expectedContact": 71,
+            "opponentID": 3027,
+            "lane": "Edge"
+          },
+          "passer": "Dante Fields"
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "opponent": 2,
+      "pickups": []
+    }
+  ],
+  "professionalOriginal": [
+    "Pick #108 · Lake City Herons · Western Bluff",
+    "2027 draft-night projection · Power runner 62–76",
+    "Draft-night source · Game film · Malik Carroll · 2026 · Week 1\nPosition workout · Keith Avery · 2026 · Week 2",
+    "Read the first crease between the tackles. Shared the backfield on 192 other running downs.",
+    "Zone runner · 25 zone carries on film",
+    "Power runner · 142 gap-scheme carries on film",
+    "Zone runner · Malik Carroll · 2026 · Week 1\nZone runner · 12/25 carries graded as wins\nSpeed held up · 16/25\nVision held up · 12/25\nPressed a developing block: 5/10\nHit an open crease: 5/10\nGot downhill vs. penetration: 4/5",
+    "Power runner · Malik Carroll · 2026 · Week 1\nPower runner · 84/142 carries graded as wins\nPower held up · 91/142\nRunning technique held up · 62/142\nPressed a developing block: 20/39\nHit an open crease: 57/76\nGot downhill vs. penetration: 20/27",
+    "Interview · Kai Beck · 2026 · Week 1\nHis answer left the adjustment unclear.",
+    "Position workout · Keith Avery · 2026 · Week 2\nSpeed stood out.",
+    "Speed · 68–82 · 2-year change 0 to +1 · Zone runner film (25 reps) + Position workout",
+    "Vision · 58–72 · 2-year change +1 to +3 · Zone runner film (25 reps) + Interview",
+    "Power · 68–78 · 2-year change +1 to +3 · Power runner film (142 reps) + Position workout",
+    "Ball handling · 62–84 · 2-year change +1 to +3 · Position workout",
+    "Running technique · 45–61 · 2-year change +2 to +5 · Power runner film (142 reps)",
+    "Stamina · 72–94 · 2-year change 0 to +2 · Position workout",
+    "2027 rookie workload regular season · 587 snaps · 278 carries, targets and protection pickups · 187 designed carries (70 wide zone) · 7 successful chips on 8 pickups. Bought time for the intended read on 0."
+  ],
+  "onCard": "Staff view · Varies his cuts · checkdown option\n\nCoach assignment · Power runner\n\n2027 regular season · All clubs · 682 yards on 187 carries.\n60/83 rec/tgt · 284 rec yd · 66/83 catchable.\n7 successful chips on 8 pickups. Bought time for the intended read on 0. Based on 66 comparable deals.\n\nClub estimate  ·  $1.30M per year\n\nCurrent contract  ·  4 yr · $0.83M/yr · $0.83M guaranteed · Even\n\n187 designed carries (70 wide zone)\n\n2027 · 187 car · 682 rush yd · 60/83 rec/tgt · 284 rec yd · 3 scrimmage TD"
+}

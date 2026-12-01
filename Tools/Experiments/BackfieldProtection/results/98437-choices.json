@@ -1,0 +1,629 @@
+{
+  "seed": 98437,
+  "club": "North Sound Orcas",
+  "clubID": 16,
+  "clock": "On the clock  ·  Round 4, pick 102 overall  ·  Next club pick #134  ·  6 scouting visits left.\n4 years · $0.84M/yr · $1.68M guaranteed",
+  "prospectsOnInitialBoard": 21,
+  "initialRBRoles": {
+    "Zone runner": 21,
+    "Power runner": 21
+  },
+  "reports": {
+    "3027260": {
+      "confidence": "Well supported",
+      "name": "Brett Albright",
+      "rank": 130,
+      "production": "66 carries · 265 yards",
+      "age": 23,
+      "low": 60,
+      "snaps": 461,
+      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 101 other running downs.",
+      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
+      "high": 72,
+      "depthTitle": "RB depth · Emerson Gallagher",
+      "pinned": false,
+      "round": "Rounds 4–5",
+      "position": "RB",
+      "roles": [
+        {
+          "low": 56,
+          "inventory": "7 zone carries on film",
+          "confidence": "Developing",
+          "name": "Zone runner",
+          "reps": 7,
+          "high": 72,
+          "teamRole": true,
+          "assignment": "Press the edge, read pursuit and wait for the cutback."
+        },
+        {
+          "reps": 59,
+          "high": 80,
+          "confidence": "Developing",
+          "assignment": "Hit the first crease and sustain contact behind the guards.",
+          "inventory": "59 gap-scheme carries on film",
+          "low": 64,
+          "teamRole": false,
+          "name": "Power runner"
+        }
+      ],
+      "brief": {
+        "takeaway": "Can he time the cut behind a zone block?",
+        "role": "Zone runner",
+        "question": "Can he reach the edge on outside zone? 3/7 zone carries graded positively for speed.",
+        "source": "Game film · Ian Scott · 2026 · Week 1\nInterview · Simon Finch · 2026 · Week 1\nPosition workout · Paul Austin · 2026 · Week 2"
+      },
+      "ratings": [
+        {
+          "id": 1,
+          "low": 59,
+          "evidence": "Zone runner film (7 reps) + Position workout",
+          "label": "Speed",
+          "twoYearChange": "0 to +1",
+          "high": 73
+        },
+        {
+          "id": 3,
+          "low": 57,
+          "evidence": "Zone runner film (7 reps) + Interview",
+          "label": "Vision",
+          "twoYearChange": "+1 to +3",
+          "high": 75
+        },
+        {
+          "id": 0,
+          "low": 81,
+          "evidence": "Power runner film (59 reps) + Position workout",
+          "label": "Power",
+          "twoYearChange": "+1 to +3",
+          "high": 93
+        },
+        {
+          "id": 4,
+          "low": 47,
+          "evidence": "Position workout",
+          "label": "Ball handling",
+          "twoYearChange": "+1 to +3",
+          "high": 67
+        },
+        {
+          "id": 2,
+          "low": 48,
+          "evidence": "Power runner film (59 reps)",
+          "label": "Running technique",
+          "twoYearChange": "+2 to +5",
+          "high": 68
+        },
+        {
+          "id": 5,
+          "low": 61,
+          "evidence": "Position workout",
+          "label": "Stamina",
+          "twoYearChange": "0 to +2",
+          "high": 81
+        }
+      ],
+      "school": "South Sound",
+      "visits": [
+        {
+          "finding": "Zone runner · 5/7 carries graded as wins\nSmall film sample",
+          "roleName": "Zone runner",
+          "method": "Game film",
+          "source": "Ian Scott",
+          "filedOn": "2026 · Week 1",
+          "timing": [
+            {
+              "value": "4/5",
+              "label": "Pressed a developing block"
+            },
+            {
+              "label": "Hit an open crease",
+              "value": "1/2"
+            },
+            {
+              "value": "No reps",
+              "label": "Got downhill vs. penetration"
+            }
+          ]
+        },
+        {
+          "finding": "Power runner · 42/59 carries graded as wins\nPower held up · 48/59\nRunning technique held up · 27/59",
+          "roleName": "Power runner",
+          "method": "Game film",
+          "source": "Ian Scott",
+          "filedOn": "2026 · Week 1",
+          "timing": [
+            {
+              "label": "Pressed a developing block",
+              "value": "13/21"
+            },
+            {
+              "value": "15/30",
+              "label": "Hit an open crease"
+            },
+            {
+              "value": "6/8",
+              "label": "Got downhill vs. penetration"
+            }
+          ]
+        },
+        {
+          "finding": "His answer left the adjustment unclear.",
+          "method": "Interview",
+          "source": "Simon Finch",
+          "filedOn": "2026 · Week 1"
+        },
+        {
+          "finding": "Power stood out more than speed.",
+          "method": "Position workout",
+          "source": "Paul Austin",
+          "filedOn": "2026 · Week 2"
+        }
+      ]
+    },
+    "3027102": {
+      "school": "Ironwood",
+      "rank": 112,
+      "low": 58,
+      "age": 20,
+      "high": 74,
+      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
+      "pinned": false,
+      "snaps": 376,
+      "confidence": "Developing",
+      "roles": [
+        {
+          "name": "Zone runner",
+          "teamRole": true,
+          "confidence": "Developing",
+          "inventory": "7 zone carries on film",
+          "reps": 7,
+          "low": 54,
+          "assignment": "Press the edge, read pursuit and wait for the cutback.",
+          "high": 70
+        },
+        {
+          "confidence": "Developing",
+          "teamRole": false,
+          "high": 71,
+          "name": "Power runner",
+          "inventory": "47 gap-scheme carries on film",
+          "reps": 47,
+          "low": 55,
+          "assignment": "Hit the first crease and sustain contact behind the guards."
+        }
+      ],
+      "visits": [
+        {
+          "source": "Ian Scott",
+          "method": "Game film",
+          "finding": "Zone runner · 2/7 carries graded as wins\nSmall film sample",
+          "filedOn": "2026 · Week 2",
+          "roleName": "Zone runner",
+          "timing": [
+            {
+              "label": "Pressed a developing block",
+              "value": "0/2"
+            },
+            {
+              "value": "3/3",
+              "label": "Hit an open crease"
+            },
+            {
+              "value": "2/2",
+              "label": "Got downhill vs. penetration"
+            }
+          ]
+        },
+        {
+          "source": "Ian Scott",
+          "method": "Game film",
+          "finding": "Power runner · 27/47 carries graded as wins\nPower held up · 14/47\nRunning technique held up · 24/47",
+          "filedOn": "2026 · Week 2",
+          "roleName": "Power runner",
+          "timing": [
+            {
+              "value": "7/21",
+              "label": "Pressed a developing block"
+            },
+            {
+              "value": "14/15",
+              "label": "Hit an open crease"
+            },
+            {
+              "value": "11/11",
+              "label": "Got downhill vs. penetration"
+            }
+          ]
+        },
+        {
+          "filedOn": "2026 · Week 3",
+          "source": "Simon Finch",
+          "finding": "Recalled the assignment, then needed a prompt when the look changed.",
+          "method": "Interview"
+        },
+        {
+          "filedOn": "2026 · Week 3",
+          "source": "Paul Austin",
+          "finding": "Speed and strength are still uncertain.",
+          "method": "Position workout"
+        }
+      ],
+      "depthTitle": "RB depth · Emerson Gallagher",
+      "brief": {
+        "role": "Zone runner",
+        "takeaway": "Can he time the cut behind a zone block?",
+        "question": "Can he reach the edge on outside zone? 2/7 zone carries graded positively for speed.",
+        "source": "Game film · Ian Scott · 2026 · Week 2\nInterview · Simon Finch · 2026 · Week 3\nPosition workout · Paul Austin · 2026 · Week 3"
+      },
+      "production": "54 carries · 194 yards",
+      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 69 other running downs.",
+      "round": "Rounds 3–4",
+      "position": "RB",
+      "ratings": [
+        {
+          "low": 61,
+          "high": 77,
+          "evidence": "Zone runner film (7 reps) + Position workout",
+          "label": "Speed",
+          "twoYearChange": "0 to +1",
+          "id": 1
+        },
+        {
+          "high": 65,
+          "id": 3,
+          "twoYearChange": "+1 to +3",
+          "evidence": "Zone runner film (7 reps) + Interview",
+          "label": "Vision",
+          "low": 47
+        },
+        {
+          "twoYearChange": "+1 to +3",
+          "label": "Power",
+          "id": 0,
+          "low": 48,
+          "high": 62,
+          "evidence": "Power runner film (47 reps) + Position workout"
+        },
+        {
+          "id": 4,
+          "twoYearChange": "+1 to +3",
+          "label": "Ball handling",
+          "low": 61,
+          "high": 85,
+          "evidence": "Position workout"
+        },
+        {
+          "high": 71,
+          "id": 2,
+          "twoYearChange": "+2 to +5",
+          "evidence": "Power runner film (47 reps)",
+          "label": "Running technique",
+          "low": 51
+        },
+        {
+          "high": 67,
+          "id": 5,
+          "twoYearChange": "0 to +2",
+          "evidence": "Position workout",
+          "label": "Stamina",
+          "low": 43
+        }
+      ],
+      "name": "Liam Joseph"
+    },
+    "3027112": {
+      "visits": [
+        {
+          "finding": "Zone runner · 9/17 carries graded as wins\nSpeed held up · 11/17\nVision held up · 9/17",
+          "filedOn": "2026 · Week 3",
+          "method": "Game film",
+          "timing": [
+            {
+              "value": "9/9",
+              "label": "Pressed a developing block"
+            },
+            {
+              "value": "0/2",
+              "label": "Hit an open crease"
+            },
+            {
+              "label": "Got downhill vs. penetration",
+              "value": "3/6"
+            }
+          ],
+          "roleName": "Zone runner",
+          "source": "Ian Scott"
+        },
+        {
+          "roleName": "Power runner",
+          "method": "Game film",
+          "finding": "Power runner · 37/76 carries graded as wins\nPower held up · 36/76\nRunning technique held up · 44/76",
+          "source": "Ian Scott",
+          "timing": [
+            {
+              "value": "23/26",
+              "label": "Pressed a developing block"
+            },
+            {
+              "value": "16/35",
+              "label": "Hit an open crease"
+            },
+            {
+              "value": "6/15",
+              "label": "Got downhill vs. penetration"
+            }
+          ],
+          "filedOn": "2026 · Week 4"
+        },
+        {
+          "method": "Interview",
+          "finding": "Recalled the assignment, then needed a prompt when the look changed.",
+          "source": "Simon Finch",
+          "filedOn": "2026 · Week 4"
+        },
+        {
+          "method": "Position workout",
+          "finding": "Speed stood out more than strength.",
+          "filedOn": "2026 · Week 4",
+          "source": "Paul Austin"
+        }
+      ],
+      "production": "93 carries · 355 yards",
+      "depthTitle": "RB depth · Emerson Gallagher",
+      "collegeNote": "Read the first crease between the tackles. Shared the backfield on 86 other running downs.",
+      "school": "Western Basin",
+      "high": 67,
+      "pinned": false,
+      "brief": {
+        "role": "Zone runner",
+        "takeaway": "Can he time the cut behind a zone block?",
+        "source": "Game film · Ian Scott · 2026 · Week 3\nInterview · Simon Finch · 2026 · Week 4\nPosition workout · Paul Austin · 2026 · Week 4",
+        "question": "Can he reach the edge on outside zone? 11/17 zone carries graded positively for speed."
+      },
+      "confidence": "Well supported",
+      "round": "Rounds 5–6",
+      "age": 24,
+      "low": 55,
+      "name": "Anthony Maxwell",
+      "position": "RB",
+      "roles": [
+        {
+          "reps": 17,
+          "confidence": "Developing",
+          "high": 69,
+          "teamRole": true,
+          "low": 53,
+          "assignment": "Press the edge, read pursuit and wait for the cutback.",
+          "inventory": "17 zone carries on film",
+          "name": "Zone runner"
+        },
+        {
+          "inventory": "76 gap-scheme carries on film",
+          "assignment": "Hit the first crease and sustain contact behind the guards.",
+          "low": 46,
+          "high": 62,
+          "name": "Power runner",
+          "teamRole": false,
+          "reps": 76,
+          "confidence": "Developing"
+        }
+      ],
+      "ratings": [
+        {
+          "label": "Speed",
+          "twoYearChange": "0 to +1",
+          "id": 1,
+          "evidence": "Zone runner film (17 reps) + Position workout",
+          "low": 63,
+          "high": 77
+        },
+        {
+          "id": 3,
+          "label": "Vision",
+          "twoYearChange": "+1 to +3",
+          "evidence": "Zone runner film (17 reps) + Interview",
+          "high": 67,
+          "low": 51
+        },
+        {
+          "evidence": "Power runner film (76 reps) + Position workout",
+          "low": 45,
+          "id": 0,
+          "label": "Power",
+          "high": 57,
+          "twoYearChange": "+1 to +3"
+        },
+        {
+          "id": 4,
+          "label": "Ball handling",
+          "high": 51,
+          "twoYearChange": "+1 to +3",
+          "evidence": "Position workout",
+          "low": 31
+        },
+        {
+          "evidence": "Power runner film (76 reps)",
+          "low": 52,
+          "id": 2,
+          "label": "Running technique",
+          "high": 70,
+          "twoYearChange": "+2 to +5"
+        },
+        {
+          "evidence": "Position workout",
+          "low": 66,
+          "id": 5,
+          "label": "Stamina",
+          "high": 86,
+          "twoYearChange": "0 to +2"
+        }
+      ],
+      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
+      "snaps": 435,
+      "rank": 161
+    },
+    "3027140": {
+      "high": 74,
+      "brief": {
+        "concern": "May struggle to reach the edge on outside zone · workout speed 40–58 · 27/54 zone carries graded positively for speed",
+        "source": "Game film · Ian Scott · 2026 · Week 5\nInterview · Simon Finch · 2026 · Week 5\nPosition workout · Paul Austin · 2026 · Week 6",
+        "role": "Zone runner",
+        "takeaway": "Can he reach the edge on outside zone?"
+      },
+      "visits": [
+        {
+          "timing": [
+            {
+              "label": "Pressed a developing block",
+              "value": "19/29"
+            },
+            {
+              "label": "Hit an open crease",
+              "value": "10/16"
+            },
+            {
+              "label": "Got downhill vs. penetration",
+              "value": "5/9"
+            }
+          ],
+          "method": "Game film",
+          "roleName": "Zone runner",
+          "finding": "Zone runner · 31/54 carries graded as wins\nSpeed held up · 27/54\nVision held up · 31/54",
+          "filedOn": "2026 · Week 5",
+          "source": "Ian Scott"
+        },
+        {
+          "timing": [
+            {
+              "label": "Pressed a developing block",
+              "value": "1/4"
+            },
+            {
+              "value": "4/4",
+              "label": "Hit an open crease"
+            },
+            {
+              "value": "2/2",
+              "label": "Got downhill vs. penetration"
+            }
+          ],
+          "method": "Game film",
+          "roleName": "Power runner",
+          "finding": "Power runner · 7/10 carries graded as wins\nSmall film sample",
+          "filedOn": "2026 · Week 5",
+          "source": "Ian Scott"
+        },
+        {
+          "method": "Interview",
+          "finding": "His answer left the adjustment unclear.",
+          "filedOn": "2026 · Week 5",
+          "source": "Simon Finch"
+        },
+        {
+          "method": "Position workout",
+          "finding": "Power stood out more than speed.",
+          "filedOn": "2026 · Week 6",
+          "source": "Paul Austin"
+        }
+      ],
+      "rank": 104,
+      "roles": [
+        {
+          "assignment": "Press the edge, read pursuit and wait for the cutback.",
+          "confidence": "Developing",
+          "name": "Zone runner",
+          "high": 70,
+          "inventory": "54 zone carries on film",
+          "teamRole": true,
+          "reps": 54,
+          "low": 56
+        },
+        {
+          "assignment": "Hit the first crease and sustain contact behind the guards.",
+          "confidence": "Developing",
+          "name": "Power runner",
+          "high": 78,
+          "inventory": "10 gap-scheme carries on film",
+          "teamRole": false,
+          "low": 60,
+          "reps": 10
+        }
+      ],
+      "confidence": "Developing",
+      "age": 20,
+      "production": "64 carries · 283 yards",
+      "school": "Kingsport",
+      "low": 60,
+      "snaps": 169,
+      "pinned": false,
+      "collegeNote": "Pressed the edge before choosing a cutback. Shared the backfield on 40 other running downs.",
+      "round": "Rounds 3–4",
+      "ratings": [
+        {
+          "high": 60,
+          "id": 1,
+          "twoYearChange": "0 to +1",
+          "low": 46,
+          "label": "Speed",
+          "evidence": "Zone runner film (54 reps) + Position workout"
+        },
+        {
+          "high": 72,
+          "id": 3,
+          "twoYearChange": "+1 to +3",
+          "low": 58,
+          "label": "Vision",
+          "evidence": "Zone runner film (54 reps) + Interview"
+        },
+        {
+          "high": 79,
+          "id": 0,
+          "twoYearChange": "+1 to +3",
+          "low": 63,
+          "label": "Power",
+          "evidence": "Power runner film (10 reps) + Position workout"
+        },
+        {
+          "high": 79,
+          "id": 4,
+          "twoYearChange": "+1 to +3",
+          "low": 55,
+          "label": "Ball handling",
+          "evidence": "Position workout"
+        },
+        {
+          "twoYearChange": "+2 to +5",
+          "evidence": "Power runner film (10 reps)",
+          "high": 80,
+          "label": "Running technique",
+          "low": 52,
+          "id": 2
+        },
+        {
+          "high": 77,
+          "id": 5,
+          "twoYearChange": "0 to +2",
+          "low": 53,
+          "label": "Stamina",
+          "evidence": "Position workout"
+        }
+      ],
+      "name": "Christian Phillips",
+      "position": "RB",
+      "depthNote": "RB1 · Emerson Gallagher, age 30\n2 of 4 active signed beyond this season\nDraft supply · 21 available · 10 in public top 96 · 3 ranked 97–160",
+      "depthTitle": "RB depth · Emerson Gallagher"
+    }
+  },
+  "alternatives": [
+    {
+      "id": "3027140",
+      "name": "Christian Phillips",
+      "rank": 104
+    },
+    {
+      "id": "3027112",
+      "name": "Anthony Maxwell",
+      "rank": 161
+    }
+  ]
+}
