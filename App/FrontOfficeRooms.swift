@@ -373,7 +373,7 @@ struct TradeDesk: View {
                             } header: {
                                 Text("Value to \(game.clubs[partner].name)")
                             } footer: {
-                                Text("These are \(game.clubs[partner].name)’s opinions of both sides. Another club can value the same players differently.")
+                                Text("Both sides use this club’s opinions. Another club can value the same players differently.")
                             }
                         }
                         if !sending.empty && !asking.empty {

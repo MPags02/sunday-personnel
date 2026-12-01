@@ -221,14 +221,20 @@ struct PlayerContract: View {
     }
 }
 
-/// Keeps the range with the name when a long name or larger text wraps.
+/// A player's position, name and rating. A long name or larger text can move the rating to the next line.
 struct MarketLineText: View {
     let line: MarketLine
     /// Replaces the position, such as a depth chart job.
     var job: String? = nil
+
     var body: some View {
-        Text("\(Text(verbatim: (job.map { "\($0) · \(line.name)" } ?? line.player) + " · ").foregroundStyle(.primary))\(Text(verbatim: line.overall).foregroundStyle(Color("PitchAccent")))")
+        let player = job.map { "\($0) · \(line.name)" } ?? line.player
+        // Word joiners and a nonbreaking space keep both ends of the range on one line.
+        let rating = line.overall.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}")
+            .replacingOccurrences(of: " ", with: "\u{00A0}")
+        Text("\(Text(verbatim: player + " · ").foregroundStyle(.primary))\(Text(verbatim: rating).foregroundStyle(Color("PitchAccent")))")
             .font(.headline).fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(Text(verbatim: "\(player) · \(line.overall)"))
     }
 }
 

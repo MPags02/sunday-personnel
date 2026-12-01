@@ -205,6 +205,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Free agents"], app: app)
         // The top receiver's asking price exceeds this club's cap room.
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).element(boundBy: 1)
+        XCTAssertTrue(player.waitForExistence(timeout: 10))
+        XCTAssertTrue(player.label.contains("WR · ") && player.label.contains(" OVR"), player.label)
         tap(player, app: app)
         assertVisibleWithoutScrolling(app.textFields["annual-offer"], in: app)
         assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
@@ -213,6 +215,8 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(openingRoom.exists, "Price the offer even before nominating a release.")
         tap(app.buttons["conditional-release"], app: app)
         let receiver = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'WR'")).firstMatch
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10))
+        XCTAssertTrue(receiver.label.hasSuffix(" OVR"), receiver.label)
         tap(receiver, app: app)
         let agreement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'stays on your roster until'")).firstMatch
         XCTAssertTrue(agreement.waitForExistence(timeout: 10))
