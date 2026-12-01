@@ -1,0 +1,254 @@
+From 2429d55368f61ae4fdd6ec7f86c7510db208fe81 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 20:19:16 -0600
+Subject: [PATCH] Measure the length of a first shoulder step at five tracking
+ frames
+
+---
+ .../InteriorRunRecognition/README.md          |  2 +
+ .../nfl-half-second-travel.json               | 98 +++++++++++++++++++
+ .../nfl-initial-travel.json                   | 12 +++
+ .../nfl_initial_travel.py                     |  6 +-
+ 4 files changed, 116 insertions(+), 2 deletions(-)
+ create mode 100644 Tools/Experiments/InteriorRunRecognition/nfl-half-second-travel.json
+
+diff --git a/Tools/Experiments/InteriorRunRecognition/README.md b/Tools/Experiments/InteriorRunRecognition/README.md
+index 65df631b0a9f0e264e9f41557e210a48746859f5..db97ae87595527f623065b537d7df9be05e0e344 100644
+--- a/Tools/Experiments/InteriorRunRecognition/README.md
++++ b/Tools/Experiments/InteriorRunRecognition/README.md
+@@ -29,3 +29,5 @@ The original complete-game control produced 173 versus 174 named first contacts
+ **NFL tracking comparison.** The NFL provided the first nine weeks of 2022 tracking for its 2024 tackling competition. The optional `nfl_initial_travel.py` selects legal RB handoffs with a marked exchange and first contact. At the snap it requires a DT/NT opposite an interior blocker within 1.25 lateral yards and no more than two yards from the line. It selects the qualifying tackle closest laterally to the location of the back's eventual first contact, then measures the defender’s first 0.3 seconds of lateral displacement and distance to the runner at contact. It does not classify the defender's assignment, calls or intent, or infer a scout grade from his movement. The released tackling sample is selective.
+ 
+ On 1,579 plays where the back's first contact was 1.5–5 lateral yards from that tackle's alignment, 155 of 501 who initially moved toward it by over 0.1 yard finished within 1.5 yards of the back (30.9%). Of the 222 who initially moved away, 28 finished within that distance (12.6%). The other 856 stayed within 0.1 lateral yard on the early frame. The median early movement for those who moved away was 0.15–0.17 yards in the two distance bands. These observations support modeling the direction of the first step. They leave the assignment, cause and duration of an individual recovery open. Run `python nfl_initial_travel.py PARQUET_DIRECTORY` with DuckDB installed. [NFL description of the tracking](https://www.nfl.com/news/nfl-announces-finalists-for-sixth-annual-big-data-bowl)
++
++At five frames after the snap, 407 tackles on the 1.5–5-yard tracks had stepped away by over 0.1 yard. Across the two bands the median was 0.24–0.25 yards and the 90th percentile was 0.47–0.48 yards. The simulation's original constant upper bound of 0.55 yards described a long first step. A replacement should let shorter steps recover sooner, even for defenders with the same recognition rating. Use `--frames 5` to reproduce the second measurement. The data include laterally occupied blockers and contain no label for a failed assignment.
+diff --git a/Tools/Experiments/InteriorRunRecognition/nfl-half-second-travel.json b/Tools/Experiments/InteriorRunRecognition/nfl-half-second-travel.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..27c4662e5b6d0fd2041c70ee8bb313afcac6019c
+--- /dev/null
++++ b/Tools/Experiments/InteriorRunRecognition/nfl-half-second-travel.json
+@@ -0,0 +1,98 @@
++[
++  {
++    "trackBand": "0.5–1.5",
++    "direction": "away",
++    "plays": 369,
++    "medianTravel": 0.25,
++    "p90Travel": 0.4820011258125305,
++    "nearAtContact": 86
++  },
++  {
++    "trackBand": "0.5–1.5",
++    "direction": "toward",
++    "plays": 442,
++    "medianTravel": 0.2700004577636719,
++    "p90Travel": 0.5389991998672485,
++    "nearAtContact": 149
++  },
++  {
++    "trackBand": "0.5–1.5",
++    "direction": "within 0.1 yd",
++    "plays": 234,
++    "medianTravel": 0.049999237060546875,
++    "p90Travel": 0.09000015258789062,
++    "nearAtContact": 90
++  },
++  {
++    "trackBand": "0–0.5",
++    "direction": "away",
++    "plays": 207,
++    "medianTravel": 0.22999954223632812,
++    "p90Travel": 0.49399909377098083,
++    "nearAtContact": 57
++  },
++  {
++    "trackBand": "0–0.5",
++    "direction": "toward",
++    "plays": 227,
++    "medianTravel": 0.2599983215332031,
++    "p90Travel": 0.5040000677108765,
++    "nearAtContact": 72
++  },
++  {
++    "trackBand": "0–0.5",
++    "direction": "within 0.1 yd",
++    "plays": 119,
++    "medianTravel": 0.05000114440917969,
++    "p90Travel": 0.09000015258789062,
++    "nearAtContact": 56
++  },
++  {
++    "trackBand": "1.5–3",
++    "direction": "away",
++    "plays": 248,
++    "medianTravel": 0.25,
++    "p90Travel": 0.4799995422363281,
++    "nearAtContact": 44
++  },
++  {
++    "trackBand": "1.5–3",
++    "direction": "toward",
++    "plays": 358,
++    "medianTravel": 0.28999900817871094,
++    "p90Travel": 0.529998779296875,
++    "nearAtContact": 139
++  },
++  {
++    "trackBand": "1.5–3",
++    "direction": "within 0.1 yd",
++    "plays": 206,
++    "medianTravel": 0.05000114440917969,
++    "p90Travel": 0.09000015258789062,
++    "nearAtContact": 66
++  },
++  {
++    "trackBand": "3–5",
++    "direction": "away",
++    "plays": 159,
++    "medianTravel": 0.23999977111816406,
++    "p90Travel": 0.4699993133544922,
++    "nearAtContact": 11
++  },
++  {
++    "trackBand": "3–5",
++    "direction": "toward",
++    "plays": 430,
++    "medianTravel": 0.3400001525878906,
++    "p90Travel": 0.5609995126724243,
++    "nearAtContact": 136
++  },
++  {
++    "trackBand": "3–5",
++    "direction": "within 0.1 yd",
++    "plays": 177,
++    "medianTravel": 0.049999237060546875,
++    "p90Travel": 0.09000015258789062,
++    "nearAtContact": 37
++  }
++]
+diff --git a/Tools/Experiments/InteriorRunRecognition/nfl-initial-travel.json b/Tools/Experiments/InteriorRunRecognition/nfl-initial-travel.json
+index 52d8aef394ff0ab24ec740e5bbf9e4371864afd5..0346cbf096901bfc27fa9c86ecdc9b86d394198b 100644
+--- a/Tools/Experiments/InteriorRunRecognition/nfl-initial-travel.json
++++ b/Tools/Experiments/InteriorRunRecognition/nfl-initial-travel.json
+@@ -4,6 +4,7 @@
+     "direction": "away",
+     "plays": 195,
+     "medianTravel": 0.14999961853027344,
++    "p90Travel": 0.28599968552589417,
+     "nearAtContact": 41
+   },
+   {
+@@ -11,6 +12,7 @@
+     "direction": "toward",
+     "plays": 241,
+     "medianTravel": 0.1699981689453125,
++    "p90Travel": 0.28999900817871094,
+     "nearAtContact": 81
+   },
+   {
+@@ -18,6 +20,7 @@
+     "direction": "within 0.1 yd",
+     "plays": 610,
+     "medianTravel": 0.049999237060546875,
++    "p90Travel": 0.09000015258789062,
+     "nearAtContact": 203
+   },
+   {
+@@ -25,6 +28,7 @@
+     "direction": "away",
+     "plays": 101,
+     "medianTravel": 0.15999984741210938,
++    "p90Travel": 0.2700004577636719,
+     "nearAtContact": 19
+   },
+   {
+@@ -32,6 +36,7 @@
+     "direction": "toward",
+     "plays": 129,
+     "medianTravel": 0.14999961853027344,
++    "p90Travel": 0.27200013399124146,
+     "nearAtContact": 36
+   },
+   {
+@@ -39,6 +44,7 @@
+     "direction": "within 0.1 yd",
+     "plays": 324,
+     "medianTravel": 0.04000091552734375,
++    "p90Travel": 0.08699874579906464,
+     "nearAtContact": 131
+   },
+   {
+@@ -46,6 +52,7 @@
+     "direction": "away",
+     "plays": 144,
+     "medianTravel": 0.15000152587890625,
++    "p90Travel": 0.25,
+     "nearAtContact": 25
+   },
+   {
+@@ -53,6 +60,7 @@
+     "direction": "toward",
+     "plays": 216,
+     "medianTravel": 0.15999984741210938,
++    "p90Travel": 0.2700004577636719,
+     "nearAtContact": 72
+   },
+   {
+@@ -60,6 +68,7 @@
+     "direction": "within 0.1 yd",
+     "plays": 452,
+     "medianTravel": 0.049999237060546875,
++    "p90Travel": 0.09000015258789062,
+     "nearAtContact": 152
+   },
+   {
+@@ -67,6 +76,7 @@
+     "direction": "away",
+     "plays": 78,
+     "medianTravel": 0.1700000762939453,
++    "p90Travel": 0.26000022888183594,
+     "nearAtContact": 3
+   },
+   {
+@@ -74,6 +84,7 @@
+     "direction": "toward",
+     "plays": 285,
+     "medianTravel": 0.17000198364257812,
++    "p90Travel": 0.29000014066696167,
+     "nearAtContact": 83
+   },
+   {
+@@ -81,6 +92,7 @@
+     "direction": "within 0.1 yd",
+     "plays": 404,
+     "medianTravel": 0.04000091552734375,
++    "p90Travel": 0.07999992370605469,
+     "nearAtContact": 98
+   }
+ ]
+diff --git a/Tools/Experiments/InteriorRunRecognition/nfl_initial_travel.py b/Tools/Experiments/InteriorRunRecognition/nfl_initial_travel.py
+index fbf2a9c2e27b6c164cdc5a75f1890499c58d8040..0e4a3ffa597d2c6260815f6ea99d641b27749e05 100644
+--- a/Tools/Experiments/InteriorRunRecognition/nfl_initial_travel.py
++++ b/Tools/Experiments/InteriorRunRecognition/nfl_initial_travel.py
+@@ -11,6 +11,8 @@ import duckdb
+ 
+ parser = argparse.ArgumentParser(description=__doc__)
+ parser.add_argument("directory", type=Path)
++parser.add_argument("--frames", type=int, choices=(3, 5), default=3,
++                    help="Tenths of a second after the snap")
+ args = parser.parse_args()
+ db = duckdb.connect()
+ db.execute("SET threads=2")
+@@ -51,10 +53,10 @@ WITH timing AS (
+ SELECT CASE WHEN trackYards<=0.5 THEN '0–0.5' WHEN trackYards<=1.5 THEN '0.5–1.5'
+             WHEN trackYards<=3 THEN '1.5–3' ELSE '3–5' END trackBand,
+        CASE WHEN initialTravel < -0.10 THEN 'away' WHEN initialTravel > 0.10 THEN 'toward' ELSE 'within 0.1 yd' END direction,
+-       count(*) AS plays, median(abs(initialTravel)) AS medianTravel,
++       count(*) AS plays, median(abs(initialTravel)) AS medianTravel, quantile_cont(abs(initialTravel),0.9) AS p90Travel,
+        count(*) FILTER(WHERE runnerDistance<=1.5) AS nearAtContact
+ FROM paired WHERE trackYards<=5 GROUP BY ALL ORDER BY 1,2
+ """
+-result = db.execute(sql)
++result = db.execute(sql.replace("snap+3", "snap+" + str(args.frames)))
+ print(json.dumps([dict(zip((col[0] for col in result.description), row))
+                   for row in result.fetchall()], indent=2, ensure_ascii=False))
