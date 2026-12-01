@@ -71,7 +71,7 @@ final class RivalMarketTests: XCTestCase {
         }
         let reserves = [players[0].id: reserve(players[0], estimate: 9_000), players[2].id: reserve(players[2], estimate: 750)]
         func ranked(_ offers: [MarketOffer], openings: Int = 1) -> [MarketOffer] {
-            RivalMarketSearch.alternatives(offers, for: club, reserves: reserves, market: market, funding: [750], openings: openings)
+            RivalMarketSearch.alternatives(offers, for: club, reserves: reserves, market: market, funding: [750], openings: openings) { reserves[$0.id]!.value }
         }
         XCTAssertEqual(ranked(bids).map(\.playerID), [players[2].id, players[1].id])
         let startingSearch = [bids[1], bids[0], bids[2]]
@@ -95,7 +95,7 @@ final class RivalMarketTests: XCTestCase {
         let counter = try XCTUnwrap(Evaluation.counter(to: initial, player: player, club: club, value: value,
                                                       target: target, cap: market.cap))
         func offered(budget: Int, funding: [Int]) -> Deal? {
-            RivalMarketSearch.reserveOffer(initial, player: player, club: club, value: value, market: market,
+            RivalMarketSearch.reserveOffer(initial, player: player, club: club, value: value, personal: value, market: market,
                                            funding: funding, budget: budget)?.terms
         }
         let rooms = Array(repeating: 1_200, count: 3)
@@ -122,7 +122,7 @@ final class RivalMarketTests: XCTestCase {
                                         market.acceptanceTarget(for: value))
         }
         func priority(_ terms: Deal) throws -> Double {
-            try XCTUnwrap(RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, market: market,
+            try XCTUnwrap(RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, personal: value, market: market,
                                                         funding: [1_200, 1_200, 1_200], budget: 1_200)).priority
         }
         let lowerGuarantee = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
@@ -143,9 +143,9 @@ final class RivalMarketTests: XCTestCase {
         let futureGuarantees = try Deal(annual: 750, years: 3, guaranteed: 2_250, shape: .even)
         XCTAssertLessThan(try priority(futureGuarantees), try priority(cheap))
         let expensive = Valuation(estimate: 9_000, projectedGrade: 80, expectedRole: 0.40, fit: "", evidence: "")
-        XCTAssertNil(RivalMarketSearch.reserveOffer(cheap, player: player, club: club, value: expensive, market: market,
+        XCTAssertNil(RivalMarketSearch.reserveOffer(cheap, player: player, club: club, value: expensive, personal: expensive, market: market,
                                                     funding: [750], budget: 750))
-        XCTAssertNil(RivalMarketSearch.reserveOffer(futureGuarantees, player: player, club: club, value: value, market: market,
+        XCTAssertNil(RivalMarketSearch.reserveOffer(futureGuarantees, player: player, club: club, value: value, personal: value, market: market,
                                                     funding: [1_200, 600, 1_200], budget: 1_200))
     }
     func testSigningPlacementRechecksInjuryIncumbentsAndClubControl() throws {
@@ -272,7 +272,8 @@ final class RivalMarketTests: XCTestCase {
         market.round = 1
         market.contracts = [:]
         for id in game.clubs.indices where id != user {
-            let room = id == buyer ? 61_000 : 0
+            // After roster reserves this funds the receiver's first offer or the corner, but not both.
+            let room = id == buyer ? 68_000 : 0
             market.dead[id] = Array(repeating: market.cap - room, count: 4)
         }
         let positions: [(Position, Double)] = [(.wr, 95), (.cb, 88)]
@@ -515,7 +516,7 @@ final class RivalMarketTests: XCTestCase {
         market.freeAgents = pool
         spring.market = market
         let qb = try XCTUnwrap(pool.first { $0.position == .qb })
-        let value = spring.evaluation(of: qb, for: user)
+        let value = spring.agentEvaluation(of: qb, for: user)
         XCTAssertLessThan(value.expectedRole, 0.6)
         XCTAssertGreaterThanOrEqual(spring.evaluation(of: qb, for: buyer).expectedRole, 0.8)
         let low = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: value.estimate * 2, terms: { annual in

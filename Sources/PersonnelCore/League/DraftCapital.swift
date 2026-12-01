@@ -71,8 +71,9 @@ extension Career {
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
                 let value = evaluation(of: candidate.player, for: club.id)
-                return value.estimate <= budget &&
-                    Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: value) >= market.acceptanceTarget(for: value)
+                guard value.estimate <= budget else { return false }
+                let personal = agentEvaluation(of: candidate.player, for: club.id)
+                return Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: personal) >= market.acceptanceTarget(for: personal)
             }
             fallback[position] = available?.grade
         }

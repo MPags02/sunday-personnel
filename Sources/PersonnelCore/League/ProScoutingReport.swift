@@ -114,7 +114,7 @@ public extension Career {
         proScoutingReport(for: player, observer: observer, quality: proScoutQuality(for: player.position, club: observer))
     }
 
-    internal func proScoutingReport(for player: Athlete, observer: Int, quality: Int) -> ProScoutingReport {
+    internal func proScoutingReport(for player: Athlete, observer: Int?, quality: Int) -> ProScoutingReport {
         let recent = (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
                      (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
@@ -136,8 +136,8 @@ public extension Career {
                 olderWeight = weight
             }
         }
-        let practice = market?.trainingThisSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
-        let priorPractice = market?.lastTrainingSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
+        let practice = observer.flatMap { market?.trainingThisSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
+        let priorPractice = observer.flatMap { market?.lastTrainingSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
         // Repeated work in the same coaching environment offers less evidence than playing full games.
         // Last year's practice predates the latest development review and receives half the weight.
         let privateWeight = min(96, practice * 8 + priorPractice * 4)
@@ -155,11 +155,11 @@ public extension Career {
             baseline += share * change
             disagreement = abs(share * change)
         }
-        let known = wasOnRosterLastSeason(player.id, club: observer)
-        let matching = known ? 0 : matchingSchemeSnaps(for: player, observer: observer)
+        let known = observer.map { wasOnRosterLastSeason(player.id, club: $0) } ?? false
+        let matching = known ? 0 : (observer.map { matchingSchemeSnaps(for: player, observer: $0) } ?? 0)
         // Film of the same assignments makes the estimate more precise without changing the player's talent.
         let scale = 1 - 0.40 * Double(matching) / (96 + Double(matching))
-        let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer, margin: margin * scale)
+        let reading = Evaluation.scoutReading(baseline, player: player.id, observer: observer ?? Evaluation.independentObserver, margin: margin * scale)
         let estimate = known ? player.grade : Int(reading.rounded())
         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
         let lower = max(30, estimate - radius), upper = min(99, estimate + radius)
