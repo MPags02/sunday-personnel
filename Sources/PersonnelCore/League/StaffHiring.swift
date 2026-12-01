@@ -121,7 +121,7 @@ public struct StaffHirePreview {
     public let replacement: StaffMember?
     public let replacementClub, blockedClub: String?
     public let payroll, change, budget: Int
-    let installedPlan: StaffPlan
+    let install: SchemeInstallation
     public var canHire: Bool { blockedClub == nil }
 
     public var summary: [String] {
@@ -131,14 +131,10 @@ public struct StaffHirePreview {
         if let blockedClub { lines.append("Over budget · \(blockedClub)") }
         if hire.role == .head || hire.role == .offense {
             let role = caller.role == .head ? "HC" : "OC"
-            let change = installedPlan.offense != caller.attack
-            let install = schemeRead(changing: change, familiarity: installedPlan.offensiveFamiliarity)
-            lines.append("Offense · \(caller.attack.rawValue) (\(install)) · \(role) \(caller.name) calls plays")
+            lines.append("Offense · \(caller.attack.rawValue) (\(install.offense.summary)) · \(role) \(caller.name) calls plays")
         }
         if hire.role == .head || hire.role == .defense {
-            let change = installedPlan.defense != defensiveCoordinator.defense
-            let install = schemeRead(changing: change, familiarity: installedPlan.defensiveFamiliarity)
-            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install)) · DC \(defensiveCoordinator.name)")
+            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install.defense.summary)) · DC \(defensiveCoordinator.name)")
         }
         if let replacement, let replacementClub {
             lines.append("\(replacement.role.rawValue) · \(replacement.name) at \(replacementClub)")
@@ -146,10 +142,6 @@ public struct StaffHirePreview {
         return lines
     }
 
-    private func schemeRead(changing: Bool, familiarity: Double?) -> String {
-        let start = changing ? StaffPlan.newSchemeFamiliarity : familiarity ?? 1
-        return "\(changing ? "new scheme" : "same scheme"), \(percent(start)) familiar"
-    }
 }
 
 extension Career {
@@ -183,9 +175,11 @@ extension Career {
               let caller = plan.office.offensiveCaller(at: club),
               let dc = plan.office.activeMember(.defense, at: club) else { return nil }
         let payroll = plan.office.payroll(at: club)
+        let install = SchemeInstallation(from: clubs[club].plan, offense: caller.attack, defense: dc.defense,
+                                         lastPractice: front.lastPracticeBeforeInstall?[club])
         return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
             replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },
-            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], installedPlan: clubs[club].plan)
+            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], install: install)
     }
 
     public mutating func fillStaffJob(_ route: StaffHireRoute) throws {
