@@ -1,0 +1,60 @@
+{
+  "silverBasinAfter2032": [
+    "Russell Barrett left for the head job at High Desert Owls Hayden Gaines kept Pressure man 1.0",
+    "Appointed Hayden Gaines Split safeties 0.4",
+    "Russell Barrett left for the head job at High Desert Owls Hayden Gaines kept Pressure man 1.0",
+    "Appointed Bryce Hines Pressure man 1.0",
+    "Russell Barrett left for the head job at High Desert Owls Hayden Gaines kept Pressure man 1.0",
+    "Acting through camp and first game Hayden Gaines 1 Pressure man",
+    "Previously permanent staff and installed scheme survived reload"
+  ],
+  "offensiveSuccessionAfter2031": [
+    {
+      "head": "Jordan Morris",
+      "departed": "Logan Marshall",
+      "acting": "Adrian Morales",
+      "callerAfterAppointment": "Adrian Morales",
+      "before": [
+        "Spread vertical",
+        1.0
+      ],
+      "actingInstall": [
+        "Spread vertical",
+        1.0
+      ],
+      "confirmedInstall": [
+        "Wide zone",
+        0.4
+      ]
+    },
+    {
+      "head": "Amir Maxwell",
+      "departed": "Logan Marshall",
+      "acting": "Adrian Morales",
+      "callerAfterAppointment": "Amir Maxwell",
+      "before": [
+        "Max protection",
+        0.4
+      ],
+      "actingInstall": [
+        "Max protection",
+        0.4
+      ],
+      "confirmedInstall": [
+        "Max protection",
+        0.4
+      ]
+    }
+  ],
+  "windowSizes": [
+    "Window 1024x640; scroll at 0; selected Hayden Gaines; appointment button bottom 254.25; final text bottom 408.25; viewport bottom 548.04",
+    "Window 1280x720; scroll at 0; selected Hayden Gaines; appointment button bottom 254.25; final text bottom 387.25; viewport bottom 628.04",
+    "Window 760x545; scroll at 0; selected Hayden Gaines; appointment button bottom 256.49; final text bottom 431.49; viewport bottom 453.04"
+  ],
+  "nativeTestsPassed": 28,
+  "windowsDesktop": "Windows desktop controls passed through 9 club picks, camp, a saved relaunch and retirement: Magnolia Forge   /   2027   /   Week 1   /   $49.20M cap room",
+  "sourceAndReplay": "https://github.com/MPags02/sunday-personnel/issues/134#issuecomment-7299484103",
+  "source": "6f5bd4bae2104d97afeebf457c35a980cc542753",
+  "windowsZipSha256": "7d69724c5c989a6f4ff518fb327ae33383ac27321c4bb1410bd9bfd6c0ed4497",
+  "previousWindowsZipSha256": "833766d96b33bbcbf647fd349f527e7614c86fdfdeb2a062a3cc46ed1be74064"
+}
