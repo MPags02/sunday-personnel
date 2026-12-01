@@ -180,7 +180,7 @@ extension Career {
 
     /// At four regular-season checkpoints, a full club can pursue one clear upgrade.
     /// Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
-    func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int) throws -> [RivalMarketSearch] {
+    func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
         let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
         var searches: [RivalMarketSearch] = []
         for club in clubs where club.id != user && club.players.count == 53 {

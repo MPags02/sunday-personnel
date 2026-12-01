@@ -3,9 +3,11 @@ import json
 import os
 import plistlib
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
 
 def check_rival_receiving_history(rows, history, clubs):
@@ -138,7 +140,7 @@ def check_linebacker_and_safety_profiles(rows, lines, year, *, preseason=None, p
 
 
 def test_free_agent_grades_after_hiring_a_scout(send):
-    career = send("new", seed=67304)
+    career = send("openingScenario", seed=67304)
     send("job", key=career["rows"][0]["key"])
 
     def displayed_grades():
@@ -165,7 +167,7 @@ def test_free_agent_grades_after_hiring_a_scout(send):
 
 
 def test_spring_offer_describes_the_coachs_actual_opening(send):
-    jobs = send("new", seed=45173)
+    jobs = send("openingScenario", seed=45173)
     send("job", key=jobs["rows"][0]["key"])
     send("seasonEnd")
     send("retention")
@@ -208,7 +210,7 @@ def test_spring_offer_describes_the_coachs_actual_opening(send):
 
 
 def test_role_confidence(send):
-    jobs = send("new", seed=85391)
+    jobs = send("openingScenario", seed=85391)
     send("job", key=jobs["rows"][0]["key"])
     board = send("view", screen="Scouting")
     prospect = next(r for r in board["rows"] if r["scouting"]["name"] == "Hassan Stokes")
@@ -232,7 +234,7 @@ def test_role_confidence(send):
 
 
 def test_injury_return(send, saves):
-    page = send("new", seed=83801)
+    page = send("openingScenario", seed=83801)
     save = page["careerID"]
     send("job", key=page["rows"][0]["key"])
     board = send("view", screen="Scouting")
@@ -304,7 +306,7 @@ def test_injury_return(send, saves):
     for seed in range(83802, 83807):
         if eligible:
             break
-        page = send("new", seed=seed)
+        page = send("openingScenario", seed=seed)
         save = page["careerID"]
         send("job", key=page["rows"][0]["key"])
         eligible = find_returning_starter()
@@ -346,6 +348,15 @@ def test(engine, saves):
                                 text=True, encoding="utf-8", env=env)
 
     def send(action, **params):
+        if action == "openingScenario":
+            # These named bids, IR returns and scouting checks begin from saved pre-history leagues.
+            archive = Path(__file__).resolve().parents[1] / "Compatibility/WindowsOpeningScenarios.zip"
+            with ZipFile(archive) as stored:
+                prefix = str(params["seed"]) + "/"
+                name, = (entry for entry in stored.namelist() if entry.startswith(prefix))
+                career = saves / Path(name).name
+                career.write_bytes(stored.read(name))
+            return send("load", key=career.stem)
         proc.stdin.write(json.dumps(dict(action=action, **params)) + "\n")
         proc.stdin.flush()
         page = json.loads(proc.stdout.readline())
@@ -365,7 +376,7 @@ def test(engine, saves):
     proc = launch()
     try:
         assert not send("shelf")["rows"]
-        page = send("new", seed=31)
+        page = send("openingScenario", seed=31)
         career = page["careerID"]
         user = int(page["rows"][0]["key"])
         interview = send("view", screen=f"Interview/{user}")
@@ -1082,4 +1093,7 @@ def test(engine, saves):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as saves:
-        test(Path(sys.argv[1]).resolve(), Path(saves))
+        engine = Path(sys.argv[1]).resolve()
+        hiring = Path(__file__).resolve().parents[1] / "Tools/Experiments/FirstAppointment/play_hiring_week.py"
+        runpy.run_path(str(hiring))["play"](engine, Path(saves) / "first-appointment", 826529, True)
+        test(engine, Path(saves))

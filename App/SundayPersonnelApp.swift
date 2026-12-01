@@ -30,7 +30,7 @@ struct SundayPersonnelApp: App {
     func newCareer() {
         run { [disk] in
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
-            let career = Career(seed: reproducible ?? UInt64.random(in: .min ... .max))
+            let career = try Career.firstAppointment(seed: reproducible ?? UInt64.random(in: .min ... .max))
             try disk.save(career)
             return (career, nil)
         }
@@ -130,7 +130,7 @@ struct JobBoard: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(team.name).font(.system(.headline, design: .serif))
                                 Text(owner.condition).font(.subheadline)
-                                Text("\(career.lastSeasonWins(for: id)) wins last year · \(owner.patience)-year review")
+                                Text("\(career.lastSeasonRecord(for: id)) last year · \(owner.patience)-year review")
                                     .font(.footnote).foregroundStyle(.secondary)
                                 if let market = career.market {
                                     Text("\(money(market.cap - market.committed(team))) cap room").font(.footnote)
@@ -159,7 +159,7 @@ private struct InterviewBrief: View {
             Section("Owner") {
                 Text(career.ownershipReport(for: club).target).font(.headline)
                 LabeledContent("Review horizon", value: "\(owner.patience) season(s)")
-                LabeledContent("Last season", value: "\(career.lastSeasonWins(for: club)) wins")
+                LabeledContent("Last season", value: career.lastSeasonRecord(for: club))
                 Text(owner.reason)
                 if let last = career.ownershipReport(for: club).priorReview { Text(last) }
             }

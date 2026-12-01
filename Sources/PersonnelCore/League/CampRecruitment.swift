@@ -65,7 +65,7 @@ extension Career {
     }
 
     /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the 53.
-    func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int, limit: Int,
+    func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int?, limit: Int,
                             exhibition: Int) -> [RivalMarketSearch] {
         guard !players.isEmpty else { return [] }
         let pool = Dictionary(grouping: players.filter { $0.weeksOut == 0 }, by: \.position)

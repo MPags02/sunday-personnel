@@ -309,7 +309,8 @@ public extension Career {
 
     /// Owner decisions use the original mandate and patience. The GM's old league keeps running.
     mutating func reviewOffices() {
-        guard let user = userClub, var front = staffOffice, let finish = history.last else { return }
+        guard var front = staffOffice, let finish = history.last else { return }
+        let user = userClub
         var vacancies: [Int] = []
         for row in finish.standings {
             let id = row.id
@@ -321,10 +322,11 @@ public extension Career {
             if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
                 vacancies.append(id)
                 front.pressure[id] = 0
-                offices[id].reason = "Ownership opened the job after a \(row.label) season."
+                offices[id].reason = "Ownership opened the job after the club finished \(row.label)."
             }
         }
-        if vacancies.contains(user) {
+        if user == nil { openings = vacancies }
+        if let user, vacancies.contains(user) {
             front.takeOverActingAppointments(at: user, year: year)
             front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
             changeScoutingOffice(to: nil, previous: user)

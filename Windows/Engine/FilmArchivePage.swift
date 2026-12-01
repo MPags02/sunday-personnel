@@ -35,7 +35,7 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
     }
     var page = Page(screen: "Archive", title: "Film archive", subtitle: "Your club's games and league championships.", columns: ["Season / week", "Matchup", "Final"])
     page.actions = [Choice("navigate", "Latest game", option: "Film")]
-    page.rows = archive.reversed().map { entry in
+    page.rows = game.clubFilmArchive.reversed().map { entry in
         let matchup = game.clubs[entry.away].name + " at " + game.clubs[entry.home].name
         return Entry(key: String(entry.id), cells: ["\(entry.year) · \(Career.weekName(entry.week))", matchup, "\(entry.awayPoints)–\(entry.homePoints)"],
                      detail: entry.reviewNote ?? "\(entry.plays.count) archived plays.",

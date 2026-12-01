@@ -12,6 +12,8 @@ Play the general manager of a fictional professional club, from the first interv
 
 ### Where offers come from
 
+The first interview takes place in Week 1, after the league has played the preceding season, playoffs and offseason. All 32 front offices handle their own signings, draft, camp competition and cutdown. The applicant inherits the resulting contracts, injuries, player development, gamebooks and known former players. Their personal GM record begins when they accept an offer. Scheduled departures and performance reviews both create openings.
+
 Build the league first. Give each club a recent record, roster age by position, contracts, pick ownership, coaching history and an owner with a reason to hire. A vacancy can follow a retirement, a poached executive, conflict over an extension or a firing. The owner forms a mandate from those circumstances and their own patience and ambition. An impatient owner can expect the playoffs from a thin team. The interview should make that mismatch visible.
 
 Consider three owners who all expect a playoff berth. One just went 10–7 with a rookie quarterback and must replace the coordinator who developed him. Another narrowly missed with a strong secondary, a journeyman passer and two affordable years left on its defense. A third paid heavily for a veteran receiver, owes its next first-round pick and needs the existing offense to deliver. The shared mandate tells you how success will be judged. The club's history tells you what you can do about it.

@@ -11,6 +11,12 @@ public extension Career {
         history.last?.standings.first { $0.id == club }?.wins ?? offices[club].lastWins
     }
 
+    func lastSeasonRecord(for club: Int) -> String {
+        if let finish = history.last?.standings.first(where: { $0.id == club }) { return finish.label }
+        let wins = offices[club].lastWins
+        return wins == 1 ? "1 win" : "\(wins) wins"
+    }
+
     func interviewQuestions(for club: Int) -> [String] {
         guard let m = market else { return [] }
         let team = clubs[club]

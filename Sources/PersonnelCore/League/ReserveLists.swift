@@ -288,7 +288,7 @@ public extension Career {
     }
 
     private func openingActiveOffers() throws -> [MarketOffer] {
-        guard market?.phase == .season, week == 1, let userClub else { return [] }
+        guard market?.phase == .season, week == 1 else { return [] }
         var buyer = self
         buyer.settleWaivers()
         let vacancy = try buyer.prepareRivalRosters()

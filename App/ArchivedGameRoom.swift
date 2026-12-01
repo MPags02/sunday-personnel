@@ -6,7 +6,7 @@ struct FilmIndex: View {
     @State private var query = ""
 
     var body: some View {
-        let archive = game.filmArchive ?? []
+        let archive = game.clubFilmArchive
         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
         let matches = archive.reversed().filter { entry in
             guard season == nil || season == entry.year else { return false }

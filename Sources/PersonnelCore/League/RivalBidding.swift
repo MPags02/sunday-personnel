@@ -146,7 +146,7 @@ extension RivalMarketSearch {
 }
 
 extension Career {
-    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
+    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
         let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
@@ -158,7 +158,7 @@ extension Career {
             let id = club.id
             // A pending trade call already commits this club to a particular vacancy and salary.
             let call = m.phase == .season ? tradeInbox?.first { $0.buyer == id && $0.seller == user && $0.reason != nil } : nil
-            let wanted = clubs[user].players.filter { call?.wanted.players.contains($0.id) == true }
+            let wanted = call.map { proposal in clubs[proposal.seller].players.filter { proposal.wanted.players.contains($0.id) } } ?? []
             let sent = call?.offered.players ?? []
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }

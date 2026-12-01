@@ -429,7 +429,7 @@ public extension Career {
         clubs[trade.seller].players.removeAll { trade.wanted.players.contains($0.id) }
         clubs[trade.buyer].players.append(contentsOf: acquired)
         clubs[trade.seller].players.append(contentsOf: sent)
-        for (club, players) in [(trade.buyer, acquired), (trade.seller, sent)] where userClub != nil && club != userClub {
+        for (club, players) in [(trade.buyer, acquired), (trade.seller, sent)] where club != userClub {
             for player in players {
                 let rank = clubs[club].depth(at: player.position).filter { $0.id != player.id && $0.grade >= player.grade }.count
                 clubs[club].move(player.id, to: rank)
@@ -505,7 +505,8 @@ public extension Career {
     }
 
     mutating func runTradeDesk() {
-        guard tradeWindowOpen, let user = userClub else { tradeInbox = []; return }
+        guard tradeWindowOpen else { tradeInbox = []; return }
+        let user = userClub
         tradeInbox = []
         let first = (year + week * 5) % clubs.count
         let needs = clubs.indices.filter { $0 != user }.compactMap { rivalTradeNeed(for: $0) }

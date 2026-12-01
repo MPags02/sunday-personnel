@@ -51,6 +51,14 @@ private enum Matchup: Hashable {
 }
 
 public extension Career {
+    /// The film room starts with the hiring club's games. Other inherited boxes remain available from player logs.
+    var clubFilmArchive: [FilmEntry] {
+        let beforeHiring = Set(history.filter { $0.beforeFirstAppointment == true }.map(\.year))
+        return (filmArchive ?? []).filter { entry in
+            !beforeHiring.contains(entry.year) || entry.week == 22 || entry.home == userClub || entry.away == userClub
+        }
+    }
+
     internal func gameResult(for club: Int, home: Int, away: Int, homePoints: Int, awayPoints: Int) -> String {
         let hosting = club == home
         let own = hosting ? homePoints : awayPoints, other = hosting ? awayPoints : homePoints
@@ -67,7 +75,8 @@ public extension Career {
     }
 
     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
-        let featured = fixture.includes(userClub ?? -1) || fixture.week == 22
+        // The season before a first appointment has no managed club. File the league's public gamebooks.
+        let featured = (userClub.map(fixture.includes) ?? true) || fixture.week == 22
         guard featured || fixture.week > 18 else { return }
         let book = GameBook(game: game, clubs: clubs)
         let archive = ArchivedGameBook(book)

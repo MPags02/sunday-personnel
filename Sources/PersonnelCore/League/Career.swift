@@ -44,6 +44,7 @@ public struct SeasonFinish: Identifiable, Codable, Equatable {
     public var id: Int { year }
     public let year, champion, runnerUp: Int
     public let standings: [TeamStanding]
+    var beforeFirstAppointment: Bool?
 }
 
 public struct Career: Codable, Equatable, Identifiable {
@@ -149,6 +150,38 @@ public struct Career: Codable, Equatable, Identifiable {
         (0..<8).flatMap { division in Standings.ranked(table.filter { $0.id / 4 == division }).map(\.id) }
     }
 
+    /// Builds the league the GM will inherit. Clubs manage their own rosters through the preceding cutdown.
+    public static func firstAppointment(seed: UInt64, year: Int = 2026, id: UUID = UUID()) throws -> Career {
+        var league = Career(seed: seed, year: year - 1, id: id)
+        // These incumbents plan to leave after their final offseason, regardless of their team's finish.
+        let succession = zip(league.openings, [
+            "The previous GM retired after running the draft.",
+            "The previous GM finished the offseason and declined a new contract.",
+            "The incumbent accepted a senior advisory role after camp."
+        ])
+        while !league.seasonEnded { try league.playWeek() }
+        league.history[0].beforeFirstAppointment = true
+        try league.openRetention()
+        var vacancies = Set(league.openings)
+        for (club, reason) in succession where vacancies.insert(club).inserted {
+            league.offices[club].reason = reason
+        }
+        try league.openFreeAgency()
+        for _ in 0..<6 { try league.resolveMarketRound(settlingWaivers: true) }
+        try league.beginDraft()
+        try league.rollCalendar()
+        let ranked = vacancies.sorted { a, b in
+            let left = league.offices[a].targetWins, right = league.offices[b].targetWins
+            return left == right ? a < b : left < right
+        }
+        league.openings = (0..<3).map { tier in
+            let first = tier * ranked.count / 3
+            let last = (tier + 1) * ranked.count / 3 - 1
+            return ranked[league.random.integer(first...last)]
+        }
+        return league
+    }
+
     public mutating func acceptJob(_ id: Int) throws {
         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
         changeScoutingOffice(to: id, previous: draft.flatMap { previousScoutingClub(for: $0.year) })
@@ -183,13 +216,13 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     public mutating func advanceWeek() throws {
+        guard userClub != nil, staffOffice?.retired != true else { throw CareerError.chooseJob }
         var next = self
         try next.playWeek()
         self = next
     }
 
     private mutating func playWeek() throws {
-        guard let userClub, staffOffice?.retired != true else { throw CareerError.chooseJob }
         guard !seasonEnded else { throw CareerError.seasonFinished }
         calendarNotice = nil
         calendarEvents = nil
@@ -225,7 +258,7 @@ public struct Career: Codable, Equatable, Identifiable {
             }
             schedule[index].homeScore = game.homePoints
             schedule[index].awayScore = game.awayPoints
-            if fixture.includes(userClub) { latestGame = game }
+            if let userClub, fixture.includes(userClub) { latestGame = game }
             fileGame(game, fixture: fixture)
             if week <= 18 {
                 for club in [fixture.home, fixture.away] {
