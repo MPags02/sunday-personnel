@@ -1,0 +1,2866 @@
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/.gitignore b/Tools/Experiments/OrdinaryReceiverBlocks/.gitignore
+new file mode 100644
+index 0000000..c18dd8d
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/.gitignore
+@@ -0,0 +1 @@
++__pycache__/
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/README.md b/Tools/Experiments/OrdinaryReceiverBlocks/README.md
+new file mode 100644
+index 0000000..58713d4
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/README.md
+@@ -0,0 +1,45 @@
++# Outside receivers on ordinary running plays
++
++The starting point is public runtime `cfc894e9728bb89c11197685333aa390f115e68e`. The study changes no production code, player grades or saved rosters. Its counterfactuals live in the native observer's two temporary copies of the home depth chart.
++
++## Matched games
++
++Link `main.swift` against the release PersonnelCore module and library. Run the observer with seeds `168817 507301 640239 5137 33804 84217`. It signs the first opening and plays each of the 272 regular-season fixtures per seed with the planned clubs. The home team's first or second outside receiver alternates by fixture. His power alone changes from 50 to 90. Both arms have the same players, game seed, clock, calls and injuries up to their first differing PlayEvent. The comparison stops there, including for differences outside the running game. It counts only ordinary non-motion RB carries where the changed receiver occupied outside slot 7 or 8 in both arms. Sweeps, options, sneaks, roster differences and subsequent snaps go in other categories.
++
++For example, seed 168817, fixture 167, Q1 8:40. Redwood City back Ellis Lawson ran wide zone to the outside. When WR Noel Sanders was weaker, Granite Coast CB Solomon Cook got the first hit and Lawson gained four. When Sanders was stronger, Brandon Douglas reached Lawson first and he gained five. The expanded film names the ballcarrier and first defender for each version. It omits Sanders and his matchup in both.
++
++On the same calendar, fixture 90, Q1 13:09, WR Darius Blake's matchup with Blue Ridge CB Joshua Garza changed an inside run, too. With the weaker receiver Garza tackled Jack Marshall after five yards. With the stronger receiver Remy Davenport made first contact, Marshall broke his tackle and gained 16 on second-and-six. The eleven extra yards include Marshall's broken tackle.
++
++The raw output includes every first-difference count and up to 12 named changes per calendar. The name check covers the structured blocker ID, detail and expanded film in both arms. A name appearing in this check can be incidental and does not establish an assignment or an official block.
++
++## Normal Windows jobs
++
++From a checkout of the study, run each command with a new output directory.
++
++```
++python Tools/Experiments/OrdinaryReceiverBlocks/season.py path/to/PersonnelEngine.exe /tmp/open-job-168817 168817
++python Tools/Experiments/OrdinaryReceiverBlocks/season.py path/to/PersonnelEngine.exe /tmp/open-job-507301 507301
++```
++
++The script signs the first job, plays the 18-week schedule, opens full film and the two players' box entries, and reopens the career. The two jobs produced eight ordinary carries where a named outside CB made first contact opposite a real WR. All eight correctly list the corner's first contact. None names the receiving assignment in the expanded game film. In week six of seed 168817, the expanded Samir Buckley snap file shows teammate Gabriel Boyd's three-yard outside run and Mill Creek CB Dallas Clarke's tackle, with no entry for Buckley's assignment. Alignment alone does not prove he held the block.
++
++## Football reference
++
++Todd Gurley credited Robert Woods, Cooper Kupp, Brandin Cooks and tight end Tyler Higbee for creating rushing lanes. This is direct evidence of receivers' run-game roles. The study does not turn proximity into official blocking grades or establish a league block rate. [Los Angeles Rams](https://www.therams.com/news/gurley-appreciates-teammates-for-creating-run-lanes)
++
++## Tested film change
++
++The [five-file source and regression](https://github.com/MPags02/sunday-personnel/commit/8cd0721ce94c2a662dfe54636efc0dbdbcb7446c) are cumulative from `cfc894e9728bb89c11197685333aa390f115e68e`. The identical original patch is in `film-the-receivers-block.zip` (unpacked SHA-256 `20e5ac86d1bbdc5233924bc2c91e5f7ebfcb8fb5cde816708cf89f908cd04cf4`).
++
++On an ordinary non-motion handoff with a first contact, an outside CB must have a route to the ball at least a yard earlier without the modeled WR block. The comparison uses the same player's starting alignment, running path, release, speed and acceleration. It removes only the existing delay from that receiver's stalk, including any prior downfield movement during the delay. The chart names the earliest qualifying matchup and distinguishes the corner shedding to reach the back from another defender getting there first. Headline, tackle allocation, runner credit and earlier gamebooks stay intact. Open breakaways and short-yardage packages use other models and do not gain this fact.
++
++On the Darius Blake play the chart distinguishes both branches. The Noel Sanders play stays uncharted because the change in the corner's access was below a full yard. The final spot includes the back's work after contact. `follow.swift` replays those four variants on either runtime; its candidate output is in `paired-matched-plays.txt`.
++
++Six focused native tests passed. The [independent game/box digest](https://github.com/MPags02/sunday-personnel/blob/78fe69faaa9eed842d471301eac7919e208fd11d/Tools/Experiments/WhoCommittedTheHold/calendars.swift) matched all 127,313 plays and individual boxes on 816 completed games, seeds 168817, 507301 and 640239. Two signed and reopened Windows jobs independently matched all 34 complete gamebooks after removing only the optional block field, 3,008 player game lines, 3,252 player season lines and each league's injuries and random state. Reopening their last pre-chart games on both engines returned the same 330 expanded film rows. On the 34 new games, 23 receiving assignments delayed pursuit and six corners shed to reach the back.
++
++```
++python Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py path/to/original/PersonnelEngine.exe path/to/new/original-saves 168817
++python Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py path/to/trial/PersonnelEngine.exe path/to/new/trial-saves 168817
++```
++
++Redirect those two JSON results to files and pass them to `compare_jobs.py` followed by the original engine, candidate engine and original job's `.career` file. Repeat with seed 507301. `film-after-*.json` includes both signed-season gamebook and season-line digests and every added optional fact.
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/compare_jobs.py b/Tools/Experiments/OrdinaryReceiverBlocks/compare_jobs.py
+new file mode 100644
+index 0000000..5526701
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/compare_jobs.py
+@@ -0,0 +1,38 @@
++"""Compare official gamebooks and reopened league records; reopen a pre-chart game in two Windows engines."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++import tempfile
++
++from reconcile import engine, read_career
++
++
++def original_film(exe, save, folder):
++    folder.mkdir()
++    shutil.copyfile(save, folder / save.name)
++    with engine(exe.resolve(), folder.resolve()) as send:
++        send("load", key=save.stem)
++        return send("view", screen="Film")["rows"]
++
++
++def check(old_log, trial_log, old_engine, trial_engine, old_save):
++    old, trial = (json.loads(p.read_bytes()) for p in (old_log, trial_log))
++    assert old["games"] == trial["games"] and old["reopened"] == trial["reopened"]
++    assert not old["blocks"] and trial["blocks"]
++    with tempfile.TemporaryDirectory() as tmp:
++        a, b = (original_film(exe, old_save, Path(tmp) / folder)
++                for exe, folder in ((old_engine, "old"), (trial_engine, "new")))
++        assert a == b
++    c = read_career(old_save, include_history=False)
++    print(json.dumps(dict(seed=old["seed"], games=len(old["games"]),
++                          player_game_lines=sum(x["player_lines"] for x in old["games"]),
++                          players=len(c["statistics"]), club_boxes=len(c["teamStatistics"]),
++                          identical_old_film_rows=len(a), added_facts=len(trial["blocks"])), indent=2))
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for field in ("old_log", "trial_log", "old_engine", "trial_engine", "old_save"):
++        cli.add_argument(field, type=Path)
++    check(**vars(cli.parse_args()))
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/film-after-168817.json b/Tools/Experiments/OrdinaryReceiverBlocks/film-after-168817.json
+new file mode 100644
+index 0000000..66bf019
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/film-after-168817.json
+@@ -0,0 +1,306 @@
++{
++  "seed": 168817,
++  "games": [
++    {
++      "week": 1,
++      "fixture": 219,
++      "book": "9a59353f168d0451724d8b5c63eb073847ef37f766379565a4363cd762e7c389",
++      "player_lines": 90
++    },
++    {
++      "week": 2,
++      "fixture": 266,
++      "book": "309c7bfde3ffe07cdc6666ab8d04f57736e266a864c9f855116f7390df9e94dc",
++      "player_lines": 91
++    },
++    {
++      "week": 3,
++      "fixture": 142,
++      "book": "fcf7672344ac3000da9b446075e9984c12c2758e19db59e4bce59622042aeb86",
++      "player_lines": 89
++    },
++    {
++      "week": 4,
++      "fixture": 79,
++      "book": "3418085e51afc6c9d36f6360e99ed66da8314cebd0ea32dfbc53a126cd802a8e",
++      "player_lines": 88
++    },
++    {
++      "week": 5,
++      "fixture": 27,
++      "book": "9c1301f85640196109539df7f0f9b2d62bada009600931b7d11a585425039df1",
++      "player_lines": 92
++    },
++    {
++      "week": 6,
++      "fixture": 95,
++      "book": "c7dcc0a2fa5a72b0826f954403c876802e4c094ea89a50918910f2b3e352ba96",
++      "player_lines": 88
++    },
++    {
++      "week": 7,
++      "fixture": 11,
++      "book": "783e64e1e1665088f991d4337d2523dc870c350b7de3d5f0909f9fc2add31c12",
++      "player_lines": 88
++    },
++    {
++      "week": 8,
++      "fixture": 203,
++      "book": "7ba04b48249c57a576a6d354e1d42215c31cea2c0b0fd0bef1b16328f65da781",
++      "player_lines": 89
++    },
++    {
++      "week": 10,
++      "fixture": 111,
++      "book": "bfb6e270cc8bfaa9e809819fb471bff3202dd3ef10e8964184d72ffc81511899",
++      "player_lines": 89
++    },
++    {
++      "week": 11,
++      "fixture": 157,
++      "book": "dc302ff62869ec3c67ebf96eda769d60e52cc143dd6f3ebd694de73ec42aedde",
++      "player_lines": 89
++    },
++    {
++      "week": 12,
++      "fixture": 63,
++      "book": "d8db2658b8562cdd6e9e057f063d3595a47cf10472cd7b3d467f7572ef5ccd19",
++      "player_lines": 89
++    },
++    {
++      "week": 13,
++      "fixture": 187,
++      "book": "b6b876f7e1813c95ccd304bf91711b3d9090e605d7d60c77d791bfa56f2aff1d",
++      "player_lines": 93
++    },
++    {
++      "week": 14,
++      "fixture": 127,
++      "book": "38a2c70f399eb3fddc1444f84d02b84c1683060e6ccef12efdb749d93c95f8ed",
++      "player_lines": 89
++    },
++    {
++      "week": 15,
++      "fixture": 235,
++      "book": "77b03450c3f09629863f071c09e26e941f814d27a1c6af192d26eaee85c09650",
++      "player_lines": 86
++    },
++    {
++      "week": 16,
++      "fixture": 172,
++      "book": "b49961fe8fe48269a3c58bc68955e61010364193de5873606f50aad2b1a3223c",
++      "player_lines": 89
++    },
++    {
++      "week": 17,
++      "fixture": 251,
++      "book": "63fc2a675cedcef71d7c5b87752929809afb132de683215b613410abbc1d0eb6",
++      "player_lines": 92
++    },
++    {
++      "week": 18,
++      "fixture": 42,
++      "book": "31e2af3ad3cf27d9e346063f2501342eee7367e23ebb0327e8e9e323f10b940c",
++      "player_lines": 91
++    }
++  ],
++  "reopened": {
++    "schedule": "9cd603e2404776ad1e4c2cae723c5dc757885ebb814f6640f2d7c035e5adff05",
++    "statistics": "765bd73724388c06d3d7df0abd2339795ba776ba606593c8c79e1283c828f767",
++    "teamStatistics": "a5349d93835bef4cc0b1e79c0fd902e7e29ab2ac60e5fed3a72ce4804a750116",
++    "random": "666ca9ac8dab77656e69377d79d137443e89b61fea730d6d358239cfe383b6b7",
++    "injuriesByPlayer": "65a34753693c5c994754afd6e78776f64073535b63948993b3d943585bbfc1dd"
++  },
++  "blocks": [
++    {
++      "week": 2,
++      "play": 144,
++      "phase": 4,
++      "clock": 341,
++      "result": "Run · 4 yards",
++      "runner": "Rafael Dixon",
++      "first": "Simon Harris",
++      "evidence": "Perimeter block: Jay Caldwell vs Leo Robinson · delayed pursuit"
++    },
++    {
++      "week": 3,
++      "play": 19,
++      "phase": 1,
++      "clock": 487,
++      "result": "Run · 8 yards",
++      "runner": "Tariq Griffin",
++      "first": "Reuben Daniels",
++      "evidence": "Perimeter block: Adrian Howard vs Amari Davenport · delayed pursuit"
++    },
++    {
++      "week": 3,
++      "play": 97,
++      "phase": 3,
++      "clock": 452,
++      "result": "Run · 8 yards",
++      "runner": "Gabriel Kim",
++      "first": "Simon Harris",
++      "evidence": "Perimeter block: Keith Clarke vs Leo Robinson · delayed pursuit"
++    },
++    {
++      "week": 3,
++      "play": 140,
++      "phase": 4,
++      "clock": 285,
++      "result": "Run · 7 yards",
++      "runner": "Hunter Durán",
++      "first": "Simon Harris",
++      "evidence": "Perimeter block: DeAndre Chang vs Daniel Fernández · delayed pursuit"
++    },
++    {
++      "week": 4,
++      "play": 20,
++      "phase": 1,
++      "clock": 275,
++      "result": "Run · 7 yards",
++      "runner": "Ronan Ellington",
++      "first": "Emmanuel Carroll",
++      "evidence": "Perimeter block: Carson Brown vs Dallas Clarke · delayed pursuit"
++    },
++    {
++      "week": 6,
++      "play": 36,
++      "phase": 1,
++      "clock": 40,
++      "result": "Run · 3 yards",
++      "runner": "Gabriel Boyd",
++      "first": "Dallas Clarke",
++      "evidence": "Perimeter block: Samir Buckley vs Dallas Clarke · corner shed to reach runner"
++    },
++    {
++      "week": 6,
++      "play": 44,
++      "phase": 2,
++      "clock": 764,
++      "result": "Run · 6 yards",
++      "runner": "Amari Shah",
++      "first": "Emmanuel Carroll",
++      "evidence": "Perimeter block: Samir Buckley vs Dallas Clarke · delayed pursuit"
++    },
++    {
++      "week": 8,
++      "play": 30,
++      "phase": 1,
++      "clock": 74,
++      "result": "Run · 4 yards",
++      "runner": "Jonah Dixon",
++      "first": "Joshua Garza",
++      "evidence": "Perimeter block: Mason Lee vs Joshua Garza · corner shed to reach runner"
++    },
++    {
++      "week": 10,
++      "play": 70,
++      "phase": 3,
++      "clock": 859,
++      "result": "Run · 9 yards",
++      "runner": "Ellis Lawson",
++      "first": "Emmanuel Carroll",
++      "evidence": "Perimeter block: Joel Esparza vs Dallas Clarke · delayed pursuit"
++    },
++    {
++      "week": 10,
++      "play": 123,
++      "phase": 4,
++      "clock": 366,
++      "result": "Run · 6 yards",
++      "runner": "Tariq Griffin",
++      "first": "Benjamin Sanders",
++      "evidence": "Perimeter block: Jeremiah Andrade vs Marcel Malone · delayed pursuit"
++    },
++    {
++      "week": 10,
++      "play": 138,
++      "phase": 4,
++      "clock": 48,
++      "result": "Run · 4 yards",
++      "runner": "Alec Hale",
++      "first": "Dallas Clarke",
++      "evidence": "Perimeter block: Joel Esparza vs Dallas Clarke · corner shed to reach runner"
++    },
++    {
++      "week": 12,
++      "play": 66,
++      "phase": 2,
++      "clock": 222,
++      "result": "Run · 7 yards",
++      "runner": "Gregory Holland",
++      "first": "Emmanuel Carroll",
++      "evidence": "Perimeter block: Gavin Ford vs Dallas Clarke · delayed pursuit"
++    },
++    {
++      "week": 13,
++      "play": 4,
++      "phase": 1,
++      "clock": 849,
++      "result": "Run · 7 yards",
++      "runner": "Jonah Dixon",
++      "first": "Kenneth Allen",
++      "evidence": "Perimeter block: Mason McCall vs Easton Cameron · delayed pursuit"
++    },
++    {
++      "week": 14,
++      "play": 82,
++      "phase": 3,
++      "clock": 788,
++      "result": "Run · 6 yards",
++      "runner": "Jeremiah Hampton",
++      "first": "Walter Campbell",
++      "evidence": "Perimeter block: Esteban Bennett vs Daniel Fernández · delayed pursuit"
++    },
++    {
++      "week": 15,
++      "play": 26,
++      "phase": 1,
++      "clock": 232,
++      "result": "Run · 15 yards",
++      "runner": "Daniel Harlan",
++      "first": "Dallas Clarke",
++      "evidence": "Perimeter block: Franklin Carroll vs Dallas Clarke · corner shed to reach runner"
++    },
++    {
++      "week": 16,
++      "play": 42,
++      "phase": 2,
++      "clock": 796,
++      "result": "Run · 8 yards",
++      "runner": "Griffin Clemons",
++      "first": "Emmanuel Carroll",
++      "evidence": "Perimeter block: Alec Serrano vs Dallas Clarke · delayed pursuit"
++    },
++    {
++      "week": 16,
++      "play": 147,
++      "phase": 4,
++      "clock": 227,
++      "result": "Run · 3 yards",
++      "runner": "Jonah Dixon",
++      "first": "Chase Fields",
++      "evidence": "Perimeter block: Adrian Howard vs Chase Fields · corner shed to reach runner"
++    },
++    {
++      "week": 18,
++      "play": 66,
++      "phase": 2,
++      "clock": 112,
++      "result": "Run · 10 yards",
++      "runner": "Theo Vega",
++      "first": "Simon Harris",
++      "evidence": "Perimeter block: Jay Caldwell vs Leo Robinson · delayed pursuit"
++    },
++    {
++      "week": 18,
++      "play": 138,
++      "phase": 4,
++      "clock": 207,
++      "result": "Run · 8 yards",
++      "runner": "Jonah Dixon",
++      "first": "Aaron Choi",
++      "evidence": "Perimeter block: Adrian Howard vs Anton Carr · delayed pursuit"
++    }
++  ]
++}
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/film-after-507301.json b/Tools/Experiments/OrdinaryReceiverBlocks/film-after-507301.json
+new file mode 100644
+index 0000000..c3c9d56
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/film-after-507301.json
+@@ -0,0 +1,216 @@
++{
++  "seed": 507301,
++  "games": [
++    {
++      "week": 1,
++      "fixture": 214,
++      "book": "716aa70b46f9066cc2253aabe6096a039d12c0a218f98bf119318c9b5252d616",
++      "player_lines": 87
++    },
++    {
++      "week": 2,
++      "fixture": 135,
++      "book": "90b62c9595bc924addc6e3d76069ba79ff593d042fda7492cc973a1e40486d92",
++      "player_lines": 89
++    },
++    {
++      "week": 3,
++      "fixture": 227,
++      "book": "e2f56eef45e642c1d14d9d0deaebb3bb1595fa80c77f0051b320366abb055d2b",
++      "player_lines": 90
++    },
++    {
++      "week": 4,
++      "fixture": 34,
++      "book": "14b74cd118b4d05be8de42330f9ddb835545b31874ed97caa57e8e5289574a0d",
++      "player_lines": 90
++    },
++    {
++      "week": 5,
++      "fixture": 71,
++      "book": "f2c3e1229011d246b4e5105309994d5cc837c733b3213171153ff0aafb1e3edf",
++      "player_lines": 86
++    },
++    {
++      "week": 6,
++      "fixture": 87,
++      "book": "126d307e4f764d6c7c5b5cc70736a8853c5035ac199f9af71ffbdc1d541be3b1",
++      "player_lines": 88
++    },
++    {
++      "week": 7,
++      "fixture": 103,
++      "book": "62a4d4a6c0a6b835afbc1eef8d40accd52b393e08252e3890eeac30223ad8e5a",
++      "player_lines": 89
++    },
++    {
++      "week": 8,
++      "fixture": 178,
++      "book": "b643cde4c665aed5bed74cae52b7d85911968c8d11222018c8b83d3e17cfd3da",
++      "player_lines": 86
++    },
++    {
++      "week": 9,
++      "fixture": 151,
++      "book": "f7c24b171dbce0106ee7aa01ae6ad00767f0f6b57e0770fa99d854fbf54027ee",
++      "player_lines": 86
++    },
++    {
++      "week": 11,
++      "fixture": 119,
++      "book": "9ba2a0e9f9a182654dd128dc3117e6c4476f76775682f126492d220dd4282ae8",
++      "player_lines": 86
++    },
++    {
++      "week": 12,
++      "fixture": 167,
++      "book": "8d619372c0170f19e2a9650bfcf91edf16b0fae1b8b477ae92b5f1cffe72ba71",
++      "player_lines": 89
++    },
++    {
++      "week": 13,
++      "fixture": 3,
++      "book": "560bfa5769d4e083f650be69a9f6d63dad83eabe5e8039dfd3db8b600b42e821",
++      "player_lines": 87
++    },
++    {
++      "week": 14,
++      "fixture": 243,
++      "book": "d86d33b99e91e69fdfcee9f5a0e603ade5cec0eb04e578c78578a86087d670af",
++      "player_lines": 85
++    },
++    {
++      "week": 15,
++      "fixture": 55,
++      "book": "567988f4531a89fba1baf7172650dfa8dbecce1a948b15026dc1f178fb46eb83",
++      "player_lines": 85
++    },
++    {
++      "week": 16,
++      "fixture": 19,
++      "book": "24225c14c0698b5d5be71bb4e0a056e1138d06773f1e79beeee93500e63e7fdd",
++      "player_lines": 88
++    },
++    {
++      "week": 17,
++      "fixture": 194,
++      "book": "4b36624cb0a6fe68c04c83dc72208bb748c36c65977f3682e86322d8cefa493c",
++      "player_lines": 85
++    },
++    {
++      "week": 18,
++      "fixture": 258,
++      "book": "5e9673a72d81e10f8f0448a06d39dfffb63cffec1a3c4b75fd9c53943e2f9d91",
++      "player_lines": 90
++    }
++  ],
++  "reopened": {
++    "schedule": "df7053b9d055683aa9c59ddaab1c050c5543e6db062e6fbbfb17646e8679e439",
++    "statistics": "303b6d7864e8458a6a6c6c3ffa6aab74a5088ae1ae4ed23684802c4280149434",
++    "teamStatistics": "a6f324508fc056c530bc110cf0526b39b3bbbbd265328d3a84744e3eebd53e87",
++    "random": "89e3460bcb17c5b85df728dff4d62f6e8e1589b95350b9ca82293043ef534e05",
++    "injuriesByPlayer": "42c4fe80f214d35fdbba90521821bf3315cd47e5fb5fb0c7ff4d443bef172c97"
++  },
++  "blocks": [
++    {
++      "week": 2,
++      "play": 3,
++      "phase": 1,
++      "clock": 845,
++      "result": "Run · 3 yards",
++      "runner": "Jackson Frost",
++      "first": "Brandon Walden",
++      "evidence": "Perimeter block: Landon Watson vs Brandon Walden · corner shed to reach runner"
++    },
++    {
++      "week": 4,
++      "play": 35,
++      "phase": 1,
++      "clock": 30,
++      "result": "Run · 5 yards",
++      "runner": "Rashad Bowen",
++      "first": "Brennan Kim",
++      "evidence": "Perimeter block: Levi Carter vs Brandon Walden · delayed pursuit"
++    },
++    {
++      "week": 6,
++      "play": 38,
++      "phase": 2,
++      "clock": 895,
++      "result": "Run · 17 yards",
++      "runner": "David Esparza",
++      "first": "Andrés Akins",
++      "evidence": "Perimeter block: Aaron Thompson vs Felix Grant · delayed pursuit"
++    },
++    {
++      "week": 7,
++      "play": 86,
++      "phase": 3,
++      "clock": 600,
++      "result": "Run · 6 yards",
++      "runner": "Eli Navarro",
++      "first": "Brennan Kim",
++      "evidence": "Perimeter block: Nico Blackwell vs Brandon Walden · delayed pursuit"
++    },
++    {
++      "week": 8,
++      "play": 98,
++      "phase": 3,
++      "clock": 489,
++      "result": "Run · 15 yards",
++      "runner": "Spencer Rivera",
++      "first": "Louis Lewis",
++      "evidence": "Perimeter block: Fernando Morales vs Clifton Little · delayed pursuit"
++    },
++    {
++      "week": 9,
++      "play": 5,
++      "phase": 1,
++      "clock": 756,
++      "result": "Run · 4 yards",
++      "runner": "Spencer Rivera",
++      "first": "Christian Maxwell",
++      "evidence": "Perimeter block: Fernando Morales vs Kelvin Gallagher · delayed pursuit"
++    },
++    {
++      "week": 9,
++      "play": 139,
++      "phase": 4,
++      "clock": 318,
++      "result": "Run · 7 yards",
++      "runner": "Spencer Rivera",
++      "first": "DeAndre Fox",
++      "evidence": "Perimeter block: Jonah Chandler vs Rafael Hardy · delayed pursuit"
++    },
++    {
++      "week": 14,
++      "play": 105,
++      "phase": 3,
++      "clock": 101,
++      "result": "Run · 16 yards",
++      "runner": "Kelvin Marín",
++      "first": "Brennan Kim",
++      "evidence": "Perimeter block: Jalen Baldwin vs Brandon Walden · delayed pursuit"
++    },
++    {
++      "week": 16,
++      "play": 103,
++      "phase": 3,
++      "clock": 478,
++      "result": "Run · 4 yards",
++      "runner": "Donovan Little",
++      "first": "Heath Briggs",
++      "evidence": "Perimeter block: Orlando Park vs Felix Grant · delayed pursuit"
++    },
++    {
++      "week": 17,
++      "play": 79,
++      "phase": 3,
++      "clock": 803,
++      "result": "Run · 6 yards",
++      "runner": "Spencer Rivera",
++      "first": "Bradley Diallo",
++      "evidence": "Perimeter block: Fernando Morales vs Lorenzo Walker · delayed pursuit"
++    }
++  ]
++}
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/film-reconciliation.json b/Tools/Experiments/OrdinaryReceiverBlocks/film-reconciliation.json
+new file mode 100644
+index 0000000..2f09feb
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/film-reconciliation.json
+@@ -0,0 +1,18 @@
++{
++  "paired_fixture_count": 816,
++  "plays": 127313,
++  "calendar_seeds": [
++    168817,
++    507301,
++    640239
++  ],
++  "canonical_aggregate_sha256": "3eef850d4ec3d93a4975a1c5745a804fe9285e9758090e6538201e432d8b2f8f",
++  "chart_in_two_signed_seasons": {
++    "delayed": 23,
++    "shed": 6
++  },
++  "individual_game_lines_in_signed_seasons": 3008,
++  "reopened_player_season_lines": 3252,
++  "older_uncharted_rows_compared": 330,
++  "native_tests": 6
++}
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/film-the-receivers-block.zip b/Tools/Experiments/OrdinaryReceiverBlocks/film-the-receivers-block.zip
+new file mode 100644
+index 0000000000000000000000000000000000000000..8225e6e8f6f7f89ce652e1e64989556299b62f9c
+GIT binary patch
+literal 3652
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/follow.swift b/Tools/Experiments/OrdinaryReceiverBlocks/follow.swift
+new file mode 100644
+index 0000000..a0c917e
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/follow.swift
+@@ -0,0 +1,25 @@
++import Foundation
++import PersonnelCore
++
++let seed: UInt64 = 168817
++var career = Career(seed: seed)
++try career.acceptJob(career.openings[0])
++for (fixtureID, playID) in [(90, 4), (167, 17)] {
++    let fixture = career.schedule.first { $0.id == fixtureID }!
++    let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++    let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++    let wide = home.depth(at: .wr)[fixture.id % 2]
++    for power in [50.0, 90.0] {
++        var changed = home
++        changed.players[changed.players.firstIndex { $0.id == wide.id }!].skills.power = power
++        var game = try FootballGame(home: changed, away: away, seed: seed * 5141 + UInt64(fixture.id))
++        while let p = game.advance() {
++            guard p.id == playID else { continue }
++            let film = p.film(name: { people[$0]?.name ?? "Uncharted" })
++            print("\(fixtureID) / \(playID) / \(wide.name) power \(Int(power)) / \(film.result)")
++            for fact in film.chart { print(fact.line) }
++            break
++        }
++    }
++}
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/main.swift b/Tools/Experiments/OrdinaryReceiverBlocks/main.swift
+new file mode 100644
+index 0000000..3e5841b
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/main.swift
+@@ -0,0 +1,90 @@
++import Foundation
++import PersonnelCore
++
++struct Divergence: Encodable {
++    let fixture, play, phase, seconds, spot, down, distance: Int
++    let offense, opponent, back, receiver, oppositeCorner, weakerFirst, strongerFirst: String
++    let weakerGain, strongerGain: Int
++    let weakerFilm, strongerFilm: [String]
++}
++
++struct Calendar: Encodable {
++    let seed: UInt64
++    var games = 0, equalEvents = 0, fullGameMatches = 0
++    var pairedRuns = 0, divergentRuns = 0, gainChanges = 0, firstContactChanges = 0
++    var alignedCornerAffected = 0, receiverIdentified = 0
++    var otherFirstDifferences = [String: Int]()
++    var examples = [Divergence]()
++}
++
++func ordinary(_ p: PlayEvent, _ athletes: [Int: Athlete]) -> Bool {
++    p.kind == .run && p.receiverMotion == nil && p.readOption == nil && p.sneak == nil &&
++        p.carrierID.flatMap { athletes[$0]?.position } == .rb && p.runRead != nil
++}
++
++var calendars = [Calendar]()
++for value in CommandLine.arguments.dropFirst() {
++    let seed = UInt64(value)!
++    var league = Career(seed: seed), result = Calendar(seed: seed)
++    try league.acceptJob(league.openings[0])
++    for fixture in league.schedule where fixture.week <= 18 {
++        let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let athletes = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++        let wide = home.depth(at: .wr)[fixture.id % 2]
++        let index = home.players.firstIndex { $0.id == wide.id }!
++        var lighter = home, stronger = home
++        lighter.players[index].skills.power = 50
++        stronger.players[index].skills.power = 90
++        let gameSeed = seed * 5141 + UInt64(fixture.id)
++        var first = try FootballGame(home: lighter, away: away, seed: gameSeed)
++        var second = try FootballGame(home: stronger, away: away, seed: gameSeed)
++        result.games += 1
++        while true {
++            let a = first.advance(), b = second.advance()
++            guard let a, let b else {
++                precondition(a == nil && b == nil)
++                result.fullGameMatches += 1
++                break
++            }
++            let receiverSlot = a.offensiveUnit.firstIndex(of: wide.id)
++            let matchedRun = (receiverSlot == 7 || receiverSlot == 8) &&
++                a.offenseID == home.id && a.offenseID == b.offenseID &&
++                a.carrierID == b.carrierID && a.offensiveUnit == b.offensiveUnit &&
++                a.defensiveUnit == b.defensiveUnit && ordinary(a, athletes) && ordinary(b, athletes)
++            if matchedRun { result.pairedRuns += 1 }
++            if a == b { result.equalEvents += 1; continue }
++            guard matchedRun, let slot = receiverSlot, let carrier = a.carrierID else {
++                result.otherFirstDifferences[a.kind.rawValue + "/" + b.kind.rawValue, default: 0] += 1
++                break
++            }
++            result.divergentRuns += 1
++            let left = a.runRead?.firstContact?.defenderID, right = b.runRead?.firstContact?.defenderID
++            let corner = a.defensiveUnit[slot]
++            if a.yards != b.yards { result.gainChanges += 1 }
++            if left != right { result.firstContactChanges += 1 }
++            if left == corner || right == corner { result.alignedCornerAffected += 1 }
++            func facts(_ play: PlayEvent) -> [String] {
++                let film = play.film(name: { athletes[$0]?.name ?? "Uncharted" })
++                return [film.result, play.detail] + (film.credits + film.chart).map { $0.line }
++            }
++            let leftFilm = facts(a), rightFilm = facts(b)
++            if a.blockerID == wide.id || b.blockerID == wide.id ||
++                (leftFilm + rightFilm).contains(where: { $0.contains(wide.name) }) { result.receiverIdentified += 1 }
++            if result.examples.count < 12 && a.yards != b.yards && (left == corner || right == corner) {
++                result.examples.append(Divergence(fixture: fixture.id, play: a.id, phase: a.quarter,
++                    seconds: a.seconds, spot: a.spot, down: a.down, distance: a.toGo,
++                    offense: home.name, opponent: away.name, back: athletes[carrier]!.name,
++                    receiver: wide.name, oppositeCorner: athletes[corner]!.name,
++                    weakerFirst: left.flatMap { athletes[$0]?.name } ?? "Uncharted",
++                    strongerFirst: right.flatMap { athletes[$0]?.name } ?? "Uncharted",
++                    weakerGain: a.yards, strongerGain: b.yards, weakerFilm: leftFilm, strongerFilm: rightFilm))
++            }
++            break
++        }
++    }
++    calendars.append(result)
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++FileHandle.standardOutput.write(try encoder.encode(calendars))
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/original-replay.zip b/Tools/Experiments/OrdinaryReceiverBlocks/original-replay.zip
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d98068297bf4a2325fb74a7e9ad0c59ead53f8b
+GIT binary patch
+literal 11654
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/paired-matched-plays.txt b/Tools/Experiments/OrdinaryReceiverBlocks/paired-matched-plays.txt
+new file mode 100644
+index 0000000..e7f3deb
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/paired-matched-plays.txt
+@@ -0,0 +1,20 @@
++90 / 4 / Darius Blake power 50 / Run · 5 yards
++Blocking: Downhill · Block developing
++Runner's read: Pressed the block · Inside
++Perimeter block: Darius Blake vs Joshua Garza · corner shed to reach runner
++First contact: Joshua Garza · tackle made · 0 yd after
++Offensive scheme: Max protection
++90 / 4 / Darius Blake power 90 / Run · 16 yards
++Blocking: Downhill · Block developing
++Runner's read: Pressed the block · Inside
++Perimeter block: Darius Blake vs Joshua Garza · delayed pursuit
++First contact: Remy Davenport · tackle broken · 11 yd after
++Offensive scheme: Max protection
++167 / 17 / Noel Sanders power 50 / Run · 4 yards
++Blocking: Wide zone · Crease open
++Runner's read: Pressed the block · Outside
++First contact: Solomon Cook · tackle made · 3 yd after
++167 / 17 / Noel Sanders power 90 / Run · 5 yards
++Blocking: Wide zone · Crease open
++Runner's read: Pressed the block · Outside
++First contact: Brandon Douglas · tackle made · 4 yd after
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py b/Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py
+new file mode 100644
+index 0000000..0bc8b0d
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/reconcile.py
+@@ -0,0 +1,77 @@
++"""Digest signed Windows gamebooks and season boxes, with and without optional receiver-block evidence."""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++
++from season import engine, read_career
++
++
++def canonical(value, field=""):
++    if isinstance(value, dict):
++        return {k: canonical(v, k) for k, v in value.items()}
++    if isinstance(value, list):
++        if field in ("runs", "locations"):
++            assert len(value) % 2 == 0 and len(set(value[::2])) == len(value) // 2
++            return {k: canonical(v) for k, v in zip(value[::2], value[1::2])}
++        return [canonical(v) for v in value]
++    return value
++
++
++def digest(value):
++    return hashlib.sha256(json.dumps(canonical(value), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
++
++
++def play(exe, saves, seed):
++    saves.mkdir(parents=True)
++    games, observations = [], []
++    with engine(exe, saves.resolve()) as send:
++        openings = send("new", seed=seed)
++        key = openings["careerID"]
++        send("job", key=openings["rows"][0]["key"])
++        for week in range(1, 19):
++            send("week")
++            career = read_career(saves / (key + ".career"), include_history=False)
++            book = career.get("latestGame", {})
++            fixture = book.get("playedFixture", {}).get("scheduled", {})
++            if fixture.get("week") != week:
++                continue
++            people = {p["id"]: p for c in career["clubs"] for p in c["players"]}
++            film = {r["key"]: r for r in send("view", screen="Film")["rows"]}
++            for p in book["events"]:
++                read = p.get("runRead", {})
++                block = read.pop("receiverBlock", None)
++                if block is None:
++                    continue
++                wr, corner = block["receiverID"], block["cornerID"]
++                slot = p["offensiveUnit"].index(wr)
++                assert slot in (7, 8) and p["defensiveUnit"][slot] == corner
++                assert people[wr]["position"] == "WR" and people[corner]["position"] == "CB"
++                row = film[str(p["id"])]
++                chart = [f for f in row["snapChart"] if f.startswith("Perimeter block:")]
++                assert len(chart) == 1 and all(people[i]["name"] in chart[0] for i in (wr, corner))
++                assert all("Perimeter block" not in text for text in row["cells"] + [row["detail"]])
++                if len(observations) < 4:
++                    defense = book["awayID"] if p["offenseID"] == book["homeID"] else book["homeID"]
++                    for club, who in ((p["offenseID"], wr), (defense, corner)):
++                        box = send("view", screen=f"Box/{club}/player/{who}")
++                        line = next(r for r in box["rows"] if r["key"] == str(p["id"]))
++                        assert chart[0] in line["snapChart"]
++                observations.append(dict(week=week, play=p["id"], phase=p["quarter"], clock=p["seconds"],
++                                         result=row["cells"][2], runner=people[p["carrierID"]]["name"],
++                                         first=people[read["firstContact"]["defenderID"]]["name"], evidence=chart[0]))
++            games.append(dict(week=week, fixture=fixture["fixture"], book=digest(book), player_lines=len(book["players"])))
++        send("load", key=key)
++        saved = read_career(saves / (key + ".career"), include_history=False)
++        season = {k: digest(saved.get(k)) for k in ("schedule", "statistics", "teamStatistics", "random", "injuriesByPlayer")}
++        assert len(games) == 17
++    return dict(seed=seed, games=games, reopened=season, blocks=observations)
++
++
++if __name__ == "__main__":
++    args = argparse.ArgumentParser(description=__doc__)
++    args.add_argument("engine", type=Path)
++    args.add_argument("fresh", type=Path)
++    args.add_argument("seed", type=int)
++    p = args.parse_args()
++    print(json.dumps(play(p.engine.resolve(), p.fresh, p.seed), indent=2))
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/season.py b/Tools/Experiments/OrdinaryReceiverBlocks/season.py
+new file mode 100644
+index 0000000..94aec3c
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/season.py
+@@ -0,0 +1,75 @@
++"""Sign a fresh Windows job and reopen ordinary running-play film from both participants' boxes."""
++import argparse
++import json
++import runpy
++import sys
++from pathlib import Path
++
++root = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(root / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(root / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def season(exe, folder, seed):
++    folder.mkdir(parents=True)
++    games, checks, wr_named = set(), 0, 0
++    samples = []
++    with engine(exe.resolve(), folder.resolve()) as send:
++        offers = send("new", seed=seed)
++        key = offers["careerID"]
++        send("job", key=offers["rows"][0]["key"])
++        for week in range(1, 19):
++            send("week")
++            career = read_career(folder / (key + ".career"), include_history=False)
++            book = career.get("latestGame", {})
++            scheduled = book.get("playedFixture", {}).get("scheduled", {})
++            if scheduled.get("week") != week or scheduled["fixture"] in games:
++                continue
++            games.add(scheduled["fixture"])
++            people = {p["id"]: p for t in career["clubs"] for p in t["players"]}
++            by_team = {t["id"]: t["name"] for t in career["clubs"]}
++            film = {r["key"]: r for r in send("view", screen="Film")["rows"]}
++            for p in book["events"]:
++                run = p.get("runRead", {})
++                if (p["kind"] != "run" or p.get("readOption") or p.get("sneak")
++                    or p.get("receiverMotion") or not run
++                    or people[p["carrierID"]]["position"] != "RB"):
++                    continue
++                who = run.get("firstContact", {}).get("defenderID")
++                slots = [i for i in (7, 8) if p["defensiveUnit"][i] == who]
++                if not slots:
++                    continue
++                wide = p["offensiveUnit"][slots[0]]
++                if people[wide]["position"] != "WR" or people[who]["position"] != "CB":
++                    continue
++                row = film[str(p["id"])]
++                receiver, corner = people[wide]["name"], people[who]["name"]
++                checks += 1
++                fact_text = "\n".join(row["cells"] + [row.get("detail", "")] + row.get("snapChart", []))
++                wr_named += receiver in fact_text
++                if len(samples) < 6:
++                    offense = p["offenseID"]
++                    defense = book["awayID"] if offense == book["homeID"] else book["homeID"]
++                    receiver_box = send("view", screen=f"Box/{offense}/player/{wide}")
++                    corner_box = send("view", screen=f"Box/{defense}/player/{who}")
++                    for box in (receiver_box, corner_box):
++                        assert str(p["id"]) in {r["key"] for r in box["rows"]}
++                    samples.append(dict(week=week, play=p["id"], clock=p["seconds"], quarter=p["quarter"],
++                                        offense=by_team[offense], defense=by_team[defense],
++                                        back=people[p["carrierID"]]["name"], receiver=receiver, corner=corner,
++                                        gain=p["yards"], track=run.get("fitTrack"), film=fact_text,
++                                        receiver_snap=next(r.get("snapChart", []) for r in receiver_box["rows"] if r["key"] == str(p["id"]))))
++        assert len(games) == 17
++        send("load", key=key)
++    return dict(seed=seed, games=len(games), aligned_corner_contacts=checks, receiver_named_in_film=wr_named, samples=samples)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("fresh", type=Path)
++    parser.add_argument("seed", type=int)
++    args = parser.parse_args()
++    print(json.dumps(season(args.engine, args.fresh, args.seed), indent=2))
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/signed-season-168817.json b/Tools/Experiments/OrdinaryReceiverBlocks/signed-season-168817.json
+new file mode 100644
+index 0000000..bf0faa6
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/signed-season-168817.json
+@@ -0,0 +1,128 @@
++{
++  "seed": 168817,
++  "games": 17,
++  "aligned_corner_contacts": 6,
++  "receiver_named_in_film": 0,
++  "samples": [
++    {
++      "week": 6,
++      "play": 36,
++      "clock": 40,
++      "quarter": 1,
++      "offense": "Pacific Point Terns",
++      "defense": "Mill Creek Foundry",
++      "back": "Gabriel Boyd",
++      "receiver": "Samir Buckley",
++      "corner": "Dallas Clarke",
++      "gain": 3,
++      "track": "Outside",
++      "film": "Q1 0:40\nPacific Point Terns\nRun · 3 yards\n3\nQ1 0:40 · 1 & 10 · Own 33 · Pacific Point Terns\nRunner: Gabriel Boyd\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Dallas Clarke · tackle made · 0 yd after",
++      "receiver_snap": [
++        "Blocking: Wide zone · Crease open",
++        "Runner's read: Got downhill immediately · Outside",
++        "First contact: Dallas Clarke · tackle made · 0 yd after"
++      ]
++    },
++    {
++      "week": 8,
++      "play": 30,
++      "clock": 74,
++      "quarter": 1,
++      "offense": "Mill Creek Foundry",
++      "defense": "Blue Ridge Lanterns",
++      "back": "Jonah Dixon",
++      "receiver": "Mason Lee",
++      "corner": "Joshua Garza",
++      "gain": 4,
++      "track": "Outside",
++      "film": "Q1 1:14\nMill Creek Foundry\nRun · 4 yards\n4\nQ1 1:14 · 3 & 3 · Opponent 49 · Mill Creek Foundry\nRunner: Jonah Dixon\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Joshua Garza · tackle made · 0 yd after\nOffensive scheme: Spread vertical",
++      "receiver_snap": [
++        "Blocking: Wide zone · Crease open",
++        "Runner's read: Got downhill immediately · Outside",
++        "First contact: Joshua Garza · tackle made · 0 yd after",
++        "Offensive scheme: Spread vertical"
++      ]
++    },
++    {
++      "week": 10,
++      "play": 138,
++      "clock": 48,
++      "quarter": 4,
++      "offense": "Redwood City Lynx",
++      "defense": "Mill Creek Foundry",
++      "back": "Alec Hale",
++      "receiver": "Joel Esparza",
++      "corner": "Dallas Clarke",
++      "gain": 4,
++      "track": "Outside",
++      "film": "Q4 0:48\nRedwood City Lynx\nRun · 4 yards\n4\nQ4 0:48 · 2 & 5 · Opponent 48 · Redwood City Lynx\nRunner: Alec Hale\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Dallas Clarke · contact before exit · 1 yd after",
++      "receiver_snap": [
++        "Blocking: Wide zone · Crease open",
++        "Runner's read: Got downhill immediately · Outside",
++        "First contact: Dallas Clarke · contact before exit · 1 yd after"
++      ]
++    },
++    {
++      "week": 13,
++      "play": 133,
++      "clock": 559,
++      "quarter": 4,
++      "offense": "Mill Creek Foundry",
++      "defense": "Rain City Cedars",
++      "back": "Jonah Dixon",
++      "receiver": "Jeremiah Andrade",
++      "corner": "Connor Guzmán",
++      "gain": 5,
++      "track": "Cutback",
++      "film": "Q4 9:19\nMill Creek Foundry\nRun · 5 yards\n5\nQ4 9:19 · 2 & 10 · Own 20 · Mill Creek Foundry\nRunner: Jonah Dixon\nBlocking: Wide zone · Block developing\nRunner's read: Pressed the block · Cutback\nBackside block: Edgar Myers stayed square vs Julian Gallagher · tackle held leverage\nFirst contact: Connor Guzmán · tackle made · 0 yd after\nOffensive scheme: Spread vertical",
++      "receiver_snap": [
++        "Blocking: Wide zone · Block developing",
++        "Runner's read: Pressed the block · Cutback",
++        "Backside block: Edgar Myers stayed square vs Julian Gallagher · tackle held leverage",
++        "First contact: Connor Guzmán · tackle made · 0 yd after",
++        "Offensive scheme: Spread vertical"
++      ]
++    },
++    {
++      "week": 15,
++      "play": 26,
++      "clock": 232,
++      "quarter": 1,
++      "offense": "Big Bend Rooks",
++      "defense": "Mill Creek Foundry",
++      "back": "Daniel Harlan",
++      "receiver": "Franklin Carroll",
++      "corner": "Dallas Clarke",
++      "gain": 15,
++      "track": "Outside",
++      "film": "Q1 3:52\nBig Bend Rooks\nRun · 15 yards\n15\nQ1 3:52 · 1 & 10 · Own 8 · Big Bend Rooks\nRunner: Daniel Harlan\nBlocking: Wide zone · Crease open\nRunner's read: Got downhill immediately · Outside\nFirst contact: Dallas Clarke · tackle broken · 10 yd after\nOffensive scheme: Max protection",
++      "receiver_snap": [
++        "Blocking: Wide zone · Crease open",
++        "Runner's read: Got downhill immediately · Outside",
++        "First contact: Dallas Clarke · tackle broken · 10 yd after",
++        "Offensive scheme: Max protection"
++      ]
++    },
++    {
++      "week": 16,
++      "play": 147,
++      "clock": 227,
++      "quarter": 4,
++      "offense": "Mill Creek Foundry",
++      "defense": "Red Mesa Bighorns",
++      "back": "Jonah Dixon",
++      "receiver": "Adrian Howard",
++      "corner": "Chase Fields",
++      "gain": 3,
++      "track": "Cutback",
++      "film": "Q4 3:47\nMill Creek Foundry\nRun · 3 yards\n3\nQ4 3:47 · 2 & 3 · Own 49 · Mill Creek Foundry\nRunner: Jonah Dixon\nBlocking: Wide zone · Block developing\nRunner's read: Pressed the block · Cutback\nBackside block: Abel Pierce shot the gap vs Harold Archer · guard won leverage\nFirst contact: Chase Fields · tackle made · 0 yd after\nOffensive scheme: Spread vertical",
++      "receiver_snap": [
++        "Blocking: Wide zone · Block developing",
++        "Runner's read: Pressed the block · Cutback",
++        "Backside block: Abel Pierce shot the gap vs Harold Archer · guard won leverage",
++        "First contact: Chase Fields · tackle made · 0 yd after",
++        "Offensive scheme: Spread vertical"
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/signed-season-507301.json b/Tools/Experiments/OrdinaryReceiverBlocks/signed-season-507301.json
+new file mode 100644
+index 0000000..f9e3fc5
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/signed-season-507301.json
+@@ -0,0 +1,48 @@
++{
++  "seed": 507301,
++  "games": 17,
++  "aligned_corner_contacts": 2,
++  "receiver_named_in_film": 0,
++  "samples": [
++    {
++      "week": 2,
++      "play": 3,
++      "clock": 845,
++      "quarter": 1,
++      "offense": "Golden Gate Seals",
++      "defense": "Granite Coast Breakers",
++      "back": "Jackson Frost",
++      "receiver": "Landon Watson",
++      "corner": "Brandon Walden",
++      "gain": 3,
++      "track": "Outside",
++      "film": "Q1 14:05\nGolden Gate Seals\nRun · 3 yards\n3\nQ1 14:05 · 2 & 1 · Own 43 · Golden Gate Seals\nRunner: Jackson Frost\nBlocking: Wide zone · Crease open\nRunner's read: Pressed the block · Outside\nFirst contact: Brandon Walden · tackle made · 1 yd after\nOffensive scheme: Quick game",
++      "receiver_snap": [
++        "Blocking: Wide zone · Crease open",
++        "Runner's read: Pressed the block · Outside",
++        "First contact: Brandon Walden · tackle made · 1 yd after",
++        "Offensive scheme: Quick game"
++      ]
++    },
++    {
++      "week": 16,
++      "play": 104,
++      "clock": 434,
++      "quarter": 3,
++      "offense": "Port Union Beacons",
++      "defense": "Granite Coast Breakers",
++      "back": "Donovan Little",
++      "receiver": "Jalen Baldwin",
++      "corner": "Brandon Walden",
++      "gain": 20,
++      "track": null,
++      "film": "Q3 7:14\nPort Union Beacons\nRun · 20 yards\n20\nQ3 7:14 · 3 & 3 · Own 35 · Port Union Beacons\nRunner: Donovan Little\nBlocking: Downhill · Crease open\nRunner's read: Got downhill immediately\nFirst contact: Brandon Walden · tackle made · 1 yd after\nOffensive scheme: Quick game",
++      "receiver_snap": [
++        "Blocking: Downhill · Crease open",
++        "Runner's read: Got downhill immediately",
++        "First contact: Brandon Walden · tackle made · 1 yd after",
++        "Offensive scheme: Quick game"
++      ]
++    }
++  ]
++}
+diff --git a/Tools/Experiments/OrdinaryReceiverBlocks/six-paired-calendars.json b/Tools/Experiments/OrdinaryReceiverBlocks/six-paired-calendars.json
+new file mode 100644
+index 0000000..66e8b3b
+--- /dev/null
++++ b/Tools/Experiments/OrdinaryReceiverBlocks/six-paired-calendars.json
+@@ -0,0 +1,1383 @@
++[
++  {
++    "alignedCornerAffected": 7,
++    "divergentRuns": 17,
++    "equalEvents": 30893,
++    "examples": [
++      {
++        "back": "Ellis Lawson",
++        "distance": 10,
++        "down": 1,
++        "fixture": 167,
++        "offense": "Redwood City Lynx",
++        "opponent": "Granite Coast Breakers",
++        "oppositeCorner": "Solomon Cook",
++        "phase": 1,
++        "play": 17,
++        "receiver": "Noel Sanders",
++        "seconds": 520,
++        "spot": 84,
++        "strongerFilm": [
++          "Run · 5 yards",
++          "Ellis Lawson pressed the block before cutting upfield.",
++          "Runner: Ellis Lawson",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Brandon Douglas · tackle made · 4 yd after"
++        ],
++        "strongerFirst": "Brandon Douglas",
++        "strongerGain": 5,
++        "weakerFilm": [
++          "Run · 4 yards",
++          "Ellis Lawson pressed the block before cutting upfield.",
++          "Runner: Ellis Lawson",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Solomon Cook · tackle made · 3 yd after"
++        ],
++        "weakerFirst": "Solomon Cook",
++        "weakerGain": 4
++      },
++      {
++        "back": "Jack Marshall",
++        "distance": 6,
++        "down": 2,
++        "fixture": 90,
++        "offense": "Cascade Ridge Stags",
++        "opponent": "Blue Ridge Lanterns",
++        "oppositeCorner": "Joshua Garza",
++        "phase": 1,
++        "play": 4,
++        "receiver": "Darius Blake",
++        "seconds": 789,
++        "spot": 52,
++        "strongerFilm": [
++          "Run · 16 yards",
++          "Jack Marshall pressed the block before cutting upfield.",
++          "Runner: Jack Marshall",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Remy Davenport · tackle broken · 11 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Remy Davenport",
++        "strongerGain": 16,
++        "weakerFilm": [
++          "Run · 5 yards",
++          "Jack Marshall pressed the block before cutting upfield.",
++          "Runner: Jack Marshall",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Joshua Garza · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Joshua Garza",
++        "weakerGain": 5
++      },
++      {
++        "back": "Luis Greene",
++        "distance": 6,
++        "down": 3,
++        "fixture": 107,
++        "offense": "Tidewater Ospreys",
++        "opponent": "Columbia Narrows",
++        "oppositeCorner": "Cecil Baldwin",
++        "phase": 2,
++        "play": 44,
++        "receiver": "Roman Gao",
++        "seconds": 526,
++        "spot": 59,
++        "strongerFilm": [
++          "Run · 4 yards",
++          "Luis Greene pressed the block before cutting upfield.",
++          "Runner: Luis Greene",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "Backside block: Cody Spencer stayed square vs Lance Corbett · guard won leverage",
++          "First contact: Carter Shah · assisted by Cecil Baldwin · 1 yd after",
++          "Offensive scheme: Spread vertical",
++          "Dime back: Dallas Clarke",
++          "Inside end: Donovan Powell"
++        ],
++        "strongerFirst": "Carter Shah",
++        "strongerGain": 4,
++        "weakerFilm": [
++          "Run · 3 yards",
++          "Luis Greene pressed the block before cutting upfield.",
++          "Runner: Luis Greene",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "Backside block: Cody Spencer stayed square vs Lance Corbett · guard won leverage",
++          "First contact: Cecil Baldwin · tackle made · 1 yd after",
++          "Offensive scheme: Spread vertical",
++          "Dime back: Dallas Clarke",
++          "Inside end: Donovan Powell"
++        ],
++        "weakerFirst": "Cecil Baldwin",
++        "weakerGain": 3
++      },
++      {
++        "back": "Marcus Robinson",
++        "distance": 9,
++        "down": 2,
++        "fixture": 138,
++        "offense": "Columbia Narrows",
++        "opponent": "Gulf Landing Skippers",
++        "oppositeCorner": "Cole Carter",
++        "phase": 4,
++        "play": 139,
++        "receiver": "Isaiah Johnson",
++        "seconds": 404,
++        "spot": 36,
++        "strongerFilm": [
++          "Run · 41 yards",
++          "Marcus Robinson outran Cameron Rhodes-Smith down the sideline.",
++          "Runner: Marcus Robinson",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "Offensive scheme: Spread vertical"
++        ],
++        "strongerFirst": "Uncharted",
++        "strongerGain": 41,
++        "weakerFilm": [
++          "Run · 35 yards",
++          "Marcus Robinson cleared Cameron Rhodes-Smith's first pursuit angle.",
++          "Runner: Marcus Robinson",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "First contact: Cole Carter · forced out · 0 yd after",
++          "Offensive scheme: Spread vertical"
++        ],
++        "weakerFirst": "Cole Carter",
++        "weakerGain": 35
++      },
++      {
++        "back": "Isaac Evans",
++        "distance": 5,
++        "down": 3,
++        "fixture": 6,
++        "offense": "Red Mesa Bighorns",
++        "opponent": "Silver Basin Comets",
++        "oppositeCorner": "Levi Burns",
++        "phase": 4,
++        "play": 151,
++        "receiver": "Alec Serrano",
++        "seconds": 88,
++        "spot": 55,
++        "strongerFilm": [
++          "Run · 44 yards",
++          "Isaac Evans outran Garrett Ferguson down the sideline.",
++          "Runner: Isaac Evans",
++          "Timeout: Defense",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "Offensive scheme: Quick game"
++        ],
++        "strongerFirst": "Uncharted",
++        "strongerGain": 44,
++        "weakerFilm": [
++          "Run · 43 yards",
++          "Isaac Evans cleared Garrett Ferguson's first pursuit angle.",
++          "Runner: Isaac Evans",
++          "Tackle: Levi Taylor",
++          "Timeout: Defense",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "First contact: Levi Burns · tackle broken · 9 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "weakerFirst": "Levi Burns",
++        "weakerGain": 43
++      }
++    ],
++    "firstContactChanges": 7,
++    "fullGameMatches": 139,
++    "gainChanges": 11,
++    "games": 272,
++    "otherFirstDifferences": {
++      "completion/completion": 50,
++      "fumble/fumble": 1,
++      "kickoff/kickoff": 4,
++      "run/run": 61
++    },
++    "pairedRuns": 3088,
++    "receiverIdentified": 0,
++    "seed": 168817
++  },
++  {
++    "alignedCornerAffected": 6,
++    "divergentRuns": 22,
++    "equalEvents": 30752,
++    "examples": [
++      {
++        "back": "Bryce Burgess",
++        "distance": 10,
++        "down": 1,
++        "fixture": 139,
++        "offense": "North Sound Orcas",
++        "opponent": "Magnolia Forge",
++        "oppositeCorner": "Jordan Nelson",
++        "phase": 1,
++        "play": 5,
++        "receiver": "Axel Duarte",
++        "seconds": 768,
++        "spot": 27,
++        "strongerFilm": [
++          "Run · 5 yards",
++          "Bryce Burgess pressed the block before cutting upfield.",
++          "Runner: Bryce Burgess",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Jordan Nelson · tackle made · 0 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "strongerFirst": "Jordan Nelson",
++        "strongerGain": 5,
++        "weakerFilm": [
++          "Run · 2 yards",
++          "Bryce Burgess pressed the block before cutting upfield.",
++          "Runner: Bryce Burgess",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Jordan Nelson · tackle made · 0 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "weakerFirst": "Jordan Nelson",
++        "weakerGain": 2
++      },
++      {
++        "back": "Nico Thompson",
++        "distance": 10,
++        "down": 1,
++        "fixture": 236,
++        "offense": "Piedmont Copperwings",
++        "opponent": "Blue Ridge Lanterns",
++        "oppositeCorner": "Lance Martin",
++        "phase": 2,
++        "play": 56,
++        "receiver": "José Diallo",
++        "seconds": 214,
++        "spot": 39,
++        "strongerFilm": [
++          "Run · 5 yards",
++          "Nico Thompson pressed the block before cutting upfield.",
++          "Runner: Nico Thompson",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Orlando Corbett · contact before exit · 2 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Orlando Corbett",
++        "strongerGain": 5,
++        "weakerFilm": [
++          "Run · 3 yards",
++          "Nico Thompson pressed the block before cutting upfield.",
++          "Runner: Nico Thompson",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Lance Martin · assisted by Jackson Duncan · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Lance Martin",
++        "weakerGain": 3
++      },
++      {
++        "back": "Spencer Rivera",
++        "distance": 10,
++        "down": 1,
++        "fixture": 193,
++        "offense": "Granite Coast Breakers",
++        "opponent": "Magnolia Forge",
++        "oppositeCorner": "Jordan Nelson",
++        "phase": 2,
++        "play": 39,
++        "receiver": "Fernando Morales",
++        "seconds": 900,
++        "spot": 36,
++        "strongerFilm": [
++          "Run · 4 yards",
++          "Spencer Rivera got downhill immediately. Damian Chang stepped forward after repeated gains on the ground.",
++          "Runner: Spencer Rivera",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Aaron Harlan · assisted by Jordan Nelson · 1 yd after",
++          "Run support: Damian Chang",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Aaron Harlan",
++        "strongerGain": 4,
++        "weakerFilm": [
++          "Run · 3 yards",
++          "Spencer Rivera got downhill immediately. Damian Chang stepped forward after repeated gains on the ground.",
++          "Runner: Spencer Rivera",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Jordan Nelson · tackle made · 1 yd after",
++          "Run support: Damian Chang",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Jordan Nelson",
++        "weakerGain": 3
++      },
++      {
++        "back": "Lance Holt",
++        "distance": 1,
++        "down": 2,
++        "fixture": 40,
++        "offense": "North Sound Orcas",
++        "opponent": "Columbia Narrows",
++        "oppositeCorner": "Logan Wynn",
++        "phase": 2,
++        "play": 50,
++        "receiver": "Lincoln Benton",
++        "seconds": 473,
++        "spot": 48,
++        "strongerFilm": [
++          "Run · 16 yards",
++          "Lance Holt cleared Ronan Bellamy's first pursuit angle.",
++          "Runner: Lance Holt",
++          "Tackle: Bennett Joseph",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Pressed the block",
++          "First contact: Logan Wynn · forced the cut · tackle broken · 2 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "strongerFirst": "Logan Wynn",
++        "strongerGain": 16,
++        "weakerFilm": [
++          "Run · 18 yards",
++          "Lance Holt cleared Ronan Bellamy's first pursuit angle.",
++          "Runner: Lance Holt",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Pressed the block",
++          "First contact: Ronan Bellamy · tackle made · 1 yd after",
++          "Forced cut: Bennett Joseph",
++          "Offensive scheme: Quick game"
++        ],
++        "weakerFirst": "Ronan Bellamy",
++        "weakerGain": 18
++      },
++      {
++        "back": "Mohamed Hernández",
++        "distance": 10,
++        "down": 1,
++        "fixture": 214,
++        "offense": "Atlantic Reach Sailors",
++        "opponent": "Cascade Ridge Stags",
++        "oppositeCorner": "Gregory Kim",
++        "phase": 1,
++        "play": 9,
++        "receiver": "Rory Gao",
++        "seconds": 696,
++        "spot": 19,
++        "strongerFilm": [
++          "Run · 6 yards",
++          "Mohamed Hernández pressed the block before cutting upfield.",
++          "Runner: Mohamed Hernández",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Cutback",
++          "Backside block: Russell Bishop stayed square vs Abel Blair · guard won leverage",
++          "First contact: Julian Fowler · tackle made · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Julian Fowler",
++        "strongerGain": 6,
++        "weakerFilm": [
++          "Run · 5 yards",
++          "Mohamed Hernández pressed the block before cutting upfield.",
++          "Runner: Mohamed Hernández",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Cutback",
++          "Backside block: Russell Bishop stayed square vs Abel Blair · guard won leverage",
++          "First contact: Gregory Kim · tackle made · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Gregory Kim",
++        "weakerGain": 5
++      },
++      {
++        "back": "Jackson Frost",
++        "distance": 15,
++        "down": 1,
++        "fixture": 14,
++        "offense": "Golden Gate Seals",
++        "opponent": "Pacific Point Terns",
++        "oppositeCorner": "Amari Mitchell",
++        "phase": 1,
++        "play": 22,
++        "receiver": "Landon Watson",
++        "seconds": 503,
++        "spot": 25,
++        "strongerFilm": [
++          "Run · 6 yards",
++          "Jackson Frost got downhill immediately.",
++          "Runner: Jackson Frost",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Edwin Martin · tackle made · 1 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "strongerFirst": "Edwin Martin",
++        "strongerGain": 6,
++        "weakerFilm": [
++          "Run · 4 yards",
++          "Jackson Frost got downhill immediately.",
++          "Runner: Jackson Frost",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Amari Mitchell · tackle made · 1 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "weakerFirst": "Amari Mitchell",
++        "weakerGain": 4
++      }
++    ],
++    "firstContactChanges": 5,
++    "fullGameMatches": 149,
++    "gainChanges": 17,
++    "games": 272,
++    "otherFirstDifferences": {
++      "completion/completion": 42,
++      "fumble/fumble": 1,
++      "kickoff/kickoff": 3,
++      "run/run": 55
++    },
++    "pairedRuns": 2792,
++    "receiverIdentified": 0,
++    "seed": 507301
++  },
++  {
++    "alignedCornerAffected": 7,
++    "divergentRuns": 12,
++    "equalEvents": 29806,
++    "examples": [
++      {
++        "back": "Nolan Bell",
++        "distance": 10,
++        "down": 2,
++        "fixture": 216,
++        "offense": "Cypress City Kings",
++        "opponent": "Flint Hills Copperheads",
++        "oppositeCorner": "Morgan Carey",
++        "phase": 1,
++        "play": 29,
++        "receiver": "Jared Gibbs",
++        "seconds": 106,
++        "spot": 35,
++        "strongerFilm": [
++          "Run · 4 yards",
++          "Nolan Bell pressed the block before cutting upfield.",
++          "Runner: Nolan Bell",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Bradley Holmes · tackle made · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Bradley Holmes",
++        "strongerGain": 4,
++        "weakerFilm": [
++          "Run · 3 yards",
++          "Nolan Bell pressed the block before cutting upfield.",
++          "Runner: Nolan Bell",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Morgan Carey · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Morgan Carey",
++        "weakerGain": 3
++      },
++      {
++        "back": "Alexander Foster",
++        "distance": 10,
++        "down": 1,
++        "fixture": 48,
++        "offense": "Lake City Herons",
++        "opponent": "Bayou Port Egrets",
++        "oppositeCorner": "Terrence Brooks",
++        "phase": 3,
++        "play": 99,
++        "receiver": "Drew Maxwell",
++        "seconds": 562,
++        "spot": 12,
++        "strongerFilm": [
++          "Run · 7 yards",
++          "Alexander Foster got downhill immediately.",
++          "Runner: Alexander Foster",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Seth Ibrahim · assisted by Terrence Brooks · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Seth Ibrahim",
++        "strongerGain": 7,
++        "weakerFilm": [
++          "Run · 6 yards",
++          "Alexander Foster got downhill immediately.",
++          "Runner: Alexander Foster",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Terrence Brooks · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Terrence Brooks",
++        "weakerGain": 6
++      },
++      {
++        "back": "Tomas Booker",
++        "distance": 10,
++        "down": 1,
++        "fixture": 44,
++        "offense": "Blue Ridge Lanterns",
++        "opponent": "Laurel City Swifts",
++        "oppositeCorner": "Heath McBride",
++        "phase": 1,
++        "play": 29,
++        "receiver": "Samuel Mack",
++        "seconds": 129,
++        "spot": 17,
++        "strongerFilm": [
++          "Run · 8 yards",
++          "Tomas Booker pressed the block before cutting upfield.",
++          "Runner: Tomas Booker",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Cutback",
++          "Backside block: Franklin Durán shot the gap vs Troy Caldwell · guard won leverage",
++          "First contact: Damon McBride · tackle made · 3 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Damon McBride",
++        "strongerGain": 8,
++        "weakerFilm": [
++          "Run · 5 yards",
++          "Tomas Booker pressed the block before cutting upfield.",
++          "Runner: Tomas Booker",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Cutback",
++          "Backside block: Franklin Durán shot the gap vs Troy Caldwell · guard won leverage",
++          "First contact: Heath McBride · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Heath McBride",
++        "weakerGain": 5
++      },
++      {
++        "back": "Finn Alvarez",
++        "distance": 10,
++        "down": 1,
++        "fixture": 109,
++        "offense": "Golden Gate Seals",
++        "opponent": "Flint Hills Copperheads",
++        "oppositeCorner": "Santiago Reynolds",
++        "phase": 1,
++        "play": 27,
++        "receiver": "David Bryant",
++        "seconds": 170,
++        "spot": 52,
++        "strongerFilm": [
++          "Run · 3 yards",
++          "Finn Alvarez pressed the block before cutting upfield.",
++          "Runner: Finn Alvarez",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Noel Griffin · assisted by Santiago Reynolds · 1 yd after"
++        ],
++        "strongerFirst": "Noel Griffin",
++        "strongerGain": 3,
++        "weakerFilm": [
++          "Run · 4 yards",
++          "Finn Alvarez pressed the block before cutting upfield.",
++          "Runner: Finn Alvarez",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Santiago Reynolds · tackle made · 2 yd after"
++        ],
++        "weakerFirst": "Santiago Reynolds",
++        "weakerGain": 4
++      },
++      {
++        "back": "Damon Russell",
++        "distance": 5,
++        "down": 2,
++        "fixture": 192,
++        "offense": "Port Union Beacons",
++        "opponent": "Cypress City Kings",
++        "oppositeCorner": "Everett Atkinson",
++        "phase": 1,
++        "play": 10,
++        "receiver": "David Harlan",
++        "seconds": 566,
++        "spot": 16,
++        "strongerFilm": [
++          "Run · 2 yards",
++          "Damon Russell got downhill immediately.",
++          "Runner: Damon Russell",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Everett Atkinson · tackle made · 0 yd after"
++        ],
++        "strongerFirst": "Everett Atkinson",
++        "strongerGain": 2,
++        "weakerFilm": [
++          "Run · 1 yard",
++          "Damon Russell got downhill immediately.",
++          "Runner: Damon Russell",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Everett Atkinson · tackle made · 0 yd after"
++        ],
++        "weakerFirst": "Everett Atkinson",
++        "weakerGain": 1
++      },
++      {
++        "back": "Nico Blackwell",
++        "distance": 10,
++        "down": 1,
++        "fixture": 180,
++        "offense": "Cypress City Kings",
++        "opponent": "Silver Basin Comets",
++        "oppositeCorner": "Marcus Gaines",
++        "phase": 4,
++        "play": 131,
++        "receiver": "Jared Gibbs",
++        "seconds": 666,
++        "spot": 60,
++        "strongerFilm": [
++          "Run · 3 yards",
++          "Nico Blackwell pressed the block before cutting upfield.",
++          "Runner: Nico Blackwell",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Solomon Nash · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Solomon Nash",
++        "strongerGain": 3,
++        "weakerFilm": [
++          "Run · 2 yards",
++          "Nico Blackwell pressed the block before cutting upfield.",
++          "Runner: Nico Blackwell",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Marcus Gaines · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Marcus Gaines",
++        "weakerGain": 2
++      }
++    ],
++    "firstContactChanges": 6,
++    "fullGameMatches": 137,
++    "gainChanges": 7,
++    "games": 272,
++    "otherFirstDifferences": {
++      "completion/completion": 39,
++      "fumble/fumble": 1,
++      "kickoff/kickoff": 11,
++      "run/run": 72
++    },
++    "pairedRuns": 3200,
++    "receiverIdentified": 1,
++    "seed": 640239
++  },
++  {
++    "alignedCornerAffected": 6,
++    "divergentRuns": 17,
++    "equalEvents": 30822,
++    "examples": [
++      {
++        "back": "Clayton Price",
++        "distance": 8,
++        "down": 3,
++        "fixture": 150,
++        "offense": "Eastgate Foxes",
++        "opponent": "Golden Gate Seals",
++        "oppositeCorner": "Mario Duarte",
++        "phase": 2,
++        "play": 61,
++        "receiver": "Dorian Briggs",
++        "seconds": 120,
++        "spot": 76,
++        "strongerFilm": [
++          "Run · 11 yards",
++          "Clayton Price got downhill immediately.",
++          "Runner: Clayton Price",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Manuel Allen · tackle made · 4 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Manuel Allen",
++        "strongerGain": 11,
++        "weakerFilm": [
++          "Run · 6 yards",
++          "Clayton Price got downhill immediately.",
++          "Runner: Clayton Price",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Mario Duarte · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Mario Duarte",
++        "weakerGain": 6
++      },
++      {
++        "back": "Jared Harris",
++        "distance": 10,
++        "down": 1,
++        "fixture": 68,
++        "offense": "Silver Basin Comets",
++        "opponent": "Atlantic Reach Sailors",
++        "oppositeCorner": "José Fields",
++        "phase": 2,
++        "play": 53,
++        "receiver": "Micah Romero",
++        "seconds": 405,
++        "spot": 62,
++        "strongerFilm": [
++          "Run · 3 yards",
++          "Jared Harris got downhill immediately.",
++          "Runner: Jared Harris",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: José Fields · contact before exit · 0 yd after"
++        ],
++        "strongerFirst": "José Fields",
++        "strongerGain": 3,
++        "weakerFilm": [
++          "Run · 1 yard",
++          "Jared Harris got downhill immediately.",
++          "Runner: Jared Harris",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: José Fields · contact before exit · 0 yd after"
++        ],
++        "weakerFirst": "José Fields",
++        "weakerGain": 1
++      },
++      {
++        "back": "Finn Grant",
++        "distance": 8,
++        "down": 2,
++        "fixture": 108,
++        "offense": "Channel Bay Otters",
++        "opponent": "Prairie City Bison",
++        "oppositeCorner": "Esteban Farley",
++        "phase": 2,
++        "play": 70,
++        "receiver": "Rory Briggs",
++        "seconds": 45,
++        "spot": 22,
++        "strongerFilm": [
++          "Run · 13 yards",
++          "Finn Grant cleared Nathan Okafor's first pursuit angle.",
++          "Runner: Finn Grant",
++          "Timeout: Offense",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately",
++          "First contact: Esteban Farley · tackle made · 0 yd after",
++          "Forced cut: Aidan Little"
++        ],
++        "strongerFirst": "Esteban Farley",
++        "strongerGain": 13,
++        "weakerFilm": [
++          "Run · 14 yards",
++          "Finn Grant cleared Nathan Okafor's first pursuit angle.",
++          "Runner: Finn Grant",
++          "Timeout: Offense",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately",
++          "First contact: Esteban Farley · tackle made · 1 yd after"
++        ],
++        "weakerFirst": "Esteban Farley",
++        "weakerGain": 14
++      },
++      {
++        "back": "Luca Soto",
++        "distance": 4,
++        "down": 2,
++        "fixture": 42,
++        "offense": "Prairie City Bison",
++        "opponent": "Mill Creek Foundry",
++        "oppositeCorner": "Andrés Gilbert",
++        "phase": 1,
++        "play": 26,
++        "receiver": "Asa Dawson",
++        "seconds": 231,
++        "spot": 49,
++        "strongerFilm": [
++          "Run · 8 yards",
++          "Luca Soto pressed the block before cutting upfield. Landon Bowen stepped forward after repeated gains on the ground.",
++          "Runner: Luca Soto",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Osman Fernández · contact before exit · 3 yd after",
++          "Run support: Landon Bowen",
++          "Offensive scheme: Quick game"
++        ],
++        "strongerFirst": "Osman Fernández",
++        "strongerGain": 8,
++        "weakerFilm": [
++          "Run · 4 yards",
++          "Luca Soto pressed the block before cutting upfield. Landon Bowen stepped forward after repeated gains on the ground.",
++          "Runner: Luca Soto",
++          "Blocking: Downhill · Block developing",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Andrés Gilbert · contact before exit · 0 yd after",
++          "Run support: Landon Bowen",
++          "Offensive scheme: Quick game"
++        ],
++        "weakerFirst": "Andrés Gilbert",
++        "weakerGain": 4
++      },
++      {
++        "back": "Marcus Holland",
++        "distance": 10,
++        "down": 1,
++        "fixture": 147,
++        "offense": "Fox River Pilots",
++        "opponent": "Piedmont Copperwings",
++        "oppositeCorner": "Rowan Holmes",
++        "phase": 1,
++        "play": 20,
++        "receiver": "Jackson Jennings",
++        "seconds": 257,
++        "spot": 61,
++        "strongerFilm": [
++          "Run · 2 yards",
++          "Marcus Holland pressed the block before cutting upfield. Maxwell Fowler stepped forward after repeated gains on the ground.",
++          "Runner: Marcus Holland",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Rowan Holmes · tackle made · 0 yd after",
++          "Run support: Maxwell Fowler"
++        ],
++        "strongerFirst": "Rowan Holmes",
++        "strongerGain": 2,
++        "weakerFilm": [
++          "Run · 1 yard",
++          "Marcus Holland pressed the block before cutting upfield. Maxwell Fowler stepped forward after repeated gains on the ground.",
++          "Runner: Marcus Holland",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Rowan Holmes · tackle made · 0 yd after",
++          "Run support: Maxwell Fowler"
++        ],
++        "weakerFirst": "Rowan Holmes",
++        "weakerGain": 1
++      },
++      {
++        "back": "Laurence Baker",
++        "distance": 14,
++        "down": 3,
++        "fixture": 34,
++        "offense": "Atlantic Reach Sailors",
++        "opponent": "Granite Coast Breakers",
++        "oppositeCorner": "Austin Fitzgerald",
++        "phase": 1,
++        "play": 13,
++        "receiver": "Jordan Fields",
++        "seconds": 620,
++        "spot": 25,
++        "strongerFilm": [
++          "Run · 7 yards",
++          "Laurence Baker got downhill immediately.",
++          "Runner: Laurence Baker",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Micah Carroll · tackle made · 2 yd after"
++        ],
++        "strongerFirst": "Micah Carroll",
++        "strongerGain": 7,
++        "weakerFilm": [
++          "Run · 6 yards",
++          "Laurence Baker got downhill immediately.",
++          "Runner: Laurence Baker",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Austin Fitzgerald · tackle made · 2 yd after"
++        ],
++        "weakerFirst": "Austin Fitzgerald",
++        "weakerGain": 6
++      }
++    ],
++    "firstContactChanges": 3,
++    "fullGameMatches": 157,
++    "gainChanges": 15,
++    "games": 272,
++    "otherFirstDifferences": {
++      "completion/completion": 36,
++      "fumble/fumble": 1,
++      "kickoff/kickoff": 9,
++      "run/run": 52
++    },
++    "pairedRuns": 3294,
++    "receiverIdentified": 0,
++    "seed": 5137
++  },
++  {
++    "alignedCornerAffected": 3,
++    "divergentRuns": 9,
++    "equalEvents": 29620,
++    "examples": [
++      {
++        "back": "Raymond Acosta",
++        "distance": 10,
++        "down": 1,
++        "fixture": 160,
++        "offense": "Laurel City Swifts",
++        "opponent": "Lake City Herons",
++        "oppositeCorner": "Ronan McCall",
++        "phase": 4,
++        "play": 131,
++        "receiver": "Tyler Chang",
++        "seconds": 281,
++        "spot": 44,
++        "strongerFilm": [
++          "Run · 4 yards",
++          "Raymond Acosta pressed the block before cutting upfield.",
++          "Runner: Raymond Acosta",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Keith Avery · tackle made · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Keith Avery",
++        "strongerGain": 4,
++        "weakerFilm": [
++          "Run · 2 yards",
++          "Raymond Acosta pressed the block before cutting upfield.",
++          "Runner: Raymond Acosta",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Ronan McCall · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Ronan McCall",
++        "weakerGain": 2
++      },
++      {
++        "back": "Austin Benton",
++        "distance": 20,
++        "down": 1,
++        "fixture": 29,
++        "offense": "Piedmont Copperwings",
++        "opponent": "Laurel City Swifts",
++        "oppositeCorner": "Miles Davis",
++        "phase": 1,
++        "play": 33,
++        "receiver": "Dallas López",
++        "seconds": 148,
++        "spot": 46,
++        "strongerFilm": [
++          "Run · 16 yards",
++          "Austin Benton got downhill immediately.",
++          "Runner: Austin Benton",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Gavin Benton · tackle broken · 11 yd after",
++          "Offensive scheme: Spread vertical"
++        ],
++        "strongerFirst": "Gavin Benton",
++        "strongerGain": 16,
++        "weakerFilm": [
++          "Run · 14 yards",
++          "Austin Benton got downhill immediately.",
++          "Runner: Austin Benton",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Miles Davis · tackle broken · 10 yd after",
++          "Offensive scheme: Spread vertical"
++        ],
++        "weakerFirst": "Miles Davis",
++        "weakerGain": 14
++      },
++      {
++        "back": "Keane Dalton",
++        "distance": 1,
++        "down": 2,
++        "fixture": 38,
++        "offense": "Red Mesa Bighorns",
++        "opponent": "High Desert Owls",
++        "oppositeCorner": "Maxwell Henderson",
++        "phase": 2,
++        "play": 75,
++        "receiver": "Damon Khan",
++        "seconds": 25,
++        "spot": 71,
++        "strongerFilm": [
++          "Run · 3 yards",
++          "Keane Dalton pressed the block before cutting upfield.",
++          "Runner: Keane Dalton",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Christian Beasley · tackle made · 0 yd after"
++        ],
++        "strongerFirst": "Christian Beasley",
++        "strongerGain": 3,
++        "weakerFilm": [
++          "Run · 2 yards",
++          "Keane Dalton pressed the block before cutting upfield.",
++          "Runner: Keane Dalton",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Outside",
++          "First contact: Maxwell Henderson · tackle made · 0 yd after"
++        ],
++        "weakerFirst": "Maxwell Henderson",
++        "weakerGain": 2
++      }
++    ],
++    "firstContactChanges": 3,
++    "fullGameMatches": 137,
++    "gainChanges": 6,
++    "games": 272,
++    "otherFirstDifferences": {
++      "completion/completion": 45,
++      "fumble/fumble": 1,
++      "kickoff/kickoff": 6,
++      "run/run": 74
++    },
++    "pairedRuns": 2849,
++    "receiverIdentified": 0,
++    "seed": 33804
++  },
++  {
++    "alignedCornerAffected": 11,
++    "divergentRuns": 15,
++    "equalEvents": 31289,
++    "examples": [
++      {
++        "back": "Chris Rivera",
++        "distance": 10,
++        "down": 1,
++        "fixture": 206,
++        "offense": "Redwood City Lynx",
++        "opponent": "Columbia Narrows",
++        "oppositeCorner": "Gideon Campbell",
++        "phase": 2,
++        "play": 55,
++        "receiver": "Leandro Gordon",
++        "seconds": 456,
++        "spot": 53,
++        "strongerFilm": [
++          "Run · 31 yards",
++          "Chris Rivera cleared Theo Alvarez's first pursuit angle.",
++          "Runner: Chris Rivera",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Pressed the block",
++          "First contact: Gideon Campbell · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Gideon Campbell",
++        "strongerGain": 31,
++        "weakerFilm": [
++          "Run · 20 yards",
++          "Chris Rivera cleared Theo Alvarez's first pursuit angle.",
++          "Runner: Chris Rivera",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Pressed the block",
++          "First contact: Gideon Campbell · tackle made · 1 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Gideon Campbell",
++        "weakerGain": 20
++      },
++      {
++        "back": "Jack Spencer",
++        "distance": 10,
++        "down": 2,
++        "fixture": 72,
++        "offense": "Piedmont Copperwings",
++        "opponent": "North Sound Orcas",
++        "oppositeCorner": "David Adeyemi",
++        "phase": 2,
++        "play": 45,
++        "receiver": "Quentin Palmer",
++        "seconds": 688,
++        "spot": 51,
++        "strongerFilm": [
++          "Run · 3 yards",
++          "Jack Spencer got downhill immediately.",
++          "Runner: Jack Spencer",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: David Adeyemi · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "David Adeyemi",
++        "strongerGain": 3,
++        "weakerFilm": [
++          "Run · 2 yards",
++          "Jack Spencer got downhill immediately.",
++          "Runner: Jack Spencer",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: David Adeyemi · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "David Adeyemi",
++        "weakerGain": 2
++      },
++      {
++        "back": "Kareem Hart",
++        "distance": 10,
++        "down": 1,
++        "fixture": 127,
++        "offense": "High Desert Owls",
++        "opponent": "Mill Creek Foundry",
++        "oppositeCorner": "Darnell Burke",
++        "phase": 2,
++        "play": 62,
++        "receiver": "Leo Shah",
++        "seconds": 289,
++        "spot": 78,
++        "strongerFilm": [
++          "Run · 2 yards",
++          "Kareem Hart got downhill immediately.",
++          "Runner: Kareem Hart",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Darnell Burke · tackle made · 0 yd after"
++        ],
++        "strongerFirst": "Darnell Burke",
++        "strongerGain": 2,
++        "weakerFilm": [
++          "Run · 1 yard",
++          "Kareem Hart got downhill immediately.",
++          "Runner: Kareem Hart",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Got downhill immediately · Outside",
++          "First contact: Darnell Burke · tackle made · 0 yd after"
++        ],
++        "weakerFirst": "Darnell Burke",
++        "weakerGain": 1
++      },
++      {
++        "back": "Hassan Reese",
++        "distance": 10,
++        "down": 1,
++        "fixture": 156,
++        "offense": "Red Mesa Bighorns",
++        "opponent": "Big Bend Rooks",
++        "oppositeCorner": "Brennan Chen",
++        "phase": 1,
++        "play": 15,
++        "receiver": "Ronan Mack",
++        "seconds": 519,
++        "spot": 9,
++        "strongerFilm": [
++          "Run · 6 yards",
++          "Hassan Reese got downhill immediately.",
++          "Runner: Hassan Reese",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Samuel Garza · tackle made · 2 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Samuel Garza",
++        "strongerGain": 6,
++        "weakerFilm": [
++          "Run · 4 yards",
++          "Hassan Reese got downhill immediately.",
++          "Runner: Hassan Reese",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Brennan Chen · tackle made · 0 yd after",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Brennan Chen",
++        "weakerGain": 4
++      },
++      {
++        "back": "Jack Kim",
++        "distance": 13,
++        "down": 3,
++        "fixture": 194,
++        "offense": "Granite Coast Breakers",
++        "opponent": "Gulf Landing Skippers",
++        "oppositeCorner": "Arjun Tran",
++        "phase": 4,
++        "play": 126,
++        "receiver": "Keane Jackson",
++        "seconds": 314,
++        "spot": 43,
++        "strongerFilm": [
++          "Run · 43 yards",
++          "Jack Kim outran Noel Park down the sideline.",
++          "Runner: Jack Kim",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "Offensive scheme: Quick game"
++        ],
++        "strongerFirst": "Uncharted",
++        "strongerGain": 43,
++        "weakerFilm": [
++          "Run · 26 yards",
++          "Jack Kim cleared Noel Park's first pursuit angle.",
++          "Runner: Jack Kim",
++          "Tackle: Rashad Hines",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "First contact: Arjun Tran · tackle broken · 9 yd after",
++          "Offensive scheme: Quick game"
++        ],
++        "weakerFirst": "Arjun Tran",
++        "weakerGain": 26
++      },
++      {
++        "back": "Oliver Armstrong",
++        "distance": 10,
++        "down": 1,
++        "fixture": 218,
++        "offense": "Gulf Landing Skippers",
++        "opponent": "Prairie City Bison",
++        "oppositeCorner": "Kai Alston",
++        "phase": 3,
++        "play": 90,
++        "receiver": "George Romero",
++        "seconds": 572,
++        "spot": 23,
++        "strongerFilm": [
++          "Run · 9 yards",
++          "Oliver Armstrong pressed the block before cutting upfield.",
++          "Runner: Oliver Armstrong",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Jacob Sanders · tackle made · 4 yd after"
++        ],
++        "strongerFirst": "Jacob Sanders",
++        "strongerGain": 9,
++        "weakerFilm": [
++          "Run · 5 yards",
++          "Oliver Armstrong pressed the block before cutting upfield.",
++          "Runner: Oliver Armstrong",
++          "Blocking: Wide zone · Crease open",
++          "Runner's read: Pressed the block · Inside",
++          "First contact: Kai Alston · tackle made · 0 yd after"
++        ],
++        "weakerFirst": "Kai Alston",
++        "weakerGain": 5
++      },
++      {
++        "back": "Liam Corbett",
++        "distance": 10,
++        "down": 2,
++        "fixture": 67,
++        "offense": "Bayou Port Egrets",
++        "opponent": "Fox River Pilots",
++        "oppositeCorner": "Jared Bell",
++        "phase": 3,
++        "play": 93,
++        "receiver": "Desmond Howard",
++        "seconds": 461,
++        "spot": 67,
++        "strongerFilm": [
++          "Run · 7 yards",
++          "Liam Corbett pressed the block before cutting upfield.",
++          "Runner: Liam Corbett",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Cutback",
++          "Backside block: Xavier James stayed square vs Troy Maxwell · guard won leverage",
++          "First contact: Luca Jefferson · assisted by Connor Tanner · 2 yd after"
++        ],
++        "strongerFirst": "Luca Jefferson",
++        "strongerGain": 7,
++        "weakerFilm": [
++          "Run · 5 yards",
++          "Liam Corbett pressed the block before cutting upfield.",
++          "Runner: Liam Corbett",
++          "Blocking: Wide zone · Block developing",
++          "Runner's read: Pressed the block · Cutback",
++          "Backside block: Xavier James stayed square vs Troy Maxwell · guard won leverage",
++          "First contact: Jared Bell · tackle made · 1 yd after"
++        ],
++        "weakerFirst": "Jared Bell",
++        "weakerGain": 5
++      },
++      {
++        "back": "Franklin Burton",
++        "distance": 10,
++        "down": 1,
++        "fixture": 105,
++        "offense": "Blue Ridge Lanterns",
++        "opponent": "Rain City Cedars",
++        "oppositeCorner": "Christian Cameron",
++        "phase": 3,
++        "play": 97,
++        "receiver": "Jay Kelley",
++        "seconds": 469,
++        "spot": 48,
++        "strongerFilm": [
++          "Run · 52 yards · touchdown",
++          "Franklin Burton outran Owen Booker down the sideline. Touchdown and extra point.",
++          "Runner: Franklin Burton",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "Extra point: Good",
++          "Offensive scheme: Max protection"
++        ],
++        "strongerFirst": "Uncharted",
++        "strongerGain": 52,
++        "weakerFilm": [
++          "Run · 12 yards",
++          "Franklin Burton cleared Owen Booker's first pursuit angle.",
++          "Runner: Franklin Burton",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately",
++          "First contact: Christian Cameron · tackle made · 1 yd after",
++          "Forced cut: George Price",
++          "Offensive scheme: Max protection"
++        ],
++        "weakerFirst": "Christian Cameron",
++        "weakerGain": 12
++      },
++      {
++        "back": "Raymond Butler",
++        "distance": 10,
++        "down": 1,
++        "fixture": 259,
++        "offense": "Eastgate Foxes",
++        "opponent": "Port Union Beacons",
++        "oppositeCorner": "Tariq Lewis",
++        "phase": 4,
++        "play": 119,
++        "receiver": "Ezra Fuller",
++        "seconds": 667,
++        "spot": 20,
++        "strongerFilm": [
++          "Run · 7 yards",
++          "Raymond Butler got downhill immediately.",
++          "Runner: Raymond Butler",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Cole Banks · tackle made · 2 yd after",
++          "Offensive scheme: Spread vertical"
++        ],
++        "strongerFirst": "Cole Banks",
++        "strongerGain": 7,
++        "weakerFilm": [
++          "Run · 3 yards",
++          "Raymond Butler got downhill immediately.",
++          "Runner: Raymond Butler",
++          "Blocking: Downhill · Crease open",
++          "Runner's read: Got downhill immediately · Inside",
++          "First contact: Tariq Lewis · tackle made · 0 yd after",
++          "Offensive scheme: Spread vertical"
++        ],
++        "weakerFirst": "Tariq Lewis",
++        "weakerGain": 3
++      }
++    ],
++    "firstContactChanges": 8,
++    "fullGameMatches": 150,
++    "gainChanges": 11,
++    "games": 272,
++    "otherFirstDifferences": {
++      "completion/completion": 51,
++      "run/run": 56
++    },
++    "pairedRuns": 2951,
++    "receiverIdentified": 0,
++    "seed": 84217
++  }
++]

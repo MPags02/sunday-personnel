@@ -1,0 +1,671 @@
+From 5d0604e8bf7d9135b77f08687aece3567a607935 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 04:55:32 -0600
+Subject: [PATCH] Verify deep and possession reports against seven saved
+ NFL-style roles
+
+---
+ .../FiledReceiverRoles/PrivateQaDesktop.cs    |  65 ++++
+ .../Experiments/FiledReceiverRoles/README.md  |  28 ++
+ .../FiledReceiverRoles/private-receiver.ps1   |  45 +++
+ .../three-year-checkpoints.json               | 290 ++++++++++++++++++
+ .../FiledReceiverRoles/verified-windows.txt   |   8 +
+ Tools/check_filed_receiver_catches.py         |  87 ++++++
+ Tools/replay_possession_receiver.py           |  80 +++++
+ 7 files changed, 603 insertions(+)
+ create mode 100644 Tools/Experiments/FiledReceiverRoles/PrivateQaDesktop.cs
+ create mode 100644 Tools/Experiments/FiledReceiverRoles/README.md
+ create mode 100644 Tools/Experiments/FiledReceiverRoles/private-receiver.ps1
+ create mode 100644 Tools/Experiments/FiledReceiverRoles/three-year-checkpoints.json
+ create mode 100644 Tools/Experiments/FiledReceiverRoles/verified-windows.txt
+ create mode 100644 Tools/check_filed_receiver_catches.py
+ create mode 100644 Tools/replay_possession_receiver.py
+
+diff --git a/Tools/Experiments/FiledReceiverRoles/PrivateQaDesktop.cs b/Tools/Experiments/FiledReceiverRoles/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/FiledReceiverRoles/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+diff --git a/Tools/Experiments/FiledReceiverRoles/README.md b/Tools/Experiments/FiledReceiverRoles/README.md
+new file mode 100644
+index 0000000..81bb3ec
+--- /dev/null
++++ b/Tools/Experiments/FiledReceiverRoles/README.md
+@@ -0,0 +1,28 @@
++# Reading a three-season prospect file
++
++Use an empty output directory, the ordinary Windows engine executable, and seeds 90615, 90619 and 90625. Keep the engine beside the shipped Swift runtime DLLs.
++
++    python Tools/replay_overlooked_rookies.py ENGINE.exe OUTPUT SEED
++    python Tools/replay_overlooked_rookies.py ENGINE.exe OUTPUT SEED --arm staff
++    python Tools/replay_overlooked_rookies.py ENGINE.exe OUTPUT SEED --arm opportunity
++    python Tools/inspect_overlooked_rookies.py ENGINE.exe OUTPUT/SEED staff
++
++The staff arm leaves the existing chart alone. The opportunity arm moves the first drafted receiver to WR2 in year two if he is still on the GM's team. Later job changes, injuries and transactions play out normally. The same seed and copied opening career supply the independent control. On the first two initial staff runs I used the game's season-end action after three weekly advances; the opportunity replays and the independent North Sound run checked each scheduled game's first scrimmage snap. The archived totals agree. Opening-unit counts refer specifically to the GM's club in that year.
++
++The original scouting file on a player from an earlier employer reflects the draft club's records. In seed 90615, Iron Harbor's GM studied Xavier Cooper, Matthew Moore and Marcel Alvarez but took the Lake City job before the draft. Lake City's opening file said “No film study yet.” The other two scout examples were filed with the actual drafting club.
++
++- Rain City's Lance Price started behind 84-grade receivers Walter Knight and Alec Reese. He had 23 offensive snaps without a rookie target, caught four passes in year two and reached free agency in year three. His route technique moved from 44.0 to 46.5 over the first two offseason reviews, within a filed change of +2 to +4.
++- Lake City's TE Matthew Moore was behind 89-grade Aidan Quinn. All 79 rookie snaps were on special teams. Moore played 687 offensive snaps in his second year on the unchanged chart. In the independent receiving-depth alternative he opened 12 games on offense. He returned to primarily special teams in year three. In the unchanged-chart career his technique moved 60.0 → 60.1 → 64.0 across two reviews.
++- North Sound S Anton Bell opened four games as a rookie and spent 298 snaps on special teams. In year three he had 12 defensive and 310 special-teams snaps. His observed play recognition moved 61.0 → 63.5 over two offseason reviews against the scout's +1 to +5 projection. North Sound's defensive coach taught man coverage while the college report asked about zone recognition.
++- North Sound WR Hugo Walker caught one deep pass among 25 rookie targets. His second season included 86 special-teams snaps and one short catch. A separate draft fork for possession receiver Ellis Barnes produced 35 catches on 57 targets under 20 air yards.
++
++The numbers in three-year-checkpoints.json are an offline audit of the simulator's attributes. A GM sees the original scouting range, recorded games, and whatever observations their staff made public or has access to. The records cover three regular seasons and two completed annual development reviews.
++
++To reproduce the additional filed possession-receiver case and compare the two engines:
++
++    python Tools/replay_possession_receiver.py ORIGINAL.exe OUTPUT/90625
++    python Tools/check_filed_receiver_catches.py ORIGINAL.exe CANDIDATE.exe OUTPUT --possession
++
++The native screen observer copies a real North Sound save before launching the app on a verified private desktop at the minimum 760 × 545 window size.
++
++    powershell -ExecutionPolicy Bypass -File Tools/Experiments/FiledReceiverRoles/private-receiver.ps1 -Executable SundayPersonnel.exe -CareerFile OUTPUT/90625/staff/season-1.career -CareerID GENERATED_UUID -Log qa.log
+diff --git a/Tools/Experiments/FiledReceiverRoles/private-receiver.ps1 b/Tools/Experiments/FiledReceiverRoles/private-receiver.ps1
+new file mode 100644
+index 0000000..b711907
+--- /dev/null
++++ b/Tools/Experiments/FiledReceiverRoles/private-receiver.ps1
+@@ -0,0 +1,45 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
++      [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++Add-Type -Path "$PSScriptRoot/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_RECEIVER_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Executable "' + $exe +
++             '" -CareerFile "' + $fixture + '" -CareerID "' + $CareerID + '" -Log "' + $Log + '" -OnPrivate'
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_RECEIVER_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_RECEIVER_QA)
++$harness = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../../../Windows/test-desktop.ps1"))
++$split = [regex]::Match($harness,'(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'The Windows harness has changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)','while ($timer.Elapsed.TotalSeconds -lt 25)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ($CareerID + '.career'))
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_RECEIVER_QA,$exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Roster
++    SearchBoard 'Hugo Walker'
++    ChooseBoardOption player-files 'Original scouting file'
++    $line = WaitControl 'draft-overview-2'
++    $report = WaitControl ReportScroll
++    $visible = $report.Current.BoundingRectangle.Contains($line.Current.BoundingRectangle)
++    if (!$line.Current.Name.Contains('1 catch on 1 target (25 total)')) { throw ('Unexpected result: ' + $line.Current.Name) }
++    Write-Output ($line.Current.Name + ' | report ' + $report.Current.BoundingRectangle +
++                  ' | line ' + $line.Current.BoundingRectangle + ' | fully visible without scrolling: ' + $visible)
++    if (!$visible) { throw 'The role result was outside the initial report viewport.' }
++    Click Careers
++    $null = WaitControl load
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try { & ([scriptblock]::Create($header+$body)) -Executable $exe *> $Log; exit 0 }
++catch { ($_|Out-String) | Add-Content $Log; exit 1 }
+diff --git a/Tools/Experiments/FiledReceiverRoles/three-year-checkpoints.json b/Tools/Experiments/FiledReceiverRoles/three-year-checkpoints.json
+new file mode 100644
+index 0000000..d1fa63a
+--- /dev/null
++++ b/Tools/Experiments/FiledReceiverRoles/three-year-checkpoints.json
+@@ -0,0 +1,290 @@
++{
++  "90615": {
++    "Xavier Cooper": {
++      "originalReportAtPick": "No film study yet.",
++      "twoCompletedOffseasonsFromOpening2027ToOpening2029": {
++        "Speed": [
++          80.0,
++          82.5
++        ],
++        "Technique": [
++          55.0,
++          60.3
++        ],
++        "Hands": [
++          63.0,
++          65.3
++        ],
++        "Awareness": [
++          58.0,
++          60.7
++        ]
++      },
++      "visible": [
++        {
++          "season": 2027,
++          "employer": "Lake City Herons",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": []
++        },
++        {
++          "season": 2028,
++          "employer": "Lake City Herons",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": [
++            "2027 season review",
++            "Improved · Route running"
++          ]
++        },
++        {
++          "season": 2029,
++          "employer": "Lake City Herons",
++          "cardSurface": "Club/0",
++          "firstDevelopmentLine": [
++            "2028 season review",
++            "36 first- and second-read routes on season film."
++          ]
++        }
++      ]
++    },
++    "Matthew Moore": {
++      "originalReportAtPick": "No film study yet.",
++      "twoCompletedOffseasonsFromOpening2027ToOpening2029": {
++        "Speed": [
++          63.0,
++          64.0
++        ],
++        "Technique": [
++          60.0,
++          64.0
++        ],
++        "Hands": [
++          55.0,
++          56.6
++        ],
++        "Awareness": [
++          50.0,
++          52.6
++        ]
++      },
++      "visible": [
++        {
++          "season": 2027,
++          "employer": "Lake City Herons",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": []
++        },
++        {
++          "season": 2028,
++          "employer": "Lake City Herons",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": [
++            "2027 season review",
++            "No clear change observed"
++          ]
++        },
++        {
++          "season": 2029,
++          "employer": "Lake City Herons",
++          "cardSurface": "Club/0",
++          "firstDevelopmentLine": [
++            "2028 season review",
++            "86 first- and second-read routes and protection pickups on season film."
++          ]
++        }
++      ]
++    },
++    "Marcel Alvarez": {
++      "originalReportAtPick": "No film study yet.",
++      "twoCompletedOffseasonsFromOpening2027ToOpening2029": {
++        "Speed": [
++          54.0,
++          54.5
++        ],
++        "Technique": [
++          45.0,
++          46.5
++        ],
++        "Hands": [
++          60.0,
++          60.4
++        ],
++        "Awareness": [
++          56.0,
++          56.6
++        ]
++      },
++      "visible": [
++        {
++          "season": 2027,
++          "employer": "Lake City Herons",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": []
++        },
++        {
++          "season": 2028,
++          "employer": "Lake City Herons",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": [
++            "2027 season review",
++            "No clear change observed"
++          ]
++        },
++        {
++          "season": 2029,
++          "employer": "Lake City Herons",
++          "cardSurface": "Club/0",
++          "firstDevelopmentLine": [
++            "2028 season review",
++            "1 regular-season snaps."
++          ]
++        }
++      ]
++    }
++  },
++  "90619": {
++    "Lance Price": {
++      "originalReportAtPick": "Can get held up at the line.",
++      "twoCompletedOffseasonsFromOpening2027ToOpening2029": {
++        "Speed": [
++          68.0,
++          68.8
++        ],
++        "Technique": [
++          44.0,
++          46.5
++        ],
++        "Hands": [
++          59.0,
++          59.7
++        ],
++        "Awareness": [
++          61.0,
++          62.6
++        ]
++      },
++      "visible": [
++        {
++          "season": 2027,
++          "employer": "Rain City Cedars",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": []
++        },
++        {
++          "season": 2028,
++          "employer": "Rain City Cedars",
++          "cardSurface": "Club/17",
++          "firstDevelopmentLine": [
++            "2027 season review",
++            "31 regular-season snaps."
++          ]
++        },
++        {
++          "season": 2029,
++          "employer": "Free agent",
++          "cardSurface": "Free agents",
++          "firstDevelopmentLine": [
++            "2028 season review",
++            "5 first- and second-read routes on season film."
++          ]
++        }
++      ]
++    }
++  },
++  "90625": {
++    "Anton Bell": {
++      "originalReportAtPick": "Can he recognize routes entering his zone?",
++      "twoCompletedOffseasonsFromOpening2027ToOpening2029": {
++        "Speed": [
++          73.0,
++          74.5
++        ],
++        "Technique": [
++          60.0,
++          63.1
++        ],
++        "Hands": [
++          76.0,
++          76.7
++        ],
++        "Awareness": [
++          61.0,
++          63.5
++        ]
++      },
++      "visible": [
++        {
++          "season": 2027,
++          "employer": "North Sound Orcas",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": []
++        },
++        {
++          "season": 2028,
++          "employer": "North Sound Orcas",
++          "cardSurface": "Club/16",
++          "firstDevelopmentLine": [
++            "2027 season review",
++            "13 charted coverage assignments on season film."
++          ]
++        },
++        {
++          "season": 2029,
++          "employer": "North Sound Orcas",
++          "cardSurface": "Club/16",
++          "firstDevelopmentLine": [
++            "2028 season review",
++            "5 charted coverage assignments on season film."
++          ]
++        }
++      ]
++    },
++    "Hugo Walker": {
++      "originalReportAtPick": "Can he separate downfield with speed?",
++      "twoCompletedOffseasonsFromOpening2027ToOpening2029": {
++        "Speed": [
++          62.0,
++          62.5
++        ],
++        "Technique": [
++          65.0,
++          66.6
++        ],
++        "Hands": [
++          63.0,
++          64.4
++        ],
++        "Awareness": [
++          56.0,
++          58.7
++        ]
++      },
++      "visible": [
++        {
++          "season": 2027,
++          "employer": "North Sound Orcas",
++          "cardSurface": "Roster",
++          "firstDevelopmentLine": []
++        },
++        {
++          "season": 2028,
++          "employer": "North Sound Orcas",
++          "cardSurface": "Club/16",
++          "firstDevelopmentLine": [
++            "2027 season review",
++            "Season film · 32 first-read routes · 7 second-read routes · 1 run block"
++          ]
++        },
++        {
++          "season": 2029,
++          "employer": "North Sound Orcas",
++          "cardSurface": "Club/16",
++          "firstDevelopmentLine": [
++            "2028 season review",
++            "4 first- and second-read routes on season film."
++          ]
++        }
++      ]
++    }
++  }
++}
+diff --git a/Tools/Experiments/FiledReceiverRoles/verified-windows.txt b/Tools/Experiments/FiledReceiverRoles/verified-windows.txt
+new file mode 100644
+index 0000000..cc37c65
+--- /dev/null
++++ b/Tools/Experiments/FiledReceiverRoles/verified-windows.txt
+@@ -0,0 +1,8 @@
++Xavier Cooper | 2027 regular season · 4/45 charted targets at 20+ air yards | 2027 regular season · 20+ air yards · 3 catches on 4 targets (45 total)
++Matthew Moore | 2027 regular season · 0 offense · 79 special teams snaps | 2027 regular season · 0 offense · 79 special teams snaps
++Marcel Alvarez | 2027 regular season · Open on first read · 0/3 | 2027 regular season · No receiving targets · 41 total snaps
++Lance Price | 2027 regular season · 23 offense · 8 special teams snaps | 2027 regular season · No receiving targets on 23 offensive snaps
++Anton Bell | 2027 regular season · Zone first reads · 0 of 2 stayed covered | 2027 regular season · Zone first reads · 0 of 2 stayed covered
++Hugo Walker | 2027 regular season · 1/25 charted targets at 20+ air yards | 2027 regular season · 20+ air yards · 1 catch on 1 target (25 total)
++Ellis Barnes | 2028 regular season · 57/71 charted targets under 20 air yards | 2028 regular season · Under 20 air yards · 35 catches on 57 targets (71 total)
++2027 regular season · 20+ air yards · 1 catch on 1 target (25 total) | report 792,366,281,229 | line 792,502,281,37 | fully visible without scrolling: True
+diff --git a/Tools/check_filed_receiver_catches.py b/Tools/check_filed_receiver_catches.py
+new file mode 100644
+index 0000000..1c673ce
+--- /dev/null
++++ b/Tools/check_filed_receiver_catches.py
+@@ -0,0 +1,87 @@
++"""Compare the actual saved draft file against recorded regular-season receiving depth."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++import tempfile
++
++from replay_tight_end_careers import read_career, session
++
++
++def rows(engine, saved, career):
++    with tempfile.TemporaryDirectory(dir=saved.parent) as tmp:
++        folder = Path(tmp)
++        shutil.copyfile(saved, folder / (career + ".career"))
++        with session(engine, folder, career) as send:
++            return {r["key"]: r for r in send("view", screen="Roster")["rows"]}
++
++
++def check(original, candidate, saved, ids):
++    state = read_career(saved, include_history=False)
++    before = rows(original, saved, state["id"])
++    after = rows(candidate, saved, state["id"])
++    for key in ids:
++        old, new = before[key], after[key]
++        assert old["cells"] == new["cells"]
++        orig = old["reports"]["draftOverview"]
++        revised = new["reports"]["draftOverview"]
++        assert orig[:2] == revised[:2]
++        line = state["statistics"][key]
++        depth = line.get("film", {}).get("receivingDepth")
++        role = state["draftArchive"][key]["selectionProjection"]["role"]
++        if role in ("Field stretcher", "Possession receiver"):
++            if line["targets"] == 0:
++                teams = line.get("specialSnaps")
++                if teams == line["snaps"]:
++                    assert revised[-1].endswith(
++                        f"No offensive snaps · {teams} on special teams"
++                    )
++                elif teams is None:
++                    assert revised[-1].endswith(
++                        f"No receiving targets · {line['snaps']} total snaps"
++                    )
++                else:
++                    assert revised[-1].endswith(
++                        f"No receiving targets on {line['snaps'] - teams} offensive snaps"
++                    )
++            else:
++                targets = depth["deepTargets"]
++                catches = depth["deepCatches"]
++                if role == "Possession receiver":
++                    targets = depth["targets"] - targets
++                    catches = depth["catches"] - catches
++                assert (
++                    f"{catches} {'catch' if catches == 1 else 'catches'} on {targets} {'target' if targets == 1 else 'targets'}"
++                    in revised[-1]
++                )
++        else:
++            assert orig == revised
++        print(old["cells"][0], "|", orig[-1], "|", revised[-1], flush=True)
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("original", type=Path)
++    cli.add_argument("candidate", type=Path)
++    cli.add_argument("leagues", type=Path)
++    cli.add_argument("--possession", action="store_true")
++    args = cli.parse_args()
++    for seed in [90615, 90619, 90625]:
++        case = args.leagues / str(seed)
++        ids = json.loads((case / "class.json").read_text(encoding="utf8"))["drafted"]
++        check(
++            args.original.resolve(),
++            args.candidate.resolve(),
++            case / "staff/season-1.career",
++            ids,
++        )
++    if args.possession:
++        case = args.leagues / "90625/possession"
++        key = json.loads((case / "college.json").read_text(encoding="utf8"))["id"]
++        check(
++            args.original.resolve(),
++            args.candidate.resolve(),
++            case / "rookie.career",
++            [key],
++        )
+diff --git a/Tools/replay_possession_receiver.py b/Tools/replay_possession_receiver.py
+new file mode 100644
+index 0000000..c850fa7
+--- /dev/null
++++ b/Tools/replay_possession_receiver.py
+@@ -0,0 +1,80 @@
++"""Draft a possession receiver on day three from the next real offseason in the cohort."""
++
++import argparse
++import json
++from pathlib import Path
++import re
++import shutil
++
++from replay_tight_end_careers import advance_market, pickable, read_career, session
++
++
++def play(engine, case):
++    save = case / "staff/season-1.career"
++    career = read_career(save, include_history=False)["id"]
++    out = case / "possession"
++    out.mkdir()
++    checkpoint = out / (career + ".career")
++    shutil.copyfile(save, checkpoint)
++    with session(engine, out, career) as send:
++        advance_market(send)
++        board = send("draft")
++        chosen = None
++        while board.get("phase") == "Draft":
++            room = pickable(board)
++            number = int(re.search(r"Round (\d+)", board["subtitle"]).group(1))
++            if number >= 5 and chosen is None:
++                picked = next(r for r in room if r["scouting"]["position"] == "WR")
++                chosen = picked["key"]
++                board = send(
++                    "boardRole",
++                    key=chosen,
++                    option="Possession receiver",
++                    screen="Scouting",
++                )
++                board = send(
++                    "film", key=chosen, option="Possession receiver", screen="Scouting"
++                )
++                picked = next(r for r in pickable(board) if r["key"] == chosen)
++                (out / "college.json").write_text(
++                    json.dumps(
++                        {
++                            "clock": board["subtitle"],
++                            "report": picked["scouting"],
++                            "id": chosen,
++                        },
++                        ensure_ascii=False,
++                    ),
++                    encoding="utf8",
++                )
++            else:
++                picked = next(
++                    (r for r in room if r["scouting"]["position"] in ("S", "LB", "DT")),
++                    room[0],
++                )
++            board = send("pick", key=picked["key"], screen="Scouting")
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        roster = send("view", screen="Roster")
++        row = next(r for r in roster["rows"] if r["key"] == chosen)
++        while row["cells"][1] not in ("WR1", "WR2"):
++            roster = send("raise", key=chosen, screen="Roster")
++            row = next(r for r in roster["rows"] if r["key"] == chosen)
++        send("seasonEnd")
++        shutil.copyfile(checkpoint, out / "rookie.career")
++        state = read_career(checkpoint, include_history=False)
++        print(
++            row["cells"][0],
++            chosen,
++            state["statistics"].get(chosen, {}).get("film", {}).get("receivingDepth"),
++            flush=True,
++        )
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("case", type=Path)
++    args = cli.parse_args()
++    play(args.engine.resolve(), args.case.resolve())
+-- 
+2.51.0.windows.1
+

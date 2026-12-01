@@ -1,0 +1,297 @@
+From 6927167ed7b9b8987f386472afc83ac9bf7498e2 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 05:15:38 -0600
+Subject: [PATCH] Replay the Week 1 result and its closing defensive stand on
+ Windows
+
+---
+ .../OpeningGameReview/PrivateQaDesktop.cs     | 65 ++++++++++++++++++
+ Tools/Experiments/OpeningGameReview/README.md | 25 +++++++
+ .../Experiments/OpeningGameReview/compare.py  | 38 +++++++++++
+ .../OpeningGameReview/private-review.ps1      | 52 ++++++++++++++
+ Tools/replay_opening_game.py                  | 68 +++++++++++++++++++
+ 5 files changed, 248 insertions(+)
+ create mode 100644 Tools/Experiments/OpeningGameReview/PrivateQaDesktop.cs
+ create mode 100644 Tools/Experiments/OpeningGameReview/README.md
+ create mode 100644 Tools/Experiments/OpeningGameReview/compare.py
+ create mode 100644 Tools/Experiments/OpeningGameReview/private-review.ps1
+ create mode 100644 Tools/replay_opening_game.py
+
+diff --git a/Tools/Experiments/OpeningGameReview/PrivateQaDesktop.cs b/Tools/Experiments/OpeningGameReview/PrivateQaDesktop.cs
+new file mode 100644
+index 0000000..11b5ad8
+--- /dev/null
++++ b/Tools/Experiments/OpeningGameReview/PrivateQaDesktop.cs
+@@ -0,0 +1,65 @@
++using System;
++using System.ComponentModel;
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Text;
++
++public static class PrivateQaDesktop {
++    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
++    struct Startup {
++        public int cb;
++        public string reserved, desktop, title;
++        public int x,y,cx,cy,xb,yb,attributes,flags;
++        public short show,reserved2;
++        public IntPtr pointer,stdin,stdout,stderr;
++    }
++    [StructLayout(LayoutKind.Sequential)]
++    struct ProcessInfo { public IntPtr process,thread; public int pid,tid; }
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern IntPtr CreateDesktop(string name,IntPtr dev,IntPtr mode,uint flags,uint access,IntPtr sa);
++    [DllImport("user32")] static extern bool CloseDesktop(IntPtr handle);
++    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
++    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
++    [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder name,int length,out int required);
++    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
++    static extern bool CreateProcess(string exe,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref Startup start,out ProcessInfo pi);
++    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr value);
++    public static void Verify(string name) {
++        int size; var current=new StringBuilder(256);
++        if(!name.StartsWith("SundayPersonnelQA-") ||
++           !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,current,512,out size) ||
++           current.ToString()!=name) throw new InvalidOperationException("Private desktop identity mismatch");
++    }
++    [DllImport("kernel32",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
++    [DllImport("kernel32",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
++    static ProcessInfo Start(string desktop,string exe,string args) {
++        var si=new Startup{desktop=desktop}; si.cb=Marshal.SizeOf(si);
++        var command=new StringBuilder("\""+exe+"\" "+args); ProcessInfo pi;
++        if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,null,ref si,out pi))
++            throw new Win32Exception();
++        CloseHandle(pi.thread);
++        return pi;
++    }
++    public static Process Game(string name,string exe) {
++        Verify(name);
++        var child=Start(name,exe,"");
++        try { return Process.GetProcessById(child.pid); }
++        finally { CloseHandle(child.process); }
++    }
++    public static int Run(string shell,string args,string name) {
++        if(!name.StartsWith("SundayPersonnelQA-")) throw new ArgumentException("Unrecognized private QA desktop");
++        var handle=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,511,IntPtr.Zero);
++        if(handle==IntPtr.Zero) throw new Win32Exception();
++        try {
++            var child=Start(name,shell,args);
++            try {
++                uint code;
++                if(WaitForSingleObject(child.process,uint.MaxValue)!=0 || !GetExitCodeProcess(child.process,out code))
++                    throw new Win32Exception();
++                return unchecked((int)code);
++            } finally { CloseHandle(child.process); }
++        }
++        finally { CloseDesktop(handle); }
++    }
++}
+diff --git a/Tools/Experiments/OpeningGameReview/README.md b/Tools/Experiments/OpeningGameReview/README.md
+new file mode 100644
+index 0000000..5620031
+--- /dev/null
++++ b/Tools/Experiments/OpeningGameReview/README.md
+@@ -0,0 +1,25 @@
++# Opening-week game review
++
++The observer accepts each of the three offered jobs in a separate copy of a new career. It advances one week, opens the same Office result link the desktop presents and follows its Scoring plays action. It records the game and dated archive from the resulting save. Every football result comes from ordinary Windows gameplay.
++
++```powershell
++python -X utf8 Tools/replay_opening_game.py STOCK_ENGINE.exe stock 72431 72432 72433 72434 72435 72436 72437 72438 72439 72440
++python -X utf8 Tools/replay_opening_game.py CANDIDATE_ENGINE.exe candidate 72431 72432 72433 72434 72435 72436 72437 72438 72439 72440 --appointments stock --advance
++python -X utf8 Tools/Experiments/OpeningGameReview/compare.py stock candidate
++```
++
++Both output directories must be new. `--appointments` reuses the stock game's original job offers and opening rosters. `--advance` copies each postgame save, advances another week, restarts the engine and compares the archived Week 1 rows. The results include positive scoring, blowout and overtime controls.
++
++On stock 5d32665, Port Union's 21–17 win (72433, second offer) opened with Paul Tanner's first-quarter touchdown run. Its archive contained three plays. The full Week 1 tape had fourth-and-goal at Port Union's three with 54 seconds left. Isaiah Dunham threw incomplete to José Clarke with Cole Gallagher in coverage. The two Port Union plays that followed ran out the clock. In Iron Harbor's 21–27 loss (72431, third offer), the archive ended on a 30-yard fourth-down conversion. Tristan Hayward sacked Heath Wilder on the next and final snap.
++
++The existing scoring list already distinguishes the tying touchdown from the winning extra point. Mill Creek's 27–26 win (72431, first offer) credits Oliver Wilder and Walter Benton with the tying touchdown and Ezra Freeman with the winning PAT at 0:23.
++
++The private desktop check opens the real game at 760 × 545, filters the Office to **Last game**, uses **Open game** and reads the initially selected snap and player credits. It validates their complete rectangles inside the report viewport without scrolling. The supplied harness creates a dedicated, noninteractive Windows desktop.
++
++```powershell
++$save = (Get-ChildItem stock/72433/1 -Filter '*.career').FullName
++powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Experiments/OpeningGameReview/private-review.ps1 -Executable STOCK_GAME.exe -CareerFile $save -ExpectedTitle Run -ExpectedPlayer 'Paul Tanner' -Log stock-private.txt
++powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Experiments/OpeningGameReview/private-review.ps1 -Executable CANDIDATE_GAME.exe -CareerFile $save -ExpectedTitle 'Final chance' -ExpectedPlayer 'Cole Gallagher' -Log repaired-private.txt
++```
++
++The Green Bay–Chicago official gamebook records Green Bay's go-ahead touchdown and later credits Karl Brooks with the final 46-yard field-goal block that preserved the 20–19 result. [NFL gamebook, November 17, 2024](https://static.www.nfl.com/gamecenter/ae9d5369-1312-11ef-afd1-646009f18b2e.pdf#page=14).
+diff --git a/Tools/Experiments/OpeningGameReview/compare.py b/Tools/Experiments/OpeningGameReview/compare.py
+new file mode 100644
+index 0000000..398cb57
+--- /dev/null
++++ b/Tools/Experiments/OpeningGameReview/compare.py
+@@ -0,0 +1,38 @@
++"""Compare the same real opening-day games on two Windows builds."""
++import argparse
++import json
++from pathlib import Path
++
++
++def read(path):
++    return json.loads(path.read_text(encoding="utf-8"))
++
++
++def compare(control, trial):
++    cases = sorted(trial.glob("*/*/review.json"))
++    assert cases, "No trial games"
++    for path in cases:
++        key = path.relative_to(trial)
++        old, new = read(control / key), read(path)
++        for field in ("job", "game", "user", "result", "late"):
++            assert old[field] == new[field], (key, field)
++        for old_row, new_row in zip(old["scoring"]["rows"], new["scoring"]["rows"], strict=True):
++            assert old_row["cells"] == new_row["cells"] and old_row["detail"] == new_row["detail"]
++        old_plays = {row["key"] for row in old["archive"]["rows"]}
++        new_plays = [row["key"] for row in new["archive"]["rows"]]
++        assert old_plays.issubset(new_plays) and len(set(new_plays)) == len(new_plays)
++        row = new["archive"]["rows"][0] if new_plays else None
++        if row and row["cells"][2].startswith("Final chance"):
++            print(key.parent, old["result"]["cells"][1], row["cells"][0], row["cells"][2],
++                  row["detail"].replace("\n", " · "), "previously archived" if row["key"] in old_plays else "newly filed")
++        else:
++            assert old["archive"]["rows"] == new["archive"]["rows"]
++    print(f"{len(cases)} unchanged games and scoring summaries; every preexisting highlight retained.")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("control", type=Path)
++    parser.add_argument("trial", type=Path)
++    options = parser.parse_args()
++    compare(options.control, options.trial)
+diff --git a/Tools/Experiments/OpeningGameReview/private-review.ps1 b/Tools/Experiments/OpeningGameReview/private-review.ps1
+new file mode 100644
+index 0000000..b73e3d9
+--- /dev/null
++++ b/Tools/Experiments/OpeningGameReview/private-review.ps1
+@@ -0,0 +1,52 @@
++param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
++      [Parameter(Mandatory)][string]$ExpectedTitle, [Parameter(Mandatory)][string]$ExpectedPlayer,
++      [Parameter(Mandatory)][string]$Log, [switch]$OnPrivate)
++$ErrorActionPreference = 'Stop'
++$exe = (Resolve-Path $Executable).Path
++$fixture = (Resolve-Path $CareerFile).Path
++$Log = [IO.Path]::GetFullPath($Log)
++Add-Type -Path "$PSScriptRoot/PrivateQaDesktop.cs"
++if (!$OnPrivate) {
++    $env:SUNDAY_GAME_REVIEW_QA = 'SundayPersonnelQA-' + [guid]::NewGuid().ToString('N')
++    $child = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Executable "' + $exe +
++             '" -CareerFile "' + $fixture + '" -ExpectedTitle "' + $ExpectedTitle + '" -ExpectedPlayer "' + $ExpectedPlayer +
++             '" -Log "' + $Log + '" -OnPrivate'
++    exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path,$child,$env:SUNDAY_GAME_REVIEW_QA)
++}
++[PrivateQaDesktop]::Verify($env:SUNDAY_GAME_REVIEW_QA)
++$harness = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../../../Windows/test-desktop.ps1"))
++$split = [regex]::Match($harness,'(?m)^try \{\r?\n    \$desktop = Start-Process')
++if (!$split.Success) { throw 'The Windows harness has changed.' }
++$header = $harness.Substring(0,$split.Index).Replace('while ($timer.Elapsed.TotalSeconds -lt 150)','while ($timer.Elapsed.TotalSeconds -lt 35)')
++$body = @'
++New-Item -ItemType Directory -Path $isolated | Out-Null
++Copy-Item -LiteralPath $fixture -Destination (Join-Path $isolated ([IO.Path]::GetFileName($fixture)))
++try {
++    $desktop = [PrivateQaDesktop]::Game($env:SUNDAY_GAME_REVIEW_QA,$exe)
++    Click load
++    ResizeDesktop 760 545
++    Click room-Office
++    SearchBoard 'Last game'
++    $open = WaitControl 'Open game' -ByName
++    $open.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++    $null = WaitControl 'Scoring plays' -ByName
++    $title = WaitControl DetailTitle
++    $credits = WaitControl Detail
++    $viewport = (WaitControl ReportScroll).Current.BoundingRectangle
++    $name = $title.Current.Name
++    $facts = $credits.Current.Name
++    Write-Output ("Selected: " + $name + [environment]::NewLine + $facts)
++    if (!$name.Contains($ExpectedTitle) -or !$facts.Contains($ExpectedPlayer)) { throw 'The expected snap/player was not selected.' }
++    if (!$viewport.Contains($title.Current.BoundingRectangle) -or !$viewport.Contains($credits.Current.BoundingRectangle)) {
++         throw 'The selected snap or its credits required scrolling.'
++    }
++    Write-Output ("Visible at 760x545; title " + $title.Current.BoundingRectangle + "; credits " + $credits.Current.BoundingRectangle)
++    Click Careers
++    $null = WaitControl load
++} finally {
++    if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
++    $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
++}
++'@
++try { & ([scriptblock]::Create($header+$body)) -Executable $exe *> $Log; exit 0 }
++catch { ($_|Out-String) | Add-Content $Log; exit 1 }
+diff --git a/Tools/replay_opening_game.py b/Tools/replay_opening_game.py
+new file mode 100644
+index 0000000..9467c99
+--- /dev/null
++++ b/Tools/replay_opening_game.py
+@@ -0,0 +1,68 @@
++"""Play each offered opening-week job using the normal Windows engine and inspect its result links."""
++import argparse
++import json
++from pathlib import Path
++import shutil
++
++from audit_simulation import read_career
++from replay_tight_end_careers import session
++
++
++def run(engine, out, seed, appointments, advance):
++    first = out / str(seed) / "appointment"
++    first.mkdir(parents=True)
++    if appointments:
++        original = next((appointments / str(seed) / "appointment").glob("*.career"))
++        shutil.copyfile(original, first / original.name)
++        with session(engine, first) as send:
++            jobs = send("load", key=original.stem)
++    else:
++        with session(engine, first) as send:
++            jobs = send("new", seed=seed)
++    career = jobs["careerID"]
++    filename = career + ".career"
++    for index, job in enumerate(jobs["rows"]):
++        if not any(action["code"] == "job" for action in job.get("actions", [])):
++            continue
++        folder = first.parent / str(index)
++        folder.mkdir(exist_ok=True)
++        shutil.copyfile(first / filename, folder / filename)
++        with session(engine, folder, career) as send:
++            send("job", key=job["key"])
++            office = send("week")
++            result = next(r for r in office["rows"] if r["key"] == "last-game")
++            film = send("view", screen=result["actions"][0]["option"])
++            scoring = send("view", screen=next(a["option"] for a in film["actions"] if a["title"] == "Scoring plays"))
++        live = read_career(folder / filename, include_history=False)
++        entry = live["filmArchive"][-1]
++        game = live["latestGame"]
++        events = game["events"]
++        details = {"job": job["cells"], "result": result, "archive": film, "scoring": scoring,
++                   "stored": [p["id"] for p in entry["plays"]], "user": live["userClub"],
++                   "game": {k: game[k] for k in ("homeID", "awayID", "homePoints", "awayPoints")},
++                   "late": [p for p in events if p["quarter"] > 4 or p["quarter"] == 4 and p["seconds"] <= 180]}
++        (folder / "review.json").write_text(json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8")
++        if advance:
++            later = folder / "next-week"
++            later.mkdir()
++            shutil.copyfile(folder / filename, later / filename)
++            with session(engine, later, career) as send:
++                send("week")
++            with session(engine, later, career) as send:
++                archived = send("view", screen=film["screen"])
++                assert archived["rows"] == film["rows"], "A filed snap changed on advancing and reopening."
++        recent = [(p["id"], p["offenseID"], p["seconds"], p["down"], p["toGo"], p["kind"], p["points"])
++                  for p in details["late"][-7:]]
++        print(seed, index, result["cells"][1], "film", details["stored"], "ending", recent, flush=True)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument("seeds", type=int, nargs="+")
++    parser.add_argument("--appointments", type=Path, help="Replay saved, as-yet-unaccepted job offers from this output.")
++    parser.add_argument("--advance", action="store_true", help="Advance a copy to Week 3, reopen, and compare the Week 1 archive.")
++    args = parser.parse_args()
++    for seed in args.seeds:
++        run(args.engine.resolve(), args.output.resolve(), seed, args.appointments, args.advance)
