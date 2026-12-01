@@ -185,7 +185,9 @@ enum DevelopmentWork {
             return (line.rushes + line.targets, "carries and targets")
         case .ot,.og,.c: return (film.passBlocks, "charted pass blocks")
         case .edge,.dt: return (film.rushOpportunities ?? 0, "charted pass rushes")
-        case .cb,.s,.lb: return ((film.coverageReads ?? 0) + (film.assignments?.secondCoverage?.reads ?? 0) + (film.assignments?.checkdowns?.targets ?? 0), "charted coverage assignments")
+        case .cb,.s,.lb:
+            let count = (film.coverageReads ?? 0) + (film.assignments?.secondCoverage?.reads ?? 0) + (film.assignments?.checkdowns?.targets ?? 0)
+            return (count, count == 1 ? "charted coverage assignment" : "charted coverage assignments")
         case .k: return (line.fieldGoalAttempts, "field goal attempts")
         case .p: return (line.punting?.punts ?? 0, "punts")
         }

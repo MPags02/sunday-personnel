@@ -265,8 +265,7 @@ private extension PlayerLine {
             guard let rushes = film?.rushOpportunities, rushes > 0 else { return nil }
             return "\(pressures) pressures on \(rushes) rushes"
         case .lb, .cb, .s:
-            guard let reads = film?.coverageReads, reads > 0, let open = film?.openWindowsAllowed else { return nil }
-            return "\(open) open windows on \(reads) coverage assignments"
+            return film?.firstReadWindowSummary
         case .k:
             guard fieldGoalAttempts > 0 else { return nil }
             return "\(fieldGoals)/\(fieldGoalAttempts) field goals"

@@ -707,8 +707,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         } else if defender == nil, let f = line.film {
             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
-            if cornerFilm == nil, let reads = f.coverageReads, reads > 1 {
-                detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")")
+            if cornerFilm == nil, (f.coverageReads ?? 0) > 1, let firstReads = f.firstReadWindowSummary {
+                detail.append("\(firstReads) · \(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")")
             }
         }
         var actions: [Choice] = []

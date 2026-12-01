@@ -81,6 +81,14 @@ public struct FilmCounts: Codable, Equatable {
     public var deepLooks = 0, deepAttempts = 0, pressuredDropbacks = 0
     public var passBlocks = 0, pressuresAllowed = 0
     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
+
+    /// A charted first read can stay closed without recording an open-window event.
+    var firstReadWindowSummary: String? {
+        guard let reads = coverageReads, reads > 0 else { return nil }
+        let openings = openWindowsAllowed ?? 0
+        if reads == 1 { return "1 charted first read · " + (openings > 0 ? "receiver got open" : "window stayed closed") }
+        return "\(openings)/\(reads) first-read windows allowed"
+    }
     public var blockingReference, rushingReference: PressureReference?
     public var rushPressureSample: RushPressureSample?
     public var assignments: ProAssignments?
@@ -373,9 +381,9 @@ public struct ProAssignments: Codable, Equatable {
         if let checkdowns { notes.append(checkdowns.summary) }
         if let sample = coverageReference {
             let expected = String(format: "%.1f", sample.expected)
-            notes.append("\(expected) open windows expected against an average defender on \(sample.reads) comparable first reads.")
+            notes.append("\(expected) open windows expected against an average defender on \(sample.reads) comparable first \(sample.reads == 1 ? "read" : "reads").")
         }
-        if manReads + zoneReads > 0 { notes.append("\(manReads) first-read assignments in man · \(zoneReads) in zone") }
+        if manReads + zoneReads > 0 { notes.append("First-read assignments · \(manReads) man · \(zoneReads) zone") }
         return notes
     }
 }
