@@ -143,7 +143,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         for waiver in m.reserves?.waivers ?? [] {
             let grade = g.displayedProGrade(waiver.athlete, observer: t.id, onMarket: true)
             let claimed = waiver.claims.contains(t.id)
-            p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", waiver.athlete.position.rawValue],
+            p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", "\(waiver.athlete.position.rawValue) · \(grade.grade) OVR"],
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
                                 actions: waiver.formerClub == t.id ? [] : [Choice("navigate", claimed ? "Review filed claim" : "Review claim", option: "Waiver/\(waiver.id)")],
                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
@@ -1130,12 +1130,15 @@ private func weeklyWaiverPage(_ game: Career, _ club: GameClub) -> Page {
     for w in report.available {
         let filed = w.claims.contains(club.id)
         let actions = w.formerClub == club.id ? [] : [Choice("navigate", filed ? "Review filed claim" : "Review claim", option: "Waiver report/\(w.id)")]
-        page.rows.append(Entry(key: "wire-\(w.id)", cells: ["\(w.athlete.position.rawValue) · \(w.athlete.name)", filed ? "Claim filed" : "Available",
+        page.rows.append(Entry(key: "wire-\(w.id)", cells: [game.marketLine(for: w.athlete, observer: club.id).text, filed ? "Claim filed" : "Available",
             game.clubs[w.formerClub].name, "This week"], detail: "Current salary · \(money(w.contract.current))", actions: actions))
     }
+    let people = game.currentPersonnel()
     for (status, rows) in [("Claimed", report.claimed), ("Cleared waivers", report.cleared)] {
         for row in rows {
-            page.rows.append(Entry(key: "result-\(row.id)", cells: [row.name, status, row.clubs, row.period],
+            let player = row.playerID.flatMap { people[$0]?.player }
+            let name = player.map { game.marketLine(for: $0, observer: club.id).text } ?? row.name
+            page.rows.append(Entry(key: "result-\(row.id)", cells: [name, status, row.clubs, row.period],
                                    detail: [status, row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · ")))
         }
     }

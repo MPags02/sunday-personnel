@@ -118,12 +118,23 @@ final class WaiverClaimTests: XCTestCase {
         XCTAssertTrue(report.claimed.contains { $0.name == pool[0].name && $0.clubs == "\(other) → \(team)" && $0.period == "Last week" })
         XCTAssertTrue(report.cleared.contains { $0.name == pool[1].name && $0.period == "Last week" })
         XCTAssertTrue(report.available.contains { $0.id == outgoing.id })
+        XCTAssertEqual(report.claimed.first { $0.name == pool[0].name }?.playerID, pool[0].id)
+        XCTAssertEqual(report.cleared.first { $0.name == pool[1].name }?.playerID, pool[1].id)
+        let cleared = try XCTUnwrap(game.currentPersonnel()[pool[1].id]?.player)
+        XCTAssertEqual(game.marketLine(for: cleared, observer: club).range, game.displayedProGrade(cleared, observer: club).grade)
         XCTAssertFalse(game.market!.briefingNews.contains { $0.hasSuffix(" cleared waivers.") })
         var old = game.market!.transactionSeasons![game.year]!
         for i in old.indices { old[i].waiver = nil }
         game.market?.transactionSeasons?[game.year] = old
         XCTAssertEqual(game.weeklyWaiverReport.claimed.map(\.name), report.claimed.map(\.name))
         XCTAssertEqual(game.weeklyWaiverReport.cleared.map(\.name), report.cleared.map(\.name))
+        // An older entry with only a name cannot be matched to a player safely.
+        var unnamed = game
+        for i in old.indices { old[i].playerIDs = nil }
+        unnamed.market?.transactionSeasons?[game.year] = old
+        let legacy = unnamed.weeklyWaiverReport
+        XCTAssertEqual(legacy.cleared.map(\.name), report.cleared.map(\.name))
+        XCTAssertTrue((legacy.claimed + legacy.cleared).allSatisfy { $0.playerID == nil })
         game.week += 1
         XCTAssertFalse(game.weeklyWaiverReport.claimed.contains { $0.name == pool[0].name })
     }

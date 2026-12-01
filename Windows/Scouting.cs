@@ -72,6 +72,7 @@ namespace SundayPersonnel {
         public ScoutVisit[] visits { get; set; }
         public RoleRead Scheme { get { return roles.First(r => r.teamRole); } }
         public RoleRead BoardFit { get { return roles.FirstOrDefault(r => r.name == boardRole) ?? Scheme; } }
+        public string OverallRange { get { return low + "–" + high; } }
         public string DisplayRank { get { return (pinned ? "★ " : "") + (rank.HasValue ? rank.Value.ToString() : "—"); } }
         public string Projection { get { return round.Replace("Rounds ", "Rds ").Replace("Round ", "Rd ").Replace("Priority free agent", "Priority FA").Replace("free agency","FA"); } }
     }
@@ -139,10 +140,11 @@ namespace SundayPersonnel {
             if (!page.rows.Any(r => r.key == compareKey)) compareKey = null;
             if (!changed && records.Columns.Count > 0) return;
             records.Columns.Clear();
-            BoardColumn("#", "scouting.DisplayRank", .65, null);
-            BoardColumn("Prospect", "scouting.name", 2.7, "scouting.school", true);
-            BoardColumn("Pos", "scouting.position", .76, null);
-            BoardColumn("Board role", "scouting.BoardFit.Range", 1.86, "scouting.BoardFit.name");
+            BoardColumn("#", "scouting.DisplayRank", .60, null);
+            BoardColumn("Prospect", "scouting.name", 2.5, "scouting.school", true);
+            BoardColumn("Pos", "scouting.position", .70, null);
+            BoardColumn("OVR", "scouting.OverallRange", .85, null);
+            BoardColumn("Board role", "scouting.BoardFit.Range", 1.70, "scouting.BoardFit.name");
             BoardColumn("Projection", "scouting.Projection", 1.30, null);
         }
         void BoardColumn(string title, string path, double width, string sub, bool headshot = false, bool clubMark = false) {

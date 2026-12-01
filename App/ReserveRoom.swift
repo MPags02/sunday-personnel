@@ -166,7 +166,7 @@ private struct WaiverWireLink: View {
             } else { WaiverClaimRoom(waiver: w, club: club) }
         } label: {
             VStack(alignment: .leading) {
-                Text("\(w.athlete.position.rawValue) · \(w.athlete.name)")
+                MarketLineText(line: career.marketLine(for: w.athlete, observer: club))
                 Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current))")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if w.claims.contains(club) { Text("Claim filed").font(.caption) }
@@ -195,18 +195,21 @@ struct WeeklyWaiverRoom: View {
                         ForEach(report.available) { w in WaiverWireLink(career: career, club: club, w: w) }
                         if report.available.isEmpty { Text("No players on waivers.").foregroundStyle(.secondary) }
                     }
-                case .claimed: results("Claimed", report.claimed)
-                case .cleared: results("Cleared waivers", report.cleared)
+                case .claimed: results("Claimed", report.claimed, career)
+                case .cleared: results("Cleared waivers", report.cleared, career)
                 }
             }
         }.navigationTitle("Waiver wire report")
     }
 
-    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result]) -> some View {
-        Section("\(title) · \(rows.count)") {
+    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], _ career: Career) -> some View {
+        let people = career.currentPersonnel()
+        return Section("\(title) · \(rows.count)") {
             ForEach(rows) { row in
                 VStack(alignment: .leading) {
-                    Text(row.name)
+                    if let player = row.playerID.flatMap({ people[$0]?.player }) {
+                        MarketLineText(line: career.marketLine(for: player, observer: club))
+                    } else { Text(row.name).font(.headline) }
                     Text([row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }

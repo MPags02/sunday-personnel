@@ -221,6 +221,15 @@ struct PlayerContract: View {
     }
 }
 
+/// Keeps the range with the name when a long name or larger text wraps.
+struct MarketLineText: View {
+    let line: MarketLine
+    var body: some View {
+        Text("\(Text(verbatim: line.player + " · ").foregroundStyle(.primary))\(Text(verbatim: line.overall).foregroundStyle(Color("PitchAccent")))")
+            .font(.headline).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct FreeAgentsRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
@@ -246,9 +255,8 @@ struct FreeAgentsRoom: View {
                         HStack {
                             PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
                             VStack(alignment: .leading) {
-                                Text(p.name).font(.headline)
-                                let report = career.proScoutingReport(for: p, observer: club)
-                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).roleIncludingReturns)")
+                                MarketLineText(line: career.marketLine(for: p, observer: club))
+                                Text(career.scoutedContractValue(of: p, for: club).roleIncludingReturns)
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -744,10 +752,10 @@ struct DraftRoom: View {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
                                 HStack(spacing: 4) {
-                                    Text(p.athlete.name).font(.headline).foregroundStyle(.primary)
+                                    MarketLineText(line: p.marketLine(observer: club))
                                     if p.pinned { Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned") }
                                 }
-                                Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
+                                Text(p.school).font(.subheadline).foregroundStyle(.secondary)
                                 Text([p.publicRank.map { "#\($0)" }, p.projectedRound].compactMap { $0 }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary)
                                 let boardRole = p.evaluationRole(in: plan)
@@ -755,7 +763,7 @@ struct DraftRoom: View {
                                 if matchesRole || focus != nil || order != .publicBoard || p.boardRole != nil || !p.visits.isEmpty {
                                     let role = matchesRole ? boardRole : projectionRole(p)
                                     let estimate = p.scoutingEstimate(observer: club, role: role)
-                                    Text("\(role?.name ?? "Overall") \(estimate.low)–\(estimate.high) · \(estimate.confidence)")
+                                    Text(role.map { "\($0.name) \(estimate.low)–\(estimate.high) · \(estimate.confidence)" } ?? "Overall · \(estimate.confidence)")
                                         .font(.caption)
                                 }
                             }

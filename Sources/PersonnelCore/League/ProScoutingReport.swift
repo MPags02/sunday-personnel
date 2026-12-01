@@ -7,6 +7,22 @@ struct ExhibitionFile: Codable, Equatable {
     var headline: String { "\(year) preseason · \(assignment)" }
 }
 
+public struct MarketLine: Equatable {
+    public let position: Position
+    public let name, range: String
+    public var player: String { "\(position.rawValue) · \(name)" }
+    public var overall: String { "\(range) OVR" }
+    public var text: String { "\(player) · \(overall)" }
+}
+
+public extension Prospect {
+    /// The staff's overall range, separate from any role selected on the board.
+    func marketLine(observer: Int) -> MarketLine {
+        let estimate = scoutingEstimate(observer: observer)
+        return MarketLine(position: athlete.position, name: athlete.name, range: "\(estimate.low)–\(estimate.high)")
+    }
+}
+
 public struct ProScoutingReport {
     let assessment: Int
     public let low, high: Int
@@ -193,6 +209,11 @@ public extension Career {
 
     /// The same evidence gives the same interval on every live professional player file.
     /// Existing callers may still pass their market state.
+    /// The position, name and scouted range used to scan a list of possible signings.
+    func marketLine(for player: Athlete, observer: Int) -> MarketLine {
+        MarketLine(position: player.position, name: player.name, range: proScoutingReport(for: player, observer: observer).range)
+    }
+
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
         let report = proScoutingReport(for: player, observer: observer)
         return (report.range, report.gradeLabel)

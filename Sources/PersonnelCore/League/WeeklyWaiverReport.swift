@@ -9,6 +9,8 @@ public struct WeeklyWaiverReport {
     public struct Result: Identifiable {
         public let id: Int
         public let name, clubs, period: String
+        /// Missing when an older save recorded only the player's name.
+        public let playerID: Int?
     }
     public let available: [WaiverPlayer]
     public private(set) var claimed: [Result] = []
@@ -26,11 +28,12 @@ public struct WeeklyWaiverReport {
             default: continue
             }
             guard let notice = entry.waiver ?? Self.legacyNotice(entry, clubs: career.clubs) else { continue }
+            let player = entry.playerIDs?.count == 1 ? entry.playerIDs?.first : nil
             if let winner = notice.winner {
                 let route = notice.former.map { "\($0) → \(winner)" } ?? winner
-                claimed.append(Result(id: i, name: notice.name, clubs: route, period: period))
+                claimed.append(Result(id: i, name: notice.name, clubs: route, period: period, playerID: player))
             } else {
-                cleared.append(Result(id: i, name: notice.name, clubs: notice.former ?? "", period: period))
+                cleared.append(Result(id: i, name: notice.name, clubs: notice.former ?? "", period: period, playerID: player))
             }
         }
     }
