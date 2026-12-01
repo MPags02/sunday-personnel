@@ -24,7 +24,7 @@ final class PlayHighlightTests: XCTestCase {
     }
 
     func testFullGamesDropOnlyRoutineKicksAndKeepEveryScoreTurnoverAndOnsideKick() throws {
-        var before = 0, after = 0, kicksBefore = 0, kicksAfter = 0, muffs = 0
+        var before = 0, after = 0, kicksBefore = 0, kicksAfter = 0, muffs = 0, addedStrips = 0
         for seed: UInt64 in [72431, 918, 31] {
             let league = Career(seed: seed)
             for fixture in league.schedule.prefix(16) {
@@ -37,11 +37,14 @@ final class PlayHighlightTests: XCTestCase {
                     if event.isHighlight { after += 1; if kick { kicksAfter += 1 } }
                     if event.points > 0 || event.onside != nil || event.turnoverLostBy != nil { XCTAssertTrue(event.isHighlight) }
                     if event.puntChart?.muff != nil { muffs += 1; XCTAssertTrue(event.isHighlight) }
-                    if !kick { XCTAssertEqual(event.isHighlight, old) }
+                    // A lost contact fumble keeps its catch, sack or scramble kind, which the old rule could miss.
+                    let strip = event.contactFumble?.lost == true
+                    if !kick { XCTAssertEqual(event.isHighlight, old || strip) }
+                    if strip && !old { addedStrips += 1 }
                 }
             }
         }
-        print("Highlights in 48 games: \(before) -> \(after), kicks \(kicksBefore) -> \(kicksAfter), muffs \(muffs)")
+        print("Highlights in 48 games: \(before) -> \(after), kicks \(kicksBefore) -> \(kicksAfter), muffs \(muffs), lost strips added \(addedStrips)")
         XCTAssertLessThan(kicksAfter * 5, kicksBefore)
     }
 }
