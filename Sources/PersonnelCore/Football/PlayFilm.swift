@@ -387,7 +387,16 @@ public extension PlayEvent {
                 if film.result.isEmpty { film.result = kind.rawValue.capitalized }
             }
         }
-        if let blocker = declinedHoldingOn {
+        if let call = offensiveHolding {
+            let declined = kind != .offensivePenalty
+            if let block = call.block {
+                let matchup = "\(block.duty) · \(name(block.blockerID)) vs. \(name(block.defenderID))"
+                film.chart.append(FilmFact(label: declined ? "Penalty declined" : "Holding block",
+                                          value: declined ? "Holding · " + matchup : matchup))
+            } else if declined {
+                film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding"))
+            }
+        } else if let blocker = declinedHoldingOn {
             film.chart.append(FilmFact(label: "Penalty declined", value: "Offensive holding · \(name(blocker))"))
         }
         if points >= 6 {
