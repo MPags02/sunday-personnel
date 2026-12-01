@@ -1,0 +1,278 @@
+From 10d92585818e85e2fc2d96e54074ec04a08f5d39 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 18:56:30 -0600
+Subject: [PATCH] Use healthy club weeks to count field drills for cleared
+ players
+
+---
+ .../PersonnelCore/League/Development.swift    | 27 ++++--
+ Sources/PersonnelCore/League/Offseason.swift  | 12 ++-
+ .../League/SeasonFieldPractice.swift          | 39 +++++++++
+ .../SeasonFieldPracticeTests.swift            | 86 +++++++++++++++++++
+ 4 files changed, 153 insertions(+), 11 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/SeasonFieldPractice.swift
+ create mode 100644 Tests/PersonnelCoreTests/SeasonFieldPracticeTests.swift
+
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index cb39a006a454ffe23ebbc459202b444b81afbdaa..79ab8dbf4954f9bf068aae32edd4664e3152feac 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -47,6 +47,7 @@ public struct DevelopmentReview: Equatable, Codable {
+     let clubReps: Int
+     var waitsLonger: Bool?
+     var teachingSummary: String?
++    var fieldPractice: ClubPracticeWeeks?
+ 
+     public func observations(at position: Position, observer: Int?) -> [String] {
+         guard observer == club else { return [] }
+@@ -83,7 +84,12 @@ public struct DevelopmentReview: Equatable, Codable {
+                 notes.append("Club film · " + sample.summary)
+             }
+             if recovering { notes.append("Rehab · Limited practice at season’s end") }
+-            else if clubReps == 0 && ![.k, .p].contains(position) { notes.append("Evaluation · Practice and meetings") }
++            else if clubReps == 0 && ![.k, .p].contains(position) {
++                notes.append(fieldPractice?.healthy == 0 ? "Evaluation · Meetings" : "Evaluation · Practice and meetings")
++            }
++            if let fieldPractice {
++                notes.append("Club field practice · Available \(fieldPractice.healthy)/\(fieldPractice.attached) weeks")
++            }
+             if let sample = assignmentEvidence(for: season, at: position) { notes.append(sample) }
+         }
+         if let teams = line.specialSnaps, teams > 0 {
+@@ -141,7 +147,8 @@ enum DevelopmentWork {
+     @discardableResult
+     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
+                       coach: StaffMember?, instruction: PlayerInstruction? = nil,
+-                      shareAway: Double, recovering: Bool, random: inout RandomSource) -> Int {
++                      shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil,
++                      random: inout RandomSource) -> Int {
+         let before = player.skills, pos = player.position
+         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
+         let teams = season.specialSnaps ?? 0
+@@ -156,11 +163,16 @@ enum DevelopmentWork {
+             Double((staff.teaching ?? 65) + (staff.specialty == pos ? 7 : 0)) / 65
+         }
+         let teaching = instruction?.average(strength) ?? Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
+-        let practiceAccess = recovering ? 0.55 : 1.0
++        let rehabPracticeAccess = 0.55
++        let practiceAccess = recovering ? rehabPracticeAccess : 1.0
+         let preparation = random.unit()
+         let clubWork = (player.age < 27 ? 1.6 + workload * 2.6 : 0.9) * preparation * teaching
+         let individualWork = (player.age < 27 ? 1.6 : 1.0) * preparation * practiceAccess - 0.55
+-        let practice = clubWork * practiceAccess * (1 - shareAway) + individualWork * shareAway
++        // The existing spring rehab reduction already covers field drills. For a
++        // cleared player, discount only the club's baseline drills, never his game work.
++        let missedDrills = recovering ? 0 : (fieldPractice?.missedShare ?? 0) * (1 - rehabPracticeAccess)
++        let unearned = (player.age < 27 ? 1.6 : 0.9) * preparation * teaching * missedDrills
++        let practice = (clubWork * practiceAccess - unearned) * (1 - shareAway) + individualWork * shareAway
+         let laterPeak = specialist || pos == .qb ? 4 : 0
+         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
+         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
+@@ -208,10 +220,11 @@ enum DevelopmentWork {
+     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
+                          plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
+                          onPracticeSquad: Bool, recovering: Bool,
+-                         shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
++                         shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil,
++                         random: inout RandomSource) -> DevelopmentReview {
+         let before = player.skills, pos = player.position, priorTiming = player.style.patience
+         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
+-                            recovering: recovering, random: &random)
++                            recovering: recovering, fieldPractice: fieldPractice, random: &random)
+         let staff = instruction?.reportingStaff(at: club)
+         let observedPlan = staff == nil ? plan : staff?.plan
+         let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
+@@ -231,6 +244,6 @@ enum DevelopmentWork {
+         return DevelopmentReview(club: teachingClub, coach: teacher, role: role,
+                                  practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
+                                  waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil,
+-                                 teachingSummary: teachingSummary)
++                                 teachingSummary: teachingSummary, fieldPractice: fieldPractice?.atReportingClub)
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 42f82f33a54a4ebd8000e620748acc831c86d62c..d3fb2f121d7a490045852bee4eb019b897e38e03 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -66,6 +66,7 @@ public extension Career {
+         m.renewedDuringRetention = nil
+         m.lastSeason = statistics
+         let attendance = m.trainingThisSeason
++        let practiceFiles = attendance?.completePracticeFiles(for: year) ?? [:]
+         m.lastTrainingSeason = attendance
+         m.trainingThisSeason = nil
+         m.news = []
+@@ -140,11 +141,12 @@ public extension Career {
+                 }
+                 let instruction = seasonInstruction?.instruction(for: p.id)
+                 let teachingClub = instruction?.reportingStaff(at: id).club ?? id
++                let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
+                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
+                 let practice = practicePlayers.contains(p.id)
+                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
+                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
+-                                                        shareAway: away, random: &preparation)
++                                                        shareAway: away, fieldPractice: fieldPractice, random: &preparation)
+                 let review = away == 1 && local.snaps == 0 ? nil : progress
+                 fileReview(review, for: p, at: id, line: line)
+                 m.contracts[p.id]?.payYear()
+@@ -184,14 +186,16 @@ public extension Career {
+             }
+             let instruction = seasonInstruction?.instruction(for: p.id)
+             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
+-            if let staff = instruction?.reportingStaff(at: formerClub ?? -1), staff.name != nil || staff.plan != nil {
++            let staff = instruction?.reportingStaff(at: formerClub ?? -1)
++            let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1, files: practiceFiles)
++            if let staff, staff.name != nil || staff.plan != nil {
+                 let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
+                                                       coach: coach, instruction: instruction, onPracticeSquad: false,
+-                                                      recovering: recovering, shareAway: away, random: &preparation)
++                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice, random: &preparation)
+                 fileReview(review, for: p, at: staff.club, line: line)
+             } else {
+                 DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
+-                                      shareAway: away, recovering: recovering, random: &preparation)
++                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice, random: &preparation)
+             }
+             return p
+         }
+diff --git a/Sources/PersonnelCore/League/SeasonFieldPractice.swift b/Sources/PersonnelCore/League/SeasonFieldPractice.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5788c26dd66a8b6dcd566918477edc7f5055d061
+--- /dev/null
++++ b/Sources/PersonnelCore/League/SeasonFieldPractice.swift
+@@ -0,0 +1,39 @@
++struct ClubPracticeWeeks: Codable, Equatable {
++    let healthy, attached: Int
++}
++
++/// Team meetings and the under-contract weeks used to attribute teaching are
++/// distinct from being available for a recorded on-field practice.
++struct SeasonFieldPractice {
++    let missedShare: Double
++    let atReportingClub: ClubPracticeWeeks?
++
++    init?(player: Int, instruction: PlayerInstruction?, reportingClub: Int, files: [Int: [Int: Int]]) {
++        guard !files.isEmpty, let instruction, instruction.earlierWeeks == 0 else { return nil }
++        var weeksByClub: [Int: Int] = [:]
++        for term in instruction.terms { weeksByClub[term.staff.club, default: 0] += term.weeks }
++        let attached = weeksByClub.values.reduce(0, +)
++        guard (1...18).contains(attached) else { return nil }
++        var missed = 0
++        var local: ClubPracticeWeeks?
++        for (club, weeks) in weeksByClub {
++            guard let file = files[club] else { continue }
++            let healthy = file[player] ?? 0
++            guard (0...weeks).contains(healthy) else { continue }
++            missed += weeks - healthy
++            if club == reportingClub && healthy < weeks { local = ClubPracticeWeeks(healthy: healthy, attached: weeks) }
++        }
++        guard missed > 0 else { return nil }
++        missedShare = Double(missed) / Double(attached)
++        atReportingClub = local
++    }
++}
++
++extension TrainingAttendance {
++    func completePracticeFiles(for season: Int) -> [Int: [Int: Int]] {
++        guard year == season, observedWeeks == 18, let healthyWeeksByClub else { return [:] }
++        // Old saves can acquire this field halfway through the year. One full-season
++        // participant proves this club actually captured all 18 weekly sessions.
++        return healthyWeeksByClub.filter { $0.value.values.contains(observedWeeks) }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SeasonFieldPracticeTests.swift b/Tests/PersonnelCoreTests/SeasonFieldPracticeTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..71921a67470139ab2fd5e570db4f71c00146e9fc
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SeasonFieldPracticeTests.swift
+@@ -0,0 +1,86 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SeasonFieldPracticeTests: XCTestCase {
++    func testClubPracticeEvidenceStaysLocalAndHistoricReviewsStillDecode() throws {
++        var review = DevelopmentReview(club: 3, coach: "Coach", role: "Pass protector", practiceSquad: false,
++                                       recovering: false, gain: nil, loss: nil, clubReps: 0)
++        let season = PlayerSeason(year: 2027, club: 3, line: PlayerLine())
++        let data = try PropertyListEncoder().encode(review)
++        let old = try PropertyListDecoder().decode(DevelopmentReview.self, from: data)
++        XCTAssertNil(old.fieldPractice)
++        XCTAssertTrue(old.evidence(for: season, at: .ot, observer: 3).contains("Evaluation · Practice and meetings"))
++        review.fieldPractice = ClubPracticeWeeks(healthy: 0, attached: 4)
++        let local = review.evidence(for: season, at: .ot, observer: 3)
++        XCTAssertTrue(local.contains("Club field practice · Available 0/4 weeks"))
++        XCTAssertTrue(local.contains("Evaluation · Meetings"))
++        XCTAssertFalse(review.evidence(for: season, at: .ot, observer: 0).contains { $0.contains("field practice") })
++    }
++
++    func testOnlyVerifiedAttachedClubWeeksContributeAcrossSigningsAndStaffChanges() throws {
++        let old = ClubInstruction(club: 0, coach: nil, plan: nil)
++        let next = ClubInstruction(club: 1, coach: nil, plan: nil)
++        let teaching = PlayerInstruction(terms: [.init(staff: old, weeks: 3), .init(staff: old, weeks: 5),
++                                                .init(staff: next, weeks: 4)], earlierWeeks: 0)
++        // Six unsigned weeks are outside the 12 weeks under contract.
++        let log = TrainingAttendance(year: 2027, observedWeeks: 18, unsignedWeeks: [31: 6],
++                                     healthyWeeksByClub: [0: [11: 18, 31: 3], 1: [21: 18, 31: 4]])
++        let files = log.completePracticeFiles(for: 2027)
++        let sample = try XCTUnwrap(SeasonFieldPractice(player: 31, instruction: teaching, reportingClub: 0, files: files))
++        XCTAssertEqual(sample.missedShare, 5.0 / 12, accuracy: 0.000001)
++        XCTAssertEqual(sample.atReportingClub, ClubPracticeWeeks(healthy: 3, attached: 8))
++        let elsewhere = try XCTUnwrap(SeasonFieldPractice(player: 31, instruction: teaching, reportingClub: 1, files: files))
++        XCTAssertEqual(elsewhere.missedShare, sample.missedShare)
++        XCTAssertNil(elsewhere.atReportingClub)
++        XCTAssertTrue(log.completePracticeFiles(for: 2028).isEmpty)
++        var oldSave = log
++        oldSave.healthyWeeksByClub = nil
++        XCTAssertTrue(oldSave.completePracticeFiles(for: 2027).isEmpty)
++        oldSave.healthyWeeksByClub = [0: [11: 11, 31: 3], 1: [21: 18, 31: 4]]
++        XCTAssertNil(SeasonFieldPractice(player: 31, instruction: teaching, reportingClub: 0, files: oldSave.completePracticeFiles(for: 2027)))
++        let inherited = PlayerInstruction(terms: teaching.terms, earlierWeeks: 7)
++        XCTAssertNil(SeasonFieldPractice(player: 31, instruction: inherited, reportingClub: 0, files: files))
++        oldSave = log
++        oldSave.observedWeeks = 11
++        XCTAssertTrue(oldSave.completePracticeFiles(for: 2027).isEmpty)
++    }
++
++    func testLostDrillsLeaveRecordedGameWorkMeetingWorkAndExistingRehabIndependent() throws {
++        let game = Career(seed: 95173)
++        let club = game.clubs[0]
++        let staff = ClubInstruction(club: 0, coach: nil, plan: club.plan)
++        let teaching = PlayerInstruction(terms: [.init(staff: staff, weeks: 18)], earlierWeeks: 0)
++        for position in [Position.qb, .rb, .wr, .ot, .cb, .k] {
++            var player = try XCTUnwrap(club.depth(at: position).first)
++            player.age = 24
++            player.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
++            let sample = try XCTUnwrap(SeasonFieldPractice(player: player.id, instruction: teaching, reportingClub: 0,
++                                                          files: [0: [player.id: 3]]))
++            func spring(_ samples: SeasonFieldPractice?, used: Bool, rehab: Bool = false, away: Double = 0) -> Athlete {
++                var copy = player, rng = RandomSource(seed: 83)
++                var line = PlayerLine()
++                line.snaps = used ? 720 : 0
++                line.specialSnaps = position == .k ? line.snaps : 0
++                line.rushes = used && position == .rb ? 135 : 0
++                line.attempts = used && position == .qb ? 140 : 0
++                line.targets = used && position == .wr ? 65 : 0
++                DevelopmentWork.train(&copy, season: line, local: line, plan: club.plan, coach: nil, instruction: teaching,
++                                      shareAway: away, recovering: rehab, fieldPractice: samples, random: &rng)
++                return copy
++            }
++            let sparse = spring(sample, used: false), sparseControl = spring(nil, used: false)
++            let played = spring(sample, used: true), playedControl = spring(nil, used: true)
++            XCTAssertLessThan(sparse.skills.technique, sparseControl.skills.technique)
++            XCTAssertEqual(playedControl.skills.technique - played.skills.technique,
++                           sparseControl.skills.technique - sparse.skills.technique, accuracy: 0.000001)
++            XCTAssertEqual(sparse.skills.awareness, sparseControl.skills.awareness)
++            XCTAssertEqual(played.skills.awareness, playedControl.skills.awareness)
++            XCTAssertEqual(played.style, playedControl.style)
++            XCTAssertEqual(spring(sample, used: true, rehab: true), spring(nil, used: true, rehab: true))
++            XCTAssertEqual(spring(sample, used: true, away: 1), spring(nil, used: true, away: 1))
++            let part = spring(sample, used: true, away: 0.5), partControl = spring(nil, used: true, away: 0.5)
++            XCTAssertEqual(partControl.skills.technique - part.skills.technique,
++                           (playedControl.skills.technique - played.skills.technique) / 2, accuracy: 0.000001)
++        }
++    }
++}
+-- 
+2.51.0.windows.1
+

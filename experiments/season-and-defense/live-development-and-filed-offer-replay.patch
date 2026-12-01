@@ -1,0 +1,751 @@
+diff --git a/Tools/Experiments/MarketGradeProgression/README.md b/Tools/Experiments/MarketGradeProgression/README.md
+new file mode 100644
+index 0000000..66be208
+--- /dev/null
++++ b/Tools/Experiments/MarketGradeProgression/README.md
+@@ -0,0 +1,14 @@
++# Current development and a dated offer
++
++Lake City DT Noah Russell closed 2026 at 61 OVR. He improved to 62 before the 2027 market opened. The GM offered him one year and $2 million guaranteed, and he signed. In spring 2028, Russell was again a free agent and his live card read 65. Reopening the 2027 Round 1 receipt from that same save still showed the 62 filed when the team made its offer.
++
++Across six spring markets and 2,760 free-agent listings, every one of the 111 returning-player listings matched the athlete's current positional overall. There were 56 improvements, 22 declines and 33 unchanged grades. Nineteen prior club members who spent the intervening year elsewhere or unsigned appeared with ranges. Another 19 older exact result cards kept their dated values despite subsequent ability changes. These are occurrences across successive offseason listings. [Named results](../../../docs/playtests/current-progression-and-dated-market-cards.json)
++
++Each run starts a fresh ordinary Windows career. The GM signs a returning player on a funded one-year offer, enters the draft after the settled round, completes camp and the following season, then reopens that receipt from the next spring. The observer checks each live grade against the public weighted formula applied to the saved athlete. The three seed and zero-based job pairs are 47931/0, 65677/1 and 86319/2.
++
++```text
++python season.py PersonnelEngine.exe STUDY/career-65677 65677 --job 1 > STUDY/career-65677.json
++python departures.py PersonnelEngine.exe STUDY
++```
++
++The observer saves the pre-offer market, the resolved round and the next year's market separately. Each saved file can be copied and reopened independently. [Related scouting issue](https://github.com/MPags02/sunday-personnel/issues/57)
+diff --git a/Tools/Experiments/MarketGradeProgression/departures.py b/Tools/Experiments/MarketGradeProgression/departures.py
+new file mode 100644
+index 0000000..a5f5cc8
+--- /dev/null
++++ b/Tools/Experiments/MarketGradeProgression/departures.py
+@@ -0,0 +1,69 @@
++"""Compare a departing player's current market with his old employer's earlier opinion."""
++
++import argparse
++import json
++from pathlib import Path
++import shutil
++from tempfile import TemporaryDirectory
++from season import engine, read_career
++
++p = argparse.ArgumentParser(description=__doc__)
++p.add_argument("engine", type=Path)
++p.add_argument("directory", type=Path)
++args = p.parse_args()
++report = []
++for original in sorted(args.directory.glob("career-*.json")):
++    if not original.stat().st_size:
++        continue
++    observed = json.loads(original.read_text(encoding="utf-8-sig"))
++    if observed["firstObserver"] != observed["secondObserver"]:
++        continue
++    folder = original.with_suffix("")
++    first = read_career(next((folder / "first-spring").glob("*.career")), include_history=False)
++    actual = next((folder / "second-spring").glob("*.career"))
++    second = read_career(actual, include_history=False)
++    club = first["userClub"]
++    earlier = set(first["market"]["lastRosterSeason"]["playersByClub"][str(club)])
++    latest = second["market"]["lastRosterSeason"]
++    later = set(latest["playersByClub"][str(club)]) | set(latest.get("practiceByClub", {}).get(str(club), []))
++    former = []
++    with TemporaryDirectory() as temp:
++        copy = Path(temp) / actual.name
++        shutil.copyfile(actual, copy)
++        with engine(args.engine, Path(temp)) as send:
++            send("load", key=copy.stem)
++            page = send("view", screen="Free agents")
++            for row in page["rows"]:
++                pid = int(row["key"])
++                if pid not in earlier or pid in later:
++                    continue
++                other_clubs = [int(c) for c, ids in latest["playersByClub"].items() if pid in ids]
++                assert not row["card"]["grade"].isdigit()
++                former.append(
++                    dict(
++                        name=row["card"]["name"],
++                        id=pid,
++                        range=row["card"]["grade"],
++                        subsequentClubs=other_clubs,
++                    )
++                )
++    all_returning = observed["first"] + observed["second"]
++    movers = sorted(all_returning, key=lambda r: r["live"] - r["review"])
++    report.append(
++        dict(
++            seed=observed["seed"],
++            observer=club,
++            freeAgentListings=observed["firstFreeAgents"] + observed["secondFreeAgents"],
++            returningListings=len(all_returning),
++            improved=sum(r["live"] > r["review"] for r in all_returning),
++            declined=sum(r["live"] < r["review"] for r in all_returning),
++            unchanged=sum(r["live"] == r["review"] for r in all_returning),
++            largestDecline=movers[0],
++            bid=observed["bid"],
++            oldClubNoLongerCurrent=former,
++            olderReopenedCardsWithDifferentCurrentAbility=[
++                r for r in observed["olderResults"] if r["savedGrade"] != r["live"]
++            ],
++        )
++    )
++print(json.dumps(report, indent=2, ensure_ascii=True))
+diff --git a/Tools/Experiments/MarketGradeProgression/season.py b/Tools/Experiments/MarketGradeProgression/season.py
+new file mode 100644
+index 0000000..8cf6bc9
+--- /dev/null
++++ b/Tools/Experiments/MarketGradeProgression/season.py
+@@ -0,0 +1,210 @@
++"""Follow a veteran's current overall through development and reopen his previously filed spring offer."""
++
++import argparse
++import json
++from math import floor
++from pathlib import Path
++import runpy
++import shutil
++import sys
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / "Tools"))
++from audit_simulation import read_career
++
++engine = runpy.run_path(str(ROOT / "Windows/test-spring-bid-order.py"))["engine"]
++
++
++def grade(p):
++    groups = [
++        (("QB",), {"technique": 0.42, "awareness": 0.33, "power": 0.25}),
++        (("RB", "WR", "TE"), {"speed": 0.3, "hands": 0.3, "technique": 0.25, "awareness": 0.15}),
++        (("OT", "OG", "C", "DT"), {"power": 0.4, "technique": 0.4, "awareness": 0.2}),
++        (("CB", "S"), {"speed": 0.35, "technique": 0.35, "awareness": 0.3}),
++        (("LB", "EDGE"), {"power": 0.28, "speed": 0.26, "technique": 0.27, "awareness": 0.19}),
++        (("K", "P"), {"power": 0.45, "technique": 0.55}),
++    ]
++    weights = next(w for positions, w in groups if p["position"] in positions)
++    return floor(sum(p["skills"][k] * v for k, v in weights.items()) + 0.5)
++
++
++def people(state):
++    players = {p["id"]: p for team in state["clubs"] for p in team["players"]}
++    for groups in ("practice", "injured"):
++        for roster in state["market"].get("reserves", {}).get(groups, {}).values():
++            players.update((p["id"], p) for p in roster)
++    players.update((p["id"], p) for p in state["market"]["freeAgents"])
++    return players
++
++
++def run(args):
++    args.directory.mkdir()
++    origin = args.directory / "league"
++    origin.mkdir()
++    with engine(args.engine, origin) as send:
++        initial = send("new", seed=args.seed)
++        key = initial["careerID"]
++        send("job", key=initial["rows"][args.job]["key"])
++        file = origin / (key + ".career")
++
++        def state():
++            return read_career(file, include_history=False)
++
++        def keep(name):
++            d = args.directory / name
++            d.mkdir()
++            shutil.copyfile(file, d / file.name)
++
++        def rows(view):
++            return {int(r["key"]): r for r in send("view", screen=view)["rows"]}
++
++        def spring():
++            send("seasonEnd")
++            saved = state()
++            prior = people(saved)
++            send("load", key=key)
++            who = saved["userClub"]
++            review = {
++                pid: int(row["card"]["grade"])
++                for pid, row in rows("Roster").items()
++                if row["card"]["grade"].isdigit()
++            }
++            room = send("retention")
++            if not room.get("phase"):
++                send("job", key=room["rows"][0]["key"])
++            send("freeAgency")
++            live = state()
++            actual = people(live)
++            user = live["userClub"]
++            filed_clubs = live["market"]["lastRosterSeason"]
++            expected = set(filed_clubs["playersByClub"][str(user)]) | set(
++                filed_clubs.get("practiceByClub", {}).get(str(user), [])
++            )
++            report = rows("Free agents")
++            comparisons = []
++            for pid, r in report.items():
++                rating = r["card"]["grade"]
++                if pid in expected:
++                    assert rating == str(grade(actual[pid])), (
++                        actual[pid]["name"],
++                        rating,
++                        grade(actual[pid]),
++                    )
++                    comparisons.append(
++                        {
++                            "id": pid,
++                            "name": actual[pid]["name"],
++                            "position": actual[pid]["position"],
++                            "review": grade(prior[pid]),
++                            "live": int(rating),
++                            "seenAtReview": review.get(pid) if user == who else None,
++                        }
++                    )
++                else:
++                    assert not rating.isdigit(), (pid, rating)
++            return user, report, comparisons
++
++        club, live, first = spring()
++        keep("first-spring")
++        selected = None
++        # Prefer a returning player whose overall changed through the offseason and can fit the budget.
++        for row in sorted(first, key=lambda r: (r["review"] == r["live"], abs(r["live"] - 59), r["id"])):
++            pid = row["id"]
++            action = next(a for a in live[pid]["actions"] if a["code"] == "offer")
++            annual = max(2000, int(action["annual"] * 1.4 / 50) * 50)
++            terms = dict(key=str(pid), annual=annual, years=1, guaranteed=annual, option="Even")
++            preview = send("previewTerms", **terms)
++            if preview["offerCheck"]["canSubmit"]:
++                send("offer", screen="Free agents", **terms)
++                selected = row
++                break
++        assert selected
++        pending = rows("Pending offers")[pid]["card"]
++        assert pending["grade"] == str(selected["live"])
++        send("resolve")
++        send("load", key=key)
++        filed_page = send("view", screen="Bidding results")
++        filed = next(r for r in filed_page["rows"] if int(r["key"]) == pid)
++        assert filed["card"]["grade"] == pending["grade"]
++        keep("filed-bid")
++        # Begin the draft directly after this settled round, retaining the actual last bid throughout the year.
++        draft = send("draft")
++        while draft["phase"] == "Draft":
++            draft = send("pick", screen="Scouting", key=draft["rows"][0]["key"])
++        send("finishPreseason")
++        send("camp")
++        send("next")
++        send("load", key=key)
++        opening = state()
++        assert opening["market"]["lastBiddingRound"]["year"] == 2027
++        old_entries = {e["player"]["id"]: e for e in opening["market"]["lastBiddingRound"]["entries"]}
++        club2, later, second = spring()
++        keep("second-spring")
++        filed_again = send("view", screen="Bidding results")
++        now = state()
++        current_people = people(now)
++        player = current_people.get(pid)
++        current_owner = next(
++            (t["id"] for t in now["clubs"] if any(p["id"] == pid for p in t["players"])), None
++        )
++        last_clubs = [
++            int(c)
++            for c, members in now["market"]["lastRosterSeason"]["playersByClub"].items()
++            if pid in members
++        ]
++        snapshots = []
++        for r in filed_again["rows"]:
++            member = int(r["key"])
++            base = old_entries[member]
++            original = base.get("filedRange")
++            present = current_people.get(member)
++            if original is not None and base.get("rangeObserver") == club2:
++                assert r["card"]["grade"] == original
++            if present is not None and (
++                member == pid or r["card"]["grade"].isdigit() and int(r["card"]["grade"]) != grade(present)
++            ):
++                snapshots.append(
++                    dict(
++                        id=member,
++                        name=present["name"],
++                        filed=r["card"]["grade"],
++                        savedGrade=grade(base["player"]),
++                        live=grade(present),
++                        observer=base.get("rangeObserver"),
++                    )
++                )
++        after = next((r for r in filed_again["rows"] if int(r["key"]) == pid), None)
++        live_card = later.get(pid) or (rows("Roster").get(pid) if current_owner == club2 else None)
++        result = dict(
++            seed=args.seed,
++            firstObserver=club,
++            secondObserver=club2,
++            firstFreeAgents=len(live),
++            secondFreeAgents=len(later),
++            first=first,
++            second=second,
++            bid=dict(
++                **selected,
++                offered=terms,
++                firstTitle=filed_page["title"],
++                firstCard=filed["card"]["grade"],
++                outcome=filed["cells"][2],
++                laterTitle=filed_again["title"],
++                oldCard=after["card"]["grade"] if after else None,
++                liveCard=(live_card or {}).get("card", {}).get("grade"),
++                liveOverall=grade(player) if player else None,
++                priorClubs=last_clubs,
++                currentOwner=current_owner,
++            ),
++            olderResults=snapshots,
++        )
++        print(json.dumps(result, indent=2, ensure_ascii=True))
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("engine", type=Path)
++    p.add_argument("directory", type=Path)
++    p.add_argument("seed", type=int)
++    p.add_argument("--job", type=int, default=0)
++    run(p.parse_args())
+diff --git a/docs/playtests/current-progression-and-dated-market-cards.json b/docs/playtests/current-progression-and-dated-market-cards.json
+new file mode 100644
+index 0000000..0ed6eb6
+--- /dev/null
++++ b/docs/playtests/current-progression-and-dated-market-cards.json
+@@ -0,0 +1,434 @@
++[
++  {
++    "seed": 47931,
++    "observer": 21,
++    "freeAgentListings": 959,
++    "returningListings": 45,
++    "improved": 24,
++    "declined": 7,
++    "unchanged": 14,
++    "largestDecline": {
++      "id": 2125,
++      "name": "Xavier Jefferson",
++      "position": "C",
++      "review": 86,
++      "live": 85,
++      "seenAtReview": 86
++    },
++    "bid": {
++      "id": 2112,
++      "name": "Francisco Akins",
++      "position": "WR",
++      "review": 60,
++      "live": 61,
++      "seenAtReview": 60,
++      "offered": {
++        "key": "2112",
++        "annual": 2000,
++        "years": 1,
++        "guaranteed": 2000,
++        "option": "Even"
++      },
++      "firstTitle": "2027 free agency \u00b7 Round 1",
++      "firstCard": "61",
++      "outcome": "Signed with your club \u00b7 Flint Hills Copperheads",
++      "laterTitle": "2027 free agency \u00b7 Round 1",
++      "oldCard": "61",
++      "liveCard": "61",
++      "liveOverall": 61,
++      "priorClubs": [
++        21
++      ],
++      "currentOwner": null
++    },
++    "oldClubNoLongerCurrent": [
++      {
++        "name": "Brett Chandler",
++        "id": 2137,
++        "range": "91\u201395",
++        "subsequentClubs": [
++          22
++        ]
++      },
++      {
++        "name": "Dorian Ibrahim",
++        "id": 2129,
++        "range": "84\u201388",
++        "subsequentClubs": [
++          14
++        ]
++      },
++      {
++        "name": "Rowan Hall",
++        "id": 2121,
++        "range": "63\u201373",
++        "subsequentClubs": [
++          25
++        ]
++      },
++      {
++        "name": "Fernando Farley",
++        "id": 2114,
++        "range": "53\u201365",
++        "subsequentClubs": []
++      },
++      {
++        "name": "Kwame Alston",
++        "id": 2107,
++        "range": "53\u201363",
++        "subsequentClubs": []
++      },
++      {
++        "name": "Brian Fern\u00e1ndez",
++        "id": 2103,
++        "range": "39\u201353",
++        "subsequentClubs": [
++          10
++        ]
++      },
++      {
++        "name": "Henry Scott",
++        "id": 2113,
++        "range": "34\u201348",
++        "subsequentClubs": []
++      }
++    ],
++    "olderReopenedCardsWithDifferentCurrentAbility": [
++      {
++        "id": 2137,
++        "name": "Brett Chandler",
++        "filed": "91",
++        "savedGrade": 91,
++        "live": 92,
++        "observer": 21
++      },
++      {
++        "id": 2122,
++        "name": "Simon Mensah",
++        "filed": "85",
++        "savedGrade": 85,
++        "live": 88,
++        "observer": 21
++      },
++      {
++        "id": 2129,
++        "name": "Dorian Ibrahim",
++        "filed": "85",
++        "savedGrade": 85,
++        "live": 88,
++        "observer": 21
++      },
++      {
++        "id": 2115,
++        "name": "Finn Coleman",
++        "filed": "76",
++        "savedGrade": 76,
++        "live": 78,
++        "observer": 21
++      },
++      {
++        "id": 2128,
++        "name": "Tristan Owens",
++        "filed": "81",
++        "savedGrade": 81,
++        "live": 80,
++        "observer": 21
++      },
++      {
++        "id": 2138,
++        "name": "Sebastian Wilder",
++        "filed": "76",
++        "savedGrade": 76,
++        "live": 77,
++        "observer": 21
++      },
++      {
++        "id": 2146,
++        "name": "Alexander Archer",
++        "filed": "76",
++        "savedGrade": 76,
++        "live": 77,
++        "observer": 21
++      }
++    ]
++  },
++  {
++    "seed": 65677,
++    "observer": 0,
++    "freeAgentListings": 901,
++    "returningListings": 39,
++    "improved": 14,
++    "declined": 12,
++    "unchanged": 13,
++    "largestDecline": {
++      "id": 50,
++      "name": "Trevor Alvarez",
++      "position": "S",
++      "review": 77,
++      "live": 75,
++      "seenAtReview": 77
++    },
++    "bid": {
++      "id": 33,
++      "name": "Noah Russell",
++      "position": "DT",
++      "review": 61,
++      "live": 62,
++      "seenAtReview": 61,
++      "offered": {
++        "key": "33",
++        "annual": 2550,
++        "years": 1,
++        "guaranteed": 2550,
++        "option": "Even"
++      },
++      "firstTitle": "2027 free agency \u00b7 Round 1",
++      "firstCard": "62",
++      "outcome": "Signed with your club \u00b7 Lake City Herons",
++      "laterTitle": "2027 free agency \u00b7 Round 1",
++      "oldCard": "62",
++      "liveCard": "65",
++      "liveOverall": 65,
++      "priorClubs": [
++        0
++      ],
++      "currentOwner": null
++    },
++    "oldClubNoLongerCurrent": [
++      {
++        "name": "Avery Jordan",
++        "id": 31,
++        "range": "75\u201377",
++        "subsequentClubs": [
++          25
++        ]
++      },
++      {
++        "name": "Trevor Alvarez",
++        "id": 50,
++        "range": "71\u201375",
++        "subsequentClubs": [
++          28
++        ]
++      },
++      {
++        "name": "Micah Burns",
++        "id": 3,
++        "range": "64\u201376",
++        "subsequentClubs": []
++      },
++      {
++        "name": "Marcus Robinson",
++        "id": 35,
++        "range": "60\u201366",
++        "subsequentClubs": [
++          14
++        ]
++      },
++      {
++        "name": "Colby Washington",
++        "id": 53,
++        "range": "53\u201361",
++        "subsequentClubs": [
++          1,
++          9
++        ]
++      },
++      {
++        "name": "Arjun Russell",
++        "id": 24,
++        "range": "48\u201358",
++        "subsequentClubs": [
++          5
++        ]
++      }
++    ],
++    "olderReopenedCardsWithDifferentCurrentAbility": [
++      {
++        "id": 33,
++        "name": "Noah Russell",
++        "filed": "62",
++        "savedGrade": 62,
++        "live": 65,
++        "observer": 0
++      },
++      {
++        "id": 27,
++        "name": "Dominic Conley",
++        "filed": "86",
++        "savedGrade": 86,
++        "live": 85,
++        "observer": 0
++      },
++      {
++        "id": 14,
++        "name": "Devon Tanner",
++        "filed": "83",
++        "savedGrade": 83,
++        "live": 85,
++        "observer": 0
++      },
++      {
++        "id": 31,
++        "name": "Avery Jordan",
++        "filed": "76",
++        "savedGrade": 76,
++        "live": 77,
++        "observer": 0
++      },
++      {
++        "id": 18,
++        "name": "Louis Mensah",
++        "filed": "72",
++        "savedGrade": 72,
++        "live": 74,
++        "observer": 0
++      },
++      {
++        "id": 20,
++        "name": "Amari Fern\u00e1ndez",
++        "filed": "68",
++        "savedGrade": 68,
++        "live": 69,
++        "observer": 0
++      },
++      {
++        "id": 26,
++        "name": "Charles Buckley",
++        "filed": "75",
++        "savedGrade": 75,
++        "live": 77,
++        "observer": 0
++      }
++    ]
++  },
++  {
++    "seed": 86319,
++    "observer": 14,
++    "freeAgentListings": 900,
++    "returningListings": 27,
++    "improved": 18,
++    "declined": 3,
++    "unchanged": 6,
++    "largestDecline": {
++      "id": 727,
++      "name": "Gabriel Avery",
++      "position": "EDGE",
++      "review": 63,
++      "live": 61,
++      "seenAtReview": 63
++    },
++    "bid": {
++      "id": 1436,
++      "name": "Spencer Dixon",
++      "position": "LB",
++      "review": 58,
++      "live": 59,
++      "seenAtReview": 58,
++      "offered": {
++        "key": "1436",
++        "annual": 2000,
++        "years": 1,
++        "guaranteed": 2000,
++        "option": "Even"
++      },
++      "firstTitle": "2027 free agency \u00b7 Round 1",
++      "firstCard": "59",
++      "outcome": "Signed with your club \u00b7 Sun Valley Kestrels",
++      "laterTitle": "2027 free agency \u00b7 Round 1",
++      "oldCard": "59",
++      "liveCard": "59",
++      "liveOverall": 59,
++      "priorClubs": [
++        14
++      ],
++      "currentOwner": null
++    },
++    "oldClubNoLongerCurrent": [
++      {
++        "name": "Drew Duarte",
++        "id": 1426,
++        "range": "75\u201378",
++        "subsequentClubs": [
++          26
++        ]
++      },
++      {
++        "name": "Drew Gallagher",
++        "id": 1435,
++        "range": "58\u201368",
++        "subsequentClubs": []
++      },
++      {
++        "name": "Kai Booker",
++        "id": 1445,
++        "range": "62\u201363",
++        "subsequentClubs": [
++          17
++        ]
++      },
++      {
++        "name": "Jacob Serrano",
++        "id": 1451,
++        "range": "49\u201361",
++        "subsequentClubs": []
++      },
++      {
++        "name": "Jonathan Flores",
++        "id": 1419,
++        "range": "46\u201360",
++        "subsequentClubs": [
++          17
++        ]
++      },
++      {
++        "name": "Miles Hayes",
++        "id": 1412,
++        "range": "37\u201349",
++        "subsequentClubs": []
++      }
++    ],
++    "olderReopenedCardsWithDifferentCurrentAbility": [
++      {
++        "id": 1429,
++        "name": "Jos\u00e9 Hines",
++        "filed": "92",
++        "savedGrade": 92,
++        "live": 93,
++        "observer": 14
++      },
++      {
++        "id": 1430,
++        "name": "Santiago Reed",
++        "filed": "79",
++        "savedGrade": 79,
++        "live": 80,
++        "observer": 14
++      },
++      {
++        "id": 1424,
++        "name": "Reuben Archer",
++        "filed": "74",
++        "savedGrade": 74,
++        "live": 73,
++        "observer": 14
++      },
++      {
++        "id": 1426,
++        "name": "Drew Duarte",
++        "filed": "75",
++        "savedGrade": 75,
++        "live": 76,
++        "observer": 14
++      },
++      {
++        "id": 1443,
++        "name": "Lincoln Bishop",
++        "filed": "73",
++        "savedGrade": 73,
++        "live": 72,
++        "observer": 14
++      }
++    ]
++  }
++]

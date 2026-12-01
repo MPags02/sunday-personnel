@@ -1,0 +1,208 @@
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 9b186c6..1b776a0 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -96,6 +96,7 @@ public struct LeagueMarket: Codable, Equatable {
+     var activePayroll: ActivePayroll?
+     var lastRosterSeason: FiledRosterSeason?
+     var activeDepartures: [Int: Set<Int>]?
++    var signedPracticeClubs: [Int: Set<Int>]?
+     var recordedFromOpening: Bool?
+     public var freeAgents: [Athlete] = []
+     public var rights: [Int: Int] = [:]
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+index 993a760..8841df9 100644
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -261,6 +261,7 @@ public extension Career {
+         guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
+         let player = m.freeAgents.remove(at: index)
+         lists.practice[club, default: []].append(player)
++        m.recordPracticeMembership(id, club: club)
+         m.contracts[id] = terms
+         m.unsignedSpringMarket?.players.remove(id)
+         m.reserves = lists
+@@ -274,6 +275,7 @@ public extension Career {
+         guard let club = userClub, var ledger = market, [.camp,.season].contains(ledger.phase),
+               let index = ledger.reserves?.practice[club]?.firstIndex(where: { $0.id == id }),
+               let player = ledger.reserves?.practice[club]?.remove(at: index) else { throw DealError.notEligible }
++        ledger.recordPracticeMembership(id, club: club)
+         let old = ledger.contracts.removeValue(forKey: id)
+         if let old { ledger.chargeRelease(old, club: club) }
+         if let extensionDeal = ledger.extensions.removeValue(forKey: id) {
+diff --git a/Sources/PersonnelCore/League/RosterMembership.swift b/Sources/PersonnelCore/League/RosterMembership.swift
+index 7c5c2df..94fb4f5 100644
+--- a/Sources/PersonnelCore/League/RosterMembership.swift
++++ b/Sources/PersonnelCore/League/RosterMembership.swift
+@@ -1,13 +1,21 @@
+ import Foundation
+ 
+-/// The active and injured-reserve roster during one competitive season.
++/// Confirmed club employment during one competitive season.
+ struct FiledRosterSeason: Equatable, Codable {
+     let year: Int
+     let complete: Bool
+     var playersByClub: [Int: Set<Int>]
++    // Older files chart active and injured-reserve players only.
++    var practiceByClub: [Int: Set<Int>]?
+ }
+ 
+ extension LeagueMarket {
++    mutating func recordPracticeMembership(_ player: Int, club: Int) {
++        guard phase == .season else { return }
++        if signedPracticeClubs == nil { signedPracticeClubs = [:] }
++        signedPracticeClubs?[club, default: []].insert(player)
++    }
++
+     mutating func recordActiveDeparture(_ player: Int, from club: Int) {
+         guard phase == .season else { return }
+         if activeDepartures == nil { activeDepartures = [:] }
+@@ -19,9 +27,15 @@ extension Career {
+     /// A player who leaves before the final has already been filed by his outgoing club.
+     /// The remaining active and injured players are still identifiable before spring roster moves.
+     mutating func fileCompetitiveRosters() {
+-        guard var ledger = market, ledger.lastRosterSeason?.year != year else { return }
+-        var members = ledger.activeDepartures ?? [:]
++        guard var ledger = market else { return }
++        let previous = ledger.lastRosterSeason.flatMap { $0.year == year ? $0 : nil }
++        guard previous?.practiceByClub == nil else { return }
++        var members = previous?.playersByClub ?? ledger.activeDepartures ?? [:]
++        var practice = ledger.signedPracticeClubs ?? [:]
+         for team in clubs {
++            if let signed = ledger.reserves?.practice[team.id] {
++                practice[team.id, default: []].formUnion(signed.map(\.id))
++            }
+             members[team.id, default: []].formUnion(team.players.map(\.id))
+             if let injured = ledger.reserves?.injured[team.id] {
+                 members[team.id, default: []].formUnion(injured.map(\.id))
+@@ -34,20 +48,32 @@ extension Career {
+                 members[club, default: []].formUnion(lines.compactMap { $0.value.snaps > 0 ? $0.key : nil })
+             }
+         }
+-        ledger.lastRosterSeason = .init(year: year, complete: ledger.recordedFromOpening == true, playersByClub: members)
++        ledger.lastRosterSeason = .init(year: year, complete: previous?.complete ?? (ledger.recordedFromOpening == true),
++                                        playersByClub: members, practiceByClub: practice)
++        ledger.signedPracticeClubs = nil
+         ledger.activeDepartures = nil
+         ledger.recordedFromOpening = nil
+         market = ledger
+     }
+ 
+-    /// True when this club employed the athlete on its active roster or injured reserve
+-    /// during the previous completed season. A new offer, camp invite or practice-only contract
+-    /// carries no evidence of that season's active membership.
++    /// True when this club employed the athlete on its active roster, injured reserve
++    /// or signed practice squad in the previous completed season.
+     public func wasOnRosterLastSeason(_ player: Int, club: Int) -> Bool {
+         guard clubs.indices.contains(club) else { return false }
+         let target = market?.phase == .season || (market == nil && !seasonEnded) ? year - 1 : year
++        // Only contracted active and practice players accrue healthy attendance for that
++        // club. This also recovers a signed practice stint from an older active-only archive.
++        for attendance in [market?.trainingThisSeason, market?.lastTrainingSeason] {
++            if attendance?.year == target, (attendance?.healthyWeeksByClub?[club]?[player] ?? 0) > 0 { return true }
++        }
++        if target == year, market?.phase == .review,
++           market?.reserves?.practice[club]?.contains(where: { $0.id == player }) == true { return true }
++        let season = playerHistory?[player]?.last(where: { $0.year == target })
++        // Zero-snap practice reviews are filed with the actual year-end club. The review's
++        // teaching club can differ when a player moved during the season.
++        if let season, season.line.snaps == 0, season.club == club, season.development?.practiceSquad == true { return true }
+         if let file = market?.lastRosterSeason, file.year == target {
+-            if file.playersByClub[club]?.contains(player) == true { return true }
++            if file.playersByClub[club]?.contains(player) == true || file.practiceByClub?[club]?.contains(player) == true { return true }
+             if file.complete { return false }
+         }
+         if target == year {
+@@ -57,9 +83,8 @@ extension Career {
+                 if market?.reserves?.injured[club]?.contains(where: { $0.id == player }) == true { return true }
+             }
+         }
+-        // An older season's attributed on-field work supports familiarity. A zero-snap
+-        // year-end development row can also belong to a practice player.
+-        guard let season = playerHistory?[player]?.last(where: { $0.year == target }) else { return false }
++        // Use the club credited with the actual work on older game files.
++        guard let season else { return false }
+         if let splits = season.splits { return (splits[club]?.snaps ?? 0) > 0 }
+         return season.club == club && season.line.snaps > 0
+     }
+diff --git a/Tests/PersonnelCoreTests/RosterMembershipTests.swift b/Tests/PersonnelCoreTests/RosterMembershipTests.swift
+index 68f5355..beb54dd 100644
+--- a/Tests/PersonnelCoreTests/RosterMembershipTests.swift
++++ b/Tests/PersonnelCoreTests/RosterMembershipTests.swift
+@@ -35,12 +35,12 @@ final class RosterMembershipTests: XCTestCase {
+         }
+         XCTAssertTrue(game.wasOnRosterLastSeason(hurtID, club: seller))
+         XCTAssertTrue(game.wasOnRosterLastSeason(reserve.id, club: seller))
+-        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: seller))
++        XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: seller))
+         XCTAssertFalse(game.wasOnRosterLastSeason(hurtID, club: buyer))
+ 
+         try game.openRetention()
+         XCTAssertTrue(game.wasOnRosterLastSeason(a.id, club: buyer))
+-        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: seller))
++        XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: seller))
+         // The new season's current holder is independent of the completed season's club.
+         game.market?.phase = .freeAgency
+         game.clubs[buyer].players.append(practice)
+@@ -55,7 +55,40 @@ final class RosterMembershipTests: XCTestCase {
+         XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: buyer))
+     }
+ 
+-    func testPartialOldSaveUsesDatedClubFilmAndNeverTagsOrPracticeAlone() throws {
++    func testSignedPracticeStintCountsBeforeFirstPracticeOnlyForTheActualEmployer() throws {
++        var game = Career(seed: 4812)
++        let club = game.openings[0], other = (club + 1) % 32
++        try game.acceptJob(club)
++        let player = try XCTUnwrap(game.market?.freeAgents.first { game.considersPracticeJob($0, club: club) })
++        try game.signPracticePlayer(player.id)
++        XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: club))
++        try game.releasePracticePlayer(player.id)
++        XCTAssertNil(game.statistics[player.id])
++        XCTAssertNil(game.market?.trainingThisSeason)
++        game.fileCompetitiveRosters()
++        game.week = 23
++        game.market?.phase = .review
++        let copy = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
++        XCTAssertTrue(copy.wasOnRosterLastSeason(player.id, club: club))
++        XCTAssertFalse(copy.wasOnRosterLastSeason(player.id, club: other))
++    }
++
++    func testActiveOnlyArchiveRecoversOnlyDatedAttendanceForItsOwnClub() throws {
++        var game = Career(seed: 101)
++        let club = game.openings[0], other = (club + 1) % 32
++        let player = try XCTUnwrap(game.market?.freeAgents.first)
++        game.market?.phase = .freeAgency
++        game.market?.lastRosterSeason = .init(year: game.year, complete: true, playersByClub: [:])
++        var prior = TrainingAttendance(year: game.year)
++        prior.healthyWeeksByClub = [club: [player.id: 2]]
++        game.market?.lastTrainingSeason = prior
++        XCTAssertTrue(game.wasOnRosterLastSeason(player.id, club: club))
++        XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: other))
++        game.year += 1
++        XCTAssertFalse(game.wasOnRosterLastSeason(player.id, club: club))
++    }
++
++    func testPartialOldSaveUsesDatedClubFilmAndNeverUnverifiedRightsOrTags() throws {
+         var game = Career(seed: 731)
+         let home = game.openings[0], away = (home + 1) % game.clubs.count
+         try game.acceptJob(home)
+@@ -70,7 +103,10 @@ final class RosterMembershipTests: XCTestCase {
+         game.market?.tagged = [away]
+         game.market?.taggedPlayers = [away: injured.id]
+         game.market?.rights[injured.id] = away
+-        game.market?.reserves?.practice[away] = [injured]
++        let practice = try XCTUnwrap(game.market?.freeAgents.first)
++        game.market?.freeAgents.removeAll { $0.id == practice.id }
++        game.market?.reserves = ReserveLists(practice: [away: [practice]])
++        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: away))
+         game.playerHistory?[injured.id] = [.init(year: game.year - 1, club: away, line: PlayerLine())]
+         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: away))
+         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: -1))
+@@ -82,5 +118,7 @@ final class RosterMembershipTests: XCTestCase {
+         XCTAssertTrue(game.wasOnRosterLastSeason(veteran.id, club: away))
+         XCTAssertTrue(game.wasOnRosterLastSeason(injured.id, club: home))
+         XCTAssertFalse(game.wasOnRosterLastSeason(injured.id, club: away))
++        XCTAssertTrue(game.wasOnRosterLastSeason(practice.id, club: away))
++        XCTAssertFalse(game.wasOnRosterLastSeason(practice.id, club: home))
+     }
+ }
