@@ -23,3 +23,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Experiments/OpeningGam
 ```
 
 The Green Bay–Chicago official gamebook records Green Bay's go-ahead touchdown and later credits Karl Brooks with the final 46-yard field-goal block that preserved the 20–19 result. [NFL gamebook, November 17, 2024](https://static.www.nfl.com/gamecenter/ae9d5369-1312-11ef-afd1-646009f18b2e.pdf#page=14).
+
+## Five-season comparison
+
+Run `python Tools/Experiments/OpeningGameReview/nfl_closing_plays.py NFL_DATA_DIRECTORY` with the five regular-season play-by-play CSVs, gzip compressed, for 2021 through 2025. The observer checks the final trailing club, the score before and after its last attempt, the fourth-quarter clock or overtime and the following recorded plays. It counts a kick only when a make could have tied or won. The cases below are mutually exclusive under those rules. A special-teams return, penalty or tying game can end another way. [nflverse play-by-play release](https://github.com/nflverse/nflverse-data/releases/tag/pbp).
+
+| Observed NFL sample | Games |
+| --- | ---: |
+| Regular-season games | 1,359 |
+| Finished one score apart | 723 |
+| Eligible ending: lost fumble or interception | 134 |
+| Eligible ending: failed fourth down | 129 |
+| Eligible ending: other final run or pass | 86 |
+| Eligible ending: tying or winning field goal missed or blocked | 31 |
+
+On the repaired Windows game, all 30 matched opening scores, scoring summaries, existing highlights and final-three-minute plays were preserved. Eleven games had a qualifying closing chance. The previous game had omitted nine clips. In two others the existing clip moved to the first row without duplication. All 30 archives reopened identically after playing the following week and restarting the engine.
