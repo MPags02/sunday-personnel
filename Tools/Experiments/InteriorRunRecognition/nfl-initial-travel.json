@@ -1,0 +1,86 @@
+[
+  {
+    "trackBand": "0.5–1.5",
+    "direction": "away",
+    "plays": 195,
+    "medianTravel": 0.14999961853027344,
+    "nearAtContact": 41
+  },
+  {
+    "trackBand": "0.5–1.5",
+    "direction": "toward",
+    "plays": 241,
+    "medianTravel": 0.1699981689453125,
+    "nearAtContact": 81
+  },
+  {
+    "trackBand": "0.5–1.5",
+    "direction": "within 0.1 yd",
+    "plays": 610,
+    "medianTravel": 0.049999237060546875,
+    "nearAtContact": 203
+  },
+  {
+    "trackBand": "0–0.5",
+    "direction": "away",
+    "plays": 101,
+    "medianTravel": 0.15999984741210938,
+    "nearAtContact": 19
+  },
+  {
+    "trackBand": "0–0.5",
+    "direction": "toward",
+    "plays": 129,
+    "medianTravel": 0.14999961853027344,
+    "nearAtContact": 36
+  },
+  {
+    "trackBand": "0–0.5",
+    "direction": "within 0.1 yd",
+    "plays": 324,
+    "medianTravel": 0.04000091552734375,
+    "nearAtContact": 131
+  },
+  {
+    "trackBand": "1.5–3",
+    "direction": "away",
+    "plays": 144,
+    "medianTravel": 0.15000152587890625,
+    "nearAtContact": 25
+  },
+  {
+    "trackBand": "1.5–3",
+    "direction": "toward",
+    "plays": 216,
+    "medianTravel": 0.15999984741210938,
+    "nearAtContact": 72
+  },
+  {
+    "trackBand": "1.5–3",
+    "direction": "within 0.1 yd",
+    "plays": 452,
+    "medianTravel": 0.049999237060546875,
+    "nearAtContact": 152
+  },
+  {
+    "trackBand": "3–5",
+    "direction": "away",
+    "plays": 78,
+    "medianTravel": 0.1700000762939453,
+    "nearAtContact": 3
+  },
+  {
+    "trackBand": "3–5",
+    "direction": "toward",
+    "plays": 285,
+    "medianTravel": 0.17000198364257812,
+    "nearAtContact": 83
+  },
+  {
+    "trackBand": "3–5",
+    "direction": "within 0.1 yd",
+    "plays": 404,
+    "medianTravel": 0.04000091552734375,
+    "nearAtContact": 98
+  }
+]
