@@ -1,0 +1,1120 @@
+{
+  "threeSeasonsWithStaffDepth": [
+    {
+      "year": 2026,
+      "club": 4,
+      "games": {
+        "1": [
+          4,
+          5,
+          40,
+          7
+        ],
+        "2": [
+          4,
+          6,
+          26,
+          27
+        ],
+        "3": [
+          4,
+          7,
+          13,
+          16
+        ],
+        "4": [
+          4,
+          12,
+          25,
+          31
+        ],
+        "5": [
+          13,
+          4,
+          35,
+          3
+        ],
+        "6": [
+          4,
+          14,
+          28,
+          42
+        ],
+        "7": [
+          15,
+          4,
+          21,
+          33
+        ],
+        "9": [
+          4,
+          28,
+          3,
+          27
+        ],
+        "10": [
+          29,
+          4,
+          31,
+          6
+        ],
+        "11": [
+          4,
+          30,
+          10,
+          26
+        ],
+        "12": [
+          31,
+          4,
+          17,
+          17
+        ],
+        "13": [
+          1,
+          4,
+          26,
+          34
+        ],
+        "14": [
+          4,
+          10,
+          17,
+          7
+        ],
+        "15": [
+          4,
+          19,
+          21,
+          42
+        ],
+        "16": [
+          5,
+          4,
+          17,
+          9
+        ],
+        "17": [
+          6,
+          4,
+          12,
+          29
+        ],
+        "18": [
+          7,
+          4,
+          30,
+          6
+        ]
+      },
+      "film": {
+        "sacks": 56,
+        "rushes": 47,
+        "withoutIndividualCredit": 11,
+        "catches": 8
+      },
+      "league": {
+        "rushes": 977,
+        "catches": 211,
+        "sacks": 1090
+      },
+      "depthChoice": [
+        {
+          "name": "Carter Jackson",
+          "id": "427",
+          "snaps": 190,
+          "pressures": 4,
+          "sacks": 1.0,
+          "firstContacts": {
+            "contacts": 1,
+            "stops": 1
+          },
+          "lossTackles": {
+            "rushes": 0,
+            "catches": 0,
+            "sacks": 1
+          }
+        },
+        {
+          "name": "Cameron Jordan",
+          "id": "429",
+          "snaps": 451,
+          "pressures": 14,
+          "sacks": 2.0,
+          "firstContacts": {
+            "contacts": 9,
+            "stops": 6
+          },
+          "lossTackles": {
+            "rushes": 4,
+            "catches": 0,
+            "sacks": 2
+          }
+        }
+      ],
+      "leaders": [
+        [
+          "Jay Douglas",
+          "1",
+          "34"
+        ],
+        [
+          "Ethan Burgess",
+          "1",
+          "34"
+        ],
+        [
+          "Oliver Finch",
+          "3",
+          "33"
+        ]
+      ]
+    },
+    {
+      "year": 2027,
+      "club": 4,
+      "games": {
+        "1": [
+          4,
+          5,
+          13,
+          27
+        ],
+        "2": [
+          4,
+          6,
+          3,
+          38
+        ],
+        "3": [
+          4,
+          7,
+          6,
+          35
+        ],
+        "4": [
+          4,
+          8,
+          7,
+          44
+        ],
+        "5": [
+          9,
+          4,
+          34,
+          7
+        ],
+        "6": [
+          4,
+          10,
+          6,
+          34
+        ],
+        "7": [
+          11,
+          4,
+          42,
+          7
+        ],
+        "9": [
+          4,
+          16,
+          0,
+          28
+        ],
+        "10": [
+          17,
+          4,
+          31,
+          20
+        ],
+        "11": [
+          4,
+          18,
+          27,
+          13
+        ],
+        "12": [
+          19,
+          4,
+          37,
+          10
+        ],
+        "13": [
+          1,
+          4,
+          40,
+          6
+        ],
+        "14": [
+          4,
+          12,
+          6,
+          20
+        ],
+        "15": [
+          23,
+          4,
+          19,
+          6
+        ],
+        "16": [
+          5,
+          4,
+          28,
+          7
+        ],
+        "17": [
+          6,
+          4,
+          34,
+          6
+        ],
+        "18": [
+          7,
+          4,
+          26,
+          14
+        ]
+      },
+      "film": {
+        "sacks": 95,
+        "rushes": 46,
+        "catches": 7,
+        "withoutIndividualCredit": 16
+      },
+      "league": {
+        "rushes": 955,
+        "catches": 191,
+        "sacks": 987
+      },
+      "depthChoice": [
+        {
+          "name": "Cameron Jordan",
+          "id": "429",
+          "snaps": 666,
+          "pressures": 15,
+          "sacks": 2.0,
+          "firstContacts": {
+            "contacts": 18,
+            "stops": 14
+          },
+          "lossTackles": {
+            "rushes": 4,
+            "catches": 0,
+            "sacks": 2
+          }
+        },
+        {
+          "name": "Carter Jackson",
+          "id": "427",
+          "snaps": 793,
+          "pressures": 16,
+          "sacks": 3.0,
+          "firstContacts": {
+            "contacts": 11,
+            "stops": 4
+          },
+          "lossTackles": {
+            "rushes": 3,
+            "catches": 0,
+            "sacks": 2
+          }
+        }
+      ],
+      "leaders": [
+        [
+          "Nelson Choi",
+          "1",
+          "38"
+        ],
+        [
+          "Mason Bell",
+          "2",
+          "33"
+        ],
+        [
+          "Morgan Lam",
+          "3",
+          "30"
+        ]
+      ]
+    },
+    {
+      "year": 2028,
+      "club": 4,
+      "games": {
+        "1": [
+          4,
+          5,
+          9,
+          45
+        ],
+        "2": [
+          4,
+          6,
+          38,
+          31
+        ],
+        "3": [
+          4,
+          7,
+          17,
+          23
+        ],
+        "4": [
+          0,
+          4,
+          15,
+          3
+        ],
+        "5": [
+          4,
+          3,
+          13,
+          45
+        ],
+        "6": [
+          2,
+          4,
+          13,
+          24
+        ],
+        "7": [
+          4,
+          1,
+          9,
+          41
+        ],
+        "9": [
+          4,
+          20,
+          17,
+          56
+        ],
+        "10": [
+          21,
+          4,
+          31,
+          14
+        ],
+        "11": [
+          4,
+          22,
+          13,
+          17
+        ],
+        "12": [
+          23,
+          4,
+          28,
+          16
+        ],
+        "13": [
+          4,
+          15,
+          27,
+          35
+        ],
+        "14": [
+          11,
+          4,
+          40,
+          28
+        ],
+        "15": [
+          4,
+          26,
+          3,
+          27
+        ],
+        "16": [
+          5,
+          4,
+          26,
+          3
+        ],
+        "17": [
+          6,
+          4,
+          23,
+          14
+        ],
+        "18": [
+          7,
+          4,
+          23,
+          17
+        ]
+      },
+      "film": {
+        "sacks": 78,
+        "withoutIndividualCredit": 13,
+        "rushes": 61,
+        "catches": 2
+      },
+      "league": {
+        "rushes": 1026,
+        "catches": 173,
+        "sacks": 966
+      },
+      "depthChoice": [
+        {
+          "name": "Cameron Jordan",
+          "id": "429",
+          "snaps": 1077,
+          "pressures": 27,
+          "sacks": 5.0,
+          "firstContacts": {
+            "contacts": 21,
+            "stops": 18
+          },
+          "lossTackles": {
+            "rushes": 7,
+            "catches": 0,
+            "sacks": 5
+          }
+        },
+        {
+          "name": "Carter Jackson",
+          "id": "427",
+          "snaps": 702,
+          "pressures": 12,
+          "sacks": 1.0,
+          "firstContacts": {
+            "contacts": 10,
+            "stops": 7
+          },
+          "lossTackles": {
+            "rushes": 2,
+            "catches": 0,
+            "sacks": 1
+          }
+        }
+      ],
+      "leaders": [
+        [
+          "Morgan Lam",
+          "1",
+          "32"
+        ],
+        [
+          "Quentin Craig",
+          "2",
+          "29"
+        ],
+        [
+          "Nelson Choi",
+          "3",
+          "28"
+        ]
+      ]
+    }
+  ],
+  "threeSeasonsAfterJacksonPromotion": [
+    {
+      "year": 2026,
+      "club": 4,
+      "games": {
+        "1": [
+          4,
+          5,
+          30,
+          24
+        ],
+        "2": [
+          4,
+          6,
+          31,
+          17
+        ],
+        "3": [
+          4,
+          7,
+          14,
+          19
+        ],
+        "4": [
+          4,
+          12,
+          21,
+          30
+        ],
+        "5": [
+          13,
+          4,
+          45,
+          40
+        ],
+        "6": [
+          4,
+          14,
+          16,
+          23
+        ],
+        "7": [
+          15,
+          4,
+          36,
+          30
+        ],
+        "9": [
+          4,
+          28,
+          14,
+          44
+        ],
+        "10": [
+          29,
+          4,
+          37,
+          24
+        ],
+        "11": [
+          4,
+          30,
+          21,
+          17
+        ],
+        "12": [
+          31,
+          4,
+          19,
+          41
+        ],
+        "13": [
+          1,
+          4,
+          31,
+          35
+        ],
+        "14": [
+          4,
+          10,
+          23,
+          30
+        ],
+        "15": [
+          4,
+          19,
+          14,
+          22
+        ],
+        "16": [
+          5,
+          4,
+          15,
+          3
+        ],
+        "17": [
+          6,
+          4,
+          26,
+          34
+        ],
+        "18": [
+          7,
+          4,
+          30,
+          26
+        ]
+      },
+      "film": {
+        "sacks": 55,
+        "rushes": 38,
+        "catches": 8,
+        "withoutIndividualCredit": 7
+      },
+      "league": {
+        "rushes": 957,
+        "catches": 198,
+        "sacks": 999
+      },
+      "depthChoice": [
+        {
+          "name": "Cameron Jordan",
+          "id": "429",
+          "snaps": 315,
+          "pressures": 3,
+          "sacks": 0.0,
+          "firstContacts": {
+            "contacts": 7,
+            "stops": 7
+          },
+          "lossTackles": {
+            "rushes": 2,
+            "catches": 0,
+            "sacks": 0
+          }
+        },
+        {
+          "name": "Carter Jackson",
+          "id": "427",
+          "snaps": 1033,
+          "pressures": 22,
+          "sacks": 0.0,
+          "firstContacts": {
+            "contacts": 21,
+            "stops": 16
+          },
+          "lossTackles": {
+            "rushes": 6,
+            "catches": 0,
+            "sacks": 0
+          }
+        }
+      ],
+      "leaders": [
+        [
+          "Oliver Finch",
+          "1",
+          "34"
+        ],
+        [
+          "Jay Douglas",
+          "2",
+          "31"
+        ],
+        [
+          "Nelson Choi",
+          "3",
+          "27"
+        ]
+      ]
+    },
+    {
+      "year": 2027,
+      "club": 4,
+      "games": {
+        "1": [
+          4,
+          5,
+          10,
+          47
+        ],
+        "2": [
+          4,
+          6,
+          10,
+          38
+        ],
+        "3": [
+          4,
+          7,
+          10,
+          42
+        ],
+        "4": [
+          4,
+          8,
+          0,
+          22
+        ],
+        "5": [
+          9,
+          4,
+          35,
+          3
+        ],
+        "6": [
+          4,
+          10,
+          14,
+          26
+        ],
+        "7": [
+          11,
+          4,
+          27,
+          15
+        ],
+        "9": [
+          4,
+          16,
+          0,
+          45
+        ],
+        "10": [
+          17,
+          4,
+          37,
+          0
+        ],
+        "11": [
+          4,
+          18,
+          0,
+          23
+        ],
+        "12": [
+          19,
+          4,
+          27,
+          6
+        ],
+        "13": [
+          0,
+          4,
+          30,
+          6
+        ],
+        "14": [
+          4,
+          15,
+          11,
+          40
+        ],
+        "15": [
+          21,
+          4,
+          37,
+          6
+        ],
+        "16": [
+          5,
+          4,
+          37,
+          7
+        ],
+        "17": [
+          6,
+          4,
+          41,
+          0
+        ],
+        "18": [
+          7,
+          4,
+          41,
+          3
+        ]
+      },
+      "film": {
+        "sacks": 102,
+        "withoutIndividualCredit": 12,
+        "rushes": 42,
+        "catches": 8
+      },
+      "league": {
+        "rushes": 948,
+        "catches": 201,
+        "sacks": 967
+      },
+      "depthChoice": [
+        {
+          "name": "Carter Jackson",
+          "id": "427",
+          "snaps": 973,
+          "pressures": 25,
+          "sacks": 5.0,
+          "firstContacts": {
+            "contacts": 14,
+            "stops": 11
+          },
+          "lossTackles": {
+            "rushes": 5,
+            "catches": 0,
+            "sacks": 5
+          }
+        },
+        {
+          "name": "Cameron Jordan",
+          "id": "429",
+          "snaps": 1043,
+          "pressures": 32,
+          "sacks": 2.0,
+          "firstContacts": {
+            "contacts": 24,
+            "stops": 18
+          },
+          "lossTackles": {
+            "rushes": 5,
+            "catches": 0,
+            "sacks": 2
+          }
+        }
+      ],
+      "leaders": [
+        [
+          "Morgan Lam",
+          "1",
+          "37"
+        ],
+        [
+          "Ronan Monroe",
+          "2",
+          "32"
+        ],
+        [
+          "Nelson Choi",
+          "3",
+          "28"
+        ]
+      ]
+    },
+    {
+      "year": 2028,
+      "club": 4,
+      "games": {
+        "1": [
+          4,
+          5,
+          10,
+          27
+        ],
+        "2": [
+          4,
+          6,
+          10,
+          37
+        ],
+        "3": [
+          4,
+          7,
+          17,
+          32
+        ],
+        "4": [
+          0,
+          4,
+          10,
+          20
+        ],
+        "5": [
+          4,
+          3,
+          17,
+          44
+        ],
+        "6": [
+          2,
+          4,
+          16,
+          17
+        ],
+        "7": [
+          4,
+          1,
+          20,
+          38
+        ],
+        "9": [
+          4,
+          20,
+          10,
+          33
+        ],
+        "10": [
+          21,
+          4,
+          30,
+          6
+        ],
+        "11": [
+          4,
+          22,
+          10,
+          12
+        ],
+        "12": [
+          23,
+          4,
+          10,
+          0
+        ],
+        "13": [
+          4,
+          15,
+          10,
+          35
+        ],
+        "14": [
+          11,
+          4,
+          24,
+          19
+        ],
+        "15": [
+          4,
+          25,
+          24,
+          31
+        ],
+        "16": [
+          5,
+          4,
+          30,
+          3
+        ],
+        "17": [
+          6,
+          4,
+          41,
+          9
+        ],
+        "18": [
+          7,
+          4,
+          16,
+          10
+        ]
+      },
+      "film": {
+        "withoutIndividualCredit": 13,
+        "sacks": 87,
+        "rushes": 57,
+        "catches": 4
+      },
+      "league": {
+        "rushes": 994,
+        "catches": 198,
+        "sacks": 894
+      },
+      "depthChoice": [
+        {
+          "name": "Cameron Jordan",
+          "id": "429",
+          "snaps": 997,
+          "pressures": 21,
+          "sacks": 5.0,
+          "firstContacts": {
+            "contacts": 12,
+            "stops": 8
+          },
+          "lossTackles": {
+            "rushes": 3,
+            "catches": 0,
+            "sacks": 5
+          }
+        },
+        {
+          "name": "Carter Jackson",
+          "id": "427",
+          "snaps": 1044,
+          "pressures": 22,
+          "sacks": 0.5,
+          "firstContacts": {
+            "contacts": 19,
+            "stops": 15
+          },
+          "lossTackles": {
+            "rushes": 3,
+            "catches": 0,
+            "sacks": 0
+          }
+        }
+      ],
+      "leaders": [
+        [
+          "Nelson Choi",
+          "1",
+          "38"
+        ],
+        [
+          "Jabari Taylor",
+          "2",
+          "27"
+        ],
+        [
+          "Benjamin Lowe",
+          "3",
+          "26"
+        ]
+      ]
+    }
+  ],
+  "sameScoresAndIndependentGameFilmInAll51ControlGames": true,
+  "newAndReopened": {
+    "season": "Tackles for loss · 32 recorded · 19 runs · 13 sacks",
+    "priorGameRows": [
+      "2028 · Week 17",
+      "W 28–20 at Granite Coast Breakers",
+      "4"
+    ],
+    "recordedGame": [
+      {
+        "key": "Recorded tackles",
+        "detail": "5 · 5 solo",
+        "cells": [
+          "Recorded tackles",
+          "5 · 5 solo"
+        ],
+        "actions": []
+      },
+      {
+        "actions": [],
+        "detail": "4 recorded · 3 runs · 1 sack",
+        "cells": [
+          "Tackles for loss",
+          "4 recorded · 3 runs · 1 sack"
+        ],
+        "key": "Tackles for loss"
+      },
+      {
+        "detail": "1",
+        "actions": [],
+        "key": "Defensive sacks",
+        "cells": [
+          "Defensive sacks",
+          "1"
+        ]
+      },
+      {
+        "cells": [
+          "Pressures",
+          "1"
+        ],
+        "key": "Pressures",
+        "actions": [],
+        "detail": "1"
+      }
+    ],
+    "oldSeasonCreditedLeaders": 0
+  },
+  "liveTradeWeek": {
+    "26901": {
+      "weekly": "weekly Trade deadline this week",
+      "calendar": "calendar Trade deadline this week"
+    },
+    "26902": {
+      "weekly": "weekly Trade deadline this week · 1 offer",
+      "calendar": "calendar Trade deadline this week · 1 offer"
+    },
+    "26904": {
+      "weekly": "weekly Trade deadline this week",
+      "calendar": "calendar Trade deadline this week"
+    }
+  },
+  "compactWindowsOffice": {
+    "26901": [
+      "Trade deadline this week at 390,320,176,31 inside 360,111,760,545"
+    ],
+    "26902": [
+      "Trade deadline this week · 1 offer at 390,320,227,31 inside 360,111,760,545",
+      "The Pacific Point Terns front office wants a DT to challenge Wes Nash for a starting job.",
+      "",
+      "Receive  ·  Hunter Smith (enters at S5), 2029 round 2",
+      "",
+      "Send  ·  Lorenzo Ibrahim",
+      "",
+      "2026 cap room · $14.95M → $20.73M",
+      "",
+      "2027 cap room after trade · $66.45M",
+      "",
+      "Lorenzo Ibrahim · $6.20M cap hit, 1 year under contract, $0.00M guaranteed remaining.",
+      "",
+      "Hunter Smith · $0.42M cap hit, 2 years under contract, $0.17M guaranteed remaining.",
+      "",
+      "DT after trade · Miles Dunham, Hassan Burke. No healthy reserve.",
+      "",
+      "S after trade · Asher Sawyer, Keane Gates. Next up · Sterling Cross"
+    ]
+  },
+  "normalWindowsDesktop": "Windows desktop controls passed through 7 club picks, camp, a saved relaunch and retirement: Cedar Falls Elk   /   2027   /   Week 1   /   $50.32M cap room",
+  "focusedNativeTests": 35,
+  "lossReplay": "https://github.com/MPags02/sunday-personnel/tree/3b867cfad90cd517b2c9c71989df42c424d76bb8/Tools/Experiments/TacklesForLoss",
+  "deadlineReplay": "https://github.com/MPags02/sunday-personnel/tree/d472c67eb2d83ff622ef3a5565b40fcc30a5de23/Tools/Experiments/DeadlineRoles",
+  "source": "4262ec548cadb1e529e125e3840c64561a4490e5",
+  "windowsZipSha256": "53108fbd5e1e474822d8960c592e0e50fcde146d485f5b154184b096194008d3",
+  "previousWindowsZipSha256": "a15c5ff2f65a13bbe60b0d100088e45c50c1822a7b2c2e78782c6eb6170feb4c"
+}
