@@ -139,6 +139,7 @@ public struct GameClub: Identifiable, Codable, Equatable {
     public var name: String
     public var players: [Athlete]
     public var plan: StaffPlan
+    public var kickReturnerID, puntReturnerID: Int?
 
     public init(id: Int, name: String, players: [Athlete], plan: StaffPlan) {
         self.id = id

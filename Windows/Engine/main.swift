@@ -345,6 +345,10 @@ func respond(_ r: Request) throws -> Page {
         try game.completeCampRoster(for: club)
         destination = "Office"
     case "next": try game.startNextSeason()
+    case "setReturner", "clearReturner":
+        guard let club = game.userClub, let duty = ReturnDuty(rawValue: r.option ?? "") else { throw DealError.notEligible }
+        try game.setReturner(r.action == "clearReturner" ? nil : id, for: duty, club: club)
+        destination = "Return depth/" + duty.rawValue
     case "raise", "lower":
         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
               let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }

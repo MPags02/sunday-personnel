@@ -409,8 +409,14 @@ public extension Career {
     private mutating func transferAssets(_ trade: TradeProposal) {
         let sent = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) }
         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
-        for player in sent { market?.recordActiveDeparture(player.id, from: trade.buyer) }
-        for player in acquired { market?.recordActiveDeparture(player.id, from: trade.seller) }
+        for player in sent {
+            market?.recordActiveDeparture(player.id, from: trade.buyer)
+            clubs[trade.buyer].vacateReturns(player.id)
+        }
+        for player in acquired {
+            market?.recordActiveDeparture(player.id, from: trade.seller)
+            clubs[trade.seller].vacateReturns(player.id)
+        }
         clubs[trade.buyer].players.removeAll { trade.offered.players.contains($0.id) }
         clubs[trade.seller].players.removeAll { trade.wanted.players.contains($0.id) }
         clubs[trade.buyer].players.append(contentsOf: acquired)

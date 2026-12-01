@@ -15,6 +15,7 @@ struct CutdownRoom: View {
                     Section {
                         LabeledContent("Projected cap room", value: money(plan.capRoom))
                         Button("Approve proposed 53") { confirm = true }
+                        NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                     }
                     let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
                     ForEach(groups, id: \.rawValue) { decision in

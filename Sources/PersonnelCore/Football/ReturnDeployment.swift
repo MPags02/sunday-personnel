@@ -1,5 +1,8 @@
-enum ReturnDuty {
-    case kickoff, punt
+public enum ReturnDuty: String, CaseIterable {
+    case kickoff = "KR", punt = "PR"
+
+    public var title: String { self == .kickoff ? "Kick returns" : "Punt returns" }
+    public static let positions: [Position] = [.wr, .rb, .cb, .s]
 
     func ability(of player: Athlete, nearGoal: Bool = false) -> Double {
         let s = player.skills
@@ -56,7 +59,9 @@ extension AvailableRoster {
     private func choices(for duty: ReturnDuty, wear: [Int: Double], nearGoal: Bool) -> (first: ReturnCandidate, second: ReturnCandidate?) {
         var first: ReturnCandidate?
         var second: ReturnCandidate?
-        for position in [Position.wr, .rb, .cb, .s] {
+        let requested = club.returnerID(for: duty)
+        var assigned, tired: ReturnCandidate?
+        for position in ReturnDuty.positions {
             let group = byPosition[position] ?? []
             for (rank, player) in group.enumerated() {
                 let role: Double
@@ -77,6 +82,12 @@ extension AvailableRoster {
                 let seriesWork = role + 12 * work
                 let deploymentCost = duty == .punt ? 0.78 * seriesWork : seriesWork
                 let value = duty.ability(of: player, nearGoal: nearGoal) - deploymentCost - 5 * wear[player.id, default: 0]
+                if player.id == requested {
+                    let appointment = ReturnCandidate(player: player, value: value)
+                    if wear[player.id, default: 0] < rotationThresholds[player.id, default: 0.85] { assigned = appointment }
+                    else { tired = appointment }
+                    continue
+                }
                 if value > (first?.value ?? -Double.infinity) {
                     second = first
                     first = ReturnCandidate(player: player, value: value)
@@ -85,7 +96,9 @@ extension AvailableRoster {
                 }
             }
         }
+        if let assigned { return (assigned, first) }
         if let first { return (first, second) }
+        if let tired { return (tired, nil) }
         let fieldPlayers = healthy.filter { !$0.position.protectOnEmergencyDuty }
         let cover = (fieldPlayers.isEmpty ? healthy : fieldPlayers).max { duty.ability(of: $0) < duty.ability(of: $1) }!
         return (ReturnCandidate(player: cover, value: duty.ability(of: cover)), nil)

@@ -57,6 +57,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         else { p = officePage(g, t, m) }
     case "GM career": p = gmCareerPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
+    case let room where room.hasPrefix("Return depth/"):
+        let duty = ReturnDuty(rawValue: String(room.dropFirst("Return depth/".count))) ?? .kickoff
+        p = returnDepthPage(g, t, duty)
     case "Expiring contracts" where m.phase == .retention: p = retentionPage(g, t, m)
     case "Free agents":
         p = playerPage(g, t, m, market: true)
@@ -410,6 +413,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
         let additions = projection.players.filter { $0.decision == .sign }
         page.subtitle = "\(cuts.count) releases · \(additions.count) signings · \(money(projection.capRoom)) projected cap room"
         page.actions = [Choice("camp", "Approve proposed 53", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
+        page.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR"))
         let ordered = cuts + additions + projection.players.filter { $0.decision == .keep }
         page.rows = ordered.map { item in
             let p = item.athlete, status = item.protected ? "Protected" : item.decision.rawValue
@@ -553,6 +557,26 @@ private func cornerCoverage(_ line: PlayerLine, year: Int) -> String? {
     return "\(year) · " + facts.joined(separator: "\n")
 }
 
+private func returnDepthPage(_ career: Career, _ club: GameClub, _ duty: ReturnDuty) -> Page {
+    let other: ReturnDuty = duty == .kickoff ? .punt : .kickoff
+    var page = Page(screen: "Return depth/" + duty.rawValue, title: duty.title,
+                    subtitle: "\(duty.rawValue)1 · " + career.returnDepthSelection(duty, for: club.id),
+                    columns: ["Returner", "Depth", "Recorded returns"])
+    page.actions = [Choice("navigate", other.title, option: "Return depth/" + other.rawValue),
+                    Choice("navigate", "Back to roster", option: "Roster")]
+    if club.returnerID(for: duty) != nil {
+        page.actions.insert(Choice("clearReturner", "Let coach select", option: duty.rawValue), at: 0)
+    }
+    page.rows = career.returnDepthCandidates(duty, for: club.id).map { candidate in
+        let player = candidate.player
+        let canSelect = player.weeksOut == 0 && player.id != club.returnerID(for: duty)
+        return Entry(key: String(player.id), cells: [player.name, candidate.depth, candidate.evidence],
+                     detail: (["\(candidate.depth) · \(candidate.evidence)"] + [candidate.workload].compactMap { $0 }).joined(separator: "\n"),
+                     actions: canSelect ? [Choice("setReturner", "Set \(duty.rawValue)1", option: duty.rawValue)] : [])
+    }
+    return page
+}
+
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
     let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
     let practiceIDs = Set(practice.available.map(\.id))
@@ -563,6 +587,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                  columns: ["Player", market ? "Pos" : "Depth", "OVR", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
+    if !market { p.actions.append(Choice("navigate", "Return depth", option: "Return depth/KR")) }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
     let cover = market ? nil : t.emergencyPlacekickDuty
     if let cover {

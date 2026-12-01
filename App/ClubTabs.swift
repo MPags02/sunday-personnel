@@ -300,6 +300,10 @@ struct DepthChart: View {
                 Picker("Position", selection: $position) {
                     ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
                 }.accessibilityIdentifier("depth-position")
+                if editable {
+                    NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
+                        .accessibilityIdentifier("return-depth")
+                }
                 if position == .k, let duty = team.emergencyPlacekickDuty {
                     NavigationLink {
                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)

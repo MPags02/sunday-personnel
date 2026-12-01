@@ -455,6 +455,7 @@ public extension Career {
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
         let player = clubs[id].players.remove(at: i)
+        clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
         market = m
     }
@@ -786,6 +787,7 @@ public extension Career {
             if let outgoing = winner.releasing,
                let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {
                 let released = clubs[winner.clubID].players.remove(at: index)
+                clubs[winner.clubID].vacateReturns(released.id)
                 m.recordRelease(released, from: clubs[winner.clubID])
                 context += " \(clubs[winner.clubID].name) released \(released.name) to make room."
             }

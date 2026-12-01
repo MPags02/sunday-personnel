@@ -64,6 +64,31 @@ final class CareerFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
+    func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "111428"
+        app.launch()
+        tap(app.buttons["Start a career"], app: app)
+        tap(firstJob(in: app), app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        selectTab("Team", in: app)
+        assertVisibleWithoutScrolling(app.buttons["return-depth"], in: app)
+        app.buttons["return-depth"].tap()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'return-candidate-'"))
+        assertVisibleWithoutScrolling(rows.element(boundBy: 1), in: app)
+        rows.element(boundBy: 1).tap()
+        tap(app.buttons["Let coach select"], app: app)
+        XCTAssertTrue(app.staticTexts["Coach selects"].waitForExistence(timeout: 15) || !app.buttons["Let coach select"].exists)
+        rows.firstMatch.tap()
+        tap(app.buttons["Punt returns"], app: app)
+        XCTAssertFalse(app.buttons["Let coach select"].exists)
+        rows.firstMatch.tap()
+        tap(app.buttons["Kick returns"], app: app)
+        tap(app.buttons["Let coach select"], app: app)
+        tap(app.buttons["Punt returns"], app: app)
+        XCTAssertTrue(app.buttons["Let coach select"].waitForExistence(timeout: 15))
+    }
+
     func testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
