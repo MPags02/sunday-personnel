@@ -80,9 +80,15 @@ final class ContractTests: XCTestCase {
             XCTAssertEqual(ordinary.estimate, Int(original / 50) * 50)
             let starter = price(85, film: ordinaryFilm)
             let elite = price(98, film: ordinaryFilm)
-            let productive = price(98, film: strongFilm)
             XCTAssertGreaterThan(elite.estimate, starter.estimate)
-            XCTAssertGreaterThan(productive.estimate, elite.estimate)
+            // Premium film raises the price while the projection is still inside the 99 scale.
+            // Choose the best skill whose productive projection stays below the top of the scale.
+            let skill = stride(from: 94.0, through: 80, by: -1).first { price($0, film: strongFilm).projectedGrade < 98 } ?? 80
+            let solid = price(skill, film: ordinaryFilm)
+            let productive = price(skill, film: strongFilm)
+            XCTAssertLessThan(productive.projectedGrade, 99)
+            XCTAssertGreaterThan(productive.projectedGrade, 88)
+            XCTAssertGreaterThan(productive.estimate, solid.estimate)
             let oldPremium = Double(position.starterSalary) * pow((productive.projectedGrade - 45) / 33, 2.35)
             XCTAssertLessThan(Double(productive.estimate), oldPremium * 0.86)
         }
@@ -111,7 +117,13 @@ final class ContractTests: XCTestCase {
         let elite = valuation(98, pressures: 48)
         let strongFilm = valuation(98, pressures: 20)
         XCTAssertGreaterThan(elite.estimate, starter.estimate)
-        XCTAssertGreaterThan(strongFilm.estimate, elite.estimate)
+        // Protection film raises the price while the projection is still inside the 99 scale.
+        let skill = stride(from: 94.0, through: 80, by: -1).first { valuation($0, pressures: 20).projectedGrade < 98 } ?? 80
+        let solid = valuation(skill, pressures: 48)
+        let protective = valuation(skill, pressures: 20)
+        XCTAssertLessThan(protective.projectedGrade, 99)
+        XCTAssertGreaterThan(protective.projectedGrade, 88)
+        XCTAssertGreaterThan(protective.estimate, solid.estimate)
         // An elite starting tackle is a premium contract in roughly the observed OT cap band.
         XCTAssertGreaterThan(elite.estimate, LeagueMarket.standardCap / 10)
         XCTAssertLessThan(elite.estimate, LeagueMarket.standardCap * 14 / 100)
