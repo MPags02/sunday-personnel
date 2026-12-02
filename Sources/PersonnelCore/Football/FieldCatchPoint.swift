@@ -98,7 +98,7 @@ enum FieldCatchPoint {
                 helpRoom = max(0.4, angle - flight * drive)
             } else {
                 // An available safety must see the break and actually drive from his landmark.
-                let landmark = highSupport(support, alignment: alignment, shell: shell, release: releaseTime, seed: seed)
+                let landmark = highSupport(support, alignment: alignment, shell: shell, release: releaseTime, seed: seed, goal: goal)
                 helpRoom = landmark.distanceAtArrival(width: 0, depth: depth, flight: travel)
             }
             if helpRoom < room { room = helpRoom; nearest = helper }
@@ -121,15 +121,29 @@ enum FieldCatchPoint {
         return remaining <= reach
     }
 
+    /// A helping safety's depth when the ball is thrown. He cannot settle deeper than the end line,
+    /// and once he reaches it he stops retreating.
+    static func helpLandmark(start: Double, drop: Double, goal: Int) -> (depth: Double, settled: Bool) {
+        let endLine = Double(goal + 10)
+        return start + drop > endLine ? (endLine, true) : (start + drop, false)
+    }
+
     /// The safety's landmark, momentum and reaction at release. They are the same before
     /// and after the catch. Width is measured from the receiver's catch landmark.
+    /// With the goal line known, his landmark stays inside the end line.
     static func highSupport(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage,
-                            release: Double, seed: UInt64) -> ReceptionPursuer {
+                            release: Double, seed: UInt64, goal: Int? = nil) -> ReceptionPursuer {
         var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
         let inside = alignment == .slot || alignment == .attached
         let startingDepth = (shell == .press ? 10.5 : 7.5) + path.unit() * 8.5
-        let dropSpeed = 0.35 + 4 * path.unit()
-        let landmark = startingDepth + max(0, release - 0.35) * dropSpeed
+        var dropSpeed = 0.35 + 4 * path.unit()
+        let drop = max(0, release - 0.35) * dropSpeed
+        var landmark = startingDepth + drop
+        if let goal {
+            let held = helpLandmark(start: startingDepth, drop: drop, goal: goal)
+            landmark = held.depth
+            if held.settled { dropSpeed = 0 }
+        }
         let width = support.acrossField ? 11.5 + path.unit() * 12
             : (inside ? 0.6 + path.unit() * 14 : 1.3 + path.unit() * 21)
         // A safety carrying another route may still be drifting across or away from

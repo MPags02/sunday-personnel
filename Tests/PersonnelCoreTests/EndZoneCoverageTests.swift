@@ -17,15 +17,16 @@ final class EndZoneCoverageTests: XCTestCase {
         }
         var reached = Set<String>()
         for seed in UInt64(0)..<400 {
-            for air in [8, 12, 16] {
+            // A target on the goal line, so the end line is deeper than any helping safety's landmark.
+            for air in [18, 19] {
                 for support in [nil, help] {
                     let field = arrival(air: air, goal: 40, lead: -0.3, support: support, seed: seed)
-                    let endZone = arrival(air: air, goal: 7, lead: -0.3, support: support, seed: seed)
+                    let endZone = arrival(air: air, goal: air, lead: -0.3, support: support, seed: seed)
                     XCTAssertEqual(endZone?.defender.id, field?.defender.id)
                     XCTAssertEqual(endZone?.distance, field?.distance)
                     if let id = endZone?.defender.id { reached.insert(id == corner.id ? "marker" : "help") }
                     // A receiver who is well clear on the read stays clear in the end zone.
-                    XCTAssertNil(arrival(air: air, goal: 7, lead: 1.2, support: nil, seed: seed))
+                    XCTAssertNil(arrival(air: air, goal: air, lead: 1.2, support: nil, seed: seed))
                 }
             }
         }
@@ -85,5 +86,55 @@ final class EndZoneCoverageTests: XCTestCase {
             if seen.isSuperset(of: wanted) { break }
         }
         XCTAssertEqual(wanted.subtracting(seen), [])
+    }
+    /// A helping safety cannot be placed behind the end line. Inside it, his landmark is untouched.
+    func testTheHelpLandmarkStaysInsideTheEndLine() {
+        for goal in 1...40 {
+            for start in stride(from: 7.5, through: 19.0, by: 0.5) {
+                for drop in stride(from: 0.0, through: 12.0, by: 0.75) {
+                    let landmark = FieldCatchPoint.helpLandmark(start: start, drop: drop, goal: goal)
+                    XCTAssertLessThanOrEqual(landmark.depth, Double(goal + 10))
+                    if start + drop <= Double(goal + 10) {
+                        XCTAssertEqual(landmark.depth, start + drop)
+                        XCTAssertFalse(landmark.settled)
+                    } else {
+                        XCTAssertTrue(landmark.settled)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Inside the 5, a helping safety's landmark is usually past the end line. Held at the line, he reaches
+    /// end-zone throws he could not reach from behind it. A field throw whose safety stays inside the
+    /// end line is unchanged by where the goal line is.
+    func testTheEndLineBringsTheHelpSafetyBackIntoPlay() throws {
+        let clubs = Career(seed: 40417).clubs
+        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        let safety = try XCTUnwrap(clubs[1].depth(at: .s).first)
+        let help = RouteSupport(defender: safety, acrossField: false)
+        func helpArrives(air: Int, goal: Int, shell: Coverage, alignment: ReceiverAlignment, seed: UInt64) -> Double? {
+            // The marker is well beaten, so only the safety can reach the ball.
+            let arrival = FieldCatchPoint.arrival(receiver: receiver, defender: corner, support: help, shell: shell,
+                                                  alignment: alignment, air: air, goal: goal, vertical: false, lead: 1.2,
+                                                  releaseTime: 2.6, travel: 1.0, seed: seed)
+            XCTAssertNotEqual(arrival?.defender.id, corner.id)
+            return arrival?.distance
+        }
+        var nearEndLine = 0, awayFromIt = 0
+        for seed in UInt64(0)..<500 {
+            for shell in [Coverage.press, .quarters] {
+                for alignment in [ReceiverAlignment.slot, .outside] {
+                    for air in 10...14 {
+                        if helpArrives(air: air, goal: air - 8, shell: shell, alignment: alignment, seed: seed) != nil { nearEndLine += 1 }
+                        if helpArrives(air: air, goal: 60, shell: shell, alignment: alignment, seed: seed) != nil { awayFromIt += 1 }
+                    }
+                    XCTAssertEqual(helpArrives(air: 12, goal: 30, shell: shell, alignment: alignment, seed: seed),
+                                   helpArrives(air: 12, goal: 90, shell: shell, alignment: alignment, seed: seed))
+                }
+            }
+        }
+        XCTAssertGreaterThan(nearEndLine, awayFromIt)
     }
 }
