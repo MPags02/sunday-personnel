@@ -228,6 +228,10 @@ struct CoverageDuties {
 }
 
 public struct PassMatchup {
+    /// Yards from the line back to the offense's own goal line. A matchup left at the default
+    /// 100 yards to go has no field position.
+    var ownGoal: Int? { yardsToGoal < 100 ? 100 - yardsToGoal : nil }
+
     public var quarterback, receiver, outlet: Athlete
     public var protection, rush, coverage: Double
     public var attack: Attack
@@ -457,7 +461,8 @@ public enum Passing {
                 }
             }
         }
-        let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
+        let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed,
+                                         ownGoal: matchup.ownGoal).depthBehindLine
         if let front = matchup.rushPersonnel {
             // A clean win against the blocker still leaves the trip from the line to the QB.
             let width = 3.65 + 3.25 * matchup.edgeWidth
@@ -742,7 +747,8 @@ public enum Passing {
         let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
         let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
         let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
-        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
+        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed,
+                                            ownGoal: matchup.ownGoal)
         let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
         let roles = matchup.routeSupport
         let routeHelp = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)

@@ -146,4 +146,46 @@ final class SackSpotTests: XCTestCase {
         XCTAssertGreaterThan(safeties, 0)
         XCTAssertGreaterThan(pinned, 0)
     }
+
+    func testBackedUpPasserKeepsHisSetPointInFrontOfHisGoalLine() {
+        for ownGoal in 1...20 {
+            for release in [1.6, 2.4, 3.2] {
+                for seed in UInt64(0)..<512 {
+                    let open = ThrowGeometry.pocket(airYards: 8, alignment: .outside, releaseTime: release, seed: seed)
+                    let backed = ThrowGeometry.pocket(airYards: 8, alignment: .outside, releaseTime: release, seed: seed,
+                                                      ownGoal: ownGoal)
+                    let label = "own \(ownGoal) release \(release) seed \(seed)"
+                    XCTAssertLessThanOrEqual(backed.depthBehindLine, open.depthBehindLine, label)
+                    XCTAssertEqual(backed.lateralDistance, open.lateralDistance, label)
+                    // With room he sets two yards in front of the goal line or shallower. Without it, a three-step set.
+                    XCTAssertLessThanOrEqual(backed.depthBehindLine, max(5, Double(ownGoal) - 2) + 1e-9, label)
+                    if open.depthBehindLine <= Double(ownGoal) - 2 {
+                        XCTAssertEqual(backed.depthBehindLine, open.depthBehindLine, label)
+                    }
+                }
+            }
+        }
+    }
+
+    func testRoomInFrontOfTheGoalLineKeepsMostSacksOutOfTheEndZone() throws {
+        let skills = Skills(power: 70, speed: 66, technique: 70, awareness: 64, hands: 70, stamina: 75)
+        let style = Tendencies(vertical: 0.8, risk: 0.4, patience: 0.7)
+        let qb = Athlete(id: 1, name: "Passer", position: .qb, age: 25, skills: skills, style: style)
+        let wr = Athlete(id: 2, name: "Receiver", position: .wr, age: 25, skills: skills, style: style)
+        let back = Athlete(id: 3, name: "Back", position: .rb, age: 25, skills: skills, style: style)
+        var sacks = 0, safeties = 0
+        for ownGoal in 7...10 {
+            let matchup = PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 55, rush: 85,
+                                      coverage: 75, attack: .spread, shell: .disguise, yardsToGoal: 100 - ownGoal)
+            for seed in UInt64(0)..<4_096 {
+                let play = Passing.resolve(matchup, seed: seed)
+                guard play.result == .sacked else { continue }
+                sacks += 1
+                if try XCTUnwrap(play.sackDepth) >= Double(ownGoal) { safeties += 1 }
+            }
+        }
+        // Only a passer driven back from his landmark or caught retreating reaches the end zone.
+        XCTAssertGreaterThan(sacks, 800)
+        XCTAssertLessThan(safeties * 20, sacks)
+    }
 }
