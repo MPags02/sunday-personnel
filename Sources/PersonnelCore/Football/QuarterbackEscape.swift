@@ -95,6 +95,7 @@ struct QuarterbackEscape {
 
     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
               situation: ScrambleSituation? = nil, goalPursuit: GoalLineScramblePursuit? = nil, seed: UInt64, onCover: (Int) -> Void = { _ in },
+              onSafetyArrival: (_ yards: Int, _ underneathYards: Int?) -> Void = { _, _ in },
               onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
@@ -108,11 +109,19 @@ struct QuarterbackEscape {
             // that beaten defender is no longer a reason to give himself up.
             let first = min(first, goalPursuit?.underneath ?? first)
             onCover(first)
+            let finish: (yards: Int, tackler: Int?, slid: Bool)
             if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
-                return (spot, nil, true)
+                finish = (spot, nil, true)
+            } else {
+                if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
+                finish = (min(distanceToGoal, first), nil, false)
             }
-            if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
-            return (min(distanceToGoal, first), nil, false)
+            // The high safety may have a path to him at or before the underneath defender's stop.
+            // Reaching him is charted on its own. It does not take the finish away from that stop.
+            if let safety, safety.id != cover?.id, let high = goalPursuit?.high, high <= finish.yards {
+                onSafetyArrival(high, cover == nil ? nil : first)
+            }
+            return finish
         }
         // He got past the underneath defender where they met.
         onCover(first)
@@ -130,6 +139,8 @@ struct QuarterbackEscape {
         if let spot = situation?.slideSpot(before: meeting, goal: distanceToGoal, quarterback: qb, defender: safety, seed: seed) {
             return (spot, nil, true)
         }
+        // He reached the quarterback. Whether he finishes him is a separate result.
+        onSafetyArrival(meeting, nil)
         let tackle = chance(0.82 + (safety.skills.technique - qb.skills.power) * 0.004)
         return draw.unit() < tackle ? (meeting, safety.id, false) : (min(distanceToGoal, freeRun), nil, false)
     }

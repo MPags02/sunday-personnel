@@ -1,5 +1,17 @@
 import Foundation
 
+/// The high safety reached a scrambling quarterback in bounds before the run ended. Reaching him is
+/// not a tackle: the quarterback can still slide, leave the field, beat him, score, or be stopped by
+/// the underneath defender who held his pursuit. The finisher is recorded separately.
+public struct ScrambleArrival: Codable, Equatable {
+    public let safetyID: Int
+    /// Yards past scrimmage where the safety reached him.
+    public let yards: Int
+    /// Where the underneath defender who held his pursuit met him: the same spot when they arrived
+    /// together, farther on when the safety was first. Nil when the quarterback beat that defender.
+    public let underneathYards: Int?
+}
+
 /// Field-side assignments at the snap, from the edge used by this protection.
 struct ScrambleCoverageSide {
     let receiverIDs: Set<Int>

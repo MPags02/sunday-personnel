@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 import unittest
 
-from audit_simulation import audit_plays, recorded_tackle_credits
+from audit_simulation import audit_plays, record_scramble_arrival, recorded_tackle_credits
 
 
 class RecordedTackleAuditTests(unittest.TestCase):
@@ -30,6 +30,46 @@ class RecordedTackleAuditTests(unittest.TestCase):
                 "pass": {"sackFinish": {"firstID": 7, "tackleAssistID": 9}}}
         with self.assertRaises(ValueError):
             recorded_tackle_credits(sack)
+
+    def test_a_safety_reaching_a_scrambler_is_charted_apart_from_the_finish(self):
+        play = {"id": 30, "kind": "scramble", "defensiveUnit": [7, 9], "points": 0,
+                "pass": {"result": "scrambled", "yards": 4, "scrambleArrival": {"safetyID": 9, "yards": 2, "underneathYards": 4}},
+                "tackle": {"playerID": 7}}
+        totals = Counter()
+        record_scramble_arrival(totals, play)
+        self.assertEqual(totals, Counter({"first · other finisher": 1}))
+        record_scramble_arrival(totals, {**play, "points": 6, "tackle": None})
+        tackled = {**play, "pass": {"result": "scrambled", "yards": 3, "scrambleTacklerID": 9,
+                                    "scrambleArrival": {"safetyID": 9, "yards": 3}}, "tackle": {"playerID": 9}}
+        record_scramble_arrival(totals, tackled)
+        missed = {**play, "pass": {"result": "scrambled", "yards": 11, "scrambleArrival": {"safetyID": 9, "yards": 3}}, "tackle": None}
+        record_scramble_arrival(totals, missed)
+        together = {**play, "ranOutOfBounds": True, "tackle": None,
+                    "pass": {**play["pass"], "scrambleArrival": {"safetyID": 9, "yards": 3, "underneathYards": 3}}}
+        record_scramble_arrival(totals, together)
+        # He slid one yard short of the underneath defender, after the safety had reached him.
+        slid = {**play, "tackle": None, "pass": {"result": "scrambled", "yards": 3, "scrambleSlide": True,
+                                                 "scrambleArrival": {"safetyID": 9, "yards": 2, "underneathYards": 4}}}
+        record_scramble_arrival(totals, slid)
+        self.assertEqual(totals, Counter({"first · other finisher": 1, "first · scored": 1, "first · slid": 1,
+                                          "beat the underneath defender · safety tackle": 1,
+                                          "beat the underneath defender · no finisher": 1,
+                                          "with the underneath defender · left the field": 1}))
+        record_scramble_arrival(None, {"id": 31, "kind": "scramble", "pass": {"result": "scrambled"}})
+        for arrival in ({"safetyID": 8, "yards": 2}, {"safetyID": 9, "yards": 5}, {"safetyID": 9, "yards": 0},
+                        {"safetyID": 9, "yards": 3, "underneathYards": 2}):
+            with self.subTest(arrival=arrival), self.assertRaises(ValueError):
+                record_scramble_arrival(None, {**play, "pass": {**play["pass"], "scrambleArrival": arrival}})
+        with self.assertRaises(ValueError):
+            record_scramble_arrival(None, {**play, "pass": {**play["pass"], "result": "caught"}})
+        with self.assertRaises(ValueError):
+            # The safety's own finish is where he reached him, after beating no one.
+            record_scramble_arrival(None, {**tackled, "pass": {**tackled["pass"], "yards": 5}})
+        # Every game's plays are checked, and the arrivals are counted when asked.
+        game = {"homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "players": {},
+                "events": [{**play, "quarter": 1, "offenseID": 1, "seconds": 900, "defensiveUnit": [7]}]}
+        with self.assertRaisesRegex(ValueError, "Safety arrival"):
+            audit_plays(game, defaultdict(Counter), defaultdict(Counter))
 
     def test_run_sideline_slide_and_punt_return(self):
         run = {"id": 4, "kind": "run", "defensiveUnit": [47], "tackle": {"playerID": 47}}
