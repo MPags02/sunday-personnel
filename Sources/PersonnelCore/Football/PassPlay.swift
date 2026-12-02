@@ -886,7 +886,7 @@ public enum Passing {
                     flight: travel, yardsAfterCatch: gain.yards,
                     safety: nil, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
                     yardsToGoal: matchup.yardsToGoal) : nil
-                onTackle(TackleCredit(playerID: tackler, assistID: assist))
+                onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = gain.pursuit?.beatenDefenderID, let gap = gain.missedGap, air + gain.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher, excluded: Set([beaten, defender.id, help?.id].compactMap { $0 }),
                           geometry: geometry, flight: travel, firstContact: gain.yards - gap, yardsAfterCatch: gain.yards,
@@ -919,7 +919,7 @@ public enum Passing {
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
                     yardsToGoal: matchup.yardsToGoal) : nil
-                onTackle(TackleCredit(playerID: tackler, assistID: assist))
+                onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
                           excluded: Set([beaten, firstTackler.id, safety?.defender.id].compactMap { $0 }),

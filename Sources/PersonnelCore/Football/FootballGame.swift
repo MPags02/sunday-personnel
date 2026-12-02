@@ -842,7 +842,8 @@ public struct FootballGame {
                 if let support = firstSupport {
                     if let stopped = arrival.closingFit(after: support, fittedDepth: fittedDepth,
                                                         soloTravel: wrap.gained, runner: back, tired: tired) {
-                        jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
+                        jointFinish = (stopped.depth, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id,
+                                                                   shared: stopped.shared))
                     }
                 } else if event.readOption == nil, event.shortYardage == nil {
                     if fittedDepth < 0, let approach {
@@ -855,7 +856,8 @@ public struct FootballGame {
                     if let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
                             shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
                             tired: tired, seed: random.state) {
-                        jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id))
+                        jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id,
+                                                                   shared: support.shared))
                     }
                 }
             }

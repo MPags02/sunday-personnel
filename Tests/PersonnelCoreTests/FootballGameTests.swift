@@ -259,7 +259,7 @@ final class FootballGameTests: XCTestCase {
                     else if let helper = run.tackle?.assistID {
                         XCTAssertNotEqual(helper, contact.defenderID)
                         XCTAssertTrue(run.defensiveUnit.contains(helper))
-                        result = "assisted by \(helper)"
+                        result = (run.tackle?.shared == true ? "shared with " : "assisted by ") + String(helper)
                     } else { result = "tackle made" }
                     let cut = run.runRead?.openStop?.redirectedBy == contact.defenderID ? "forced the cut · " : ""
                     let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""

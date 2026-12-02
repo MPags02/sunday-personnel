@@ -3,8 +3,13 @@ import Foundation
 /// The first tackler has already secured the runner. This describes the existing
 /// forward drive through his grip, ending at the original unassisted spot.
 struct HeldRunDrive {
-    let pace, drag, untilDown, soloTravel: Double
+    let pace, drag, untilDown, soloTravel, entrySpeed: Double
     let runner: Athlete
+
+    /// The second defender's share of the work that brought the runner to a stop. At this share or
+    /// more the two defenders made the tackle together: two assists and no primary tackler, the same
+    /// line that splits a sack between two rushers.
+    static let equalShare = 0.30
 
     /// The share of his speed the runner keeps through the first tackler's grip.
     static func grip(runner: Athlete, tackler: Athlete, tired: Double) -> Double {
@@ -15,6 +20,7 @@ struct HeldRunDrive {
         guard soloTravel > 0.4 else { return nil }
         self.runner = runner
         self.soloTravel = soloTravel
+        self.entrySpeed = entrySpeed
         pace = entrySpeed * Self.grip(runner: runner, tackler: tackler, tired: tired)
         drag = pace * pace / (2 * soloTravel)
         untilDown = pace / drag
@@ -25,10 +31,31 @@ struct HeldRunDrive {
     func stopped(at time: Double, by second: Athlete, leverage: Double) -> Double? {
         guard time < untilDown else { return nil }
         let remaining = pace - drag * time
-        let drive = max(1.0, 3.8 + (second.skills.power + second.skills.technique - 2 * runner.skills.power) * 0.045)
-        let force = drive * (0.65 + 0.35 * leverage)
+        let force = force(of: second, leverage: leverage)
         let withHelp = traveled(at: time) + remaining * remaining / (2 * (drag + force))
         return soloTravel - withHelp >= 0.4 ? withHelp : nil
+    }
+
+    /// How hard a second defender who joins the wrap drives the runner back.
+    private func force(of second: Athlete, leverage: Double) -> Double {
+        let drive = max(1.0, 3.8 + (second.skills.power + second.skills.technique - 2 * runner.skills.power) * 0.045)
+        return drive * (0.65 + 0.35 * leverage)
+    }
+
+    /// The share of the runner's speed at first contact that a second defender takes away after joining
+    /// at `time`. The first tackler's hit and everything his grip does before the join are his alone.
+    /// Two defenders who hit together split the rest by force. A late hand on a runner who is nearly
+    /// down does almost nothing.
+    func share(at time: Double, by second: Athlete, leverage: Double) -> Double {
+        guard time < untilDown, entrySpeed > 0 else { return 0 }
+        let remaining = pace - drag * max(0, time)
+        let force = force(of: second, leverage: leverage)
+        return remaining * force / (drag + force) / entrySpeed
+    }
+
+    /// True when a second defender who joins at `time` does an equal share of the tackle.
+    func equal(at time: Double, by second: Athlete, leverage: Double) -> Bool {
+        share(at: time, by: second, leverage: leverage) >= Self.equalShare
     }
 }
 
@@ -86,7 +113,7 @@ extension RunFitArrival {
     }
 
     func closingFit(after first: SupportRunContact, fittedDepth: Double, soloTravel: Double,
-                    runner: Athlete, tired: Double) -> Double? {
+                    runner: Athlete, tired: Double) -> (depth: Double, shared: Bool)? {
         let gap = fittedDepth - first.depth, side = fitterSide
         guard first.player.id != defender.id, gap >= 0.35, soloTravel > gap + 0.35,
               abs(first.approachSide) > 0.35, abs(side) > 0.35, first.approachSide * side < 0 else { return nil }
@@ -98,13 +125,14 @@ extension RunFitArrival {
         let join = max(atFit, gap / incoming + plant)
         guard join < drive.untilDown, drive.traveled(at: join) - gap <= 0.70 else { return nil }
         let leverage = min(1, abs(side) / max(1, hypot(fitWidth - trackWidth, fitDepth - fittedDepth)))
-        return drive.stopped(at: join, by: defender, leverage: leverage).map { first.depth + $0 }
+        guard let stopped = drive.stopped(at: join, by: defender, leverage: leverage) else { return nil }
+        return (first.depth + stopped, drive.equal(at: join, by: defender, leverage: leverage))
     }
 
     /// The box fitted first. An outside player must clear his assignment and
     /// close across the advancing runner before that original wrap is finished.
     func closingSupport(in group: Formation, at first: Double, soloTravel: Double, shell: Coverage,
-                        safetyDown: Bool, pressed: Bool, tired: Double, seed: UInt64) -> (player: Athlete, depth: Double)? {
+                        safetyDown: Bool, pressed: Bool, tired: Double, seed: UInt64) -> (player: Athlete, depth: Double, shared: Bool)? {
         let side = fitterSide
         guard first >= 0.5, abs(side) > 0.35, soloTravel > 0.4 else { return nil }
         let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
@@ -112,7 +140,7 @@ extension RunFitArrival {
         guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: path.runnerSpeed / hypot(1, slope),
                                        runner: group.back, tackler: defender, tired: tired) else { return nil }
         let firstSlot = group.personnel.nickel && !group.personnel.twoTightEnds ? 6 : 7
-        var winner: (player: Athlete, depth: Double, time: Double)?
+        var winner: (player: Athlete, depth: Double, time: Double, shared: Bool)?
         for slot in firstSlot...10 {
             if safetyDown && slot == 9 { continue }
             let other = RunSupportApproach(group: group, slot: slot, shell: shell, singleHigh: safetyDown, seed: seed)
@@ -142,13 +170,13 @@ extension RunFitArrival {
                     let leverage = min(1, abs(otherSide) / max(1, hypot(other.width - impact.width, other.depth - impact.mark)))
                     if let prior = winner, prior.time <= high { break }
                     if let yards = drive.stopped(at: high, by: other.player, leverage: leverage) {
-                        winner = (other.player, first + yards, high)
+                        winner = (other.player, first + yards, high, drive.equal(at: high, by: other.player, leverage: leverage))
                     }
                     break
                 }
                 time += 0.10
             }
         }
-        return winner.map { ($0.player, $0.depth) }
+        return winner.map { ($0.player, $0.depth, $0.shared) }
     }
 }

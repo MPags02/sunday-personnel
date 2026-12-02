@@ -14,6 +14,23 @@ class RecordedTackleAuditTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     recorded_tackle_credits({**play, "pass": film, "tackle": {"playerID": 9}})
 
+    def test_run_or_catch_with_help_is_a_primary_tackle_unless_shared(self):
+        for kind in ("run", "completion"):
+            play = {"id": 21, "kind": kind, "defensiveUnit": [7, 9], "tackle": {"playerID": 7, "assistID": 9}}
+            with self.subTest(kind=kind):
+                # Older film has no flag and keeps the primary tackle it always showed.
+                self.assertEqual(recorded_tackle_credits(play), ((7, "withAssist"), (9, "assists")))
+                helped = {**play, "tackle": {"playerID": 7, "assistID": 9, "shared": False}}
+                self.assertEqual(recorded_tackle_credits(helped), ((7, "withAssist"), (9, "assists")))
+                shared = {**play, "tackle": {"playerID": 7, "assistID": 9, "shared": True}}
+                self.assertEqual(recorded_tackle_credits(shared), ((7, "assists"), (9, "assists")))
+                with self.assertRaises(ValueError):
+                    recorded_tackle_credits({**play, "tackle": {"playerID": 7, "shared": True}})
+        sack = {"id": 22, "kind": "sack", "defensiveUnit": [7, 9], "tackle": {"playerID": 7, "assistID": 9, "shared": True},
+                "pass": {"sackFinish": {"firstID": 7, "tackleAssistID": 9}}}
+        with self.assertRaises(ValueError):
+            recorded_tackle_credits(sack)
+
     def test_run_sideline_slide_and_punt_return(self):
         run = {"id": 4, "kind": "run", "defensiveUnit": [47], "tackle": {"playerID": 47}}
         self.assertEqual(recorded_tackle_credits(run), ((47, "solo"),))

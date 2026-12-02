@@ -1566,9 +1566,14 @@ def recorded_tackle_credits(play):
             expected = finish.get("sharedID")
         if first != finish["firstID"] or helper != expected:
             raise ValueError(f"Tackle disagrees with the sack finish at play {play['id']}")
+    # An equal run or reception tackle is two assists. Older film has no flag and keeps a primary tackle.
+    shared = chart.get("shared")
+    if shared is not None and (helper is None or kind not in {"run", "completion"}):
+        raise ValueError(f"Shared tackle without two defenders on a run or catch at play {play['id']}")
     if helper is None:
         return ((first, "solo"),)
-    first_stat = "assists" if kind == "sack" and finish.get("sharedID") == helper else "withAssist"
+    equal = (kind == "sack" and finish.get("sharedID") == helper) or shared is True
+    first_stat = "assists" if equal else "withAssist"
     return ((first, first_stat), (helper, "assists"))
 
 

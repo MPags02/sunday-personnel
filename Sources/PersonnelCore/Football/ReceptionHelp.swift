@@ -53,10 +53,11 @@ struct ReceptionHelpAssignments {
     /// The receiving run has already fixed the catch, the first tackler and the spot.
     /// The first tackler holds the receiver and drives with him to that same spot. A second
     /// defender is credited only if he can physically reach the receiver before he is down.
-    /// The spot, the yards and the first tackler never change.
+    /// One who hits him with the first tackler, or soon enough to take an equal share of the
+    /// stop, shares the tackle; a later one helps. The spot, the yards and the first tackler never change.
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
                 safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
-                yardsToGoal: Int? = nil) -> Int? {
+                yardsToGoal: Int? = nil) -> (id: Int, shared: Bool)? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -81,23 +82,33 @@ struct ReceptionHelpAssignments {
         let before = Double(yardsAfterCatch) - soloTravel
         let atContact = flight + before / max(1.0, (forwardSpeed + 1.6) / 2)
         let depth = Double(geometry.airYards) + before
-        var earliest: (helper: Int, time: Double)?
+        var earliest: (helper: Int, time: Double, shared: Bool)?
         for pursuit in candidates where pursuit.defender.id != primary.id {
-            // A defender already at the receiver when he was first held is part of an
-            // equal two-man tackle, which this model does not decide.
-            guard pursuit.distanceAtArrival(width: width, depth: depth, flight: atContact) > 1.25 else { continue }
+            // A defender already at the receiver when he was first held joins the wrap at once.
+            // Being there is not enough to share it: he has to plant and drive as well.
             let plant = max(0.08, 0.19 - (pursuit.defender.skills.technique - 65) * 0.002)
             var time = 0.1
             while time < drive.untilDown && time < (earliest?.time ?? .infinity) {
                 let spot = depth + drive.traveled(at: time)
                 if pursuit.distanceAtArrival(width: width, depth: spot, flight: atContact + time - plant) <= 1 {
-                    earliest = (pursuit.defender.id, time)
+                    let leverage = Self.leverage(pursuit, width: width, depth: spot)
+                    earliest = (pursuit.defender.id, time, drive.equal(at: time, by: pursuit.defender, leverage: leverage))
                     break
                 }
                 time += 0.05
             }
         }
-        return earliest?.helper
+        return earliest.map { ($0.helper, $0.shared) }
+    }
+
+    /// How squarely a pursuer meets the held receiver, from his spot at the throw. One who comes from
+    /// downfield takes on the receiver's momentum head on (1), one from the side half of it, and one
+    /// chasing from behind (0) only rides the wrap.
+    static func leverage(_ pursuit: ReceptionPursuer, width: Double, depth: Double) -> Double {
+        let across = width - pursuit.width, ahead = pursuit.depth - depth
+        let gap = hypot(across, ahead)
+        guard gap > 0.25 else { return 0.5 }
+        return max(0, min(1, 0.5 + 0.5 * ahead / gap))
     }
 
     /// The supporting safety's spot at the throw, on the field. It is the same landmark that decided
