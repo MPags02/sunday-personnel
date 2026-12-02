@@ -344,7 +344,8 @@ public enum Evaluation {
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
-                             workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil) -> Valuation {
+                             workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil,
+                             depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let evidence = film.positionSnaps(at: player.position)
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
@@ -354,7 +355,10 @@ public enum Evaluation {
                                                   margin: observationMargin(evidence: evidence, scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
         let depth = projectedDepth ?? club.depth(at: player.position)
-        let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: depthObserver ?? club.id)) }
+        // The observer's read of each player already at the position. Without one, it has no film behind it.
+        let peers = depth.filter { $0.id != player.id }.map {
+            (player: $0, grade: depthRead?($0) ?? grade($0, observer: depthObserver ?? club.id))
+        }
         func role(after weeks: Int) -> Double {
             let available = peers.lazy.filter { $0.player.weeksOut <= weeks }.prefix(seats)
             guard available.count == seats else { return min(1, max(0.15, 0.83 + (observed - 45) * 0.032)) }
