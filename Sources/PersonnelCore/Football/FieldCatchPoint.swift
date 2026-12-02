@@ -61,7 +61,8 @@ enum FieldCatchPoint {
                                 lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
                                 bracket: ReceiverBracket? = nil) -> Arrival? {
         let bracketed = bracket?.receiver.id == receiver.id
-        guard bracketed || (air >= 6 && air < goal && (receiver.position == .wr || receiver.position == .te)) else { return nil }
+        // A target in the end zone is still covered. The same leverage and flight decide who reaches it.
+        guard bracketed || (air >= 6 && (receiver.position == .wr || receiver.position == .te)) else { return nil }
         let depth = Double(air)
         // Start from the first defender’s leverage at release. The relative speed and the
         // defender’s view of the ball determine whether that window widens during the throw.
