@@ -763,19 +763,49 @@ public extension Career {
                 if ours { userOutcome = offer.releasing == nil ? .full : .replacementUnavailable }
                 continue
             }
-            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours),
-                  payable.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)) else {
+            let value = agentEvaluation(of: p, for: club.id, releasing: offer.releasing)
+            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours) else {
                 if ours { userOutcome = .cap }
                 continue
             }
-            offer.deal = payable
+            let room = offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)
+            if payable.fits(room: room) {
+                offer.deal = payable
+            } else if !ours, m.phase == .freeAgency,
+                      let revised = Self.rescheduledTerms(payable, for: p, club: opening.club, value: value, room: room, ledger: m) {
+                // The club's own earlier signing this round used the room behind this offer.
+                offer.deal = revised
+                offer.negotiationNote = [offer.negotiationNote, "The club changed the salary timing to fit its other signings."]
+                    .compactMap { $0 }.joined(separator: " ")
+            } else {
+                if ours { userOutcome = .cap }
+                continue
+            }
             if ours { userOutcome = .declined }
-            let value = agentEvaluation(of: p, for: club.id, releasing: offer.releasing)
             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
                                               meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
         }
         return (assessed, userOutcome)
+    }
+
+    /// A rival's offers settle after all of them are sent, so its earlier signing can use the room behind another one.
+    /// Keep the annual salary, term and guarantee, and move only the timing to a schedule that fits every contract
+    /// year and that the player would still sign. The offer lapses as before when no schedule does.
+    static func rescheduledTerms(_ deal: Deal, for player: Athlete, club: GameClub, value: Valuation,
+                                 room: [Int], ledger: LeagueMarket) -> Deal? {
+        guard deal.years > 1, deal.developmentalPay == nil, deal.activeSalary == nil, deal.postseasonBaseAnnual == nil else { return nil }
+        let target = ledger.acceptanceTarget(for: value)
+        func appeal(_ terms: Deal) -> Double { Evaluation.appeal(of: terms, to: player, club: club, value: value) }
+        guard appeal(deal) >= target else { return nil }
+        let total = deal.salaries.reduce(0, +)
+        return SalaryShape.allCases.compactMap { shape -> (terms: Deal, appeal: Double)? in
+            guard shape != deal.shape,
+                  let terms = try? Deal(annual: deal.originalAnnual, years: deal.years, guaranteed: deal.guaranteed, shape: shape),
+                  terms.salaries.reduce(0, +) == total, terms.fits(room: room) else { return nil }
+            let score = appeal(terms)
+            return score >= target ? (terms, score) : nil
+        }.max { $0.appeal < $1.appeal }?.terms
     }
 
     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int?, filled: Set<Position>,
