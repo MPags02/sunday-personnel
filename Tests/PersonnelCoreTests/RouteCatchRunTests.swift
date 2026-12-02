@@ -61,7 +61,7 @@ final class RouteCatchRunTests: XCTestCase {
 
     func testOnlyAnOnFieldDefenderCanEarnCatchAndRunEvidence() throws {
         let career = Career(seed: 64511)
-        var escaped = 0, pursuitStops = 0, restoredOne = false
+        var escaped = 0, pursuitStops = 0, screenEscapes = 0, restoredOne = false
         var targets = Set<String>()
         for seed in 1...32 {
             var game = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
@@ -73,7 +73,21 @@ final class RouteCatchRunTests: XCTestCase {
                 }
                 guard let pass = event.pass, let pursuit = pass.catchPursuit else { continue }
                 XCTAssertEqual(event.kind, .completion)
-                XCTAssertNil(pass.screen)
+                if pass.screen != nil {
+                    // A screen escape names the screen's own first defender. ScreenFinisherTests checks who may chase.
+                    let block = try XCTUnwrap(pass.screenBlock)
+                    let beaten = try XCTUnwrap(pursuit.beatenDefenderID)
+                    XCTAssertTrue(event.defensiveUnit.contains(beaten))
+                    if block.sealed { XCTAssertNotEqual(beaten, block.defenderID) } else { XCTAssertEqual(beaten, block.defenderID) }
+                    if let stopped = pursuit.supportTacklerID {
+                        XCTAssertNotEqual(stopped, beaten)
+                        XCTAssertNotEqual(stopped, block.defenderID)
+                        XCTAssertTrue(event.defensiveUnit.contains(stopped))
+                        XCTAssertLessThan(event.yards, 100 - event.spot)
+                    }
+                    screenEscapes += 1
+                    continue
+                }
                 try checkGainBeforeTheGoal(pass, spot: event.spot)
                 targets.insert(try XCTUnwrap(pass.target).rawValue)
                 let chart = event.film(name: { "Player \($0)" }).chart
@@ -121,6 +135,7 @@ final class RouteCatchRunTests: XCTestCase {
         }
         XCTAssertGreaterThan(escaped, 0)
         XCTAssertGreaterThan(pursuitStops, 0)
+        XCTAssertGreaterThan(screenEscapes, 0)
         XCTAssertTrue(targets.contains(PassTarget.outlet.rawValue))
         XCTAssertTrue(targets.contains(PassTarget.downfield.rawValue))
         XCTAssertTrue(restoredOne)
