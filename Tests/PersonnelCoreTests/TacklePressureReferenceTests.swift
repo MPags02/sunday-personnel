@@ -3,17 +3,22 @@ import XCTest
 
 final class TacklePressureReferenceTests: XCTestCase {
     func testTacklesMatchTheFirstPressureReferenceOnComparableCalls() throws {
-        let league = Career(seed: 63047)
-        var positions: [Int: Position] = [:]
-        for club in league.clubs { for player in club.players { positions[player.id] = player.position } }
         var totals: [Position: (sets: Int, first: Int, expected: Double)] = [:]
-        for fixture in league.schedule where fixture.week <= 18 {
-            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
-                                        seed: 63047 &* 1000 &+ UInt64(fixture.id))
-            for (id, line) in game.finish().players {
-                guard let position = positions[id], let reference = line.film?.blockingReference else { continue }
-                let sum = totals[position] ?? (0, 0, 0)
-                totals[position] = (sum.sets + reference.sets, sum.first + reference.pressures, sum.expected + reference.expected)
+        // A center sees about 5,000 comparable sets a season. Play a further league only when a
+        // season's schedule leaves any line position short of that sample.
+        for seed in UInt64(63047)...63049 {
+            if let fewest = [Position.ot, .og, .c].map({ totals[$0]?.sets ?? 0 }).min(), fewest > 5_000 { break }
+            let league = Career(seed: seed)
+            var positions: [Int: Position] = [:]
+            for club in league.clubs { for player in club.players { positions[player.id] = player.position } }
+            for fixture in league.schedule where fixture.week <= 18 {
+                var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                            seed: seed &* 1000 &+ UInt64(fixture.id))
+                for (id, line) in game.finish().players {
+                    guard let position = positions[id], let reference = line.film?.blockingReference else { continue }
+                    let sum = totals[position] ?? (0, 0, 0)
+                    totals[position] = (sum.sets + reference.sets, sum.first + reference.pressures, sum.expected + reference.expected)
+                }
             }
         }
         for position in [Position.ot, .og, .c] {
