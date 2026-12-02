@@ -39,6 +39,8 @@ struct ScreenPass {
     let kind: ScreenKind
     /// In pursuit order: the pursuit defender, then the next secondary player. Absent in older fixtures.
     var chasers: [ScreenChaser] = []
+    /// On a back screen, the defender across from the lineman who released. Absent in older fixtures.
+    var releasedFront: ScreenReleaseFront? = nil
 
     struct Run {
         let yards: Int
@@ -74,6 +76,16 @@ struct ScreenPass {
             return Run(yards: approach + 3 + Int(pow(draw.unit(), 2) * 31), tackler: nil, beaten: defender, firstContact: approach)
         }
         return Run(yards: approach, tackler: defender.id)
+    }
+
+    /// On a back screen, the defender across from the released lineman can beat the original tackler
+    /// to a held back. A back who ran through the original tackler was never held, so nobody takes it.
+    func recovery(after run: Run, receiver: Athlete, sealed: Bool, geometry: ThrowGeometry, release: Double,
+                  flight: Double, seed: UInt64) -> (yards: Int, chart: ScreenRecovery)? {
+        let original = sealed ? pursuit : force
+        guard run.tackler == original.id, let releasedFront else { return nil }
+        return releasedFront.reaches(receiver, before: original, soloYards: run.yards, escort: blocker,
+                                     geometry: geometry, release: release, flight: flight, seed: seed)
     }
 
     /// The receiver ran through the first defender. The next defender in the pursuit order chases
@@ -142,6 +154,19 @@ extension Formation {
             return id != force.id && id != blitz?.rusher.id && id != duties.short.id
         }.prefix(2).map { ScreenChaser(player: defense[$0], deep: $0 >= 9, sameSide: ($0 % 2 == 1) == flank) }
         let kind: ScreenKind = backfield ? .back : target.position == .te ? .tightEnd : .perimeter
-        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind, chasers: Array(chasers))
+        var screen = ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind, chasers: Array(chasers))
+        // The defender across from a releasing guard or tackle is no longer blocked. One already in a
+        // rush duel or blitzing is accounted for elsewhere. A center releasing leaves nobody uncovered.
+        if backfield, let slot = offense.firstIndex(where: { $0.id == escort.id }),
+           let opposite = [2: 3, 3: 2, 5: 1, 6: 0][slot] {
+            let rusher = defense[opposite], center = offense[4]
+            if rusher.id != edge.id && rusher.id != inside.rusher.id && rusher.id != blitz?.rusher.id {
+                let centerFree = center.id != inside.blocker.id && center.id != blitz?.blocker?.id
+                let split = slot == 2 || slot == 6 ? 5.2 : 2.6
+                screen.releasedFront = ScreenReleaseFront(rusher: rusher, availableCenter: centerFree ? center : nil,
+                                                          startingWidth: slot <= 3 ? -split : split, left: flank)
+            }
+        }
+        return screen
     }
 }

@@ -83,6 +83,10 @@ public extension PlayEvent {
             if let block = pass.screenBlock {
                 let result = block.sealed ? "sealed the edge" : "edge held"
                 film.chart.append(FilmFact(label: "Screen block", value: "\(name(block.blockerID)) vs. \(name(block.defenderID)) · \(result)"))
+                if let recovery = pass.screenRecovery, tackle?.playerID == recovery.rusherID {
+                    let center = recovery.centerID.map { " · past \(name($0))" } ?? ""
+                    film.chart.append(FilmFact(label: "Read the screen", value: "\(name(recovery.rusherID)) followed \(name(block.blockerID))\(center)"))
+                }
             }
             if pass.target == .downfield {
                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"

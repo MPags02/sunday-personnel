@@ -132,6 +132,8 @@ public struct PassEvidence: Codable, Equatable {
     public var firstBreakAtMarker: Int?
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
+    /// A front defender retraced the released lineman and made the first stop. Older tape lacks it.
+    public var screenRecovery: ScreenRecovery?
     public var catchPursuit: CatchPursuit?
     /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
     public var catchLeverage: CatchLeverage?
@@ -782,12 +784,18 @@ public enum Passing {
         let afterCatch: Int
         var catchPursuit: CatchPursuit?
         var catchLeverage: CatchLeverage?
+        var screenRecovery: ScreenRecovery?
         if air >= matchup.yardsToGoal {
             afterCatch = 0
         } else if let screen = matchup.screen, let block {
             let gain = screen.runAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
-            afterCatch = gain.yards
-            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler)) }
+            let recovery = screen.recovery(after: gain, receiver: catcher, sealed: block.sealed, geometry: geometry,
+                                           release: actionTime, flight: travel, seed: seed)
+            afterCatch = recovery?.yards ?? gain.yards
+            if let recovery {
+                screenRecovery = recovery.chart
+                onTackle(TackleCredit(playerID: recovery.chart.rusherID))
+            } else if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler)) }
             else if let beaten = gain.beaten {
                 // Follow the next defender to the end of the run. A score leaves nobody to finish it.
                 let finisher = air + gain.yards < matchup.yardsToGoal ? screen.finisher(after: gain, receiver: catcher, air: air,
@@ -860,6 +868,7 @@ public enum Passing {
         }
         var reception = outcome(.caught, min(air + afterCatch, matchup.yardsToGoal))
         reception.screenBlock = block
+        reception.screenRecovery = screenRecovery
         reception.catchPursuit = catchPursuit
         reception.catchLeverage = catchLeverage
         reception.catchable = true
