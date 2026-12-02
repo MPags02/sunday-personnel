@@ -188,6 +188,12 @@ public extension PlayEvent {
                 let detail = pass.cleanPocketRunDepth.map { lane.rawValue + String(format: " · from %.1f yd deep", $0) } ?? lane.rawValue
                 film.chart.append(FilmFact(label: "Escape lane", value: detail))
             }
+            if let arrival = pass.scrambleArrival {
+                let order = arrival.underneathYards.map { $0 == arrival.yards ? " · with the underneath defender" :
+                    " · before the underneath defender" } ?? ""
+                film.chart.append(FilmFact(label: "Safety arrival",
+                                           value: "\(name(arrival.safetyID)) · \(arrival.yards) yd past the line\(order)"))
+            }
             if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
         } else if let kick = onside {
             let restart = safetyKick == nil ? "Onside kick" : "Onside safety kick"

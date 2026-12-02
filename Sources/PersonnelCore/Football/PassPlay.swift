@@ -141,6 +141,8 @@ public struct PassEvidence: Codable, Equatable {
     public var releasedUnderPressure: Bool?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
+    /// The high safety reaching the scrambling quarterback, apart from who finished the run. Older tape did not chart it.
+    public var scrambleArrival: ScrambleArrival?
     /// Earlier gamebooks did not chart a scramble slide.
     public var scrambleSlide: Bool?
     /// The QB completed his progression and chose an open lane before the rush arrived.
@@ -499,6 +501,7 @@ public enum Passing {
         var cameBackYards: Int?
         var scrambleLane: RushLane?
         var scrambleTackler: Int?
+        var scrambleArrival: ScrambleArrival?
         var slid = false
         var cleanPocketRunDepth: Double?
         var arrival: FieldCatchPoint.Arrival?
@@ -535,6 +538,7 @@ public enum Passing {
             play.catchPointDefenderID = catchDefender?.id
             play.scrambleLane = scrambleLane
             play.scrambleTacklerID = scrambleTackler
+            play.scrambleArrival = scrambleArrival
             if slid { play.scrambleSlide = true }
             play.cleanPocketRunDepth = cleanPocketRunDepth
             play.backReadAlignment = matchup.backReadAlignment
@@ -600,7 +604,11 @@ public enum Passing {
             var met: Int?
             let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal,
                                 situation: matchup.scrambleSituation, goalPursuit: goalPursuit, seed: seed,
-                                onCover: { met = $0 }, onFirstTackle: { onTackle(TackleCredit(playerID: $0)) })
+                                onCover: { met = $0 },
+                                onSafetyArrival: { yards, underneath in
+                                    scrambleArrival = high.map { ScrambleArrival(safetyID: $0.id, yards: yards, underneathYards: underneath) }
+                                },
+                                onFirstTackle: { onTackle(TackleCredit(playerID: $0)) })
             scrambleTackler = run.tackler
             slid = run.slid
             // Where the run left the pocket and the underneath defender. Only a fumble on this run uses it.

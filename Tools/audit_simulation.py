@@ -1521,6 +1521,37 @@ def record_bracket(totals, play):
         totals["checkdowns_declined"] += int(declined)
 
 
+def record_scramble_arrival(totals, play):
+    """A safety reaching a scrambling quarterback is charted apart from who finished the run."""
+    film = play.get("pass") or {}
+    arrival = film.get("scrambleArrival")
+    if arrival is None:
+        return
+    safety, reached, held = arrival["safetyID"], arrival["yards"], arrival.get("underneathYards")
+    finisher = film.get("scrambleTacklerID")
+    if (film.get("result") != "scrambled" or safety not in play.get("defensiveUnit", []) or reached < 1
+            or reached > film.get("yards", reached) or (held is not None and held < reached)
+            or (finisher == safety and (held is not None or film.get("yards") != reached))):
+        raise ValueError(f"Safety arrival disagrees with the scramble at play {play['id']}")
+    if totals is None:
+        return
+    order = "beat the underneath defender" if held is None else "first" if reached < held else "with the underneath defender"
+    tackle = (play.get("tackle") or {}).get("playerID")
+    if film.get("scrambleSlide"):
+        result = "slid"
+    elif play.get("ranOutOfBounds"):
+        result = "left the field"
+    elif play.get("points"):
+        result = "scored"
+    elif tackle == safety:
+        result = "safety tackle"
+    elif tackle is not None:
+        result = "other finisher"
+    else:
+        result = "no finisher"
+    totals[f"{order} · {result}"] += 1
+
+
 def recorded_tackle_credits(play):
     chart = play.get("tackle")
     kind = play["kind"]
@@ -1579,7 +1610,7 @@ def recorded_tackle_credits(play):
 
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
                 *, require_read_charts=False, passer_periods=None, touch_periods=None, catch_points=None,
-                tackle_periods=None, bracket_totals=None, sack_losses=None):
+                tackle_periods=None, bracket_totals=None, sack_losses=None, scramble_arrivals=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -1588,6 +1619,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     for play in game["events"]:
         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
         record_bracket(bracket_totals, play)
+        record_scramble_arrival(scramble_arrivals, play)
         for tackler, stat in recorded_tackle_credits(play):
             players[str(tackler)][quarter][stat] += 1
             if tackle_periods is not None:
@@ -1986,6 +2018,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     catch_points = defaultdict(Counter)
                     tackle_periods = defaultdict(Counter)
                     bracket_totals = Counter()
+                    scramble_arrivals = Counter()
                     rush_clock = defaultdict(list)
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
@@ -2011,7 +2044,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
                                                            rush_clock, carries, require_read_charts=True, passer_periods=passers, touch_periods=touches,
                                                            catch_points=catch_points, tackle_periods=tackle_periods,
-                                                           bracket_totals=bracket_totals, sack_losses=sack_losses[year])
+                                                           bracket_totals=bracket_totals, sack_losses=sack_losses[year],
+                                                           scramble_arrivals=scramble_arrivals)
                                 passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
                                 touch_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "players": touches})
                                 late_drives.extend(late_game_possessions(game))
@@ -2058,6 +2092,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
             result["featured_play_by_play"]["coverage_at_the_catch_point"] = dict(sorted(catch_points.items()))
             result["featured_play_by_play"]["recorded_tackle_credits_by_quarter"] = dict(sorted(tackle_periods.items()))
             result["featured_play_by_play"]["charted_receiver_double_teams"] = dict(bracket_totals)
+            result["featured_play_by_play"]["safety_arrivals_on_scrambles"] = dict(sorted(scramble_arrivals.items()))
             history = career.get("playerHistory") or {}
             for year, quarterbacks in passer_depths.items():
                 for player, row in quarterbacks.items():
