@@ -73,18 +73,18 @@ extension Career {
         for club in clubs where club.id != user && club.players.count < limit {
             let room = ledger.cap - ledger.committed(club)
             guard room >= 750 else { continue }
-            let observer = staffMember(.scouting, club: club.id)?.evaluation ?? 65
             var rooms: [(position: Position, score: Double, offers: [MarketOffer])] = []
             for pos in Position.allCases {
                 guard let rookies = pool[pos] else { continue }
                 let depth = club.depth(at: pos).filter { $0.weeksOut == 0 }
-                let grades = depth.map { Evaluation.grade($0, observer: club.id, scoutQuality: observer) }.sorted(by: >)
+                // The staff reads its own players and each rookie from the film and practice it has of them.
+                let grades = depth.map { staffGrade(of: $0, for: club.id) }.sorted(by: >)
                 let boundary = grades.count < pos.rosterSize ? 45 : grades[pos.rosterSize - 1]
                 let crowded = max(0, grades.count - pos.rosterSize)
                 let openings = max(0, pos.rosterSize - grades.count)
                 var offers: [(score: Double, offer: MarketOffer)] = []
                 for rookie in rookies {
-                    let grade = Evaluation.grade(rookie, observer: club.id, scoutQuality: observer)
+                    let grade = staffGrade(of: rookie, for: club.id)
                     let margin = grade - boundary
                     // Even a full position can audition a genuine challenger. A fourth body for a one-player job needs a clear edge.
                     guard margin >= -6 + 5 * crowded else { continue }
