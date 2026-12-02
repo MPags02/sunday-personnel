@@ -202,10 +202,8 @@ extension Career {
             for pos in Position.allCases {
                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
                 let seats = pos.startingJobs(in: club.plan)
-                let starters = Array(healthy.prefix(seats))
-                let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == pos } ?? []
-                let grades = (starters + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
-                let incumbent = grades.count < seats ? 50 : grades[seats - 1]
+                // The club's own starters get the staff read built on the film and practice it has of them.
+                let incumbent = weakestStarterRead(club, at: pos, ledger: ledger) ?? 50
                 // Each club ranks and screens the free agents by its own scouting read, never their true overalls.
                 let reads = (available[pos] ?? []).map { (player: $0, read: staffGrade(of: $0, for: club.id)) }
                 let pool = reads.filter { $0.read + 8 >= incumbent + 6 }

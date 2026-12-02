@@ -3,12 +3,12 @@ import XCTest
 
 /// Rival roster decisions use each club's own scouting read of an outside player, never his hidden overall.
 final class ScoutedRivalDecisionTests: XCTestCase {
-    /// The club's read of its weakest healthy starter, the comparison a rival's upgrade screens use.
+    /// The club's staff read of its weakest healthy starter, the comparison a rival's upgrade screens use.
     private func incumbentRead(_ game: Career, club: Int, at position: Position) -> Int? {
         let team = game.clubs[club], seats = position.startingJobs(in: team.plan)
         let healthy = team.depth(at: position).filter { $0.weeksOut == 0 }
         let returning = game.market?.reserves?.injured[club]?.filter { $0.position == position } ?? []
-        let grades = (Array(healthy.prefix(seats)) + returning).map { Evaluation.grade($0, observer: club) }.sorted(by: >)
+        let grades = (Array(healthy.prefix(seats)) + returning).map { game.staffGrade(of: $0, for: club) }.sorted(by: >)
         return grades.count < seats ? nil : grades[seats - 1]
     }
 

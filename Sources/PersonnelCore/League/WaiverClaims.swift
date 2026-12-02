@@ -66,16 +66,26 @@ extension Career {
         market?.reserves?.waivers[i].exits?[club] = nil
     }
 
+    /// The club's staff read of the player in its last starting seat, ranking healthy starters and starters due back
+    /// from injured reserve by that read. Nil when the club lacks a full set. A rival's waiver and upgrade screens
+    /// compare newcomers with it.
+    func weakestStarterRead(_ club: GameClub, at position: Position, ledger: LeagueMarket) -> Int? {
+        let seats = position.startingJobs(in: club.plan)
+        let healthy = club.depth(at: position).filter { $0.weeksOut == 0 }
+        let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == position } ?? []
+        let grades = (Array(healthy.prefix(seats)) + returning).map { staffGrade(of: $0, for: club.id) }.sorted(by: >)
+        return grades.count < seats ? nil : grades[seats - 1]
+    }
+
     private func rivalWaiverOpening(_ waiver: WaiverPlayer, club: GameClub, ledger: LeagueMarket) -> SigningOpening? {
         let player = waiver.athlete, pos = player.position
         guard player.weeksOut == 0 else { return nil }
         let seats = pos.startingJobs(in: club.plan)
         let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
-        let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == pos } ?? []
-        let grades = (Array(healthy.prefix(seats)) + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
-        let vacant = grades.count < seats
-        let incumbent = vacant ? 0 : grades[seats - 1]
-        // The club knows only its own scouting read of the player, the one its GM's screens would show.
+        // The club judges its own starter and the waiver player by the same staff read its GM's screens would show.
+        let starter = weakestStarterRead(club, at: pos, ledger: ledger)
+        let vacant = starter == nil
+        let incumbent = starter ?? 0
         guard vacant || (ledger.phase == .season && staffGrade(of: player, for: club.id) + 8 >= incumbent + 6) else { return nil }
         guard tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == userClub && $0.reason != nil }) != true else { return nil }
         var exit: Athlete?
