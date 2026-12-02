@@ -617,7 +617,9 @@ public enum Passing {
         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
         let freePath = extraFirst && matchup.blitz?.blocker == nil
         let closingTime = travelToQB(lane: interiorFirst ? .interior : .edge, unblocked: freePath)
-        let inMotion = open && firstRelease <= pressure + closingTime
+        // A throw to the open read he chose, first or second, is already on its way if it beats contact.
+        let chosenRelease = open ? firstRelease : (next?.read.open == true ? next?.release : nil)
+        let inMotion = chosenRelease.map { $0 <= pressure + closingTime } ?? false
         if pressured && !inMotion {
             actionTime = pressure
             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
