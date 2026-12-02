@@ -645,7 +645,7 @@ public enum Passing {
             } else {
                 target = nil
                 actionTime = pressure + closingTime
-                return outcome(.sacked, -3 - Int(gain * 7))
+                return outcome(.sacked, SackFinish.yards(depth: depth, field: 100 - matchup.yardsToGoal))
             }
         } else if let read = next?.read {
             if read.open == true || force < qb.style.risk {

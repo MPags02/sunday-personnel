@@ -40,3 +40,14 @@ public struct SackFinish: Codable, Equatable {
         return Self(firstID: first.player.id, sharedID: nil, firstContact: first.contact, sharedContact: nil, securedAt: alone)
     }
 }
+
+extension SackFinish {
+    /// The ball is dead where the passer went down: the set point the rush ran to.
+    /// `field` is the distance from the offense's own goal line. A stop short of that
+    /// line keeps the ball in the field instead of rounding into a safety.
+    static func yards(depth: Double, field: Int) -> Int {
+        let loss = -Int(depth.rounded())
+        guard depth < Double(field) else { return loss }
+        return max(1 - field, loss)
+    }
+}
