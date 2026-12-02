@@ -313,9 +313,15 @@ final class CampRosterTests: XCTestCase {
         var p = club.depth(at: .qb)[0]
         p.weeksOut = 0
         var pair: [Athlete] = []
-        for id in 50_000..<51_000 {
+        let role = PlayerRole.preferred(at: .qb, in: club.plan)
+        for id in 50_000..<53_000 {
             p.id = id
-            if [0, 30].allSatisfy({ Evaluation.grade(p, observer: 0, evidence: $0, scoutQuality: quality) == p.grade }) { pair.append(p) }
+            // Choose players whose overall read and role read both match the truth at every evidence level used here.
+            let reads = [0, 15, 30].map { evidence in
+                Evaluation.skillRead(p, observer: 0, margin: Evaluation.observationMargin(evidence: evidence, scoutQuality: quality))
+            }
+            if [0, 30].allSatisfy({ Evaluation.grade(p, observer: 0, evidence: $0, scoutQuality: quality) == p.grade }),
+               reads.allSatisfy({ role.estimate(p, baseline: p.grade, read: $0) == role.estimate(p, baseline: p.grade) }) { pair.append(p) }
             if pair.count == 2 { break }
         }
         XCTAssertEqual(pair.count, 2)

@@ -2,7 +2,8 @@ import Foundation
 
 /// Competition over the first season of the job. A player's depth rank survives time on injured reserve.
 extension GameClub {
-    func depthIncludingReserves(at position: Position, reserves: ReserveLists, estimateMissing: Bool = false) -> [Athlete] {
+    /// An older save may not hold a reserve player's rank. With `missingRank`, the club places him by its own read.
+    func depthIncludingReserves(at position: Position, reserves: ReserveLists, missingRank read: ((Athlete) -> Int)? = nil) -> [Athlete] {
         let group = (reserves.injured[id] ?? []).filter { $0.position == position }
         var order = depth(at: position)
         // Historic saves kept each rank at removal. Undo removals in reverse to recover the full chart.
@@ -11,19 +12,24 @@ extension GameClub {
             order.insert(player, at: min(order.count, max(0, rank)))
         }
         for player in group.filter({ reserves.depthBeforeInjury?[$0.id] == nil }).sorted(by: { $0.id < $1.id }) {
-            let slot = estimateMissing ? order.filter { $0.grade >= player.grade }.count : order.count
+            let slot: Int
+            if let read {
+                let own = read(player)
+                slot = order.filter { read($0) >= own }.count
+            } else { slot = order.count }
             order.insert(player, at: slot)
         }
         return order
     }
 
-    func includingInjuredReserve(_ reserves: ReserveLists?) -> GameClub {
+    func includingInjuredReserve(_ reserves: ReserveLists?, read: (Athlete) -> Int) -> GameClub {
         guard let reserves, let injured = reserves.injured[id], !injured.isEmpty else { return self }
         let positions = Set(injured.map(\.position))
         var projection = self
         projection.players.removeAll { positions.contains($0.position) }
         for position in Position.allCases where positions.contains(position) {
-            projection.players.append(contentsOf: depthIncludingReserves(at: position, reserves: reserves, estimateMissing: true))
+            let order = withoutActuallyEscaping(read) { depthIncludingReserves(at: position, reserves: reserves, missingRank: $0) }
+            projection.players.append(contentsOf: order)
         }
         return projection
     }

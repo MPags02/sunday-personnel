@@ -79,7 +79,7 @@ struct DepthComparison: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         comparisonRow("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
-                        comparisonRow(role.name, value: String(role.estimate(p, baseline: Int(value.projectedGrade.rounded()))))
+                        comparisonRow(role.name, value: String(career.staffRoleEstimate(role, for: p, baseline: Int(value.projectedGrade.rounded()), observer: club)))
                         comparisonRow("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
                             .accessibilityIdentifier("comparison-cap-\(id)")
                         Text(value.fit)

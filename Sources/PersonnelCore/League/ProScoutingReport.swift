@@ -32,6 +32,8 @@ public struct ProScoutingReport {
     let exhibitionWork: String?
     let lastSeasonTeammate: Bool
     let matchingSnaps: Int
+    /// The largest error in this club's read of one individual skill. Zero for a player it knows.
+    var skillMargin = 0.0
 
     public var range: String { lastSeasonTeammate ? String(assessment) : "\(low)–\(high)" }
     public var gradeLabel: String { lastSeasonTeammate ? "Known OVR" : "Scout range" }
@@ -204,7 +206,26 @@ public extension Career {
                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
                                  practiceWeeks: practice, priorPracticeWeeks: priorPractice,
                                  exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player),
-                                 lastSeasonTeammate: known, matchingSnaps: matching)
+                                 lastSeasonTeammate: known, matchingSnaps: matching, skillMargin: known ? 0 : margin * scale)
+    }
+
+    /// The club's read of each individual skill, from the same evidence as its overall read.
+    /// A player the club had on its roster last season is known. A nil observer is the agent's public read.
+    func staffSkills(of player: Athlete, for observer: Int?) -> Skills {
+        let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
+        let report = proScoutingReport(for: player, observer: observer, quality: quality)
+        return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: report.skillMargin)
+    }
+
+    /// A role projection from the observing club's read of each skill.
+    func staffRoleEstimate(_ role: PlayerRole, for player: Athlete, baseline: Int, observer: Int) -> Int {
+        role.estimate(player, baseline: baseline, read: staffSkills(of: player, for: observer))
+    }
+
+    /// How the observing staff expects the player to win a matchup, from its read of his speed and power.
+    func matchupStyleNote(for player: Athlete, observer: Int) -> String {
+        let read = staffSkills(of: player, for: observer)
+        return read.speed > read.power ? "Wins more often with movement than power." : "Leans on strength in individual matchups."
     }
 
     /// The same evidence gives the same interval on every live professional player file.

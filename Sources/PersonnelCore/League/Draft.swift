@@ -557,7 +557,7 @@ public extension Career {
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
             let quality = evaluator?.evaluation ?? 65
-            let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves).players, by: \.position)
+            let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
             let veteran = affordableDraftAlternatives(for: club, quality: quality)
             let nextSlot = board.order.indices.dropFirst(board.cursor + 1).first { board.order[$0].owner == owner }
             let later = board.board.filter { $0.teamID == nil && ($0.publicRank ?? 0) >= (nextSlot.map { $0 + 1 } ?? 225) }

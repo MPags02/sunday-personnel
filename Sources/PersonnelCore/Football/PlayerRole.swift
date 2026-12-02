@@ -83,6 +83,14 @@ public struct PlayerRole {
         (player.skills[keyPath: primary], player.skills[keyPath: supporting])
     }
 
+    /// The projection from one observer's read of each skill. Club decisions and GM screens use this form.
+    public func estimate(_ player: Athlete, baseline: Int, read: Skills) -> Int {
+        var seen = player
+        seen.skills = read
+        return estimate(seen, baseline: baseline)
+    }
+
+    /// The projection from the skills on this athlete. A college game and a scouted prospect file supply their own.
     public func estimate(_ player: Athlete, baseline: Int) -> Int {
         let skills = player.skills
         let execution = self.execution(on: player)

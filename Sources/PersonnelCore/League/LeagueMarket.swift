@@ -376,7 +376,7 @@ public extension Career {
 
     private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
                                     workload: Double? = nil) -> Valuation {
-        var team = clubs[club].includingInjuredReserve(market?.reserves)
+        var team = clubs[club].includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
         var contractOffset = 0
@@ -411,7 +411,8 @@ public extension Career {
                                      scoutQuality: quality,
                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: scout, quality: quality).assessment,
-                                     depthObserver: scout ?? Evaluation.independentObserver, workload: workload)
+                                     depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
+                                     skillRead: staffSkills(of: p, for: scout))
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,

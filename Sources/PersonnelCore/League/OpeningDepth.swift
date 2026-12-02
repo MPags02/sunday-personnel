@@ -86,7 +86,7 @@ extension Career {
         guard let market, market.phase == .freeAgency, value.expectedRole >= 0.80,
               player.position != .k, player.position != .p,
               market.freeAgents.contains(where: { $0.id == player.id }) else { return nil }
-        var team = clubs[club].includingInjuredReserve(market.reserves)
+        var team = clubs[club].includingInjuredReserve(market.reserves) { staffGrade(of: $0, for: club) }
         team.players.removeAll { $0.position != player.position || $0.id == releasing || $0.id == player.id }
         team.players.append(player)
         let recovery = MedicalCalendar.beforeContract(phase: .freeAgency, week: week, played: completedPreseasonGames, offset: 0)
@@ -126,7 +126,8 @@ extension Career {
             let evidence = positionReps(last, at: position) + positionReps(camp, at: position)
             let baseline = Evaluation.grade(player, observer: team.id, evidence: evidence, scoutQuality: quality)
             let campFilm = position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
-            return OpeningCandidate(player: player, previousRank: rank, fit: role.estimate(player, baseline: baseline),
+            return OpeningCandidate(player: player, previousRank: rank,
+                                    fit: role.estimate(player, baseline: baseline, read: staffSkills(of: player, for: team.id)),
                                     seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: campFilm * 0.55)
         }
     }

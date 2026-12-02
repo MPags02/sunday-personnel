@@ -528,8 +528,9 @@ struct AthleteCard: View {
                     Text(athlete.style.vertical > 0.5 ? "Takes an upfield path. Can shorten a long drop and open a lane inside." :
                             "Keeps his rush tighter to the pocket and protects the inside lane.")
                 default:
-                    Text(athlete.skills.speed > athlete.skills.power ? "Wins more often with movement than power." :
-                            "Leans on strength in individual matchups.")
+                    if let career = store.career {
+                        Text(career.matchupStyleNote(for: athlete, observer: career.userClub ?? career.playerAffiliation(athlete.id).club ?? 0))
+                    }
                 }
             }
         }

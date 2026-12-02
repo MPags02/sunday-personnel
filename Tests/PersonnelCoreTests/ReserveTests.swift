@@ -63,7 +63,7 @@ final class ReserveTests: XCTestCase {
                     expected.removeAll { $0 == healthy.id }
                     expected.insert(healthy.id, at: 0)
                 }
-                let projection = replay.clubs[club].includingInjuredReserve(replay.market?.reserves)
+                let projection = replay.clubs[club].includingInjuredReserve(replay.market?.reserves) { replay.staffGrade(of: $0, for: club) }
                 XCTAssertEqual(projection.depth(at: .wr).map(\.id), expected)
                 for player in order {
                     try replay.activateReserve(player.id)

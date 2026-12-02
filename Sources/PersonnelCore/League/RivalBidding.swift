@@ -43,7 +43,8 @@ extension Deal {
 extension RivalMarketSearch {
     /// A concrete reserve search uses the same club evaluation and agent response as an offer from the GM.
     static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation, personal: Valuation,
-                             market: LeagueMarket, funding: [Int], budget: Int) -> (terms: Deal, priority: Double, note: String?)? {
+                             market: LeagueMarket, funding: [Int], budget: Int,
+                             read: Skills? = nil) -> (terms: Deal, priority: Double, note: String?)? {
         guard let room = funding.first, initial.fits(room: funding) else { return nil }
         let target = market.acceptanceTarget(for: personal)
         let ceiling = min(market.cap, budget, value.estimate)
@@ -61,7 +62,7 @@ extension RivalMarketSearch {
             deal = counter.terms
             note = "The club met his agent's counter. " + counter.reason
         } else { return nil }
-        let grade = CampDepth.recruitingGrade(player, for: club, camp: nil, lastSeason: market.lastSeason[player.id])
+        let grade = CampDepth.recruitingGrade(player, for: club, camp: nil, lastSeason: market.lastSeason[player.id], read: read)
         // If he misses the roster, the club pays the guarantees and still needs a minimum-salary replacement.
         let charges = deal.releaseCharges
         let openingCost = max(deal.current, 750 + (charges.first ?? 0))
@@ -111,6 +112,8 @@ struct SpringReserveCandidate {
     let value: Valuation
     let budget: Int
     let preference: Double
+    /// The club's read of his skills. Without one, the club has no film behind its read.
+    var read: Skills? = nil
 }
 
 extension RivalMarketSearch {
@@ -125,7 +128,7 @@ extension RivalMarketSearch {
         for var offer in offers {
             guard let candidate = reserves[offer.playerID],
                   let result = reserveOffer(offer.deal, player: candidate.player, club: club, value: candidate.value, personal: agentValue(candidate.player),
-                                            market: market, funding: funding, budget: candidate.budget) else { continue }
+                                            market: market, funding: funding, budget: candidate.budget, read: candidate.read) else { continue }
             offer.deal = result.terms
             offer.negotiationNote = result.note
             funded.append((result.priority * (0.85 + candidate.preference * 0.20), offer))
@@ -235,7 +238,8 @@ extension Career {
                 let score: Double
                 if spring {
                     if value.expectedRole < 0.60, let depth = incumbents[p.position], depth.count >= seats {
-                        reserves[p.id] = SpringReserveCandidate(player: p, value: value, budget: spending, preference: preference)
+                        reserves[p.id] = SpringReserveCandidate(player: p, value: value, budget: spending, preference: preference,
+                                                                read: staffSkills(of: p, for: id))
                     }
                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
                     let contribution = max(0.15, (value.projectedGrade - 50) / 30)

@@ -314,6 +314,18 @@ public enum Evaluation {
         return min(99, max(30, baseline + (random.unit() * 2 - 1) * margin))
     }
 
+    /// One observer's read of each individual skill. Each skill carries its own stable error up to the margin,
+    /// independent of the overall read. Reading never advances the career RNG.
+    static func skillRead(_ player: Athlete, observer: Int, margin: Double) -> Skills {
+        guard margin > 0 else { return player.skills }
+        var random = RandomSource(seed: (UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973) ^ 0x2f7a_91c3_5e6b_d104)
+        var read = player.skills
+        for key in [\Skills.power, \.speed, \.technique, \.awareness, \.hands, \.stamina] {
+            read[keyPath: key] = min(99, max(25, read[keyPath: key] + (random.unit() * 2 - 1) * margin))
+        }
+        return read
+    }
+
     static func observationMargin(evidence: Int, scoutQuality: Int) -> Double {
         max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
     }
@@ -322,9 +334,14 @@ public enum Evaluation {
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
-                             workload: Double? = nil) -> Valuation {
+                             workload: Double? = nil, skillRead: Skills? = nil) -> Valuation {
         let film = line ?? PlayerLine()
-        let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
+        let evidence = film.positionSnaps(at: player.position)
+        let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
+        // Scheme fit uses the club's read of each skill, never the player's true skills.
+        var seen = player
+        seen.skills = skillRead ?? Self.skillRead(player, observer: club.id,
+                                                  margin: observationMargin(evidence: evidence, scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
         let depth = projectedDepth ?? club.depth(at: player.position)
         let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: depthObserver ?? club.id)) }
@@ -368,10 +385,10 @@ public enum Evaluation {
             description = deep ? "The coordinator wants downfield reads." : "This staff values early releases."
         case .wr,.te:
             let vertical = [.spread, .protected].contains(club.plan.offense)
-            let routeSkill = vertical ? player.skills.speed : player.skills.technique
+            let routeSkill = vertical ? seen.skills.speed : seen.skills.technique
             if player.position == .te {
                 let blockShare = protectionShare * 0.60
-                fit = ((routeSkill - 70) * (1 - blockShare) + (player.passProtectionHelp - 70) * blockShare) * 0.12
+                fit = ((routeSkill - 70) * (1 - blockShare) + (seen.passProtectionHelp - 70) * blockShare) * 0.12
                 description = protectionShare >= 0.45 ? "The coach often keeps a tight end in to chip the edge." :
                     "The coach usually releases a tight end into the route."
             } else {
@@ -379,13 +396,13 @@ public enum Evaluation {
                 description = vertical ? "Downfield separation matters in this offense." : "The staff looks for early separation."
             }
         case .cb,.s,.lb:
-            fit = ((club.plan.defense == .press ? player.skills.speed : player.skills.awareness) - 70) * 0.11
+            fit = ((club.plan.defense == .press ? seen.skills.speed : seen.skills.awareness) - 70) * 0.11
             description = club.plan.defense == .press ? "Defenders must survive isolated assignments." : "The scheme prizes reading routes."
         case .ot,.og,.c,.rb:
-            fit = ((club.plan.offense == .zone ? player.skills.speed : player.skills.power) - 65) * 0.09
+            fit = ((club.plan.offense == .zone ? seen.skills.speed : seen.skills.power) - 65) * 0.09
             description = club.plan.offense == .zone ? "The run scheme demands movement." : "The run game leans on power."
         default:
-            fit = (player.skills.technique - 70) * 0.07
+            fit = (seen.skills.technique - 70) * 0.07
             description = "Individual execution matters in this role."
         }
         let recent = production(player, film: film, protectionShare: protectionShare, quarterbackRuns: quarterbackRuns)
