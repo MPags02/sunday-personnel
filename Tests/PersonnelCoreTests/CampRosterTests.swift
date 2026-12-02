@@ -34,6 +34,30 @@ final class CampRosterTests: XCTestCase {
 
     }
 
+    func testLinemanCutdownWorkloadNamesSnapsBeforeHisPassProtectionCount() throws {
+        var game = Career(seed: 741)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        let tackle = try XCTUnwrap(game.clubs[club].depth(at: .ot).last)
+        var season = PlayerLine()
+        season.snaps = 591; season.specialSnaps = 153; season.linePassSnaps = 252
+        game.playerHistory = [tackle.id: [PlayerSeason(year: game.year, club: club, line: season, position: .ot)]]
+        let work = try XCTUnwrap(game.campProjection(for: club).players.first { $0.id == tackle.id }?.previousWork)
+        XCTAssertEqual(work, "\(game.year) regular season · 438 offense · 153 special teams snaps · 252 recorded in pass protection")
+        // The iPhone cutdown UI test finds this row by its dated regular-season prefix.
+        XCTAssertNotNil(work.range(of: "^[0-9]{4} regular season · [0-9].*$", options: .regularExpression))
+        // Every place that adds the protection count keeps the unit, at every line position, with or without special teams.
+        for position in [Position.ot, .og, .c] {
+            XCTAssertEqual(season.snapSummary(at: position), "438 offense · 153 special teams snaps · 252 recorded in pass protection")
+            XCTAssertTrue(season.headlineWithSnaps(at: position).hasSuffix("438 offense · 153 special teams snaps · 252 recorded in pass protection"))
+        }
+        season.specialSnaps = nil
+        XCTAssertEqual(season.snapSummary(at: .og), "591 snaps · 252 recorded in pass protection")
+        season.specialSnaps = 0
+        XCTAssertEqual(season.snapSummary(at: .c), "591 snaps · 252 recorded in pass protection")
+    }
+
     func testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction() throws {
         var game = Career(seed: 741)
         let club = game.openings[0]

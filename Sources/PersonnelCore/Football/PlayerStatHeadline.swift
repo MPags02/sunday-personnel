@@ -20,7 +20,7 @@ public extension PlayerLine {
     func snapSummary(at position: Position?) -> String {
         if let count = linePassSnaps, let position, [.ot, .og, .c].contains(position) {
             let special = specialSnaps ?? 0
-            let work = special > 0 ? "\(max(0, snaps - special)) offense · \(special) special teams" : "\(snaps) snaps"
+            let work = special > 0 ? "\(max(0, snaps - special)) offense · \(special) special teams snaps" : "\(snaps) snaps"
             return "\(work) · \(count) recorded in pass protection"
         }
         guard let specialSnaps, specialSnaps > 0, let position else { return "\(snaps) snaps" }
