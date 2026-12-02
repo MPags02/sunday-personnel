@@ -96,30 +96,31 @@ enum FieldCatchPoint {
                 helpRoom = max(0.4, angle - flight * drive)
             } else {
                 // An available safety must see the break and actually drive from his landmark.
-                let startingDepth = (shell == .press ? 10.5 : 7.5) + path.unit() * 8.5
-                let dropSpeed = 0.35 + 4 * path.unit()
-                let drop = max(0, releaseTime - 0.35) * dropSpeed
-                let landmark = startingDepth + drop
-                let width = support.acrossField ? 11.5 + path.unit() * 12
-                    : (inside ? 0.6 + path.unit() * 14 : 1.3 + path.unit() * 21)
-                let reaction = max(0.14, 0.29 - (helper.skills.awareness - 68) * 0.004)
-                let gap = hypot(width, landmark - depth)
-                // A safety carrying another route may still be drifting across or away from
-                // this spot. He must turn and build speed before he can close the window.
-                let lateralSpeed = (path.unit() - 0.5) * 8
-                let toward = (dropSpeed * (depth - landmark) + lateralSpeed * width) / max(0.1, gap)
-                let driving = max(0, travel - reaction)
-                let acceleration = 5.2 + (helper.skills.speed - 68) * 0.030
-                let topSpeed = 7.7 + (helper.skills.speed - 68) * 0.045
-                let accelerating = min(driving, max(0, topSpeed - toward) / acceleration)
-                let closed = toward * (travel - driving + accelerating) + 0.5 * acceleration * accelerating * accelerating
-                    + topSpeed * (driving - accelerating)
-                helpRoom = max(0.35, gap - closed)
+                let landmark = highSupport(support, alignment: alignment, shell: shell, release: releaseTime, seed: seed)
+                helpRoom = landmark.distanceAtArrival(width: 0, depth: depth, flight: travel)
             }
             if helpRoom < room { room = helpRoom; nearest = helper }
         }
         guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room)
+    }
+
+    /// The safety's landmark, momentum and reaction at release. They are the same before
+    /// and after the catch. Width is measured from the receiver's catch landmark.
+    static func highSupport(_ support: RouteSupport, alignment: ReceiverAlignment?, shell: Coverage,
+                            release: Double, seed: UInt64) -> ReceptionPursuer {
+        var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
+        let inside = alignment == .slot || alignment == .attached
+        let startingDepth = (shell == .press ? 10.5 : 7.5) + path.unit() * 8.5
+        let dropSpeed = 0.35 + 4 * path.unit()
+        let landmark = startingDepth + max(0, release - 0.35) * dropSpeed
+        let width = support.acrossField ? 11.5 + path.unit() * 12
+            : (inside ? 0.6 + path.unit() * 14 : 1.3 + path.unit() * 21)
+        // A safety carrying another route may still be drifting across or away from
+        // this spot. He must turn and build speed before he can close the window.
+        let lateralSpeed = (path.unit() - 0.5) * 8
+        return ReceptionPursuer(defender: support.defender, width: -width, depth: landmark,
+                                lateralSpeed: lateralSpeed, depthSpeed: dropSpeed, fromHigh: true)
     }
 
     /// The quarterback and receiver have completed their part of an otherwise catchable throw.

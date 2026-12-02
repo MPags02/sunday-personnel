@@ -507,6 +507,8 @@ public struct FootballGame {
         matchup.scrambleSituation = ScrambleSituation(down: down, distance: event.toGo, mustKeepGoing: mustKeepGoing)
         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
                                                         rushing: blitzer?.rusher.id, bracket: bracket)
+        matchup.catchHelp = group.receptionHelp(shell: shell, duties: duties, second: second, rushing: blitzer?.rusher.id,
+                                                bracket: bracket, seed: random.state)
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9
@@ -521,8 +523,8 @@ public struct FootballGame {
         contactFacts = PassContactFacts()
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { player in
-            event.tackle = TackleCredit(playerID: player)
+        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { credit in
+            event.tackle = credit
         })
         let firstDuel = pass.rushLane == .interior ? inside : outside
         let opposite = pass.rushLane == .interior ? outside : inside

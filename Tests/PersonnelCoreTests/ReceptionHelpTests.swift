@@ -1,0 +1,110 @@
+import Foundation
+import XCTest
+@testable import PersonnelCore
+
+final class ReceptionHelpTests: XCTestCase {
+    /// Replays every pass with and without the free defenders. Help may only add a second name to
+    /// a held reception. The throw, catch, yards, first tackler and pursuit evidence stay identical.
+    func testHelpOnlyAddsASecondDefenderToAHeldReception() throws {
+        let clubs = Career(seed: 64513).clubs
+        var helpers = Set<String>(), assistedPlays = 0
+        for fixture in 0..<40 {
+            let home = fixture % 32, away = (home + 1 + fixture / 32) % 32
+            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 73_000 + UInt64(fixture))
+            game.observePass = { _, _, matchup, seed in
+                var alone = matchup
+                alone.catchHelp = nil
+                var together: TackleCredit?, solo: TackleCredit?
+                let played = Passing.resolve(matchup, seed: seed) { together = $0 }
+                let control = Passing.resolve(alone, seed: seed) { solo = $0 }
+                XCTAssertEqual(played, control)
+                XCTAssertEqual(together?.playerID, solo?.playerID)
+                XCTAssertNil(solo?.assistID)
+                guard let helper = together?.assistID else { return }
+                XCTAssertEqual(played.result, .caught)
+                XCTAssertNil(played.screen)
+                XCTAssertNil(played.catchPursuit)
+                XCTAssertNotEqual(helper, together?.playerID)
+                if matchup.catchHelp?.pursuers.contains(where: { $0.defender.id == helper }) == true {
+                    let duties = try? XCTUnwrap(matchup.duties)
+                    let busy = [duties?.short.id, duties?.deep.id, duties?.outlet.id, duties?.rotatingID,
+                                matchup.secondRoute?.defender.id, matchup.blitz?.rusher.id, matchup.bracket?.safety.id]
+                    XCTAssertFalse(busy.contains(helper))
+                    XCTAssertNotEqual(matchup.shell, .press)
+                    helpers.insert(played.target == .outlet ? "underneath on an outlet" : "underneath on a route")
+                } else {
+                    // The only other helper is the safety supporting an intermediate route.
+                    let support = [matchup.routeSupport?.short, matchup.routeSupport?.deep,
+                                   matchup.routeSupport?.secondAfterShort, matchup.routeSupport?.secondAfterDeep]
+                    XCTAssertTrue(support.contains { $0?.defender.id == helper })
+                    XCTAssertNotEqual(played.target, .outlet)
+                    XCTAssertLessThan(played.targetAirYards ?? 99, 20)
+                    helpers.insert("safety")
+                }
+            }
+            let book = game.finish()
+            for play in book.events where play.kind == .completion {
+                guard let credit = play.tackle, let helper = credit.assistID else { continue }
+                assistedPlays += 1
+                XCTAssertTrue(play.tackleEligible)
+                XCTAssertTrue(play.defensiveUnit.contains(credit.playerID))
+                XCTAssertTrue(play.defensiveUnit.contains(helper))
+                let chart = play.film(name: { String($0) }).chart
+                XCTAssertEqual(chart.filter { $0.label == "Tackle" }.map(\.value), [String(credit.playerID)])
+                XCTAssertEqual(chart.filter { $0.label == "Tackle assist" }.map(\.value), [String(helper)])
+            }
+        }
+        XCTAssertEqual(helpers, ["underneath on a route", "underneath on an outlet", "safety"])
+        XCTAssertGreaterThan(assistedPlays, 0)
+    }
+
+    /// The helper has to run to the held receiver before the receiver is down.
+    func testOnlyADefenderWhoReachesTheHeldReceiverInTimeHelps() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let receiver = try XCTUnwrap(players.first { $0.position == .wr })
+        let first = try XCTUnwrap(players.first { $0.position == .cb })
+        let linebacker = try XCTUnwrap(players.first { $0.position == .lb })
+        let catchPoint = ThrowGeometry(depthBehindLine: 7, lateralDistance: 10, airYards: 8)
+        func helps(_ pursuer: ReceptionPursuer, yards: Int, seed: UInt64) -> Int? {
+            ReceptionHelpAssignments(pursuers: [pursuer], leftReceivers: [], backID: -1)
+                .helper(receiver: receiver, primary: first, geometry: catchPoint, flight: 0.6, yardsAfterCatch: yards,
+                        safety: nil, alignment: .outside, shell: .quarters, release: 2.4, seed: seed)
+        }
+        let acrossTheField = ReceptionPursuer(defender: linebacker, width: -25, depth: 2)
+        let nearby = ReceptionPursuer(defender: linebacker, width: 15, depth: 9)
+        let holder = ReceptionPursuer(defender: first, width: 15, depth: 9)
+        var reached = 0
+        for seed in UInt64(0)..<400 {
+            for yards in 1...8 {
+                XCTAssertNil(helps(acrossTheField, yards: yards, seed: seed))
+                XCTAssertNil(helps(holder, yards: yards, seed: seed), "The first tackler cannot assist himself.")
+                if helps(nearby, yards: yards, seed: seed) == linebacker.id { reached += 1 }
+            }
+            // A receiver stopped where he caught it is not driven anywhere for help to join.
+            XCTAssertNil(helps(nearby, yards: 0, seed: seed))
+        }
+        XCTAssertGreaterThan(reached, 0)
+        XCTAssertLessThan(reached, 400 * 8)
+    }
+
+    /// The safety's landmark used after the catch is the same one that decided the catch point.
+    func testTheSafetyLandmarkMatchesTheCatchPointWindow() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let safety = try XCTUnwrap(players.first { $0.position == .s })
+        let receiver = try XCTUnwrap(players.first { $0.position == .wr })
+        let corner = try XCTUnwrap(players.first { $0.position == .cb })
+        var compared = 0
+        for seed in UInt64(0)..<300 {
+            let support = RouteSupport(defender: safety, acrossField: seed % 3 == 0)
+            let air = 10 + Int(seed % 9)
+            guard let arrival = FieldCatchPoint.arrival(receiver: receiver, defender: corner, support: support, shell: .quarters,
+                                                        alignment: .slot, air: air, goal: 60, vertical: false, lead: 0.8,
+                                                        releaseTime: 2.3, travel: 0.7, seed: seed),
+                  arrival.defender.id == safety.id else { continue }
+            let landmark = FieldCatchPoint.highSupport(support, alignment: .slot, shell: .quarters, release: 2.3, seed: seed)
+            XCTAssertEqual(landmark.distanceAtArrival(width: 0, depth: Double(air), flight: 0.7), arrival.distance)
+            compared += 1
+        }
+        XCTAssertGreaterThan(compared, 0)
+    }
+}
