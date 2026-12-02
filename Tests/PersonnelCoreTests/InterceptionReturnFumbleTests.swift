@@ -86,7 +86,8 @@ final class InterceptionReturnFumbleTests: XCTestCase {
 
     func testAnInterceptorCanLoseTheBallAtTheTackleAndEitherClubCanHaveItNext() throws {
         var seen = Set<String>(), picks = 0, fumbles = 0
-        for seed: UInt64 in [507301, 640239, 168817, 211433, 734121, 905517] where seen.count < 2 {
+        for seed: UInt64 in [507301, 640239, 168817, 211433, 734121, 905517,
+                                    312007, 488213, 579931, 663457, 771029, 846613] where seen.count < 2 {
             var league = Career(seed: seed)
             try league.acceptJob(league.openings[0])
             for fixture in league.schedule where fixture.week <= 18 && seen.count < 2 {
