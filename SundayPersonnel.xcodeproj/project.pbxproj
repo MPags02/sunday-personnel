@@ -91,7 +91,7 @@
 		B00000000000000000000001 = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B00000000000000000000004;
-			buildPhases = (B00000000000000000000005);
+			buildPhases = (B00000000000000000000005, B0000000000000000000000A);
 			buildRules = ();
 			dependencies = (B00000000000000000000008);
 			fileSystemSynchronizedGroups = (B00000000000000000000002);
@@ -109,6 +109,7 @@
 			defaultConfigurationName = Release;
 		};
 		B00000000000000000000005 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B0000000000000000000000A = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B00000000000000000000006 = {
 			isa = XCBuildConfiguration;
 			buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.sundaypersonnel.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = SundayPersonnel; };
