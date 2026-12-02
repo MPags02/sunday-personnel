@@ -14,8 +14,10 @@ final class PunterSalaryTests: XCTestCase {
         XCTAssertEqual(annual(punter, 60), 750)
         for grade in [65.0, 70, 75, 78] { XCTAssertEqual(annual(punter, grade), annual(kicker, grade)) }
         XCTAssertEqual(annual(punter, 78), 2_500)
-        let rising = [78.0, 82, 86, 90, 94, 98, 102, 106].map { annual(punter, $0) }
+        let rising = [78.0, 82, 86, 90, 94, 98, 99].map { annual(punter, $0) }
         XCTAssertTrue(zip(rising, rising.dropFirst()).allSatisfy { $0 < $1 })
+        // A projection past the top of the scale prices as the top of the scale.
+        XCTAssertEqual(annual(punter, 106), annual(punter, 99))
         XCTAssertLessThan(annual(punter, 98), annual(kicker, 98))
 
         let candidate = annual(punter, 98)

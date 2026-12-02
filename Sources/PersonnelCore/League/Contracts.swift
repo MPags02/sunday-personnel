@@ -471,6 +471,8 @@ public enum Evaluation {
     }
 
     static func annualEstimate(for player: Athlete, grade: Double, opportunity: Double, cap: Int) -> Int {
+        // Fit and film can project a player past the top of the 99 scale. Price no grade above it.
+        let grade = min(grade, 99)
         let starterValue = pow(max(0.12, (grade - 45) / 33), 2.35)
         // Above starter pay, each additional grade commands a smaller premium at these positions.
         let gradualPremium = player.position == .ot || player.position == .cb || player.position == .wr
