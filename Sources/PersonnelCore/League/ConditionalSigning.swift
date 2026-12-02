@@ -176,20 +176,42 @@ extension Career {
         }
     }
 
-    var dueForUpgradeReview: Bool {
-        guard let ledger = market, ledger.phase == .season, [1, 5, 9, 13].contains(week) else { return false }
+    /// The club roster review has not yet run this week.
+    private var upgradeReviewOpen: Bool {
+        guard let ledger = market, ledger.phase == .season else { return false }
         return ledger.lastUpgradeReviewYear != year || ledger.lastUpgradeReviewWeek != week
     }
+
+    /// Every club looks over its whole roster at four regular-season checkpoints.
+    var scheduledUpgradeReview: Bool { upgradeReviewOpen && [1, 5, 9, 13].contains(week) }
+
+    /// A club that is playing a stand-in because a starter will miss more than the coming game looks for a replacement
+    /// at that position every week it still has games to play, late in the season and in the playoffs included (#240).
+    var lostStarterReviews: [Int: Set<Position>] {
+        guard upgradeReviewOpen else { return [:] }
+        var reviews: [Int: Set<Position>] = [:]
+        for club in clubs where club.id != userClub {
+            if week > 18 && !schedule.contains(where: { $0.week == week && !$0.played && ($0.home == club.id || $0.away == club.id) }) { continue }
+            let lost = Position.allCases.filter { position in
+                club.depth(at: position).prefix(position.startingJobs(in: club.plan)).contains { $0.weeksOut >= 2 }
+            }
+            if !lost.isEmpty { reviews[club.id] = Set(lost) }
+        }
+        return reviews
+    }
+
+    var dueForUpgradeReview: Bool { scheduledUpgradeReview || !lostStarterReviews.isEmpty }
 
     /// Ranked choices a club keeps for its one in-season upgrade.
     static let upgradeChoices = 3
 
-    /// At four regular-season checkpoints, a full club can pursue one clear upgrade.
-    /// Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
+    /// At four regular-season checkpoints, a full club can pursue one clear upgrade. In other weeks a club that has lost a
+    /// starter reviews only that position. Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
     func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
         let available = Dictionary(grouping: priority.filter { $0.weeksOut == 0 }, by: \.position)
+        let scope: [Int: Set<Position>]? = scheduledUpgradeReview ? nil : lostStarterReviews
         var searches: [RivalMarketSearch] = []
-        for club in clubs where club.id != user && club.players.count == 53 {
+        for club in clubs where club.id != user && club.players.count == 53 && (scope == nil || scope?[club.id] != nil) {
             // A trade offer already promised this roster and its cap room to another club.
             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
             var evaluations: [Int: Valuation] = [:]
@@ -201,7 +223,7 @@ extension Career {
             }
             let spares = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
             var options: [(score: Double, order: Int, position: Position, offer: MarketOffer)] = []
-            for pos in Position.allCases {
+            for pos in Position.allCases where scope?[club.id]?.contains(pos) ?? true {
                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
                 let seats = pos.startingJobs(in: club.plan)
                 // The club's own starters get the staff read built on the film and practice it has of them.
