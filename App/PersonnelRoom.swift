@@ -929,6 +929,8 @@ struct ProspectCard: View {
                 let boardRole = p.evaluationRole(in: career.clubs[club].plan)
                 Section {
                     FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
+                    LabeledContent("Potential", value: career.potentialRead(of: p, observer: club).text)
+                        .accessibilityIdentifier("prospect-potential")
                     if openFile {
                         DraftFilterMenu("Role on our board", value: p.boardRole ?? "Club scheme · \(scheme.name)") {
                             Button("Follow club scheme") { store.edit { try $0.setBoardRole(nil, for: p.id) } }

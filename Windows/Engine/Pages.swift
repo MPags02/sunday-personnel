@@ -520,7 +520,7 @@ struct AlignmentSection: Encodable {
 }
 
 struct PlayerReports: Encodable {
-    var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
+    var development, draft, draftOverview, valuation, contractEvidence, seasonStats, outlook: [String]?
     var careerProtection, profileHeadline: String?
     var includesProfileHeadline: Bool?
     var receivingAlignment: [AlignmentSection]?
@@ -529,6 +529,10 @@ struct PlayerReports: Encodable {
     init(_ g: Career, player: Athlete, observer: Int?) {
         profileHeadline = g.exhibitionWorkIfOnlyGameFilm(for: player)
         careerProtection = g.careerProtectionHeadline(for: player)
+        if let viewer = observer ?? g.playerAffiliation(player.id).club, !g.playerAffiliation(player.id).retired {
+            outlook = ["Potential · " + g.potentialRead(of: player, observer: viewer).text,
+                       "Mentoring · \(g.mentoringRating(of: player, observer: viewer))"]
+        }
         let alignment = g.receivingAlignmentFile(for: player.id)
         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
         if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
@@ -939,6 +943,7 @@ struct ScoutCard: Encodable {
     let production: String?
     let rank: Int?
     let age, snaps, low, high: Int
+    let potential: String
     let pinned: Bool
     let boardRole: String?
     let roles: [RoleRead]
@@ -1084,6 +1089,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              depthTitle: depthNotes[a.position]!.title, depthNote: depthNotes[a.position]!.details,
                              production: prospect.collegeProduction,
                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
+                             potential: g.potentialRead(of: prospect, observer: t.id).text,
                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
                              ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
