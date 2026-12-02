@@ -122,6 +122,43 @@ final class BackReceivingTests: XCTestCase {
         XCTAssertTrue(film.chart.contains { $0.label == "First read" && $0.value == "Player 12" })
     }
 
+    /// Checks the next series after every interception in order, and counts each kind of start.
+    private func checkNextSeries(_ events: [PlayEvent], returns: inout Int, touchbacks: inout Int, emerged: inout Int) throws {
+        for (pick, next) in zip(events, events.dropFirst()) where pick.kind == .interception {
+            let air = try XCTUnwrap(pick.pass?.targetAirYards)
+            let origin = min(100, max(-9, 100 - pick.spot - air))
+            let startingSpot = pick.interceptionRun?.returnFrom ?? origin
+            if let chart = pick.interceptionRun {
+                XCTAssertEqual(chart.fieldedAt, origin)
+                if startingSpot != origin {
+                    XCTAssertTrue((1...4).contains(origin))
+                    XCTAssertLessThanOrEqual(startingSpot, 0)
+                }
+            }
+            if pick.points >= 6 {
+                XCTAssertEqual(pick.returnerID, pick.defenderID)
+                XCTAssertEqual(try XCTUnwrap(pick.returnYards), 100 - startingSpot)
+            } else if next.quarter == pick.quarter && next.offenseID != pick.offenseID {
+                XCTAssertEqual(next.down, 1)
+                if let runner = pick.returnerID {
+                    XCTAssertEqual(runner, pick.defenderID)
+                    returns += 1
+                    if startingSpot <= 0 { emerged += 1 }
+                    XCTAssertEqual(next.spot, startingSpot + (try XCTUnwrap(pick.returnYards)))
+                } else {
+                    XCTAssertNil(pick.returnYards)
+                    if origin <= 0 {
+                        touchbacks += 1
+                        XCTAssertEqual(next.spot, 20)
+                    } else {
+                        XCTAssertLessThanOrEqual(startingSpot, 0)
+                        XCTAssertEqual(next.spot, origin)
+                    }
+                }
+            }
+        }
+    }
+
     func testInterceptionStartsTheNextSeriesAtTheChartedCatchAndReturnSpot() throws {
         XCTAssertEqual(ReceivingPlay.interceptionSpot(from: 1, airYards: -2), 0)
         XCTAssertEqual(ReceivingPlay.interceptionSpot(from: 50, airYards: -2), 48)
@@ -132,42 +169,26 @@ final class BackReceivingTests: XCTestCase {
         for seed in 1...128 {
             var game = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
             let events = game.finish().events
-            for (pick, next) in zip(events, events.dropFirst()) where pick.kind == .interception {
-                let air = try XCTUnwrap(pick.pass?.targetAirYards)
-                let origin = min(100, max(-9, 100 - pick.spot - air))
-                let startingSpot = pick.interceptionRun?.returnFrom ?? origin
-                if let chart = pick.interceptionRun {
-                    XCTAssertEqual(chart.fieldedAt, origin)
-                    if startingSpot != origin {
-                        XCTAssertTrue((1...4).contains(origin))
-                        XCTAssertLessThanOrEqual(startingSpot, 0)
-                    }
-                }
-                if pick.points >= 6 {
-                    XCTAssertEqual(pick.returnerID, pick.defenderID)
-                    XCTAssertEqual(try XCTUnwrap(pick.returnYards), 100 - startingSpot)
-                } else if next.quarter == pick.quarter && next.offenseID != pick.offenseID {
-                    XCTAssertEqual(next.down, 1)
-                    if let runner = pick.returnerID {
-                        XCTAssertEqual(runner, pick.defenderID)
-                        returns += 1
-                        if startingSpot <= 0 { emerged += 1 }
-                        XCTAssertEqual(next.spot, startingSpot + (try XCTUnwrap(pick.returnYards)))
-                    } else {
-                        XCTAssertNil(pick.returnYards)
-                        if origin <= 0 {
-                            touchbacks += 1
-                            XCTAssertEqual(next.spot, 20)
-                        } else {
-                            XCTAssertLessThanOrEqual(startingSpot, 0)
-                            XCTAssertEqual(next.spot, origin)
-                        }
-                    }
-                }
-            }
+            try checkNextSeries(events, returns: &returns, touchbacks: &touchbacks, emerged: &emerged)
         }
         XCTAssertGreaterThan(returns, 0)
         XCTAssertGreaterThan(touchbacks, 0)
+        // A return out of the end zone is too rare to rely on in these games. Find one near the goal line
+        // and give it the same checks. It counts only toward that result.
+        emerged = 0
+        for seed in 1...10_000 where emerged == 0 {
+            let home = career.clubs[seed % 32]
+            var drive = try FootballGame(home: home, away: career.clubs[(seed + 1) % 32], seed: UInt64(seed),
+                                         regulationQuarter: 2, seconds: 700, homeDriveAt: 70, homeTimeouts: 3)
+            for _ in 0..<8 {
+                guard let play = drive.advance(), play.offenseID == home.id else { break }
+                guard play.kind == .interception else { continue }
+                _ = drive.advance()
+                var otherReturns = 0, otherTouchbacks = 0
+                try checkNextSeries(drive.record.events, returns: &otherReturns, touchbacks: &otherTouchbacks, emerged: &emerged)
+                break
+            }
+        }
         XCTAssertGreaterThan(emerged, 0)
     }
 

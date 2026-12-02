@@ -3,6 +3,103 @@ import XCTest
 @testable import PersonnelCore
 
 final class CompletedTackleTests: XCTestCase {
+    /// Checks every recorded tackle against its play and the box score, and notes each kind of finish.
+    private func reconcile(_ book: GameRecord, seen: inout Set<String>) throws -> [Int: TackleLine] {
+        var observed = [Int: TackleLine]()
+        for play in book.events {
+            let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
+            let excluded = play.points > 0 || unforcedExit || play.readOption?.slid == true ||
+                [.fumble, .kneel, .incompletion, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
+            if excluded {
+                XCTAssertNil(play.tackle)
+                if play.ranOutOfBounds == true {
+                    XCTAssertNil(play.pass?.scrambleTacklerID)
+                    XCTAssertNil(play.pass?.catchPursuit?.supportTacklerID)
+                    seen.insert("sideline")
+                }
+                continue
+            }
+            if play.kind == .interception {
+                XCTAssertEqual(play.tackle?.playerID, play.interceptionRun?.pursuerID)
+            }
+            guard let credit = play.tackle else {
+                if play.firstRunContact?.escaped == true { seen.insert("escaped first contact") }
+                continue
+            }
+            let special = play.kind == .punt
+            let unit = special || play.kind == .interception ? play.offensiveUnit : play.defensiveUnit
+            XCTAssertTrue(unit.contains(credit.playerID))
+            func record(_ id: Int, assisted: Bool) {
+                var line = observed[id] ?? TackleLine()
+                if special { line.puntReturnStops += 1 }
+                else if assisted { line.assists += 1 }
+                else if credit.assistID != nil { line.withAssist += 1 }
+                else { line.solo += 1 }
+                observed[id] = line
+            }
+            if let assist = credit.assistID {
+                XCTAssertNotEqual(assist, credit.playerID)
+                XCTAssertTrue(unit.contains(assist))
+                if play.kind == .run {
+                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
+                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                } else {
+                    XCTAssertEqual(play.kind, .sack)
+                    XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
+                    seen.insert(play.pass?.sackFinish?.sharedID == nil ? "full sack with help" : "shared sack")
+                }
+                record(assist, assisted: true)
+            }
+            record(credit.playerID, assisted: credit.assistID != nil && play.pass?.sackFinish?.sharedID != nil)
+            switch play.kind {
+            case .completion:
+                if let support = play.pass?.catchPursuit?.supportTacklerID {
+                    XCTAssertEqual(credit.playerID, support)
+                    XCTAssertNotEqual(play.pass?.catchPursuit?.beatenDefenderID, credit.playerID)
+                    seen.insert("second defender")
+                } else if let block = play.pass?.screenBlock {
+                    if block.sealed { XCTAssertNotEqual(credit.playerID, block.defenderID) }
+                    seen.insert("screen")
+                } else if play.pass?.target == .outlet {
+                    seen.insert("outlet")
+                } else { seen.insert("receiving") }
+            case .run:
+                if let motion = play.receiverMotion, motion.handoff {
+                    XCTAssertEqual(credit.playerID, motion.finisherID)
+                    let first = try XCTUnwrap(motion.firstContact)
+                    XCTAssertEqual(first.defenderID == credit.playerID, !first.escaped)
+                    XCTAssertNil(credit.assistID)
+                } else if let stop = play.runRead?.openStop {
+                    XCTAssertEqual(credit.playerID, stop.defenderID)
+                    XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
+                    XCTAssertNil(credit.assistID)
+                } else {
+                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
+                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                }
+                seen.insert("run")
+            case .scramble: seen.insert("scramble")
+            case .punt:
+                XCTAssertNotNil(play.returnerID)
+                XCTAssertNil(play.puntFairCatch)
+                XCTAssertNil(play.puntChart?.muff)
+                XCTAssertEqual(credit.playerID, play.puntStopID)
+                seen.insert("punt")
+            case .interception:
+                let run = try XCTUnwrap(play.interceptionRun)
+                XCTAssertTrue([.tackled, .touchback, .momentum].contains(run.finish))
+                XCTAssertEqual(credit.playerID, run.pursuerID)
+                XCTAssertNotEqual(credit.playerID, play.defenderID)
+                XCTAssertNil(credit.assistID)
+                seen.insert("interception return")
+            case .sack: XCTAssertEqual(play.pass?.sackFinish?.firstID, credit.playerID)
+            default: XCTFail("A player was credited on an ineligible outcome")
+            }
+        }
+        XCTAssertEqual(book.players.compactMapValues(\.recordedTackles), observed)
+        return observed
+    }
+
     func testRecordedTacklesFollowTheLiveFinishAndReconcileToTheGameAndPlayerFile() throws {
         let clubs = Career(seed: 64513).clubs
         var seen = Set<String>()
@@ -10,98 +107,7 @@ final class CompletedTackleTests: XCTestCase {
             var game = try FootballGame(home: clubs[fixture % 32], away: clubs[(fixture + 7) % 32],
                                         seed: UInt64(1_086_230 + fixture))
             let book = game.finish()
-            var observed = [Int: TackleLine]()
-            for play in book.events {
-                let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
-                let excluded = play.points > 0 || unforcedExit || play.readOption?.slid == true ||
-                    [.fumble, .kneel, .incompletion, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
-                if excluded {
-                    XCTAssertNil(play.tackle)
-                    if play.ranOutOfBounds == true {
-                        XCTAssertNil(play.pass?.scrambleTacklerID)
-                        XCTAssertNil(play.pass?.catchPursuit?.supportTacklerID)
-                        seen.insert("sideline")
-                    }
-                    continue
-                }
-                if play.kind == .interception {
-                    XCTAssertEqual(play.tackle?.playerID, play.interceptionRun?.pursuerID)
-                }
-                guard let credit = play.tackle else {
-                    if play.firstRunContact?.escaped == true { seen.insert("escaped first contact") }
-                    continue
-                }
-                let special = play.kind == .punt
-                let unit = special || play.kind == .interception ? play.offensiveUnit : play.defensiveUnit
-                XCTAssertTrue(unit.contains(credit.playerID))
-                func record(_ id: Int, assisted: Bool) {
-                    var line = observed[id] ?? TackleLine()
-                    if special { line.puntReturnStops += 1 }
-                    else if assisted { line.assists += 1 }
-                    else if credit.assistID != nil { line.withAssist += 1 }
-                    else { line.solo += 1 }
-                    observed[id] = line
-                }
-                if let assist = credit.assistID {
-                    XCTAssertNotEqual(assist, credit.playerID)
-                    XCTAssertTrue(unit.contains(assist))
-                    if play.kind == .run {
-                        XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                        XCTAssertEqual(play.firstRunContact?.escaped, false)
-                    } else {
-                        XCTAssertEqual(play.kind, .sack)
-                        XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
-                        seen.insert(play.pass?.sackFinish?.sharedID == nil ? "full sack with help" : "shared sack")
-                    }
-                    record(assist, assisted: true)
-                }
-                record(credit.playerID, assisted: credit.assistID != nil && play.pass?.sackFinish?.sharedID != nil)
-                switch play.kind {
-                case .completion:
-                    if let support = play.pass?.catchPursuit?.supportTacklerID {
-                        XCTAssertEqual(credit.playerID, support)
-                        XCTAssertNotEqual(play.pass?.catchPursuit?.beatenDefenderID, credit.playerID)
-                        seen.insert("second defender")
-                    } else if let block = play.pass?.screenBlock {
-                        if block.sealed { XCTAssertNotEqual(credit.playerID, block.defenderID) }
-                        seen.insert("screen")
-                    } else if play.pass?.target == .outlet {
-                        seen.insert("outlet")
-                    } else { seen.insert("receiving") }
-                case .run:
-                    if let motion = play.receiverMotion, motion.handoff {
-                        XCTAssertEqual(credit.playerID, motion.finisherID)
-                        let first = try XCTUnwrap(motion.firstContact)
-                        XCTAssertEqual(first.defenderID == credit.playerID, !first.escaped)
-                        XCTAssertNil(credit.assistID)
-                    } else if let stop = play.runRead?.openStop {
-                        XCTAssertEqual(credit.playerID, stop.defenderID)
-                        XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
-                        XCTAssertNil(credit.assistID)
-                    } else {
-                        XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                        XCTAssertEqual(play.firstRunContact?.escaped, false)
-                    }
-                    seen.insert("run")
-                case .scramble: seen.insert("scramble")
-                case .punt:
-                    XCTAssertNotNil(play.returnerID)
-                    XCTAssertNil(play.puntFairCatch)
-                    XCTAssertNil(play.puntChart?.muff)
-                    XCTAssertEqual(credit.playerID, play.puntStopID)
-                    seen.insert("punt")
-                case .interception:
-                    let run = try XCTUnwrap(play.interceptionRun)
-                    XCTAssertTrue([.tackled, .touchback, .momentum].contains(run.finish))
-                    XCTAssertEqual(credit.playerID, run.pursuerID)
-                    XCTAssertNotEqual(credit.playerID, play.defenderID)
-                    XCTAssertNil(credit.assistID)
-                    seen.insert("interception return")
-                case .sack: XCTAssertEqual(play.pass?.sackFinish?.firstID, credit.playerID)
-                default: XCTFail("A player was credited on an ineligible outcome")
-                }
-            }
-            XCTAssertEqual(book.players.compactMapValues(\.recordedTackles), observed)
+            let observed = try reconcile(book, seen: &seen)
             if fixture == 0 {
                 let game = Fixture(id: 23, week: 3, home: book.homeID, away: book.awayID)
                 let roster = Set(clubs[book.homeID].players.map(\.id))
@@ -122,8 +128,24 @@ final class CompletedTackleTests: XCTestCase {
                 XCTAssertFalse(season.recordedTackles?.facts.isEmpty ?? true)
             }
         }
-        XCTAssertEqual(seen, ["sideline", "escaped first contact", "full sack with help", "shared sack",
-                              "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt", "interception return"])
+        // A tackle on an end-zone interception is too rare to rely on in these games. Find one near the goal
+        // line and give it the same checks. The search cannot stand in for any other finish.
+        let rare = "interception return"
+        XCTAssertEqual(seen.subtracting([rare]), ["sideline", "escaped first contact", "full sack with help", "shared sack",
+                                                   "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
+        var found = Set<String>()
+        for seed in 1...10_000 where !found.contains(rare) {
+            let home = clubs[seed % 32]
+            var drive = try FootballGame(home: home, away: clubs[(seed + 1) % 32], seed: UInt64(seed),
+                                         regulationQuarter: 2, seconds: 700, homeDriveAt: 70, homeTimeouts: 3)
+            for _ in 0..<8 {
+                guard let play = drive.advance(), play.offenseID == home.id else { break }
+                guard play.interceptionRun?.pursuerID != nil else { continue }
+                _ = try reconcile(drive.record, seen: &found)
+                break
+            }
+        }
+        XCTAssertTrue(found.contains(rare))
     }
 
     func testAnOlderBreakupRunContactOrPuntDoesNotCreateANewTackleWhenTheGamebookLoads() throws {
