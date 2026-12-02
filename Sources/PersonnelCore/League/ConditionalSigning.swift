@@ -148,15 +148,16 @@ extension Career {
     func expendableReserve(at pos: Position, healthy: [Athlete], seats: Int, club: GameClub, ledger: LeagueMarket) -> Athlete? {
         let reserves = pos == .k || pos == .p ? healthy : Array(healthy.dropFirst(seats))
         let expendable = reserves.filter { canReleaseReserve($0, club: club, ledger: ledger) }
-        func retentionGrade(_ player: Athlete) -> Double {
+        // The club weighs each reserve by its staff's read, built on the film and practice it has of him.
+        let retention = Dictionary(uniqueKeysWithValues: expendable.map { player -> (Int, Double) in
             let contract = ledger.contracts[player.id]!
             let savings = contract.current - (contract.releaseCharges.first ?? 0)
             let yearsToDevelop = player.age <= 25 ? min(3, contract.years - 1) : 0
-            return Double(Evaluation.grade(player, observer: club.id) + yearsToDevelop)
-                - min(4, 4 * Double(savings) / Double(pos.starterSalary))
-        }
+            return (player.id, Double(staffGrade(of: player, for: club.id) + yearsToDevelop)
+                - min(4, 4 * Double(savings) / Double(pos.starterSalary)))
+        })
         return expendable.min { a, b in
-            let left = retentionGrade(a), right = retentionGrade(b)
+            let left = retention[a.id]!, right = retention[b.id]!
             return left == right ? a.id < b.id : left < right
         }
     }
@@ -168,8 +169,9 @@ extension Career {
             let backups = active.dropFirst(other.startingJobs(in: club.plan))
             return expendableReserve(at: other, healthy: Array(backups), seats: 0, club: club, ledger: ledger)
         }
+        let reads = Dictionary(uniqueKeysWithValues: spares.map { ($0.id, staffGrade(of: $0, for: club.id)) })
         return spares.min {
-            let left = Evaluation.grade($0, observer: club.id), right = Evaluation.grade($1, observer: club.id)
+            let left = reads[$0.id]!, right = reads[$1.id]!
             return left == right ? $0.id < $1.id : left < right
         }
     }
