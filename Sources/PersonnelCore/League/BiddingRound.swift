@@ -162,8 +162,9 @@ public extension Career {
         guard let club = userClub, let round = market?.lastBiddingRound, round.hasCurrentActions(in: self),
               let entry = round.entries.first(where: { $0.id == playerID }),
               entry.bid?.outcome == .signed, entry.signing?.club == club else { return nil }
+        // Only the new signing's suggested slot uses the staff read. The GM's own order is never changed here.
         return newcomerDepth(for: entry.player, at: club, context: "\(round.year)/\(round.number)") {
-            Evaluation.grade($0, observer: club)
+            staffGrade(of: $0, for: club)
         }
     }
 
