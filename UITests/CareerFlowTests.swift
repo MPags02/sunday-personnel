@@ -925,6 +925,65 @@ final class CareerFlowTests: XCTestCase {
         capture("Receiver role and target depth", in: app)
     }
 
+    /// Brightness from 0 to 1 of the grouped background at the left edge of the screen, below the form's rows.
+    private func backgroundBrightness(_ app: XCUIApplication) -> CGFloat {
+        guard let image = app.screenshot().image.cgImage else { return -1 }
+        let x = image.width / 50, y = image.height * 17 / 20
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return -1 }
+        context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+        return CGFloat(Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2])) / (3 * 255)
+    }
+
+    private func waitForBrightness(_ app: XCUIApplication, dark: Bool, _ message: String,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let level = self.backgroundBrightness(app)
+            return dark ? (0...0.2).contains(level) : level > 0.8
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed,
+                       "\(message) (brightness \(backgroundBrightness(app)))", file: file, line: line)
+    }
+
+    func testSwitchToDarkAppearanceAndKeepItAfterRelaunch() throws {
+        // The choice belongs to the iPhone, so the career shelf offers it before any career opens.
+        func openAppearance() -> XCUIApplication {
+            let app = XCUIApplication()
+            app.launch()
+            let link = app.buttons["Appearance"]
+            XCTAssertTrue(link.waitForExistence(timeout: 20))
+            link.tap()
+            XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 10))
+            return app
+        }
+        var app = openAppearance()
+        tap(app.buttons["Light"], app: app)
+        XCTAssertTrue(app.buttons["Light"].isSelected)
+        waitForBrightness(app, dark: false, "Light did not draw a light background.")
+        tap(app.buttons["Dark"], app: app)
+        XCTAssertTrue(app.buttons["Dark"].isSelected)
+        XCTAssertFalse(app.buttons["Light"].isSelected)
+        waitForBrightness(app, dark: true, "Dark did not draw a dark background.")
+        capture("Appearance set to Dark", in: app)
+        app.terminate()
+
+        app = openAppearance()
+        XCTAssertTrue(app.buttons["Dark"].isSelected, "Dark did not survive a relaunch.")
+        waitForBrightness(app, dark: true, "The relaunched app did not open in Dark.")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .contrast])
+        tap(app.buttons["Light"], app: app)
+        waitForBrightness(app, dark: false, "Switching back to Light kept the dark background.")
+        tap(app.buttons["System"], app: app)
+        XCTAssertTrue(app.buttons["System"].isSelected)
+        app.terminate()
+
+        app = openAppearance()
+        XCTAssertTrue(app.buttons["System"].isSelected, "System did not survive a relaunch.")
+        app.terminate()
+    }
+
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
         let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         // The career shelf opens before any career, so check it without a fixture.

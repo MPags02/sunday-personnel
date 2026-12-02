@@ -14,6 +14,7 @@ struct CareerOptions: View {
                 option("Incoming trade offer", \.tradeCalls)
                 option("Scouting time for a pinned player", \.scoutingUpdates)
             }
+            AppearanceSection()
         }.navigationTitle("Career options")
     }
 

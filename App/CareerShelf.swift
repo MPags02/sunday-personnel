@@ -60,6 +60,7 @@ struct CareerShelf: View {
                         Label("Import career", systemImage: "square.and.arrow.down")
                     }
                     NavigationLink("Game guide") { GameGuide() }
+                    NavigationLink("Appearance") { AppearanceSettings() }
                 }
                 if !store.saves.isEmpty {
                     Section("Saved careers") {

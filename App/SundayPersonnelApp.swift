@@ -3,8 +3,12 @@ import SwiftUI
 @main
 struct SundayPersonnelApp: App {
     @StateObject private var store = FrontOffice()
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     var body: some Scene {
-        WindowGroup { CareerHome().environmentObject(store).tint(Color("PitchAccent")) }
+        WindowGroup {
+            CareerHome().environmentObject(store).tint(Color("PitchAccent"))
+                .preferredColorScheme(appearance.colorScheme)
+        }
     }
 }
 
