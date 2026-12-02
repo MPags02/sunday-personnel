@@ -203,7 +203,11 @@ extension Career {
                 let returning = ledger.reserves?.injured[club.id]?.filter { $0.position == pos } ?? []
                 let grades = (starters + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
                 let incumbent = grades.count < seats ? 50 : grades[seats - 1]
-                guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
+                // Each club ranks and screens the free agents by its own scouting read, never their true overalls.
+                let reads = (available[pos] ?? []).map { (player: $0, read: staffGrade(of: $0, for: club.id)) }
+                let pool = reads.filter { $0.read + 8 >= incumbent + 6 }
+                    .sorted { $0.read == $1.read ? $0.player.id < $1.player.id : $0.read > $1.read }.map(\.player)
+                guard let first = pool.first else { continue }
                 let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
                 var exits = same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
@@ -225,7 +229,7 @@ extension Career {
                         adjustedIncumbent = max(adjustedIncumbent, currentAssessment(exit.player).projectedGrade)
                     }
                     let requiredRole = standardExit ? 0.6 : 0.8
-                    for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) where !fundedAtPosition.contains(player.id) {
+                    for player in pool where !fundedAtPosition.contains(player.id) {
                         // A receiving forecast includes the rest of the offense. Other positions price the
                         // same job when the roster opening comes from a different position.
                         let recalculate = exit.player.position == pos || pos == .wr || pos == .te

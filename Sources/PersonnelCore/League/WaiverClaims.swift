@@ -75,7 +75,8 @@ extension Career {
         let grades = (Array(healthy.prefix(seats)) + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
         let vacant = grades.count < seats
         let incumbent = vacant ? 0 : grades[seats - 1]
-        guard vacant || (ledger.phase == .season && player.grade + 8 >= incumbent + 6) else { return nil }
+        // The club knows only its own scouting read of the player, the one its GM's screens would show.
+        guard vacant || (ledger.phase == .season && staffGrade(of: player, for: club.id) + 8 >= incumbent + 6) else { return nil }
         guard tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == userClub && $0.reason != nil }) != true else { return nil }
         var exit: Athlete?
         if club.players.count >= (ledger.phase == .season ? 53 : 90) {

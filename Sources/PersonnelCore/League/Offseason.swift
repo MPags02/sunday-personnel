@@ -233,8 +233,11 @@ public extension Career {
     mutating func openFreeAgency() throws {
         guard var m = market, m.phase == .retention else { throw DealError.wrongPhase }
         for id in clubs.indices {
-            let expiring = m.expiringPlayers(on: clubs[id])
-                .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+            // A rival takes its expiring players, and its one tag, in the order of its own scouting read.
+            // The GM's club decides nothing in this loop, so its order stays as it was.
+            let listed = m.expiringPlayers(on: clubs[id])
+            let reads = Dictionary(uniqueKeysWithValues: listed.map { ($0.id, id == userClub ? $0.grade : staffGrade(of: $0, for: id)) })
+            let expiring = listed.sorted { reads[$0.id]! == reads[$1.id]! ? $0.id < $1.id : reads[$0.id]! > reads[$1.id]! }
             for p in expiring {
                 let value = evaluation(of: p, for: id, extensionMarket: m)
                 let room = signingRoom(m, club: clubs[id], signing: p.position)
@@ -263,7 +266,7 @@ public extension Career {
                         retained = true
                     }
                 }
-                if !retained && id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
+                if !retained && id != userClub && reads[p.id]! >= 86 && !m.tagged.contains(id) {
                     let tag = m.tagPrice(p, clubs: clubs)
                     let urgency = Double(max(0, min(5, offices[id].targetWins - 6))) * 0.03
                     let limit = Int(Double(value.estimate) * (1 + 0.15 * value.expectedRole + urgency))
