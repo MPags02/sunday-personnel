@@ -56,3 +56,37 @@ struct PocketMovement {
         return max(0, depth)
     }
 }
+
+/// A passer who slips the first rusher still has to reach the line. The rusher who held
+/// the escape lane can come off his block and run him down behind it.
+struct EscapePursuit {
+    let pursuer: Athlete
+    /// When the pursuer reaches him, and how far behind the line he is then.
+    let contact, depth: Double
+    /// When he came off his block.
+    let freeAt: Double
+    /// Yards per second toward the line while he runs.
+    let forwardSpeed: Double
+
+    /// `start` is when he clears the first rusher at `depth`; the pursuer comes free at `freeAt`.
+    static func chase(lane: RushLane, quarterback qb: Athlete, start: Double, depth: Double,
+                      pursuer: Athlete, freeAt: Double) -> Self? {
+        // Through the middle he runs almost straight at the line. Around an edge most of his first steps go sideways.
+        let forward = RushApproach.topSpeed(qb) * (lane == .interior ? 0.85 : 0.60)
+        let toLine = depth / forward
+        let head = max(0, freeAt - start)
+        guard head < toLine else { return nil }
+        // The pursuer turns off his block an arm's length from the lane the passer went through.
+        let gap = 1.5 + forward * head
+        let closing = RushApproach.topSpeed(pursuer) * 0.90 - forward
+        guard closing > 0, head + gap / closing < toLine else { return nil }
+        let caught = head + gap / closing
+        return Self(pursuer: pursuer, contact: start + caught, depth: max(0, depth - forward * caught),
+                    freeAt: freeAt, forwardSpeed: forward)
+    }
+
+    /// He is still running forward, so he falls through part of the wrap.
+    func spot(secured: Double) -> Double {
+        max(0, depth - forwardSpeed * max(0, secured - contact) * 0.5)
+    }
+}
