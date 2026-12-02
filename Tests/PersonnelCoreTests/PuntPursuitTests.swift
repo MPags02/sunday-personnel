@@ -11,7 +11,7 @@ final class PuntPursuitTests: XCTestCase {
     func testNextCoverPlayerOrPunterCanFinishTheReturnBeforeTheSidelineOrGoal() {
         let runner = player(1, .wr, 78), gunner = player(2, .cb, 65), blocker = player(3, .s, 72)
         let fast = player(4, .lb, 90), slow = player(4, .lb, 47), punter = player(5, .p, 62)
-        func finish(_ cover: Athlete, _ goal: Int, _ seed: UInt64) -> (yards: Int, chart: PuntPursuit) {
+        func finish(_ cover: Athlete, _ goal: Int, _ seed: UInt64) -> (yards: Int, chart: PuntPursuit, coverContact: Int, slope: Double) {
             PuntPursuit.finish(runner: runner, gunner: gunner, cover: cover, blocker: blocker, punter: punter,
                                firstGain: 8, roomToSideline: 22, outwardSlope: 0.12, goal: goal, space: 6, seed: seed)
         }

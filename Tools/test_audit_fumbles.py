@@ -103,3 +103,18 @@ class FumbleAuditTests(unittest.TestCase):
         kept["contactFumble"]["forcedBy"] = 52
         with self.assertRaisesRegex(ValueError, "outside the participating units"):
             record_scrimmage_fumbles({}, {"players": box, "events": [pick, kept]})
+
+    def test_a_punt_returners_fumble_counts_only_returned_punts(self):
+        returned = {"id": 10, "kind": "punt", "offensiveUnit": [5, 40], "defensiveUnit": [22, 30], "returnerID": 22,
+                    "returnYards": 7, "contactFumble": {"carrierID": 22, "forcedBy": 40, "recoveredBy": 5, "lost": True, "travel": 1}}
+        fair = {"id": 11, "kind": "punt", "offensiveUnit": [5, 40], "defensiveUnit": [22, 30], "puntFairCatch": {"receiverID": 22}}
+        muffed = {"id": 12, "kind": "punt", "offensiveUnit": [5, 40], "defensiveUnit": [22, 30], "returnerID": 22,
+                  "returnYards": 0, "puntChart": {"muff": {"finish": "coverage", "recovererID": 40}}}
+        box = {"22": {"contactFumbles": {"fumbles": 1, "lost": 1}}, "40": {"contactFumbles": {"forced": 1}},
+               "5": {"contactFumbles": {"opponentRecoveries": 1}}}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, {"players": box, "events": [returned, fair, muffed]})
+        self.assertEqual(ledger["punt_return"], {"opportunities": 1, "fumbles": 1, "named_force": 1, "opponent_recovery": 1})
+        returned["contactFumble"]["recoveredBy"] = 30
+        with self.assertRaisesRegex(ValueError, "wrong club"):
+            record_scrimmage_fumbles({}, {"players": box, "events": [returned]})

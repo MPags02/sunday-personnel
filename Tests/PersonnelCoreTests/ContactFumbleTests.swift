@@ -163,8 +163,8 @@ final class ContactFumbleTests: XCTestCase {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
             for (index, play) in game.events.enumerated() {
-                // An interceptor's fumble on his return has its own test.
-                guard let loose = play.contactFumble, play.kind != .interception else { continue }
+                // A fumble on an interception or punt return has its own test.
+                guard let loose = play.contactFumble, play.kind != .interception, play.kind != .punt else { continue }
                 let carrier = play.kind == .completion ? play.targetID : play.kind == .sack ? play.passerID : play.carrierID
                 XCTAssertEqual(loose.carrierID, carrier)
                 if loose.forcedBy == nil {

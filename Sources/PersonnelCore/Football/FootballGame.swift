@@ -968,9 +968,10 @@ public struct FootballGame {
         }
     }
 
-    /// The interceptor lost the ball at `end`, his own yard line. The passing team still has the ball until
-    /// this settles it, so its recovery starts a new series for it. Only the two-minute rule limits a
-    /// teammate's advance here; the fourth-down rule belongs to the down the passing team was playing.
+    /// A returner lost the ball at `end`, his own yard line: an interceptor, or a punt returner. The team that
+    /// gave up the ball is still `side` until this settles it, so its recovery starts a new series for it.
+    /// Only the two-minute rule limits a teammate's advance here; the fourth-down rule belongs to the down
+    /// the other team was playing.
     private mutating func settleReturnFumble(_ loose: ContactFumble, at end: Int, event: inout PlayEvent) {
         let late = (quarter == 2 || quarter == 4) && event.seconds <= 120
         guard let restart = loose.restart(fumbledAt: end, fourthDownOrLate: late) else {
@@ -978,6 +979,8 @@ public struct FootballGame {
             if loose.lost { resetSeries(at: 100 - end) } else { changePossession(at: end) }
             return
         }
+        // The returner's club had the ball in overtime even when it gave it back, as after a lost muff.
+        if quarter >= 5 && loose.lost { overtimePossessions.insert(1 - side) }
         switch restart {
         case let .offense(line): changePossession(at: line)
         case let .defense(line): resetSeries(at: 100 - line)
@@ -1199,7 +1202,12 @@ public struct FootballGame {
         let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
         var gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
         var tackler: Athlete? = gunner
+        // Who the return placed near the tackle, for a ball knocked loose there.
+        let otherGunner = coverage[leftArrived ? 3 : 2]
+        var nearby = PuntReturnStrip.Nearby(trailingGunner: (otherGunner, abs(release.left.margin - release.right.margin)))
+        var width = landingX, slope = 0.0
         if let outwardSlope, gain < landing {
+            let firstGain = gain
             let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
                                              space: space, landingX: landingX, firstGain: gain, outwardSlope: outwardSlope,
                                              release: release, seed: random.state)
@@ -1209,6 +1217,14 @@ public struct FootballGame {
             gain = finish.yards
             event.puntChart?.pursuit = finish.chart
             tackler = coverage.first { $0.id == finish.chart.tacklerID }
+            // He beat the first gunner, and the cover man too if the punter made the stop.
+            nearby = PuntReturnStrip.Nearby(missed: [(gunner, Double(gain - firstGain))])
+            if tackler?.id == next.pursuer.id { nearby.shed = next.blocker }
+            else { nearby.missed.append((next.pursuer, Double(gain - finish.coverContact))) }
+            slope = next.heading * finish.slope
+            let across = next.heading * (outwardSlope * Double(min(gain, finish.coverContact) - firstGain)
+                + finish.slope * Double(max(0, gain - finish.coverContact)))
+            width = min(26.17, max(-26.17, next.escapeWidth + across))
         }
         event.returnerID = runner.id
         event.returnYards = gain
@@ -1221,6 +1237,16 @@ public struct FootballGame {
                 // A short stop keeps its own coverage stat. Longer returns still credit the actual tackler.
                 if gain < 10 { event.puntStopID = tackler.id } else { event.puntChart?.returnTacklerID = tackler.id }
                 event.detail += " \(tackler.name) made the stop."
+                if let loose = PuntReturnStrip.resolve(runner: runner, tackler: tackler, spot: start + gain, width: width, slope: slope,
+                                                       nearby: nearby, seed: random.state) {
+                    event.contactFumble = loose
+                    let names = (coverage + returning).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+                    event.detail += " \(tackler.name) forced \(runner.name) to fumble."
+                    if let recoverer = loose.recoveredBy.flatMap({ names[$0] }) { event.detail += " \(recoverer) recovered." }
+                    else if loose.outOfBounds == true { event.detail += " The ball went out of bounds." }
+                    settleReturnFumble(loose, at: start + gain, event: &event)
+                    return
+                }
             } else {
                 event.ranOutOfBounds = true
                 event.detail += " \(runner.name) went out of bounds."

@@ -1299,10 +1299,13 @@ def record_scrimmage_fumbles(ledger, game):
     """Keep the original opportunity and count only recoveries that the game actually credited."""
     expected = defaultdict(Counter)
     cohorts = {"completion": "catch", "sack": "sack", "scramble": "scramble",
-               "run": "designed_run", "fumble": "designed_run", "interception": "interception_return"}
+               "run": "designed_run", "fumble": "designed_run", "interception": "interception_return", "punt": "punt_return"}
     for play in game["events"]:
         kind = play["kind"]
         if kind not in cohorts:
+            continue
+        if kind == "punt" and (play.get("returnYards") is None or (play.get("puntChart") or {}).get("muff")):
+            # Only a punt the returner fielded and ran with is a chance to fumble at the tackle.
             continue
         row = ledger.setdefault(cohorts[kind], Counter())
         row["opportunities"] += 1
@@ -1313,8 +1316,8 @@ def record_scrimmage_fumbles(ledger, game):
         elif chart := play.get("contactFumble"):
             lost = chart["lost"]
             carrier, forcer, recoverer = (chart.get(k) for k in ("carrierID", "forcedBy", "recoveredBy"))
-            # On an interception return the interceptor carries for the defense and the passing team forces.
-            own, other = ("defensiveUnit", "offensiveUnit") if kind == "interception" else ("offensiveUnit", "defensiveUnit")
+            # On an interception or punt return the returner carries for the defense and the other club forces.
+            own, other = ("defensiveUnit", "offensiveUnit") if kind in ("interception", "punt") else ("offensiveUnit", "defensiveUnit")
             # A designed runner with no recorded tackler can lose the ball on his own.
             if carrier not in play[own] or (forcer is None and kind != "run") or (
                     forcer is not None and forcer not in play[other]):

@@ -117,9 +117,18 @@ final class PuntChartTests: XCTestCase {
                     if e.points == 0 {
                         let next = (i + 1 < game.events.count) ? game.events[i + 1] : nil
                         if let next, next.kind != .kickoff {
-                            let kickingRecovered = chart.muff?.lost == true
+                            // A return fumbled at the tackle restarts by the loose-ball rules from the receiving spot.
+                            let late = (e.quarter == 2 || e.quarter == 4) && e.seconds <= 120
+                            let restart = e.contactFumble.flatMap { $0.restart(fumbledAt: position.receivingSpot, fourthDownOrLate: late) }
+                            var kickingRecovered = chart.muff?.lost == true, spot = position.receivingSpot
+                            switch restart {
+                            case let .offense(line)?: spot = line
+                            case let .defense(line)?: (kickingRecovered, spot) = (true, line)
+                            case .touchback?: (kickingRecovered, spot) = (true, 80)
+                            default: break
+                            }
                             XCTAssertEqual(next.offenseID, kickingRecovered ? e.offenseID : receiver)
-                            XCTAssertEqual(next.spot, kickingRecovered ? 100 - position.receivingSpot : position.receivingSpot)
+                            XCTAssertEqual(next.spot, kickingRecovered ? 100 - spot : spot)
                             XCTAssertEqual(next.down, 1)
                             XCTAssertNil(chart.ending)
                         } else if next == nil { XCTAssertEqual(chart.ending, .game) }

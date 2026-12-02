@@ -12,7 +12,8 @@ public struct PuntPursuit: Codable, Equatable {
     /// come through their own blocks at different angles after the punt has left the foot.
     static func nextCover(runner: Athlete, beaten: Athlete, coverage: [Athlete], returning: [Athlete],
                           space: Double, landingX: Double, firstGain: Int, outwardSlope: Double,
-                          release: PuntRelease? = nil, seed: UInt64) -> (pursuer: Athlete, blocker: Athlete?, roomToSideline: Double) {
+                          release: PuntRelease? = nil, seed: UInt64)
+        -> (pursuer: Athlete, blocker: Athlete?, roomToSideline: Double, escapeWidth: Double, heading: Double) {
         var draw = RandomSource(seed: seed ^ 0xb21e843c9f605a77)
         let left = beaten.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id
         let cut = draw.unit() * 30 - 6 + space * 0.20 + (runner.skills.speed - runner.skills.technique) * 0.06
@@ -48,7 +49,7 @@ public struct PuntPursuit: Codable, Equatable {
         let lateralTravel = min(distanceToLane, Double(max(0, firstGain)) * outwardSlope)
         let escapePoint = landingX + heading * lateralTravel
         let roomToSideline = max(0, halfWidth - heading * escapePoint)
-        return (first.pursuer, first.blocker, roomToSideline)
+        return (first.pursuer, first.blocker, roomToSideline, escapePoint, heading)
     }
 
     /// Lateral yards per yard upfield. A runner who gets square can outrun the last man to the goal.
@@ -59,7 +60,7 @@ public struct PuntPursuit: Codable, Equatable {
 
     static func finish(runner: Athlete, gunner: Athlete, cover: Athlete, blocker: Athlete?, punter: Athlete,
                        firstGain: Int, roomToSideline: Double, outwardSlope: Double, goal: Int, space: Double,
-                       seed: UInt64) -> (yards: Int, chart: Self) {
+                       seed: UInt64) -> (yards: Int, chart: Self, coverContact: Int, slope: Double) {
         var draw = RandomSource(seed: seed ^ 0x7c457bd091ef360a)
         var slope = outwardSlope
         var limit = firstGain + yardsToBoundary(room: roomToSideline, outwardSlope: slope, distanceToGoal: goal - firstGain)
@@ -74,7 +75,7 @@ public struct PuntPursuit: Codable, Equatable {
             let balance = runner.skills.technique * 0.45 + runner.skills.power * 0.30 + runner.skills.speed * 0.25
             let closes = 0.75 + (tackle - balance) * 0.006 - leverage * 0.004 - pace * 0.003
             if draw.unit() < min(0.95, max(0.25, closes)) {
-                return (contact, Self(beatenGunnerID: gunner.id, tacklerID: cover.id))
+                return (contact, Self(beatenGunnerID: gunner.id, tacklerID: cover.id), contact, slope)
             }
             // After escaping the cover man, a returner with space can square his shoulders upfield.
             if outsideAtContact > roomToTurn {
@@ -88,11 +89,11 @@ public struct PuntPursuit: Codable, Equatable {
             let arrives = 0.28 + (punter.skills.awareness - runner.skills.technique) * 0.006
                 + (punter.skills.speed - runner.skills.speed) * 0.003
             if draw.unit() < min(0.65, max(0.05, arrives)) {
-                return (lastAngle, Self(beatenGunnerID: gunner.id, tacklerID: punter.id))
+                return (lastAngle, Self(beatenGunnerID: gunner.id, tacklerID: punter.id), contact, slope)
             }
             // With the last man beaten, a runner can take the remaining field if he can stay in bounds.
             if outsideAtContact - slope * Double(lastAngle - contact) > roomToTurn { limit = goal }
         }
-        return (limit, Self(beatenGunnerID: gunner.id, tacklerID: nil))
+        return (limit, Self(beatenGunnerID: gunner.id, tacklerID: nil), contact, slope)
     }
 }

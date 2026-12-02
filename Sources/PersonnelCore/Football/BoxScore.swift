@@ -38,6 +38,8 @@ public extension GameRecord {
 
 public extension PlayEvent {
     var turnoverLostBy: Int? {
+        // The receiving team had the ball when its returner lost it.
+        if kind == .punt, contactFumble?.lost == true { return puntChart?.receivingClub }
         if kind == .interception || kind == .fumble || contactFumble?.lost == true { return offenseID }
         guard let chart = puntChart, chart.muff?.lost == true else { return nil }
         return chart.receivingClub
