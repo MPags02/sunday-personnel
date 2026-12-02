@@ -255,7 +255,8 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts, seed: random.state)
+                event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts,
+                                                            fumblerOnly: onlyFumblerAdvances(event), seed: random.state)
                 if carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
                     event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier, seed: random.state)
                 }
@@ -952,8 +953,7 @@ public struct FootballGame {
     /// fourth down and after the two-minute warning, a teammate of the fumbler can't advance it, so a
     /// recovery ahead of the fumble comes back too. Into an end zone it is a touchdown, touchback or safety.
     private mutating func settle(_ loose: ContactFumble, event: inout PlayEvent) {
-        let late = event.down == 4 || ((quarter == 2 || quarter == 4) && event.seconds <= 120)
-        guard let restart = loose.restart(fumbledAt: spot, fourthDownOrLate: late) else { return }
+        guard let restart = loose.restart(fumbledAt: spot, fourthDownOrLate: onlyFumblerAdvances(event)) else { return }
         switch restart {
         case .touchback:
             event.detail += " Touchback."
@@ -986,6 +986,11 @@ public struct FootballGame {
         } else {
             down += 1
         }
+    }
+
+    /// On fourth down and after the two-minute warning only the fumbler can advance his team's fumble.
+    private func onlyFumblerAdvances(_ event: PlayEvent) -> Bool {
+        event.down == 4 || ((quarter == 2 || quarter == 4) && event.seconds <= 120)
     }
 
     /// A returner lost the ball at `end`, his own yard line: an interceptor, or a punt returner. The team that

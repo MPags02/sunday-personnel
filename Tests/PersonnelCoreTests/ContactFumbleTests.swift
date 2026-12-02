@@ -158,7 +158,8 @@ final class ContactFumbleTests: XCTestCase {
         let wanted: Set<String> = ["completion lost", "completion kept", "sack lost", "sack kept",
                                    "scramble lost", "scramble kept", "first scramble contact", "assisting forcer",
                                    "sack kept by a teammate", "completion kept by a teammate", "travel",
-                                   "run lost", "run kept", "run kept by a teammate", "run unforced"]
+                                   "run lost", "run kept", "run kept by a teammate", "run unforced",
+                                   "completion advanced by the offense"]
         for seed in UInt64(1)...600 where !wanted.isSubset(of: seen) {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
@@ -191,6 +192,15 @@ final class ContactFumbleTests: XCTestCase {
                 if play.tackle?.assistID == forcer { seen.insert("assisting forcer") }
                 if !loose.lost, loose.recoveredBy != loose.carrierID { seen.insert("\(play.kind.rawValue) kept by a teammate") }
 
+                // The offense runs with its own recovery only on a catch, which places the coverage downfield, and
+                // only the fumbler can on fourth down or after the two-minute warning.
+                let late = play.down == 4 || ((play.quarter == 2 || play.quarter == 4) && play.seconds <= 120)
+                if !loose.lost, let advance = loose.advance {
+                    XCTAssertEqual(play.kind, .completion)
+                    XCTAssertFalse(late && loose.recoveredBy != loose.carrierID)
+                    if advance > 0 { seen.insert("completion advanced by the offense") }
+                }
+
                 let before = game.through(index), after = game.through(index + 1)
                 func change(_ id: Int, _ value: (PlayerLine) -> Int) -> Int {
                     value(after.players[id] ?? PlayerLine()) - value(before.players[id] ?? PlayerLine())
@@ -202,6 +212,10 @@ final class ContactFumbleTests: XCTestCase {
                     }, 1)
                 }
                 XCTAssertEqual(change(loose.carrierID) { $0.contactFumbles?.lost ?? 0 }, loose.lost ? 1 : 0)
+                // A touchdown after the ball came loose is the recoverer's, not a rushing or receiving touchdown.
+                XCTAssertEqual(change(loose.carrierID) {
+                    $0.rushTD + $0.receivingTD + ($0.rushUsage?.runs.values.reduce(0) { $0 + $1.touchdowns } ?? 0)
+                }, 0)
                 if let recoverer = loose.recoveredBy {
                     XCTAssertEqual(change(recoverer) { $0.takeaways }, loose.lost ? 1 : 0)
                     // Recovering the ball is not a tackle. He has one only if he is the recorded tackler or helper.

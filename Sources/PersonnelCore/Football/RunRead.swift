@@ -104,6 +104,6 @@ extension PlayEvent {
     var carriedTackleAcrossGoal: Bool {
         let wrap = runRead?.firstContact ?? receiverMotion?.firstContact
         return wrap?.yardsFromLine != nil && wrap?.escaped == false
-            && kind == .run && scoringTeam == offenseID && points >= 6
+            && kind == .run && scoringTeam == offenseID && points >= 6 && contactFumble == nil
     }
 }

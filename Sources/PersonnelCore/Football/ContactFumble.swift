@@ -15,7 +15,8 @@ public struct ContactFumble: Codable, Equatable {
     /// Yards the recoverer ran toward the goal his team attacks after securing the ball.
     public var advance: Int? = nil
 
-    static func resolve(_ event: PlayEvent, group: Formation, facts: PassContactFacts = PassContactFacts(), seed: UInt64) -> Self? {
+    static func resolve(_ event: PlayEvent, group: Formation, facts: PassContactFacts = PassContactFacts(), fumblerOnly: Bool = false,
+                        seed: UInt64) -> Self? {
         // Reaching either goal line ends the play first. A declined hold was judged on the original result.
         guard event.points == 0, event.offensiveHolding == nil, event.pass?.scrambleSlide != true,
               (1..<100).contains(event.spot + event.yards) else { return nil }
@@ -60,8 +61,10 @@ public struct ContactFumble: Codable, Equatable {
             heading = ((run.takeoffDepth + Double(event.yards)) / path, run.laneWidth / path)
         }
         let speed = RushApproach.topSpeed(carrier)
+        // A catch places the coverage downfield of the ball, so the offense's recoverer can run with it too.
         return settle(carrier: carrier, forcer: forcer, contenders: near, contact: contact,
-                      momentum: (heading.depth * speed, heading.width * speed), spot: event.spot, draws: draws)
+                      momentum: (heading.depth * speed, heading.width * speed), spot: event.spot, draws: draws,
+                      offenseAdvances: event.kind == .completion, fumblerOnly: fumblerOnly)
     }
 
     /// Where play goes on, with yard lines measured from the offense's goal line. A ball that goes forward
@@ -111,6 +114,7 @@ public struct ContactFumble: Codable, Equatable {
     /// hashes unless the play knows how far the frame's zero is from the middle of the field.
     static func settle(carrier: Athlete, forcer: Athlete?, contenders: [LooseBall.Contender], contact: FieldPoint,
                        momentum: (depth: Double, width: Double), spot: Int, draws: LooseBall.Draws, snapOffset: Double? = nil,
+                       offenseAdvances: Bool = false, fumblerOnly: Bool = false,
                        assuming a: LooseBall.Assumptions = LooseBall.Assumptions()) -> Self? {
         let field = LooseBall.Field(spot: spot, snapOffset: snapOffset ?? (draws.unit(.snap) - 0.5) * 6.17)
         let ball = LooseBall.ball(from: contact, momentum: momentum, draws: draws, assuming: a)
@@ -129,9 +133,11 @@ public struct ContactFumble: Codable, Equatable {
                         travel: yards(out) - fumbled, outOfBounds: true)
         case let .recovered(at, time):
             guard let winner = race.winner else { return nil }
-            // Only a defender runs with it. The play places the offense's line and passer, who are in the
-            // way of a return, but not the defenders downfield of a ball the offense recovers.
-            let returns = winner.defense && at.depth < field.goal && at.depth > field.ownGoal
+            // A defender runs with it. So does the offense's recoverer where the play places the defenders
+            // downfield of the ball, except that on fourth down and after the two-minute warning only the
+            // fumbler can advance it.
+            let runs = winner.defense || (offenseAdvances && (!fumblerOnly || winner.player.id == carrier.id))
+            let returns = runs && at.depth < field.goal && at.depth > field.ownGoal
             let run = returns ? LooseBall.runBack(winner, from: at, at: time, among: contenders, field: field, draws: draws, assuming: a)
                               : (yards: 0, touchdown: false)
             // Yards to the goal line he runs toward from where he secured it.

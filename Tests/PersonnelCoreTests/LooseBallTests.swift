@@ -340,6 +340,31 @@ final class LooseBallTests: XCTestCase {
         XCTAssertEqual(later.players[91]?.contactFumbles, ContactFumbleLine(forced: 1))
         XCTAssertNil(later.players[52]?.contactFumbles)
 
+        // A teammate who runs a fumbled carry into the end zone scores it; the runner keeps his carry but no touchdown.
+        var carry = PlayEvent(id: 1, quarter: 1, seconds: 600, offenseID: 8, down: 2, toGo: 7, spot: 70, kind: .run, yards: 4)
+        carry.carrierID = 28
+        carry.offensiveUnit = [28, 70]
+        carry.defensiveUnit = [91]
+        carry.tackle = TackleCredit(playerID: 91)
+        var read = RunRead(space: 0, zone: true, back: try formation().back, draw: 0.5)
+        read.firstContact = RunRead.Contact(defenderID: 91, escaped: false, yardsFromLine: 3)
+        carry.runRead = read
+        carry.chartedHandoff = true
+        carry.contactFumble = ContactFumble(carrierID: 28, forcedBy: 91, recoveredBy: 70, lost: false, travel: 1, advance: 25)
+        carry.points = 6
+        carry.scoringTeam = 8
+        carry.finishTackleChart()
+        var scored = GameRecord(homeID: 8, awayID: 3)
+        scored.append(carry)
+        XCTAssertEqual(scored.players[28]?.rushes, 1)
+        XCTAssertEqual(scored.players[28]?.rushYards, 4)
+        XCTAssertEqual(scored.players[28]?.rushTD, 0)
+        XCTAssertEqual(scored.players[28]?.rushUsage?.runs[.handoff]?.carries, 1)
+        XCTAssertEqual(scored.players[28]?.rushUsage?.runs.values.reduce(0) { $0 + $1.touchdowns }, 0)
+        XCTAssertFalse(carry.carriedTackleAcrossGoal)
+        XCTAssertEqual(scored.players[70]?.contactFumbles, ContactFumbleLine(ownRecoveries: 1, recoveryYards: 25, recoveryTouchdowns: 1))
+        XCTAssertEqual(carry.film(name: { "Player \($0)" }).chart.first { $0.label == "Fumble advance" }?.value, "25 yards")
+
         let older = Data(#"{"carrierID":85,"forcedBy":91,"recoveredBy":52,"lost":true}"#.utf8)
         let decoded = try JSONDecoder().decode(ContactFumble.self, from: older)
         XCTAssertEqual(decoded, ContactFumble(carrierID: 85, forcedBy: 91, recoveredBy: 52, lost: true))
@@ -394,6 +419,44 @@ final class LooseBallTests: XCTestCase {
         let loose = try XCTUnwrap(ContactFumble.resolveCarry(carry, group: group, carrier: group.back, seed: 9))
         XCTAssertNil(loose.forcedBy, "The only charted contact was missed, so nobody forced it.")
         XCTAssertNotNil(loose.travel)
+    }
+
+    func testTheOffenseAdvancesItsRecoveryOnlyWhereThePlayPlacesTheDefenseAndTheRulesAllow() throws {
+        let group = try formation()
+        var fixed = LooseBall.Assumptions()
+        (fixed.spread, fixed.pop, fixed.carry, fixed.getUp) = (0, 0, 0, 0.3...0.3)
+        let contact = FieldPoint(depth: 4, width: 0)
+        let carrier = group.back, teammate = group.offense[3]
+        func at(_ depth: Double) -> LooseBall.Approach { .run(from: FieldPoint(depth: depth, width: 0), delay: 0) }
+        // A defender twenty yards downfield, as the coverage places him on a catch.
+        let deep = LooseBall.Contender(player: group.defense[9], defense: true, role: .pursuer, arrival: 2, approach: at(24))
+        func settle(_ near: LooseBall.Contender, _ far: LooseBall.Contender, advances: Bool, fumblerOnly: Bool = false) -> ContactFumble? {
+            ContactFumble.settle(carrier: carrier, forcer: group.defense[0], contenders: [near, far, deep], contact: contact,
+                                 momentum: (0, 0), spot: 40, draws: .init(key: 7), snapOffset: 0, offenseAdvances: advances,
+                                 fumblerOnly: fumblerOnly, assuming: fixed)
+        }
+        let blocker = LooseBall.Contender(player: teammate, defense: false, role: .lineman, arrival: 0, approach: at(4))
+        let runner = LooseBall.Contender(player: carrier, defense: false, role: .carrier, arrival: 3, approach: at(-10))
+        // Where the play does not place the defenders downfield, the teammate keeps it where he secured it.
+        let kept = try XCTUnwrap(settle(blocker, runner, advances: false))
+        XCTAssertEqual(kept.recoveredBy, teammate.id)
+        XCTAssertFalse(kept.lost)
+        XCTAssertNil(kept.advance)
+        // Where it does, he runs until the deep defender gets to him, short of the goal line.
+        let advanced = try XCTUnwrap(settle(blocker, runner, advances: true))
+        XCTAssertEqual(advanced.recoveredBy, teammate.id)
+        XCTAssertEqual(advanced.travel, kept.travel)
+        let yards = try XCTUnwrap(advanced.advance)
+        XCTAssertTrue((1..<20).contains(yards), "\(yards)")
+        XCTAssertEqual(advanced.restart(fumbledAt: 44, fourthDownOrLate: false), .offense(44 + (kept.travel ?? 0) + yards))
+        // On fourth down and after the two-minute warning only the fumbler can advance it.
+        XCTAssertNil(try XCTUnwrap(settle(blocker, runner, advances: true, fumblerOnly: true)).advance)
+        let own = LooseBall.Contender(player: carrier, defense: false, role: .carrier, arrival: 0, approach: at(4))
+        let away = LooseBall.Contender(player: teammate, defense: false, role: .lineman, arrival: 3, approach: at(-10))
+        let fumbler = try XCTUnwrap(settle(own, away, advances: true, fumblerOnly: true))
+        XCTAssertEqual(fumbler.recoveredBy, carrier.id)
+        XCTAssertGreaterThan(fumbler.advance ?? 0, 0)
+        XCTAssertNil(try XCTUnwrap(settle(own, away, advances: false)).advance)
     }
 
     func testTheLooseBallRulesDecideWherePlayGoesOn() {
