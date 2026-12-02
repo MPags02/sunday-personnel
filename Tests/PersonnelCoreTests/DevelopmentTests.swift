@@ -108,18 +108,22 @@ final class DevelopmentTests: XCTestCase {
         qb.age = 37
         qb.skills = Skills(power: 86, speed: 68, technique: 90, awareness: 94, hands: 66, stamina: 78)
         var back = qb
+        // A star by any read. The fringe term never applies to him.
+        func chance(_ player: Athlete, _ away: Double) -> Double {
+            DevelopmentWork.retirementChance(player, shareAway: away, standing: player.grade)
+        }
         back.position = .rb
         let playedAllYear = TrainingAttendance(year: game.year, observedWeeks: 18)
         let beforeCut = TrainingAttendance.shareAway(playedAllYear, player: qb, line: PlayerLine(), signed: true)
         let afterCut = TrainingAttendance.shareAway(playedAllYear, player: qb, line: PlayerLine(), signed: false)
-        XCTAssertEqual(DevelopmentWork.retirementChance(qb, shareAway: beforeCut), 0.12, accuracy: 0.00001)
-        XCTAssertEqual(DevelopmentWork.retirementChance(qb, shareAway: afterCut), DevelopmentWork.retirementChance(qb, shareAway: beforeCut))
-        let waiting = DevelopmentWork.retirementChance(qb, shareAway: 1)
-        XCTAssertGreaterThan(waiting, DevelopmentWork.retirementChance(qb, shareAway: 0.5))
+        XCTAssertEqual(chance(qb, beforeCut), 0.12, accuracy: 0.00001)
+        XCTAssertEqual(chance(qb, afterCut), chance(qb, beforeCut))
+        let waiting = chance(qb, 1)
+        XCTAssertGreaterThan(waiting, chance(qb, 0.5))
         XCTAssertLessThan(waiting, 1)
-        XCTAssertGreaterThan(DevelopmentWork.retirementChance(back, shareAway: 1), waiting)
+        XCTAssertGreaterThan(chance(back, 1), waiting)
         qb.age = 45
-        XCTAssertEqual(DevelopmentWork.retirementChance(qb, shareAway: 0), 1)
+        XCTAssertEqual(chance(qb, 0), 1)
     }
 
     func testComebackPricingUsesDatedReceiverFilmUntilNewTargetsReplaceIt() throws {

@@ -136,7 +136,7 @@ public extension Career {
                 let line = statistics[p.id] ?? PlayerLine()
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
                 var preparation = individualReview(p.id)
-                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
                     var deal = m.contracts[p.id]
                     deal?.payYear()
                     if let deal {
@@ -198,7 +198,7 @@ public extension Career {
             let formerClub = taughtAtDeparture ?? season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
             let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
-            if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+            if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
                 // A player who never had a club record still leaves the league. His last club stays unrecorded.
                 let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
                 retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year)]

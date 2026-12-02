@@ -156,12 +156,14 @@ struct ReceiverGroundWork {
 }
 
 enum DevelopmentWork {
-    static func retirementChance(_ player: Athlete, shareAway: Double) -> Double {
+    /// `standing` is the public read of the player. A veteran on the fringe of the league, as the league sees him,
+    /// is likelier to retire. His true overall never enters.
+    static func retirementChance(_ player: Athlete, shareAway: Double, standing: @autoclosure () -> Int) -> Double {
         let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
         if player.age > 40 + laterPeak { return 1 }
         let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06
         let longWait = Double(max(0, player.age - 29 - laterPeak)) * 0.045
-        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - player.grade)) * 0.04) : 0
+        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - standing())) * 0.04) : 0
         return 1 - (1 - ageChance) * (1 - min(1, shareAway * (longWait + fringe)))
     }
 
