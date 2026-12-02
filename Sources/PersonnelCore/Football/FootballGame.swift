@@ -323,10 +323,11 @@ public struct FootballGame {
                 let atWhistle = max(0, seconds - elapsed)
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
-                // The defense can buy a reply when the offense is settling for a go-ahead kick.
-                let finalFieldGoal = quarter == 4 && margin == 0 && down == 4 && lineToGain - spot >= 3
-                    && (5...60).contains(atWhistle) && 117 - spot <= kickRange && event.injuredID == nil
-                    && timeouts[side] > 0 && timeouts[1 - side] > 0
+                // The defense can buy a reply when the offense is settling for a go-ahead kick. It starts once its
+                // timeouts can stop the clock after this down and each one left before the kick; a first down ends it.
+                let finalFieldGoal = quarter == 4 && margin == 0 && (down < 4 || lineToGain - spot >= 3)
+                    && Self.downsBeforeKickCovered(down: down, timeouts: timeouts[1 - side], atWhistle: atWhistle)
+                    && 117 - spot <= kickRange && event.injuredID == nil && timeouts[side] > 0
                 let stopBeforePunt = puntingBeforeHalf && timeouts[1 - side] > 0
                     && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
                         expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
@@ -408,6 +409,13 @@ public struct FootballGame {
         guard before > 120, nextSnap <= 120 else { return nil }
         let endOfHalf = quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
         return endOfHalf ? max(0, min(120, atWhistle)) : nil
+    }
+
+    /// After a stop that leaves the offense facing `down`, the defense needs one timeout for this whistle and one for
+    /// each down still to play before the kick. Without them, or with more time than the offense can run off, it waits.
+    static func downsBeforeKickCovered(down: Int, timeouts: Int, atWhistle: Int) -> Bool {
+        guard (2...4).contains(down), timeouts >= 5 - down else { return false }
+        return (5...min(120, 60 + 40 * (4 - down))).contains(atWhistle)
     }
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
