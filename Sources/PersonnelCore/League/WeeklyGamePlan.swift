@@ -62,7 +62,9 @@ public extension Career {
             for left in [true, false] {
                 let group = Formation(attackers: offense, defenders: defense, nickel: false, heavy: false,
                                       targetDraw: 0, leftEdge: left, offensiveWear: [:], defensiveWear: [:])
-                matchups += [group.edgeMatchup, group.interiorMatchup(overCenter: false), group.interiorMatchup(overCenter: true)]
+                // The staff weighs the opposing rushers through its film read, not their true ratings.
+                matchups += [group.plannedEdgeMatchup, group.plannedInteriorMatchup(overCenter: false),
+                             group.plannedInteriorMatchup(overCenter: true)]
             }
         }
         func pressureRisk(_ duel: ProtectionDuel) -> Double {

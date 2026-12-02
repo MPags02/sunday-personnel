@@ -408,6 +408,8 @@ struct Formation {
     let passer, back, edge, tackle: Athlete
     private(set) var target, corner: Athlete
     private let receiverDraw: Double
+    /// The offensive staff's read of the opponent's players, from the weekly plan.
+    private let attackerRead: [Int: Skills]?
     private(set) var backReadAlignment: BackReadAlignment?
     let protection, rush, pursuit: Double
     let wideZoneBlock, downhillBlock: Double
@@ -418,21 +420,34 @@ struct Formation {
         tackleTechnique * 0.47 + tacklePower * 0.25 + interior * 0.28
     }
 
-    var edgeMatchup: ProtectionDuel {
+    /// The offense's staff read of an opposing player. A club outside a league sees him as he is.
+    func offenseRead(_ player: Athlete) -> Skills { attackerRead?[player.id] ?? player.skills }
+
+    var edgeMatchup: ProtectionDuel { edgeMatchup(rusherSkills: edge.skills) }
+
+    /// The edge matchup as the offensive staff sees it on film before the game.
+    var plannedEdgeMatchup: ProtectionDuel { edgeMatchup(rusherSkills: offenseRead(edge)) }
+
+    private func edgeMatchup(rusherSkills rush: Skills) -> ProtectionDuel {
         ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
                        protection: tackle.skills.edgeProtection(width: edge.style.vertical,
-                                                                 speedAdvantage: edge.skills.speed - edge.skills.power),
-                       rush: edge.skills.edgeRush)
+                                                                 speedAdvantage: rush.speed - rush.power),
+                       rush: rush.edgeRush)
     }
 
-    func interiorMatchup(overCenter: Bool) -> ProtectionDuel {
+    func interiorMatchup(overCenter: Bool) -> ProtectionDuel { interiorMatchup(overCenter: overCenter, planned: false) }
+
+    /// The interior matchup as the offensive staff sees it on film before the game.
+    func plannedInteriorMatchup(overCenter: Bool) -> ProtectionDuel { interiorMatchup(overCenter: overCenter, planned: true) }
+
+    private func interiorMatchup(overCenter: Bool, planned: Bool) -> ProtectionDuel {
         let left = tackle.id == offense[2].id
         let guardPlayer = offense[left ? 3 : 5], center = offense[4]
         let blocker = overCenter ? center : guardPlayer
         let partner = overCenter ? guardPlayer : center
         let rusher = defense[left ? 2 : 1]
         let protection = blocker.skills.interiorProtection(alongside: partner.skills)
-        let rush = rusher.skills.interiorRush
+        let rush = (planned ? offenseRead(rusher) : rusher.skills).interiorRush
         return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher, protection: protection, rush: rush)
     }
 
@@ -496,12 +511,13 @@ struct Formation {
             guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
             ticket += max(0, min(frequency, receiverDraw - start))
             share += frequency
-            let marker = defense[personnel.coverSlot(forReceiver: slot)]
+            // The coordinator weighs the opposing marker through his staff's film read.
+            let marker = offenseRead(defense[personnel.coverSlot(forReceiver: slot)])
             let receiver = offense[slot]
             let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
                 + receiver.skills.technique * (0.72 - speedWeight)
-            let coverage = marker.skills.speed * speedWeight + marker.skills.awareness * 0.28
-                + marker.skills.technique * (0.72 - speedWeight)
+            let coverage = marker.speed * speedWeight + marker.awareness * 0.28
+                + marker.technique * (0.72 - speedWeight)
             let weight = frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
             choices.append((slot, weight))
         }
@@ -554,6 +570,7 @@ struct Formation {
         self.offense = offense
         self.defense = defense
         receiverDraw = targetDraw
+        attackerRead = attackers.club.plan.opponentRead
         passer = offense[0]
         back = offense[1]
         let outside = targetDraw < 0.31 ? 7 : 8
