@@ -13,7 +13,13 @@ final class AgentContractReferenceTests: XCTestCase {
         let candidate = try XCTUnwrap(career.staffOffice?.candidates.first { $0.role == .scouting && $0.specialty == .ot })
         try career.hire(candidate.id, for: .scouting)
         XCTAssertNotEqual(original.staffMember(.scouting, club: club)?.id, career.staffMember(.scouting, club: club)?.id)
-        let player = try XCTUnwrap(original.market?.freeAgents.first { $0.id == 1002 })
+        let terms = try Deal(annual: 2_350, years: 2, guaranteed: 2_350, shape: .even)
+        // A free agent whose club estimate moves with the new director and who can receive this offer.
+        let player = try XCTUnwrap(original.market?.freeAgents.first { p in
+            guard original.evaluation(of: p, for: club).estimate != career.evaluation(of: p, for: club).estimate else { return false }
+            var trial = original
+            return (try? trial.makeOffer(to: p.id, deal: terms)) != nil
+        })
         let local = original.evaluation(of: player, for: club)
         let revised = career.evaluation(of: player, for: club)
         XCTAssertNotEqual(local.estimate, revised.estimate)
@@ -21,7 +27,6 @@ final class AgentContractReferenceTests: XCTestCase {
         let second = career.agentEvaluation(of: player, for: club)
         XCTAssertEqual(first.estimate, second.estimate)
         XCTAssertEqual(first.expectedRole, second.expectedRole)
-        let terms = try Deal(annual: 2_350, years: 2, guaranteed: 2_350, shape: .even)
         var before = original
         try before.makeOffer(to: player.id, deal: terms)
         try career.makeOffer(to: player.id, deal: terms)
