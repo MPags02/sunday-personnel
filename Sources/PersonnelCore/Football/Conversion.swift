@@ -27,10 +27,10 @@ extension PlayEvent {
 
 enum Conversion {
     static func kick(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
-                     result: Double, draw: inout RandomSource) {
+                     result: Double, wear: [Int: Double] = [:], draw: inout RandomSource) {
         let kicker = scoring.placekicker
         let protection = scoring.specialTeams(.kickProtection, specialist: kicker)
-        let rush = defending.specialTeams(.kickRush)
+        let rush = defending.specialTeams(.kickRush, wear: wear)
         event.extraPointKickerID = kicker.id
         event.extraPointPersonnel = ExtraPointPersonnel(kicking: protection.map(\.id), rushing: rush.map(\.id))
         guard result >= kickChance(kicker) else {

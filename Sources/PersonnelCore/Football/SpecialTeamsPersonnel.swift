@@ -45,7 +45,8 @@ extension AvailableRoster {
             let recent = club.plan.scrimmageLoad?[player.id] ?? 0
             return nextSeries + 6 * recent + 8 * wear[player.id, default: 0]
         }
-        if traveling {
+        // The placekick rush also picks its corners by the outside rush and the next defensive series.
+        if traveling || duty == .kickRush {
             var scores: [Int: Double] = [:]
             for (rank, player) in corners.enumerated() { scores[player.id] = duty.cornerFit(player) - cornerCost(rank, player) }
             var candidates = corners.filter { player in !assigned.values.contains { $0.id == player.id } }
@@ -85,7 +86,8 @@ private extension SpecialTeamsUnit {
         case .puntReturn: return 0.50 * skills.technique + 0.30 * skills.power + 0.20 * skills.speed
         case .kickoffCoverage: return 0.60 * skills.speed + 0.25 * skills.awareness + 0.15 * skills.technique
         case .kickoffReturn: return 0.55 * skills.technique + 0.30 * skills.speed + 0.15 * skills.power
-        case .kickProtection, .kickRush: return 0
+        case .kickRush: return 0.55 * skills.speed + 0.45 * skills.technique
+        case .kickProtection: return 0
         }
     }
 }

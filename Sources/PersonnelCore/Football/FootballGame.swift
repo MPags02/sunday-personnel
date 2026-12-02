@@ -146,7 +146,7 @@ public struct FootballGame {
             down += 1
         } else if !kneel && (endOfHalfKick || kick || readyToKick) {
             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
-            event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
+            event.defensiveUnit = defenders.specialTeams(.kickRush, wear: wear).map(\.id)
             let accuracy = placekicking.accuracy(from: kickDistance)
             event.carrierID = kicker.id
             if random.unit() < accuracy {
@@ -1239,7 +1239,7 @@ public struct FootballGame {
             if two {
                 Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: attempt, draw: &tryDraw)
             } else {
-                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt, draw: &kickDraw)
+                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt, wear: wear, draw: &kickDraw)
             }
         }
     }
