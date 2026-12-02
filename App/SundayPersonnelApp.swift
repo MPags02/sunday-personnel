@@ -27,6 +27,19 @@ struct SundayPersonnelApp: App {
         run { [disk] in (try disk.install(incoming, replacing: incoming.replacesLocal), nil) }
     }
 
+    /// UI tests start from a frozen career file at a known state. It goes through the same import a player uses,
+    /// and replaces any copy an earlier test left behind. Players never set this variable.
+    func openFixtureIfRequested() -> Bool {
+        guard let path = ProcessInfo.processInfo.environment["SUNDAY_CAREER_FIXTURE"] else { return false }
+        run { [disk] in
+            var data = try Data(contentsOf: URL(fileURLWithPath: path))
+            if path.hasSuffix(".lzma") { data = try (data as NSData).decompressed(using: .lzma) as Data }
+            let career = try disk.install(try disk.previewImport(data), replacing: true)
+            return try disk.resume(career.id)
+        }
+        return true
+    }
+
     func newCareer() {
         run { [disk] in
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
@@ -103,7 +116,7 @@ struct CareerHome: View {
         }
         .disabled(store.busy)
         .overlay { if store.busy { ProgressView().padding().background(.regularMaterial, in: Capsule()) } }
-        .task { store.list() }
+        .task { if !store.openFixtureIfRequested() { store.list() } }
         .alert("Career update", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button("OK") { store.error = nil }
         } message: { Text(store.error ?? "") }
