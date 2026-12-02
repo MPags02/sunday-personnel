@@ -150,6 +150,8 @@ public struct Valuation: Equatable {
     public internal(set) var receiving: ReceivingOutlook?
     public internal(set) var undraftedOffer: Deal?
     var unsignedSpringRound: Int?
+    /// Regular-season weeks completed while a player unsigned since spring is still available. Never saved.
+    var unsignedSeasonWeeks: Int?
     /// The signed incumbent the coach would start ahead of this free agent. Display only.
     public internal(set) var preferredIncumbent: Athlete?
     public var coachPrefers: String? { preferredIncumbent?.name }

@@ -93,10 +93,20 @@ public struct LeagueMarket: Codable, Equatable {
     static func neutralListing(_ players: [Athlete]) -> [Athlete] {
         players.sorted { $0.id < $1.id }
     }
+    /// The league minimum salary, in thousands.
+    static let minimumSalary = 750
+    /// Regular-season weeks after week one. Over them a player unsigned since spring lowers his ask to the minimum salary.
+    static let inSeasonAskWeeks = 17
 
     func acceptanceTarget(for value: Valuation) -> Double {
         let negotiatingRound = phase == .season ? max(round, value.unsignedSpringRound ?? 0) : round
-        return Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
+        let target = Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
+        let minimum = Double(Self.minimumSalary)
+        guard let weeks = value.unsignedSeasonWeeks, target > minimum else { return target }
+        // A veteran unsigned since spring opens the season at his spring floor and lowers his ask by the same amount
+        // each week, so the minimum salary meets it by the final regular-season week. Each spring starts a fresh ask.
+        let elapsed = Double(min(weeks, Self.inSeasonAskWeeks)) / Double(Self.inSeasonAskWeeks)
+        return target - (target - minimum) * elapsed
     }
     public var phase: LeaguePhase = .season
     public let cap: Int
@@ -492,7 +502,8 @@ public extension Career {
         if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
-                         unsignedSpringRound: springRound, returnJob: extra > 0 ? job : nil)
+                         unsignedSpringRound: springRound, unsignedSeasonWeeks: springRound == nil ? nil : max(0, week - 1),
+                         returnJob: extra > 0 ? job : nil)
     }
 
     mutating func release(_ playerID: Int) throws {
