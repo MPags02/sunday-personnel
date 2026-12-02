@@ -38,3 +38,4 @@ Sunday Personnel is a single-player football front-office game: a seeded Swift e
 - #234: QB pay should line up more closely with NFL cap shares; flatten the elite QB curve with the damping other positions use.
 - #239: true ratings show the instant a player joins the GM's club, and stay visible for his own departed free agents through that offseason's free agency.
 - Stats: land within believable NFL bounds with season-to-season variety. Never clamp or prevent outlier games (a 7-touchdown game can happen); fix mechanisms, don't pin league averages.
+- #211: a scrambling quarterback run down behind the line of scrimmage is a sack, credited to the pursuer.
