@@ -396,7 +396,10 @@ public extension Career {
             market?.newsYear = offseason ? year + 1 : year
             market?.newsWeek = week
         }
-        if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
+        if draft == nil {
+            draft = DraftOffice(year: year + 1, random: &random)
+            assignCeilings()
+        }
         if seasonEnded { recordFinalDraftSlots() }
         if draft?.board.first?.publicRank == nil { draft?.rankPublicBoard() }
         if staffOffice == nil {

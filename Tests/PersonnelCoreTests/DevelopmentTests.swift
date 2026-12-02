@@ -181,6 +181,8 @@ final class DevelopmentTests: XCTestCase {
             var player = template, random = RandomSource(seed: seed)
             player.age = age
             player.skills = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 70, stamina: 70)
+            // Room to grow everywhere, so the template's own ceiling never caps the preparation being tested.
+            player.ceiling = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
             DevelopmentWork.train(&player, season: line, local: line, plan: nil, coach: nil,
                                   shareAway: away, recovering: injured, random: &random)
             return player

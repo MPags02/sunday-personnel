@@ -54,6 +54,7 @@ final class SeasonFieldPracticeTests: XCTestCase {
             var player = try XCTUnwrap(club.depth(at: position).first)
             player.age = 24
             player.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
+            player.ceiling = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
             let sample = try XCTUnwrap(SeasonFieldPractice(player: player.id, instruction: teaching, reportingClub: 0,
                                                           files: [0: [player.id: 3]]))
             func spring(_ samples: SeasonFieldPractice?, used: Bool, rehab: Bool = false, away: Double = 0) -> Athlete {
