@@ -1057,7 +1057,7 @@ public struct FootballGame {
         let gunner = coverage[leftArrived ? 2 : 3]
         let teammate = returning[leftArrived ? 1 : 2]
         let blocking = teammate.skills.technique
-        let space = release.first.margin - 5.0
+        let space = release.returnSpace
         let start = 100 - landing
         if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
                                            risk: runner.style.risk, directional: directional, seed: random.state) {

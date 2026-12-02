@@ -71,6 +71,13 @@ public struct PuntRelease: Codable, Equatable {
             + (punter.skills.technique - 65) * 0.004 + (aim == .distance ? -0.05 : 0.08) + variation))
     }
 
+    /// Yards the first gunner closes while the returner secures the catch and turns upfield.
+    /// The return itself starts from the same point: its space is the margin less this distance.
+    static let secureAndTurn = 5.0
+
+    /// The space the returner can expect once he has the ball, before any blocking.
+    var returnSpace: Double { first.margin - Self.secureAndTurn }
+
     func shouldSignal(at receivingYard: Int, risk: Double) -> Bool {
         // A marginal opening at the 10 is worth less than securing a clean possession.
         // Inside the 5 the returner has already passed up the option of letting it bounce.
@@ -78,7 +85,8 @@ public struct PuntRelease: Codable, Equatable {
         let deep = min(1, max(0, (24 - yard) / 12)) * min(1, max(0, yard / 6))
         let upfield = min(1, max(0, (yard - 24) / 14))
         let needed = 1 + 5.8 * deep - 2.0 * upfield
-        return first.margin + (risk - 0.5) * 12 < needed
+        // He judges the gunner where he will be after the catch, not where he is when the ball arrives.
+        return returnSpace + (risk - 0.5) * 12 < needed
     }
 
     func usedOutside(_ id: Int) -> Bool { left.helperID == id || right.helperID == id }

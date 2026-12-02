@@ -66,13 +66,29 @@ final class PuntReleaseTests: XCTestCase {
     }
 
     func testReturnerWeighsTheSameOpeningAgainstFieldPositionAndHisOwnRisk() {
-        let left = PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: 4)
-        let right = PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: 11)
+        let left = PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: 9)
+        let right = PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: 14)
         let release = PuntRelease(left: left, right: right)
         XCTAssertTrue(release.shouldSignal(at: 12, risk: 0.5))
         XCTAssertFalse(release.shouldSignal(at: 34, risk: 0.5))
         XCTAssertFalse(release.shouldSignal(at: 12, risk: 0.9))
         XCTAssertTrue(release.shouldSignal(at: 34, risk: 0.05))
+    }
+
+    func testReturnerChargesTheGunnersClosingWhileHeSecuresTheCatch() {
+        func release(_ margin: Double) -> PuntRelease {
+            PuntRelease(left: PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: margin),
+                        right: PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: margin + 6))
+        }
+        // Three yards away when the ball arrives, the gunner is on him as he tucks it.
+        XCTAssertTrue(release(3).shouldSignal(at: 30, risk: 0.5))
+        XCTAssertLessThan(release(3).returnSpace, 0)
+        // A returner who takes chances still runs under that pressure.
+        XCTAssertFalse(release(3).shouldSignal(at: 30, risk: 1.0))
+        // Real room in the open field is still returned; the same room at his 12 is not worth it.
+        XCTAssertFalse(release(9).shouldSignal(at: 30, risk: 0.5))
+        XCTAssertTrue(release(9).shouldSignal(at: 12, risk: 0.5))
+        XCTAssertEqual(release(9).returnSpace, 9 - PuntRelease.secureAndTurn)
     }
 
     func testFiledPuntsUseBothActualGunnersAndOnlyCommittedBlockers() throws {
