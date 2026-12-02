@@ -36,7 +36,8 @@ final class TacklesForLossTests: XCTestCase {
     func testGameAndArchiveMatchAndOnlyTheSoleSackerGetsALossAtTheGoalPlane() throws {
         let clubs = Career(seed: 64513).clubs
         var foundShared = false, foundSafety = false
-        for index in 0..<16 {
+        // Check sixteen games, then keep going until a shared sack and a sole sack have both appeared.
+        for index in 0..<24 where index < 16 || !(foundShared && foundSafety) {
             var sim = try FootballGame(home: clubs[index], away: clubs[index + 8], seed: UInt64(76243 + index))
             let book = sim.finish()
             let fixture = Fixture(id: index, week: 1, home: book.homeID, away: book.awayID)

@@ -98,16 +98,25 @@ final class ReceiverMotionTests: XCTestCase {
     }
 
     func testLostReceiverHandoffSurvivesReopeningAndChangesPossessionAtTheBall() throws {
-        let seed: UInt64 = 962003
-        var career = Career(seed: seed)
-        try career.acceptJob(career.openings[0])
-        let date = try XCTUnwrap(career.schedule.first { $0.id == 25 })
-        let home = career.weeklyPlan(for: date.home, against: date.away).team
-        let away = career.weeklyPlan(for: date.away, against: date.home).team
-        var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(date.id))
-        let stored = try JSONEncoder().encode(game.finish())
+        // Take the first opening-season game in which a receiver loses a motion handoff. It is rare, so look
+        // through more than one league if needed.
+        let lost: (GameRecord) -> Int? = { $0.events.firstIndex { $0.receiverMotion?.handoff == true && $0.kind == .fumble } }
+        var found: GameRecord?
+        for seed: UInt64 in [962003, 168817, 507301, 640239, 42607] where found == nil {
+            var career = Career(seed: seed)
+            try career.acceptJob(career.openings[0])
+            for date in career.schedule where date.week <= 18 && found == nil {
+                let home = career.weeklyPlan(for: date.home, against: date.away).team
+                let away = career.weeklyPlan(for: date.away, against: date.home).team
+                var game = try FootballGame(home: home, away: away, seed: seed * 5141 + UInt64(date.id))
+                let book = game.finish()
+                if lost(book) != nil { found = book }
+            }
+        }
+        let book = try XCTUnwrap(found)
+        let stored = try JSONEncoder().encode(book)
         let box = try JSONDecoder().decode(GameRecord.self, from: stored)
-        let index = try XCTUnwrap(box.events.firstIndex { $0.receiverMotion?.handoff == true && $0.kind == .fumble })
+        let index = try XCTUnwrap(lost(box))
         let play = box.events[index]
         let runner = try XCTUnwrap(play.carrierID)
         let motion = try XCTUnwrap(play.receiverMotion)
