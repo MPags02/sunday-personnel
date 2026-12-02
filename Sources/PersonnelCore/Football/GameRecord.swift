@@ -418,6 +418,8 @@ public struct PlayerLine: Codable, Equatable {
     /// Dropbacks played in one of the five offensive-line slots. Older boxes omit this count.
     public var linePassSnaps: Int?
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
+    /// Yards lost on sacks taken. Older boxes did not file it.
+    public var sackLoss: SackLoss?
     public var spikes: Int?
     public var rushes = 0, rushYards = 0, rushTD = 0
     public var rushUsage: RushUsage?
@@ -831,7 +833,11 @@ public struct GameRecord: Codable, Equatable {
                     if event.points >= 6 { players[qb, default: PlayerLine()].passTD += 1 }
                 }
                 if event.kind == .interception { players[qb, default: PlayerLine()].interceptions += 1 }
-            case .sack: players[qb, default: PlayerLine()].sacksTaken += 1
+            case .sack:
+                players[qb, default: PlayerLine()].sacksTaken += 1
+                var loss = players[qb]?.sackLoss ?? SackLoss()
+                loss.add(SackLoss(count: 1, yards: max(0, -event.yards)))
+                players[qb, default: PlayerLine()].sackLoss = loss
             default: break
             }
         }

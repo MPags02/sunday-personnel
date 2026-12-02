@@ -491,7 +491,8 @@ public enum Evaluation {
             guard dropbacks > 0 else {
                 return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
             }
-            let net = Double(film.passYards + (scramble?.yards ?? 0) - film.sacksTaken * 6 - film.interceptions * 40)
+            let sackYards = (film.sackLoss ?? SackLoss()).evaluationYards(sacks: Double(film.sacksTaken))
+            let net = Double(film.passYards + (scramble?.yards ?? 0) - film.interceptions * 40) - sackYards
             sample = min(1, Double(max(film.attempts + (scramble?.carries ?? 0), 1)) / 180)
             let keeps = film.rushUsage.flatMap { quarterbackRuns?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
             performance = min(8, max(-8, net / Double(dropbacks) - 5.5 + keeps))

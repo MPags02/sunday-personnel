@@ -389,6 +389,9 @@ extension PlayerLine {
         passYards += game.passYards
         interceptions += game.interceptions
         sacksTaken += game.sacksTaken
+        if let measured = game.sackLoss {
+            if sackLoss == nil { sackLoss = measured } else { sackLoss?.add(measured) }
+        }
         passTD += game.passTD
         rushes += game.rushes
         rushYards += game.rushYards
