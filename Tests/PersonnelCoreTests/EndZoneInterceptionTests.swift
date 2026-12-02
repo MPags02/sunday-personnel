@@ -83,21 +83,23 @@ final class EndZoneInterceptionTests: XCTestCase {
     }
 
     func testEveryGoalLineInterceptionReconcilesToTheNextSnapBoxScoreAndFilm() throws {
-        let seed: UInt64 = 99113
-        var league = Career(seed: seed)
-        try league.acceptJob(league.openings[0])
         var seen = Set<String>()
-        for fixture in league.schedule where fixture.week <= 18 {
-            let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
-            let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
-            var match = try FootballGame(home: home, away: away, seed: seed &* 5141 &+ UInt64(fixture.id))
-            let game = match.finish()
-            for index in game.events.indices where game.events[index].kind == .interception {
-                seen.formUnion(try reconcile(game, at: index))
+        // A season can pass without an end-zone touchback, so later seasons widen the sample until both finishes appear.
+        for seed: UInt64 in [99113, 99114, 99115, 99116] where !seen.isSuperset(of: ["touchback", "returned"]) {
+            var league = Career(seed: seed)
+            try league.acceptJob(league.openings[0])
+            for fixture in league.schedule where fixture.week <= 18 {
+                let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
+                let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
+                var match = try FootballGame(home: home, away: away, seed: seed &* 5141 &+ UInt64(fixture.id))
+                let game = match.finish()
+                for index in game.events.indices where game.events[index].kind == .interception {
+                    seen.formUnion(try reconcile(game, at: index))
+                }
             }
         }
         // One season can have no momentum award or stop in the end zone. The next test finds those.
-        XCTAssertTrue(seen.isSuperset(of: ["touchback", "returned"]))
+        XCTAssertTrue(seen.isSuperset(of: ["touchback", "returned"]), "\(seen)")
     }
 
     func testMomentumAwardsAndStopsInTheEndZoneReconcileOnGoalLineDrives() throws {
