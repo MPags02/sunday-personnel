@@ -621,7 +621,11 @@ public extension Career {
                 let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
                 let reserveCompetition = pos == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: fundedQuarterbacks) : 0
-                let score = DraftCapital.talent(estimated, at: pos) + roleValue - reserveCompetition
+                // A club values the room it thinks a prospect has to grow, never his hidden ceiling.
+                let upside = potentialRead(of: p.athlete, current: estimated, seasons: 0, observer: owner,
+                                           quality: proScoutQuality(for: pos, club: owner))
+                let projected = estimated + Int((Double(upside.midpoint - estimated) * DraftCapital.upsideWeight).rounded())
+                let score = DraftCapital.talent(projected, at: pos) + roleValue - reserveCompetition
                     + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
                 if score > (best?.score ?? -.infinity) { best = (p.id, score) }
             }

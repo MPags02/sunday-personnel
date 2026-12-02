@@ -2,6 +2,9 @@ import Foundation
 
 /// One grade describes execution at a position. Draft capital also buys the work available at that position.
 enum DraftCapital {
+    /// The share of a prospect's scouted room to grow that a club counts as present value on draft day.
+    static let upsideWeight = 0.4
+
     static func talent(_ grade: Int, at position: Position) -> Double {
         let starterCost = Double(position.starterSalary)
         let reserveShare = Double(position.rosterSize - position.startingJobs) / Double(position.rosterSize)
