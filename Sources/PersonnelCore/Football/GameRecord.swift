@@ -159,9 +159,15 @@ public struct PressureReference: Codable, Equatable {
     private static let edgeWithInsideHelp = [7, 5, 26, 20]
     private static let interiorWithInsideHelp = [5, 5, 20, 18]
 
-    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge) {
+    // A rusher no one blocked: interior then edge, each underneath then deep. Measured first pressures.
+    private static let unblockedRates = [21, 64, 8, 45]
+
+    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge,
+         unblocked: Bool = false) {
         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
         switch lane {
+        case let lane? where unblocked:
+            expectedHundredths = Self.unblockedRates[(lane == .edge ? 2 : 0) + (deep ? 1 : 0)]
         case .edge where helped && helpLane == .interior:
             expectedHundredths = Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
         case .interior where helped && helpLane == .interior:
@@ -484,7 +490,7 @@ public struct GameRecord: Codable, Equatable {
         let reference: PressureReference?
         if let helped, let coverage {
             reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
-                                          pressured: pressured, lane: lane, helpLane: helpLane)
+                                          pressured: pressured, lane: lane, helpLane: helpLane, unblocked: blocker == nil)
         } else { reference = nil }
         if let blocker {
             if let helped {

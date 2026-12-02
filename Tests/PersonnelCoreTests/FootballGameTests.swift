@@ -351,7 +351,7 @@ final class FootballGameTests: XCTestCase {
             let freeRush = passes.reduce(0.0) { sum, snap in
                 guard let pass = snap.pass, let blitz = pass.blitz, blitz.blockerID == nil else { return sum }
                 let reference = PressureReference(deep: pass.lookedDeep, helped: false, manPressure: snap.coverage == .press,
-                                                  pressured: blitz.arrivedFirst && pass.pressured, lane: blitz.lane)
+                                                  pressured: blitz.arrivedFirst && pass.pressured, lane: blitz.lane, unblocked: true)
                 return sum + reference.expected
             }
             XCTAssertEqual(blocking.reduce(0) { $0 + $1.expected } + freeRush, rushing.reduce(0) { $0 + $1.expected }, accuracy: 0.001)
