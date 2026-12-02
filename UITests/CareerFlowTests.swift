@@ -237,9 +237,20 @@ final class CareerFlowTests: XCTestCase {
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).element(boundBy: 1)
         XCTAssertTrue(player.waitForExistence(timeout: 10))
         XCTAssertTrue(player.label.contains("WR · ") && player.label.contains(" OVR"), player.label)
+        capture("Free agent list", in: app)
+        // A contested job shows its own role line. Capture one when this market has it.
+        let contested = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-' AND label CONTAINS 'Competing to start'")).firstMatch
+        if contested.waitForExistence(timeout: 3) {
+            tap(contested, app: app)
+            XCTAssertTrue(app.textFields["annual-offer"].waitForExistence(timeout: 10))
+            capture("Free agent card competing to start", in: app)
+            tap(app.navigationBars.buttons["Free agents"], app: app)
+            XCTAssertTrue(player.waitForExistence(timeout: 10))
+        }
         tap(player, app: app)
         assertVisibleWithoutScrolling(app.textFields["annual-offer"], in: app)
         assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
+        capture("Free agent card", in: app)
         let openingRoom = app.descendants(matching: .any).matching(identifier: "contract-room-2026").firstMatch
         for _ in 0..<8 where !openingRoom.exists || !openingRoom.isHittable { app.swipeUp() }
         XCTAssertTrue(openingRoom.exists, "Price the offer even before nominating a release.")

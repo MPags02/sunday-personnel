@@ -317,7 +317,7 @@ struct DealEditor: View {
                             LabeledContent("Agent priority", value: value.agentFocus(for: player))
                         } else {
                             DisclosureGroup {
-                                if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
+                                if let preference = career.coachPreferenceLine(value, observer: club) { Text(preference) }
                                 Text(career.proScoutingReport(for: player, observer: club).film)
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
                                 if let outlook = career.specialistMarketOutlook(for: player) {

@@ -142,7 +142,9 @@ public struct Valuation: Equatable {
     public internal(set) var receiving: ReceivingOutlook?
     public internal(set) var undraftedOffer: Deal?
     var unsignedSpringRound: Int?
-    public internal(set) var coachPrefers: String?
+    /// The signed incumbent the coach would start ahead of this free agent. Display only.
+    public internal(set) var preferredIncumbent: Athlete?
+    public var coachPrefers: String? { preferredIncumbent?.name }
     var returnJob: ReturnJobValue?
     public var roleIncludingReturns: String { returnJob.map { job + " + " + $0.label } ?? job }
     public var unsignedMarketNote: String? {

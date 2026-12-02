@@ -77,8 +77,13 @@ extension Career {
         let seats = player.position.startingJobs(in: team.plan)
         guard let rank = ranked.firstIndex(where: { $0.player.id == player.id }), rank >= seats,
               let incumbent = ranked.prefix(seats).last else { return value }
-        value.coachPrefers = incumbent.player.name
+        value.preferredIncumbent = incumbent.player
         return value
+    }
+
+    /// Names the coach's preferred incumbent with the observing club's scouted overall.
+    public func coachPreferenceLine(_ value: Valuation, observer: Int) -> String? {
+        value.preferredIncumbent.map { "Coach leans toward " + nameWithOverall($0, observer: observer) }
     }
 
     private func rankedOpeningCandidates(in team: GameClub, at position: Position,

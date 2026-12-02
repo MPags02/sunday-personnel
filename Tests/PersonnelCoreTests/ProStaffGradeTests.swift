@@ -102,6 +102,45 @@ final class ProStaffGradeTests: XCTestCase {
         XCTAssertNil(game.scoutedContractValue(of: candidate, for: club).coachPrefers)
     }
 
+    func testCoachPreferenceNamesTheIncumbentWithTheObservingClubsScoutedOverall() throws {
+        var game = Career(seed: 41827)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let style = try XCTUnwrap(game.clubs[club].depth(at: .c).first).style
+        func center(_ id: Int, _ name: String, _ skill: Double) -> Athlete {
+            Athlete(id: id, name: name, position: .c, age: 28,
+                    skills: Skills(power: skill, speed: skill, technique: skill, awareness: skill,
+                                   hands: skill, stamina: skill), style: style)
+        }
+        let first = center(900_001, "Current starter", 43)
+        let second = center(900_002, "Returning reserve", 94)
+        let candidate = center(900_003, "Incoming center", 72)
+        game.clubs[club].players.removeAll { $0.position == .c }
+        game.clubs[club].players += [first, second]
+        game.market?.phase = .freeAgency
+        game.market?.freeAgents.append(candidate)
+        let price = game.evaluation(of: candidate, for: club)
+        let card = game.scoutedContractValue(of: candidate, for: club)
+
+        // The line carries the observing club's scouted range, never the simulated grade.
+        let report = game.proScoutingReport(for: second, observer: club)
+        XCTAssertFalse(report.lastSeasonTeammate)
+        let line = try XCTUnwrap(game.coachPreferenceLine(card, observer: club))
+        XCTAssertEqual(line, "Coach leans toward \(second.name) · \(report.range) OVR")
+        XCTAssertEqual(line, "Coach leans toward " + game.nameWithOverall(second, observer: club))
+        XCTAssertTrue(report.range.contains("–"))
+        XCTAssertNil(game.coachPreferenceLine(price, observer: club))
+
+        // Decisions still read only whether a preference exists.
+        XCTAssertEqual(card.preferredIncumbent?.id, second.id)
+        XCTAssertEqual(card.coachPrefers, second.name)
+        XCTAssertEqual(card.job, "Competing to start")
+        XCTAssertEqual(card.estimate, price.estimate)
+        XCTAssertEqual(card.expectedRole, price.expectedRole)
+        XCTAssertEqual(card.projectedGrade, price.projectedGrade)
+        XCTAssertEqual(game.clubs[club].depth(at: .c).map(\.id), [first.id, second.id])
+    }
+
     func testMarketUsesTheObservingDirectorAndAvailablePositionFilm() throws {
         var game = Career(seed: 67304)
         let club = game.openings[0]

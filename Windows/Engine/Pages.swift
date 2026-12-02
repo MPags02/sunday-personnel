@@ -670,7 +670,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if let cover, cover.player.id == a.id {
             detail.insert("Emergency kicker · \(cover.report)", at: 0)
         } else if let kicking = a.placekickReport { detail.append("Placekicking · \(kicking)") }
-        if market { detail.insert(agentView(a, value: v), at: 1) }
+        if market { detail.insert(agentView(a, value: v, in: g, observer: t.id), at: 1) }
         if !market {
             if let practice = g.proScoutingReport(for: a, observer: t.id).practiceWithLimitedFilm {
                 detail.insert(practice, at: 0)

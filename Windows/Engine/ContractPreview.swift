@@ -1,8 +1,9 @@
 import Foundation
 
-func agentView(_ player: Athlete, value: Valuation, receivingJob: (role: String, offense: String)? = nil) -> String {
+func agentView(_ player: Athlete, value: Valuation, in game: Career, observer: Int,
+               receivingJob: (role: String, offense: String)? = nil) -> String {
     var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
-    if let incumbent = value.coachPrefers { lines.append("Coach leans toward " + incumbent) }
+    if let preference = game.coachPreferenceLine(value, observer: observer) { lines.append(preference) }
     if let note = value.unsignedMarketNote { lines.append(note) }
     if let room = value.receiving {
         lines.append("Projected QB · " + room.quarterbacks)
@@ -52,6 +53,6 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
         "The offer exceeds the club's signing budget in " + over.joined(separator: ", ") + "."
     if outlook.needsRosterSpot { page.subtitle += " Choose a player to release if the offer wins." }
     page.context = agentView(player, value: game.scoutedContractValue(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil),
-                             receivingJob: game.receivingJob(for: player.position, at: id))
+                             in: game, observer: id, receivingJob: game.receivingJob(for: player.position, at: id))
     return page
 }

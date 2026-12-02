@@ -240,12 +240,12 @@ func respond(_ r: Request) throws -> Page {
         var page = Page(screen: "Roster spot", title: player.name, subtitle: full ? "Your roster is full. Choose who gives up his spot if the player signs." : "The player you choose stays on your roster until this offer wins.")
         let base = game.scoutedContractValue(of: player, for: club)
         let rosterNote = full ? page.subtitle + "\n\n" : ""
-        page.rows = [Entry(key: "", cells: ["Keep current roster"], detail: rosterNote + agentView(player, value: base))]
+        page.rows = [Entry(key: "", cells: ["Keep current roster"], detail: rosterNote + agentView(player, value: base, in: game, observer: club))]
         let support: Set<Position> = base.receiving == nil ? [] : [.qb, .ot, .og, .c]
         for option in game.releaseOptions(for: player, club: club) {
             let changesJob = option.player.position == player.position || support.contains(option.player.position)
             let value = changesJob ? game.scoutedContractValue(of: player, for: club, releasing: option.id) : base
-            page.rows.append(Entry(key: String(option.id), cells: [option.label], detail: option.summary + "\n\n" + agentView(player, value: value)))
+            page.rows.append(Entry(key: String(option.id), cells: [option.label], detail: option.summary + "\n\n" + agentView(player, value: value, in: game, observer: club)))
         }
         return page
     }

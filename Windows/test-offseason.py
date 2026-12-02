@@ -182,9 +182,11 @@ def test_spring_offer_describes_the_coachs_actual_opening(send):
         incumbent_line = next((line for line in base if line.startswith("Coach leans toward ")), None)
         if not incumbent_line:
             continue
+        # The line reads "Coach leans toward NAME · RANGE OVR", matching the end of his release label.
         incumbent = incumbent_line.removeprefix("Coach leans toward ")
+        assert incumbent.endswith(" OVR"), incumbent_line
         choices = send("releaseOptions", key=player["key"])["rows"]
-        release = next((choice for choice in choices if f" · {incumbent} · " in choice["cells"][0]), None)
+        release = next((choice for choice in choices if choice["cells"][0].endswith(f" · {incumbent}")), None)
         if not release:
             continue
         promotion = send("previewTerms", **terms, releasing=int(release["key"]))["context"].splitlines()
