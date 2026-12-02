@@ -60,7 +60,7 @@ struct ReceptionHelpAssignments {
     /// stop, shares the tackle; a later one helps. The spot, the yards and the first tackler never change.
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
                 safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
-                yardsToGoal: Int? = nil, deep: Bool = false) -> (id: Int, shared: Bool)? {
+                yardsToGoal: Int? = nil, deep: Bool = false, catchPace: Double? = nil) -> (id: Int, shared: Bool)? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -80,7 +80,10 @@ struct ReceptionHelpAssignments {
         // The receiver's pace after the catch and how long he stays up once he is held.
         let stride = min(1, Double(yardsAfterCatch) / 5)
         let speed = max(2.0, 3.1 + 2.2 * stride + (receiver.skills.speed - 68) * 0.028 + path.unit() - 0.5)
-        let forwardSpeed = speed * (0.30 + 0.58 * stride + 0.24 * path.unit())
+        let afterCatch = speed * (0.30 + 0.58 * stride + 0.24 * path.unit())
+        // A receiver caught in stride is still running at that pace when he is met.
+        let atCatch = catchPace ?? 1.6
+        let forwardSpeed = max(afterCatch, atCatch)
         let balance = (receiver.skills.power + receiver.skills.technique - primary.skills.power - primary.skills.technique) / 2
         let duration = max(0.35, min(2.15, 0.65 + 0.90 * path.unit() + balance * 0.009))
         let grip = HeldRunDrive.grip(runner: receiver, tackler: primary, tired: 0)
@@ -88,7 +91,9 @@ struct ReceptionHelpAssignments {
         guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: forwardSpeed, runner: receiver,
                                        tackler: primary, tired: 0) else { return nil }
         let before = Double(yardsAfterCatch) - soloTravel
-        let atContact = flight + before / max(1.0, (forwardSpeed + 1.6) / 2)
+        // He gets to the first tackler at least as fast as any receiver accelerating to a defender.
+        let toContact = max(OpenFieldChase.topSpeed(receiver) * 0.5, (forwardSpeed + atCatch) / 2)
+        let atContact = flight + before / toContact
         let depth = Double(geometry.airYards) + before
         var earliest: (helper: Int, time: Double, shared: Bool)?
         for pursuit in candidates where pursuit.defender.id != primary.id {
@@ -188,11 +193,14 @@ struct OpenFieldChase {
                                 depthSpeed: held.settled ? 0 : dropSpeed, fromHigh: fromHigh)
     }
 
+    /// A receiver's full speed, on the same scale as every chaser's own top speed.
+    static func topSpeed(_ receiver: Athlete) -> Double { 8.4 + (receiver.skills.speed - 65) * 0.035 }
+
     /// Seconds from the catch to the end of a run that broke a tackle. He accelerates to the first
     /// defender, loses a moment breaking free, then runs at full speed. Full speed is on the same
     /// scale as every chaser's own top speed, so screens and routes share one set of physics.
     static func runTime(receiver: Athlete, firstContact: Int, yardsAfterCatch: Int) -> Double {
-        let top = 8.4 + (receiver.skills.speed - 65) * 0.035
+        let top = topSpeed(receiver)
         let throughContact = Double(max(0, firstContact)) / max(3.0, top * 0.5) + 0.35
         return throughContact + Double(max(0, yardsAfterCatch - firstContact)) / top
     }

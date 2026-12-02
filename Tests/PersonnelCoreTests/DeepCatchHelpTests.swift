@@ -122,8 +122,8 @@ final class DeepCatchHelpTests: XCTestCase {
     /// landmark an intermediate route uses. The help named in the game is the help from that deep spot.
     func testALiveDeepRouteNamesHelpFromTheDeepSpot() throws {
         let clubs = Career(seed: 64513).clubs
-        var checked = 0, assisted = 0, differs = 0
-        for fixture in 0..<160 where checked < 40 || assisted == 0 || differs == 0 {
+        var checked = 0, assisted = 0, differs = 0, paceMatters = 0
+        for fixture in 0..<160 where checked < 40 || assisted == 0 || differs == 0 || paceMatters == 0 {
             let home = fixture % 32, away = (home + 5 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 93_000 + UInt64(fixture))
             game.observePass = { _, _, matchup, seed in
@@ -142,24 +142,120 @@ final class DeepCatchHelpTests: XCTestCase {
                 let split = matchup.primaryAlignment ?? (receiver.position == .wr ? .outside : .attached)
                 let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: played.actionTime, seed: seed)
                 let travel = geometry.length / max(17, 24.3 + (matchup.quarterback.skills.power - 65) * 0.035)
-                func named(deep: Bool) -> (id: Int, shared: Bool)? {
+                func named(deep: Bool, pace: Double?) -> (id: Int, shared: Bool)? {
                     help.helper(receiver: receiver, primary: primary, geometry: geometry, flight: travel,
                                 yardsAfterCatch: played.yards - air, safety: support, alignment: matchup.primaryAlignment,
                                 shell: matchup.shell, release: played.actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal,
-                                deep: deep)
+                                deep: deep, catchPace: pace)
                 }
-                let deepSpot = named(deep: true)
-                guard deepSpot?.id == credit.assistID, deepSpot?.shared == credit.shared else {
+                // With a charted approach the receiver was in stride, still moving forward or settled at the catch.
+                let speed = receiver.skills.speed - 68
+                let paces: [Double?] = played.catchLeverage == nil ? [nil] : [6.25 + speed * 0.040, 2.65 + speed * 0.018, 0]
+                guard let pace = paces.first(where: { named(deep: true, pace: $0).map { [$0.id, $0.shared ? 1 : 0] }
+                          == credit.assistID.map { [$0, credit.shared == true ? 1 : 0] } }) else {
                     return XCTFail("The game's help \(String(describing: credit.assistID)) is not the help from the deep spot")
+                }
+                let deepSpot = named(deep: true, pace: pace)
+                // The receiver's pace at the catch is the one the play charted, not a receiver who stopped for every ball.
+                if pace != nil, named(deep: true, pace: nil).map({ [$0.id, $0.shared ? 1 : 0] }) != deepSpot.map({ [$0.id, $0.shared ? 1 : 0] }) {
+                    paceMatters += 1
                 }
                 checked += 1
                 assisted += deepSpot == nil ? 0 : 1
-                if named(deep: false)?.id != deepSpot?.id { differs += 1 }
+                if named(deep: false, pace: pace)?.id != deepSpot?.id { differs += 1 }
             }
             _ = game.finish()
         }
         XCTAssertGreaterThanOrEqual(checked, 40)
         XCTAssertGreaterThan(assisted, 0)
         XCTAssertGreaterThan(differs, 0, "The deep spot and the intermediate landmark disagree on some held catches.")
+        XCTAssertGreaterThan(paceMatters, 0, "Some held catches get different help because the receiver was still running.")
+    }
+
+    /// A receiver caught in stride is still running when he is met, so a safety closing from a few yards
+    /// away has less time to join the wrap than he has against a receiver who stopped for the ball.
+    /// One already beside the receiver still joins either way.
+    func testAReceiverCaughtInStrideGivesTheSafetyLessTime() throws {
+        let players = roster()
+        let receiver = try XCTUnwrap(players.first { $0.position == .wr })
+        let corner = try XCTUnwrap(players.first { $0.position == .cb })
+        let safety = try XCTUnwrap(players.first { $0.position == .s })
+        let catchPoint = ThrowGeometry(depthBehindLine: 7, lateralDistance: 12, airYards: 26)
+        func help(_ pursuer: ReceptionPursuer, pace: Double?, yards: Int, seed: UInt64) -> Bool {
+            ReceptionHelpAssignments(pursuers: [pursuer], leftReceivers: [], backID: -1)
+                .helper(receiver: receiver, primary: corner, geometry: catchPoint, flight: 1.4, yardsAfterCatch: yards,
+                        safety: nil, alignment: .outside, shell: .quarters, release: 2.6, seed: seed, catchPace: pace) != nil
+        }
+        let inStride = 6.25 + (receiver.skills.speed - 68) * 0.040
+        var stopped = 0, running = 0, besideStopped = 0, besideRunning = 0
+        for seed in UInt64(0)..<300 {
+            for yards in 1...6 {
+                for offset in [4.0, 5.5, 7.0] {
+                    let closing = ReceptionPursuer(defender: safety, width: 12 + offset * 0.6, depth: 26 + offset * 0.8,
+                                                   lateralSpeed: -0.7, depthSpeed: -0.9, fromHigh: true, since: 1.4)
+                    stopped += help(closing, pace: nil, yards: yards, seed: seed) ? 1 : 0
+                    running += help(closing, pace: inStride, yards: yards, seed: seed) ? 1 : 0
+                }
+                let beside = ReceptionPursuer(defender: safety, width: 12.5, depth: 26.5, fromHigh: true, since: 1.4)
+                besideStopped += help(beside, pace: nil, yards: yards, seed: seed) ? 1 : 0
+                besideRunning += help(beside, pace: inStride, yards: yards, seed: seed) ? 1 : 0
+            }
+        }
+        XCTAssertGreaterThan(running, 0)
+        XCTAssertLessThan(Double(running), Double(stopped) * 0.85)
+        XCTAssertGreaterThan(besideStopped, 0)
+        XCTAssertGreaterThan(besideRunning, 0)
+    }
+
+    /// Deep catches happen in space, so help on a held deep catch is clearly rarer than on a short one,
+    /// as in the NFL. Only credit is measured; every play is the play the game ran.
+    func testHelpOnLiveCatchesFallsWithDepth() throws {
+        var short = (tackled: 0, helped: 0), deep = (tackled: 0, helped: 0)
+        for career in [64511, 64512, 64513, 64514] as [UInt64] {
+            let clubs = Career(seed: career).clubs
+            for fixture in 0..<136 {
+                let home = fixture % 32, away = (home + 1 + fixture / 32 % 31) % 32
+                var game = try FootballGame(home: clubs[home], away: clubs[away], seed: career &* 1000 &+ UInt64(fixture))
+                game.observePass = { _, _, matchup, seed in
+                    var credit: TackleCredit?
+                    let played = Passing.resolve(matchup, seed: seed) { credit = $0 }
+                    guard played.result == .caught, let air = played.targetAirYards, air >= 0,
+                          played.yards < matchup.yardsToGoal, let credit else { return }
+                    let helped = credit.assistID == nil ? 0 : 1
+                    if air < 10 { short.tackled += 1; short.helped += helped }
+                    else if air >= 20 { deep.tackled += 1; deep.helped += helped }
+                }
+                _ = game.finish()
+            }
+        }
+        XCTAssertGreaterThan(deep.tackled, 400)
+        XCTAssertGreaterThan(deep.helped, 0)
+        let shortRate = Double(short.helped) / Double(short.tackled), deepRate = Double(deep.helped) / Double(deep.tackled)
+        XCTAssertLessThan(deepRate, shortRate * 0.72, "deep \(deepRate), short \(shortRate)")
+    }
+
+    /// A receiver who settled for the ball still accelerates to his first tackler like any runner, at least
+    /// at half his top speed. A safety a few steps behind can join the wrap; one far behind never catches him.
+    func testATrailingSafetyCannotRunDownASettledReceiverFromFarBehind() throws {
+        let players = roster()
+        let receiver = try XCTUnwrap(players.first { $0.position == .wr })
+        let corner = try XCTUnwrap(players.first { $0.position == .cb })
+        let safety = try XCTUnwrap(players.first { $0.position == .s })
+        let catchPoint = ThrowGeometry(depthBehindLine: 7, lateralDistance: 12, airYards: 14)
+        func helps(behind: Double) -> Int {
+            var count = 0
+            for seed in UInt64(0)..<400 {
+                for yards in 4...8 {
+                    let chaser = ReceptionPursuer(defender: safety, width: 12, depth: 14 - behind, fromHigh: true, since: 1.0)
+                    let credit = ReceptionHelpAssignments(pursuers: [chaser], leftReceivers: [], backID: -1)
+                        .helper(receiver: receiver, primary: corner, geometry: catchPoint, flight: 1.0, yardsAfterCatch: yards,
+                                safety: nil, alignment: .outside, shell: .quarters, release: 2.4, seed: seed, catchPace: 0)
+                    count += credit == nil ? 0 : 1
+                }
+            }
+            return count
+        }
+        XCTAssertGreaterThan(helps(behind: 3), 0)
+        XCTAssertEqual(helps(behind: 9), 0)
     }
 }
