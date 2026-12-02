@@ -76,6 +76,8 @@ public struct Athlete: Identifiable, Codable, Equatable {
     public var skills: Skills
     public var style: Tendencies
     var originalPocketPatience: Double?
+    /// Hidden per-skill ceiling. Never shown and never read by a club's decision. Older saves have none until their next offseason.
+    var ceiling: Skills?
     public var weeksOut: Int
     public var grade: Int { Int(skills.grade(at: position).rounded()) }
 

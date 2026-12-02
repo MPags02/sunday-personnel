@@ -127,6 +127,23 @@ public extension Career {
                 offices[row.id].targetWins = max(5, min(13, row.wins + adjustment))
             }
         }
+        // Ceilings are stored before anyone develops, so older saves keep the ceiling they were shown.
+        let ceilingSeed = leagueSeed
+        for id in clubs.indices {
+            Self.fillCeilings(&clubs[id].players, leagueSeed: ceilingSeed)
+            Self.lowerCeilings(&clubs[id].players, injuries: medical ?? [:], season: year, leagueSeed: ceilingSeed)
+        }
+        Self.fillCeilings(&m.freeAgents, leagueSeed: ceilingSeed)
+        Self.lowerCeilings(&m.freeAgents, injuries: medical ?? [:], season: year, leagueSeed: ceilingSeed)
+        let mentors = clubs.map { mentoring(on: $0) }
+        // A player who left after the season still spent it with his teaching club's veterans.
+        let rostersBeforeReview = clubs
+        func departedMentor(_ player: Athlete, club: Int) -> (name: String, boost: Double)? {
+            guard rostersBeforeReview.indices.contains(club) else { return nil }
+            var room = rostersBeforeReview[club]
+            room.players.append(player)
+            return mentoring(on: room)[player.id].map { (name: "\($0.mentor.name) (\($0.mentor.position.rawValue), \($0.mentor.age))", boost: $0.boost) }
+        }
         for id in clubs.indices {
             let charges = m.dead[id] ?? []
             m.dead[id] = Array(charges.dropFirst())
@@ -156,10 +173,11 @@ public extension Career {
                 let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: teachingClub, files: practiceFiles)
                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
+                let mentor = mentors[id][p.id].map { (name: "\($0.mentor.name) (\($0.mentor.position.rawValue), \($0.mentor.age))", boost: $0.boost) }
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
                                                         shareAway: away, fieldPractice: fieldPractice,
-                                                        clubLines: clubLines, random: &preparation)
+                                                        clubLines: clubLines, mentor: mentor, random: &preparation)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 fileReview(review, for: p, at: id, line: line)
                 m.contracts[p.id]?.payYear()
@@ -213,7 +231,7 @@ public extension Career {
                 let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
                                                       coach: coach, instruction: instruction, onPracticeSquad: false,
                                                       recovering: recovering, shareAway: away, fieldPractice: fieldPractice,
-                                                      clubLines: clubLines, random: &preparation)
+                                                      clubLines: clubLines, mentor: departedMentor(original, club: staff.club), random: &preparation)
                 fileReview(review, for: p, at: staff.club, line: line)
             } else {
                 DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
@@ -422,6 +440,7 @@ public extension Career {
         schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings))
         latestGame = nil
         draft = DraftOffice(year: year + 1, random: &random)
+        assignCeilings()
         changeScoutingOffice(to: user, previous: nil)
         pickRights?.removeAll { $0.year <= year }
         let future = year + 3

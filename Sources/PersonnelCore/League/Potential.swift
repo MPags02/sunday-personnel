@@ -1,0 +1,242 @@
+import Foundation
+
+/// Every player has a hidden ceiling for each skill. Development closes part of the gap each
+/// offseason and can never pass it. No screen, ordering or club decision reads the ceiling itself;
+/// clubs see only their own potential read (`Career.potentialRead`).
+enum PlayerCeiling {
+    private static let salt: UInt64 = 0x51a7_c3e1_0b2d_9f47
+
+    /// The first offseason at which a player no longer grows toward his ceiling.
+    static func declineAge(_ position: Position) -> Int {
+        [.qb, .k, .p].contains(position) ? 30 : 28
+    }
+
+    /// Expected overall headroom at this age for a player of average upside.
+    /// Veterans keep a little room, so practice can still restore a skill after a down year.
+    static func typicalRoom(age: Int, position: Position) -> Double {
+        // Passers and specialists keep learning about two years longer.
+        let effective = age - ([.qb, .k, .p].contains(position) ? 2 : 0)
+        switch effective {
+        case ...20: return 21
+        case 21: return 19
+        case 22: return 16
+        case 23: return 12.5
+        case 24: return 9.5
+        case 25: return 7
+        case 26: return 4.5
+        default: return 2.5
+        }
+    }
+
+    /// Mental and technical skills have the most room to grow; speed has the least.
+    static let skillRoom: [(PersonnelSkill, Double)] = [
+        (.power, 0.8), (.speed, 0.35), (.technique, 1.3), (.awareness, 1.3), (.hands, 0.9), (.stamina, 0.7)
+    ]
+
+    /// Expected overall room at a position for one point of skill room.
+    static func positionRoomFactor(_ position: Position) -> Double {
+        var unit = Skills(power: 0, speed: 0, technique: 0, awareness: 0, hands: 0, stamina: 0)
+        for (skill, weight) in skillRoom { unit[keyPath: skill.key] = weight }
+        return unit.grade(at: position)
+    }
+
+    /// Rookies enter below the level a typical player of their age grows into, so their prime matches today's league.
+    /// The amount is the growth such a player usually realizes in the learning years he has left.
+    static func rookieHeadStart(age: Int, position: Position) -> Double {
+        let learningYears = Double(max(0, declineAge(position) - age))
+        return typicalRoom(age: age, position: position) * positionRoomFactor(position) * min(0.35, 0.095 * learningYears)
+    }
+
+    /// A deterministic ceiling from the league seed and player id. It never touches a shared random stream.
+    static func generate(for player: Athlete, leagueSeed: UInt64) -> Skills {
+        var random = RandomSource(seed: leagueSeed ^ salt ^ (UInt64(bitPattern: Int64(player.id)) &* 0x9e37_79b9_7f4a_7c15))
+        // Most players have ordinary upside. A few have a great deal more than their age suggests.
+        let upside = 0.25 + 1.1 * random.unit() + pow(random.unit(), 4)
+        let room = typicalRoom(age: player.age, position: player.position) * upside
+        var ceiling = player.skills
+        for (skill, weight) in skillRoom {
+            let spread = 0.6 + 0.8 * random.unit()
+            let current = player.skills[keyPath: skill.key]
+            ceiling[keyPath: skill.key] = max(current, min(99, current + room * weight * spread))
+        }
+        return ceiling
+    }
+
+    /// A major injury can take away speed and power for good. Mental skills keep their ceiling.
+    static func afterMajorInjury(_ ceiling: Skills, player: Int, year: Int, leagueSeed: UInt64) -> Skills {
+        var random = RandomSource(seed: leagueSeed ^ salt ^ 0x7c3b_a5e9_d2f1_0486 ^ (UInt64(bitPattern: Int64(player)) &* 31 &+ UInt64(year)))
+        var lowered = ceiling
+        lowered.speed = max(25, ceiling.speed - (1.5 + 3.5 * random.unit()))
+        lowered.power = max(25, ceiling.power - (1 + 3 * random.unit()))
+        return lowered
+    }
+
+    /// An expected-weeks estimate at or beyond this marks a season-altering injury.
+    static let majorInjuryWeeks = 10
+}
+
+/// A visible attribute: how willing a veteran is to teach younger players at his position.
+/// It changes with age and status and affects mentoring alone.
+enum Mentoring {
+    private static let salt: UInt64 = 0x2e94_b0c7_61d3_a85f
+
+    static func disposition(of player: Int, leagueSeed: UInt64) -> Double {
+        var random = RandomSource(seed: leagueSeed ^ salt ^ (UInt64(bitPattern: Int64(player)) &* 0x9e37_79b9_7f4a_7c15))
+        return 20 + 55 * random.unit()
+    }
+
+    /// `standing` is the overall the rating is judged on: the true grade inside the club, its read outside it.
+    /// `declining` is true when the player's recent season-end grades have fallen.
+    static func rating(age: Int, standing: Int, declining: Bool, disposition: Double) -> Int {
+        let experience = Double(min(8, max(0, age - 26))) * 3
+        // A star in his prime guards his job. Past 33 he worries less about it.
+        let star = Double(max(0, standing - 80)) * (age < 33 ? 1.6 : 0.5)
+        let fringe = Double(max(0, 72 - standing)) * 0.5
+        let value = disposition + experience - star + fringe + (declining ? 8 : 0)
+        return Int(min(99, max(1, value)).rounded())
+    }
+
+    /// Mentoring lifts the yearly learning rate of a younger player at the same position.
+    /// Teaching depends on the veteran's willingness and on how good he is himself.
+    static func strength(rating: Int, mentorGrade: Int) -> Double {
+        let quality = min(1, max(0, Double(mentorGrade - 60) / 25))
+        return 0.10 * Double(rating) / 99 * quality
+    }
+
+    static func isVeteranMentor(_ mentor: Athlete, for player: Athlete) -> Bool {
+        mentor.id != player.id && mentor.position == player.position && mentor.age >= 27 && mentor.age - player.age >= 4
+    }
+}
+
+/// One club's read of how high a player could still go.
+public struct PotentialRead: Equatable {
+    public let low, high: Int
+    public let peaked: Bool
+
+    public var text: String { peaked ? "At peak" : (low == high ? String(low) : "\(low)–\(high)") }
+    public var midpoint: Int { (low + high) / 2 }
+}
+
+extension Career {
+    /// The league's permanent development seed. Older saves derive it from the career id.
+    var leagueSeed: UInt64 {
+        developmentSeed ?? id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
+    }
+
+    /// The player's hidden ceiling. Older saves and players created before it was assigned get the same
+    /// deterministic ceiling the next offseason will store.
+    func hiddenCeiling(of player: Athlete) -> Skills {
+        player.ceiling ?? PlayerCeiling.generate(for: player, leagueSeed: leagueSeed)
+    }
+
+    /// Store a ceiling for every player who lacks one. Current ratings never change here.
+    static func fillCeilings(_ players: inout [Athlete], leagueSeed: UInt64) {
+        for index in players.indices where players[index].ceiling == nil {
+            players[index].ceiling = PlayerCeiling.generate(for: players[index], leagueSeed: leagueSeed)
+        }
+    }
+
+    /// Lower the physical ceilings of players whose season ended with a major injury.
+    static func lowerCeilings(_ players: inout [Athlete], injuries: [Int: [InjuryRecord]], season: Int, leagueSeed: UInt64) {
+        for index in players.indices {
+            let id = players[index].id
+            guard injuries[id]?.contains(where: { $0.year == season && $0.expectedWeeks >= PlayerCeiling.majorInjuryWeeks }) == true else { continue }
+            let ceiling = players[index].ceiling ?? PlayerCeiling.generate(for: players[index], leagueSeed: leagueSeed)
+            players[index].ceiling = PlayerCeiling.afterMajorInjury(ceiling, player: id, year: season, leagueSeed: leagueSeed)
+        }
+    }
+
+    /// Store ceilings for a newly created league or draft class.
+    mutating func assignCeilings() {
+        let seed = leagueSeed
+        for club in clubs.indices { Self.fillCeilings(&clubs[club].players, leagueSeed: seed) }
+        if market != nil { Self.fillCeilings(&market!.freeAgents, leagueSeed: seed) }
+        if var office = draft {
+            for index in office.board.indices where office.board[index].athlete.ceiling == nil {
+                office.board[index].athlete.ceiling = PlayerCeiling.generate(for: office.board[index].athlete, leagueSeed: seed)
+            }
+            draft = office
+        }
+    }
+
+    /// The visible mentoring rating as one club reads it. A nil observer is the public read.
+    public func mentoringRating(of player: Athlete, observer: Int?) -> Int {
+        let standing = observer.map { club in
+            clubs.indices.contains(club) && clubs[club].players.contains { $0.id == player.id } ? player.grade : overallRead(of: player, by: club)
+        } ?? overallRead(of: player, by: nil)
+        return Mentoring.rating(age: player.age, standing: standing, declining: isDeclining(player.id),
+                                disposition: Mentoring.disposition(of: player.id, leagueSeed: leagueSeed))
+    }
+
+    /// The engine's own mentoring rating for a rostered veteran, from his true grade.
+    func clubMentoringRating(of player: Athlete) -> Int {
+        Mentoring.rating(age: player.age, standing: player.grade, declining: isDeclining(player.id),
+                         disposition: Mentoring.disposition(of: player.id, leagueSeed: leagueSeed))
+    }
+
+    /// Two filed season-end grades show a drop of at least three points.
+    func isDeclining(_ player: Int) -> Bool {
+        let grades = priorSeasons(player).compactMap(\.grade)
+        guard grades.count >= 2 else { return false }
+        return grades[grades.count - 1] <= grades[grades.count - 2] - 3
+    }
+
+    /// For each young player, the best willing veteran teammate at his position and the boost he gives.
+    /// Each pairing stands on its own, so a player's mentor does not depend on who else is in the room.
+    func mentoring(on club: GameClub) -> [Int: (mentor: Athlete, boost: Double)] {
+        var best: [Int: (mentor: Athlete, strength: Double)] = [:]
+        for player in club.players where player.age < PlayerCeiling.declineAge(player.position) - 1 {
+            for veteran in club.players where Mentoring.isVeteranMentor(veteran, for: player) {
+                let strength = Mentoring.strength(rating: clubMentoringRating(of: veteran), mentorGrade: veteran.grade)
+                guard strength > 0 else { continue }
+                if strength > (best[player.id]?.strength ?? 0)
+                    || (strength == best[player.id]?.strength && veteran.id < best[player.id]!.mentor.id) {
+                    best[player.id] = (veteran, strength)
+                }
+            }
+        }
+        return best.mapValues { ($0.mentor, $0.strength) }
+    }
+
+    /// One club's potential read: where its staff thinks the player could top out.
+    /// It regresses toward what is typical at his age, carries the club's own error, and narrows with seasons of evidence.
+    /// Its own players' current overall is known exactly; the ceiling never is.
+    public func potentialRead(of player: Athlete, observer: Int) -> PotentialRead {
+        let own = clubs.indices.contains(observer) && clubs[observer].players.contains { $0.id == player.id }
+        let current = own ? player.grade : staffGrade(of: player, for: observer)
+        let seasons = priorSeasons(player.id).count + (own ? 1 : 0)
+        return potentialRead(of: player, current: current, seasons: seasons, observer: observer,
+                             quality: proScoutQuality(for: player.position, club: observer))
+    }
+
+    /// A draft prospect's potential read, built on the club's current college estimate.
+    public func potentialRead(of prospect: Prospect, observer: Int) -> PotentialRead {
+        let estimate = prospect.scoutingEstimate(observer: observer)
+        return potentialRead(of: prospect.athlete, current: (estimate.low + estimate.high) / 2, seasons: 0, observer: observer,
+                             quality: proScoutQuality(for: prospect.athlete.position, club: observer))
+    }
+
+    func potentialRead(of player: Athlete, current: Int, seasons: Int, observer: Int, quality: Int) -> PotentialRead {
+        let decline = PlayerCeiling.declineAge(player.position)
+        guard player.age < decline else { return PotentialRead(low: current, high: current, peaked: true) }
+        let position = player.position
+        let trueRoom = max(0, hiddenCeiling(of: player).grade(at: position) - player.skills.grade(at: position))
+        // Upside is skewed: a few players have far more room, so the usual player has a little less than the average.
+        let typical = 0.9 * PlayerCeiling.typicalRoom(age: player.age, position: position) * PlayerCeiling.positionRoomFactor(position)
+        let evidence = min(1, Double(seasons) / 4)
+        // Scouts read headroom from what the tape shows, so outliers are pulled toward the typical player.
+        let trust = 0.5 + 0.4 * evidence
+        let estimatedRoom = typical + trust * (trueRoom - typical)
+        let margin = max(1.5, (5.0 + Double(65 - quality) * 0.10) / (1 + Double(seasons) * 0.5))
+        var random = RandomSource(seed: UInt64(bitPattern: Int64(player.id)) &* 0x6a09_e667_f3bc_c909
+                                  &+ UInt64(bitPattern: Int64(observer + 2)) &* 0xbb67_ae85_84ca_a73b)
+        let error = (random.unit() * 2 - 1) * margin
+        // Fewer learning years left means less of the room can still be reached.
+        let time = min(1, Double(decline - player.age) / 4)
+        let center = min(99, Double(current) + max(0, (estimatedRoom + error) * time))
+        let radius = max(1, (0.85 * margin * time).rounded())
+        let low = min(99, max(current, Int((center - radius).rounded())))
+        let high = max(low, min(99, Int((center + radius).rounded())))
+        return PotentialRead(low: low, high: high, peaked: false)
+    }
+}

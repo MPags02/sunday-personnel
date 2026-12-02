@@ -48,6 +48,8 @@ public struct DevelopmentReview: Equatable, Codable {
     var waitsLonger: Bool?
     var teachingSummary: String?
     var fieldPractice: ClubPracticeWeeks?
+    /// The veteran who mentored this player during the season. Older saves recorded none.
+    var mentor: String?
 
     public func observations(at position: Position, observer: Int?) -> [String] {
         guard observer == club else { return [] }
@@ -84,6 +86,7 @@ public struct DevelopmentReview: Equatable, Codable {
             if let sample = (season.splits?[club] ?? (season.club == club && season.splits == nil ? line : nil))?.film?.assignments?.progressions?.timing {
                 notes.append("Club film · " + sample.summary)
             }
+            if let mentor { notes.append("Mentor · \(mentor)") }
             if recovering { notes.append("Rehab · Limited practice at season’s end") }
             else if clubReps == 0 && ![.k, .p].contains(position) {
                 notes.append(fieldPractice?.healthy == 0 ? "Evaluation · Meetings" : "Evaluation · Practice and meetings")
@@ -199,7 +202,7 @@ enum DevelopmentWork {
     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
                       coach: StaffMember?, instruction: PlayerInstruction? = nil,
                       shareAway: Double, recovering: Bool, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
-                      random: inout RandomSource) -> Int {
+                      mentor: Double = 0, random: inout RandomSource) -> Int {
         let before = player.skills, pos = player.position
         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
         let teams = season.specialSnaps ?? 0
@@ -231,12 +234,16 @@ enum DevelopmentWork {
         let rehabPracticeAccess = 0.55
         let practiceAccess = recovering ? rehabPracticeAccess : 1.0
         let preparation = random.unit()
-        let clubWork = (player.age < 27 ? 1.6 + workload * 2.6 : 0.9) * preparation * teaching
-        let individualWork = (player.age < 27 ? 1.6 : 1.0) * preparation * practiceAccess - 0.55
+        // With a ceiling, a young player's growth comes from closing his own room below.
+        // Practice then maintains skills at every age, as it already does for veterans.
+        let ceiling = player.ceiling
+        let youth = ceiling == nil && player.age < 27
+        let clubWork = (youth ? 1.6 + workload * 2.6 : 0.9) * preparation * teaching
+        let individualWork = (youth ? 1.6 : 1.0) * preparation * practiceAccess - 0.55
         // The existing spring rehab reduction already covers field drills. For a
         // cleared player, discount only the club's baseline drills, never his game work.
         let missedDrills = recovering ? 0 : (fieldPractice?.missedShare ?? 0) * (1 - rehabPracticeAccess)
-        let unearned = (player.age < 27 ? 1.6 : 0.9) * preparation * teaching * missedDrills
+        let unearned = (youth ? 1.6 : 0.9) * preparation * teaching * missedDrills
         let practice = (clubWork * practiceAccess - unearned) * (1 - shareAway) + individualWork * shareAway
         let laterPeak = specialist || pos == .qb ? 4 : 0
         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
@@ -269,7 +276,22 @@ enum DevelopmentWork {
                 roleDrills = weightedRole * roleWork * practiceAccess
             }
             let floor = skill == .speed ? 25.0 : 30.0
-            player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), before[keyPath: skill.key] + change + roleDrills))
+            var next = before[keyPath: skill.key] + change + roleDrills
+            if let ceiling {
+                let top = ceiling[keyPath: skill.key], current = before[keyPath: skill.key]
+                // The skills the coaches' role drills emphasize grow faster. Use the staff who taught him when known.
+                let emphasis = instruction?.gameWorkAverage(at: pos) { staff in
+                    staff.plan.map { PlayerRole.preferred(at: pos, in: $0).filmWeight(for: skill.key) } ?? 0
+                } ?? role?.filmWeight(for: skill.key)
+                let fit = emphasis.map { 0.8 + 0.4 * $0 } ?? 1
+                let mentored = mentor * Self.mentorShare(skill)
+                let rate = Self.growthRate(age: player.age, position: pos, workload: workload, teaching: teaching,
+                                           preparation: preparation, practiceAccess: practiceAccess, shareAway: shareAway, mentor: mentored)
+                next += max(0, top - current) * min(0.45, rate * fit)
+                // Never past the ceiling. A skill already above it after an injury does not grow.
+                next = min(next, max(top, current))
+            }
+            player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), next))
         }
         if pos == .qb, plan != nil || instruction != nil {
             func preference(_ scheme: StaffPlan) -> Double { [.spread, .protected].contains(scheme.offense) ? 0.74 : 0.31 }
@@ -292,14 +314,37 @@ enum DevelopmentWork {
         return ownReps
     }
 
+    /// The share of a skill's remaining room a player closes in one offseason, before his role's emphasis.
+    /// Game work matters most; practice alone moves a player slowly; a good mentor helps most a player who sits.
+    static func growthRate(age: Int, position: Position, workload: Double, teaching: Double, preparation: Double,
+                           practiceAccess: Double, shareAway: Double, mentor: Double) -> Double {
+        let decline = PlayerCeiling.declineAge(position)
+        let fullLearning = decline - 4
+        let ageFactor = age <= fullLearning ? 1 : max(0, Double(decline - age) / Double(decline - fullLearning))
+        let practice = 0.06 * (1 - shareAway)
+        let games = 0.26 * workload
+        let mentoring = mentor * (1 - 0.5 * workload) * (1 - shareAway)
+        return ageFactor * (practice + games + mentoring) * practiceAccess * teaching * (0.6 + 0.8 * preparation)
+    }
+
+    /// Mentors teach the mental and technical game far more than strength or speed.
+    static func mentorShare(_ skill: PersonnelSkill) -> Double {
+        switch skill {
+        case .awareness, .technique: return 1
+        case .hands: return 0.6
+        default: return 0.25
+        }
+    }
+
     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
                          plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
                          onPracticeSquad: Bool, recovering: Bool,
                          shareAway: Double = 0, fieldPractice: SeasonFieldPractice? = nil, clubLines: [Int: PlayerLine]? = nil,
+                         mentor: (name: String, boost: Double)? = nil,
                          random: inout RandomSource) -> DevelopmentReview {
         let before = player.skills, pos = player.position, priorTiming = player.style.patience
         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
-                            recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, random: &random)
+                            recovering: recovering, fieldPractice: fieldPractice, clubLines: clubLines, mentor: mentor?.boost ?? 0, random: &random)
         let staff = instruction?.reportingStaff(at: club)
         let teachingClub = staff?.club ?? club
         let observedPlan = staff == nil ? plan : staff?.plan
@@ -317,9 +362,11 @@ enum DevelopmentWork {
         } else {
             teachingSummary = instruction?.sample(at: teachingClub, position: pos)
         }
-        return DevelopmentReview(club: teachingClub, coach: teacher, role: role,
-                                 practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
-                                 waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil,
-                                 teachingSummary: teachingSummary, fieldPractice: fieldPractice?.atReportingClub)
+        var review = DevelopmentReview(club: teachingClub, coach: teacher, role: role,
+                                       practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
+                                       waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil,
+                                       teachingSummary: teachingSummary, fieldPractice: fieldPractice?.atReportingClub)
+        review.mentor = mentor?.name
+        return review
     }
 }

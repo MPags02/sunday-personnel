@@ -147,6 +147,7 @@ public struct Career: Codable, Equatable, Identifiable {
         prepareManagement()
         market?.recordedFromOpening = true
         inheritRecentDeals()
+        assignCeilings()
     }
 
     static func divisionFinish(_ table: [TeamStanding]) -> [Int] {
