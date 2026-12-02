@@ -103,4 +103,43 @@ final class UnsignedSeasonTests: XCTestCase {
         XCTAssertEqual(game.careerYears(for: player.id).map(\.status),
                        [nil, "Between teams at all 18 weekly checks", "Signed at all 18 weekly checks · No game snaps"])
     }
+
+    func testEveryFreeAgentWhoRetiresLeavesARetirementRecordWithoutChangingWhoRetires() throws {
+        var game = Career(seed: 471)
+        try game.acceptJob(game.openings[0])
+        let pool = try XCTUnwrap(game.market?.freeAgents)
+        let club = try XCTUnwrap(game.userClub)
+        // One veteran once had a club record. Everyone else in the opening pool has never been filed with a club.
+        let veteran = try XCTUnwrap(pool.first)
+        var played = PlayerLine()
+        played.snaps = 300
+        game.playerHistory = [veteran.id: [PlayerSeason(year: game.year - 1, club: club, line: played)]]
+        game.market?.freeAgents = pool.map { var p = $0; if p.id == veteran.id { p.age = 45 }; return p }
+        game.week = 23
+        game.market?.phase = .review
+        game.market?.trainingThisSeason = TrainingAttendance(year: game.year, observedWeeks: 18,
+            unsignedWeeks: Dictionary(uniqueKeysWithValues: pool.map { ($0.id, 18) }))
+        let year = game.year
+        try game.openRetention()
+        let remaining = Set((game.market?.freeAgents ?? []).map(\.id))
+        let departed = Set(pool.map(\.id)).subtracting(remaining)
+        let retired = Dictionary(uniqueKeysWithValues: (game.retirees ?? []).map { ($0.id, $0) })
+        XCTAssertGreaterThan(departed.count, 1)
+        // Nobody signs during retention. Each player who left the pool retired, and his file says so.
+        for id in departed {
+            let record = try XCTUnwrap(retired[id], "free agent \(id) left the league without a retirement")
+            XCTAssertEqual(record.year, year)
+            XCTAssertEqual(record.clubID, id == veteran.id ? club : -1)
+            XCTAssertEqual(game.retirementClub(record), id == veteran.id ? game.clubs[club].name : "Club unrecorded")
+        }
+        XCTAssertTrue(departed.contains(veteran.id))
+        XCTAssertTrue(remaining.allSatisfy { retired[$0] == nil })
+        // His history runs through the season he spent between teams and then stops at the filed retirement.
+        let quiet = try XCTUnwrap(departed.first { $0 != veteran.id })
+        XCTAssertEqual(game.careerYears(for: quiet).map(\.year), [year])
+        let affiliation = game.playerAffiliation(quiet)
+        XCTAssertNil(affiliation.club)
+        XCTAssertEqual(affiliation.status, "Retired \(year)")
+        XCTAssertTrue(affiliation.retired)
+    }
 }

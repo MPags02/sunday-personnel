@@ -199,10 +199,9 @@ public extension Career {
             let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
-                if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
-                    if retirees == nil { retirees = [] }
-                    retirees?.append(RetiredPlayer(athlete: p, clubID: last.club, year: year))
-                }
+                // A player who never had a club record still leaves the league. His last club stays unrecorded.
+                let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
+                retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year)]
                 return nil
             }
             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
