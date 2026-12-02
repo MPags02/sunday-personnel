@@ -170,7 +170,8 @@ public struct FootballGame {
         } else {
             let defensivePlan = defenders.club.plan
             let nickelDraw = random.unit()
-            let heavy = random.unit() < strength.twoTightEndRate
+            let heavy = random.unit() < strength.twoTightEndRate(quarter: quarter, seconds: seconds, margin: margin,
+                                                                 down: down, distance: distance, spot: spot)
             let relief = quarterbacks[side].passer(in: attackers, openingDrive: openingDriveSnap, quarter: quarter,
                 seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
                 seed: random.state, event: &event)

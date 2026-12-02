@@ -85,7 +85,8 @@ enum Conversion {
         init(scoring: AvailableRoster, defending: AvailableRoster, quarter: Int, seconds: Int,
              margin: Int, wear: [Int: Double], draw: inout RandomSource) {
             let plan = scoring.club.plan
-            let heavy = draw.unit() < plan.twoTightEndRate
+            let heavy = draw.unit() < plan.twoTightEndRate(quarter: quarter, seconds: seconds, margin: margin,
+                                                           down: 1, distance: 2, spot: 98)
             let personnel = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
             let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
             let package = defending.club.plan.package(against: offense, quarter: quarter, seconds: seconds,

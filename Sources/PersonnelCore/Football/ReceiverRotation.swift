@@ -79,7 +79,30 @@ struct ReceiverDeployment {
 }
 
 extension StaffPlan {
+    /// The play caller's usual share of two-tight-end personnel on an ordinary down.
     var twoTightEndRate: Double { offense == .protected ? 0.66 : 0.19 }
+
+    /// The play caller sends in personnel before the call, knowing the down, distance,
+    /// field position, clock and score. His adaptability sets how far he moves from his usual group.
+    func twoTightEndRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
+        let usual = twoTightEndRate
+        let response = 0.70 + 0.60 * (adaptation ?? 0.5)
+        let heavier = usual + (1 - usual) * min(1, 0.30 * response)
+        // Inside the five the field is compressed whatever the clock says.
+        if spot >= 95 { return heavier }
+        let hurry = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
+        if hurry || (down >= 3 && distance >= 4) {
+            // A third receiver spreads the field for a conversion or a quick drive.
+            let spread = hurry || distance >= 7 ? 0.62 : 0.38
+            return usual * max(0, 1 - spread * response)
+        }
+        if distance <= 2 { return heavier }
+        if quarter >= 4 && margin > 0 && seconds <= 300 {
+            // A second blocker helps run the clock with the lead.
+            return usual + (1 - usual) * min(1, 0.18 * response)
+        }
+        return usual
+    }
 }
 
 extension AvailableRoster {
