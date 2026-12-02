@@ -130,7 +130,11 @@ public struct Prospect: Identifiable, Codable, Equatable {
         let adjustments = relevant.compactMap(\.gradeAdjustment)
         let reading = adjustments.reduce(0,+) / max(1, adjustments.count)
         let baseline = Evaluation.grade(athlete, observer: observer, evidence: evidence)
-        let projection = role?.estimate(athlete, baseline: baseline) ?? baseline
+        // A role projection moves from the overall read only by the skills this club has measured.
+        let projection = role.map { role in
+            let read = roleRead(role, base: Double(baseline), measurements: individualRatings(observer: observer, using: relevant))
+            return max(25, min(99, Int(read.center.rounded())))
+        } ?? baseline
         let midpoint = min(99, max(25, projection + reading))
         let disagreement = (adjustments.max() ?? 0) - (adjustments.min() ?? 0)
         let uncertainty = max(2, 12 - evidence / 60) + disagreement / 3
@@ -410,6 +414,7 @@ public extension Career {
         let localFile = scout?.scoutingRegion == board.board[i].region
         let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0) + (localFile ? 45 : 0)
         let signal: Double
+        var observed: Int?
         var visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
                                finding: "", weight: weight, roleName: focus?.name,
                                filedOn: "\(personnelYear) · \(calendarPeriod)", observingClub: club)
@@ -426,8 +431,13 @@ public extension Career {
             }
         } else if let focus {
             guard !focus.chartsRunFits, !focus.chartsBackfieldProtection else { throw DraftError.noFilm }
-            let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
-            signal = focus.execution(on: p) + Double(observed - p.grade)
+            observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
+            // The film measures the role's skills. Each skill the scout saw moves the read from his overall grade.
+            let measured = prospect.individualRatings(observer: club, using: [visit])
+            signal = Double(observed!) + measured.reduce(0.0) { total, rating in
+                guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { return total }
+                return total + focus.contribution(of: skill) * (Double(low + high) / 2 - Double(observed!))
+            }
             visit.finding = focus.filmFinding(observed: signal)
         } else {
             let ratings = prospect.individualRatings(observer: club, using: [visit])
@@ -437,7 +447,7 @@ public extension Career {
             signal = exercise.signal
             visit.finding = exercise.finding
         }
-        let reference = focus != nil && visit.filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)
+        let reference = observed ?? Evaluation.grade(p, observer: club)
         visit.gradeAdjustment = min(5, max(-5, (Int(signal) - reference) / 4))
         board.board[i].workingClub = club
         board.board[i].visits.append(visit)

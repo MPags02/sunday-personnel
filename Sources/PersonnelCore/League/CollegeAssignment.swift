@@ -237,6 +237,15 @@ extension Prospect {
     func initialRoleReading(_ role: PlayerRole, observer: Int, professionalReps: Int = 0,
                             measurements: [ScoutedRating] = []) -> CollegeAssignment.Reading {
         let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps))
+        let read = roleRead(role, base: base, measurements: measurements)
+        let deviation = 7.5 - 2.8 * read.measured
+        return .init(center: read.center, variance: deviation * deviation)
+    }
+
+    /// The club's role grade from its overall read: the prospect's observed tendencies (or a back's charted run
+    /// timing) and each skill the club has measured, weighted by the role and by the measurement's precision.
+    /// A skill the club has not measured moves nothing, so the read never uses a true skill.
+    func roleRead(_ role: PlayerRole, base: Double, measurements: [ScoutedRating]) -> (center: Double, measured: Double) {
         let fit: Double
         if athlete.position == .rb {
             let timing = visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming
@@ -258,8 +267,7 @@ extension Prospect {
             grade += 0.70 * share * (Double(low + high) / 2 + offset - base)
             measured += share
         }
-        let deviation = 7.5 - 2.8 * measured
-        return .init(center: grade, variance: deviation * deviation)
+        return (grade, measured)
     }
 
     func collegeProjection(_ role: PlayerRole, observer: Int, professionalReps: Int) -> ScoutingEstimate {
