@@ -16,11 +16,6 @@ private struct OpeningCandidate {
     var score: Double { Double(fit) + seasonFilm + campFilm }
 }
 
-private func positionReps(_ line: PlayerLine?, at position: Position) -> Int {
-    guard let line else { return 0 }
-    return position == .k || position == .p ? line.snaps : max(0, line.snaps - (line.specialSnaps ?? 0))
-}
-
 public extension Career {
     func openingDepthHeadlines(for club: Int) -> [OpeningDepthDecision] {
         let decisions = openingDepthReports?[club] ?? []
@@ -118,13 +113,11 @@ extension Career {
 
     private func openingCandidates(in team: GameClub, at position: Position,
                                    previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
-        let evaluator = staffMember(.scouting, club: team.id)
-        let quality = (evaluator?.evaluation ?? 65) + (evaluator?.specialty == position ? 8 : 0)
         let role = PlayerRole.preferred(at: position, in: team.plan)
         return team.depth(at: position).enumerated().map { rank, player in
             let last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
-            let evidence = positionReps(last, at: position) + positionReps(camp, at: position)
-            let baseline = Evaluation.grade(player, observer: team.id, evidence: evidence, scoutQuality: quality)
+            // The staff report already weighs his game, preseason and practice film, and knows last season's roster.
+            let baseline = staffGrade(of: player, for: team.id)
             let campFilm = position == .k ? camp?.campPlacekickAdjustment ?? 0 : CampDepth.positionFilm(camp)
             return OpeningCandidate(player: player, previousRank: rank,
                                     fit: role.estimate(player, baseline: baseline, read: staffSkills(of: player, for: team.id)),
