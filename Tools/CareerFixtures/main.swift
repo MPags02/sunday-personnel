@@ -65,14 +65,67 @@ let recipes: [Recipe] = [
         throw FixtureError.missing("No starter injury in the first 17 weeks.")
     },
     Recipe(name: "review-731", id: "5D0E0004-0000-4000-8000-000000000731",
-           summary: "Seed 731, first offer accepted, regular season and playoffs played to the season review.") { id in
-        var career = try hired(seed: 731, id: id)
-        // The office repeats "To season review" through each calendar pause.
-        for _ in 0..<40 where !career.seasonEnded { try career.advance(to: 23) }
-        guard career.seasonEnded, career.market?.phase == .review else { throw FixtureError.missing("The season did not reach its review.") }
+           summary: "Seed 731, first offer accepted, regular season and playoffs played to the season review.") { try reviewed731($0) },
+    Recipe(name: "retention-731", id: "5D0E0005-0000-4000-8000-000000000731",
+           summary: "review-731 after opening the retention period, taking the first offer if the owner dismissed the GM.") {
+        try retention731($0)
+    },
+    Recipe(name: "draft-731", id: "5D0E0006-0000-4000-8000-000000000731",
+           summary: "retention-731 after opening free agency and resolving bidding round 1, before the draft.") { try draft731($0) },
+    Recipe(name: "camp-731", id: "5D0E0007-0000-4000-8000-000000000731",
+           summary: "draft-731 after a draft that takes the top public-board prospect at each pick, at training camp.") { id in
+        var career = try draft731(id)
+        try career.beginDraft()
+        while career.market?.phase == .draft {
+            // The draft room lists available prospects by public rank, and the test drafts the first row.
+            guard let pick = career.draft?.board.filter({ $0.teamID == nil }).min(by: { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }) else {
+                throw FixtureError.missing("No prospect left to draft.")
+            }
+            try career.chooseProspect(pick.id)
+        }
+        guard career.market?.phase == .camp else { throw FixtureError.missing("The draft did not reach camp.") }
+        return career
+    },
+    Recipe(name: "week1-918-first", id: "5D0E0001-0000-4000-8000-000000918001",
+           summary: "Seed 918, first offer accepted, week 1.") { try hired(seed: 918, id: $0) },
+    Recipe(name: "week2-918-first", id: "5D0E0002-0000-4000-8000-000000918001",
+           summary: "week1-918-first after promoting QB2 to QB1 and playing week 1.") { id in
+        var career = try hired(seed: 918, id: id)
+        let club = career.userClub!
+        let quarterbacks = career.clubs[club].depth(at: .qb)
+        guard quarterbacks.count > 1 else { throw FixtureError.missing("The club has one quarterback.") }
+        career.moveOnDepthChart(quarterbacks[1].id, to: 0, for: club)
+        try career.advanceWeek()
         return career
     }
 ]
+
+func reviewed731(_ id: UUID) throws -> Career {
+    var career = try hired(seed: 731, id: id)
+    // The office repeats "To season review" through each calendar pause.
+    for _ in 0..<40 where !career.seasonEnded { try career.advance(to: 23) }
+    guard career.seasonEnded, career.market?.phase == .review else { throw FixtureError.missing("The season did not reach its review.") }
+    return career
+}
+
+func retention731(_ id: UUID) throws -> Career {
+    var career = try reviewed731(id)
+    try career.openRetention()
+    if career.userClub == nil {
+        print("retention-731: the owner dismissed the GM, who takes the first offer.")
+        try career.acceptJob(firstJob(career))
+    }
+    guard career.market?.phase == .retention, career.userClub != nil else { throw FixtureError.missing("Retention did not open with a club.") }
+    return career
+}
+
+func draft731(_ id: UUID) throws -> Career {
+    var career = try retention731(id)
+    try career.openFreeAgency()
+    try career.resolveMarketRound()
+    guard career.market?.phase == .freeAgency else { throw FixtureError.missing("Free agency closed before the draft.") }
+    return career
+}
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 guard let output = arguments.first else {

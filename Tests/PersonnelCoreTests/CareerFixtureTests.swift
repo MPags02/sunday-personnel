@@ -46,14 +46,15 @@ final class CareerFixtureTests: XCTestCase {
     func testEveryCommittedFixtureHasARecipeAndLoads() throws {
         let names = try FileManager.default.contentsOfDirectory(atPath: Self.folder.path)
             .filter { $0.hasSuffix(".career.lzma") }.map { String($0.dropLast(".career.lzma".count)) }.sorted()
-        XCTAssertEqual(names, ["injury-26901", "review-731", "week1-111428", "week1-31", "week1-650", "week1-72431",
-                               "week1-918", "week2-918"])
+        XCTAssertEqual(names, ["camp-731", "draft-731", "injury-26901", "retention-731", "review-731", "week1-111428",
+                               "week1-31", "week1-650", "week1-72431", "week1-918", "week1-918-first", "week2-918",
+                               "week2-918-first"])
         var ids = Set<UUID>()
         for name in names { XCTAssertTrue(ids.insert(try open(name).id).inserted, "\(name) shares a career ID.") }
     }
 
     func testWeekOneFixturesAreFreshHires() throws {
-        for name in ["week1-31", "week1-650", "week1-918", "week1-72431", "week1-111428"] {
+        for name in ["week1-31", "week1-650", "week1-918", "week1-918-first", "week1-72431", "week1-111428"] {
             let career = try open(name)
             let club = try XCTUnwrap(career.userClub, name)
             XCTAssertEqual(career.week, 1, name)
@@ -77,5 +78,30 @@ final class CareerFixtureTests: XCTestCase {
         XCTAssertTrue(review.seasonEnded)
         XCTAssertEqual(review.market?.phase, .review)
         XCTAssertNotNil(review.userClub)
+    }
+
+    func testOffseasonFixturesFollowOneCareer() throws {
+        let review = try open("review-731"), retention = try open("retention-731")
+        let draft = try open("draft-731"), camp = try open("camp-731")
+        XCTAssertEqual(retention.market?.phase, .retention)
+        XCTAssertNotNil(retention.userClub)
+        XCTAssertEqual(retention.history, review.history)
+        XCTAssertEqual(draft.market?.phase, .freeAgency)
+        XCTAssertNotNil(draft.market?.lastBiddingRound, "Bidding round 1 has resolved.")
+        XCTAssertEqual(camp.market?.phase, .camp)
+        XCTAssertEqual(camp.campGamesPlayed ?? 0, 0)
+        let club = try XCTUnwrap(camp.userClub)
+        XCTAssertTrue(camp.draft?.selected.contains { $0.teamID == club } == true, "The club drafted at least one player.")
+        XCTAssertNotNil(try camp.campProjection(for: club).players.first { $0.previousWork != nil })
+    }
+
+    func testHireFixturesShareOneClubAndWeekTwoPromotedTheBackup() throws {
+        let hired = try open("week1-918-first"), played = try open("week2-918-first")
+        let club = try XCTUnwrap(hired.userClub)
+        XCTAssertEqual(played.userClub, club)
+        XCTAssertEqual(played.week, 2)
+        XCTAssertEqual(played.clubs[club].depth(at: .qb).first?.id, hired.clubs[club].depth(at: .qb)[1].id)
+        let game = try XCTUnwrap(played.latestGame)
+        XCTAssertTrue(game.events.contains { $0.passerID != nil }, "The week 1 game has passing plays.")
     }
 }

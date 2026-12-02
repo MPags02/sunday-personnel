@@ -23,10 +23,15 @@ Players never set the variable.
 | `week1-111428` | Seed 111428, first offer, week 1 | Split return depth |
 | `week2-918` | `week1-918` after week 1 | Waiver claim |
 | `injury-26901` | Seed 26901, first week with a new starter injury | Weekly starter injury |
-| `review-731` | Seed 731, season review after the playoffs | Complete offseason |
+| `review-731` | Seed 731, season review after the playoffs | Retention after the season, league history |
+| `retention-731` | `review-731` with retention open (first offer if the owner dismissed the GM) | Free agency bidding round |
+| `draft-731` | `retention-731` with free agency open and bidding round 1 resolved | Draft pick, trade offer and filed role |
+| `camp-731` | `draft-731` after a draft taking the top public-board prospect at each pick | Cutdown and opening day |
+| `week1-918-first` | Seed 918, first offer, week 1 | Backup quarterback promotion, draft board scouting |
+| `week2-918-first` | `week1-918-first` with QB2 promoted to QB1 and week 1 played | Week 1 game film and box score, lineman career and receiver file |
 
-`testHireSetDepthChartScoutAndReadGameFilm` still starts a new career from seed 918, so the real first appointment
-stays covered.
+`testStartACareerAndHireFromTheJobBoard` still starts a new career from seed 918, so the real first appointment
+stays covered. The offseason fixtures follow one career, so each test starts just before its step.
 
 ## Rebuilding
 
