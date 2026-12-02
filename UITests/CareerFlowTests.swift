@@ -832,7 +832,24 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         capture("Protection pickup film", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(app.buttons["box-stat-Deep safety assignments"], app: app)
+        // A club can go a game without a deep safety assignment. Then check the other club's film.
+        let deepSafety = app.buttons["box-stat-Deep safety assignments"]
+        for _ in 0..<4 where !deepSafety.exists { app.swipeUp() }
+        if deepSafety.label.hasSuffix(", 0") {
+            for _ in 0..<4 where !deepSafety.isHittable { app.swipeDown() }
+            let clubPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Club, '")).firstMatch
+            for _ in 0..<6 where !clubPicker.isHittable { app.swipeDown() }
+            let current = String(clubPicker.label.dropFirst("Club, ".count))
+            let before = Set(app.buttons.allElementsBoundByIndex.map(\.label))
+            clubPicker.tap()
+            XCTAssertTrue(app.buttons[current].waitForExistence(timeout: 10))
+            let other = try XCTUnwrap(app.buttons.allElementsBoundByIndex.first { !before.contains($0.label) && $0.label != current })
+            other.tap()
+            let switched = app.buttons.matching(NSPredicate(format: "label == %@", "Club, " + other.label)).firstMatch
+            XCTAssertTrue(switched.waitForExistence(timeout: 10))
+            XCTAssertFalse(deepSafety.label.hasSuffix(", 0"), "Neither club recorded a deep safety assignment.")
+        }
+        tap(deepSafety, app: app)
         XCTAssertTrue(app.staticTexts["Deep safety assignments"].waitForExistence(timeout: 15))
         let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")).firstMatch
         XCTAssertTrue(safety.waitForExistence(timeout: 10))
