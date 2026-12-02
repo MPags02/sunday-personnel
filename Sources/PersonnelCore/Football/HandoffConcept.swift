@@ -16,10 +16,11 @@ enum HandoffConcept: String, Codable {
         }
 
         let left = group.tackle.id == group.offense[2].id
-        let interior = group.defense[left ? 2 : 1].skills
-        let edge = group.edge
+        // The coach weighs the opposing front through his staff's film read.
+        let interior = group.offenseRead(group.defense[left ? 2 : 1])
+        let edge = group.edge, edgeRead = group.offenseRead(edge)
         let insideAnchor = (interior.power + interior.technique) / 2
-        let edgeContain = (edge.skills.power + edge.skills.speed) / 2
+        let edgeContain = (edgeRead.power + edgeRead.speed) / 2
         let blocks = (group.wideZoneBlock - group.downhillBlock + insideAnchor - edgeContain) * 0.006
         let back = group.back
         let runner = (back.skills.speed - back.skills.power) * 0.002 + (back.style.patience - 0.5) * 0.12
