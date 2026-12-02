@@ -131,6 +131,11 @@ private extension PlayerRole {
 }
 
 public extension Prospect {
+    /// Film study covers one role. Name the missing role when the staff has studied him in another.
+    private func missingFilmNote(for role: PlayerRole) -> String {
+        visits.contains { $0.method == .film } ? "No \(role.name) film study yet." : "No film study yet."
+    }
+
     func scoutingBrief(for role: PlayerRole, observer: Int) -> ProspectScoutingBrief {
         let file = assignment(for: role)
         if role.chartsBackfieldProtection {
@@ -140,7 +145,7 @@ public extension Prospect {
                 let source = available.map { "\(school) · \($0) assigned pickups on film" }
                     ?? "\(school) · No college protection chart on file"
                 return .init(role: role.name,
-                             takeaway: (available ?? 0) > 0 ? "No film study yet." : "No college pickups to evaluate.",
+                             takeaway: (available ?? 0) > 0 ? missingFilmNote(for: role) : "No college pickups to evaluate.",
                              question: "Can he get in front of the rusher?", source: source)
             }
             let detail = "\(tape.finding) \(tape.protectionSnaps) pass-protection snaps."
@@ -160,7 +165,7 @@ public extension Prospect {
         let inventory = file.map { "\($0.reps) \($0.unit) available" } ?? "No assignment sample filed"
         let assignment = role.assignment.trimmingCharacters(in: CharacterSet(charactersIn: "."))
         let roleQuestion = "Can he " + assignment.prefix(1).lowercased() + String(assignment.dropFirst()) + "?"
-        var brief = ProspectScoutingBrief(role: role.name, takeaway: "No film study yet.", question: roleQuestion, source: "\(school) · \(inventory)")
+        var brief = ProspectScoutingBrief(role: role.name, takeaway: missingFilmNote(for: role), question: roleQuestion, source: "\(school) · \(inventory)")
         let generalVisit = visits.last { $0.method != .film }
         if studied == nil, let visit = generalVisit {
             if visit.method == .workout {

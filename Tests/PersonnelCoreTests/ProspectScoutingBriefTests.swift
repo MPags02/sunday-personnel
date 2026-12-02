@@ -286,6 +286,36 @@ final class ProspectScoutingBriefTests: XCTestCase {
         XCTAssertEqual(seen.count, 2)
     }
 
+    func testFilmOfAnotherRoleNamesTheRoleStillToStudy() throws {
+        var career = Career(seed: 31)
+        let club = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(club)
+        let protection = PlayerRole.backfieldProtection
+        let running = PlayerRole.options(at: .rb).filter { !$0.chartsBackfieldProtection }
+        let back = try XCTUnwrap(try XCTUnwrap(career.draft).board.first { prospect in
+            prospect.athlete.position == .rb && prospect.assignment(for: protection)?.backfieldProtection.map { $0.assignments > 0 } == true
+                && running.filter { (prospect.assignment(for: $0)?.reps ?? 0) > 0 }.count >= 2
+        })
+        let roles = running.filter { (back.assignment(for: $0)?.reps ?? 0) > 0 }
+        for role in [roles[0], roles[1], protection] {
+            XCTAssertEqual(back.scoutingBrief(for: role, observer: club).takeaway, "No film study yet.")
+        }
+        let confidence = back.scoutingEstimate(observer: club, role: roles[1]).confidence
+        for (studied, missing) in [(roles[0], [roles[1], protection]), (protection, roles)] {
+            var game = career
+            try game.scout(back.id, method: .film, roleName: studied.name)
+            let filed = try XCTUnwrap(game.draft?.board.first { $0.id == back.id })
+            XCTAssertFalse(filed.scoutingBrief(for: studied, observer: club).takeaway.hasSuffix("film study yet."))
+            for role in missing {
+                XCTAssertEqual(filed.scoutingBrief(for: role, observer: club).takeaway, "No \(role.name) film study yet.")
+                XCTAssertNil(filed.scoutingBrief(for: role, observer: club).strength)
+            }
+            if studied.name == protection.name {
+                XCTAssertEqual(filed.scoutingEstimate(observer: club, role: roles[1]).confidence, confidence)
+            }
+        }
+    }
+
     func testRoleBriefUsesOnlyFiledRoleEvidenceAcrossPositions() throws {
         var career = Career(seed: 6026)
         let club = try XCTUnwrap(career.openings.first)
