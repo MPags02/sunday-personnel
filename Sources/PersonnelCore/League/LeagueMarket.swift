@@ -621,7 +621,7 @@ public extension Career {
             m.lastUpgradeReviewWeek = week
         }
         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
-        let rank = Dictionary(uniqueKeysWithValues: priority.enumerated().map { ($1.id, $0) })
+        let rank = marketSettlementRank(priority)
         var userOffers = holdOffers ? [] : m.offers
         var outcomes: [Int: BidOutcome] = [:]
         var interestedClubs: [Int: Int] = [:]
@@ -707,6 +707,16 @@ public extension Career {
         if !holdOffers { m.offers = [] }
         if recruiting { draft?.recruitedForExhibition = exhibition }
         market = m
+    }
+
+    /// Bids the GM has not placed first settle in the order of the independent public read agents price with.
+    /// No club knows every free agent's true overall, so that rating cannot decide who reaches the cap room first.
+    internal func marketSettlementRank(_ players: [Athlete]) -> [Int: Int] {
+        let read = Dictionary(uniqueKeysWithValues: players.map {
+            ($0.id, proScoutingReport(for: $0, observer: nil, quality: 65).assessment)
+        })
+        let ordered = players.sorted { read[$0.id]! == read[$1.id]! ? $0.id < $1.id : read[$0.id]! > read[$1.id]! }
+        return Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1.id, $0) })
     }
 
     private func betterStartingInquiry(for player: Athlete, than offer: MarketOffer, appeal: OfferAppeal,
