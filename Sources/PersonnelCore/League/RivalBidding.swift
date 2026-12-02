@@ -16,19 +16,48 @@ struct RivalMarketSearch {
     var openings: Int
     var cursor = 0
     var lostBids: [LostMarketBid] = []
+    /// The club's own bid score for each candidate. In spring the club sends its preferred offer first.
+    var preferences: [Double] = []
+    /// A candidate whose offer is waiting for the club's other offers in an earlier pass to settle.
+    var waiting: Int?
 
     var active: Bool { openings > 0 && cursor < candidates.count }
 
-    mutating func nextOffers(signed: Set<Int>, room: [Int], signingWeek: Int = 1) -> [(offer: MarketOffer, after: LostMarketBid?)] {
+    /// The club's score for the candidate it would call next.
+    var preference: Double { active && cursor < preferences.count ? preferences[cursor] : 0 }
+
+    /// `committed` holds what the club's other offers in this pass already pay in each contract year. An offer the
+    /// room covers alone but not beside them waits for the next pass and keeps its place. If the club's own signing
+    /// then used the room, it may move to another schedule with the same terms (`reschedule`, #51).
+    mutating func nextOffers(signed: Set<Int>, room: [Int], committed: [Int]? = nil, signingWeek: Int = 1,
+                             reschedule: (MarketOffer, [Int]) -> MarketOffer? = { _, _ in nil }) -> [(offer: MarketOffer, after: LostMarketBid?)] {
         var offers: [(offer: MarketOffer, after: LostMarketBid?)] = []
+        var used = committed.map { $0 + Array(repeating: 0, count: max(0, room.count - $0.count)) }
         while active && offers.count < openings {
             var offer = candidates[cursor]
-            cursor += 1
-            if !signed.contains(offer.playerID),
-               let payable = try? offer.deal.starting(in: signingWeek, guaranteeIsCash: false), payable.fits(room: room) {
-                offer.deal = payable
-                offers.append((offer, lostBids.isEmpty ? nil : lostBids.removeFirst()))
+            guard !signed.contains(offer.playerID),
+                  let payable = try? offer.deal.starting(in: signingWeek, guaranteeIsCash: false) else {
+                cursor += 1
+                continue
             }
+            offer.deal = payable
+            let available = used.map { zip(room, $0).map { $0 - $1 } } ?? room
+            if !payable.fits(room: available) {
+                if used != nil, payable.fits(room: room) {
+                    waiting = cursor
+                    break
+                }
+                guard waiting == cursor, let revised = reschedule(offer, available) else {
+                    cursor += 1
+                    continue
+                }
+                offer = revised
+            }
+            if let paid = used {
+                used = paid.enumerated().map { year, amount in amount + (year < offer.deal.salaries.count ? offer.deal.salaries[year] : 0) }
+            }
+            cursor += 1
+            offers.append((offer, lostBids.isEmpty ? nil : lostBids.removeFirst()))
         }
         return offers
     }
@@ -264,6 +293,7 @@ extension Career {
                 jobs += 1
                 if jobs == 5 { break }
             }
+            let scores = Dictionary(bids.map { ($0.offer.playerID, $0.score) }, uniquingKeysWith: max)
             for pos in Position.allCases {
                 let candidates = bids.lazy.filter { $0.position == pos }
                 if (1...2).contains(m.round) {
@@ -276,7 +306,8 @@ extension Career {
                                                                      market: m, funding: funding[pos] ?? [], openings: count) {
                         agentEvaluation(of: $0, for: id)
                     }
-                    plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: alternatives, openings: count))
+                    plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: alternatives, openings: count,
+                                                           preferences: alternatives.map { scores[$0.playerID] ?? 0 }))
                 }
             }
         }

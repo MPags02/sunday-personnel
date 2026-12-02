@@ -642,7 +642,15 @@ public extension Career {
         repeat {
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
-            for i in searches.indices where searches[i].active {
+            // A spring club's offers in one pass settle against the same room. It sends its preferred offer first,
+            // and an offer its room cannot fund beside the others waits for the next pass.
+            var committed: [Int: [Int]] = [:]
+            let order = freeAgency ? searches.indices.sorted { a, b in
+                let first = searches[a], second = searches[b]
+                if first.club != second.club { return first.club < second.club }
+                return first.preference != second.preference ? first.preference > second.preference : a < b
+            } : Array(searches.indices)
+            for i in order where searches[i].active {
                 let club = clubs[searches[i].club]
                 while searches[i].active {
                     let next = searches[i].candidates[searches[i].cursor]
@@ -652,7 +660,24 @@ public extension Career {
                         continue
                     }
                     let room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
-                    for bid in searches[i].nextOffers(signed: signed, room: room, signingWeek: regularSigningWeek) {
+                    let pending = freeAgency ? committed[club.id, default: Array(repeating: 0, count: room.count)] : nil
+                    let made = searches[i].nextOffers(signed: signed, room: room, committed: pending, signingWeek: regularSigningWeek) { offer, available in
+                        // The club's own signing used the room behind this waiting offer (#51): keep the terms, move the timing.
+                        guard let p = agents[offer.playerID],
+                              let terms = try? signingOpening(in: m, club: club, for: p, releasing: offer.releasing),
+                              let revised = Self.rescheduledTerms(offer.deal, for: p, club: terms.club,
+                                  value: agentEvaluation(of: p, for: club.id, releasing: offer.releasing), room: available, ledger: m) else { return nil }
+                        var moved = offer
+                        moved.deal = revised
+                        moved.negotiationNote = [offer.negotiationNote, Self.rescheduledOfferNote].compactMap { $0 }.joined(separator: " ")
+                        return moved
+                    }
+                    for bid in made {
+                        if freeAgency {
+                            for (year, salary) in bid.offer.deal.salaries.enumerated() where year < room.count {
+                                committed[club.id, default: Array(repeating: 0, count: room.count)][year] += salary
+                            }
+                        }
                         bids[bid.offer.playerID, default: []].append(bid.offer)
                         pursuers[bid.offer.playerID, default: []].append((i, bid.after))
                     }
@@ -779,8 +804,7 @@ public extension Career {
                       let revised = Self.rescheduledTerms(payable, for: p, club: opening.club, value: value, room: room, ledger: m) {
                 // The club's own earlier signing this round used the room behind this offer.
                 offer.deal = revised
-                offer.negotiationNote = [offer.negotiationNote, "The club changed the salary timing to fit its other signings."]
-                    .compactMap { $0 }.joined(separator: " ")
+                offer.negotiationNote = [offer.negotiationNote, Self.rescheduledOfferNote].compactMap { $0 }.joined(separator: " ")
             } else {
                 if ours { userOutcome = .cap }
                 continue
@@ -792,6 +816,8 @@ public extension Career {
         }
         return (assessed, userOutcome)
     }
+
+    static let rescheduledOfferNote = "The club changed the salary timing to fit its other signings."
 
     /// A rival's offers settle after all of them are sent, so its earlier signing can use the room behind another one.
     /// Keep the annual salary, term and guarantee, and move only the timing to a schedule that fits every contract

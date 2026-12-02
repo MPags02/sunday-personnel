@@ -93,26 +93,30 @@ final class RescheduledOfferTests: XCTestCase {
         XCTAssertNil(try revise(refused, room: sooner.salaries, player: corner, club: buyer, in: game))
     }
 
-    /// The first year of room that funds the receiver and leaves the corner's offer short only because of its timing.
-    private func rescheduledSpring() throws -> (game: Career, round: Career, buyer: Int, receiver: Athlete, corner: Athlete)? {
+    /// The first year of room that funds one starter and leaves the other's offer short only because of its timing.
+    /// `moved` is the starter the club kept on a revised schedule after `first` signed; the club's own preference
+    /// decides which offer goes out first (#7).
+    private func rescheduledSpring() throws -> (game: Career, round: Career, buyer: Int, first: Athlete, moved: Athlete)? {
         for firstYear in stride(from: 40_000, through: 120_000, by: 2_000) {
             let (game, buyer, receiver, corner) = try spring(firstYear: firstYear)
             var round = game
             try round.resolveMarketRound()
-            if let signing = round.market?.signings?[corner.id], signing.club == buyer, signing.reason.contains(Self.note),
-               round.market?.signings?[receiver.id]?.club == buyer {
-                return (game, round, buyer, receiver, corner)
+            for (first, moved) in [(receiver, corner), (corner, receiver)] {
+                if let signing = round.market?.signings?[moved.id], signing.club == buyer, signing.reason.contains(Self.note),
+                   round.market?.signings?[first.id]?.club == buyer {
+                    return (game, round, buyer, first, moved)
+                }
             }
         }
         return nil
     }
 
     func testARivalKeepsItsSecondStarterWithALaterScheduleAndReplaysTheSameWay() throws {
-        guard let (game, round, buyer, _, corner) = try rescheduledSpring() else {
-            return XCTFail("No spring kept the corner on a revised schedule after the receiver signed.")
+        guard let (game, round, buyer, _, moved) = try rescheduledSpring() else {
+            return XCTFail("No spring kept a starter on a revised schedule after the club's other starter signed.")
         }
         let market = try XCTUnwrap(round.market)
-        let signing = try XCTUnwrap(market.signings?[corner.id])
+        let signing = try XCTUnwrap(market.signings?[moved.id])
         // The club's earlier signing left too little first-year room for the schedule it offered.
         XCTAssertNotEqual(signing.terms.shape, .even)
         let even = try Deal(annual: signing.terms.originalAnnual, years: signing.terms.years,
@@ -120,8 +124,8 @@ final class RescheduledOfferTests: XCTestCase {
         XCTAssertEqual(even.salaries.reduce(0, +), signing.terms.salaries.reduce(0, +))
         XCTAssertGreaterThan(signing.terms.years, 1)
         for offset in 0..<4 { XCTAssertLessThanOrEqual(market.committed(round.clubs[buyer], year: offset), market.cap) }
-        XCTAssertTrue(round.clubs[buyer].players.contains { $0.id == corner.id })
-        XCTAssertEqual(market.contracts[corner.id], signing.terms)
+        XCTAssertTrue(round.clubs[buyer].players.contains { $0.id == moved.id })
+        XCTAssertEqual(market.contracts[moved.id], signing.terms)
 
         var again = game
         try again.resolveMarketRound()
@@ -131,22 +135,23 @@ final class RescheduledOfferTests: XCTestCase {
         let disk = CareerDisk(directory: folder)
         try disk.save(round)
         let reopened = try disk.load(round.id)
-        XCTAssertEqual(reopened.market?.signings?[corner.id], signing)
-        XCTAssertEqual(reopened.market?.contracts[corner.id], signing.terms)
+        XCTAssertEqual(reopened.market?.signings?[moved.id], signing)
+        XCTAssertEqual(reopened.market?.contracts[moved.id], signing.terms)
     }
 
     func testACompetingOfferStillWinsAndTheGMsOwnOfferIsNeverRewritten() throws {
-        guard let (game, _, buyer, receiver, corner) = try rescheduledSpring() else {
-            return XCTFail("No spring kept the corner on a revised schedule after the receiver signed.")
+        guard let (game, _, buyer, kept, moved) = try rescheduledSpring() else {
+            return XCTFail("No spring kept a starter on a revised schedule after the club's other starter signed.")
         }
+        let (receiver, corner) = kept.position == .wr ? (kept, moved) : (moved, kept)
         let user = try XCTUnwrap(game.userClub)
         var rich = game
         rich.market?.dead[user] = []
         let competing = try Deal(annual: 45_000, years: 1, guaranteed: 45_000, shape: .even)
-        try rich.makeOffer(to: corner.id, deal: competing)
+        try rich.makeOffer(to: moved.id, deal: competing)
         try rich.resolveMarketRound()
-        XCTAssertEqual(rich.market?.signings?[corner.id]?.club, user)
-        XCTAssertEqual(rich.market?.contracts[corner.id], competing)
+        XCTAssertEqual(rich.market?.signings?[moved.id]?.club, user)
+        XCTAssertEqual(rich.market?.contracts[moved.id], competing)
 
         // The GM's offer that his own earlier signing left short is reported, never rescheduled.
         var short = game

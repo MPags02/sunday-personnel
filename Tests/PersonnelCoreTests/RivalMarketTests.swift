@@ -302,29 +302,32 @@ final class RivalMarketTests: XCTestCase {
         }
         market.freeAgents = candidates
         game.market = market
-        let receiver = candidates[0].id, corner = candidates[1].id
 
+        // The rival funds one of the two, the one it prefers (#7). The GM then bids for the other.
         var quiet = game
         try quiet.resolveMarketRound()
-        let receiverSigning = try XCTUnwrap(quiet.market?.signings?[receiver])
-        XCTAssertEqual(receiverSigning.club, buyer)
-        XCTAssertNil(quiet.market?.signings?[corner])
+        let signed = candidates.filter { quiet.market?.signings?[$0.id] != nil }
+        XCTAssertEqual(signed.count, 1)
+        let kept = try XCTUnwrap(signed.first).id, other = try XCTUnwrap(candidates.first { $0.id != kept }).id
+        let keptSigning = try XCTUnwrap(quiet.market?.signings?[kept])
+        XCTAssertEqual(keptSigning.club, buyer)
+        XCTAssertNil(quiet.market?.signings?[other])
 
         var minimum = game
-        try minimum.makeOffer(to: corner, deal: Deal(annual: 750, years: 1, guaranteed: 0, shape: .even))
+        try minimum.makeOffer(to: other, deal: Deal(annual: 750, years: 1, guaranteed: 0, shape: .even))
         try minimum.resolveMarketRound()
         XCTAssertEqual(minimum.market?.contracts, quiet.market?.contracts)
         XCTAssertEqual(minimum.clubs, quiet.clubs)
         XCTAssertEqual(minimum.random, quiet.random)
-        XCTAssertEqual(minimum.market?.lastBiddingRound?.entries.first { $0.id == corner }?.bid?.outcome, .countered)
+        XCTAssertEqual(minimum.market?.lastBiddingRound?.entries.first { $0.id == other }?.bid?.outcome, .countered)
 
         var funded = game
         let competitive = try Deal(annual: 35_000, years: 1, guaranteed: 35_000, shape: .even)
-        try funded.makeOffer(to: corner, deal: competitive)
+        try funded.makeOffer(to: other, deal: competitive)
         try funded.resolveMarketRound()
-        XCTAssertEqual(funded.market?.signings?[corner]?.club, user)
-        XCTAssertEqual(funded.market?.contracts[corner], competitive)
-        XCTAssertEqual(funded.market?.signings?[receiver], receiverSigning)
+        XCTAssertEqual(funded.market?.signings?[other]?.club, user)
+        XCTAssertEqual(funded.market?.contracts[other], competitive)
+        XCTAssertEqual(funded.market?.signings?[kept], keptSigning)
     }
 
     func testEarlierFundedOfferCountsOnceWhenAClubReturnsForItsNextTarget() throws {
