@@ -13,19 +13,20 @@ public struct PuntRelease: Codable, Equatable {
     public let left, right: Matchup
     public var first: Matchup { left.margin <= right.margin ? left : right }
 
-    private static func threat(_ gunner: Athlete, against blocker: Athlete) -> Double {
-        (gunner.skills.speed - blocker.skills.speed) * 0.40
-            + (gunner.skills.technique - blocker.skills.technique) * 0.40
-            + (gunner.skills.power - blocker.skills.power) * 0.20
+    private static func threat(_ gunner: Skills, against blocker: Athlete) -> Double {
+        (gunner.speed - blocker.skills.speed) * 0.40
+            + (gunner.technique - blocker.skills.technique) * 0.40
+            + (gunner.power - blocker.skills.power) * 0.20
     }
 
     /// The receiving staff commits the wings before it sees the kick. From the opponent's
     /// half, a return is less likely and keeping more players inside is often preferable.
-    static func assignments(coverage: [Athlete], returning: [Athlete], spot: Int,
-                            aggression: Double, seed: UInt64) -> (left: Bool, right: Bool) {
+    /// The receiving staff weighs the opposing gunners through its read of them.
+    static func assignments(coverage: [Athlete], returning: [Athlete], spot: Int, aggression: Double,
+                            read: (Athlete) -> Skills = { $0.skills }, seed: UInt64) -> (left: Bool, right: Bool) {
         var draw = RandomSource(seed: seed ^ 0xb1dc09b524d660ef)
-        let left = threat(coverage[2], against: returning[1])
-        let right = threat(coverage[3], against: returning[2])
+        let left = threat(read(coverage[2]), against: returning[1])
+        let right = threat(read(coverage[3]), against: returning[2])
         let preference = (aggression - 0.5) * 0.15 + (returning[0].style.risk - 0.5) * 0.12
         let field = min(1, max(0, (Double(spot) - 18) / 36))
         let one = 0.70 - 0.66 * field + preference + max(left, right) * 0.003

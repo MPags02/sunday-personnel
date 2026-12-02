@@ -127,6 +127,84 @@ final class StaffReadOpponentTests: XCTestCase {
         }
         XCTAssertEqual(plain.map(\.events), read.map(\.events))
     }
+
+    /// The punter aims away from a returner only as fast as the punting staff reads him.
+    func testThePuntAimFollowsTheReadOfTheReturnersSpeed() {
+        let club = Career(seed: 1904).clubs[0]
+        let punter = club.depth(at: .p)[0], runner = club.depth(at: .wr)[0]
+        func avoided(_ speed: Double?) -> Int {
+            (UInt64(0)..<2048).filter {
+                PuntPlacement.flight(punter: punter, returner: runner, returnerSpeed: speed, gunnerSpeed: 70, recentReturns: 0,
+                                     distance: 47, spot: 30, directional: false, protectingLead: false, seed: $0).chart.aim == .avoidReturn
+            }.count
+        }
+        XCTAssertEqual(avoided(runner.skills.speed), avoided(nil))
+        XCTAssertGreaterThan(avoided(99), avoided(60))
+    }
+
+    /// The return unit sends its help toward the gunner it reads as the bigger threat.
+    func testTheReturnUnitHelpsAgainstTheGunnerItReadsAsTheThreat() throws {
+        let clubs = Career(seed: 1904).clubs
+        let kicking = try AvailableRoster(clubs[0]), receiving = try AvailableRoster(clubs[1])
+        let coverage = kicking.specialTeams(.puntCoverage, specialist: kicking.specialist(.p), wear: [:])
+        let runner = receiving.returner(for: .punt)
+        let returning = receiving.specialTeams(.puntReturn, specialist: runner, wear: [:])
+        func leftOnly(_ read: @escaping (Athlete) -> Skills) -> Int {
+            (UInt64(0)..<2048).filter {
+                let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: 20, aggression: 0.5, read: read, seed: $0)
+                return help.left && !help.right
+            }.count
+        }
+        let left = coverage[2].id
+        XCTAssertEqual(leftOnly { $0.skills }, (UInt64(0)..<2048).filter {
+            let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: 20, aggression: 0.5, seed: $0)
+            return help.left && !help.right
+        }.count)
+        let feared = leftOnly { $0.id == left ? self.even(99) : self.even(40) }
+        let dismissed = leftOnly { $0.id == left ? self.even(40) : self.even(99) }
+        XCTAssertGreaterThan(feared, dismissed)
+    }
+
+    /// The blocking call weighs the opposing edge and tackle by the staff read.
+    func testTheBlockingCallWeighsTheOpposingFrontByTheStaffRead() throws {
+        let clubs = Career(seed: 80_711).clubs
+        let defense = try AvailableRoster(clubs[5])
+        func wides(_ read: Skills?) throws -> Int {
+            var team = clubs[3]
+            team.plan.offense = .zone
+            if let read { team.plan.opponentRead = Dictionary(uniqueKeysWithValues: clubs[5].players.map { ($0.id, read) }) }
+            let group = Formation(attackers: try AvailableRoster(team), defenders: defense, nickel: true, heavy: false,
+                                  targetDraw: 0.5, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+            return (0..<1000).filter {
+                HandoffConcept.call(for: team.plan, in: group, front: nil, draw: (Double($0) + 0.5) / 1000) == .wideZone
+            }.count
+        }
+        // A front read as stout inside and soft on the edge invites the stretch. The reverse does not.
+        let softEdge = try wides(Skills(power: 99, speed: 20, technique: 99, awareness: 60, hands: 40, stamina: 90))
+        let strongEdge = try wides(Skills(power: 20, speed: 99, technique: 20, awareness: 60, hands: 40, stamina: 90))
+        XCTAssertGreaterThan(softEdge, strongEdge)
+    }
+
+    /// The short fourth-down call weighs the opposing tackle by the staff read.
+    func testTheShortFourthDownCallWeighsTheOpposingTackleByTheStaffRead() throws {
+        let career = Career(seed: 78_450)
+        let defense = try AvailableRoster(career.clubs[19])
+        let tackle = try XCTUnwrap(defense.byPosition[.dt]?.first)
+        func keeps(_ read: Skills?) throws -> Int {
+            var club = career.clubs[7]
+            club.plan.aggression = 0.60
+            club.plan.fourthDownWillingness = nil
+            if let read { club.plan.opponentRead = [tackle.id: read] }
+            let offense = try AvailableRoster(club)
+            return (0..<1000).filter {
+                club.plan.keepShortDrive(spot: 40, distance: 1, margin: 0, quarter: 2, seconds: 600, timeouts: 3,
+                                         opponentTimeouts: 3, kicker: Placekicking(offense.placekicker), offense: offense,
+                                         defense: defense, draw: (Double($0) + 0.5) / 1000)
+            }.count
+        }
+        XCTAssertEqual(try keeps(tackle.skills), try keeps(nil))
+        XCTAssertGreaterThan(try keeps(even(20)), try keeps(even(99)))
+    }
 }
 
 private extension Athlete {

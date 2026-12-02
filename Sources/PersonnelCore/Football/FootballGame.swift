@@ -1142,7 +1142,9 @@ public struct FootballGame {
         event.defensiveUnit = returning.map(\.id)
         let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
-        let placed = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: gunnerSpeed,
+        // The punting staff judges the returner through its film read.
+        let placed = PuntPlacement.flight(punter: punter, returner: runner, returnerSpeed: rosters[side].read(runner).speed,
+                                          gunnerSpeed: gunnerSpeed,
                                           recentReturns: (rosters[side].club.plan.opponentPuntReturns?[runner.id] ?? 0) * rosters[side].club.plan.returnFilmWeight,
                                           distance: distance, spot: spot, directional: directional,
                                           protectingLead: quarter == 4 && seconds <= 180 && (1...8).contains(lead), seed: random.state)
@@ -1160,7 +1162,8 @@ public struct FootballGame {
         }
         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
         let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
-                                           aggression: rosters[receiver].club.plan.aggression, seed: random.state)
+                                           aggression: rosters[receiver].club.plan.aggression,
+                                           read: rosters[receiver].read, seed: random.state)
         let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
         let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
         let landingX = kickSide * (80.0 / 3.0 - placed.room)

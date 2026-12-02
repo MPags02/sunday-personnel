@@ -8,10 +8,11 @@ public struct PuntPlacement: Codable, Equatable {
     public let outOfBounds: Bool
     public let avoidedReturnerID: Int?
 
-    static func flight(punter: Athlete, returner: Athlete, gunnerSpeed: Double, recentReturns: Double,
+    /// `returnerSpeed` is the kicking staff's read of the returner. Without one, it sees him as he is.
+    static func flight(punter: Athlete, returner: Athlete, returnerSpeed: Double? = nil, gunnerSpeed: Double, recentReturns: Double,
                        distance: Int, spot: Int, directional: Bool, protectingLead: Bool, seed: UInt64) -> (chart: Self, exit: Int?, room: Double) {
         var draw = RandomSource(seed: seed ^ 0xb068a48d370156e1)
-        let danger = (returner.skills.speed - gunnerSpeed - 12) * 0.010 + max(0, recentReturns) * 0.025
+        let danger = ((returnerSpeed ?? returner.skills.speed) - gunnerSpeed - 12) * 0.010 + max(0, recentReturns) * 0.025
         let aim: Aim
         if protectingLead && draw.unit() < 0.52 { aim = .protectLead }
         else if draw.unit() < min(0.48, max(0, danger)) { aim = .avoidReturn }

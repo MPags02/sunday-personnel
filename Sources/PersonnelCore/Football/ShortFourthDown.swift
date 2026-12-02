@@ -17,7 +17,7 @@ extension StaffPlan {
         // The coach considers the short-yardage players available before sending a unit onto the field.
         let center = offense.byPosition[.c]?.first?.skills.power ?? 48
         let back = offense.byPosition[.rb]?.first?.skills.power ?? 48
-        let tackle = defense.byPosition[.dt]?.first?.skills.power ?? 48
+        let tackle = defense.byPosition[.dt]?.first.map { offense.read($0).power } ?? 48
         let inside = ((center + back) * 0.5 - tackle) * (oneYard ? 0.016 : 0.008)
         let emergency = offense.byPosition[.qb]?.first == nil ? 0.52 : 0
         let staff = ((fourthDownWillingness ?? aggression) - 0.62) * 2.9
