@@ -343,8 +343,7 @@ public extension Career {
             }
         }
         let chart = Dictionary(grouping: club.players, by: \.position)
-        var available = m.freeAgents
-        available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        var available = LeagueMarket.neutralListing(m.freeAgents)
         for position in Position.allCases {
             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
             for _ in 0..<missing {

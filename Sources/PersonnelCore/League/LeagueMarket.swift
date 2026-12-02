@@ -82,6 +82,11 @@ struct UnsignedSpringMarket: Codable, Equatable {
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
+    /// Free agents in a stable order that no club's read decides. Each club ranks them by its own read.
+    static func neutralListing(_ players: [Athlete]) -> [Athlete] {
+        players.sorted { $0.id < $1.id }
+    }
+
     func acceptanceTarget(for value: Valuation) -> Double {
         let negotiatingRound = phase == .season ? max(round, value.unsignedSpringRound ?? 0) : round
         return Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
@@ -617,7 +622,7 @@ public extension Career {
         let pool = automaticCampRecruitment ? m.freeAgents.filter {
             rookies.contains($0.id) || (!holdOffers && requested.contains($0.id))
         } : m.freeAgents
-        let priority = pool.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        let priority = LeagueMarket.neutralListing(pool)
         let limit = m.phase == .season ? 53 : 90
         let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
         let plan = regular.isEmpty ? RivalMarketPlan() : try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)

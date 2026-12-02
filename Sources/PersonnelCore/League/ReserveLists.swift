@@ -293,7 +293,7 @@ public extension Career {
         buyer.settleWaivers()
         let vacancy = try buyer.prepareRivalRosters()
         guard let ledger = buyer.market, vacancy || buyer.dueForUpgradeReview || !ledger.offers.isEmpty else { return [] }
-        let priority = ledger.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        let priority = LeagueMarket.neutralListing(ledger.freeAgents)
         var searches = try buyer.rivalMarketPlan(in: ledger, priority: priority, user: userClub, limit: 53).searches
         if buyer.dueForUpgradeReview {
             searches += try buyer.rivalReplacementSearches(in: ledger, priority: priority, user: userClub)
