@@ -4,10 +4,10 @@ import XCTest
 final class TacklePressureReferenceTests: XCTestCase {
     func testTacklesMatchTheFirstPressureReferenceOnComparableCalls() throws {
         var totals: [Position: (sets: Int, first: Int, expected: Double)] = [:]
-        // A center sees about 5,000 comparable sets a season. Play a further league only when a
-        // season's schedule leaves any line position short of that sample.
-        for seed in UInt64(63047)...63049 {
-            if let fewest = [Position.ot, .og, .c].map({ totals[$0]?.sets ?? 0 }).min(), fewest > 5_000 { break }
+        // A center sees about 5,000 comparable sets a season. On two seasons a small engine change moved
+        // his rate from 0.94 to 0.90 of the benchmark, so play leagues until every line position has 20,000.
+        for seed in UInt64(63047)...63052 {
+            if let fewest = [Position.ot, .og, .c].map({ totals[$0]?.sets ?? 0 }).min(), fewest > 20_000 { break }
             let league = Career(seed: seed)
             var positions: [Int: Position] = [:]
             for club in league.clubs { for player in club.players { positions[player.id] = player.position } }
@@ -23,7 +23,7 @@ final class TacklePressureReferenceTests: XCTestCase {
         }
         for position in [Position.ot, .og, .c] {
             let total = try XCTUnwrap(totals[position])
-            XCTAssertGreaterThan(total.sets, 5_000)
+            XCTAssertGreaterThan(total.sets, 20_000)
             // The staff benchmark is the league rate on the same calls, so the league as a whole meets it.
             XCTAssertEqual(Double(total.first) / total.expected, 1, accuracy: 0.08, "\(position)")
         }
