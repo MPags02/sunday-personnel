@@ -92,4 +92,33 @@ final class ScreenFinisherTests: XCTestCase {
         }
         XCTAssertGreaterThan(longStops, 0)
     }
+
+    /// A screen chase and a route chase run on one clock: the receiver's full speed is on the same
+    /// scale as the chaser's, so a chaser only finishes a screen he could finish after a route.
+    func testAScreenChaseUsesTheSameRunnerSpeedAsARouteChase() throws {
+        let club = Career(seed: 97).clubs[0]
+        let escort = club.depth(at: .og)[0], force = club.depth(at: .cb)[0], pursuit = club.depth(at: .s)[0]
+        let chasers = [ScreenChaser(player: pursuit, deep: true, sameSide: true),
+                       ScreenChaser(player: club.depth(at: .s)[1], deep: true, sameSide: false)]
+        let screen = ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: .perimeter, chasers: chasers)
+        var receiver = club.depth(at: .wr)[0]
+        var finished = 0, unreached = 0
+        for speed in [55.0, 75.0, 95.0] {
+            receiver.skills.speed = speed
+            for seed in UInt64(1)...300 {
+                let run = ScreenPass.Run(yards: 8 + Int(seed % 30), tackler: nil, beaten: seed % 2 == 0 ? force : pursuit,
+                                         firstContact: Int(seed % 4))
+                let path = try XCTUnwrap(screen.chase(after: run, release: 1.6, shell: .quarters, seed: seed))
+                let clock = 0.45 + OpenFieldChase.runTime(receiver: receiver, firstContact: run.firstContact,
+                                                          yardsAfterCatch: run.yards)
+                let reaches = path.distanceAtArrival(width: 0, depth: Double(run.yards - 2), flight: clock) <= 1
+                let named = screen.finisher(after: run, receiver: receiver, air: -2, release: 1.6, flight: 0.45,
+                                            shell: .quarters, seed: seed)
+                XCTAssertEqual(named?.id, reaches ? path.defender.id : nil)
+                if named == nil { unreached += 1 } else { finished += 1 }
+            }
+        }
+        XCTAssertGreaterThan(finished, 0)
+        XCTAssertGreaterThan(unreached, 0)
+    }
 }

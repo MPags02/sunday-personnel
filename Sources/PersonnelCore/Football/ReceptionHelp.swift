@@ -125,15 +125,18 @@ struct OpenFieldChase {
             if safety.left == left { safeties.insert(landmark, at: 0) } else { safeties.append(landmark) }
         }
         let order = safeties + underneath.filter { !excluded.contains($0.defender.id) }
-        // He accelerates to the first defender, loses a moment breaking free, then runs at full speed.
-        // Full speed is on the same scale as the pursuers' own top speed.
+        let end = Double(geometry.airYards + yardsAfterCatch)
+        let atFinish = flight + Self.runTime(receiver: receiver, firstContact: firstContact, yardsAfterCatch: yardsAfterCatch)
+        return order.first { $0.distanceAtArrival(width: width, depth: end, flight: atFinish) <= 1 }?.defender
+    }
+
+    /// Seconds from the catch to the end of a run that broke a tackle. He accelerates to the first
+    /// defender, loses a moment breaking free, then runs at full speed. Full speed is on the same
+    /// scale as every chaser's own top speed, so screens and routes share one set of physics.
+    static func runTime(receiver: Athlete, firstContact: Int, yardsAfterCatch: Int) -> Double {
         let top = 8.4 + (receiver.skills.speed - 65) * 0.035
         let throughContact = Double(max(0, firstContact)) / max(3.0, top * 0.5) + 0.35
-        let afterContact = Double(max(0, yardsAfterCatch - firstContact)) / top
-        let end = Double(geometry.airYards + yardsAfterCatch)
-        return order.first {
-            $0.distanceAtArrival(width: width, depth: end, flight: flight + throughContact + afterContact) <= 1
-        }?.defender
+        return throughContact + Double(max(0, yardsAfterCatch - firstContact)) / top
     }
 }
 
