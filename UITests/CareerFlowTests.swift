@@ -60,36 +60,29 @@ final class CareerFlowTests: XCTestCase {
         button.tap()
     }
 
+    /// Opens a frozen career from UITests/Fixtures through the player's import path. Tools/CareerFixtures
+    /// describes each fixture and rebuilds them. Tests that start here no longer depend on how a seed plays out.
+    private func launch(fixture name: String, arguments: [String] = []) throws -> XCUIApplication {
+        let bundle = Bundle(for: CareerFlowTests.self)
+        let file = try XCTUnwrap(bundle.url(forResource: "\(name).career", withExtension: "lzma")
+            ?? bundle.url(forResource: "\(name).career", withExtension: "lzma", subdirectory: "Fixtures"),
+            "The UI test bundle is missing the \(name) fixture.")
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_FIXTURE"] = file.path
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60), "The \(name) fixture did not open.")
+        return app
+    }
+
     private func firstJob(in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
 
-    /// The offer from the club with the most cap room, so a minimum contract fits after a release.
-    private func roomiestJob(in app: XCUIApplication) throws -> XCUIElement {
-        XCTAssertTrue(firstJob(in: app).waitForExistence(timeout: 60))
-        let jobs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).allElementsBoundByIndex
-        let rooms = try jobs.map { job in
-            let text = try XCTUnwrap(job.label.range(of: "-?[$]-?[0-9.,]+(?=m cap room)", options: .regularExpression), job.label)
-            return (id: job.identifier,
-                    room: try XCTUnwrap(Double(job.label[text].filter { !"$,".contains($0) }), job.label))
-        }
-        return app.buttons[try XCTUnwrap(rooms.max { $0.room < $1.room }).id]
-    }
-
     func testWeeklyStarterInjuryOpensTheAffectedDepthChart() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "26901"
-        app.launch()
-        tap(app.buttons["Start a career"], app: app)
-        tap(firstJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        // The fixture stops at the first week that reports a new starter injury.
+        let app = try launch(fixture: "injury-26901")
         let injury = app.buttons["week-starter-injuries"]
-        for week in 1...17 {
-            tap(app.buttons["Advance week \(week)"], app: app)
-            let next = app.buttons["Advance week \(week + 1)"]
-            XCTAssertTrue(next.waitForExistence(timeout: 40))
-            if injury.exists { break }
-        }
         assertVisibleWithoutScrolling(injury, in: app)
         let several = injury.label.contains("starters injured")
         injury.tap()
@@ -102,12 +95,7 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testSplitReturnDepthAndRestoreCoachAtCompactSize() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "111428"
-        app.launch()
-        tap(app.buttons["Start a career"], app: app)
-        tap(firstJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        let app = try launch(fixture: "week1-111428")
         selectTab("Team", in: app)
         assertVisibleWithoutScrolling(app.buttons["return-depth"], in: app)
         app.buttons["return-depth"].tap()
@@ -127,12 +115,7 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
-        app.launch()
-        app.buttons["Start a career"].tap()
-        tap(firstJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        let app = try launch(fixture: "week1-31")
         selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
@@ -153,12 +136,7 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testFindLateRoundProspectWithoutScrolling() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
-        app.launch()
-        app.buttons["Start a career"].tap()
-        tap(firstJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        let app = try launch(fixture: "week1-31")
         selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         let search = app.buttons["search-draft-board"]
@@ -225,12 +203,8 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testFullRosterOfferRetainsItsNamedRelease() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
-        app.launch()
-        app.buttons["Start a career"].tap()
-        tap(try roomiestJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        // The club with the most cap room, so a minimum contract fits after a release.
+        let app = try launch(fixture: "week1-918")
         selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
         // The top receiver can cost more than the club's cap room.
@@ -286,12 +260,7 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testBroadcastBoxScoreWaitsForEachPlay() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "72431"
-        app.launch()
-        tap(app.buttons["Start a career"], app: app)
-        tap(firstJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        let app = try launch(fixture: "week1-72431")
         tap(app.buttons["Watch this game"], app: app)
         XCTAssertTrue(app.navigationBars["Broadcast"].waitForExistence(timeout: 60))
         let reports = app.segmentedControls["broadcast-report"]
@@ -315,14 +284,8 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testFileEditAndWithdrawWaiverClaimFromFullRoster() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
-        app.launch()
-        app.buttons["Start a career"].tap()
-        tap(try roomiestJob(in: app), app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
-        tap(app.buttons["Advance week 1"], app: app)
-        awaitIdle(app)
+        // The same club as the free agent test, after its first week.
+        let app = try launch(fixture: "week2-918")
         tap(app.buttons["Waiver wire report"], app: app)
         tap(app.buttons["Claimed"], app: app)
         tap(app.buttons["Cleared"], app: app)
@@ -365,13 +328,9 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testCompleteOffseasonFromTheOffice() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "731"
-        app.launch()
-        app.buttons["Start a career"].tap()
-        tap(firstJob(in: app), app: app)
+        // The fixture has played the season and playoffs. The loop below finds the retention action at once.
+        let app = try launch(fixture: "review-731")
         let jobs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
-        tap(jobs, app: app)
         let calendarAction = app.buttons.matching(NSPredicate(
             format: "label IN %@", ["Advance several weeks", "Open retention period"]
         )).firstMatch
@@ -923,17 +882,21 @@ final class CareerFlowTests: XCTestCase {
     }
 
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "650"
-        app.launch()
-        let start = app.buttons["Start a career"]
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons["Import career"].isHittable)
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        let largeTextArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
+        // The career shelf opens before any career, so check it without a fixture.
+        func inspectShelf(_ arguments: [String]) throws {
+            let shelf = XCUIApplication()
+            shelf.launchArguments = arguments
+            shelf.launch()
+            let start = shelf.buttons["Start a career"]
+            XCTAssertTrue(start.waitForExistence(timeout: 20))
+            XCTAssertTrue(start.isHittable)
+            XCTAssertTrue(shelf.buttons["Import career"].isHittable)
+            if arguments.isEmpty { try shelf.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType]) }
+            shelf.terminate()
+        }
         func inspectScoutingBoard(largeText: Bool) throws -> (cap: CGFloat, assignments: CGFloat, order: CGFloat) {
-            tap(app.buttons["Start a career"], app: app)
-            tap(firstJob(in: app), app: app)
-            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+            let app = try launch(fixture: "week1-650", arguments: largeText ? largeTextArguments : [])
             let teamTab = app.tabBars.buttons["Team"]
             XCTAssertTrue(teamTab.waitForExistence(timeout: 30))
             teamTab.tap()
@@ -971,15 +934,12 @@ final class CareerFlowTests: XCTestCase {
             let sizes = (capHeight, assignments.frame.height, order.frame.height)
             if largeText { capture("Draft board at accessibility text size", in: app) }
             try app.performAccessibilityAudit(for: .sufficientElementDescription)
+            app.terminate()
             return sizes
         }
+        try inspectShelf([])
         let normal = try inspectScoutingBoard(largeText: false)
-        app.terminate()
-        app.launchArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
-        app.launch()
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
-        XCTAssertTrue(start.isHittable)
-        XCTAssertTrue(app.buttons["Import career"].isHittable)
+        try inspectShelf(largeTextArguments)
         let large = try inspectScoutingBoard(largeText: true)
         XCTAssertGreaterThan(large.cap, normal.cap * 1.2)
         XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)
