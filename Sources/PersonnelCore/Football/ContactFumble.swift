@@ -62,6 +62,7 @@ public struct ContactFumble: Codable, Equatable {
         }
         let speed = RushApproach.topSpeed(carrier)
         // A catch places the coverage downfield of the ball, so the offense's recoverer can run with it too.
+        // A sack or a scramble does not.
         return settle(carrier: carrier, forcer: forcer, contenders: near, contact: contact,
                       momentum: (heading.depth * speed, heading.width * speed), spot: event.spot, draws: draws,
                       offenseAdvances: event.kind == .completion, fumblerOnly: fumblerOnly)
@@ -91,7 +92,8 @@ public struct ContactFumble: Codable, Equatable {
     /// The engine's own chance that a designed carrier loses the ball has already come up. The carry keeps its
     /// yards and credits. A carry that reached an end zone, went out of bounds or ended in a slide had no
     /// loose ball. The recorded tackler forced it; with no tackler the runner lost it on his own.
-    static func resolveCarry(_ event: PlayEvent, group: Formation, carrier: Athlete, seed: UInt64) -> Self? {
+    static func resolveCarry(_ event: PlayEvent, group: Formation, carrier: Athlete, run: RunContactFacts? = nil,
+                             fumblerOnly: Bool = false, seed: UInt64) -> Self? {
         guard (1..<100).contains(event.spot + event.yards), event.readOption?.slid != true,
               event.runRead?.openStop?.forcedOut != true, event.receiverMotion?.leftField != true else { return nil }
         let contact = event.firstRunContact
@@ -104,10 +106,10 @@ public struct ContactFumble: Codable, Equatable {
         var draw = RandomSource(seed: seed ^ 0x51f0c3a87e2d9b46)
         let draws = LooseBall.Draws(key: draw.next())
         let near = LooseBall.contenders(event, group: group, carrier: carrier, tacklers: [first, helper].compactMap { $0 },
-                                        forcer: first ?? carrier, facts: PassContactFacts(), draws: draws)
+                                        forcer: first ?? carrier, facts: PassContactFacts(), run: run, draws: draws)
         let speed = RushApproach.topSpeed(carrier)
-        return settle(carrier: carrier, forcer: first, contenders: near, contact: LooseBall.contact(event, facts: PassContactFacts()),
-                      momentum: (speed, 0), spot: event.spot, draws: draws)
+        return settle(carrier: carrier, forcer: first, contenders: near, contact: LooseBall.contact(event, facts: PassContactFacts(), run: run),
+                      momentum: (speed, 0), spot: event.spot, draws: draws, offenseAdvances: run != nil, fumblerOnly: fumblerOnly)
     }
 
     /// Run the loose ball out to its finish and chart it. Widths are from the snap, which is drawn between the
