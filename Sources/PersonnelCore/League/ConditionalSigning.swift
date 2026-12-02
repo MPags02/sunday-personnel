@@ -179,6 +179,9 @@ extension Career {
         return ledger.lastUpgradeReviewYear != year || ledger.lastUpgradeReviewWeek != week
     }
 
+    /// Ranked choices a club keeps for its one in-season upgrade.
+    static let upgradeChoices = 3
+
     /// At four regular-season checkpoints, a full club can pursue one clear upgrade.
     /// Compare the actual starter, reserve, contract and cap before a bid goes to the agent.
     func rivalReplacementSearches(in ledger: LeagueMarket, priority: [Athlete], user: Int?) throws -> [RivalMarketSearch] {
@@ -195,7 +198,7 @@ extension Career {
                 return value
             }
             let spares = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
-            var best: (score: Double, position: Position, offer: MarketOffer)?
+            var options: [(score: Double, order: Int, position: Position, offer: MarketOffer)] = []
             for pos in Position.allCases {
                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
                 let seats = pos.startingJobs(in: club.plan)
@@ -248,15 +251,25 @@ extension Career {
                             funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
                         guard proposal.priority > 0 else { continue }
                         if standardExit { fundedAtPosition.insert(player.id) }
-                        let score = proposal.priority
-                        if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }
-                        best = (score, pos, MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
-                                                       releasing: exit.player.id, releaseTerms: ReleaseTerms(exit.player.id, ledger: ledger),
-                                                       negotiationNote: proposal.note))
+                        options.append((proposal.priority, options.count, pos,
+                                        MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
+                                                    releasing: exit.player.id, releaseTerms: ReleaseTerms(exit.player.id, ledger: ledger),
+                                                    negotiationNote: proposal.note)))
                     }
                 }
             }
-            if let best { searches.append(RivalMarketSearch(club: club.id, position: best.position, candidates: [best.offer], openings: 1)) }
+            // The club still makes one upgrade. It ranks every acceptable proposal, keeps each player's best one,
+            // and turns to the next of its top choices when an earlier one is unaffordable or signs elsewhere.
+            let ranked = options.sorted { a, b in
+                if a.score != b.score { return a.score > b.score }
+                if a.offer.playerID != b.offer.playerID { return a.offer.playerID < b.offer.playerID }
+                return a.order < b.order
+            }
+            var listed = Set<Int>()
+            let choices = ranked.filter { listed.insert($0.offer.playerID).inserted }.prefix(Self.upgradeChoices)
+            if let first = choices.first {
+                searches.append(RivalMarketSearch(club: club.id, position: first.position, candidates: choices.map(\.offer), openings: 1))
+            }
         }
         return searches
     }

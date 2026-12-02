@@ -619,7 +619,9 @@ public extension Career {
             searches += campRookieSearches(in: m, players: priority.filter { rookies.contains($0.id) },
                                                user: user, limit: limit, exhibition: exhibition)
         }
-        if dueForUpgradeReview {
+        // An upgrade review can turn to a club's next choice after a bid fails, as spring and camp searches do.
+        let reviewing = dueForUpgradeReview
+        if reviewing {
             searches += try rivalReplacementSearches(in: m, priority: priority, user: user)
             m.lastUpgradeReviewYear = year
             m.lastUpgradeReviewWeek = week
@@ -637,7 +639,7 @@ public extension Career {
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             for i in searches.indices where searches[i].active {
-                let club = clubs[searches[i].club], pos = searches[i].position
+                let club = clubs[searches[i].club]
                 while searches[i].active {
                     let next = searches[i].candidates[searches[i].cursor]
                     guard let player = agents[next.playerID],
@@ -645,7 +647,7 @@ public extension Career {
                         searches[i].cursor += 1
                         continue
                     }
-                    let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
+                    let room = offerRoom(in: m, opening: opening, position: player.position, years: 4)
                     for bid in searches[i].nextOffers(signed: signed, room: room, signingWeek: regularSigningWeek) {
                         bids[bid.offer.playerID, default: []].append(bid.offer)
                         pursuers[bid.offer.playerID, default: []].append((i, bid.after))
@@ -696,7 +698,7 @@ public extension Career {
                     } else if let prior = bid.after { searches[i].lostBids.append(prior) }
                 }
             }
-        } while (freeAgency || recruiting) && searches.contains(where: \.active)
+        } while (freeAgency || recruiting || reviewing) && searches.contains(where: \.active)
         m.freeAgents.removeAll { signed.contains($0.id) }
         m.unsignedSpringMarket?.players.subtract(signed)
         if freeAgency {
