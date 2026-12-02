@@ -5,7 +5,11 @@ public enum ReturnDuty: String, CaseIterable {
     public static let positions: [Position] = [.wr, .rb, .cb, .s]
 
     func ability(of player: Athlete, nearGoal: Bool = false) -> Double {
-        let s = player.skills
+        ability(of: player, skills: player.skills, nearGoal: nearGoal)
+    }
+
+    /// The same judgment from another club's read of the player's skills.
+    func ability(of player: Athlete, skills s: Skills, nearGoal: Bool = false) -> Double {
         switch self {
         case .kickoff:
             // Read the first lane and carry speed through contact.
@@ -44,13 +48,18 @@ extension AvailableRoster {
         choices(for: duty, wear: wear, nearGoal: nearGoal).first.player
     }
 
-    func kickoffReceivers(wear: [Int: Double], kicker: Athlete, seed: UInt64) -> (fielding: Athlete, partner: Athlete?) {
+    /// The kicking team aims away from the returner it judges more dangerous, through its own staff read.
+    func kickoffReceivers(wear: [Int: Double], kicker: Athlete, kickingRead: [Int: Skills]? = nil,
+                          seed: UInt64) -> (fielding: Athlete, partner: Athlete?) {
         let choices = choices(for: .kickoff, wear: wear, nearGoal: false)
         guard let second = choices.second, choices.first.value - second.value <= 10 else {
             return (choices.first.player, nil)
         }
         let lead = choices.first.player
-        let difference = ReturnDuty.kickoff.ability(of: lead) - ReturnDuty.kickoff.ability(of: second.player)
+        func judged(_ player: Athlete) -> Double {
+            ReturnDuty.kickoff.ability(of: player, skills: kickingRead?[player.id] ?? player.skills)
+        }
+        let difference = judged(lead) - judged(second.player)
         let placement = 0.36 + (kicker.skills.technique - 65) * 0.002 + difference * 0.006
         var direction = RandomSource(seed: seed ^ 0x8d23c790f51ba64e)
         return direction.unit() < min(0.52, max(0.23, placement)) ? (second.player, lead) : (lead, second.player)

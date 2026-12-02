@@ -1326,7 +1326,8 @@ public struct FootballGame {
         pendingKickoff = nil
         let kickingSide = 1 - side
         let kicker = afterSafety ? SafetyKick.specialist(on: rosters[kickingSide]) : rosters[kickingSide].specialist(.k)
-        let deep = rosters[side].kickoffReceivers(wear: wear, kicker: kicker, seed: random.state)
+        let deep = rosters[side].kickoffReceivers(wear: wear, kicker: kicker,
+                                                 kickingRead: rosters[kickingSide].club.plan.opponentRead, seed: random.state)
         let specialist = deep.fielding
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
