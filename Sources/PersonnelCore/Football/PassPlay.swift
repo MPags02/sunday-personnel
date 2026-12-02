@@ -758,6 +758,14 @@ public enum Passing {
             dropped.drop = true
             return dropped
         }
+        if catchWindow, let arrival, arrival.defender.id == targetMarker?.id,
+           FieldCatchPoint.recoversToBall(arrival, receiver: catcher, placement: ball / completion, seed: seed) {
+            var defended = outcome(.incomplete, 0)
+            defended.catchable = false
+            defended.breakupByID = arrival.defender.id
+            defended.breakupContact = .ball
+            return defended
+        }
         if let arrival, arrival.defender.id == support?.defender.id,
            let result = FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb, placement: ball / completion, seed: seed) {
             var defended = outcome(result, 0)

@@ -114,11 +114,18 @@ final class PlayFilmTests: XCTestCase {
                     if pass.targetOpen == true {
                         XCTAssertEqual(pass.breakupContact, .ball)
                         if pass.breakupByID == defender {
-                            XCTAssertEqual(pass.interceptionAttemptID, defender)
+                            // The marker reached the ball: an off-target throw he failed to secure,
+                            // or a catchable ball he knocked away from his side of the receiver.
                             XCTAssertEqual(pass.catchPointDefenderID, defender)
                             XCTAssertEqual(pass.catchable, false)
-                            XCTAssertEqual(chart["Interception chance"], defender.map { "\(name($0)) · knocked away" })
-                            seen.insert("covering defender reached off-target pass")
+                            if pass.interceptionAttemptID != nil {
+                                XCTAssertEqual(pass.interceptionAttemptID, defender)
+                                XCTAssertEqual(chart["Interception chance"], defender.map { "\(name($0)) · knocked away" })
+                                seen.insert("covering defender reached off-target pass")
+                            } else {
+                                XCTAssertNil(chart["Interception chance"])
+                                seen.insert("covering defender knocked away a catchable pass")
+                            }
                         } else {
                             XCTAssertNil(pass.interceptionAttemptID)
                         }
@@ -135,7 +142,7 @@ final class PlayFilmTests: XCTestCase {
             }
         }
         XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack",
-                              "covering defender reached off-target pass"])
+                              "covering defender reached off-target pass", "covering defender knocked away a catchable pass"])
     }
 
     func testProgressionsRecordOnlyReachedWindowsAndSurviveSaving() throws {
