@@ -8,7 +8,8 @@ final class CompletedTackleTests: XCTestCase {
         var observed = [Int: TackleLine]()
         for play in book.events {
             let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
-            let excluded = play.points > 0 || unforcedExit || play.readOption?.slid == true ||
+            // A loose ball can be carried into an end zone after the tackle that knocked it out (#35).
+            let excluded = (play.points > 0 && play.contactFumble == nil) || unforcedExit || play.readOption?.slid == true ||
                 [.fumble, .kneel, .incompletion, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
             if excluded {
                 XCTAssertNil(play.tackle)
