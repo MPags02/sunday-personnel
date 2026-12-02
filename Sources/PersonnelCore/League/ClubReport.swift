@@ -36,12 +36,13 @@ public extension Career {
             let starters = Array(depth.prefix(jobs))
             let reserves = depth.dropFirst(jobs)
             let expiring = starters.filter { (m.contracts[$0.id]?.years ?? 0) <= 1 && m.extensions[$0.id] == nil }
-            if let lead = expiring.max(by: { $0.grade < $1.grade }), expiring.count > 1 {
+            // The club's staff read decides which players the report names. Their hidden overalls stay hidden.
+            if let lead = expiring.max(by: { staffGrade(of: $0, for: club) < staffGrade(of: $1, for: club) }), expiring.count > 1 {
                 let controlled = reserves.filter { (m.contracts[$0.id]?.years ?? 0) >= 2 }.count
                 let goal = expiring.map(\.name).joined(separator: " and ")
                 let payroll = expiring.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
                 let pressure = min(10, max(0, payroll - capRoom / 4) / 1000)
-                let urgency = 64 + expiring.count * 7 + lead.grade / 5 + pressure - min(4, controlled) * 2
+                let urgency = 64 + expiring.count * 7 + staffGrade(of: lead, for: club) / 5 + pressure - min(4, controlled) * 2
                 candidates.append((urgency, "renewals", pos,
                     "\(goal) are approaching free agency at \(pos.rawValue). \(controlled) reserves at that position have at least two years under contract."))
             }
@@ -54,7 +55,7 @@ public extension Career {
                 }
             }
             if let starter = starters.filter({ $0.age >= 29 }).max(by: { $0.age < $1.age }),
-               let young = reserves.filter({ $0.age <= 25 }).max(by: { $0.grade < $1.grade }) {
+               let young = reserves.filter({ $0.age <= 25 }).max(by: { staffGrade(of: $0, for: club) < staffGrade(of: $1, for: club) }) {
                 let starterGrade = staffGrade(of: starter, for: club), successorGrade = staffGrade(of: young, for: club)
                 let gap = starterGrade - successorGrade
                 if gap <= 12 {
@@ -62,7 +63,8 @@ public extension Career {
                         "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(starterGrade) and \(successorGrade)."))
                 }
             }
-            if let young = starters.filter({ $0.age <= 24 && (m.contracts[$0.id]?.years ?? 0) >= 2 }).max(by: { $0.grade < $1.grade }) {
+            if let young = starters.filter({ $0.age <= 24 && (m.contracts[$0.id]?.years ?? 0) >= 2 })
+                .max(by: { staffGrade(of: $0, for: club) < staffGrade(of: $1, for: club) }) {
                 let grade = staffGrade(of: young, for: club)
                 if grade >= 75 {
                     let years = m.contracts[young.id]!.years

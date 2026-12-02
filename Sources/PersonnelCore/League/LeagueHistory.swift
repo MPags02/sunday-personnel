@@ -178,7 +178,9 @@ public extension Career {
         for club in clubs {
             for player in club.players {
                 guard let deal = ledger.contracts[player.id], deal.years > 0, let annual = deal.regularMarketAnnual else { continue }
-                let band = "\(player.position.rawValue)-\(player.grade / 8)"
+                // Group deals by the independent public read agents price with. No club knows the hidden overall.
+                let read = proScoutingReport(for: player, observer: nil, quality: 65).assessment
+                let band = "\(player.position.rawValue)-\(read / 8)"
                 samples[band, default: []].append(annual)
             }
         }
