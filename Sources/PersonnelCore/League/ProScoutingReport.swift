@@ -217,6 +217,15 @@ public extension Career {
         return Evaluation.skillRead(player, observer: observer ?? Evaluation.independentObserver, margin: report.skillMargin)
     }
 
+    /// The club as one observer reads its passers and blockers, for a receiving outlook. A nil observer is the agent.
+    internal func passingView(of club: GameClub, for observer: Int?) -> GameClub {
+        var seen = club
+        for i in seen.players.indices where ReceivingOutlook.supportPositions.contains(seen.players[i].position) {
+            seen.players[i].skills = staffSkills(of: seen.players[i], for: observer)
+        }
+        return seen
+    }
+
     /// A role projection from the observing club's read of each skill.
     func staffRoleEstimate(_ role: PlayerRole, for player: Athlete, baseline: Int, observer: Int) -> Int {
         role.estimate(player, baseline: baseline, read: staffSkills(of: player, for: observer))

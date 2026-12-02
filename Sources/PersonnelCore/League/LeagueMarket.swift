@@ -412,7 +412,8 @@ public extension Career {
                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: scout, quality: quality).assessment,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
-                                     skillRead: staffSkills(of: p, for: scout))
+                                     skillRead: staffSkills(of: p, for: scout),
+                                     outlookClub: [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil)
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,

@@ -326,6 +326,16 @@ public enum Evaluation {
         return read
     }
 
+    /// A club whose passers and blockers carry one observer's read with no film behind it.
+    static func passingRead(of club: GameClub, observer: Int, scoutQuality: Int) -> GameClub {
+        let margin = observationMargin(evidence: 0, scoutQuality: scoutQuality)
+        var seen = club
+        for i in seen.players.indices where ReceivingOutlook.supportPositions.contains(seen.players[i].position) {
+            seen.players[i].skills = skillRead(seen.players[i], observer: observer, margin: margin)
+        }
+        return seen
+    }
+
     static func observationMargin(evidence: Int, scoutQuality: Int) -> Double {
         max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
     }
@@ -334,7 +344,7 @@ public enum Evaluation {
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
-                             workload: Double? = nil, skillRead: Skills? = nil) -> Valuation {
+                             workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let evidence = film.positionSnaps(at: player.position)
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
@@ -431,7 +441,10 @@ public enum Evaluation {
         }
         let projected = observed + fit + performance
         let estimate = annualEstimate(for: player, grade: projected, opportunity: opportunity, cap: cap)
-        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
+        // The receiving outlook uses the club's read of the receiver, its passers and its line, never their true skills.
+        let receiving = [.wr, .te].contains(player.position)
+            ? ReceivingOutlook(seen, club: outlookClub ?? Self.passingRead(of: club, observer: club.id, scoutQuality: scoutQuality),
+                               weeks: weeksRemaining) : nil
         return Valuation(estimate: estimate, projectedGrade: projected,
                          expectedRole: opportunity, fit: description + roleNote, evidence: notes,
                          earlierFilmYear: earlierFilmYear, receiving: receiving)
