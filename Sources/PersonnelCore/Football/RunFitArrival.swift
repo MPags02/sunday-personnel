@@ -37,13 +37,8 @@ struct RunFitArrival {
     init(in group: Formation, track: Track, space: Double, safetyDown: Bool, scraping: Int?,
          landmarkWidth: Double? = nil, draw: inout RandomSource) {
         self.track = track
-        let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
-        let width: Double
-        switch track {
-        case .inside: width = 0.9 + draw.unit() * 1.8
-        case .outside: width = 4.6 + draw.unit() * 2.4
-        case .cutback: width = -(1.0 + draw.unit() * 2.2)
-        }
+        let side = Self.playSide(group)
+        let width = Self.landmark(track, unit: draw.unit())
         let landmark = (landmarkWidth ?? width) * side
         trackWidth = landmark
         let depth = 1.0 + min(1, max(0, space)) * 3.0
@@ -61,23 +56,38 @@ struct RunFitArrival {
                 chosenDepth = start
             }
         }
-        if group.personnel.nickel {
-            fit(group.defense[4], width: 1.9, depth: 4.1)
-            if group.personnel.dimeBack != nil {
-                // The inside receiver brings the extra DB wider and deeper before he can join the run.
-                fit(group.defense[5], width: -4.4, depth: 5.2)
-            } else {
-                fit(group.defense[5], width: -2.2, depth: 4.3)
-            }
-        } else {
-            fit(group.defense[4], width: 0.6, depth: 3.8)
-            fit(group.defense[5], width: -3.5, depth: 4.3)
-            fit(group.defense[6], width: 4.6, depth: 4.4)
+        for fitter in Self.fitters(in: group, safetyDown: safetyDown) {
+            fit(group.defense[fitter.slot], width: fitter.width, depth: fitter.depth)
         }
-        if safetyDown { fit(group.defense[9], width: -5.4, depth: 4.8) }
         defender = winner
         linebackerAssignment = !safetyDown || winner.id != group.defense[9].id
         fitWidth = chosenWidth
         fitDepth = chosenDepth
+    }
+
+    /// -1 when the run goes to the left tackle's side.
+    static func playSide(_ group: Formation) -> Double { group.tackle.id == group.offense[2].id ? -1.0 : 1.0 }
+
+    /// The runner's landmark across the line for a track, before it is turned to the play side.
+    static func landmark(_ track: Track, unit: Double) -> Double {
+        switch track {
+        case .inside: return 0.9 + unit * 1.8
+        case .outside: return 4.6 + unit * 2.4
+        case .cutback: return -(1.0 + unit * 2.2)
+        }
+    }
+
+    /// The box defenders who fit the run, where they align at the snap: the defense slot, yards across
+    /// and yards off the ball.
+    static func fitters(in group: Formation, safetyDown: Bool) -> [(slot: Int, width: Double, depth: Double)] {
+        var fitters: [(slot: Int, width: Double, depth: Double)]
+        if group.personnel.nickel {
+            // The inside receiver brings the extra DB wider and deeper before he can join the run.
+            fitters = [(4, 1.9, 4.1), group.personnel.dimeBack != nil ? (5, -4.4, 5.2) : (5, -2.2, 4.3)]
+        } else {
+            fitters = [(4, 0.6, 3.8), (5, -3.5, 4.3), (6, 4.6, 4.4)]
+        }
+        if safetyDown { fitters.append((9, -5.4, 4.8)) }
+        return fitters
     }
 }

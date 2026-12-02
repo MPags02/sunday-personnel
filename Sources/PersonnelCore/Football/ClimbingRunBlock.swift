@@ -24,14 +24,10 @@ struct HandoffGapRead {
         guard arrival.linebackerAssignment, defender.position == .lb else { return nil }
         let side = group.tackle.id == group.offense[2].id ? -1.0 : 1.0
         let fitWidth = arrival.fitWidth * side, fitDepth = arrival.fitDepth
-        let trigger = max(0.30, 0.48 + (70 - defender.skills.awareness) * 0.012 + random.unit() * 0.88)
-        let speed = 3.5 + defender.skills.speed * 0.035
+        let trigger = Self.trigger(defender, unit: random.unit())
+        let speed = Self.speed(defender)
         let runnerSpeed = approach.upfield(pressed: read.pressed)
-        func distance(_ time: Double) -> Double {
-            // Accelerate from the initial read to downhill speed over the first 0.65 seconds.
-            let t = max(0, time - trigger), accelerating = min(0.65, t)
-            return speed * (0.5 * accelerating * accelerating / 0.65 + max(0, t - 0.65))
-        }
+        func distance(_ time: Double) -> Double { Self.distance(after: time, trigger: trigger, speed: speed) }
         func back(_ time: Double) -> (depth: Double, width: Double) {
             let travel = max(0, time - approach.time) * runnerSpeed
             let width = approach.meshWidth + travel / approach.depth * (approach.width - approach.meshWidth)
@@ -61,9 +57,7 @@ struct HandoffGapRead {
         let fraction = (fitDepth - gateDepth) / (fitDepth - meeting.depth)
         let gateWidth = fitWidth + fraction * (meeting.width - fitWidth)
         let toGate = hypot(fitDepth - gateDepth, fitWidth - gateWidth)
-        let accelerationDistance = 0.5 * speed * 0.65
-        let linebackerTime = trigger + (toGate < accelerationDistance
-            ? sqrt(2 * toGate * 0.65 / speed) : 0.325 + toGate / speed)
+        let linebackerTime = Self.time(toCover: toGate, trigger: trigger, speed: speed)
         let blocker = combination.climber
         let hold = (combination.tackle.skills.power - combination.anchor.skills.power) * 0.008
         let release = max(0.18, 0.34 + random.unit() * 0.91 + hold + (70 - blocker.skills.awareness) * 0.007)
@@ -73,6 +67,25 @@ struct HandoffGapRead {
         let sealed = blockerTime <= linebackerTime
         chart = ClimbingRunBlock(blockerID: blocker.id, linebackerID: defender.id, blockerSealed: sealed,
             exchangeTenths: Int((approach.time * 10).rounded()), contactTenths: sealed ? nil : Int((high * 10).rounded()))
+    }
+
+    /// When a box defender reads the run, in seconds from the snap, and his downhill speed.
+    static func trigger(_ defender: Athlete, unit: Double) -> Double {
+        max(0.30, 0.48 + (70 - defender.skills.awareness) * 0.012 + unit * 0.88)
+    }
+    static func speed(_ defender: Athlete) -> Double { 3.5 + defender.skills.speed * 0.035 }
+
+    /// Yards he has run `time` seconds after the snap. He accelerates from the read to downhill speed over
+    /// the first 0.65 seconds.
+    static func distance(after time: Double, trigger: Double, speed: Double) -> Double {
+        let t = max(0, time - trigger), accelerating = min(0.65, t)
+        return speed * (0.5 * accelerating * accelerating / 0.65 + max(0, t - 0.65))
+    }
+
+    /// Seconds from the snap until he has run `distance` yards.
+    static func time(toCover distance: Double, trigger: Double, speed: Double) -> Double {
+        let accelerationDistance = 0.5 * speed * 0.65
+        return trigger + (distance < accelerationDistance ? sqrt(2 * distance * 0.65 / speed) : 0.325 + distance / speed)
     }
 
     func finish(runner: Athlete, approach: HandoffApproach, pressed: Bool, zone: Bool,

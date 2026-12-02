@@ -159,7 +159,8 @@ final class ContactFumbleTests: XCTestCase {
                                    "scramble lost", "scramble kept", "first scramble contact", "assisting forcer",
                                    "sack kept by a teammate", "completion kept by a teammate", "travel",
                                    "run lost", "run kept", "run kept by a teammate", "run unforced",
-                                   "completion advanced by the offense"]
+                                   "completion advanced by the offense",
+                                   "run recovered by the pursuit", "run recovery run with"]
         for seed in UInt64(1)...600 where !wanted.isSubset(of: seen) {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
@@ -191,14 +192,27 @@ final class ContactFumbleTests: XCTestCase {
                 if play.kind == .scramble, play.pass?.scrambleTacklerID == nil { seen.insert("first scramble contact") }
                 if play.tackle?.assistID == forcer { seen.insert("assisting forcer") }
                 if !loose.lost, loose.recoveredBy != loose.carrierID { seen.insert("\(play.kind.rawValue) kept by a teammate") }
+                // The second level and the secondary chase a designed run from the snap, so one of them who made no
+                // contact can still get to the ball.
+                if play.kind == .run, loose.lost, let recoverer = loose.recoveredBy,
+                   play.defensiveUnit[4...].contains(recoverer), play.firstRunContact?.defenderID != recoverer,
+                   play.tackle?.playerID != recoverer, play.tackle?.assistID != recoverer, loose.forcedBy != recoverer {
+                    seen.insert("run recovered by the pursuit")
+                }
 
-                // The offense runs with its own recovery only on a catch, which places the coverage downfield, and
-                // only the fumbler can on fourth down or after the two-minute warning.
+                // The offense runs with its own recovery only on a catch or a designed run, which place the defenders
+                // downfield, and only the fumbler can on fourth down or after the two-minute warning.
+                if !loose.lost, loose.advance != nil { XCTAssertTrue(play.kind == .completion || play.kind == .run) }
                 let late = play.down == 4 || ((play.quarter == 2 || play.quarter == 4) && play.seconds <= 120)
                 if !loose.lost, let advance = loose.advance {
-                    XCTAssertEqual(play.kind, .completion)
                     XCTAssertFalse(late && loose.recoveredBy != loose.carrierID)
-                    if advance > 0 { seen.insert("completion advanced by the offense") }
+                    if advance > 0 { seen.insert("\(play.kind.rawValue) advanced by the offense") }
+                }
+                // The run places the pursuit, so a recoverer in the field of play runs with it when the rules let him.
+                if play.kind == .run, !loose.lost, loose.recoveredBy != nil, (1..<100).contains(play.spot + play.yards + travel),
+                   !(late && loose.recoveredBy != loose.carrierID) {
+                    XCTAssertNotNil(loose.advance)
+                    seen.insert("run recovery run with")
                 }
 
                 let before = game.through(index), after = game.through(index + 1)
