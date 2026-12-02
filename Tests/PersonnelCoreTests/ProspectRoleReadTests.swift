@@ -71,10 +71,10 @@ final class ProspectRoleReadTests: XCTestCase {
             let scout = game.staffMember(.scouting, club: user)
             let observed = Evaluation.grade(prospect.athlete, observer: user, evidence: visit.weight ?? 160,
                                             scoutQuality: scout?.evaluation ?? 65)
-            var signal = Double(observed)
-            for rating in prospect.individualRatings(observer: user, using: [visit]) {
-                guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { continue }
-                signal += role.contribution(of: skill) * (Double(low + high) / 2 - Double(observed))
+            // Sum the skill shifts first, as the scouting file does, so rounding matches exactly.
+            let signal = Double(observed) + prospect.individualRatings(observer: user, using: [visit]).reduce(0.0) { total, rating in
+                guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { return total }
+                return total + role.contribution(of: skill) * (Double(low + high) / 2 - Double(observed))
             }
             XCTAssertEqual(visit.gradeAdjustment, min(5, max(-5, (Int(signal) - observed) / 4)), prospect.athlete.name)
             XCTAssertEqual(visit.finding, role.filmFinding(observed: signal))
