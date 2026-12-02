@@ -152,7 +152,7 @@ public extension Career {
                                       offered: TradeAssets(players: [developing.id], picks: [right.id]),
                                       wanted: TradeAssets(players: [veteran.id]), year: year, week: 1)
             if (try? assess(offer))?.acceptable == true {
-                transferAssets(offer)
+                transferAssets(offer, generatingHistory: true)
                 clubs[buyer].move(veteran.id, to: 0)
                 completed += 1
             }
@@ -506,7 +506,8 @@ public extension Career {
         self = next
     }
 
-    private mutating func transferAssets(_ trade: TradeProposal) {
+    /// Deals generated as league history before the GM arrives keep the original chart placement, so new careers are unchanged.
+    private mutating func transferAssets(_ trade: TradeProposal, generatingHistory: Bool = false) {
         let sent = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) }
         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
         for player in sent {
@@ -523,7 +524,10 @@ public extension Career {
         clubs[trade.seller].players.append(contentsOf: sent)
         for (club, players) in [(trade.buyer, acquired), (trade.seller, sent)] where club != userClub {
             for player in players {
-                let rank = clubs[club].depth(at: player.position).filter { $0.id != player.id && $0.grade >= player.grade }.count
+                // A rival places an arrival on its chart by its own staff's read.
+                func read(_ p: Athlete) -> Int { generatingHistory ? p.grade : staffGrade(of: p, for: club) }
+                let grade = read(player)
+                let rank = clubs[club].depth(at: player.position).filter { $0.id != player.id && read($0) >= grade }.count
                 clubs[club].move(player.id, to: rank)
             }
         }

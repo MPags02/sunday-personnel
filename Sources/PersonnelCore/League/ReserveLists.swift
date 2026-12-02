@@ -343,8 +343,9 @@ public extension Career {
             var places = practicePlaces(for: club, ledger: ledger)
             guard places > 0 else { continue }
             let positions = Position.allCases.sorted { a, b in
-                let qualityA = club.depth(at: a).last?.grade ?? 0
-                let qualityB = club.depth(at: b).last?.grade ?? 0
+                // The club fills its thinnest rooms first, judged by its staff's read.
+                let qualityA = club.depth(at: a).last.map { staffGrade(of: $0, for: club.id) } ?? 0
+                let qualityB = club.depth(at: b).last.map { staffGrade(of: $0, for: club.id) } ?? 0
                 return qualityA == qualityB ? a.rawValue < b.rawValue : qualityA < qualityB
             }
             for position in positions where places > 0 {
@@ -393,12 +394,14 @@ public extension Career {
                     let depth = team.depth(at: position)
                     let healthy = depth.filter { $0.weeksOut == 0 }
                     let exit: Athlete?
+                    func read(_ player: Athlete) -> Int { staffGrade(of: player, for: id) }
+                    let returningRead = read(returning)
                     if healthy.count < position.startingJobs(in: team.plan) {
                         // A healthy player can return to an empty job even when his temporary roster slot went to another position.
                         exit = surplusReserve(covering: position, club: team, ledger: ledger)
-                            ?? depth.filter { $0.weeksOut > 0 && $0.grade <= returning.grade }.min { $0.grade < $1.grade }
+                            ?? depth.filter { $0.weeksOut > 0 && read($0) <= returningRead }.min { read($0) < read($1) }
                     } else {
-                        exit = depth.filter { $0.grade <= returning.grade }.min { $0.grade < $1.grade }
+                        exit = depth.filter { read($0) <= returningRead }.min { read($0) < read($1) }
                     }
                     guard let replacement = exit,
                           let opening = try? signingOpening(in: ledger, club: team, for: returning, releasing: replacement.id),
@@ -406,7 +409,8 @@ public extension Career {
                     try release(replacement.id, from: id)
                 }
                 try activateReserve(returning.id, for: id)
-                let rank = clubs[id].depth(at: returning.position).filter { $0.grade > returning.grade }.count
+                let returningRead = staffGrade(of: returning, for: id)
+                let rank = clubs[id].depth(at: returning.position).filter { staffGrade(of: $0, for: id) > returningRead }.count
                 clubs[id].move(returning.id, to: rank)
             }
             let depth = Dictionary(grouping: clubs[id].players, by: \.position)
@@ -421,7 +425,7 @@ public extension Career {
                 if let ledger = market, let reserve = ledger.reserves?.practice[id]?.filter({
                     $0.position == position && $0.weeksOut == 0
                         && practicePromotionCharge($0.id) <= ledger.cap - ledger.committed(clubs[id])
-                }).max(by: { $0.grade < $1.grade }) {
+                }).max(by: { staffGrade(of: $0, for: id) < staffGrade(of: $1, for: id) }) {
                     try activateReserve(reserve.id, for: id)
                 }
                 if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }

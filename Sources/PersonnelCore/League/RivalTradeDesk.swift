@@ -15,6 +15,14 @@ extension Career {
         let club = clubs[id]
         let roster = Dictionary(grouping: club.players, by: \.position)
         let injuredReserve = market.reserves?.injured[id] ?? []
+        // The front office judges its own room by its staff's read, never by hidden overalls.
+        var reads: [Int: Int] = [:]
+        func read(_ player: Athlete) -> Int {
+            if let known = reads[player.id] { return known }
+            let grade = staffGrade(of: player, for: id)
+            reads[player.id] = grade
+            return grade
+        }
         var needs: [RivalTradeNeed] = []
         for position in Position.allCases {
             let depth = roster[position] ?? []
@@ -27,7 +35,7 @@ extension Career {
             if missing > 0 {
                 let weeks = absent.count >= missing ? absent[missing - 1].weeksOut : max(3, 18 - week)
                 guard weeks >= 3 else { continue }
-                let bestReserve = practice.map(\.grade).max() ?? 45
+                let bestReserve = practice.map(read).max() ?? 45
                 let reason = "The \(club.name) depth chart has \(healthy.count) healthy \(position.rawValue) for \(jobs) starting \(jobs == 1 ? "job" : "jobs")."
                 let absence = absent.count >= missing ? " The medical staff expects \(absent[missing - 1].name) back in \(weeks) weeks." : ""
                 needs.append(RivalTradeNeed(club: id, position: position, purpose: .cover, priority: 100 + min(10, weeks) + missing * 3,
@@ -35,16 +43,16 @@ extension Career {
                 continue
             }
             let starters = Array(healthy.prefix(jobs))
-            guard let weakest = starters.min(by: { $0.grade < $1.grade }) else { continue }
+            guard let weakest = starters.min(by: { read($0) < read($1) }) else { continue }
             let bench = Array(healthy.dropFirst(jobs)) + practice
-            let benchGrade = bench.map(\.grade).max() ?? 45
-            if weakest.grade <= 63 && max(benchGrade, absent.map(\.grade).max() ?? 0) < 70 {
-                needs.append(RivalTradeNeed(club: id, position: position, purpose: .upgrade, priority: 75 - weakest.grade,
+            let benchGrade = bench.map(read).max() ?? 45
+            if read(weakest) <= 63 && max(benchGrade, absent.map(read).max() ?? 0) < 70 {
+                needs.append(RivalTradeNeed(club: id, position: position, purpose: .upgrade, priority: 75 - read(weakest),
                                             minimumGrade: max(71, benchGrade + 5), reason: "The \(club.name) front office wants a \(position.rawValue) to challenge \(weakest.name) for a starting job."))
             } else if let veteran = starters.first(where: { $0.age >= 30 && market.contracts[$0.id]?.years == 1 && market.extensions[$0.id] == nil }),
-                      (bench + absent).allSatisfy({ $0.age > 27 || $0.grade < veteran.grade - 6 }) {
+                      (bench + absent).allSatisfy({ $0.age > 27 || read($0) < read(veteran) - 6 }) {
                 needs.append(RivalTradeNeed(club: id, position: position, purpose: .successor, priority: 2 + min(7, veteran.age - 30),
-                                            minimumGrade: max(66, veteran.grade - 9, bench.filter { $0.age <= 27 }.map(\.grade).max().map { $0 + 4 } ?? 0),
+                                            minimumGrade: max(66, read(veteran) - 9, bench.filter { $0.age <= 27 }.map(read).max().map { $0 + 4 } ?? 0),
                                             reason: "The \(club.name) front office wants a successor to \(veteran.name), a \(veteran.age)-year-old \(position.rawValue) in his final contract year."))
             }
         }
@@ -66,11 +74,12 @@ extension Career {
             let jobs = pos.startingJobs(in: seller.plan)
             guard healthy.count > jobs else { continue }
             let reserves = healthy.dropFirst(jobs)
-            let successor = reserves.map(\.grade).max() ?? 0
+            // The buyer can only judge the seller's depth through its own scouting.
+            let successor = reserves.map { staffGrade(of: $0, for: buyer.id) }.max() ?? 0
             for (rank, player) in healthy.enumerated() {
                 guard let deal = market.contracts[player.id], deal.years > 0 else { continue }
                 let expiring = deal.years == 1 && market.extensions[player.id] == nil
-                guard rank >= jobs || (expiring && successor >= player.grade - 3) else { continue }
+                guard rank >= jobs || (expiring && successor >= staffGrade(of: player, for: buyer.id) - 3) else { continue }
                 if need.purpose == .successor && (player.age > 26 || expiring) { continue }
                 let observed = Evaluation.grade(player, observer: buyer.id)
                 guard observed >= minimum else { continue }
@@ -86,7 +95,8 @@ extension Career {
             let healthy = buyer.depth(at: other).filter { $0.weeksOut == 0 }
             expendable += healthy.dropFirst(other.startingJobs(in: buyer.plan)).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
         }
-        expendable.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade < $1.grade }
+        let spareReads = Dictionary(uniqueKeysWithValues: expendable.map { ($0.id, staffGrade(of: $0, for: buyer.id)) })
+        expendable.sort { spareReads[$0.id]! == spareReads[$1.id]! ? $0.id < $1.id : spareReads[$0.id]! < spareReads[$1.id]! }
         var packages: [TradeAssets] = buyer.players.count < 53 ? [TradeAssets()] : []
         packages += expendable.prefix(3).map { TradeAssets(players: [$0.id]) }
         let fixtures = schedule.filter { $0.played && $0.week <= 18 && $0.includes(buyer.id) }
