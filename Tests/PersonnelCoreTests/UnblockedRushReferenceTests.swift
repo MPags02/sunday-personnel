@@ -40,18 +40,21 @@ final class UnblockedRushReferenceTests: XCTestCase {
     }
 
     func testUnblockedRushersMeetTheirOwnFirstPressureExpectation() throws {
-        let league = Career(seed: 63047)
+        // One season's ratio swings by about 0.065 from league to league, so pool four seasons.
         var sets = 0, first = 0, expected = 0.0
-        for fixture in league.schedule where fixture.week <= 18 {
-            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
-                                        seed: 63047 &* 1000 &+ UInt64(fixture.id))
-            for event in game.finish().events {
-                guard let pass = event.pass, let blitz = pass.blitz, blitz.blockerID == nil, event.offensiveHolding == nil else { continue }
-                let arrived = blitz.arrivedFirst && pass.pressured
-                sets += 1
-                first += arrived ? 1 : 0
-                expected += PressureReference(deep: pass.lookedDeep, helped: false, manPressure: event.coverage == .press,
-                                              pressured: arrived, lane: blitz.lane, unblocked: true).expected
+        for seed in UInt64(63047)...63050 {
+            let league = Career(seed: seed)
+            for fixture in league.schedule where fixture.week <= 18 {
+                var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                            seed: seed &* 1000 &+ UInt64(fixture.id))
+                for event in game.finish().events {
+                    guard let pass = event.pass, let blitz = pass.blitz, blitz.blockerID == nil, event.offensiveHolding == nil else { continue }
+                    let arrived = blitz.arrivedFirst && pass.pressured
+                    sets += 1
+                    first += arrived ? 1 : 0
+                    expected += PressureReference(deep: pass.lookedDeep, helped: false, manPressure: event.coverage == .press,
+                                                  pressured: arrived, lane: blitz.lane, unblocked: true).expected
+                }
             }
         }
         XCTAssertGreaterThan(sets, 800)
