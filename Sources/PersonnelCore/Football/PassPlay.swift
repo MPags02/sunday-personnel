@@ -920,13 +920,14 @@ public enum Passing {
                                             vertical: longThrow, open: catchWindow && catchDefender == nil,
                                             releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach, seed: seed)
             if let tackler = run.tackler {
-                // The high safety's landmark is modeled only for an unbracketed intermediate route.
+                // The high safety is placed for an unbracketed route: at his landmark on an intermediate
+                // one, and where the catch point left him on a deep one.
                 let held = tackler == firstTackler.id && run.pursuit == nil
-                let landmark = targetBracket == nil && !longThrow && air < 20 ? safety : nil
+                let landmark = targetBracket == nil ? safety : nil
                 let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: firstTackler, geometry: geometry,
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
-                    yardsToGoal: matchup.yardsToGoal) : nil
+                    yardsToGoal: matchup.yardsToGoal, deep: longThrow || air >= 20) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,

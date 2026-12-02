@@ -8,11 +8,13 @@ struct ReceptionPursuer {
     let width, depth: Double
     var lateralSpeed = 0.0, depthSpeed = 0.0
     var fromHigh = false
+    /// Seconds after release at which he is at this spot. Zero for a spot at the throw.
+    var since = 0.0
 
     /// Moves a landmark measured from the receiver's catch point onto the field.
     func atReceiver(width catchWidth: Double, sign: Double) -> Self {
         Self(defender: defender, width: (catchWidth + width) * sign, depth: depth,
-             lateralSpeed: lateralSpeed * sign, depthSpeed: depthSpeed, fromHigh: fromHigh)
+             lateralSpeed: lateralSpeed * sign, depthSpeed: depthSpeed, fromHigh: fromHigh, since: since)
     }
 
     /// Time to read the ball and start toward it.
@@ -23,6 +25,7 @@ struct ReceptionPursuer {
 
     /// How far from the target spot he still is after running toward it for `flight` seconds.
     func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
+        let flight = max(0, flight - since)
         let across = targetWidth - width, ahead = targetDepth - depth
         let gap = hypot(across, ahead)
         let toward = (depthSpeed * ahead + lateralSpeed * across) / max(0.1, gap)
@@ -57,14 +60,19 @@ struct ReceptionHelpAssignments {
     /// stop, shares the tackle; a later one helps. The spot, the yards and the first tackler never change.
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
                 safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
-                yardsToGoal: Int? = nil) -> (id: Int, shared: Bool)? {
+                yardsToGoal: Int? = nil, deep: Bool = false) -> (id: Int, shared: Bool)? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
         let sign = left ? -1.0 : 1.0
         let width = geometry.lateralDistance * sign
         var candidates = pursuers
-        if let safety {
+        if let safety, deep {
+            // On a deep throw the safety's spot is where the catch point left him as the ball arrived.
+            candidates.append(FieldCatchPoint.deepSupport(safety, alignment: alignment, shell: shell, air: geometry.airYards,
+                                                          release: release, travel: flight, seed: seed, goal: yardsToGoal)
+                .atReceiver(width: geometry.lateralDistance, sign: sign))
+        } else if let safety {
             candidates.append(Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
                                                   shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal))
         }
