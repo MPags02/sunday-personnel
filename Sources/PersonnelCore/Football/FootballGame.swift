@@ -100,6 +100,8 @@ public struct FootballGame {
         let kickDistance = 117 - spot
         let kickRange = placekicking.range
         let withinRange = kickDistance <= kickRange
+        let finalSnapKick = placekicking.finalSnapKick(distance: kickDistance, quarter: quarter, seconds: seconds,
+                                                       margin: margin, playoff: playoff)
         let last = record.events.last
         let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
         let spikeWindow = seconds <= 15 || (seconds <= 23 && margin > -3 && placekicking.accuracy(from: kickDistance) >= 0.75)
@@ -128,8 +130,8 @@ public struct FootballGame {
             staff: strength, draw: draw) : nil
         let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth || longFourth == .offense
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
-        let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD && !hurriedOffense
-            && (quarter == 2 || (margin <= 0 && margin >= -3))
+        let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && (withinRange || finalSnapKick)
+            && !mustScoreTD && !hurriedOffense && (quarter == 2 || (margin <= 0 && margin >= -3))
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
         let kick = firstOfTwo ?? (down == 4 && withinRange && longFourth != .punt && !chaseFourth)
@@ -321,6 +323,7 @@ public struct FootballGame {
             if !(outOfBounds || looseOut) || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
                 let atWhistle = max(0, seconds - elapsed)
+                let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker) : placekicking
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
                 // The defense can buy a reply when the offense is settling for a go-ahead kick.
@@ -340,7 +343,7 @@ public struct FootballGame {
                     clockRunning = true
                 } else if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
                                                       atWhistle: seconds - elapsed, distance: 117 - spot,
-                                                      range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
+                                                      range: nextKicker.range, kicker: nextKicker) {
                     elapsed = seconds - stopAt
                     timeouts[side] -= 1
                     event.timeoutTeam = rosters[side].club.id
@@ -411,10 +414,15 @@ public struct FootballGame {
     }
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
-    static func finalKickTimeout(quarter: Int, playoff: Bool, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int) -> Int? {
+    // A kick past the practiced line is set up only when the staff would try it on that final snap.
+    static func finalKickTimeout(quarter: Int, playoff: Bool, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int,
+                                 kicker: Placekicking? = nil) -> Int? {
         let savesKick = (quarter == 4 && margin == 0) || (quarter == 5 && !playoff && (-3...0).contains(margin))
-        guard savesKick, timeouts > 0, (1...40).contains(atWhistle), distance <= range else { return nil }
-        return min(3, atWhistle)
+        guard savesKick, timeouts > 0, (1...40).contains(atWhistle) else { return nil }
+        let stopAt = min(3, atWhistle)
+        let kickable = distance <= range || kicker?.finalSnapKick(distance: distance, quarter: quarter, seconds: stopAt,
+                                                                  margin: margin, playoff: playoff) == true
+        return kickable ? stopAt : nil
     }
 
     private func bringSafetyForward(against offense: Int, plan: StaffPlan, distance: Int) -> Bool {

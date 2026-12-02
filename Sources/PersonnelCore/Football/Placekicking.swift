@@ -70,6 +70,26 @@ struct Placekicking {
         return valueOfFirst + staffMargin > 0.052 * yardsBought
     }
 
+    /// With one snap left, a specialist can try a kick past his practiced line, up to where his leg carries
+    /// the bar half the time. The staff takes it when it beats one last throw for the end zone.
+    func finalSnapKick(distance: Int, quarter: Int, seconds: Int, margin: Int, playoff: Bool) -> Bool {
+        guard experience == .specialist, (1...4).contains(seconds), distance > range,
+              Double(distance) <= 55 + power / 6.5 else { return false }
+        let kickValue: Double
+        if quarter == 2 {
+            kickValue = 3 / 7
+        } else if quarter == 4 || (quarter >= 5 && !playoff), (-3...0).contains(margin) {
+            // Behind by three, the kick only reaches overtime or a tie while a touchdown wins.
+            kickValue = margin == -3 ? 0.5 : 1
+        } else {
+            return false
+        }
+        // A single throw into the end zone succeeds less often the farther the ball must travel.
+        let toGoal = Double(distance - 17)
+        let touchdown = 0.06 * exp(-0.04 * max(0, toGoal - 40))
+        return kickValue * accuracy(from: distance) > touchdown
+    }
+
     var confidence: Double {
         experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
     }
