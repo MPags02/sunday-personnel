@@ -6,6 +6,10 @@ enum RouteCatchRun {
         let square: Double
         let passedMarker: Bool
         let leverage: CatchLeverage
+        /// The marker's distance upfield of the receiver as the ball arrives. Negative when he trails.
+        let forward: Double
+        /// The receiver's speed upfield at the catch point. A receiver who has settled has none.
+        let upfieldPace: Double
 
         init(receiver: Athlete, marker: FieldCatchPoint.Arrival, placement: Double, vertical: Bool,
              pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, shell: Coverage, lead: Double, seed: UInt64) {
@@ -20,6 +24,7 @@ enum RouteCatchRun {
             let trailing = path.unit() < shortTrail + (fullTrail - shortTrail) * stem + headStart
             let bearing = 0.15 + 0.85 * path.unit()
             let forward = distance * (trailing ? -bearing : bearing)
+            self.forward = forward
             if forward < -0.30 { leverage = .trailing }
             else if forward > 0.30 { leverage = .inFront }
             else { leverage = .alongside }
@@ -45,6 +50,7 @@ enum RouteCatchRun {
             if inStride { pace = top }
             else if movingForward { pace = 2.65 + (receiver.skills.speed - 68) * 0.018 }
             else { pace = 0.7 + 0.8 * (1 - motion) }
+            upfieldPace = movingForward ? pace : 0
             let trail = min(1, max(0, 0.5 - forward * 0.67))
             let closing = max(0.70, 1.00 + (defender.skills.speed - receiver.skills.speed) * 0.012)
             let near = min(1, max(0, (1.65 - distance) / 1.40))

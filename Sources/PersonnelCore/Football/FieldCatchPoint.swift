@@ -65,25 +65,10 @@ enum FieldCatchPoint {
         // A target in the end zone is still covered. The same leverage and flight decide who reaches it.
         guard bracketed || (air >= 6 && (receiver.position == .wr || receiver.position == .te)) else { return nil }
         let depth = Double(air)
-        // Start from the first defender’s leverage at release. The relative speed and the
-        // defender’s view of the ball determine whether that window widens during the throw.
-        let initialScale = air < 20 ? 1.80 : max(1.20, 1.55 - (depth - 20) * 0.020)
-        let initial = min(12, max(0.45, initialScale * exp(1.95 * lead)))
-        let flight = min(2.6, 0.30 + depth / 26)
-        var phase = RandomSource(seed: seed ^ 0x7c5bc33da152e117)
-        var facing = defender.position == .s ? 0.65 : (shell == .press ? 0.30 : 0.52)
-        facing += min(0.15, max(-0.15, (defender.skills.awareness - receiver.skills.technique) * 0.006))
-            - min(0.16, max(-0.08, lead * 0.18))
-        var change = 0.55 + (receiver.skills.speed - defender.skills.speed) * 0.034 + (lead > 0.40 ? 0.20 : 0)
-        if !vertical {
-            // On a stop, in or out, the defender must read the receiver's plant and mirror the cut.
-            facing = 0.48 + (defender.skills.awareness - receiver.skills.technique) * 0.006
-            change = 0.72 + (receiver.skills.technique - defender.skills.technique) * 0.031
-                + (receiver.skills.speed - defender.skills.speed) * 0.012
-        }
-        let sawFlight = phase.unit() < facing
-        if sawFlight { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
-        var room = min(15, max(0.15, initial + flight * change))
+        let leverage = markerLeverage(receiver: receiver, defender: defender, shell: shell, air: air,
+                                      vertical: vertical, lead: lead, seed: seed)
+        let initial = leverage.initial, sawFlight = leverage.sawFlight, flight = leverage.flight
+        var room = leverage.room
         var nearest = defender
         if let support {
             var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
@@ -106,6 +91,30 @@ enum FieldCatchPoint {
         guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room,
                        markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial)
+    }
+
+    /// The first defender's distance from the receiver at release and as the ball arrives. The relative
+    /// speed and the defender's view of the ball determine whether that window widens during the throw.
+    static func markerLeverage(receiver: Athlete, defender: Athlete, shell: Coverage, air: Int, vertical: Bool,
+                               lead: Double, seed: UInt64) -> (initial: Double, flight: Double, room: Double, sawFlight: Bool) {
+        let depth = Double(air)
+        let initialScale = air < 20 ? 1.80 : max(1.20, 1.55 - (depth - 20) * 0.020)
+        let initial = min(12, max(0.45, initialScale * exp(1.95 * lead)))
+        let flight = min(2.6, 0.30 + depth / 26)
+        var phase = RandomSource(seed: seed ^ 0x7c5bc33da152e117)
+        var facing = defender.position == .s ? 0.65 : (shell == .press ? 0.30 : 0.52)
+        facing += min(0.15, max(-0.15, (defender.skills.awareness - receiver.skills.technique) * 0.006))
+            - min(0.16, max(-0.08, lead * 0.18))
+        var change = 0.55 + (receiver.skills.speed - defender.skills.speed) * 0.034 + (lead > 0.40 ? 0.20 : 0)
+        if !vertical {
+            // On a stop, in or out, the defender must read the receiver's plant and mirror the cut.
+            facing = 0.48 + (defender.skills.awareness - receiver.skills.technique) * 0.006
+            change = 0.72 + (receiver.skills.technique - defender.skills.technique) * 0.031
+                + (receiver.skills.speed - defender.skills.speed) * 0.012
+        }
+        let sawFlight = phase.unit() < facing
+        if sawFlight { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
+        return (initial, flight, min(15, max(0.15, initial + flight * change)), sawFlight)
     }
 
     /// A defender coming back from trail must get a hand to the near side of the receiver's catch radius.

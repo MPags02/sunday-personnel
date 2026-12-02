@@ -52,7 +52,10 @@ struct InterceptionPursuit {
         else if pattern == .corner { width = side * (17 + 9.5 * (1 - pow(catchDraw.unit(), 1.45))) }
         else { width = side * (nearBoundary ? 6 + 20.5 * (1 - pow(catchDraw.unit(), 1.35)) : 2 + 15 * catchDraw.unit()) }
         let short = min(1, max(0, (18 - air) / 18))
-        let undercut = event.pass?.catchPointDefenderID != interceptor.id && catchDraw.unit() < 0.32 + short * 0.23
+        // The pass resolver charts where the receiver was when his own marker secured the ball.
+        let start = event.pass?.interceptionStart.flatMap { $0.defenderID == interceptor.id ? $0 : nil }
+        let undercutDraw = catchDraw.unit()
+        let undercut = start?.undercut ?? (event.pass?.catchPointDefenderID != interceptor.id && undercutDraw < 0.32 + short * 0.23)
         let gathering = (undercut ? 0.13 : 0.26) + (undercut ? 0.45 : 0.85) * catchDraw.unit()
         let carryOut = (pattern == .corner || catchDraw.unit() < 0.42) ? 1.4 + 3.4 * catchDraw.unit() : 0
         let cut = min(1, max(0, (interceptor.skills.awareness - 45) / 55))
@@ -69,9 +72,20 @@ struct InterceptionPursuit {
             if target {
                 let gap = (undercut ? 1.7 : 0.25) + pow(catchDraw.unit(),1.5) * (undercut ? 5.8 : 4.8)
                 let bearing = 2 * Double.pi * catchDraw.unit()
-                x = (undercut ? cos(bearing) - 0.45 : cos(bearing)) * gap
-                y = width + sin(bearing) * gap
-                delay = (undercut ? 0.63 : 0.17) + catchDraw.unit() * (undercut ? 1.0 : 0.56)
+                let wait = catchDraw.unit()
+                if let start {
+                    // He sees the ball taken in front of him, then has to stop his route before he can chase.
+                    let braking = max(3, 4.65 + (player.skills.speed - 68) * 0.032)
+                    let sees = 0.12 + 0.13 * min(3, hypot(start.receiverForward, start.receiverAcross))
+                    let pace = start.receiverPace
+                    x = start.receiverForward - pace * sees - pace * pace / (2 * braking)
+                    y = width + (bearing < Double.pi ? 1 : -1) * start.receiverAcross
+                    delay = sees + pace / braking
+                } else {
+                    x = (undercut ? cos(bearing) - 0.45 : cos(bearing)) * gap
+                    y = width + sin(bearing) * gap
+                    delay = (undercut ? 0.63 : 0.17) + wait * (undercut ? 1.0 : 0.56)
+                }
             } else if player.id == screenEscort {
                 x = -0.2 - 3.2 * catchDraw.unit()
                 y = width - side * (0.5 + 2.4 * catchDraw.unit())

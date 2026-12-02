@@ -25,7 +25,8 @@ final class EndZoneInterceptionTests: XCTestCase {
     private func reconcile(_ game: GameRecord, at index: Int) throws -> Set<String> {
         let play = game.events[index]
         let own = max(-9, 100 - play.spot - (try XCTUnwrap(play.pass?.targetAirYards)))
-        guard let run = play.interceptionRun else {
+        // A field return also carries a chart. Only an end-zone catch or catching momentum gives it a decision.
+        guard let run = play.interceptionRun, own <= 0 || run.returnFrom != nil else {
             XCTAssertGreaterThan(own, 0, "An end-zone interception needs a recorded decision.")
             return []
         }

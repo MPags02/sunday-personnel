@@ -886,17 +886,16 @@ public struct FootballGame {
     private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
         if event.kind == .interception {
             let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
-            if resolveGoalLineInterception(at: max(-9, 100 - spot - depth), group: group, event: &event) { return }
             let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
+            if catchSpot > 0, resolveInterceptionReturn(at: max(-9, 100 - spot - depth), group: group, event: &event) { return }
             if catchSpot >= 100 { changePossession(at: 20) }
+            else if catchSpot > 0 { changePossession(at: 100 - catchSpot) }
             else {
-                let gained = random.unit() < 0.055 ? random.integer(20...70) : random.integer(0...13)
+                // Secured in the passing team's end zone: the interception is a score at the catch.
                 event.returnerID = event.defenderID
-                event.returnYards = min(catchSpot, gained)
-                if gained >= catchSpot {
-                    event.detail += " Returned for a defensive touchdown."
-                    touchdown(for: 1 - side, event: &event)
-                } else { changePossession(at: 100 - catchSpot + gained) }
+                event.returnYards = 0
+                event.detail += " Returned for a defensive touchdown."
+                touchdown(for: 1 - side, event: &event)
             }
             return
         }
@@ -921,10 +920,11 @@ public struct FootballGame {
         }
     }
 
-    /// An interceptor in his own end zone can take the touchback or run. Catching momentum can
-    /// also carry him there from the four. Other returns from the field keep their own resolver.
-    private mutating func resolveGoalLineInterception(at own: Int, group: Formation, event: inout PlayEvent) -> Bool {
-        guard own <= 4, let interceptor = group.defense.first(where: { $0.id == event.defenderID }) else { return false }
+    /// The interceptor runs from where he secured the ball until a member of the passing team stops him,
+    /// he reaches the sideline or he scores. In his own end zone he can take the touchback, and catching
+    /// momentum can carry him there from the four.
+    private mutating func resolveInterceptionReturn(at own: Int, group: Formation, event: inout PlayEvent) -> Bool {
+        guard let interceptor = group.defense.first(where: { $0.id == event.defenderID }) else { return false }
         var fielding = RandomSource(seed: random.state ^ 0xb56b00a1dc7e93ef)
         let geometry = fielding.next(), chase = fielding.next()
         let lead = side == 0 ? record.awayPoints - record.homePoints : record.homePoints - record.awayPoints
@@ -933,7 +933,6 @@ public struct FootballGame {
         let returned = InterceptionPursuit.run(interceptor, offense: group.offense, event: event, own: own,
                                                catchSeed: geometry, chaseSeed: chase, screenEscort: screenEscortID,
                                                situation: situation)
-        guard own <= 0 || returned.chart.returnFrom != nil else { return false }
         event.interceptionRun = returned.chart
         switch returned.chart.finish {
         case .touchback: changePossession(at: 20)

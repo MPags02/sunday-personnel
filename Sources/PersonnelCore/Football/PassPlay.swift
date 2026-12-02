@@ -164,6 +164,8 @@ public struct PassEvidence: Codable, Equatable {
     /// A charted defender within reach of the intended receiver as the ball arrives.
     public var catchPointDefenderID: Int?
     public var interceptionAttemptID: Int?
+    /// Where the intended receiver was when his marker secured the ball. Earlier tape did not chart it.
+    public var interceptionStart: InterceptionStart?
     public var breakupByID: Int?
     public var breakupContact: BreakupContact?
     var expectedFirstReadHundredths: Int?
@@ -714,6 +716,11 @@ public enum Passing {
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
+        func markerPick(_ defender: Athlete) -> InterceptionStart {
+            InterceptionStart.chart(receiver: catcher, marker: defender, shell: matchup.shell, air: air, vertical: longThrow,
+                lead: lead, placement: ball / completion, pattern: (secondTarget == nil ? primary : secondary)?.pattern,
+                breaksAtMarker: secondTarget == nil && marker != nil, seed: seed)
+        }
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
@@ -730,6 +737,7 @@ public enum Passing {
                     var play = outcome(caught ? .intercepted : .incomplete, 0)
                     play.catchable = false
                     play.interceptionAttemptID = arrival.defender.id
+                    if caught { play.interceptionStart = markerPick(arrival.defender) }
                     if !caught {
                         play.breakupByID = arrival.defender.id
                         play.breakupContact = .ball
@@ -739,6 +747,9 @@ public enum Passing {
             }
             var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
             miss.catchable = false
+            // The marker secures the misplaced throw unless a defender charted at the catch point was nearer.
+            if miss.result == .intercepted, catchDefender == nil || catchDefender?.id == targetMarker?.id,
+               let targetMarker { miss.interceptionStart = markerPick(targetMarker) }
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
