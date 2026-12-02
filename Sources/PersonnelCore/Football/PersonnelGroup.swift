@@ -164,9 +164,15 @@ struct AvailableRoster {
         return defense
     }
 
+    /// A coverage edge this large keeps the linebacker on every dime call.
+    static let linebackerEdgeForCertainty = 20.0
+
     /// The fifth coverage player keeps his slot or boundary assignment. The next
     /// available safety or corner competes for the weak-side linebacker's job.
-    func dimeBack(behind nickel: [Athlete], against offense: [Athlete], wear: [Int: Double]) -> Athlete? {
+    /// A linebacker who covers better keeps the job on a share of calls that grows with his edge.
+    /// A draw of 0 keeps him whenever he is better, as before this was graded.
+    func dimeBack(behind nickel: [Athlete], against offense: [Athlete], wear: [Int: Double],
+                  draw: Double = 0) -> Athlete? {
         guard nickel[5].position == .lb,
               nickel[6...10].allSatisfy({ $0.position == .s || $0.position == .cb }) else { return nil }
         let onField = Set(nickel.map(\.id))
@@ -183,7 +189,8 @@ struct AvailableRoster {
         guard let best = [thirdSafety, fourthCorner].compactMap({ $0 }).max(by: { assignment($0) < assignment($1) })
         else { return nil }
         let willingness = 3 + 7 * (club.plan.defensiveAdaptation ?? 0.5)
-        return assignment(best) + willingness >= assignment(nickel[5]) ? best : nil
+        let edge = assignment(nickel[5]) - assignment(best) - willingness
+        return edge <= 0 || draw >= edge / Self.linebackerEdgeForCertainty ? best : nil
     }
 
     /// On a passing down an end may play over a guard. Compare the complete pair
@@ -528,11 +535,13 @@ struct Formation {
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
-         selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false) {
+         selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false,
+         dimeDraw: Double = 0) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
         var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
-        if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear) {
+        if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear,
+                                                                       draw: dimeDraw) {
             defense[5] = sixth
             personnel.dimeBack = sixth.position
             if passingFront { personnel.insideEdge = defenders.passRushFront(&defense, wear: defensiveWear) }
