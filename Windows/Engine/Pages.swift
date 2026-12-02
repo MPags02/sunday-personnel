@@ -89,7 +89,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Draft pick offer":
         guard let bid = g.currentClockBid else { return desktopPage(g, "Scouting") }
         p = Page(screen: room, title: "Offer from " + g.clubs[bid.buyer].name,
-                 subtitle: g.draftBidSummary(bid) + "\nGive pick #\(bid.slot) · Receive " + g.draftBidReturn(bid)
+                 subtitle: "Give pick #\(bid.slot) · Receive " + g.draftBidReturn(bid)
                     + (g.draftBidWait(bid).map { "\n" + $0 } ?? ""), columns: [])
         p.actions = [Choice("acceptDraftClockBid", "Accept trade", option: bid.key),
                      Choice("declineDraftClockBid", "Keep our pick", option: bid.key),
@@ -1039,6 +1039,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         let next = picks.dropFirst().first.map { "Next club pick #\($0.slot)" } ?? "Final club pick"
         p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.visitsLabel) left.\n" + current.terms
+            + (g.latestDraftTradeNote(for: t.id).map { "\n" + $0 } ?? "")
     }
     let pool = board.board.filter { $0.teamID == nil }.sorted { a,b in
         if a.pinned != b.pinned { return a.pinned }

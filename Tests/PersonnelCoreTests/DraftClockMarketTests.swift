@@ -89,7 +89,9 @@ final class DraftClockMarketTests: XCTestCase {
         XCTAssertEqual(Set(room.game.availablePicks(room.seller).map(\.id)).intersection(offer.offered).count, 2)
         XCTAssertEqual(room.game.draft?.order[20].owner, room.seller)
         XCTAssertEqual(room.game.draft?.clockTransactions, [offer])
-        XCTAssertTrue(chosen.draftTradeNote?.contains("for #9") == true)
+        // Without a GM club involved, the note names both clubs. A pick in this draft is named by its slot.
+        XCTAssertEqual(chosen.draftTradeNote, "\(room.game.clubs[room.buyer].name) gave #21 + \(room.extra.year)\u{00A0}round\u{00A0}1 to "
+                       + "\(room.game.clubs[room.seller].name) for #9.")
     }
 
     func testARivalTradeKeepsTheSharedRandomStreamInStep() throws {
@@ -136,7 +138,11 @@ final class DraftClockMarketTests: XCTestCase {
         let data = try PropertyListEncoder().encode(room.game)
         var accepted = try PropertyListDecoder().decode(Career.self, from: data)
         XCTAssertEqual(accepted.currentClockBid, bid)
-        XCTAssertEqual(accepted.draftBidSummary(bid).hasPrefix(accepted.clubs[room.buyer].name + " offers "), true)
+        // The offer's title names the caller, so the line under it lists only the rights: this draft's pick by slot,
+        // a later pick with its year.
+        // Each right, and "pick #9", stays together on one line.
+        XCTAssertEqual(accepted.draftBidSummary(bid), "#21 + \(room.extra.year)\u{00A0}round\u{00A0}1 for\u{00A0}pick\u{00A0}#9")
+        XCTAssertNil(accepted.latestDraftTradeNote(for: room.seller))
         XCTAssertNotNil(accepted.draftBidWait(bid))
         XCTAssertThrowsError(try accepted.acceptDraftClockBid("wrong slot"))
         XCTAssertEqual(accepted.draft, room.game.draft)
@@ -165,7 +171,11 @@ final class DraftClockMarketTests: XCTestCase {
         XCTAssertEqual(accepted.draft?.clockTransactions?.count, 1)
         XCTAssertEqual(accepted.draft?.order[20].owner, room.seller)
         XCTAssertThrowsError(try accepted.acceptDraftClockBid(bid.key))
-        XCTAssertNotNil(accepted.draft?.selected.first { $0.draftSlot == 9 }?.draftTradeNote)
+        // The GM reads his own trade from his side, on the player's report and in the pick header.
+        let note = "You traded #9 to \(accepted.clubs[room.buyer].name) for #21 + \(room.extra.year)\u{00A0}round\u{00A0}1."
+        XCTAssertEqual(accepted.draft?.selected.first { $0.draftSlot == 9 }?.draftTradeNote, note)
+        XCTAssertEqual(accepted.latestDraftTradeNote(for: room.seller), note)
+        XCTAssertNil(accepted.latestDraftTradeNote(for: room.fillers[0]))
     }
 
     func testBuildingAnAlreadyOfferedExchangeKeepsTheOfferedTerms() throws {

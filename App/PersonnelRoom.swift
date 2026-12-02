@@ -553,6 +553,7 @@ struct DraftRoom: View {
     @State private var selectedProspect: Prospect?
     @State private var tradingPick: PickRight?
     @State private var reviewingClockBid = false
+    @State private var pendingTrade: PickRight?
     @State private var filtersOpen = false
     @State private var searchText = ""
     @State private var searching = false
@@ -637,27 +638,22 @@ struct DraftRoom: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     Text(assignments).font(.subheadline).foregroundStyle(.secondary)
+                    if let trade = store.career?.latestDraftTradeNote(for: club) {
+                        Text(trade).font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("draft-trade-header")
+                    }
                 }
                 if pick.owner == club {
                     if let career = store.career, let bid = career.currentClockBid {
-                        let title = "Offer from " + career.clubs[bid.buyer].name
                         Button { reviewingClockBid = true } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(title).font(.headline)
-                                Text(career.draftBidSummary(bid)).font(.subheadline).foregroundStyle(.secondary)
+                                Text("Offer from " + career.clubs[bid.buyer].name.replacingOccurrences(of: " ", with: "\u{00A0}"))
+                                    .font(.headline)
+                                Text(career.draftBidSummary(bid)).font(.subheadline).foregroundStyle(Color.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .accessibilityIdentifier("trade-live-pick")
-                        .confirmationDialog(title, isPresented: $reviewingClockBid, titleVisibility: .visible) {
-                            Button("Accept trade") { store.edit { try $0.acceptDraftClockBid(bid.key) } }
-                            Button("Keep our pick") { store.edit { try $0.declineDraftClockBid(bid.key) } }
-                            Button("Build a different trade") { tradingPick = pick }
-                            Button("Back to board", role: .cancel) {}
-                        } message: {
-                            Text("Give pick #\(bid.slot) · Receive " + career.draftBidReturn(bid)
-                                 + (career.draftBidWait(bid).map { "\n" + $0 } ?? ""))
-                        }
                     } else {
                         Button("Trade this pick") { tradingPick = pick }
                             .accessibilityIdentifier("trade-live-pick")
@@ -822,6 +818,17 @@ struct DraftRoom: View {
                 if searching { searchField }
             }
             .onChange(of: position) { _, _ in boardRole = nil }
+            .sheet(isPresented: $reviewingClockBid, onDismiss: {
+                if let pick = pendingTrade { pendingTrade = nil; tradingPick = pick }
+            }) {
+                if let career = store.career, let bid = career.currentClockBid {
+                    DraftClockOfferSheet(career: career, bid: bid,
+                        accept: { reviewingClockBid = false; store.edit { try $0.acceptDraftClockBid(bid.key) } },
+                        keep: { reviewingClockBid = false; store.edit { try $0.declineDraftClockBid(bid.key) } },
+                        build: { pendingTrade = career.draft?.onClock; reviewingClockBid = false },
+                        back: { reviewingClockBid = false })
+                }
+            }
             .sheet(item: $tradingPick) { pick in
                 NavigationStack {
                     DraftTradePartnersRoom(pick: pick)
@@ -1078,5 +1085,55 @@ struct ProspectCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.regularMaterial)
         }
+    }
+}
+
+/// A club's standing offer for the GM's pick on the clock: what he gives, what he receives and his four choices.
+private struct DraftClockOfferSheet: View {
+    let career: Career
+    let bid: DraftClockBid
+    let accept: () -> Void, keep: () -> Void, build: () -> Void, back: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Offer from " + career.clubs[bid.buyer].name.replacingOccurrences(of: " ", with: "\u{00A0}"))
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Give").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Pick #\(bid.slot)").font(.body.weight(.semibold))
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Receive").font(.subheadline).foregroundStyle(.secondary)
+                    // One right per line, so a pick's name never breaks across lines at the default size.
+                    ForEach(career.draftBidRights(bid), id: \.self) { Text($0).font(.body.weight(.semibold)) }
+                }
+                if let wait = career.draftBidWait(bid) {
+                    // "Next turn #3" and "1 pick before you" each get their own line rather than wrapping mid-phrase.
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(wait.components(separatedBy: " · "), id: \.self) { Text($0) }
+                    }.font(.subheadline).foregroundStyle(.secondary)
+                }
+                VStack(spacing: 10) {
+                    Button(action: accept) { Text("Accept trade").frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent)
+                    Button(action: keep) { Text("Keep our pick").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered)
+                    Button(action: build) { Text("Build a different trade").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered)
+                    Button(action: back) { Text("Back to board").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered)
+                }
+                .controlSize(.large)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .padding(.top, 8)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("draft-clock-offer")
     }
 }

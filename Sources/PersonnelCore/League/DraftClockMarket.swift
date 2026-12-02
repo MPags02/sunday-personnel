@@ -169,15 +169,32 @@ extension Career {
         return bid
     }
 
-    /// The rights the calling club would send, as the trade desk labels them.
+    /// The rights the calling club would send. A pick in this draft is named by its slot alone; later picks keep
+    /// the trade desk's label with the year.
     public func draftBidReturn(_ bid: DraftClockBid) -> String {
-        let rights = bid.offered.compactMap { id in pickRights?.first { $0.id == id } }
-        return rights.map(tradeOfferPickLabel).joined(separator: " + ")
+        draftBidRights(bid).joined(separator: " + ")
     }
 
-    /// One line for the board: who is calling and what they send for the pick on the clock.
+    /// Each right the calling club would send, named as in `draftBidReturn`. A right's name keeps its words on one
+    /// line (non-breaking spaces), so a wrapped line never splits "2028 round 4".
+    public func draftBidRights(_ bid: DraftClockBid) -> [String] {
+        let rights = bid.offered.compactMap { id in pickRights?.first { $0.id == id } }
+        return rights.map { right in
+            if right.year == draft?.year, let slot = knownDraftSlot(right)?.slot { return "#\(slot)" }
+            return tradeOfferPickLabel(right).replacingOccurrences(of: " ", with: "\u{00A0}")
+        }
+    }
+
+    /// One line under the offer's title, which already names the calling club.
     public func draftBidSummary(_ bid: DraftClockBid) -> String {
-        "\(clubs[bid.buyer].name) offers \(draftBidReturn(bid)) for pick #\(bid.slot)"
+        "\(draftBidReturn(bid)) for\u{00A0}pick\u{00A0}#\(bid.slot)"
+    }
+
+    /// The GM's most recent draft-day trade in this draft, for the pick header on his board.
+    public func latestDraftTradeNote(for club: Int) -> String? {
+        guard let board = draft,
+              let bid = board.clockTransactions?.last(where: { $0.buyer == club || $0.seller == club }) else { return nil }
+        return board.board.first { $0.id == bid.target }?.draftTradeNote
     }
 
     public func draftBidWait(_ bid: DraftClockBid) -> String? {
@@ -220,7 +237,12 @@ extension Career {
         // The GM reads the news with his own staff's scouted overall beside the name.
         let name = userClub.map { player.athlete.name + " · " + player.marketLine(observer: $0).overall } ?? player.athlete.name
         trade.reason = "Moved up to select \(name) at #\(bid.slot)."
-        draft?.board[index].draftTradeNote = "\(clubs[bid.buyer].name) gave \(terms) to \(clubs[bid.seller].name) for #\(bid.slot)."
+        // The note is read on the GM's screens, so a trade his club made is told from his side.
+        let note: String
+        if bid.seller == userClub { note = "You traded #\(bid.slot) to \(clubs[bid.buyer].name) for \(terms)." }
+        else if bid.buyer == userClub { note = "You traded \(terms) to \(clubs[bid.seller].name) for #\(bid.slot)." }
+        else { note = "\(clubs[bid.buyer].name) gave \(terms) to \(clubs[bid.seller].name) for #\(bid.slot)." }
+        draft?.board[index].draftTradeNote = note
         transferAssets(trade)
         try recordPick(bid.target)
         let settled = (draft?.clockTransactions ?? []) + [bid]
