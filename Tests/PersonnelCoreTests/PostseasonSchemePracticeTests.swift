@@ -16,8 +16,10 @@ final class PostseasonSchemePracticeTests: XCTestCase {
             game.clubs[team].plan.offensiveFamiliarity = 0.40
             game.clubs[team].plan.defensiveFamiliarity = 0.54
         }
-        let patient = game.clubs[user].players[0].id
-        game.clubs[user].players[0].weeksOut = 3
+        // Follow a player who finished the regular season healthy, so only the postseason calendar heals him.
+        let slot = try XCTUnwrap(game.clubs[user].players.firstIndex { $0.weeksOut == 0 && game.injuriesByPlayer?[$0.id] == nil })
+        let patient = game.clubs[user].players[slot].id
+        game.clubs[user].players[slot].weeksOut = 3
         var weeks = [Int](repeating: 0, count: game.clubs.count)
         for round in 19...22 {
             let fixtures = game.schedule.filter { $0.week == round }
