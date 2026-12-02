@@ -172,9 +172,12 @@ public extension Career {
         return (available, waiting)
     }
 
-    private func acceptsPracticePay(_ player: Athlete, club: Int) -> Bool {
-        guard player.age <= 25, player.grade < 77 else { return false }
-        if player.grade < 65 { return true }
+    /// The player and his agent judge a practice job by the public read of him, never his true overall.
+    internal func acceptsPracticePay(_ player: Athlete, club: Int) -> Bool {
+        guard player.age <= 25 else { return false }
+        let standing = overallRead(of: player, by: nil)
+        guard standing < 77 else { return false }
+        if standing < 65 { return true }
         let projection = evaluation(of: player, for: club)
         let patience = PlayerPreferences(player).ambition
         return projection.estimate <= Int(2_000 + (1 - patience) * 1_000)
