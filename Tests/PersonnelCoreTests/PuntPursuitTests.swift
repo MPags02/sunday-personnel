@@ -101,7 +101,9 @@ final class PuntPursuitTests: XCTestCase {
     func testEveryReturnEndsWithACoverageTacklerTheSidelineOrATouchdown() throws {
         let clubs = Career(seed: 91_194).clubs
         var pursuitStop = false, sideline = false, longGunnerStop = false, shortStop = false
-        for seed in UInt64(1)...160 {
+        // A return that ends out of bounds comes about once in 80 games, so search well past that. The loop stops as
+        // soon as all four finishes have appeared.
+        for seed in UInt64(1)...1_000 {
             var sim = try FootballGame(home: clubs[seed % 2 == 0 ? 0 : 2], away: clubs[seed % 2 == 0 ? 1 : 3], seed: seed)
             let actual = sim.finish()
             let book = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(actual))
