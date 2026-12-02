@@ -19,6 +19,9 @@ struct AvailableRoster {
         rotationThresholds = Self.backfieldThresholds(byPosition[.rb] ?? [])
     }
 
+    /// The staff's read of an opponent's player. A club sees its own players as they are.
+    func read(_ player: Athlete) -> Skills { club.plan.opponentRead?[player.id] ?? player.skills }
+
     private static func backfieldThresholds(_ backs: [Athlete]) -> [Int: Double] {
         var limits: [Int: Double] = [:]
         for back in backs {
@@ -145,7 +148,7 @@ struct AvailableRoster {
             return skills.awareness * 0.40 + skills.technique * 0.32 + skills.power * 0.18 + skills.speed * 0.10
         }
         func receiving(_ player: Athlete) -> Double {
-            let skills = player.skills
+            let skills = read(player)
             return skills.technique * 0.45 + skills.hands * 0.30 + skills.speed * 0.25
         }
         let underneath = max(receiving(offense[9]), receiving(offense[10]))

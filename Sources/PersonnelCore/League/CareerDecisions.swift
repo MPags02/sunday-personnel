@@ -135,8 +135,10 @@ public extension Career {
         var injuries: [Int: Int] = [:]
         for western in 0..<16 {
             let pair = Self.preseasonClubs(western: western, season: year + 1, game: gameNumber)
-            let home = campTeam(pair.home)
-            let away = campTeam(pair.away)
+            var home = campTeam(pair.home)
+            var away = campTeam(pair.away)
+            home.plan.opponentRead = opponentRead(by: home.id, of: away)
+            away.plan.opponentRead = opponentRead(by: away.id, of: home)
             var match = try FootballGame(home: home, away: away, seed: random.next())
             var game = match.finish()
             game.playedFixture = .preseason(year: year + 1, number: gameNumber)
