@@ -1338,11 +1338,16 @@ def record_scrimmage_fumbles(ledger, game):
             else:
                 row["opponent_recovery" if lost else "own_recovery"] += 1
                 expected[str(recoverer)]["opponentRecoveries" if lost else "ownRecoveries"] += 1
+                # The fumbling team's advances are counted apart from the other club's returns.
+                prefix = "" if lost else "own_"
                 if chart.get("advance"):
-                    row["recovery_yards"] += chart["advance"]
+                    if not lost and recoverer != carrier and kind not in ("interception", "punt") and (
+                            play.get("down") == 4 or (play.get("quarter") in (2, 4) and play.get("seconds", 900) <= 120)):
+                        raise ValueError(f"A fumbler's teammate advanced on fourth down or after the two-minute warning on play {play['id']}")
+                    row[prefix + "recovery_yards"] += chart["advance"]
                     expected[str(recoverer)]["recoveryYards"] += chart["advance"]
                 if play.get("points", 0) >= 6:
-                    row["recovery_touchdowns"] += 1
+                    row[prefix + "recovery_touchdowns"] += 1
                     expected[str(recoverer)]["recoveryTouchdowns"] += 1
     for player in set(expected) | {str(p) for p, line in game["players"].items() if line.get("contactFumbles")}:
         actual = game["players"].get(player, {}).get("contactFumbles") or {}

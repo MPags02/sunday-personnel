@@ -44,6 +44,25 @@ class FumbleAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "without a recoverer"):
             record_scrimmage_fumbles({}, game)
 
+    def test_the_fumbling_teams_advance_reconciles_apart_and_only_the_fumbler_can_advance_late(self):
+        def run(recoverer, **play):
+            return {"id": 12, "kind": "run", "offensiveUnit": [11, 28, 70], "defensiveUnit": [91, 52], "down": 2,
+                    "quarter": 1, "seconds": 600, **play,
+                    "contactFumble": {"carrierID": 28, "forcedBy": 91, "recoveredBy": recoverer, "lost": False, "travel": 1,
+                                      "advance": 6}}
+        box = {"28": {"contactFumbles": {"fumbles": 1}}, "91": {"contactFumbles": {"forced": 1}},
+               "70": {"contactFumbles": {"ownRecoveries": 1, "recoveryYards": 6}}}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, {"players": box, "events": [run(70)]})
+        self.assertEqual(ledger["designed_run"], {"opportunities": 1, "fumbles": 1, "named_force": 1, "own_recovery": 1,
+                                                  "own_recovery_yards": 6})
+        for late in ({"down": 4}, {"quarter": 2, "seconds": 120}, {"quarter": 4, "seconds": 45}):
+            with self.assertRaisesRegex(ValueError, "teammate advanced"):
+                record_scrimmage_fumbles({}, {"players": box, "events": [run(70, **late)]})
+        # The fumbler himself can always advance it.
+        own = {"28": {"contactFumbles": {"fumbles": 1, "ownRecoveries": 1, "recoveryYards": 6}}, "91": {"contactFumbles": {"forced": 1}}}
+        record_scrimmage_fumbles({}, {"players": own, "events": [run(28, down=4)]})
+
     def test_interception_return_fumble_swaps_the_carrying_and_forcing_units(self):
         # The interceptor carries for the defense; the passing team's tackler forces and its chaser recovers.
         pick = {"id": 8, "kind": "interception", "offensiveUnit": [11, 82], "defensiveUnit": [24, 52],
