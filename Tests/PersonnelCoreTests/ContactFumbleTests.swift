@@ -102,7 +102,7 @@ final class ContactFumbleTests: XCTestCase {
         XCTAssertTrue(strips.contains { $0.lost } && strips.contains { !$0.lost })
         for strip in strips {
             XCTAssertEqual(strip.forcedBy, group.defense[0].id)
-            XCTAssertEqual(strip.lost, strip.recoveredBy != group.passer.id)
+            XCTAssertEqual(strip.lost, group.defense.contains { $0.id == strip.recoveredBy })
         }
         var catchAndRun = play(.completion, yards: 8)
         catchAndRun.targetID = group.target.id
@@ -156,7 +156,8 @@ final class ContactFumbleTests: XCTestCase {
         let league = Career(seed: 64513)
         var seen = Set<String>()
         let wanted: Set<String> = ["completion lost", "completion kept", "sack lost", "sack kept",
-                                   "scramble lost", "scramble kept", "first scramble contact", "assisting forcer"]
+                                   "scramble lost", "scramble kept", "first scramble contact", "assisting forcer",
+                                   "sack kept by a teammate"]
         for seed in UInt64(1)...600 where !wanted.isSubset(of: seen) {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
@@ -175,6 +176,7 @@ final class ContactFumbleTests: XCTestCase {
                 seen.insert("\(play.kind.rawValue) \(loose.lost ? "lost" : "kept")")
                 if play.kind == .scramble, play.pass?.scrambleTacklerID == nil { seen.insert("first scramble contact") }
                 if play.tackle?.assistID == forcer { seen.insert("assisting forcer") }
+                if !loose.lost, loose.recoveredBy != loose.carrierID { seen.insert("\(play.kind.rawValue) kept by a teammate") }
 
                 let before = game.through(index), after = game.through(index + 1)
                 func change(_ id: Int, _ value: (PlayerLine) -> Int) -> Int {
@@ -186,6 +188,11 @@ final class ContactFumbleTests: XCTestCase {
                 }, 1)
                 XCTAssertEqual(change(loose.carrierID) { $0.contactFumbles?.lost ?? 0 }, loose.lost ? 1 : 0)
                 XCTAssertEqual(change(loose.recoveredBy) { $0.takeaways }, loose.lost ? 1 : 0)
+                // Recovering the ball is not a tackle. He has one only if he is the recorded tackler or helper.
+                let made = play.tackle?.playerID == loose.recoveredBy || play.tackle?.assistID == loose.recoveredBy
+                XCTAssertEqual(change(loose.recoveredBy) {
+                    ($0.recordedTackles?.solo ?? 0) + ($0.recordedTackles?.withAssist ?? 0) + ($0.recordedTackles?.assists ?? 0)
+                }, made ? 1 : 0)
 
                 guard index + 1 < game.events.count else { continue }
                 let next = game.events[index + 1]

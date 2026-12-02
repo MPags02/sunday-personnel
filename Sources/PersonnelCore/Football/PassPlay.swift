@@ -306,6 +306,12 @@ public enum Passing {
         3.52 * draw * exp((protection - rush) * 0.013)
     }
 
+    /// A rusher who threatens the throw still needs this long to touch the passer.
+    static func lastStep(lane: RushLane, unblocked: Bool = false, quarterback qb: Athlete) -> Double {
+        let path = unblocked ? 0.12 : lane == .interior ? 0.20 : 0.33
+        return path + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
+    }
+
     static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil) -> Double {
         let accuracy = (qb.skills.technique - 67) * 0.0035
         let arm = deep ? (qb.skills.power - 67) * 0.0035 : 0
@@ -351,7 +357,8 @@ public enum Passing {
         resolve(matchup, seed: seed, onTackle: { _ in })
     }
 
-    static func resolve(_ matchup: PassMatchup, seed: UInt64, onTackle: (Int) -> Void) -> PassEvidence {
+    static func resolve(_ matchup: PassMatchup, seed: UInt64, onContact: (PassContactFacts) -> Void = { _ in },
+                        onTackle: (Int) -> Void) -> PassEvidence {
         var random = RandomSource(seed: seed)
         let preference = random.unit()
         let protectionDraw = random.unit()
@@ -486,8 +493,7 @@ public enum Passing {
         var arrival: FieldCatchPoint.Arrival?
         var catchDefender: Athlete? { arrival?.defender }
         func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
-            let path = unblocked ? 0.12 : lane == .interior ? 0.20 : 0.33
-            return path + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
+            lastStep(lane: lane, unblocked: unblocked, quarterback: qb)
         }
 
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
@@ -500,6 +506,11 @@ public enum Passing {
                 if matchup.interiorRush != nil { arrivals.append(approach(front.inside, .interior, protectedInside)) }
                 if let blitz = matchup.blitz { arrivals.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
                 finish = SackFinish.resolve(quarterback: qb, rushers: arrivals, seed: seed)
+                let steps = [travelToQB(lane: .edge)] + (matchup.interiorRush == nil ? [] : [travelToQB(lane: .interior)])
+                    + (matchup.blitz.map { [travelToQB(lane: $0.lane, unblocked: $0.blocker == nil)] } ?? [])
+                onContact(PassContactFacts(rushes: zip(arrivals, steps).map {
+                    PocketRush(rusher: $0.player, lastStep: $1, contact: $0.contact)
+                }))
             }
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: finish?.firstContact ?? actionTime, separated: open, pressured: pressured, result: result, yards: yards)
@@ -773,6 +784,7 @@ public enum Passing {
             afterCatch = gain.yards
             if let tackler = gain.tackler { onTackle(tackler) }
             catchPursuit = gain.pursuit
+            if let gap = gain.missedGap { onContact(PassContactFacts(missedTackleGap: gap)) }
         } else if !outlet, !backRelease, air > 0, let assignedDefender = targetMarker {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
@@ -792,6 +804,7 @@ public enum Passing {
             catchLeverage = approach?.leverage
             afterCatch = run.yards
             catchPursuit = run.pursuit
+            if let gap = run.missedGap { onContact(PassContactFacts(missedTackleGap: gap)) }
         } else {
             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: targetMarker?.skills.speed ?? cover,
                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)

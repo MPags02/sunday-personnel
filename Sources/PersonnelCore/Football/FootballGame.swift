@@ -23,6 +23,8 @@ public struct FootballGame {
     private var pendingTry: Double?
     /// The escort releasing on a called screen. He is in the area if the throw is intercepted.
     private var screenEscortID: Int?
+    /// Where the last pass put the players near its contact. Only a fumble on that play uses it.
+    private var contactFacts = PassContactFacts()
     private(set) var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var seriesBackID: Int?
@@ -246,7 +248,7 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                event.contactFumble = ContactFumble.resolve(event, group: group, seed: random.state)
+                event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts, seed: random.state)
                 if let loose = event.contactFumble {
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
                     if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID), let recoverer = named(loose.recoveredBy) {
@@ -515,11 +517,12 @@ public struct FootballGame {
         event.coverage = shell
         event.extraBlocker = help
         screenEscortID = matchup.screen?.blocker.id
+        contactFacts = PassContactFacts()
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw) { player in
+        var pass = Passing.resolve(matchup, seed: draw, onContact: { contactFacts = $0 }, onTackle: { player in
             event.tackle = TackleCredit(playerID: player)
-        }
+        })
         let firstDuel = pass.rushLane == .interior ? inside : outside
         let opposite = pass.rushLane == .interior ? outside : inside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)

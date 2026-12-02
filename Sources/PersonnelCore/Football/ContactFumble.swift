@@ -8,7 +8,7 @@ public struct ContactFumble: Codable, Equatable {
     public let recoveredBy: Int
     public let lost: Bool
 
-    static func resolve(_ event: PlayEvent, group: Formation, seed: UInt64) -> Self? {
+    static func resolve(_ event: PlayEvent, group: Formation, facts: PassContactFacts = PassContactFacts(), seed: UInt64) -> Self? {
         // Reaching either goal line ends the play first. A declined hold was judged on the original result.
         guard event.points == 0, event.offensiveHolding == nil, event.pass?.scrambleSlide != true,
               (1..<100).contains(event.spot + event.yards) else { return nil }
@@ -40,19 +40,12 @@ public struct ContactFumble: Codable, Equatable {
             let share = helper.skills.technique * helperWork
             if draw.unit() * (first.skills.technique + share) < share { forcer = helper }
         }
-        // Placeholder recovery until #35. Only the carrier and the recorded tacklers can recover, where
-        // the contact happened. Equal reaction times are an assumption, not a measurement, and shifting
-        // the tacklers by 0.1 seconds noticeably changes how many fumbles are lost. Nearby teammates,
-        // ball travel and recovery returns are not modeled.
-        func secured(_ player: Athlete) -> Double {
-            0.30 + draw.unit() * 0.75 + (75 - player.skills.awareness) * 0.005 + (70 - player.skills.hands) * 0.003
-        }
-        var recoverer = carrier, best = secured(carrier)
-        for player in [first, helper].compactMap({ $0 }) {
-            let time = secured(player)
-            if time < best { (recoverer, best) = (player, time) }
-        }
-        return Self(carrierID: carrier.id, forcedBy: forcer.id, recoveredBy: recoverer.id, lost: recoverer.id != carrier.id)
+        // The fumble and forcer draws come first, so they don't depend on how the ball is recovered.
+        let draws = LooseBall.Draws(key: draw.next())
+        let near = LooseBall.contenders(event, group: group, carrier: carrier, tacklers: [first, helper].compactMap { $0 },
+                                        forcer: forcer, facts: facts, draws: draws)
+        guard let winner = LooseBall.winner(near, draws: draws) else { return nil }
+        return Self(carrierID: carrier.id, forcedBy: forcer.id, recoveredBy: winner.player.id, lost: winner.defense)
     }
 }
 

@@ -70,6 +70,8 @@ enum RouteCatchRun {
         let yards: Int
         let pursuit: CatchPursuit?
         let tackler: Int?
+        /// Yards gained after beating the first defender. Film keeps only his name.
+        var missedGap: Int? = nil
     }
 
     static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
@@ -117,7 +119,8 @@ enum RouteCatchRun {
             // No named defender remains when the receiver beats both pursuit angles.
             let firstHeld = !beatFirst && stop == firstContact && stop < remaining
             let tackler = helper ?? (firstHeld ? defender.id : nil)
-            return Result(yards: min(stop, remaining), pursuit: evidence, tackler: tackler)
+            return Result(yards: min(stop, remaining), pursuit: evidence, tackler: tackler,
+                          missedGap: beaten == nil ? nil : min(stop, remaining) - firstContact)
         }
         let baseMiss = approach.map { 0.145 - 0.087 * $0.square } ?? (open ? 0.115 : 0.058)
         let miss = baseMiss + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035

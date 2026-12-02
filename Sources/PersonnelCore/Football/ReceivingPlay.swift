@@ -61,7 +61,8 @@ enum ReceivingPlay {
     }
 
     static func flatGain(receiver: Athlete, defender: Athlete, help: Athlete?, air: Int, room: Int,
-                         open: Bool, shell: Coverage, rotating: Bool, seed: UInt64) -> (yards: Int, pursuit: CatchPursuit?, tackler: Int?) {
+                         open: Bool, shell: Coverage, rotating: Bool, seed: UInt64)
+                         -> (yards: Int, pursuit: CatchPursuit?, tackler: Int?, missedGap: Int?) {
         var ball = RandomSource(seed: seed ^ 0xc5bd83b1ee6e7903)
         let pace = (receiver.skills.speed - defender.skills.speed) * 0.055
         let diagnose = chance(0.55 + (defender.skills.awareness - receiver.skills.technique) * 0.010)
@@ -81,18 +82,19 @@ enum ReceivingPlay {
             let closedBeforeCatch = breaksEarly ? 2.0 + ball.unit() * 5.0 : ball.unit()
             meeting = max(0, Int((downhill * 0.80 + lateral + pace + rotation - closedBeforeCatch).rounded()))
         }
-        guard meeting < room else { return (max(0, room), nil, nil) }
+        guard meeting < room else { return (max(0, room), nil, nil, nil) }
         let balance = receiver.skills.power * 0.40 + receiver.skills.technique * 0.35 + receiver.skills.speed * 0.25
         let tackle = defender.skills.technique * 0.50 + defender.skills.power * 0.30 + defender.skills.awareness * 0.20
         let escape = chance((open ? 0.17 : 0.09) + (balance - tackle) * 0.005)
-        guard ball.unit() < escape else { return (meeting, nil, defender.id) }
+        guard ball.unit() < escape else { return (meeting, nil, defender.id, nil) }
         let next = help ?? defender
         let closing = (receiver.skills.speed - next.skills.speed) * 0.08
         let openField = 3 + 17 * pow(ball.unit(), 1.7) + closing
         let breakaway = ball.unit() < chance(0.095 + (receiver.skills.speed - next.skills.speed) * 0.004)
         let yards = meeting + max(1, Int(openField)) + (breakaway ? ball.integer(10...42) : 0)
         let supportTackler = !breakaway && yards < room ? help?.id : nil
-        return (yards, CatchPursuit(beatenDefenderID: defender.id, supportTacklerID: supportTackler), supportTackler)
+        return (yards, CatchPursuit(beatenDefenderID: defender.id, supportTacklerID: supportTackler), supportTackler,
+                yards - meeting)
     }
 
     static func afterCatch(speed: Double, pursuit: Double, open: Bool, nearLine: Bool, seed: UInt64) -> Int {
