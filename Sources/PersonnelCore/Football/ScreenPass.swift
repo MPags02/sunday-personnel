@@ -92,8 +92,8 @@ struct ScreenPass {
     /// from his landmark at the throw. He finishes the play only if he can physically reach the spot
     /// where the run ended by the time the receiver gets there. The run itself is unchanged.
     func finisher(after run: Run, receiver: Athlete, air: Int, release: Double, flight: Double,
-                  shell: Coverage, seed: UInt64) -> Athlete? {
-        guard let path = chase(after: run, release: release, shell: shell, seed: seed) else { return nil }
+                  shell: Coverage, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
+        guard let path = chase(after: run, release: release, shell: shell, seed: seed, yardsToGoal: yardsToGoal) else { return nil }
         let atFinish = flight + OpenFieldChase.runTime(receiver: receiver, firstContact: run.firstContact,
                                                       yardsAfterCatch: run.yards)
         let end = Double(air + run.yards)
@@ -102,7 +102,7 @@ struct ScreenPass {
 
     /// The next defender after the beaten one, from his landmark at the throw. Width is measured
     /// from the receiver's lane.
-    func chase(after run: Run, release: Double, shell: Coverage, seed: UInt64) -> ReceptionPursuer? {
+    func chase(after run: Run, release: Double, shell: Coverage, seed: UInt64, yardsToGoal: Int? = nil) -> ReceptionPursuer? {
         guard let beaten = run.beaten else { return nil }
         // A sealed force is still engaged with the escort, and the beaten player is behind the runner.
         guard let chaser = chasers.first(where: { $0.player.id != beaten.id && $0.player.id != force.id }) else { return nil }
@@ -117,9 +117,8 @@ struct ScreenPass {
             dropSpeed = 0.35 + 1.5 * spot.unit()
             across = chaser.sameSide ? spot.unit() * 6 : 24 + spot.unit() * 14
         }
-        let landmark = startingDepth + max(0, release - 0.35) * dropSpeed
-        return ReceptionPursuer(defender: chaser.player, width: -across, depth: landmark,
-                                depthSpeed: dropSpeed, fromHigh: chaser.deep)
+        return OpenFieldChase.startSpot(chaser.player, width: -across, startingDepth: startingDepth, dropSpeed: dropSpeed,
+                                        release: release, yardsToGoal: yardsToGoal, fromHigh: chaser.deep)
     }
 }
 

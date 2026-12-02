@@ -799,7 +799,7 @@ public enum Passing {
             else if let beaten = gain.beaten {
                 // Follow the next defender to the end of the run. A score leaves nobody to finish it.
                 let finisher = air + gain.yards < matchup.yardsToGoal ? screen.finisher(after: gain, receiver: catcher, air: air,
-                    release: actionTime, flight: travel, shell: matchup.shell, seed: seed) : nil
+                    release: actionTime, flight: travel, shell: matchup.shell, seed: seed, yardsToGoal: matchup.yardsToGoal) : nil
                 if let finisher { onTackle(TackleCredit(playerID: finisher.id)) }
                 catchPursuit = CatchPursuit(beatenDefenderID: beaten.id, supportTacklerID: finisher?.id)
                 onContact(PassContactFacts(missedTackleGap: gain.yards - gain.firstContact))
@@ -822,7 +822,7 @@ public enum Passing {
             } else if let beaten = gain.pursuit?.beatenDefenderID, let gap = gain.missedGap, air + gain.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher, excluded: Set([beaten, defender.id, help?.id].compactMap { $0 }),
                           geometry: geometry, flight: travel, firstContact: gain.yards - gap, yardsAfterCatch: gain.yards,
-                          shell: matchup.shell, release: actionTime, seed: seed) {
+                          shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal) {
                 // He beat the first defender and the next underneath angle. Someone still has to run him down.
                 onTackle(TackleCredit(playerID: finisher.id))
             }
@@ -856,7 +856,7 @@ public enum Passing {
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
                           excluded: Set([beaten, firstTackler.id, safety?.defender.id].compactMap { $0 }),
                           geometry: geometry, flight: travel, firstContact: run.yards - gap, yardsAfterCatch: run.yards,
-                          shell: matchup.shell, release: actionTime, seed: seed) {
+                          shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal) {
                 // He beat both pursuit angles. Someone still has to run him down.
                 onTackle(TackleCredit(playerID: finisher.id))
             }

@@ -89,4 +89,33 @@ final class OpenFieldChaseTests: XCTestCase {
         XCTAssertGreaterThan(safetyStops, 0)
         XCTAssertGreaterThan(slowCaught, fastCaught, "A faster receiver outruns the same chaser more often.")
     }
+
+    /// Near the goal line no chaser, after a route or a screen, starts deeper than the end line.
+    func testChasersStartInsideTheEndLine() throws {
+        let club = Career(seed: 97).clubs[0]
+        let safety = club.depth(at: .s)[0], other = club.depth(at: .s)[1], corner = club.depth(at: .cb)[0]
+        let escort = club.depth(at: .og)[0], force = club.depth(at: .cb)[1]
+        var capped = 0
+        for goal in [3, 8, 15] {
+            for start in stride(from: 7.5, through: 16.0, by: 0.5) {
+                let spot = OpenFieldChase.startSpot(safety, width: 4, startingDepth: start, dropSpeed: 4.3, release: 3.4,
+                                                    yardsToGoal: goal, fromHigh: true)
+                XCTAssertLessThanOrEqual(spot.depth, Double(goal + 10))
+                if start + 3.05 * 4.3 > Double(goal + 10) {
+                    capped += 1
+                    XCTAssertEqual(spot.depthSpeed, 0, "He has stopped retreating at the end line.")
+                }
+            }
+            let screen = ScreenPass(blocker: escort, force: force, pursuit: safety, kind: .perimeter,
+                                    chasers: [ScreenChaser(player: safety, deep: true, sameSide: true),
+                                              ScreenChaser(player: other, deep: true, sameSide: false),
+                                              ScreenChaser(player: corner, deep: false, sameSide: true)])
+            for seed in UInt64(1)...300 {
+                let run = ScreenPass.Run(yards: 5, tackler: nil, beaten: seed % 2 == 0 ? force : safety, firstContact: 1)
+                let path = try XCTUnwrap(screen.chase(after: run, release: 3.4, shell: .quarters, seed: seed, yardsToGoal: goal))
+                XCTAssertLessThanOrEqual(path.depth, Double(goal + 10))
+            }
+        }
+        XCTAssertGreaterThan(capped, 0)
+    }
 }

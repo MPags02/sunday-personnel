@@ -115,7 +115,7 @@ struct OpenFieldChase {
     /// safety, then the free underneath defenders) finishes it only if he can physically reach that
     /// spot by the time the receiver gets there. The run itself never changes.
     func finisher(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
-                  yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64) -> Athlete? {
+                  yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int? = nil) -> Athlete? {
         // The same side draw as the held-receiver help, so both see the receiver in one place.
         var side = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? side.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -128,15 +128,28 @@ struct OpenFieldChase {
             let dropSpeed = 0.35 + 4 * spot.unit()
             let alignment = (safety.left ? -1.0 : 1.0) * (2 + spot.unit() * 10)
             guard !excluded.contains(safety.player.id) else { continue }
-            let landmark = ReceptionPursuer(defender: safety.player, width: alignment,
-                                            depth: startingDepth + max(0, release - 0.35) * dropSpeed,
-                                            depthSpeed: dropSpeed, fromHigh: true)
+            let landmark = Self.startSpot(safety.player, width: alignment, startingDepth: startingDepth,
+                                          dropSpeed: dropSpeed, release: release, yardsToGoal: yardsToGoal, fromHigh: true)
             if safety.left == left { safeties.insert(landmark, at: 0) } else { safeties.append(landmark) }
         }
         let order = safeties + underneath.filter { !excluded.contains($0.defender.id) }
         let end = Double(geometry.airYards + yardsAfterCatch)
         let atFinish = flight + Self.runTime(receiver: receiver, firstContact: firstContact, yardsAfterCatch: yardsAfterCatch)
         return order.first { $0.distanceAtArrival(width: width, depth: end, flight: atFinish) <= 1 }?.defender
+    }
+
+    /// A chaser's spot when the ball is thrown. With the goal line known he cannot have retreated
+    /// beyond the end line, and once he reaches it he stops, as the catch-point safety does.
+    static func startSpot(_ defender: Athlete, width: Double, startingDepth: Double, dropSpeed: Double, release: Double,
+                          yardsToGoal: Int?, fromHigh: Bool) -> ReceptionPursuer {
+        let drop = max(0, release - 0.35) * dropSpeed
+        guard let yardsToGoal else {
+            return ReceptionPursuer(defender: defender, width: width, depth: startingDepth + drop,
+                                    depthSpeed: dropSpeed, fromHigh: fromHigh)
+        }
+        let held = FieldCatchPoint.helpLandmark(start: startingDepth, drop: drop, goal: yardsToGoal)
+        return ReceptionPursuer(defender: defender, width: width, depth: held.depth,
+                                depthSpeed: held.settled ? 0 : dropSpeed, fromHigh: fromHigh)
     }
 
     /// Seconds from the catch to the end of a run that broke a tackle. He accelerates to the first
