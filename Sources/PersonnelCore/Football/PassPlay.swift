@@ -856,7 +856,7 @@ public enum Passing {
                 let pattern = (secondTarget == nil ? primary : secondary)?.pattern
                 approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
                                                   vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
-                                                  air: air, shell: matchup.shell, lead: lead, seed: seed)
+                                                  air: air, lead: lead)
             } else {
                 approach = nil
             }

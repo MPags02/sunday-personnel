@@ -2,15 +2,20 @@ import XCTest
 @testable import PersonnelCore
 
 final class MarkerBreakupTests: XCTestCase {
+    private func arrival(_ corner: Athlete, forward: Double, across: Double = 0, watching: Bool = true) -> FieldCatchPoint.Arrival {
+        .init(defender: corner, distance: hypot(forward, across), markerTrackedBall: watching,
+              position: .init(forward: forward, lateral: across, motion: 0.5))
+    }
+
     /// The assigned marker can only play a catchable ball he watched while closing, and only on his side
     /// of the receiver's catch radius.
     func testTrackingAndPlacementDecideWhetherTheMarkerCanTouchTheBall() throws {
         let clubs = Career(seed: 39067).clubs
         let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
         let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
-        let watching = FieldCatchPoint.Arrival(defender: corner, distance: 0.85, markerTrackedBall: true)
-        let turned = FieldCatchPoint.Arrival(defender: corner, distance: 0.85, markerTrackedBall: false)
-        let outsideReach = FieldCatchPoint.Arrival(defender: corner, distance: 1.99, markerTrackedBall: true)
+        let watching = arrival(corner, forward: -0.85)
+        let turned = arrival(corner, forward: -0.85, watching: false)
+        let outsideReach = arrival(corner, forward: -1.99)
         var touched = 0
         for seed: UInt64 in 0..<500 {
             if FieldCatchPoint.recoversToBall(watching, receiver: receiver, placement: 0.8, seed: seed) { touched += 1 }
@@ -21,6 +26,37 @@ final class MarkerBreakupTests: XCTestCase {
         }
         XCTAssertGreaterThan(touched, 0)
         XCTAssertLessThan(touched, 500)
+    }
+
+    /// The contest reads where the marker is beside the route: behind the receiver he can reach a short
+    /// ball, in front of him a long one, and only on his own side.
+    func testTheMarkersPositionDecidesWhichMissesHeCanReach() throws {
+        let clubs = Career(seed: 39067).clubs
+        let receiver = try XCTUnwrap(clubs[0].depth(at: .wr).first)
+        let corner = try XCTUnwrap(clubs[1].depth(at: .cb).first)
+        func touches(_ location: FieldCatchPoint.Arrival, short: Double, across: Double) -> Bool {
+            FieldCatchPoint.reachesBallFirst(location.position, defender: corner, receiver: receiver, short: short, across: across)
+        }
+        let behind = arrival(corner, forward: -1.4), ahead = arrival(corner, forward: 1.4)
+        let alongside = arrival(corner, forward: 0, across: 1.4)
+        XCTAssertTrue(touches(behind, short: 1.1, across: 0))
+        XCTAssertFalse(touches(ahead, short: 1.1, across: 0))
+        XCTAssertTrue(touches(ahead, short: -1.1, across: 0))
+        XCTAssertFalse(touches(behind, short: -1.1, across: 0))
+        XCTAssertTrue(touches(alongside, short: 0, across: 1.1))
+        XCTAssertFalse(touches(alongside, short: 0, across: -1.1))
+        // The same miss in the same game, one marker trailing and one in front: the breakups never coincide.
+        var trailing = 0, inFront = 0
+        for seed: UInt64 in 0..<2_000 {
+            let back = FieldCatchPoint.recoversToBall(arrival(corner, forward: -0.85), receiver: receiver, placement: 0.9, seed: seed)
+            let front = FieldCatchPoint.recoversToBall(arrival(corner, forward: 0.85), receiver: receiver, placement: 0.9, seed: seed)
+            XCTAssertFalse(back && front)
+            let ball = FieldCatchPoint.ballOffset(placement: 0.9, seed: seed)
+            if back { trailing += 1; XCTAssertGreaterThan(ball.short, 0) }
+            if front { inFront += 1; XCTAssertLessThan(ball.short, 0) }
+        }
+        XCTAssertGreaterThan(trailing, 0)
+        XCTAssertGreaterThan(inFront, 0)
     }
 
     /// Ordinary games. A marker who reached an open read can knock away a catchable ball without an

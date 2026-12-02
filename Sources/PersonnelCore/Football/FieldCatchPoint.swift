@@ -55,6 +55,8 @@ enum FieldCatchPoint {
         let defender: Athlete
         let distance: Double
         let markerTrackedBall: Bool
+        /// Where he is beside the route. The contest for the ball and the first tackle both start here.
+        let position: RouteCatchRun.MarkerPosition
     }
 
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
@@ -70,6 +72,8 @@ enum FieldCatchPoint {
         let initial = leverage.initial, sawFlight = leverage.sawFlight, flight = leverage.flight
         var room = leverage.room
         var nearest = defender
+        var position = markerPosition(receiver: receiver, defender: defender, distance: room, shell: shell, air: air,
+                                      vertical: vertical, lead: lead, seed: seed)
         if let support {
             var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
             let inside = alignment == .slot || alignment == .attached
@@ -86,11 +90,34 @@ enum FieldCatchPoint {
                 let landmark = highSupport(support, alignment: alignment, shell: shell, release: releaseTime, seed: seed, goal: goal)
                 helpRoom = landmark.distanceAtArrival(width: 0, depth: depth, flight: travel)
             }
-            if helpRoom < room { room = helpRoom; nearest = helper }
+            if helpRoom < room {
+                room = helpRoom
+                nearest = helper
+                position = markerPosition(receiver: receiver, defender: helper, distance: room, shell: shell, air: air,
+                                          vertical: vertical, lead: lead, seed: seed)
+            }
         }
         guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room,
-                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial)
+                       markerTrackedBall: !bracketed && nearest.id == defender.id && sawFlight && room < initial,
+                       position: position)
+    }
+
+    /// The receiver's own marker as the ball arrives, wherever he is. An interception by the marker starts here.
+    static func marker(receiver: Athlete, defender: Athlete, shell: Coverage, air: Int, vertical: Bool,
+                       lead: Double, seed: UInt64) -> (arrival: Arrival, sawFlight: Bool) {
+        let leverage = markerLeverage(receiver: receiver, defender: defender, shell: shell, air: max(0, air),
+                                      vertical: vertical, lead: lead, seed: seed)
+        let position = markerPosition(receiver: receiver, defender: defender, distance: leverage.room, shell: shell,
+                                      air: air, vertical: vertical, lead: lead, seed: seed)
+        return (Arrival(defender: defender, distance: leverage.room, markerTrackedBall: false, position: position),
+                leverage.sawFlight)
+    }
+
+    private static func markerPosition(receiver: Athlete, defender: Athlete, distance: Double, shell: Coverage, air: Int,
+                                       vertical: Bool, lead: Double, seed: UInt64) -> RouteCatchRun.MarkerPosition {
+        .atRoute(receiver: receiver, defender: defender, distance: distance, vertical: vertical, air: air,
+                 shell: shell, lead: lead, seed: seed)
     }
 
     /// The first defender's distance from the receiver at release and as the ball arrives. The relative
@@ -117,16 +144,27 @@ enum FieldCatchPoint {
         return (initial, flight, min(15, max(0.15, initial + flight * change)), sawFlight)
     }
 
-    /// A defender coming back from trail must get a hand to the near side of the receiver's catch radius.
-    static func recoversToBall(_ arrival: Arrival, receiver: Athlete, placement: Double, seed: UInt64) -> Bool {
-        guard arrival.markerTrackedBall else { return false }
+    /// The ball's miss from the receiver's route: yards short of him and yards across toward the marker's side.
+    static func ballOffset(placement: Double, seed: UInt64) -> (short: Double, across: Double) {
         let offset = 1.10 * sqrt(placement)
         var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
         let bearing = 2 * Double.pi * draw.unit()
-        let towardMarker = offset * cos(bearing)
-        guard towardMarker > arrival.distance / 2 else { return false }
-        let remaining = hypot(arrival.distance - towardMarker, offset * sin(bearing))
-        let reach = max(0.45, min(0.90, 0.68 + (arrival.defender.skills.technique - receiver.skills.hands) * 0.003))
+        return (offset * cos(bearing), offset * sin(bearing))
+    }
+
+    /// A marker who watched the ball must get a hand to it before the receiver. A trailing marker can reach
+    /// an underthrown ball, a marker in front an overthrown one, and only on his side of the route.
+    static func recoversToBall(_ arrival: Arrival, receiver: Athlete, placement: Double, seed: UInt64) -> Bool {
+        guard arrival.markerTrackedBall else { return false }
+        let ball = ballOffset(placement: placement, seed: seed)
+        return reachesBallFirst(arrival.position, defender: arrival.defender, receiver: receiver, short: ball.short, across: ball.across)
+    }
+
+    static func reachesBallFirst(_ position: RouteCatchRun.MarkerPosition, defender: Athlete, receiver: Athlete,
+                                 short: Double, across: Double) -> Bool {
+        let remaining = hypot(position.forward + short, position.lateral - across)
+        guard remaining < hypot(short, across) else { return false }
+        let reach = max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
         return remaining <= reach
     }
 

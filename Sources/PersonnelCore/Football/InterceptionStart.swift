@@ -20,16 +20,14 @@ public struct InterceptionStart: Codable, Equatable {
     static func chart(receiver: Athlete, marker: Athlete, shell: Coverage, air: Int, vertical: Bool,
                       lead: Double, placement: Double, pattern: VerticalPattern?, breaksAtMarker: Bool,
                       seed: UInt64) -> InterceptionStart {
-        let leverage = FieldCatchPoint.markerLeverage(receiver: receiver, defender: marker, shell: shell,
-                                                      air: max(0, air), vertical: vertical, lead: lead, seed: seed)
-        let distance = leverage.room
-        let contact = RouteCatchRun.Contact(receiver: receiver,
-            marker: .init(defender: marker, distance: distance, markerTrackedBall: false),
+        let charted = FieldCatchPoint.marker(receiver: receiver, defender: marker, shell: shell, air: air,
+                                             vertical: vertical, lead: lead, seed: seed)
+        let contact = RouteCatchRun.Contact(receiver: receiver, marker: charted.arrival,
             placement: placement, vertical: vertical, pattern: pattern, breaksAtMarker: breaksAtMarker,
-            air: air, shell: shell, lead: lead, seed: seed)
-        // The marker is at the ball, so the receiver is where the marker's leverage puts him.
-        return InterceptionStart(defenderID: marker.id, receiverForward: contact.forward,
-            receiverAcross: sqrt(max(0, distance * distance - contact.forward * contact.forward)),
-            receiverPace: contact.upfieldPace, drove: leverage.sawFlight)
+            air: air, lead: lead)
+        // The marker is at the ball, so the receiver is where the same marker position puts him.
+        let position = charted.arrival.position
+        return InterceptionStart(defenderID: marker.id, receiverForward: position.forward,
+            receiverAcross: position.lateral, receiverPace: contact.upfieldPace, drove: charted.sawFlight)
     }
 }

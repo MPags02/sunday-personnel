@@ -1,6 +1,31 @@
 import Foundation
 
 enum RouteCatchRun {
+    /// Where the marker is beside the receiver's route as the ball arrives. The same position decides
+    /// whether he can reach the ball, how he meets the receiver after a catch and where an interception starts.
+    struct MarkerPosition: Equatable {
+        /// The marker's distance upfield of the receiver. Negative when he trails.
+        let forward: Double
+        /// His distance across from the route, measured toward his own side.
+        let lateral: Double
+        /// How far the receiver has turned from his stem toward the ball.
+        let motion: Double
+
+        static func atRoute(receiver: Athlete, defender: Athlete, distance: Double, vertical: Bool,
+                            air: Int, shell: Coverage, lead: Double, seed: UInt64) -> Self {
+            var path = RandomSource(seed: seed ^ 0xdc6733219a103875)
+            // A defender is likelier to be trailing a long stem, particularly in man coverage.
+            let stem = min(1, max(0, Double(air - 9) / 15))
+            let shortTrail = shell == .press ? 0.10 : 0.07
+            let fullTrail = vertical ? 0.69 : (shell == .press ? 0.36 : 0.23)
+            let headStart = (receiver.skills.speed - defender.skills.speed) * 0.002 + max(-0.06, min(0.06, lead * 0.09))
+            let trailing = path.unit() < shortTrail + (fullTrail - shortTrail) * stem + headStart
+            let bearing = 0.15 + 0.85 * path.unit()
+            let forward = distance * (trailing ? -bearing : bearing)
+            return Self(forward: forward, lateral: sqrt(max(0, distance * distance - forward * forward)), motion: path.unit())
+        }
+    }
+
     struct Contact {
         let minimum, room: Double
         let square: Double
@@ -12,23 +37,15 @@ enum RouteCatchRun {
         let upfieldPace: Double
 
         init(receiver: Athlete, marker: FieldCatchPoint.Arrival, placement: Double, vertical: Bool,
-             pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, shell: Coverage, lead: Double, seed: UInt64) {
+             pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, lead: Double) {
             let defender = marker.defender
             let distance = marker.distance
-            var path = RandomSource(seed: seed ^ 0xdc6733219a103875)
-            // A defender is likelier to be trailing a long stem, particularly in man coverage.
-            let stem = min(1, max(0, Double(air - 9) / 15))
-            let shortTrail = shell == .press ? 0.10 : 0.07
-            let fullTrail = vertical ? 0.69 : (shell == .press ? 0.36 : 0.23)
-            let headStart = (receiver.skills.speed - defender.skills.speed) * 0.002 + max(-0.06, min(0.06, lead * 0.09))
-            let trailing = path.unit() < shortTrail + (fullTrail - shortTrail) * stem + headStart
-            let bearing = 0.15 + 0.85 * path.unit()
-            let forward = distance * (trailing ? -bearing : bearing)
+            let forward = marker.position.forward
             self.forward = forward
             if forward < -0.30 { leverage = .trailing }
             else if forward > 0.30 { leverage = .inFront }
             else { leverage = .alongside }
-            let motion = path.unit()
+            let motion = marker.position.motion
             let depth = min(1.0, max(0, Double(air - 12) / 16.0))
             let likelyInStride: Double
             switch pattern {
@@ -54,7 +71,7 @@ enum RouteCatchRun {
             let trail = min(1, max(0, 0.5 - forward * 0.67))
             let closing = max(0.70, 1.00 + (defender.skills.speed - receiver.skills.speed) * 0.012)
             let near = min(1, max(0, (1.65 - distance) / 1.40))
-            let width = sqrt(max(0, distance * distance - forward * forward))
+            let width = marker.position.lateral
             let excess = max(0, distance - 1.4)
             // A marker beside the runner can wrap him. A trailing marker outside arm's
             // reach first has to close the gap while the receiver is still moving.
