@@ -140,7 +140,8 @@ final class DeepCatchHelpTests: XCTestCase {
                 else { return }
                 let receiver = matchup.receiver
                 let split = matchup.primaryAlignment ?? (receiver.position == .wr ? .outside : .attached)
-                let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: played.actionTime, seed: seed)
+                let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: played.actionTime, seed: seed,
+                                                    ownGoal: matchup.ownGoal)
                 let travel = geometry.length / max(17, 24.3 + (matchup.quarterback.skills.power - 65) * 0.035)
                 func named(deep: Bool) -> (id: Int, shared: Bool)? {
                     help.helper(receiver: receiver, primary: primary, geometry: geometry, flight: travel,
