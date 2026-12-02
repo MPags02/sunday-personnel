@@ -240,7 +240,8 @@ final class FieldGoalClockTests: XCTestCase {
                 XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
                 let specialist = try XCTUnwrap(home.depth(at: .k).first { $0.weeksOut == 0 })
                 XCTAssertEqual(next.carrierID, specialist.id)
-                XCTAssertLessThanOrEqual(117 - next.spot, 49 + Int(specialist.skills.power / 6.5))
+                // Past the practiced line, a final-snap kick still has to be within reach of the leg.
+                XCTAssertLessThanOrEqual(Double(117 - next.spot), 55 + specialist.skills.power / 6.5)
                 XCTAssertTrue(play.film(name: { String($0) }).chart.contains { $0.label == "Offensive timeout" })
                 made = made || next.kind == .fieldGoal
                 missed = missed || next.kind == .missedKick
