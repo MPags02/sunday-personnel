@@ -59,8 +59,9 @@ public extension Career {
         campProtected = nil
         m.round = 0
         m.tagged = []
-        m.taggedPlayers = [:]
+        // Price the new tenders while last spring's tag marks still identify the tender contracts.
         m.frozenTagPrices = m.tagSalaryAverages(clubs: clubs)
+        m.taggedPlayers = [:]
         m.rights = [:]
         m.offers = []
         m.counters = nil

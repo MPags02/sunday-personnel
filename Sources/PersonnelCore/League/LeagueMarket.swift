@@ -206,6 +206,10 @@ public struct LeagueMarket: Codable, Equatable {
             signed += reserves.injured.values.flatMap { $0 }
             signed += reserves.practice.values.flatMap { $0 }
         }
+        // A franchise tender is priced from these contracts, so an earlier tender cannot set the next one.
+        // Saves without tag marks count every contract as an ordinary deal.
+        let tenders = Set(taggedPlayers?.values.map { $0 } ?? [])
+        signed.removeAll { tenders.contains($0.id) }
         let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
         return groups.mapValues { players in
             let top = players.compactMap { contracts[$0.id]?.regularMarketAnnual }.sorted(by: >).prefix(5)
