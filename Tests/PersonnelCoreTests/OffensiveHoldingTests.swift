@@ -46,7 +46,8 @@ final class OffensiveHoldingTests: XCTestCase {
     func testNamedFlagsReferencePlayersOnOppositeUnitsAndSurviveFilmAndReload() throws {
         let clubs = Career(seed: 310967).clubs
         var roles = Set<String>(), interior = 0, edge = 0, perimeter = 0, help = 0
-        for seed in 8800..<8928 {
+        // Search games until every kind of offender has been flagged; a single fixed sample can miss a rare one.
+        for seed in 8800..<10800 where !(interior > 0 && edge > 0 && perimeter > 0 && help > 0) || seed < 8928 {
             let home = clubs[seed % clubs.count], away = clubs[(seed + 13) % clubs.count]
             let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed))
