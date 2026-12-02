@@ -1,0 +1,90 @@
+import XCTest
+@testable import PersonnelCore
+
+/// On draft day a rival judges the veterans already in each room, and the free agents it could sign instead,
+/// by its staff's read, never by a read with no film behind it.
+final class DraftRoomReadTests: XCTestCase {
+    /// A new career in which every rival held its current roster all of last season.
+    private func newCareer(seed: UInt64) throws -> (Career, Int) {
+        var game = Career(seed: seed)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let target = game.market?.phase == .season ? game.year - 1 : game.year
+        var members: [Int: Set<Int>] = [:]
+        for club in game.clubs.indices where club != user { members[club] = Set(game.clubs[club].players.map(\.id)) }
+        game.market?.lastRosterSeason = FiledRosterSeason(year: target, complete: false, playersByClub: members)
+        return (game, user)
+    }
+
+    private func control(_ player: Athlete, in game: Career) -> Int {
+        (game.market?.contracts[player.id]?.years ?? 0) + (game.market?.extensions[player.id]?.years ?? 0)
+    }
+
+    func testRoomsAreJudgedByTheStaffReadOfTheirVeterans() throws {
+        let (game, user) = try newCareer(seed: 684)
+        var rooms = 0, blindDiffers = 0
+        for club in game.clubs where club.id != user {
+            let scout = game.staffMember(.scouting, club: club.id)
+            for position in Position.allCases {
+                let players = club.depth(at: position)
+                guard !players.isEmpty else { continue }
+                rooms += 1
+                func discounted(_ read: (Athlete) -> Int) -> [Int] {
+                    players.map { DraftCapital.incumbent(grade: read($0), age: $0.age, control: control($0, in: game), at: position) }
+                        .sorted(by: >)
+                }
+                // The club had these players all last season, so its staff knows their overalls.
+                let staff = discounted { game.staffGrade(of: $0, for: club.id) }
+                XCTAssertEqual(staff, discounted(\.grade))
+                XCTAssertEqual(game.draftIncumbentGrades(players, at: position, for: club.id), staff, "\(club.id) \(position)")
+                if position == .qb {
+                    let contracted = players.filter { control($0, in: game) > 0 }
+                    let room = game.draftQuarterbackRoom(on: contracted, for: club, selected: [], scout: scout)
+                    XCTAssertEqual(room, game.draftIncumbentGrades(contracted, at: .qb, for: club.id))
+                }
+                let blind = discounted { Evaluation.grade($0, observer: club.id, scoutQuality: scout?.evaluation ?? 65) }
+                if blind != staff { blindDiffers += 1 }
+            }
+        }
+        XCTAssertGreaterThan(rooms, 300)
+        XCTAssertGreaterThan(blindDiffers, rooms / 2, "A read without film would misjudge most of these rooms.")
+    }
+
+    func testFreeAgentAlternativeIsTheBestAffordablePlayerByStaffRead() throws {
+        let (game, user) = try newCareer(seed: 918)
+        let market = try XCTUnwrap(game.market)
+        let recovery = MedicalCalendar.beforeContract(phase: .draft, week: game.week, played: game.completedPreseasonGames, offset: 0)
+        let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)
+        var checked = 0, blindDiffers = 0
+        for club in game.clubs.filter({ $0.id != user }).prefix(8) {
+            let room = market.cap - market.committed(club)
+            guard room >= 750 else { continue }
+            let found = game.affordableDraftAlternatives(for: club)
+            for (position, players) in options {
+                let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
+                let bridge = try Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
+                let affordable = players.filter { (player: Athlete) -> Bool in
+                    guard game.evaluation(of: player, for: club.id).estimate <= budget else { return false }
+                    let personal = game.agentEvaluation(of: player, for: club.id)
+                    let appeal: Double = Evaluation.appeal(of: bridge, to: player, club: club, value: personal)
+                    return appeal >= market.acceptanceTarget(for: personal)
+                }
+                func best(_ read: (Athlete) -> Int) -> Int? {
+                    var top: (id: Int, grade: Int)?
+                    for player in affordable {
+                        let grade = read(player)
+                        if let current = top, current.grade > grade || (current.grade == grade && current.id < player.id) { continue }
+                        top = (player.id, grade)
+                    }
+                    return top?.grade
+                }
+                let staff = best { game.staffGrade(of: $0, for: club.id) }
+                XCTAssertEqual(found[position], staff, "\(club.id) \(position)")
+                if best({ Evaluation.grade($0, observer: club.id) }) != staff { blindDiffers += 1 }
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, 40)
+        XCTAssertGreaterThan(blindDiffers, 0, "A read without film would see a different alternative at some positions.")
+    }
+}

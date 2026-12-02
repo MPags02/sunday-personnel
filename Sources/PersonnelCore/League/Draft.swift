@@ -568,7 +568,7 @@ public extension Career {
             let evaluator = staffMember(.scouting, club: owner)
             let quality = evaluator?.evaluation ?? 65
             let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
-            let veteran = affordableDraftAlternatives(for: club, quality: quality)
+            let veteran = affordableDraftAlternatives(for: club)
             let nextSlot = board.order.indices.dropFirst(board.cursor + 1).first { board.order[$0].owner == owner }
             let later = board.board.filter { $0.teamID == nil && ($0.publicRank ?? 0) >= (nextSlot.map { $0 + 1 } ?? 225) }
             var laterGrades: [Position: [(id: Int, grade: Int)]] = [:]
@@ -584,11 +584,7 @@ public extension Career {
             let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
                 if position == .qb { return (position, fundedQuarterbacks.first ?? 43) }
                 let seats = position.startingJobs(in: club.plan)
-                let grades = (depth[position] ?? []).map {
-                    let control = (market?.contracts[$0.id]?.years ?? 0) + (market?.extensions[$0.id]?.years ?? 0)
-                    let grade = Evaluation.grade($0, observer: owner, scoutQuality: quality)
-                    return DraftCapital.incumbent(grade: grade, age: $0.age, control: control, at: position)
-                }.sorted(by: >)
+                let grades = draftIncumbentGrades(depth[position] ?? [], at: position, for: owner)
                 return (position, grades.count < seats ? 43 : grades[seats - 1])
             })
             let pool = board.board.filter { $0.teamID == nil }

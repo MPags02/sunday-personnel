@@ -52,12 +52,22 @@ extension Career {
         return roster.compactMap { player in
             let years = (market?.contracts[player.id]?.years ?? 0) + (market?.extensions[player.id]?.years ?? 0)
             guard years > 0 else { return nil }
-            let grade = rookies[player.id] ?? Evaluation.grade(player, observer: club.id, scoutQuality: scout?.evaluation ?? 65)
+            // A veteran is judged by the club's staff read, built on the film and practice it has of him.
+            let grade = rookies[player.id] ?? staffGrade(of: player, for: club.id)
             return DraftCapital.incumbent(grade: grade, age: player.age, control: years, at: .qb)
         }.sorted(by: >)
     }
 
-    func affordableDraftAlternatives(for club: GameClub, quality: Int) -> [Position: Int] {
+    /// The club's read of each player under contract at a position, discounted for age and remaining control,
+    /// best first. The draft compares a prospect with the starter it would have to replace.
+    func draftIncumbentGrades(_ players: [Athlete], at position: Position, for club: Int) -> [Int] {
+        players.map {
+            let control = (market?.contracts[$0.id]?.years ?? 0) + (market?.extensions[$0.id]?.years ?? 0)
+            return DraftCapital.incumbent(grade: staffGrade(of: $0, for: club), age: $0.age, control: control, at: position)
+        }.sorted(by: >)
+    }
+
+    func affordableDraftAlternatives(for club: GameClub) -> [Position: Int] {
         guard let market else { return [:] }
         let room = market.cap - market.committed(club)
         guard room >= 750 else { return [:] }
@@ -66,7 +76,7 @@ extension Career {
         var fallback: [Position: Int] = [:]
         for (position, players) in options {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
-            let candidates = players.map { (player: $0, grade: Evaluation.grade($0, observer: club.id, scoutQuality: quality)) }
+            let candidates = players.map { (player: $0, grade: staffGrade(of: $0, for: club.id)) }
                 .sorted { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }
             let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
             let available = candidates.first { candidate in
