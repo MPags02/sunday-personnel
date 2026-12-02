@@ -37,6 +37,10 @@ public extension Career {
         let coordinator = staffMember(.defense, club: id)
         let defensiveAdjustment = coordinator.map { Double($0.adaptation) / 100 } ?? team.plan.defensiveAdaptation ?? 0.5
         team.plan.defensiveAdaptation = defensiveAdjustment
+        if let special = staffMember(.special, club: id) {
+            team.plan.specialTeamsTeaching = Double(special.teaching) / 100
+            team.plan.specialTeamsAdaptation = Double(special.adaptation) / 100
+        }
         func starter(_ club: GameClub, _ position: Position) -> Athlete? {
             club.depth(at: position).first { $0.weeksOut == 0 }
         }

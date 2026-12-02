@@ -1126,7 +1126,7 @@ public struct FootballGame {
         let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         let placed = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: gunnerSpeed,
-                                          recentReturns: rosters[side].club.plan.opponentPuntReturns?[runner.id] ?? 0,
+                                          recentReturns: (rosters[side].club.plan.opponentPuntReturns?[runner.id] ?? 0) * rosters[side].club.plan.returnFilmWeight,
                                           distance: distance, spot: spot, directional: directional,
                                           protectingLead: quarter == 4 && seconds <= 180 && (1...8).contains(lead), seed: random.state)
         event.puntChart?.placement = placed.chart

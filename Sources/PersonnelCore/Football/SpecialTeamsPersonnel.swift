@@ -89,9 +89,28 @@ extension AvailableRoster {
             }
             assigned[10] = blocker
         }
-        return unit(duty.slots, wear: [:], assigned: assigned,
-                    reservesFirst: traveling)
+        var players = unit(duty.slots, wear: [:], assigned: assigned, reservesFirst: traveling)
+        // The coordinator teaches the unit's blocks, releases, lanes and leverage. The kicker,
+        // punter and deep returners bring their own craft to the play.
+        let lift = club.plan.specialTeamsTechnique
+        let ownCraft = (specialist == nil ? 0 : 1) + (duty == .kickoffReturn && partner != nil ? 1 : 0)
+        if lift != 0 {
+            for slot in players.indices.dropFirst(ownCraft) {
+                players[slot].skills.technique = min(100, max(0, players[slot].skills.technique + lift))
+            }
+        }
+        return players
     }
+}
+
+extension StaffPlan {
+    /// Technique the special-teams coordinator's teaching adds to his coverage, return and kick units.
+    /// An ordinary teacher (70) adds nothing; the best and weakest move a unit about seven points.
+    var specialTeamsTechnique: Double { ((specialTeamsTeaching ?? 0.70) - 0.70) * 30 }
+
+    /// How far the kick plan follows the weekly film on the opponent's returner. An ordinary
+    /// coordinator (70) uses the film as is; a rigid one leans on his usual punt.
+    var returnFilmWeight: Double { (specialTeamsAdaptation ?? 0.70) / 0.70 }
 }
 
 private extension SpecialTeamsUnit {

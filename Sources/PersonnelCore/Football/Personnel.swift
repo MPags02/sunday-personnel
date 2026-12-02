@@ -124,6 +124,9 @@ public struct StaffPlan: Equatable, Codable {
     var scrimmageLoad: [Int: Double]?
     var opponentPuntReturns: [Int: Double]?
     public var directionalPunts: Bool?
+    /// The special-teams coordinator's teaching and adaptation grades, 0 to 1. Unknown counts as average.
+    public var specialTeamsTeaching: Double?
+    public var specialTeamsAdaptation: Double?
     public var recovery: Double?
     public var extraProtection: Double?
     public var sneakPreference: Double?
