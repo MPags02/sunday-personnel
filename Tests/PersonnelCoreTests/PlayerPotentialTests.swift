@@ -185,6 +185,25 @@ final class PlayerPotentialTests: XCTestCase {
         let share = Double(inside) / Double(total)
         XCTAssertGreaterThan(share, 0.45)
         XCTAssertLessThan(share, 0.9, "The read must not simply reveal the ceiling")
+
+        // A club knows its own players' current overall exactly, so only the ceiling estimate can miss.
+        var ownInside = 0, ownTotal = 0, ownMiss = 0.0
+        for seed in [11807, 11808] as [UInt64] {
+            let game = Career(seed: seed)
+            for club in game.clubs {
+                for player in club.players where player.age <= 23 {
+                    let read = game.potentialRead(of: player, observer: club.id)
+                    let ceiling = game.hiddenCeiling(of: player).grade(at: player.position)
+                    if (read.low...read.high).contains(Int(ceiling.rounded())) { ownInside += 1 }
+                    ownMiss += abs(Double(read.low + read.high) / 2 - ceiling)
+                    ownTotal += 1
+                }
+            }
+        }
+        let ownShare = Double(ownInside) / Double(ownTotal)
+        XCTAssertGreaterThan(ownShare, 0.45)
+        XCTAssertLessThan(ownShare, 0.9, "Even a club's own read must not reveal the ceiling")
+        XCTAssertGreaterThan(ownMiss / Double(ownTotal), 1.5, "The read's midpoint must carry real error")
     }
 
     func testOwnPlayersStartFromTheirTrueOverallAndVeteransShowAtPeak() throws {
