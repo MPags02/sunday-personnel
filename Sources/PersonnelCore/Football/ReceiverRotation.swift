@@ -54,7 +54,9 @@ struct ReceiverDeployment {
             if expectedCorners.count >= 3 {
                 // The opposing depth chart is known before the snap. The defense can
                 // still exchange assignments or disguise its coverage afterwards.
-                let wide = expectedCorners[boundary].skills, nickel = expectedCorners[2].skills
+                // The play caller sees the opposing corners through his staff's film read.
+                let wide = plan.opponentRead?[expectedCorners[boundary].id] ?? expectedCorners[boundary].skills
+                let nickel = plan.opponentRead?[expectedCorners[2].id] ?? expectedCorners[2].skills
                 let cover = (wide.speed + wide.technique - nickel.awareness - nickel.technique) / 2
                 let value = cover * Double(wideout.grade - inside.grade) / 55
                 matchup = min(4, max(-4, value)) * adapt

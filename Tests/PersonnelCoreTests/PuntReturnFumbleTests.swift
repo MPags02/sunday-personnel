@@ -120,10 +120,12 @@ final class PuntReturnFumbleTests: XCTestCase {
 
     func testAReturnerCanLoseThePuntAtTheTackleAndEitherClubCanHaveItNext() throws {
         var seen = Set<String>(), returns = 0, fumbles = 0
-        for seed: UInt64 in [507301, 640239, 168817, 211433] where seen.count < 2 {
+        // Keep counting past the first two outcomes so the rate is not measured on a stopping sample.
+        func searching() -> Bool { seen.count < 2 || returns < 600 }
+        for seed: UInt64 in [507301, 640239, 168817, 211433] where searching() {
             var league = Career(seed: seed)
             try league.acceptJob(league.openings[0])
-            for fixture in league.schedule where fixture.week <= 18 && seen.count < 2 {
+            for fixture in league.schedule where fixture.week <= 18 && searching() {
                 let home = league.weeklyPlan(for: fixture.home, against: fixture.away).team
                 let away = league.weeklyPlan(for: fixture.away, against: fixture.home).team
                 var match = try FootballGame(home: home, away: away, seed: seed &* 5141 &+ UInt64(fixture.id))

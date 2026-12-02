@@ -23,8 +23,19 @@ public extension Career {
         return returns.isEmpty ? nil : returns
     }
 
+    /// The club's read of the opponent's healthy players, for game-day choices that weigh them.
+    internal func opponentRead(by observer: Int, of opponent: GameClub) -> [Int: Skills] {
+        var read: [Int: Skills] = [:]
+        // A scripted stand-in (negative id) has no scouting file. The staff takes him as listed.
+        for player in opponent.players where player.weeksOut == 0 && player.id >= 0 {
+            read[player.id] = staffSkills(of: player, for: observer)
+        }
+        return read
+    }
+
     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
         var team = clubs[id]
+        team.plan.opponentRead = opponentRead(by: id, of: clubs[rival])
         team.plan.scrimmageLoad = returnWorkload(for: id)
         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
         let opponent = clubs[rival]

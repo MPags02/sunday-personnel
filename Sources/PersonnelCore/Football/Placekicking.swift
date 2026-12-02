@@ -112,7 +112,7 @@ struct Placekicking {
 
         let qb = offense.byPosition[.qb]?.first
         let passing = qb.map { ($0.skills.technique + $0.skills.awareness) / 2 } ?? 30
-        let cover = defense.byPosition[.cb]?.first?.skills.technique ?? 48
+        let cover = defense.byPosition[.cb]?.first.map { offense.read($0).technique } ?? 48
         let matchup = (passing - cover) * 0.012
         let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup))
         let opportunity = convert * (3.4 + 0.05 * Double(min(toGo, 25)))
