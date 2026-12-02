@@ -59,14 +59,16 @@ extension Career {
         return needs.max { $0.priority < $1.priority }
     }
 
-    func rivalOffer(for need: RivalTradeNeed, excluding committed: Set<Int>) -> TradeProposal? {
-        guard let market else { return nil }
+    /// The players a rival front office would ask about for a need, best first: its staff read of each one, less
+    /// salary. Each must beat the need's minimum and the staff read of the best free agent it could afford instead.
+    func rivalTradeTargets(for need: RivalTradeNeed, excluding committed: Set<Int>) -> [(club: Int, player: Athlete, score: Int)] {
+        guard let market else { return [] }
         let buyer = clubs[need.club]
         let pos = need.position
         let room = signingRoom(market, club: buyer, signing: pos)
         let freeAgents = market.freeAgents.filter { $0.position == pos && $0.weeksOut == 0 && (need.purpose != .successor || $0.age <= 26) }
         let freeCover = freeAgents.filter { evaluation(of: $0, for: buyer.id).estimate <= max(0, room) }
-            .map { Evaluation.grade($0, observer: buyer.id) }.max() ?? 40
+            .map { staffGrade(of: $0, for: buyer.id) }.max() ?? 40
         let minimum = max(need.minimumGrade, freeCover + (need.purpose == .cover ? 5 : 3))
         var targets: [(club: Int, player: Athlete, score: Int)] = []
         for seller in clubs where seller.id != buyer.id && !committed.contains(seller.id) {
@@ -81,14 +83,21 @@ extension Career {
                 let expiring = deal.years == 1 && market.extensions[player.id] == nil
                 guard rank >= jobs || (expiring && successor >= staffGrade(of: player, for: buyer.id) - 3) else { continue }
                 if need.purpose == .successor && (player.age > 26 || expiring) { continue }
-                let observed = Evaluation.grade(player, observer: buyer.id)
+                let observed = staffGrade(of: player, for: buyer.id)
                 guard observed >= minimum else { continue }
                 let salaryWeight = min(15, 5 * deal.current / max(750, pos.starterSalary))
                 let score = observed - salaryWeight + (need.purpose == .successor ? min(4, deal.years) : 0)
                 targets.append((seller.id, player, score))
             }
         }
-        let shortlist = targets.sorted { $0.score == $1.score ? $0.player.id < $1.player.id : $0.score > $1.score }.prefix(8)
+        return targets.sorted { $0.score == $1.score ? $0.player.id < $1.player.id : $0.score > $1.score }
+    }
+
+    func rivalOffer(for need: RivalTradeNeed, excluding committed: Set<Int>) -> TradeProposal? {
+        guard let market else { return nil }
+        let buyer = clubs[need.club]
+        let pos = need.position
+        let shortlist = rivalTradeTargets(for: need, excluding: committed).prefix(8)
         guard !shortlist.isEmpty else { return nil }
         var expendable: [Athlete] = []
         for other in Position.allCases where other != pos {
