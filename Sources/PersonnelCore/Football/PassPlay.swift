@@ -138,6 +138,8 @@ public struct PassEvidence: Codable, Equatable {
     /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
     public var catchLeverage: CatchLeverage?
     public var sackFinish: SackFinish?
+    /// Yards behind the line where the sacked passer was stopped, after his movement in the pocket. Older tape did not chart it.
+    public var sackDepth: Double?
     public var releasedUnderPressure: Bool?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
@@ -510,7 +512,7 @@ public enum Passing {
             lastStep(lane: lane, unblocked: unblocked, quarterback: qb)
         }
 
-        func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+        func outcome(_ result: PassResult, _ yards: Int, pocket: PocketMovement? = nil) -> PassEvidence {
             var finish: SackFinish?
             if result == .sacked, let front = matchup.rushPersonnel {
                 func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> SackFinish.Approach {
@@ -526,8 +528,11 @@ public enum Passing {
                     PocketRush(rusher: $0.player, lastStep: $1, contact: $0.contact)
                 }))
             }
+            let contact = finish?.firstContact ?? actionTime
+            let sackDepth = pocket?.depth(contact: contact, secured: finish?.securedAt ?? contact)
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
-                         actionTime: finish?.firstContact ?? actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+                         actionTime: contact, separated: open, pressured: pressured, result: result,
+                         yards: sackDepth.map { SackFinish.yards(depth: $0, field: 100 - matchup.yardsToGoal) } ?? yards)
             if let lineContact, lineContact.arrival <= play.decisionTime { play.interiorSupport = lineContact }
             play.screen = matchup.screen?.kind
             play.firstVerticalPattern = primary?.pattern
@@ -546,6 +551,7 @@ public enum Passing {
             if result == .sacked {
                 play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay
                 play.sackFinish = finish
+                play.sackDepth = sackDepth
             }
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if let call = matchup.blitz {
@@ -669,7 +675,9 @@ public enum Passing {
             } else {
                 target = nil
                 actionTime = pressure + closingTime
-                return outcome(.sacked, SackFinish.yards(depth: depth, field: 100 - matchup.yardsToGoal))
+                let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
+                                            sawPressure: sawPressure, quarterback: qb, seed: seed)
+                return outcome(.sacked, 0, pocket: pocket)
             }
         } else if let read = next?.read {
             if read.open == true || force < qb.style.risk {

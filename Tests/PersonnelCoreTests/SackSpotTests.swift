@@ -7,7 +7,7 @@ final class SackSpotTests: XCTestCase {
         return ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed).depthBehindLine
     }
 
-    func testSackLossIsTheDepthWhereThePasserWentDown() throws {
+    func testSackLossIsWhereTheMovingPasserWentDown() throws {
         let skills = Skills(power: 70, speed: 66, technique: 70, awareness: 64, hands: 70, stamina: 75)
         let style = Tendencies(vertical: 0.8, risk: 0.4, patience: 0.7)
         let qb = Athlete(id: 1, name: "Passer", position: .qb, age: 25, skills: skills, style: style)
@@ -15,20 +15,96 @@ final class SackSpotTests: XCTestCase {
         let back = Athlete(id: 3, name: "Back", position: .rb, age: 25, skills: skills, style: style)
         let matchup = PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 55, rush: 85,
                                   coverage: 75, attack: .spread, shell: .disguise)
-        var deep = 0, shallow = 0, sacks = 0
+        var climbed = 0, gaveGround = 0, sacks = 0
         for seed in UInt64(0)..<4_096 {
             let play = Passing.resolve(matchup, seed: seed)
-            guard play.result == .sacked else { continue }
+            guard play.result == .sacked else {
+                XCTAssertNil(play.sackDepth, "seed \(seed)")
+                continue
+            }
             sacks += 1
-            let depth = setDepth(play, quarterback: qb, seed: seed)
+            let depth = try XCTUnwrap(play.sackDepth, "seed \(seed)")
+            XCTAssertGreaterThanOrEqual(depth, 0)
             XCTAssertEqual(play.yards, -Int(depth.rounded()), "seed \(seed)")
-            if depth >= 9.5 { deep += 1 }
-            if depth < 6.5 { shallow += 1 }
+            let set = setDepth(play, quarterback: qb, seed: seed)
+            if depth <= set - 1 { climbed += 1 }
+            if depth >= set + 1 { gaveGround += 1 }
         }
-        // The pocket varies, so both deep and shallow set points must appear among the sacks.
+        // He does not stand on his landmark until the rush arrives. Some sacks end after a climb, others after a retreat.
         XCTAssertGreaterThan(sacks, 200)
-        XCTAssertGreaterThan(deep, 0)
-        XCTAssertGreaterThan(shallow, 0)
+        XCTAssertGreaterThan(climbed, sacks / 50)
+        XCTAssertGreaterThan(gaveGround, sacks / 50)
+    }
+
+    private func passer(awareness: Double = 65, speed: Double = 66) -> Athlete {
+        let skills = Skills(power: 70, speed: speed, technique: 70, awareness: awareness, hands: 70, stamina: 75)
+        return Athlete(id: 1, name: "Passer", position: .qb, age: 25, skills: skills,
+                       style: Tendencies(vertical: 0.5, risk: 0.5, patience: 0.5))
+    }
+
+    func testAnInsidePushDrivesThePasserBackAndAnEdgeRushLetsHimClimb() {
+        let qb = passer()
+        var climbs = 0
+        for seed in UInt64(0)..<512 {
+            let inside = PocketMovement(setDepth: 7, release: 2.4, pressure: 2.4, interiorFirst: true, sawPressure: false,
+                                        quarterback: qb, seed: seed)
+            XCTAssertGreaterThan(inside.depth(contact: 2.7, secured: 3.0), 7.5, "seed \(seed)")
+            let edge = PocketMovement(setDepth: 7, release: 2.4, pressure: 2.4, interiorFirst: false, sawPressure: false,
+                                      quarterback: qb, seed: seed)
+            let spot = edge.depth(contact: 2.7, secured: 3.0)
+            // A climb stays inside the pocket, a few yards at most in front of his landmark.
+            XCTAssertGreaterThanOrEqual(spot, 7 - 3.4 - 1e-9, "seed \(seed)")
+            if spot < 6 { climbs += 1 }
+        }
+        XCTAssertGreaterThan(climbs, 128)
+        XCTAssertLessThan(climbs, 512)
+    }
+
+    func testPocketFeelDecidesHowOftenHeClimbsAwayFromTheEdge() {
+        func climbs(_ qb: Athlete) -> Int {
+            (UInt64(0)..<1_024).filter { seed in
+                PocketMovement(setDepth: 7, release: 2.4, pressure: 2.4, interiorFirst: false, sawPressure: false,
+                               quarterback: qb, seed: seed).holdRate < 0
+            }.count
+        }
+        XCTAssertGreaterThan(climbs(passer(awareness: 85)), climbs(passer(awareness: 50)) + 100)
+    }
+
+    func testSeeingTheRushSendsHimThroughTheLaneAwayFromIt() {
+        let qb = passer()
+        for seed in UInt64(0)..<256 {
+            func spot(inside: Bool, saw: Bool) -> Double {
+                PocketMovement(setDepth: 7, release: 2.0, pressure: 1.8, interiorFirst: inside, sawPressure: saw,
+                               quarterback: qb, seed: seed).depth(contact: 2.3, secured: 2.6)
+            }
+            // Away from the edge he steps up through the interior. Away from an inside push he gives ground to circle it.
+            XCTAssertLessThan(spot(inside: false, saw: true), spot(inside: false, saw: false), "seed \(seed)")
+            XCTAssertGreaterThanOrEqual(spot(inside: true, saw: true), spot(inside: true, saw: false) - 1e-9, "seed \(seed)")
+        }
+    }
+
+    func testForwardProgressCountsOnlyWhileHeIsMovingForward() {
+        let qb = passer()
+        for seed in UInt64(0)..<256 {
+            let climbing = PocketMovement(setDepth: 7, release: 2.0, pressure: 1.8, interiorFirst: false, sawPressure: true,
+                                          quarterback: qb, seed: seed)
+            // A passer stepping up falls forward through part of the wrap.
+            XCTAssertLessThan(climbing.depth(contact: 2.3, secured: 2.7), climbing.depth(at: 2.3), "seed \(seed)")
+            let retreating = PocketMovement(setDepth: 7, release: 2.0, pressure: 1.8, interiorFirst: true, sawPressure: true,
+                                            quarterback: qb, seed: seed)
+            // Being driven back after contact does not move the spot.
+            XCTAssertEqual(retreating.depth(contact: 2.3, secured: 2.7), retreating.depth(at: 2.3), accuracy: 1e-9)
+        }
+    }
+
+    func testAnEarlyRushCatchesHimBeforeHeFinishesHisDrop() {
+        let qb = passer()
+        for seed in UInt64(0)..<64 {
+            let early = PocketMovement(setDepth: 8, release: 2.6, pressure: 0.7, interiorFirst: true, sawPressure: false,
+                                       quarterback: qb, seed: seed)
+            XCTAssertLessThan(early.depth(contact: 0.9, secured: 1.2), 8, "seed \(seed)")
+            XCTAssertGreaterThanOrEqual(early.depth(contact: 0.0, secured: 0.0), 0)
+        }
     }
 
     func testGoalLineIsJudgedBeforeTheLossIsRounded() {
@@ -48,12 +124,9 @@ final class SackSpotTests: XCTestCase {
             let start = 4 + Int(seed % 5)
             var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: seed,
                                         fourthQuarterSeconds: 600, homeDriveAt: start, homeTimeouts: 3)
-            var call: (PassMatchup, UInt64)?
-            game.observePass = { _, _, matchup, draw in call = (matchup, draw) }
             let play = try XCTUnwrap(game.advance())
-            guard play.kind == .sack, let pass = play.pass, let (matchup, draw) = call,
-                  play.offensiveHolding == nil, play.contactFumble == nil else { continue }
-            let depth = setDepth(pass, quarterback: matchup.quarterback, seed: draw)
+            guard play.kind == .sack, let pass = play.pass, play.offensiveHolding == nil, play.contactFumble == nil else { continue }
+            let depth = try XCTUnwrap(pass.sackDepth)
             let inEndZone = depth >= Double(play.spot)
             XCTAssertEqual(play.points == 2, inEndZone, "start \(start) depth \(depth)")
             let next = try XCTUnwrap(game.advance())
