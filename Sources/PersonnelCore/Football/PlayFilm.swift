@@ -95,7 +95,7 @@ public extension PlayEvent {
             if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
             if let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
             let receivingTD = points >= 6 && kind == .completion
-            let pickSix = points >= 6 && kind == .interception
+            let pickSix = points >= 6 && kind == .interception && contactFumble == nil
             if receivingTD {
                 film.credits += [player("Scorer", targetID), player("Passer", passerID)].compactMap { $0 }
             } else if pickSix {

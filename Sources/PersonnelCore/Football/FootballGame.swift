@@ -968,6 +968,35 @@ public struct FootballGame {
         }
     }
 
+    /// The interceptor lost the ball at `end`, his own yard line. The passing team still has the ball until
+    /// this settles it, so its recovery starts a new series for it. Only the two-minute rule limits a
+    /// teammate's advance here; the fourth-down rule belongs to the down the passing team was playing.
+    private mutating func settleReturnFumble(_ loose: ContactFumble, at end: Int, event: inout PlayEvent) {
+        let late = (quarter == 2 || quarter == 4) && event.seconds <= 120
+        guard let restart = loose.restart(fumbledAt: end, fourthDownOrLate: late) else {
+            // An older chart without travel: the ball stays at the tackle.
+            if loose.lost { resetSeries(at: 100 - end) } else { changePossession(at: end) }
+            return
+        }
+        switch restart {
+        case let .offense(line): changePossession(at: line)
+        case let .defense(line): resetSeries(at: 100 - line)
+        case .touchback:
+            event.detail += " Touchback."
+            resetSeries(at: 20)
+        case .defenseTouchdown:
+            event.detail += " Returned for a touchdown."
+            touchdown(for: side, event: &event)
+        case .offenseTouchdown:
+            touchdown(for: 1 - side, event: &event)
+        case .safety:
+            // The interceptor's club conceded it, so it kicks to the passing team, which is already `side`.
+            score(2, for: side, event: &event)
+            event.detail += " Safety."
+            pendingKickoff = .safety
+        }
+    }
+
     /// The interceptor runs from where he secured the ball until a member of the passing team stops him,
     /// he reaches the sideline or he scores. In his own end zone he can take the touchback, and catching
     /// momentum can carry him there from the four.
@@ -980,7 +1009,8 @@ public struct FootballGame {
                                               opponentsTimeouts: timeouts[side])
         let returned = InterceptionPursuit.run(interceptor, offense: group.offense, event: event, own: own,
                                                catchSeed: geometry, chaseSeed: chase, screenEscort: screenEscortID,
-                                               situation: situation)
+                                               situation: situation,
+                                               teammates: .init(front: Array(group.defense.prefix(4)), coverage: contactFacts.interception))
         event.interceptionRun = returned.chart
         switch returned.chart.finish {
         case .touchback: changePossession(at: 20)
@@ -997,12 +1027,13 @@ public struct FootballGame {
                 if let loose = returned.fumble {
                     event.contactFumble = loose
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
-                    if let forcer = named(loose.forcedBy), let recoverer = named(loose.recoveredBy) {
-                        event.detail += " \(forcer) forced \(interceptor.name) to fumble. \(recoverer) recovered."
-                    }
+                    if let forcer = named(loose.forcedBy) { event.detail += " \(forcer) forced \(interceptor.name) to fumble." }
+                    if let recoverer = named(loose.recoveredBy) { event.detail += " \(recoverer) recovered." }
+                    else if loose.outOfBounds == true { event.detail += " The ball went out of bounds." }
+                    settleReturnFumble(loose, at: end, event: &event)
+                } else {
+                    changePossession(at: end)
                 }
-                // The passing team starts a new series when one of its players recovers the interceptor's fumble.
-                if returned.fumble?.lost == true { resetSeries(at: 100 - end) } else { changePossession(at: end) }
             }
         }
         return true

@@ -648,7 +648,8 @@ public struct GameRecord: Codable, Equatable {
         if let returner = event.returnerID {
             var line = players[returner] ?? PlayerLine()
             var split = line.returnBreakdown ?? ReturnBreakdown()
-            let scores = event.points >= 6 && event.puntChart?.muff?.lost != true
+            // A touchdown after the returner lost the ball belongs to whoever recovered it.
+            let scores = event.points >= 6 && event.puntChart?.muff?.lost != true && event.contactFumble == nil
             let result = ReturnLine(attempts: 1, yards: event.returnYards ?? 0, touchdowns: scores ? 1 : 0)
             switch event.kind {
             case .kickoff: split.kickoffs.add(result)

@@ -51,6 +51,9 @@ struct PassContactFacts {
     var missedTackleGap: Int?
     var catchRun: CatchRun?
     var scramble: ScrambleRun?
+    /// Where the pass defenders stood at the throw of an intercepted pass. The catch point is the ball's,
+    /// and nothing after the catch is recorded here.
+    var interception: CatchRun?
 }
 
 /// Who reaches a ball knocked loose by contact. Recovery ends the play at the contact spot.
@@ -102,6 +105,8 @@ enum LooseBall {
         case run(from: FieldPoint, delay: Double)
         /// A pass defender as he stood at the throw, `elapsed` seconds before the ball came loose.
         case pursuit(ReceptionPursuer, elapsed: Double)
+        /// Any other recorded path: seconds after the ball came loose until he is within reach of a spot.
+        case path((FieldPoint) -> Double)
     }
 
     struct Contender {
@@ -148,6 +153,8 @@ enum LooseBall {
                 if near(middle) { high = middle } else { low = middle }
             }
             return high
+        case let .path(time):
+            return max(0, time(spot))
         }
     }
 

@@ -44,30 +44,64 @@ struct InterceptionPursuit {
         }
     }
 
-    /// The tackler can knock the ball loose with the same contact risk as on a completed catch.
-    /// The interceptor and the passing team's chasers, whose paths the return tracks, can recover it.
-    /// The interceptor's teammates are not placed on the return, so none of them can. The ball does not
-    /// travel and cannot go out of bounds. Recovery ends the play at the tackle.
+    /// The interceptor's teammates as the pass placed them: the defensive front at the line, and the pass
+    /// defenders where they stood at the throw.
+    struct Teammates {
+        var front: [Athlete] = []
+        var coverage: CatchRun?
+    }
+
+    /// The tackler can knock the ball loose with the same contact risk as on a completed catch. The loose ball
+    /// then moves, can leave the field and can be returned as on any fumble (LooseBall). The interceptor, the
+    /// passing team's chasers, whose paths the return tracks, and the teammates the pass placed can reach it.
+    /// Those teammates start toward the ball as they do toward a completed catch: the coverage from where it
+    /// stood at the throw, the front from the line once it reads the throw. Spots are measured from the yard
+    /// line of the tackle, toward the goal the interceptor attacks, and across from the middle of the field.
+    /// The pass charts its widths from the snap, which is taken to be the middle of the field here.
     private static func strip(_ carrier: Athlete, by tackler: Chaser, at time: Double, forward: Double, across: Double,
-                              chasers: [Chaser], missed: Set<Int>, seed: UInt64) -> ContactFumble? {
+                              gained: Int, spot: Int, momentum: (forward: Double, across: Double), air: Double,
+                              chasers: [Chaser], missed: Set<Int>, teammates: Teammates, seed: UInt64) -> ContactFumble? {
         var draw = RandomSource(seed: seed ^ 0x3c79ac492ba7b653)
         let leverage = (tackler.athlete.skills.technique - carrier.skills.hands) * 0.012
         guard draw.unit() < 0.011 * min(1.65, max(0.55, 1 + leverage)) else { return nil }
         let draws = LooseBall.Draws(key: draw.next())
         let getUp = LooseBall.Assumptions().getUp
+        let base = Double(gained)
+        let contact = FieldPoint(depth: forward - base, width: across)
         // `defense` marks the carrier's opponents, here the passing team, as it does on any loose ball.
-        var pool = [LooseBall.Contender(player: carrier, defense: false, role: .carrier, arrival: 0),
-                    LooseBall.Contender(player: tackler.athlete, defense: true, role: .tackler, arrival: 0)]
+        var pool = [LooseBall.Contender(player: carrier, defense: false, role: .carrier, arrival: 0, approach: .run(from: contact, delay: 0)),
+                    LooseBall.Contender(player: tackler.athlete, defense: true, role: .tackler, arrival: 0,
+                                        approach: .run(from: contact, delay: 0))]
+        func add(_ player: Athlete, defense: Bool, _ role: LooseBall.Role, _ time: @escaping (FieldPoint) -> Double) {
+            guard !pool.contains(where: { $0.player.id == player.id }) else { return }
+            let arrival = time(contact)
+            guard arrival.isFinite else { return }
+            pool.append(LooseBall.Contender(player: player, defense: defense, role: role, arrival: arrival, approach: .path(time)))
+        }
         for chaser in chasers where chaser.athlete.id != tackler.athlete.id {
-            guard var arrival = chaser.arrival(forward: forward, across: across, after: time) else { continue }
             let beaten = missed.contains(chaser.athlete.id)
             // He already reached the runner and missed, so he gets up before going after the ball.
-            if beaten { arrival += getUp.lowerBound + (getUp.upperBound - getUp.lowerBound) * draws.unit(.getUp, chaser.athlete.id) }
-            pool.append(LooseBall.Contender(player: chaser.athlete, defense: true,
-                                            role: beaten ? .missedTackler : .arrived, arrival: arrival))
+            let rise = beaten ? getUp.lowerBound + (getUp.upperBound - getUp.lowerBound) * draws.unit(.getUp, chaser.athlete.id) : 0
+            add(chaser.athlete, defense: true, beaten ? .missedTackler : .arrived) { point in
+                chaser.arrival(forward: base + point.depth, across: point.width, after: time).map { $0 + rise } ?? .infinity
+            }
         }
-        guard let winner = LooseBall.winner(pool, draws: draws) else { return nil }
-        return ContactFumble(carrierID: carrier.id, forcedBy: tackler.athlete.id, recoveredBy: winner.player.id, lost: winner.defense)
+        if let coverage = teammates.coverage {
+            let sinceThrow = coverage.flight + time
+            for pursuer in coverage.pursuers where pursuer.defender.id != carrier.id {
+                add(pursuer.defender, defense: false, .pursuer) { point in
+                    LooseBall.arrival(.pursuit(pursuer, elapsed: sinceThrow), of: pursuer.defender,
+                                      at: FieldPoint(depth: air - base - point.depth, width: point.width))
+                }
+            }
+            let line = FieldPoint(depth: air - base, width: 0)
+            for player in teammates.front where player.id != carrier.id {
+                let start = ReceptionPursuer.reaction(player) - sinceThrow
+                add(player, defense: false, .otherRusher) { LooseBall.arrival(.run(from: line, delay: start), of: player, at: $0) }
+            }
+        }
+        return ContactFumble.settle(carrier: carrier, forcer: tackler.athlete, contenders: pool, contact: contact,
+                                    momentum: (momentum.forward, momentum.across), spot: spot, draws: draws, snapOffset: 0)
     }
 
     /// Coordinates are yards towards the intercepting club's opponent and across from midfield.
@@ -75,7 +109,7 @@ struct InterceptionPursuit {
     /// the pocket or their actual protection duty when they recognize the change of possession.
     static func run(_ interceptor: Athlete, offense: [Athlete], event: PlayEvent, own: Int,
                     catchSeed: UInt64, chaseSeed: UInt64, screenEscort: Int? = nil,
-                    situation: InterceptionSituation? = nil) -> Outcome {
+                    situation: InterceptionSituation? = nil, teammates: Teammates = Teammates()) -> Outcome {
         var catchDraw = RandomSource(seed: catchSeed), pursuit = RandomSource(seed: chaseSeed)
         let air = Double(event.pass?.targetAirYards ?? 0)
         let slot = offense.firstIndex { $0.id == event.targetID } ?? 9
@@ -207,8 +241,15 @@ struct InterceptionPursuit {
                     var stopped = result(min(99 - origin, yards), .tackled, chaser.athlete.id)
                     // A ball knocked loose inside the end zone is not resolved here.
                     if stopped.chart.finish == .tackled {
+                        // His speed and heading along the return when he was hit.
+                        let speed = running > 0 ? initialSpeed + acceleration * building : 0
+                        let heading = (forward: 1 / hypot(1, angle), across: travel < 26 ? angle : 0)
+                        let norm = max(1e-9, hypot(heading.forward, heading.across))
+                        let gained = min(99 - origin, yards)
                         stopped.fumble = strip(interceptor, by: chaser, at: t, forward: forward, across: across,
-                                               chasers: chasers, missed: beaten, seed: chaseSeed)
+                                               gained: gained, spot: origin + gained,
+                                               momentum: (speed * heading.forward / norm, speed * heading.across / norm), air: air,
+                                               chasers: chasers, missed: beaten, teammates: teammates, seed: chaseSeed)
                     }
                     return stopped
                 }

@@ -82,3 +82,24 @@ class FumbleAuditTests(unittest.TestCase):
         run["kind"] = "completion"
         with self.assertRaisesRegex(ValueError, "outside the participating units"):
             record_scrimmage_fumbles({}, {"players": box, "events": [run]})
+
+    def test_an_interceptors_fumble_reconciles_with_the_clubs_swapped(self):
+        pick = {"id": 8, "kind": "interception", "offensiveUnit": [11, 82, 70], "defensiveUnit": [24, 52], "points": 6,
+                "contactFumble": {"carrierID": 24, "forcedBy": 70, "recoveredBy": 82, "lost": True, "travel": -1, "advance": 40}}
+        kept = {"id": 9, "kind": "interception", "offensiveUnit": [11, 82, 70], "defensiveUnit": [24, 52],
+                "contactFumble": {"carrierID": 24, "forcedBy": 82, "recoveredBy": 52, "lost": False, "travel": 2}}
+        box = {"24": {"contactFumbles": {"fumbles": 2, "lost": 1}}, "70": {"contactFumbles": {"forced": 1}},
+               "82": {"contactFumbles": {"forced": 1, "opponentRecoveries": 1, "recoveryYards": 40, "recoveryTouchdowns": 1}},
+               "52": {"contactFumbles": {"ownRecoveries": 1}}}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, {"players": box, "events": [pick, kept]})
+        self.assertEqual(ledger["interception_return"],
+                         {"opportunities": 2, "fumbles": 2, "named_force": 2, "opponent_recovery": 1, "own_recovery": 1,
+                          "recovery_yards": 40, "recovery_touchdowns": 1})
+        kept["contactFumble"]["recoveredBy"] = 11
+        with self.assertRaisesRegex(ValueError, "wrong club"):
+            record_scrimmage_fumbles({}, {"players": box, "events": [pick, kept]})
+        kept["contactFumble"]["recoveredBy"] = 52
+        kept["contactFumble"]["forcedBy"] = 52
+        with self.assertRaisesRegex(ValueError, "outside the participating units"):
+            record_scrimmage_fumbles({}, {"players": box, "events": [pick, kept]})

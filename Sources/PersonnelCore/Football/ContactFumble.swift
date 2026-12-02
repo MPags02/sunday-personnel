@@ -107,11 +107,12 @@ public struct ContactFumble: Codable, Equatable {
                       momentum: (speed, 0), spot: event.spot, draws: draws)
     }
 
-    /// Run the loose ball out to its finish and chart it.
+    /// Run the loose ball out to its finish and chart it. Widths are from the snap, which is drawn between the
+    /// hashes unless the play knows how far the frame's zero is from the middle of the field.
     static func settle(carrier: Athlete, forcer: Athlete?, contenders: [LooseBall.Contender], contact: FieldPoint,
-                       momentum: (depth: Double, width: Double), spot: Int, draws: LooseBall.Draws,
+                       momentum: (depth: Double, width: Double), spot: Int, draws: LooseBall.Draws, snapOffset: Double? = nil,
                        assuming a: LooseBall.Assumptions = LooseBall.Assumptions()) -> Self? {
-        let field = LooseBall.Field(spot: spot, snapOffset: (draws.unit(.snap) - 0.5) * 6.17)
+        let field = LooseBall.Field(spot: spot, snapOffset: snapOffset ?? (draws.unit(.snap) - 0.5) * 6.17)
         let ball = LooseBall.ball(from: contact, momentum: momentum, draws: draws, assuming: a)
         let race = LooseBall.race(contenders, ball: ball, field: field, draws: draws, assuming: a)
         // A yard line between the goal lines stays between them when it is rounded.

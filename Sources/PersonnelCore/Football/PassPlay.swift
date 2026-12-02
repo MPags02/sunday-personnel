@@ -734,6 +734,25 @@ public enum Passing {
                 breaksAtMarker: secondTarget == nil && marker != nil, seed: seed)
         }
         var adjustedToShortThrow = false
+        /// The pass defenders as they stood at the throw: the free underneath zones, the supporting safety and the
+        /// free deep safeties, with the side of the field the ball went to. Only a loose ball uses it.
+        func coverageAtThrow() -> (sign: Double, pursuers: [ReceptionPursuer]) {
+            let sign = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
+            var pursuers = matchup.catchHelp?.pursuers ?? []
+            if let support {
+                pursuers.append(ReceptionHelpAssignments.safetyLandmark(support, catchWidth: geometry.lateralDistance, sign: sign,
+                    alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal))
+            }
+            pursuers += matchup.openFieldChase?.landmarks(shell: matchup.shell, release: actionTime, seed: seed,
+                                                          yardsToGoal: matchup.yardsToGoal).map(\.pursuer) ?? []
+            return (sign, pursuers)
+        }
+        /// Where an interceptor's teammates were when he secured the ball, for a fumble on his return.
+        func interceptedAt() {
+            let coverage = coverageAtThrow()
+            onContact(PassContactFacts(interception: CatchRun(catchPoint: FieldPoint(depth: Double(air), width: geometry.lateralDistance * coverage.sign),
+                flight: travel, afterCatch: 0, yardsAfterCatch: 0, pursuers: coverage.pursuers, pocketDepth: geometry.depthBehindLine)))
+        }
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
@@ -750,7 +769,10 @@ public enum Passing {
                     var play = outcome(caught ? .intercepted : .incomplete, 0)
                     play.catchable = false
                     play.interceptionAttemptID = arrival.defender.id
-                    if caught { play.interceptionStart = markerPick(arrival.defender) }
+                    if caught {
+                        play.interceptionStart = markerPick(arrival.defender)
+                        interceptedAt()
+                    }
                     if !caught {
                         play.breakupByID = arrival.defender.id
                         play.breakupContact = .ball
@@ -763,6 +785,7 @@ public enum Passing {
             // The marker secures the misplaced throw unless a defender charted at the catch point was nearer.
             if miss.result == .intercepted, catchDefender == nil || catchDefender?.id == targetMarker?.id,
                let targetMarker { miss.interceptionStart = markerPick(targetMarker) }
+            if miss.result == .intercepted { interceptedAt() }
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
@@ -915,14 +938,7 @@ public enum Passing {
         }
         if air + afterCatch < matchup.yardsToGoal {
             // Where the play put the players when the receiver was met. Only a fumble on this catch uses it.
-            let sign = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
-            var pursuers = matchup.catchHelp?.pursuers ?? []
-            if let support {
-                pursuers.append(ReceptionHelpAssignments.safetyLandmark(support, catchWidth: geometry.lateralDistance, sign: sign,
-                    alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal))
-            }
-            pursuers += matchup.openFieldChase?.landmarks(shell: matchup.shell, release: actionTime, seed: seed,
-                                                          yardsToGoal: matchup.yardsToGoal).map(\.pursuer) ?? []
+            let (sign, pursuers) = coverageAtThrow()
             let run = CatchRun(catchPoint: FieldPoint(depth: Double(air), width: geometry.lateralDistance * sign), flight: travel,
                 afterCatch: OpenFieldChase.runTime(receiver: catcher, firstContact: afterCatch - (missedGap ?? 0), yardsAfterCatch: afterCatch),
                 yardsAfterCatch: afterCatch, pursuers: pursuers, marker: arrival.map { ($0.defender, $0.distance) },
