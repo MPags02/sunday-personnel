@@ -309,8 +309,9 @@ public struct FootballGame {
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+            // The draw is taken on the same plays as before, so later plays keep their random numbers.
             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
-                && !(event.kind == .run && event.tackle?.assistID != nil)
+                && !(event.kind == .run && event.tackle?.assistID != nil) && event.recordedOnPerimeter
             let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
                 : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
             // A loose ball that leaves the field stops the clock like a runner who goes out.
@@ -1506,6 +1507,24 @@ public struct FootballGame {
             default: exertion = 0.21
             }
             wear[player.id, default: 0] += exertion * (1.25 - player.skills.stamina / 240)
+        }
+    }
+}
+
+extension PlayEvent {
+    /// The play's own record puts the ball carrier on the perimeter: an outside run track, an edge
+    /// scramble, or a catch by an outside receiver or on a perimeter screen. Only there can an
+    /// ordinary run end out of bounds. Inside tracks, interior scrambles and inside catches stay in play.
+    var recordedOnPerimeter: Bool {
+        switch kind {
+        case .run: return runRead?.fitTrack == .outside
+        case .scramble: return pass?.scrambleLane == .edge
+        case .completion:
+            if pass?.screen == .perimeter { return true }
+            // Slots 7 and 8 are the two outside receivers in every personnel group.
+            guard let target = targetID, let slot = offensiveUnit.firstIndex(of: target) else { return false }
+            return slot == 7 || slot == 8
+        default: return false
         }
     }
 }
