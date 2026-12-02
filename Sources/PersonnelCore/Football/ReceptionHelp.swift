@@ -89,6 +89,69 @@ struct ReceptionHelpAssignments {
     }
 }
 
+/// Defenders who can still run down a receiver after he has beaten every pursuit angle.
+struct OpenFieldChase {
+    struct Deep {
+        let player: Athlete
+        let left: Bool
+    }
+    /// High safeties without another assignment on this snap.
+    let deep: [Deep]
+    let underneath: [ReceptionPursuer]
+    let leftReceivers: Set<Int>
+    let backID: Int
+
+    /// The receiver has run past the first defender and the support angle, and the run ended at
+    /// `yardsAfterCatch`. The next defender in pursuit order (the deep safety on his side, the other
+    /// safety, then the free underneath defenders) finishes it only if he can physically reach that
+    /// spot by the time the receiver gets there. The run itself never changes.
+    func finisher(receiver: Athlete, excluded: Set<Int>, geometry: ThrowGeometry, flight: Double, firstContact: Int,
+                  yardsAfterCatch: Int, shell: Coverage, release: Double, seed: UInt64) -> Athlete? {
+        // The same side draw as the held-receiver help, so both see the receiver in one place.
+        var side = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
+        let left = receiver.id == backID ? side.unit() < 0.5 : leftReceivers.contains(receiver.id)
+        let width = geometry.lateralDistance * (left ? -1 : 1)
+        var spot = RandomSource(seed: seed ^ 0x2f9e6b1c84d07a35)
+        var safeties = [ReceptionPursuer]()
+        for safety in deep {
+            // Every safety draws his landmark, so one player's exclusion never moves another.
+            let startingDepth = (shell == .press ? 10.5 : 7.5) + spot.unit() * 8.5
+            let dropSpeed = 0.35 + 4 * spot.unit()
+            let alignment = (safety.left ? -1.0 : 1.0) * (2 + spot.unit() * 10)
+            guard !excluded.contains(safety.player.id) else { continue }
+            let landmark = ReceptionPursuer(defender: safety.player, width: alignment,
+                                            depth: startingDepth + max(0, release - 0.35) * dropSpeed,
+                                            depthSpeed: dropSpeed, fromHigh: true)
+            if safety.left == left { safeties.insert(landmark, at: 0) } else { safeties.append(landmark) }
+        }
+        let order = safeties + underneath.filter { !excluded.contains($0.defender.id) }
+        // He accelerates to the first defender, loses a moment breaking free, then runs at full speed.
+        // Full speed is on the same scale as the pursuers' own top speed.
+        let top = 8.4 + (receiver.skills.speed - 65) * 0.035
+        let throughContact = Double(max(0, firstContact)) / max(3.0, top * 0.5) + 0.35
+        let afterContact = Double(max(0, yardsAfterCatch - firstContact)) / top
+        let end = Double(geometry.airYards + yardsAfterCatch)
+        return order.first {
+            $0.distanceAtArrival(width: width, depth: end, flight: flight + throughContact + afterContact) <= 1
+        }?.defender
+    }
+}
+
+extension Formation {
+    /// The safeties who can still chase after the catch. A box safety has committed to the run, and a
+    /// safety carrying another route stays with it.
+    func openFieldChase(help: ReceptionHelpAssignments, safetyDown: Bool, duties: CoverageDuties,
+                        second: SecondRoute, rushing: Int?) -> OpenFieldChase {
+        let deep = [9, 10].compactMap { slot -> OpenFieldChase.Deep? in
+            let player = defense[slot]
+            guard !(safetyDown && slot == 9), player.id != rushing, player.id != duties.short.id,
+                  player.id != duties.outlet.id, player.id != second.defender.id else { return nil }
+            return OpenFieldChase.Deep(player: player, left: slot == 9)
+        }
+        return OpenFieldChase(deep: deep, underneath: help.pursuers, leftReceivers: help.leftReceivers, backID: help.backID)
+    }
+}
+
 extension Formation {
     /// Underneath zone defenders without another assignment on this snap. Man coverage
     /// leaves none free. Each one sits in his area at release.

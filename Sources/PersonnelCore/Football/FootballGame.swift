@@ -509,6 +509,9 @@ public struct FootballGame {
                                                         rushing: blitzer?.rusher.id, bracket: bracket)
         matchup.catchHelp = group.receptionHelp(shell: shell, duties: duties, second: second, rushing: blitzer?.rusher.id,
                                                 bracket: bracket, seed: random.state)
+        matchup.openFieldChase = matchup.catchHelp.map {
+            group.openFieldChase(help: $0, safetyDown: safetyDown, duties: duties, second: second, rushing: blitzer?.rusher.id)
+        }
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9

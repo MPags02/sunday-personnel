@@ -245,6 +245,8 @@ public struct PassMatchup {
     var routeSupport: RouteSupportAssignments?
     /// Free underneath defenders who can help finish a held reception. Nil in older fixtures.
     var catchHelp: ReceptionHelpAssignments?
+    /// Defenders who can run down a receiver who beat every pursuit angle. Nil in older fixtures.
+    var openFieldChase: OpenFieldChase?
     var bracket: ReceiverBracket?
     var finalPassingChance = false
     var verticalCall: VerticalPlayCall?
@@ -808,6 +810,12 @@ public enum Passing {
                     flight: travel, yardsAfterCatch: gain.yards,
                     safety: nil, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist))
+            } else if let beaten = gain.pursuit?.beatenDefenderID, let gap = gain.missedGap, air + gain.yards < matchup.yardsToGoal,
+                      let finisher = matchup.openFieldChase?.finisher(receiver: catcher, excluded: Set([beaten, defender.id, help?.id].compactMap { $0 }),
+                          geometry: geometry, flight: travel, firstContact: gain.yards - gap, yardsAfterCatch: gain.yards,
+                          shell: matchup.shell, release: actionTime, seed: seed) {
+                // He beat the first defender and the next underneath angle. Someone still has to run him down.
+                onTackle(TackleCredit(playerID: finisher.id))
             }
             catchPursuit = gain.pursuit
             if let gap = gain.missedGap { onContact(PassContactFacts(missedTackleGap: gap)) }
@@ -834,6 +842,13 @@ public enum Passing {
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist))
+            } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
+                      let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
+                          excluded: Set([beaten, firstTackler.id, safety?.defender.id].compactMap { $0 }),
+                          geometry: geometry, flight: travel, firstContact: run.yards - gap, yardsAfterCatch: run.yards,
+                          shell: matchup.shell, release: actionTime, seed: seed) {
+                // He beat both pursuit angles. Someone still has to run him down.
+                onTackle(TackleCredit(playerID: finisher.id))
             }
             catchLeverage = approach?.leverage
             afterCatch = run.yards
