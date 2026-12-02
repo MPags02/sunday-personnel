@@ -143,7 +143,12 @@ public enum BoxStat: String, CaseIterable {
             guard let kick = play.onside, kick.kickingClub == club else { return nil }
             return kick.recoveringClub == club ? 1 : 0
         }
-        if self == .turnovers { return play.turnoverLostBy == club ? 1 : nil }
+        if self == .turnovers {
+            // An interceptor who loses the ball gives it back, so both clubs turn it over on that play.
+            let returnFumble = play.kind == .interception && play.contactFumble?.lost == true && play.offenseID != club
+            let lost = (play.turnoverLostBy == club ? 1 : 0) + (returnFumble ? 1 : 0)
+            return lost > 0 ? lost : nil
+        }
         if self == .penalties {
             let offense = play.offenseID == club
             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil

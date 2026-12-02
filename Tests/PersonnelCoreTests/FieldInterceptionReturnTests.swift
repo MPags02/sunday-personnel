@@ -86,8 +86,8 @@ final class FieldInterceptionReturnTests: XCTestCase {
         let film = play.film(name: { roster[$0]?.name ?? "Unknown" })
         XCTAssertNotNil(film.chart.first { $0.label == "Intercepted at" })
         XCTAssertNotNil(film.credits.first { $0.label == "Return" })
-        // The intercepting club snaps next from the end of the return.
-        if !score, index + 1 < game.events.count, game.events[index + 1].quarter == play.quarter {
+        // The intercepting club snaps next from the end of the return, unless the returner lost the ball.
+        if !score, play.contactFumble?.lost != true, index + 1 < game.events.count, game.events[index + 1].quarter == play.quarter {
             let next = game.events[index + 1]
             XCTAssertNotEqual(next.offenseID, play.offenseID)
             XCTAssertEqual([next.spot, next.down], [end, 1])

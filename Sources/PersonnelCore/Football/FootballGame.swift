@@ -298,7 +298,7 @@ public struct FootballGame {
             liveSeconds = max(liveSeconds, Int(untilDown.rounded(.up)))
         }
         var elapsed = liveSeconds
-        let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+        let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
@@ -945,7 +945,16 @@ public struct FootballGame {
                 touchdown(for: 1 - side, event: &event)
             } else {
                 if returned.chart.finish == .sideline { event.ranOutOfBounds = true }
-                changePossession(at: (returned.chart.returnFrom ?? own) + returned.yards)
+                let end = (returned.chart.returnFrom ?? own) + returned.yards
+                if let loose = returned.fumble {
+                    event.contactFumble = loose
+                    func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
+                    if let forcer = named(loose.forcedBy), let recoverer = named(loose.recoveredBy) {
+                        event.detail += " \(forcer) forced \(interceptor.name) to fumble. \(recoverer) recovered."
+                    }
+                }
+                // The passing team starts a new series when one of its players recovers the interceptor's fumble.
+                if returned.fumble?.lost == true { resetSeries(at: 100 - end) } else { changePossession(at: end) }
             }
         }
         return true

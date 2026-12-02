@@ -17,6 +17,8 @@ struct InterceptionPursuit {
     struct Outcome {
         let yards: Int
         let chart: InterceptionRun
+        /// The tackle knocked the ball loose. The carrier is the interceptor, so `lost` means the passing team recovered.
+        var fumble: ContactFumble? = nil
     }
 
     private struct Chaser {
@@ -30,6 +32,42 @@ struct InterceptionPursuit {
             let reach = 0.5 * acceleration * building * building + topSpeed * (running - building)
             return hypot(x - forward, y - across) <= reach + 0.88
         }
+
+        /// How long after `time` he needs to reach the spot, if he gets there within six seconds.
+        func arrival(forward x: Double, across y: Double, after time: Double) -> Double? {
+            var at = time
+            while at <= time + 6 {
+                if canReach(forward: x, across: y, at: at) { return at - time }
+                at += 0.05
+            }
+            return nil
+        }
+    }
+
+    /// The tackler can knock the ball loose with the same contact risk as on a completed catch.
+    /// The interceptor and the passing team's chasers, whose paths the return tracks, can recover it.
+    /// The interceptor's teammates are not placed on the return, so none of them can. The ball does not
+    /// travel and cannot go out of bounds. Recovery ends the play at the tackle.
+    private static func strip(_ carrier: Athlete, by tackler: Chaser, at time: Double, forward: Double, across: Double,
+                              chasers: [Chaser], missed: Set<Int>, seed: UInt64) -> ContactFumble? {
+        var draw = RandomSource(seed: seed ^ 0x3c79ac492ba7b653)
+        let leverage = (tackler.athlete.skills.technique - carrier.skills.hands) * 0.012
+        guard draw.unit() < 0.011 * min(1.65, max(0.55, 1 + leverage)) else { return nil }
+        let draws = LooseBall.Draws(key: draw.next())
+        let getUp = LooseBall.Assumptions().getUp
+        // `defense` marks the carrier's opponents, here the passing team, as it does on any loose ball.
+        var pool = [LooseBall.Contender(player: carrier, defense: false, role: .carrier, arrival: 0),
+                    LooseBall.Contender(player: tackler.athlete, defense: true, role: .tackler, arrival: 0)]
+        for chaser in chasers where chaser.athlete.id != tackler.athlete.id {
+            guard var arrival = chaser.arrival(forward: forward, across: across, after: time) else { continue }
+            let beaten = missed.contains(chaser.athlete.id)
+            // He already reached the runner and missed, so he gets up before going after the ball.
+            if beaten { arrival += getUp.lowerBound + (getUp.upperBound - getUp.lowerBound) * draws.unit(.getUp, chaser.athlete.id) }
+            pool.append(LooseBall.Contender(player: chaser.athlete, defense: true,
+                                            role: beaten ? .missedTackler : .arrived, arrival: arrival))
+        }
+        guard let winner = LooseBall.winner(pool, draws: draws) else { return nil }
+        return ContactFumble(carrierID: carrier.id, forcedBy: tackler.athlete.id, recoveredBy: winner.player.id, lost: winner.defense)
     }
 
     /// Coordinates are yards towards the intercepting club's opponent and across from midfield.
@@ -166,7 +204,13 @@ struct InterceptionPursuit {
                 let balance = (body.power - interceptor.skills.power) * 0.0038 + (body.awareness - interceptor.skills.awareness) * 0.0018
                 let held = (travel < 0.5 ? 0.97 : 0.72) + balance - min(0.12, travel * 0.006)
                 if chaser.wrap < max(0.32,min(0.99,held)) {
-                    return result(min(99 - origin, yards), .tackled, chaser.athlete.id)
+                    var stopped = result(min(99 - origin, yards), .tackled, chaser.athlete.id)
+                    // A ball knocked loose inside the end zone is not resolved here.
+                    if stopped.chart.finish == .tackled {
+                        stopped.fumble = strip(interceptor, by: chaser, at: t, forward: forward, across: across,
+                                               chasers: chasers, missed: beaten, seed: chaseSeed)
+                    }
+                    return stopped
                 }
                 beaten.insert(chaser.athlete.id)
             }
