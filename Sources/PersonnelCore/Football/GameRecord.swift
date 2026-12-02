@@ -150,12 +150,13 @@ public struct PressureReference: Codable, Equatable {
     private var expectedHundredths = 0
 
     // Per 100 assignments. Within each route depth: zone, pressure man, then both calls with an edge chip.
-    private static let edgeRates = [10, 15, 6, 9, 28, 34, 18, 27]
+    // Edge rates are the tackles' first pressures measured on the current engine across six league calendars.
+    private static let edgeRates = [9, 7, 4, 4, 32, 24, 20, 16]
     private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
-    private static let edgeWithInsideHelp = [7, 7, 22, 17]
+    private static let edgeWithInsideHelp = [7, 5, 26, 20]
     private static let interiorWithInsideHelp = [5, 5, 20, 18]
 
     init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge) {
