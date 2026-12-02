@@ -59,6 +59,7 @@ namespace SundayPersonnel {
         public string[] valuation { get; set; }
         public string[] contractEvidence { get; set; }
         public string[] seasonStats { get; set; }
+        public string[] outlook { get; set; }
         public AlignmentSection[] receivingAlignment { get; set; }
     }
     public class AlignmentSection {
@@ -453,6 +454,7 @@ namespace SundayPersonnel {
                     }
                 }
             }
+            if (row.reports != null && row.reports.outlook != null) sections.Add("Outlook", row.reports.outlook);
             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);

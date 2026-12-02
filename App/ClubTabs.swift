@@ -434,6 +434,12 @@ struct AthleteCard: View {
                             .accessibilityIdentifier("player-playoff-record")
                     }
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
+                    if !file.retired, let observer = career.userClub ?? file.club {
+                        LabeledContent("Potential", value: career.potentialRead(of: athlete, observer: observer).text)
+                            .accessibilityIdentifier("player-potential")
+                        LabeledContent("Mentoring", value: String(career.mentoringRating(of: athlete, observer: observer)))
+                            .accessibilityIdentifier("player-mentoring")
+                    }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
                     } else if !file.retired, let kicking = athlete.placekickReport {

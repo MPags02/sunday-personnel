@@ -67,6 +67,7 @@ namespace SundayPersonnel {
         public int snaps { get; set; }
         public int low { get; set; }
         public int high { get; set; }
+        public string potential { get; set; }
         public RoleRead[] roles { get; set; }
         public ScoutedRating[] ratings { get; set; }
         public ScoutVisit[] visits { get; set; }
@@ -310,6 +311,11 @@ namespace SundayPersonnel {
                 room.Header = Copy(s.brief.role + "  ·  " + s.depthTitle,13,"Muted",true);
                 quick.Children.Add(room);
                 quick.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
+                if (s.potential != null) {
+                    var potential = Copy("Potential · " + s.potential,14,"Ink",false);
+                    AutomationProperties.SetAutomationId(potential, "prospect-potential");
+                    quick.Children.Add(potential);
+                }
                 actions.Children.Insert(0,quick);
                 var evidence = new StackPanel();
                 if (s.brief.strength != null) evidence.Children.Add(Copy("Strength · " + s.brief.strength,14,"Ink",false));
