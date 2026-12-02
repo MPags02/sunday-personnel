@@ -321,7 +321,8 @@ public enum Evaluation {
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
-                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil) -> Valuation {
+                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
+                             workload: Double? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
@@ -350,6 +351,8 @@ public enum Evaluation {
             opportunity = weighted / Double(horizon)
             roleNote = " The club expects " + returning.map { "\($0.player.name) back in \($0.player.weeksOut) wk" }.joined(separator: " and ") + "."
         }
+        // The club's coach can already rank signed players ahead of him for the opening job.
+        if let workload { opportunity = workload }
         if peers.count < seats && !depth.contains(where: { $0.id == player.id }) {
             let open = seats - peers.count
             roleNote += seats == 1 ? " The starting \(player.position.rawValue) job is open." :

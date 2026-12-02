@@ -364,8 +364,9 @@ public extension Career {
         }.map(\.player)
     }
 
-    func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
-        contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club)
+    func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
+                    workload: Double? = nil) -> Valuation {
+        contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
     }
 
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
@@ -373,7 +374,8 @@ public extension Career {
         contractAssessment(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: nil)
     }
 
-    private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?) -> Valuation {
+    private func contractAssessment(of p: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
+                                    workload: Double? = nil) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves)
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
@@ -409,7 +411,7 @@ public extension Career {
                                      scoutQuality: quality,
                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: scout, quality: quality).assessment,
-                                     depthObserver: scout ?? Evaluation.independentObserver)
+                                     depthObserver: scout ?? Evaluation.independentObserver, workload: workload)
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,

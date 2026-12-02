@@ -62,9 +62,30 @@ extension Career {
     public func scoutedContractValue(of player: Athlete, for club: Int, releasing: Int? = nil,
                                      extensionMarket: LeagueMarket? = nil) -> Valuation {
         var value = evaluation(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket)
-        guard extensionMarket == nil, let market, market.phase == .freeAgency, value.expectedRole >= 0.80,
+        guard extensionMarket == nil, let view = coachPreference(for: player, club: club, value: value, releasing: releasing) else {
+            return value
+        }
+        value.preferredIncumbent = view.incumbent
+        return value
+    }
+
+    /// A rival prices a spring free agent at the workload its own coach's opening ranking gives him.
+    /// If the coach would start signed incumbents ahead of him, the bid buys that reserve role.
+    func springBidValuation(of player: Athlete, for club: Int) -> Valuation {
+        let value = evaluation(of: player, for: club)
+        guard let view = coachPreference(for: player, club: club, value: value, releasing: nil) else { return value }
+        var priced = evaluation(of: player, for: club, workload: view.workload)
+        priced.preferredIncumbent = view.incumbent
+        return priced
+    }
+
+    /// The signed incumbent the coach would start ahead of a projected spring starter, and the workload the
+    /// coach's ranking leaves him. It uses the club's staff reads and film on file before the bid.
+    private func coachPreference(for player: Athlete, club: Int, value: Valuation, releasing: Int?)
+        -> (incumbent: Athlete, workload: Double)? {
+        guard let market, market.phase == .freeAgency, value.expectedRole >= 0.80,
               player.position != .k, player.position != .p,
-              market.freeAgents.contains(where: { $0.id == player.id }) else { return value }
+              market.freeAgents.contains(where: { $0.id == player.id }) else { return nil }
         var team = clubs[club].includingInjuredReserve(market.reserves)
         team.players.removeAll { $0.position != player.position || $0.id == releasing || $0.id == player.id }
         team.players.append(player)
@@ -76,9 +97,11 @@ extension Career {
             .filter { $0.player.weeksOut == 0 }
         let seats = player.position.startingJobs(in: team.plan)
         guard let rank = ranked.firstIndex(where: { $0.player.id == player.id }), rank >= seats,
-              let incumbent = ranked.prefix(seats).last else { return value }
-        value.preferredIncumbent = incumbent.player
-        return value
+              let incumbent = ranked.prefix(seats).last else { return nil }
+        // The contract review's depth rule, read from the coach's ranking: every starting job is ahead
+        // of him, and his gap to the last starter sets how much work remains.
+        let gap = ranked[rank].score - incumbent.score
+        return (incumbent.player, min(1, max(0.15, 0.83 + gap * 0.032 - 0.25)))
     }
 
     /// Names the coach's preferred incumbent with the observing club's scouted overall.
