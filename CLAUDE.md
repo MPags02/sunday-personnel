@@ -3,7 +3,7 @@
 Sunday Personnel is a single-player football front-office game: a seeded Swift engine (`Sources/PersonnelCore`), a SwiftUI iPhone app (`App/`, `UITests/`) and a Windows WPF client (`Windows/`) that runs the same engine. Read `README.md` and `docs/game-design.md` first.
 
 ## Rules that always apply
-- **Never show a hidden rating.** True skills and `p.grade` must not reach the GM's screens, GM-visible ordering or any club's decision. Use the observing club's read: `staffGrade`, `staffSkills(of:for:)`, `staffNewcomerRank`, `weakestStarterRead`, the college scouting read for prospects, or the public agent read when the observer is the player's agent.
+- **Own roster exact, opponents read (Michael, #237).** A club judges every player on its own roster, newcomers included, by his true ratings for its decisions (depth, game-day units and packages, retention, its own pricing). Players on other clubs, free agents and prospects are judged by the observing club's read: `staffGrade`, `staffSkills(of:for:)`, `staffNewcomerRank`, `weakestStarterRead`, the college scouting read for prospects, or the public agent read when the observer is the player's agent. `p.grade` and true skills never reach the GM's screens for other clubs' players. Whether GM screens show a newcomer's true ratings is still open (#239).
 - **Never change the human GM's choices or terms.** The GM controls his depth chart, offers, picks and staff. Coaches control play calls.
 - **Outside stats pages, play-by-play and box scores,** new UI shows the club's scouted overall beside a player's name. Trade values are the trade partner's opinion of both sides.
 - **Saved careers must still load.** New saved fields are optional; missing old data stays unknown.
@@ -34,3 +34,5 @@ Sunday Personnel is a single-player football front-office game: a seeded Swift e
 - #160: when a rival replaces a coordinator, it does a full evaluation of each candidate (roster fit, play caller, system, ability, price).
 - #133: rival coordinator reviews are broader and follow NFL practice, with slightly less turnover. Some coordinators stay indefinitely; others move around.
 - #95: corners and receivers, not safeties, compete for the two punt gunner jobs.
+- #237: own roster exact, opponents read. A club judges its own players (newcomers included) by true ratings; other clubs' players, free agents and prospects by its read.
+- #234: QB pay should line up more closely with NFL cap shares; flatten the elite QB curve with the damping other positions use.
