@@ -15,6 +15,10 @@ public struct PuntChart: Codable, Equatable {
     public var targetFromGoal: Int?
     public var placement: PuntPlacement?
     public var release: PuntRelease?
+    /// Only on a return where the runner got around the first gunner.
+    public var pursuit: PuntPursuit?
+    /// The coverage player who finished a return of ten or more yards. Shorter stops are the play's puntStopID.
+    public var returnTacklerID: Int?
     public var muff: PuntMuff?
     public var ending: Ending?
 

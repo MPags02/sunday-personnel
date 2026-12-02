@@ -31,7 +31,8 @@ final class CompletedTackleTests: XCTestCase {
             XCTAssertTrue(unit.contains(credit.playerID))
             func record(_ id: Int, assisted: Bool) {
                 var line = observed[id] ?? TackleLine()
-                if special { line.puntReturnStops += 1 }
+                if special && play.puntStopID != nil { line.puntReturnStops += 1 }
+                else if special { line.puntTacklesAtTenOrMore = (line.puntTacklesAtTenOrMore ?? 0) + 1 }
                 else if assisted { line.assists += 1 }
                 else if credit.assistID != nil { line.withAssist += 1 }
                 else { line.solo += 1 }
@@ -89,7 +90,8 @@ final class CompletedTackleTests: XCTestCase {
                 XCTAssertNotNil(play.returnerID)
                 XCTAssertNil(play.puntFairCatch)
                 XCTAssertNil(play.puntChart?.muff)
-                XCTAssertEqual(credit.playerID, play.puntStopID)
+                XCTAssertEqual(credit.playerID, play.puntStopID ?? play.puntChart?.returnTacklerID)
+                XCTAssertEqual(play.puntStopID != nil, try XCTUnwrap(play.returnYards) < 10)
                 seen.insert("punt")
             case .interception:
                 let run = try XCTUnwrap(play.interceptionRun)

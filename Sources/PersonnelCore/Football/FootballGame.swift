@@ -1050,8 +1050,9 @@ public struct FootballGame {
                                            aggression: rosters[receiver].club.plan.aggression, seed: random.state)
         let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
         let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
+        let landingX = kickSide * (80.0 / 3.0 - placed.room)
         let release = PuntRelease.resolve(coverage: coverage, returning: returning, help: help, distance: distance,
-                                         landingX: kickSide * (80.0 / 3.0 - placed.room), hang: hang, seed: random.state)
+                                         landingX: landingX, hang: hang, seed: random.state)
         event.puntChart?.release = release
         let leftArrived = release.first.gunnerID == release.left.gunnerID
         let gunner = coverage[leftArrived ? 2 : 3]
@@ -1104,8 +1105,21 @@ public struct FootballGame {
             return
         }
         let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + space * 0.002)
-        let daylight = random.unit() < escape ? random.integer(18...89) : 0
-        let gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded()) + daylight))
+        // Beating the first gunner sends the runner on an angle; the same single draw as before.
+        let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
+        var gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
+        var tackler: Athlete? = gunner
+        if let outwardSlope, gain < landing {
+            let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
+                                             space: space, landingX: landingX, firstGain: gain, outwardSlope: outwardSlope,
+                                             release: release, seed: random.state)
+            let finish = PuntPursuit.finish(runner: runner, gunner: gunner, cover: next.pursuer, blocker: next.blocker,
+                                            punter: punter, firstGain: gain, roomToSideline: next.roomToSideline,
+                                            outwardSlope: outwardSlope, goal: landing, space: space, seed: random.state)
+            gain = finish.yards
+            event.puntChart?.pursuit = finish.chart
+            tackler = coverage.first { $0.id == finish.chart.tacklerID }
+        }
         event.returnerID = runner.id
         event.returnYards = gain
         chargeReturnWork(to: runner, yards: gain)
@@ -1113,9 +1127,13 @@ public struct FootballGame {
         if gain == landing {
             touchdown(for: receiver, event: &event)
         } else {
-            if gain < 10 {
-                event.puntStopID = gunner.id
-                event.detail += " \(gunner.name) made the stop."
+            if let tackler {
+                // A short stop keeps its own coverage stat. Longer returns still credit the actual tackler.
+                if gain < 10 { event.puntStopID = tackler.id } else { event.puntChart?.returnTacklerID = tackler.id }
+                event.detail += " \(tackler.name) made the stop."
+            } else {
+                event.ranOutOfBounds = true
+                event.detail += " \(runner.name) went out of bounds."
             }
             changePossession(at: start + gain)
         }
@@ -1274,7 +1292,7 @@ public struct FootballGame {
             }
         } else if roll < specialistRisk + 0.005, let id = event.returnerID {
             // Only a live return exposes the runner. A tackle credited on a punt can expose the gunner.
-            let tackler = event.puntStopID
+            let tackler = event.puntStopID ?? event.puntChart?.returnTacklerID
             let onCoverage = tackler != nil && check.unit() < 0.5
             let team = onCoverage ? kickingSide : 1 - kickingSide
             let selected = onCoverage ? tackler : id

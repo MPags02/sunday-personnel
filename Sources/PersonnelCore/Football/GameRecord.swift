@@ -550,7 +550,9 @@ public struct GameRecord: Codable, Equatable {
                 players[tackle.playerID, default: PlayerLine()].recordTackle(first)
                 players[assist, default: PlayerLine()].recordTackle(.assist)
             } else {
-                players[tackle.playerID, default: PlayerLine()].recordTackle(event.kind == .punt ? .puntCoverage : .solo)
+                let role: PlayerLine.TackleRole = event.kind != .punt ? .solo
+                    : (event.puntStopID == nil ? .longerPuntCoverage : .puntCoverage)
+                players[tackle.playerID, default: PlayerLine()].recordTackle(role)
             }
         }
         homePoints += event.points(for: homeID)

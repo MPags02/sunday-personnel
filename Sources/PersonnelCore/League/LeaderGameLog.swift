@@ -28,7 +28,8 @@ struct LeagueGameStats: Codable, Equatable {
             }
             if let tackles = line.recordedTackles {
                 for (key, count) in [("soloStops", tackles.solo), ("primaryStopsWithHelp", tackles.withAssist),
-                                     ("tackleAssists", tackles.assists), ("recordedPuntStops", tackles.puntReturnStops)] where count > 0 {
+                                     ("tackleAssists", tackles.assists), ("recordedPuntStops", tackles.puntReturnStops),
+                                     ("longPuntTackles", tackles.puntTacklesAtTenOrMore ?? 0)] where count > 0 {
                     totals[key, default: [:]][id] = count
                 }
             }
@@ -111,7 +112,8 @@ struct LeagueGameStats: Codable, Equatable {
         if count("fgAttempts") > 0 { game.facts.append(("Field goals", "\(count("fieldGoals"))/\(count("fgAttempts")) FG")) }
         if count("punts") > 0 { game.facts.append(("Punting", "\(count("punts")) \(count("punts") == 1 ? "punt" : "punts") · \(count("puntsInside20")) inside the 20")) }
         let tackles = TackleLine(solo: count("soloStops"), withAssist: count("primaryStopsWithHelp"),
-                                 assists: count("tackleAssists"), puntReturnStops: count("recordedPuntStops"))
+                                 assists: count("tackleAssists"), puntReturnStops: count("recordedPuntStops"),
+                                 puntTacklesAtTenOrMore: totals["longPuntTackles"]?[player])
         game.facts += tackles.statFacts
         let lossCount = count(LeaderStat.tacklesForLoss.rawValue)
         if lossCount > 0 {
