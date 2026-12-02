@@ -118,7 +118,14 @@ final class RivalTradeDeskTests: XCTestCase {
             XCTAssertEqual(need.position, position)
             XCTAssertEqual(need.purpose, .successor)
             XCTAssertTrue(need.reason.contains(game.clubs[rival].players[starter].name))
-            game.clubs[rival].players[successor].skills = skills(76)
+            // A young reserve the club's staff reads within six points of the veteran ends the search.
+            let veteranRead = game.staffGrade(of: game.clubs[rival].players[starter], for: rival)
+            let level = try XCTUnwrap(stride(from: 70.0, through: 99.0, by: 1.0).first { level in
+                var trial = game
+                trial.clubs[rival].players[successor].skills = skills(level)
+                return trial.staffGrade(of: trial.clubs[rival].players[successor], for: rival) >= veteranRead - 6
+            })
+            game.clubs[rival].players[successor].skills = skills(level)
             XCTAssertNil(game.rivalTradeNeed(for: rival))
         }
     }
