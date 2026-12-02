@@ -53,6 +53,57 @@ final class DimePersonnelTests: XCTestCase {
         }
     }
 
+    /// Every coverage skill is equal, so each player's inside-coverage value is that number.
+    private func club(_ league: Career, linebacker: Double, backups: Double) -> GameClub {
+        var club = league.clubs[1]
+        club.plan.defensiveAdaptation = 0.5
+        let weakSide = club.depth(at: .lb)[1].id
+        let reserves = Set(club.depth(at: .cb).dropFirst(3).map(\.id) + club.depth(at: .s).dropFirst(2).map(\.id))
+        for i in club.players.indices {
+            let level = club.players[i].id == weakSide ? linebacker : reserves.contains(club.players[i].id) ? backups : nil
+            if let level {
+                club.players[i].skills = Skills(power: level, speed: level, technique: level, awareness: level,
+                                                hands: level, stamina: 90)
+            }
+        }
+        return club
+    }
+
+    func testABetterCoveringLinebackerKeepsTheJobOnAShareOfDimeCalls() throws {
+        let league = Career(seed: 51_832)
+        let attackers = try AvailableRoster(league.clubs[0])
+        func sixth(_ club: GameClub, _ draw: Double) throws -> Position? {
+            try Formation(attackers: attackers, defenders: AvailableRoster(club), nickel: true, heavy: false,
+                          targetDraw: 0.64, leftEdge: false, offensiveWear: [:], defensiveWear: [:],
+                          requestDime: true, dimeDraw: draw).personnel.dimeBack
+        }
+        // Willingness is 6.5 at middling adaptation, so an 80 linebacker holds a 10-point edge
+        // over 63.5 backups: half of the share that makes him certain to stay.
+        let graded = club(league, linebacker: 80, backups: 63.5)
+        XCTAssertNil(try sixth(graded, 0))
+        XCTAssertNil(try sixth(graded, 0.45))
+        XCTAssertNotNil(try sixth(graded, 0.55))
+        XCTAssertNotNil(try sixth(graded, 0.99))
+        let certain = club(league, linebacker: 96, backups: 40)
+        XCTAssertNil(try sixth(certain, 0.99))
+        let even = club(league, linebacker: 70, backups: 70)
+        XCTAssertNotNil(try sixth(even, 0))
+    }
+
+    func testGamesUseSomeDimeAgainstAModeratelyBetterCoveringLinebacker() throws {
+        let league = Career(seed: 51_832)
+        func dimeSnaps(_ defense: GameClub) throws -> Int {
+            var count = 0
+            for seed in 1...6 as ClosedRange<UInt64> {
+                var game = try FootballGame(home: defense, away: league.clubs[0], seed: seed)
+                count += game.finish().events.filter { $0.offenseID == league.clubs[0].id && $0.personnel?.dimeBack != nil }.count
+            }
+            return count
+        }
+        XCTAssertGreaterThan(try dimeSnaps(club(league, linebacker: 80, backups: 63.5)), 0)
+        XCTAssertEqual(try dimeSnaps(club(league, linebacker: 96, backups: 40)), 0)
+    }
+
     func testUnavailableReservesLeaveTheNaturalNickelLineupIntact() throws {
         let league = Career(seed: 51_832)
         let attackers = try AvailableRoster(league.clubs[0])

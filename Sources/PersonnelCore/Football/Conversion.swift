@@ -91,9 +91,11 @@ enum Conversion {
             let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
             let package = defending.club.plan.package(against: offense, quarter: quarter, seconds: seconds,
                 margin: margin, down: 1, distance: 2, spot: 98, draw: draw.unit())
+            var dimeStream = RandomSource(seed: draw.state ^ 0x3c6ef372fe94f82b)
             let group = Formation(attackers: scoring, defenders: defending, nickel: package != .base, heavy: heavy,
                                   targetDraw: draw.unit(), leftEdge: draw.unit() < 0.5, offensiveWear: wear,
-                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime)
+                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime,
+                                  dimeDraw: dimeStream.unit())
             formation = group
             passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
             // Preview the available pass independently of the draw that will choose a run or a pass.
