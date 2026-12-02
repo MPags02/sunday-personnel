@@ -512,9 +512,13 @@ public enum Passing {
             lastStep(lane: lane, unblocked: unblocked, quarterback: qb)
         }
 
-        func outcome(_ result: PassResult, _ yards: Int, pocket: PocketMovement? = nil) -> PassEvidence {
+        func outcome(_ result: PassResult, _ yards: Int, pocket: PocketMovement? = nil, chase: EscapePursuit? = nil) -> PassEvidence {
             var finish: SackFinish?
-            if result == .sacked, let front = matchup.rushPersonnel {
+            if let chase {
+                // Only the rusher who ran him down reaches him before he is stopped.
+                finish = SackFinish.resolve(quarterback: qb, rushers: [.init(player: chase.pursuer, contact: chase.contact)], seed: seed)
+                onContact(PassContactFacts(rushes: [PocketRush(rusher: chase.pursuer, lastStep: chase.contact - chase.freeAt, contact: chase.contact)]))
+            } else if result == .sacked, let front = matchup.rushPersonnel {
                 func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> SackFinish.Approach {
                     .init(player: rusher, contact: max(0.65, threat) + travelToQB(lane: lane, unblocked: free))
                 }
@@ -529,7 +533,8 @@ public enum Passing {
                 }))
             }
             let contact = finish?.firstContact ?? actionTime
-            let sackDepth = pocket?.depth(contact: contact, secured: finish?.securedAt ?? contact)
+            let sackDepth = chase.map { $0.spot(secured: finish?.securedAt ?? $0.contact) }
+                ?? pocket?.depth(contact: contact, secured: finish?.securedAt ?? contact)
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: contact, separated: open, pressured: pressured, result: result,
                          yards: sackDepth.map { SackFinish.yards(depth: $0, field: 100 - matchup.yardsToGoal) } ?? yards)
@@ -625,6 +630,21 @@ public enum Passing {
             return outcome(.scrambled, run.yards)
         }
 
+        /// The rusher of the lane he escapes through comes free once that block breaks and chases him to the line.
+        func escapeChase(_ path: QuarterbackEscape) -> EscapePursuit? {
+            guard let front = matchup.rushPersonnel else { return nil }
+            var lane: [(Athlete, Double)] = []
+            if path.lane == .edge { lane.append((front.edge, protectedEdge)) }
+            else if matchup.interiorRush != nil { lane.append((front.inside, protectedInside)) }
+            if let blitz = matchup.blitz, blitz.lane == path.lane { lane.append((blitz.rusher, extra)) }
+            guard let free = lane.min(by: { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 < $1.1 }), free.1.isFinite else { return nil }
+            let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
+                                        sawPressure: true, quarterback: qb, seed: seed)
+            let start = pressure + path.crossing
+            return EscapePursuit.chase(lane: path.lane, quarterback: qb, start: start, depth: pocket.depth(at: start),
+                                       pursuer: free.0, freeAt: max(0.65, free.1))
+        }
+
         if !pressured, !open, next?.read.open == false, let duties = matchup.duties {
             let outlet = maxProtect ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
                                                             learning: matchup.coverageLearning, seed: seed).chart
@@ -666,6 +686,11 @@ public enum Passing {
                 }
             } else if path.clearsRush(qb: qb, sawPressure: sawPressure, draw: escape) {
                 actionTime = pressure + path.crossing
+                if let chase = escapeChase(path) {
+                    target = nil
+                    actionTime = chase.contact
+                    return outcome(.sacked, 0, chase: chase)
+                }
                 return finishScramble(path, from: firstRusher)
             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
                 if let read = next?.read {
