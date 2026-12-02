@@ -150,11 +150,7 @@ public struct SigningDepth {
 }
 
 extension GameClub {
-    /// Keep incumbents ahead on tied staff grades and preserve their relative order.
-    func preferredSigningRank(for player: Athlete, aheadOf depth: ArraySlice<Athlete>) -> Int? {
-        preferredNewcomerRank(for: player, aheadOf: depth) { Evaluation.grade($0, observer: id) }
-    }
-
+    /// Keep incumbents ahead on tied grades and preserve their relative order.
     func preferredNewcomerRank(for player: Athlete, aheadOf depth: ArraySlice<Athlete>, grade: (Athlete) -> Int) -> Int? {
         let arrivalGrade = grade(player)
         return depth.firstIndex { grade($0) < arrivalGrade }

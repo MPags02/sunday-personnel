@@ -447,7 +447,9 @@ public extension Career {
             && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
         if let reference { notes += " Based on \(reference.deals) comparable deals." }
-        let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm)
+        let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm) {
+            overallRead(of: $0, by: scout)
+        }
         let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
         if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
@@ -895,7 +897,7 @@ public extension Career {
             m.counters?[p.id] = nil
             if (freeAgency || winner.releasing != nil) && winner.clubID != user {
                 let depth = clubs[winner.clubID].depth(at: p.position)
-                if let place = clubs[winner.clubID].preferredSigningRank(for: p, aheadOf: depth.dropLast()) {
+                if let place = staffNewcomerRank(for: p, among: depth.dropLast(), club: winner.clubID) {
                     clubs[winner.clubID].move(p.id, to: place)
                 }
             }

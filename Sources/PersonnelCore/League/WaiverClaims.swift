@@ -66,6 +66,13 @@ extension Career {
         market?.reserves?.waivers[i].exits?[club] = nil
     }
 
+    /// The slot a club's staff gives a newcomer: ahead of the first player in `depth` it reads lower, by its own read
+    /// of him and of each player already there. A waiver claim also goes ahead of an injured player.
+    func staffNewcomerRank(for newcomer: Athlete, among depth: ArraySlice<Athlete>, club: Int, aheadOfInjured: Bool = false) -> Int? {
+        let grade = staffGrade(of: newcomer, for: club)
+        return depth.firstIndex { (aheadOfInjured && $0.weeksOut > 0) || staffGrade(of: $0, for: club) < grade }
+    }
+
     /// The club's staff read of the player in its last starting seat, ranking healthy starters and starters due back
     /// from injured reserve by that read. Nil when the club lacks a full set. A rival's waiver and upgrade screens
     /// compare newcomers with it.
@@ -142,10 +149,8 @@ extension Career {
                 clubs[id] = opening.club
                 clubs[id].players.append(waiver.athlete)
                 if id != userClub {
-                    let grade = Evaluation.grade(waiver.athlete, observer: id)
-                    let rank = opening.club.depth(at: waiver.athlete.position).firstIndex {
-                        $0.weeksOut > 0 || Evaluation.grade($0, observer: id) < grade
-                    } ?? opening.club.depth(at: waiver.athlete.position).count
+                    let depth = opening.club.depth(at: waiver.athlete.position)
+                    let rank = staffNewcomerRank(for: waiver.athlete, among: depth[...], club: id, aheadOfInjured: true) ?? depth.count
                     clubs[id].move(waiver.id, to: rank)
                 }
                 if !audience.contains(id) { audience.append(id) }

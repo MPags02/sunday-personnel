@@ -165,7 +165,7 @@ extension Career {
             return regular
         }
         return ReturnJobValue.assess(player, club: club, film: observations(player.id), weeks: 18,
-                                     filmFor: observations)?.depthMerit ?? 0
+                                     filmFor: observations) { staffGrade(of: $0, for: club.id) }?.depthMerit ?? 0
     }
 
     /// Price a real offer for the assignment left open after cuts, using the players and guarantees still on the roster.

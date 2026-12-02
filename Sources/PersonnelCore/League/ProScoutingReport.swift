@@ -209,6 +209,12 @@ public extension Career {
                                  lastSeasonTeammate: known, matchingSnaps: matching, skillMargin: known ? 0 : margin * scale)
     }
 
+    /// One observer's overall read: a club's staff read, or the agent's public read when the observer is nil.
+    func overallRead(of player: Athlete, by observer: Int?) -> Int {
+        guard let observer else { return proScoutingReport(for: player, observer: nil, quality: 65).assessment }
+        return staffGrade(of: player, for: observer)
+    }
+
     /// The club's read of each individual skill, from the same evidence as its overall read.
     /// A player the club had on its roster last season is known. A nil observer is the agent's public read.
     func staffSkills(of player: Athlete, for observer: Int?) -> Skills {

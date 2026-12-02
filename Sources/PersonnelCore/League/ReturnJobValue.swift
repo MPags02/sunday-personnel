@@ -15,8 +15,9 @@ struct ReturnJobValue: Equatable {
         return Int(share * specialist * durability / 50) * 50
     }
 
+    /// `read` is the observer's overall read, used to place a newcomer on the projected depth chart.
     static func assess(_ player: Athlete, club: GameClub, film: PlayerLine, weeks: Int,
-                       filmFor: (Int) -> PlayerLine) -> Self? {
+                       filmFor: (Int) -> PlayerLine, read: (Athlete) -> Int) -> Self? {
         guard let split = film.returnBreakdown, player.weeksOut < weeks,
               split.kickoffs.attempts >= 3 || split.punts.attempts >= 3 else { return nil }
         var depth = club
@@ -28,7 +29,7 @@ struct ReturnJobValue: Equatable {
             depth.players.append(player)
             // Rivals actually place a signing here. The same proposed position
             // is offered to the GM; this projection never edits his depth chart.
-            if let rank = depth.preferredSigningRank(for: player, aheadOf: peers[...]) {
+            if let rank = depth.preferredNewcomerRank(for: player, aheadOf: peers[...], grade: read) {
                 depth.move(player.id, to: rank)
             }
         }

@@ -54,6 +54,9 @@ final class ReturnJobValueTests: XCTestCase {
         XCTAssertLessThan(career.evaluation(of: player, for: club.id).estimate, good.estimate)
     }
 
+    /// These examples place a projected arrival with the club's read of players it has no film on.
+    private func noFilm(_ club: GameClub) -> (Athlete) -> Int { { Evaluation.grade($0, observer: club.id) } }
+
     func testSmallUnclassifiedAndInterceptionSamplesDoNotPriceAJob() {
         let (club, player, _) = example()
         var legacy = PlayerLine()
@@ -64,7 +67,7 @@ final class ReturnJobValueTests: XCTestCase {
         var other = legacy
         other.returnBreakdown = picks
         for sample in [measured(1, yards: 96), legacy, other] {
-            XCTAssertNil(ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() }))
+            XCTAssertNil(ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() }, read: noFilm(club)))
         }
     }
 
@@ -72,7 +75,7 @@ final class ReturnJobValueTests: XCTestCase {
         var (club, player, incumbent) = example()
         club.players.append(player)
         func job(_ roster: GameClub, _ film: PlayerLine) -> ReturnJobValue? {
-            ReturnJobValue.assess(player, club: roster, film: film, weeks: 18, filmFor: { _ in self.measured(20, yards: 200) })
+            ReturnJobValue.assess(player, club: roster, film: film, weeks: 18, filmFor: { _ in self.measured(20, yards: 200) }, read: noFilm(roster))
         }
         let punt = measured(20, yards: 360)
         let whole = try XCTUnwrap(job(club, punt))
@@ -96,9 +99,9 @@ final class ReturnJobValueTests: XCTestCase {
         var reserve = club
         reserve.players.append(player)
         let sample = measured(22, yards: 385)
-        let actualReserve = ReturnJobValue.assess(player, club: reserve, film: sample, weeks: 18, filmFor: { _ in PlayerLine() })
+        let actualReserve = ReturnJobValue.assess(player, club: reserve, film: sample, weeks: 18, filmFor: { _ in PlayerLine() }, read: noFilm(reserve))
         XCTAssertNotNil(actualReserve)
-        let projectedArrival = ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() })
+        let projectedArrival = ReturnJobValue.assess(player, club: club, film: sample, weeks: 18, filmFor: { _ in PlayerLine() }, read: noFilm(club))
         XCTAssertNil(projectedArrival)
         XCTAssertFalse(club.players.contains { $0.id == player.id })
     }
