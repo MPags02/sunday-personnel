@@ -303,8 +303,8 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             }
             let inherited = m.extensions[p.id].map { [$0.tradeExtensionLabel] } ?? []
             let detail = g.openingDepthFile(for: p, club: club.id, with: context + inherited).joined(separator: "\n\n")
-            let seasons = g.priorSeasons(p.id).reversed().map { season in
-                (g.seasonStatLines(season, at: p.position) + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
+            let seasons = g.careerYears(for: p.id).reversed().map { entry in
+                g.careerYearLines(entry, at: p.position, observer: g.userClub).joined(separator: "\n")
             }
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
@@ -567,8 +567,8 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
             history.append(g.collegeEntry(for: file))
         }
     }
-    for season in (g.playerHistory?[a.id] ?? []).reversed() {
-        history.append((g.seasonStatLines(season, at: a.position) + season.developmentNotes(at: a.position, observer: observer)).joined(separator: "\n"))
+    for entry in g.careerYears(for: a.id).reversed() {
+        history.append(g.careerYearLines(entry, at: a.position, observer: observer).joined(separator: "\n"))
     }
     return history
 }

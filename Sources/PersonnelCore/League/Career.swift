@@ -84,6 +84,8 @@ public struct Career: Codable, Equatable, Identifiable {
     var leagueGameStats: [LeagueGameStats]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
+    // Weekly between-teams checks after each season closes. Older saves have none.
+    public var unsignedSeasons: UnsignedSeasonArchive?
     var seasonInstruction: SeasonInstruction?
     var developmentSeed: UInt64?
     public var random: RandomSource

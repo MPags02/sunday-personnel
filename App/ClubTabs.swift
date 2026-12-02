@@ -489,7 +489,7 @@ struct AthleteCard: View {
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                     }
-                    if !seasons.isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+                    if !career.careerYears(for: athlete.id).isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
                         NavigationLink("Career history") { careerHistory }
                     }
                 }
@@ -561,6 +561,8 @@ struct AthleteCard: View {
         }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
+    private var careerYears: [CareerYear] { store.career?.careerYears(for: athlete.id) ?? [] }
+
     private var careerHistory: some View {
         List {
             if let protection = store.career?.careerProtectionHeadline(for: athlete) {
@@ -569,21 +571,34 @@ struct AthleteCard: View {
             if let awards = store.career?.awardHistory(for: athlete.id), !awards.isEmpty {
                 Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
             }
-            if let career = store.career, !career.priorSeasons(athlete.id).isEmpty {
+            if let career = store.career, !careerYears.isEmpty {
                 Section("Career history") {
-                    ForEach(career.priorSeasons(athlete.id).reversed()) { season in
-                        let lines = career.seasonStatLines(season, at: athlete.position)
-                        VStack(alignment: .leading) {
-                            Text(lines[0]).font(.headline)
-                            Text(lines[1])
-                            gameLogLink(year: season.year, career: career)
-                            ForEach(Array(lines.dropFirst(2)), id: \.self) { Text($0).font(.caption) }
-                            if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
-                            if season.development != nil {
-                                DisclosureGroup("Development review") {
-                                    ForEach(season.developmentNotes(at: athlete.position, observer: store.career?.userClub), id: \.self) { Text($0).font(.caption) }
+                    ForEach(careerYears.reversed()) { entry in
+                        if let season = entry.season {
+                            let lines = career.seasonStatLines(season, at: athlete.position)
+                            VStack(alignment: .leading) {
+                                Text(lines[0]).font(.headline)
+                                Text(lines[1])
+                                if let status = entry.status {
+                                    Text(status).font(.subheadline.weight(.semibold))
+                                        .accessibilityIdentifier("career-year-status-\(entry.year)")
+                                }
+                                gameLogLink(year: season.year, career: career)
+                                ForEach(Array(lines.dropFirst(2)), id: \.self) { Text($0).font(.caption) }
+                                if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
+                                if season.development != nil {
+                                    DisclosureGroup("Development review") {
+                                        ForEach(season.developmentNotes(at: athlete.position, observer: store.career?.userClub), id: \.self) { Text($0).font(.caption) }
+                                    }
                                 }
                             }
+                        } else {
+                            // A year inside the career with no season file: confirmed time between teams, or unknown.
+                            VStack(alignment: .leading) {
+                                Text(String(entry.year)).font(.headline)
+                                Text(entry.status ?? "No club record")
+                            }.accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("career-year-status-\(entry.year)")
                         }
                     }
                 }

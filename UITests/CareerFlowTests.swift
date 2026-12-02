@@ -416,6 +416,35 @@ final class CareerFlowTests: XCTestCase {
         development.tap()
         XCTAssertTrue(app.navigationBars["Development"].waitForExistence(timeout: 10))
         capture("Player development", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // The closed season says whether a backup was signed, on the practice squad, injured or between teams.
+        let yearStatus = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'career-year-status-'")).firstMatch
+        var filedStatus = false
+        statusSearch: for position in ["QB", "TE", "RB", "WR"] {
+            if position != "QB" {
+                tap(app.buttons["depth-position"], app: app)
+                tap(app.buttons[position], app: app)
+            }
+            for slot in (2...5).reversed() {
+                let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "\(position)\(slot)")).firstMatch
+                guard backup.waitForExistence(timeout: 3) else { continue }
+                tap(backup, app: app)
+                let history = app.buttons["Career history"]
+                if history.waitForExistence(timeout: 5) {
+                    tap(history, app: app)
+                    if yearStatus.waitForExistence(timeout: 3) { filedStatus = true; break statusSearch }
+                    app.navigationBars.buttons.element(boundBy: 0).tap()
+                }
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
+        }
+        XCTAssertTrue(filedStatus, "No listed backup has a season status in his career history.")
+        assertVisibleWithoutScrolling(yearStatus, in: app)
+        XCTAssertTrue(["weekly check", "Practice squad", "Injury on file"].contains { yearStatus.label.contains($0) }, yearStatus.label)
+        capture("Career history season status", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         selectTab("Office", in: app)
         tap(app.buttons["Review expiring contracts"], app: app)
         XCTAssertTrue(app.navigationBars["Expiring contracts"].waitForExistence(timeout: 10))

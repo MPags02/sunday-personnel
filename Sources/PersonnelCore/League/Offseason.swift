@@ -69,6 +69,11 @@ public extension Career {
         let attendance = m.trainingThisSeason
         let practiceFiles = attendance?.completePracticeFiles(for: year) ?? [:]
         m.lastTrainingSeason = attendance
+        if let attendance {
+            var files = unsignedSeasons ?? UnsignedSeasonArchive()
+            files.file(attendance)
+            unsignedSeasons = files
+        }
         m.trainingThisSeason = nil
         m.news = []
         let practicePlayers = Set((m.reserves?.practice ?? [:]).values.flatMap { $0.map(\.id) })

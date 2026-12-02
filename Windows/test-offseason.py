@@ -834,6 +834,10 @@ def test(engine, saves):
             page = send("job", key=page["rows"][0]["key"])
         assert page["phase"] == "Retention"
         retention = send("view", screen="Roster")["rows"]
+        statuses = [n.splitlines()[2] for r in retention for n in r.get("careerNotes", [])
+                    if len(n.splitlines()) > 2 and n.splitlines()[2].endswith("No game snaps")]
+        assert any("weekly check" in n or n.startswith(("Practice squad", "Injury on file")) for n in statuses), \
+            "A closed season says what the league file confirms about a player's year without snaps."
         review_link = next(a for a in page["actions"] if a["title"] == "Review expiring contracts")
         review = send("view", screen=review_link["option"])
         expiring = {r["key"]: r for r in retention if r["cells"][-1] == "Expiring"}
