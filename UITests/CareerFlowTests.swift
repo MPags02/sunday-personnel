@@ -779,20 +779,22 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Team", in: app)
         XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
-        tap(app.buttons["depth-position"], app: app)
-        tap(app.buttons["OT"], app: app)
-        // A rookie has no earlier season, so use the first listed tackle who played in both. A tackle who has not
-        // played this season shows last season's line, so require the current year.
+        // A rookie has no earlier season, and a lineman can have played only special teams last year. Use the
+        // first listed tackle, guard or center who blocked in both. A lineman who has not played this season
+        // shows last season's line, so require the current year.
         let currentYear = "2026 regular season"
         let season = app.buttons["player-season-headline"]
         let total = app.staticTexts["career-protection-total"]
         let previous = app.staticTexts.matching(NSPredicate(format:
             "label CONTAINS 'charted pass block' AND NOT label BEGINSWITH 'Career regular season'")).firstMatch
         var firstWeek = ""
-        for slot in 1...4 {
-            let tackle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "OT\(slot)")).firstMatch
-            guard tackle.waitForExistence(timeout: 5) else { break }
-            tap(tackle, app: app)
+        search: for position in ["OT", "OG", "C"] {
+          tap(app.buttons["depth-position"], app: app)
+          tap(app.buttons[position], app: app)
+          for slot in 1...3 {
+            let lineman = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "\(position)\(slot) ")).firstMatch
+            guard lineman.waitForExistence(timeout: 5) else { break }
+            tap(lineman, app: app)
             if season.waitForExistence(timeout: 10), season.label.hasPrefix(currentYear),
                season.label.contains("charted pass block") {
                 let played = season.label
@@ -803,13 +805,14 @@ final class CareerFlowTests: XCTestCase {
                 if previous.exists {
                     firstWeek = played
                     for _ in 0..<4 where !total.isHittable { app.swipeDown() }
-                    break
+                    break search
                 }
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
             app.navigationBars.buttons.element(boundBy: 0).tap()
+          }
         }
-        XCTAssertFalse(firstWeek.isEmpty, "No listed tackle played both this week and last season.")
+        XCTAssertFalse(firstWeek.isEmpty, "No listed lineman blocked both this week and last season.")
         assertVisibleWithoutScrolling(total, in: app)
         let counts = total.label.replacingOccurrences(of: "Career regular season · ", with: "")
         XCTAssertTrue(counts.contains("sack") && counts.contains("charted pass block"), counts)
