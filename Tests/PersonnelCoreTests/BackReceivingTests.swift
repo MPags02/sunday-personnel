@@ -124,7 +124,8 @@ final class BackReceivingTests: XCTestCase {
 
     /// Checks the next series after every interception in order, and counts each kind of start.
     private func checkNextSeries(_ events: [PlayEvent], returns: inout Int, touchbacks: inout Int, emerged: inout Int) throws {
-        for (pick, next) in zip(events, events.dropFirst()) where pick.kind == .interception {
+        // An interceptor who loses the ball restarts by the loose-ball rules (#218), which have their own tests.
+        for (pick, next) in zip(events, events.dropFirst()) where pick.kind == .interception && pick.contactFumble == nil {
             let air = try XCTUnwrap(pick.pass?.targetAirYards)
             let origin = min(100, max(-9, 100 - pick.spot - air))
             let startingSpot = pick.interceptionRun?.returnFrom ?? origin

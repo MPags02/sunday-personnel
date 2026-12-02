@@ -5,7 +5,8 @@ final class HalftimeKickTests: XCTestCase {
     func testFirstHalfHurryCanSpikeWithTheSamePlayersOrSendTheKickUnitOnFourth() throws {
         let clubs = Career(seed: 69503).clubs
         var spikes = 0, kicksWithoutSpike = 0, kicksAfterSpike = 0
-        for fixture in 0..<128 {
+        // Search fixtures until three of each rare two-minute ending have been checked.
+        for fixture in 0..<512 {
             let home = fixture % clubs.count, away = (home + 1 + fixture / clubs.count) % clubs.count
             var match = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(69_500 + fixture))
             let game = match.finish()

@@ -15,7 +15,9 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
         XCTAssertFalse(roster.specialTeams(.kickRush).contains { [.c, .qb, .k, .p].contains($0.position) })
         let punt = roster.specialTeams(.puntCoverage, specialist: punter)
         XCTAssertEqual(punt[1].id, reserveCenter.id)
-        XCTAssertEqual(punt[SpecialTeamsUnit.puntGunnerSlots].map(\.position), [.cb, .wr])
+        // Corners and receivers compete for the two outside jobs (#95).
+        XCTAssertTrue(punt[SpecialTeamsUnit.puntGunnerSlots].allSatisfy { [.cb, .wr].contains($0.position) })
+        XCTAssertEqual(Set(punt.map(\.id)).count, 11)
         let kickCoverage = roster.specialTeams(.kickoffCoverage, specialist: kicker)
         let kickReturn = roster.specialTeams(.kickoffReturn, specialist: roster.returner(for: .kickoff))
         let puntReturn = roster.specialTeams(.puntReturn, specialist: roster.returner(for: .punt))

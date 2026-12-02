@@ -45,6 +45,22 @@ extension AvailableRoster {
             let recent = club.plan.scrimmageLoad?[player.id] ?? 0
             return nextSeries + 6 * recent + 8 * wear[player.id, default: 0]
         }
+        if duty == .puntCoverage {
+            // Any corner or receiver can earn an outside job by beating the jam. Starters carry the same
+            // next-series cost as a starting corner, so one plays out there only when his release clearly wins.
+            var outside: [(player: Athlete, score: Double)] = []
+            for position in [Position.cb, .wr] {
+                let seats = position.startingJobs(in: club.plan)
+                for (rank, player) in (byPosition[position] ?? []).enumerated()
+                    where !assigned.values.contains(where: { $0.id == player.id }) {
+                    let cost = position == .cb ? cornerCost(rank, player)
+                        : (rank < seats ? 22 : 0) + 6 * (club.plan.scrimmageLoad?[player.id] ?? 0) + 8 * wear[player.id, default: 0]
+                    outside.append((player, duty.cornerFit(player) - cost))
+                }
+            }
+            outside.sort { $0.score == $1.score ? $0.player.id < $1.player.id : $0.score > $1.score }
+            for (slot, gunner) in zip(SpecialTeamsUnit.puntGunnerSlots, outside) { assigned[slot] = gunner.player }
+        }
         // The placekick rush also picks its corners by the outside rush and the next defensive series.
         if traveling || duty == .kickRush {
             var scores: [Int: Double] = [:]

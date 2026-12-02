@@ -7,6 +7,10 @@ final class KickingCornerTests: XCTestCase {
         let corners = club.depth(at: .cb)
         XCTAssertGreaterThanOrEqual(corners.count, 4)
         let outside = corners[0], gunner = corners[2], jammer = corners[3]
+        // Receivers also compete for the outside punt-coverage jobs (#95). Plain receivers leave this choice to the corners.
+        for i in club.players.indices where club.players[i].position == .wr {
+            club.players[i].skills = Skills(power: 55, speed: 55, technique: 55, awareness: 55, hands: 55, stamina: 70)
+        }
         for i in club.players.indices where club.players[i].position == .cb {
             let s: Skills
             switch club.players[i].id {
