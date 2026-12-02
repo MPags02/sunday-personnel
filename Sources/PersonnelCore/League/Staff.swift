@@ -166,8 +166,8 @@ public struct StaffOffice: Codable, Equatable {
 
     /// A coordinator can leave a successful staff for a head job. Both payrolls
     /// must cover the appointments before either club gives up its incumbent.
-    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int) -> Bool {
-        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year),
+    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int, successor: Int? = nil) -> Bool {
+        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year, successor: successor),
               change.blockedClub == nil else { return false }
         self = change.office
         return true
@@ -353,14 +353,19 @@ public extension Career {
         var changed = Set(vacancies)
         let successful = Standings.ranked(finish.standings).prefix(12).map(\.id)
         let staffBeforeSearches = front.staffs
+        var undecided = Set(vacancies)
         for id in vacancies where id != user {
+            undecided.remove(id)
             if random.unit() < 0.55 {
                 let first = random.integer(0...(successful.count - 1))
                 let role: StaffRole = random.unit() < 0.5 ? .offense : .defense
                 // A spring replacement hasn't worked for the team whose finish prompted the interview.
                 let interview = front.seasonCoordinator(role, clubs: successful, startingAt: first, before: staffBeforeSearches)
+                let successor = interview.flatMap { source, assistant in
+                    rivalSuccessor(replacing: assistant, at: source, in: front, headUndecided: undecided.contains(source))
+                }
                 if let (source, assistant) = interview,
-                   front.promote(assistant.id, from: source, to: id, year: year) {
+                   front.promote(assistant.id, from: source, to: id, year: year, successor: successor) {
                     if source == userClub {
                         front.coverDeparture(of: assistant, from: source, to: id, year: year, plan: clubs[source].plan)
                     }

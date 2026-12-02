@@ -73,7 +73,9 @@ extension StaffOffice {
         return head.callsOffense ? head : activeMember(.offense, at: club)
     }
 
-    func appointment(_ route: StaffHireRoute, at club: Int, year: Int) -> PlannedStaffAppointment? {
+    /// `successor` is the source club's own choice for the seat a promotion empties. Without one,
+    /// or when he is no longer available, the cheapest qualified coach covers it.
+    func appointment(_ route: StaffHireRoute, at club: Int, year: Int, successor: Int? = nil) -> PlannedStaffAppointment? {
         var next = self
         var hire: StaffMember
         var replacement: StaffMember?
@@ -94,7 +96,8 @@ extension StaffOffice {
                   let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
             hire = staffs[source][i]
             let eligible = coordinatorCandidates(for: hire.role, at: source)
-            guard var assistant = eligible.min(by: { $0.salary(as: hire.role) < $1.salary(as: hire.role) }) else { return nil }
+            let chosen = eligible.first { $0.id == successor }
+            guard var assistant = chosen ?? eligible.min(by: { $0.salary(as: hire.role) < $1.salary(as: hire.role) }) else { return nil }
             assistant.role = hire.role
             next.actingCoordinators?.removeAll { $0.club == source && $0.role == hire.role }
             next.staffs[source][i] = assistant
@@ -167,7 +170,12 @@ extension Career {
             guard clubs.indices.contains(source),
                   source == club || [.retention, .freeAgency, .draft, .camp].contains(market?.phase ?? .season) else { throw StaffError.unavailable }
         }
-        guard let change = front.appointment(route, at: club, year: year) else {
+        var successor: Int?
+        if case let .promotion(id, source) = route, source != club,
+           let coach = front.staffs[source].first(where: { $0.id == id }) {
+            successor = rivalSuccessor(replacing: coach, at: source, in: front)
+        }
+        guard let change = front.appointment(route, at: club, year: year, successor: successor) else {
             throw route.source == nil ? StaffError.unavailable : StaffError.budget
         }
         return change
