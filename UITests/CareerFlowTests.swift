@@ -781,7 +781,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
         tap(app.buttons["depth-position"], app: app)
         tap(app.buttons["OT"], app: app)
-        // A rookie has no earlier season, so use the first listed tackle who played in both.
+        // A rookie has no earlier season, so use the first listed tackle who played in both. A tackle who has not
+        // played this season shows last season's line, so require the current year.
+        let currentYear = "2026 regular season"
         let season = app.buttons["player-season-headline"]
         let total = app.staticTexts["career-protection-total"]
         let previous = app.staticTexts.matching(NSPredicate(format:
@@ -791,11 +793,18 @@ final class CareerFlowTests: XCTestCase {
             let tackle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "OT\(slot)")).firstMatch
             guard tackle.waitForExistence(timeout: 5) else { break }
             tap(tackle, app: app)
-            if season.waitForExistence(timeout: 10), season.label.contains("charted pass block") {
+            if season.waitForExistence(timeout: 10), season.label.hasPrefix(currentYear),
+               season.label.contains("charted pass block") {
                 let played = season.label
                 tap(app.buttons["Career history"], app: app)
                 XCTAssertTrue(total.waitForExistence(timeout: 10))
-                if previous.waitForExistence(timeout: 3) { firstWeek = played; break }
+                // Honors can push the season rows below the screen, where the list has not created them yet.
+                for _ in 0..<4 where !previous.waitForExistence(timeout: 2) { app.swipeUp() }
+                if previous.exists {
+                    firstWeek = played
+                    for _ in 0..<4 where !total.isHittable { app.swipeDown() }
+                    break
+                }
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
             app.navigationBars.buttons.element(boundBy: 0).tap()
