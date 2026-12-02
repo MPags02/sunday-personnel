@@ -844,8 +844,9 @@ final class CareerFlowTests: XCTestCase {
             clubPicker.tap()
             XCTAssertTrue(app.buttons[current].waitForExistence(timeout: 10))
             let other = try XCTUnwrap(app.buttons.allElementsBoundByIndex.first { !before.contains($0.label) && $0.label != current })
+            let otherName = other.label
             other.tap()
-            let switched = app.buttons.matching(NSPredicate(format: "label == %@", "Club, " + other.label)).firstMatch
+            let switched = app.buttons.matching(NSPredicate(format: "label == %@", "Club, " + otherName)).firstMatch
             XCTAssertTrue(switched.waitForExistence(timeout: 10))
             XCTAssertFalse(deepSafety.label.hasSuffix(", 0"), "Neither club recorded a deep safety assignment.")
         }
