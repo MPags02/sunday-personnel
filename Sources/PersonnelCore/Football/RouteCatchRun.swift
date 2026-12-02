@@ -71,7 +71,7 @@ enum RouteCatchRun {
             let trail = min(1, max(0, 0.5 - forward * 0.67))
             let closing = max(0.70, 1.00 + (defender.skills.speed - receiver.skills.speed) * 0.012)
             let near = min(1, max(0, (1.65 - distance) / 1.40))
-            let width = marker.position.lateral
+            let width = abs(marker.position.lateral)
             let excess = max(0, distance - 1.4)
             // A marker beside the runner can wrap him. A trailing marker outside arm's
             // reach first has to close the gap while the receiver is still moving.

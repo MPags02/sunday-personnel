@@ -89,7 +89,8 @@ public extension PlayEvent {
                 }
             }
             if pass.target == .downfield {
-                film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
+                // An underthrown deep ball is still a deep target, even after the receiver came back for it.
+                film.result += (pass.targetAirYards ?? 0) + (pass.cameBackYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }
             if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
             if let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
@@ -140,6 +141,9 @@ public extension PlayEvent {
                 let endZone = air > goal ? " · \(air - goal) yd into end zone" : ""
                 let bound = air == goal && pass.chartedEndZoneDepth != true ? "At least " : ""
                 film.chart.append(FilmFact(label: "Target depth", value: "\(bound)\(air) air yd" + endZone))
+                if let back = pass.cameBackYards {
+                    film.chart.append(FilmFact(label: "Underthrown", value: "Receiver came back \(back) yd"))
+                }
                 let afterCatch = yards - min(air, goal)
                 if kind == .completion, afterCatch > 0 || pass.catchLeverage != nil {
                     let leverage = pass.catchLeverage.map { " · " + $0.rawValue } ?? ""

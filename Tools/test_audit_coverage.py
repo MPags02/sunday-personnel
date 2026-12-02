@@ -44,6 +44,22 @@ class CoverageAccountingTests(unittest.TestCase):
             with self.subTest(play=wrong), self.assertRaises(ValueError):
                 record_catch_point(rows, wrong)
 
+    def test_an_underthrown_adjustment_is_an_open_deep_route_caught_dropped_or_knocked_away(self):
+        rows = defaultdict(Counter)
+        play = {"id": 21, "kind": "completion", "coverID": 6, "targetID": 4, "defensiveUnit": [6, 7]}
+        film = {"target": "downfield", "targetAirYards": 19, "cameBackYards": 3, "catchPointDefenderID": 6}
+        record_catch_point(rows, {**play, "pass": film})
+        record_catch_point(rows, {**play, "kind": "incompletion", "pass": {**film, "drop": True}})
+        record_catch_point(rows, {**play, "kind": "incompletion", "pass": {**film, "breakupByID": 6}})
+        self.assertEqual(rows["Primary defender"]["came_back_for_underthrown_ball"], 3)
+        for wrong in ({**film, "cameBackYards": 0}, {**film, "targetAirYards": 15}, {**film, "target": "underneath"},
+                      {k: v for k, v in film.items() if k != "targetAirYards"}):
+            with self.subTest(film=wrong), self.assertRaises(ValueError):
+                record_catch_point(rows, {**play, "pass": wrong})
+        for kind in ("interception", "incompletion"):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                record_catch_point(rows, {**play, "kind": kind, "defenderID": 6, "pass": film})
+
     def test_an_interception_counts_once_in_passes_defended(self):
         box = {"defensiveInterceptions": {"7": 1}, "passesDefended": {"7": 3, "8": 1}}
         game = {"year": 2026, "week": 1, "fixture": 3, "home": 0, "away": 1, "homePlayers": [7], "awayPlayers": [8],

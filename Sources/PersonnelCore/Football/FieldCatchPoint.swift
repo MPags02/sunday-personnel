@@ -57,6 +57,13 @@ enum FieldCatchPoint {
         let markerTrackedBall: Bool
         /// Where he is beside the route. The contest for the ball and the first tackle both start here.
         let position: RouteCatchRun.MarkerPosition
+
+        /// The same marker measured from a ball caught short of the route and across it.
+        func relativeToBall(short: Double, across: Double) -> Self {
+            let forward = position.forward + short, lateral = position.lateral - across
+            return Self(defender: defender, distance: hypot(forward, lateral), markerTrackedBall: markerTrackedBall,
+                        position: .init(forward: forward, lateral: lateral, motion: position.motion))
+        }
     }
 
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
@@ -161,11 +168,34 @@ enum FieldCatchPoint {
     }
 
     static func reachesBallFirst(_ position: RouteCatchRun.MarkerPosition, defender: Athlete, receiver: Athlete,
-                                 short: Double, across: Double) -> Bool {
+                                 short: Double, across: Double, receiverBack: Double = 0) -> Bool {
         let remaining = hypot(position.forward + short, position.lateral - across)
-        guard remaining < hypot(short, across) else { return false }
+        guard remaining < hypot(short - receiverBack, across) else { return false }
         let reach = max(0.45, min(0.90, 0.68 + (defender.skills.technique - receiver.skills.hands) * 0.003))
         return remaining <= reach
+    }
+
+    /// On an underthrown deep ball the receiver can slow his stride while it is still in the air. The miss is
+    /// sampled outside his catch radius on the bearing the contest uses, and his marker plays the same ball.
+    static func adjustToShortThrow(geometry: ThrowGeometry, flight: Double, quarterback: Athlete, receiver: Athlete,
+                                   marker: Arrival?, miss: Double, seed: UInt64) -> (short: Int, touched: Bool, atBall: Arrival?)? {
+        var draw = RandomSource(seed: seed ^ 0xd21e03a9fc746291)
+        let bearing = 2 * Double.pi * draw.unit()
+        let scatter = geometry.length * geometry.angularScatter(technique: quarterback.skills.technique)
+        let offset = sqrt(1.10 * 1.10 - 2 * scatter * scatter * log(max(0.0001, 1 - miss)))
+        let back = offset * cos(bearing), across = offset * sin(bearing)
+        guard back > 0 else { return nil }
+        // He has to see the ball is short, then brake. Awareness shortens the read and technique the stop.
+        let reaction = 0.65 + 0.32 * draw.unit() - 0.004 * (receiver.skills.awareness - 68)
+        let responding = max(0, flight - reaction)
+        let braking = min(1.5, 0.5 * (4.0 + (receiver.skills.technique - 68) * 0.025) * responding * responding)
+        let receiverBack = min(braking, back)
+        guard hypot(back - receiverBack, across) <= 1.10 else { return nil }
+        let touched = marker.map {
+            $0.markerTrackedBall && reachesBallFirst($0.position, defender: $0.defender, receiver: receiver,
+                                                     short: back, across: across, receiverBack: receiverBack)
+        } ?? false
+        return (max(1, Int(back.rounded())), touched, marker?.relativeToBall(short: back, across: across))
     }
 
     /// A helping safety's depth when the ball is thrown. He cannot settle deeper than the end line,

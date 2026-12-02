@@ -1460,6 +1460,12 @@ def record_catch_point(groups, play):
         raise ValueError(f"Invalid breakup credit at play {play['id']}")
     if play["kind"] == "interception" and nearest is not None and nearest != play.get("defenderID"):
         raise ValueError(f"Wrong interceptor at the catch point at play {play['id']}")
+    # A receiver comes back only for an underthrown deep route. It ends in a catch, a drop or his marker's breakup.
+    back, air = film.get("cameBackYards"), film.get("targetAirYards")
+    if back is not None and (back < 1 or air is None or air + back < 20 or film.get("target") != "downfield"
+                             or play["kind"] == "interception"
+                             or play["kind"] == "incompletion" and not film.get("drop") and breakup != assigned):
+        raise ValueError(f"Invalid underthrown adjustment at play {play['id']}")
     if groups is not None:
         if nearest is None:
             group = "No nearest defender recorded"
@@ -1472,6 +1478,8 @@ def record_catch_point(groups, play):
         line["catches"] += int(play["kind"] == "completion")
         line["breakups"] += int(breakup is not None)
         line["interceptions"] += int(play["kind"] == "interception")
+        if back is not None:
+            line["came_back_for_underthrown_ball"] += 1
 
 
 TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops", "puntTacklesAtTenOrMore")
