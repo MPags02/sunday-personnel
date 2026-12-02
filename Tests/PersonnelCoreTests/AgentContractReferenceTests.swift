@@ -14,11 +14,13 @@ final class AgentContractReferenceTests: XCTestCase {
         try career.hire(candidate.id, for: .scouting)
         XCTAssertNotEqual(original.staffMember(.scouting, club: club)?.id, career.staffMember(.scouting, club: club)?.id)
         let terms = try Deal(annual: 2_350, years: 2, guaranteed: 2_350, shape: .even)
-        // A free agent whose club estimate moves with the new director and who can receive this offer.
+        // A free agent whose club estimate moves with the new director, who can receive this offer, and whose agent
+        // answers it in the first round by signing or countering.
         let player = try XCTUnwrap(original.market?.freeAgents.first { p in
             guard original.evaluation(of: p, for: club).estimate != career.evaluation(of: p, for: club).estimate else { return false }
             var trial = original
-            return (try? trial.makeOffer(to: p.id, deal: terms)) != nil
+            guard (try? trial.makeOffer(to: p.id, deal: terms)) != nil, (try? trial.resolveMarketRound()) != nil else { return false }
+            return trial.clubs[club].players.contains { $0.id == p.id } || trial.market?.counters?[p.id] != nil
         })
         let local = original.evaluation(of: player, for: club)
         let revised = career.evaluation(of: player, for: club)

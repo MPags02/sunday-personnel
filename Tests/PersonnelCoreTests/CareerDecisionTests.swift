@@ -204,8 +204,10 @@ final class CareerDecisionTests: XCTestCase {
         try game.negotiateExtension(player.id, deal: lowerPay)
         let counter = try XCTUnwrap(game.agentCounter(for: player.id, extending: true))
         XCTAssertTrue(counter.reason.contains("guaranteed franchise tender"))
-        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: counter.terms, to: player, club: game.clubs[id], value: value),
-                                    Evaluation.appeal(of: tender, to: player, club: game.clubs[id], value: value))
+        // The agent prices his counter against the tender with his own valuation, not the club's scouted one.
+        let agentValue = game.agentEvaluation(of: player, for: id, extensionMarket: game.market)
+        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: counter.terms, to: player, club: game.clubs[id], value: agentValue),
+                                    Evaluation.appeal(of: tender, to: player, club: game.clubs[id], value: agentValue))
         XCTAssertEqual(game.market?.contracts[player.id], tender)
         XCTAssertEqual(game.market?.committed(game.clubs[id]), before)
         XCTAssertEqual(game.market?.taggedPlayers?[id], player.id)

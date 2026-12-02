@@ -72,7 +72,7 @@ enum LooseBall {
         var spread = 0.75
         /// Scales the awareness and hands terms.
         var ratings = 1.0
-        /// Extra delay for the carrier compared with the tacklers at the contact.
+        /// Extra delay for the carrier on top of the reaction the play gives him.
         var carrierDelay = 0.0
         /// Time for an engaged or uncharted blocker to turn around.
         var turn = 0.0...0.5
@@ -188,8 +188,7 @@ enum LooseBall {
     static func contenders(_ event: PlayEvent, group: Formation, carrier: Athlete, tacklers: [Athlete], forcer: Athlete,
                            facts: PassContactFacts, draws: Draws, assuming a: Assumptions = Assumptions()) -> [Contender] {
         let contact = contact(event, facts: facts)
-        var pool = [Contender(player: carrier, defense: false, role: .carrier, arrival: a.carrierDelay,
-                              approach: .run(from: contact, delay: a.carrierDelay))]
+        var pool = [fumbler(event, carrier: carrier, forcer: forcer, contact: contact, facts: facts, draws: draws, assuming: a)]
         pool += tacklers.map { Contender(player: $0, defense: true, role: .tackler, arrival: 0, approach: .run(from: contact, delay: 0)) }
         /// A player known only by his time is placed that far up the field (side 1, toward the line) or behind the contact (side -1).
         func add(_ player: Athlete?, defense: Bool, _ role: Role, _ arrival: Double, _ approach: Approach? = nil, side: Double = 1) {
@@ -274,6 +273,37 @@ enum LooseBall {
         return pool
     }
 
+    /// How long the fumbler needs before he goes after his own loose ball, and where he starts.
+    ///
+    /// He feels the ball leave his hands the way the intended receiver sees a pass picked off in front of
+    /// him: the interception return's sight time for a player at the ball, and its awareness term. What
+    /// else holds him back comes from the play. A passer stripped before the sack was secured is still
+    /// being taken down until it is. A runner who lost the ball with nobody touching him was not going
+    /// down, so he brakes from full speed first, as the receiver has to stop his route. The tacklers'
+    /// times and every player's time to secure the ball, which uses his awareness and hands, are unchanged.
+    static func fumbler(_ event: PlayEvent, carrier: Athlete, forcer: Athlete, contact: FieldPoint, facts: PassContactFacts,
+                        draws: Draws, assuming a: Assumptions = Assumptions()) -> Contender {
+        let feel = max(0.05, 0.12 + (68 - carrier.skills.awareness) * 0.006)
+        var origin = contact, delay = feel
+        if forcer.id == carrier.id {
+            let pace = RushApproach.topSpeed(carrier), braking = max(3, 4.65 + (carrier.skills.speed - 68) * 0.032)
+            origin.depth += pace * feel + pace * pace / (2 * braking)
+            delay += pace / braking
+        } else if event.kind == .sack, let sack = sackStrip(event, facts: facts, forcer: forcer, draws: draws, assuming: a) {
+            delay += max(0, sack.secured - sack.strip)
+        }
+        delay += a.carrierDelay
+        return Contender(player: carrier, defense: false, role: .carrier, arrival: delay, approach: .run(from: origin, delay: delay))
+    }
+
+    /// When the ball came out on a strip sack: after the forcer arrived and before the passer was under control.
+    static func sackStrip(_ event: PlayEvent, facts: PassContactFacts, forcer: Athlete, draws: Draws,
+                          assuming a: Assumptions = Assumptions()) -> (strip: Double, secured: Double)? {
+        guard let finish = event.pass?.sackFinish else { return nil }
+        let began = facts.rushes.first { $0.rusher.id == forcer.id }?.contact ?? finish.firstContact
+        return (began + max(0, finish.securedAt - began) * (a.strip ?? draws.unit(.strip)), finish.securedAt)
+    }
+
     /// Everyone who blocked or rushed in a charted duel on this dropback.
     private static func duels(_ event: PlayEvent) -> [(blocker: Int?, rusher: Int?)] {
         guard let pass = event.pass else { return [] }
@@ -325,10 +355,8 @@ enum LooseBall {
                                   tacklers: [Athlete], draws: Draws, assuming a: Assumptions, place: (Int) -> Double,
                                   turn: (Int) -> Double, run: (Double, Athlete) -> Double,
                                   add: (Athlete?, Bool, Role, Double) -> Void) {
-        guard let pass = event.pass, let finish = pass.sackFinish else { return }
-        // The ball came out after the forcer arrived and before the passer was under control.
-        let began = facts.rushes.first { $0.rusher.id == forcer.id }?.contact ?? finish.firstContact
-        let strip = began + max(0, finish.securedAt - began) * (a.strip ?? draws.unit(.strip))
+        guard let pass = event.pass, let strip = sackStrip(event, facts: facts, forcer: forcer, draws: draws, assuming: a)?.strip
+        else { return }
         let depth = Double(abs(event.yards))
         let missedPickup = pass.pickup.flatMap { $0.madeContact ? nil : $0.playerID }
 

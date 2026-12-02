@@ -121,7 +121,8 @@ final class ReturnDeploymentTests: XCTestCase {
         let fixture = footballTeam()
         let opponent = Career(seed: 38_081).clubs[1]
         var sawKick = false, sawPunt = false
-        for seed in UInt64(1)...16 {
+        // Every one of the first 16 games is checked, and more until the chosen returners have each fielded a kick.
+        for seed in UInt64(1)...96 where seed <= 16 || !(sawKick && sawPunt) {
             var simulation = try FootballGame(home: fixture.team, away: opponent, seed: seed)
             let book = simulation.finish()
             let reopened = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(book))

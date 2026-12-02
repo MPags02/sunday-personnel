@@ -89,7 +89,9 @@ final class LooseBallTests: XCTestCase {
             return Dictionary(uniqueKeysWithValues: made.map { ($0.player.id, $0) })
         }
         let blocked = pool(tackleAt: 9, blitzerAt: 2.4)
-        XCTAssertEqual(blocked[group.passer.id]?.arrival, 0)
+        // Stripped as the edge arrived, the passer is still going down until the sack is secured.
+        let feel = max(0.05, 0.12 + (68 - group.passer.skills.awareness) * 0.006)
+        XCTAssertEqual(try XCTUnwrap(blocked[group.passer.id]).arrival, feel + 0.2, accuracy: 1e-9)
         XCTAssertEqual(blocked[edge.id]?.arrival, 0)
         XCTAssertEqual(blocked[edge.id]?.role, .tackler)
         XCTAssertEqual(blocked[blitzer.id]?.role, .cleared)
@@ -470,5 +472,70 @@ final class LooseBallTests: XCTestCase {
         XCTAssertEqual(game.players[10]?.contactFumbles, ContactFumbleLine(fumbles: 1))
         XCTAssertEqual(game.players[91]?.contactFumbles, ContactFumbleLine(forced: 1))
         XCTAssertEqual(game.players[91]?.recordedTackles?.solo, 1)
+    }
+
+    func testTheFumblerReactsByWhatThePlayRecords() throws {
+        let group = try formation()
+        let tackler = group.defense[6]
+        func feel(_ player: Athlete) -> Double { max(0.05, 0.12 + (68 - player.skills.awareness) * 0.006) }
+        func pool(_ event: PlayEvent, _ carrier: Athlete, forcer: Athlete?, facts: PassContactFacts = PassContactFacts(),
+                  assuming a: LooseBall.Assumptions = LooseBall.Assumptions()) -> [Int: LooseBall.Contender] {
+            let made = LooseBall.contenders(event, group: group, carrier: carrier, tacklers: forcer.map { [$0] } ?? [],
+                                            forcer: forcer ?? carrier, facts: facts, draws: .init(key: 6), assuming: a)
+            return Dictionary(uniqueKeysWithValues: made.map { ($0.player.id, $0) })
+        }
+
+        // A receiver brought down after the catch feels the ball go by his awareness, as a receiver sees an
+        // interception. The tackler who knocked it out is at the ball at once.
+        var caught = play(.completion, yards: 12, group: group, result: .caught)
+        caught.pass?.targetAirYards = 8
+        var receiver = group.target
+        var times: [Double] = []
+        for awareness in [40.0, 68, 99] {
+            receiver.skills.awareness = awareness
+            let made = pool(caught, receiver, forcer: tackler)
+            let fumbler = try XCTUnwrap(made[receiver.id])
+            XCTAssertEqual(fumbler.role, .carrier)
+            XCTAssertFalse(fumbler.defense)
+            XCTAssertEqual(fumbler.arrival, feel(receiver), accuracy: 1e-9)
+            XCTAssertEqual(fumbler.arrival(at: FieldPoint(depth: 12, width: 0)), feel(receiver), accuracy: 1e-9)
+            XCTAssertEqual(try XCTUnwrap(made[tackler.id]).arrival(at: FieldPoint(depth: 12, width: 0)), 0)
+            times.append(fumbler.arrival)
+        }
+        XCTAssertEqual(times[0], 0.12 + 28 * 0.006, accuracy: 1e-9)
+        XCTAssertEqual(times[1], 0.12, accuracy: 1e-9)
+        XCTAssertEqual(times[2], 0.05, accuracy: 1e-9)
+
+        // A passer stripped early in the sack is still being taken down until it is secured.
+        var sack = play(.sack, yards: -7, group: group, result: .sacked)
+        let edge = group.defense[0]
+        sack.pass?.sackFinish = SackFinish(firstID: edge.id, sharedID: nil, firstContact: 2.3, sharedContact: nil, securedAt: 2.62)
+        let rushes = PassContactFacts(rushes: [PocketRush(rusher: edge, lastStep: 0.3, contact: 2.3)])
+        for (strip, held) in [(0.0, 0.32), (0.5, 0.16), (1.0, 0.0)] {
+            var fixed = LooseBall.Assumptions()
+            fixed.strip = strip
+            let passer = try XCTUnwrap(pool(sack, group.passer, forcer: edge, facts: rushes, assuming: fixed)[group.passer.id])
+            XCTAssertEqual(passer.arrival, feel(group.passer) + held, accuracy: 1e-9)
+        }
+
+        // A runner who lost it with nobody touching him was not going down. He brakes from full speed past the
+        // spot first, as the receiver stops his route on an interception. With a tackler he just feels it go.
+        var carry = PlayEvent(id: 0, quarter: 2, seconds: 400, offenseID: 8, down: 2, toGo: 7, spot: 41, kind: .run, yards: 6)
+        carry.carrierID = group.back.id
+        let back = group.back
+        XCTAssertEqual(try XCTUnwrap(pool(carry, back, forcer: tackler)[back.id]).arrival, feel(back), accuracy: 1e-9)
+        let alone = try XCTUnwrap(pool(carry, back, forcer: nil)[back.id])
+        let pace = RushApproach.topSpeed(back), braking = max(3, 4.65 + (back.skills.speed - 68) * 0.032)
+        let past = pace * feel(back) + pace * pace / (2 * braking)
+        XCTAssertEqual(alone.arrival, feel(back) + pace / braking, accuracy: 1e-9)
+        XCTAssertEqual(alone.arrival(at: FieldPoint(depth: 6, width: 0)),
+                       feel(back) + pace / braking + RushApproach.runTime(past - LooseBall.reach, back), accuracy: 1e-9)
+        XCTAssertEqual(alone.arrival(at: FieldPoint(depth: 6 + past, width: 0)), feel(back) + pace / braking, accuracy: 1e-9)
+
+        // The study offset still adds to whatever the play gives him.
+        var later = LooseBall.Assumptions()
+        later.carrierDelay = 0.25
+        XCTAssertEqual(try XCTUnwrap(pool(caught, receiver, forcer: tackler, assuming: later)[receiver.id]).arrival,
+                       feel(receiver) + 0.25, accuracy: 1e-9)
     }
 }
