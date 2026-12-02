@@ -908,7 +908,11 @@ def test(engine, saves):
         owned = sum(r["cells"][0] == "Draft pick" and r["cells"][2].startswith(str(page["year"] + 1) + " round ")
                     for r in send("view", screen="Trade calls")["rows"])
         page = send("draft")
-        picker = next(a for a in page["actions"] if a["title"] == "Trade this pick")
+        incoming = next((a for a in page["actions"] if a.get("option") == "Draft pick offer"), None)
+        if incoming:
+            page = send("view", screen=incoming["option"])
+            assert {"acceptDraftClockBid", "declineDraftClockBid"}.issubset({a["code"] for a in page["actions"]})
+        picker = next(a for a in page["actions"] if a.get("option") == "Draft trade")
         partners = send("view", screen=picker["option"])
         assert len(partners["rows"]) == 31 and str(user) not in {r["key"] for r in partners["rows"]}
         slots = [int(r["cells"][1].split("#")[1]) for r in partners["rows"] if "#" in r["cells"][1]]

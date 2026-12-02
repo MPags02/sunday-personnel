@@ -86,6 +86,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         } catch { p.subtitle = error.localizedDescription }
     case "Scouting", "Undrafted rookies":
         p = m.phase == .camp ? undraftedPage(g, t, m) : draftPage(g, t, m)
+    case "Draft pick offer":
+        guard let bid = g.currentClockBid else { return desktopPage(g, "Scouting") }
+        p = Page(screen: room, title: "Offer from " + g.clubs[bid.buyer].name,
+                 subtitle: g.draftBidSummary(bid) + "\nGive pick #\(bid.slot) · Receive " + g.draftBidReturn(bid)
+                    + (g.draftBidWait(bid).map { "\n" + $0 } ?? ""), columns: [])
+        p.actions = [Choice("acceptDraftClockBid", "Accept trade", option: bid.key),
+                     Choice("declineDraftClockBid", "Keep our pick", option: bid.key),
+                     Choice("navigate", "Build a different trade", option: "Draft trade"),
+                     Choice("navigate", "Back to draft board", option: "Scouting")]
     case "Draft trade":
         guard m.phase == .draft, let board = g.draft, let pick = board.onClock, pick.owner == t.id else {
             return desktopPage(g, "Scouting")
@@ -1023,7 +1032,11 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let picks = board.remainingPicks(for: t.id)
     let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }
     if let current {
-        p.actions.append(Choice("navigate", "Trade this pick", option: "Draft trade"))
+        if let bid = g.currentClockBid {
+            p.actions.append(Choice("navigate", "Offer from \(g.clubs[bid.buyer].name): " + g.draftBidReturn(bid), option: "Draft pick offer"))
+        } else {
+            p.actions.append(Choice("navigate", "Trade this pick", option: "Draft trade"))
+        }
         let next = picks.dropFirst().first.map { "Next club pick #\($0.slot)" } ?? "Final club pick"
         p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.visitsLabel) left.\n" + current.terms
     }

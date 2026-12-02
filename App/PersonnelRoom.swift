@@ -552,6 +552,7 @@ struct DraftRoom: View {
     @State private var order = Order.publicBoard
     @State private var selectedProspect: Prospect?
     @State private var tradingPick: PickRight?
+    @State private var reviewingClockBid = false
     @State private var filtersOpen = false
     @State private var searchText = ""
     @State private var searching = false
@@ -638,7 +639,29 @@ struct DraftRoom: View {
                     Text(assignments).font(.subheadline).foregroundStyle(.secondary)
                 }
                 if pick.owner == club {
-                    Button("Trade this pick") { tradingPick = pick }
+                    if let career = store.career, let bid = career.currentClockBid {
+                        let title = "Offer from " + career.clubs[bid.buyer].name
+                        Button { reviewingClockBid = true } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(title).font(.headline)
+                                Text(career.draftBidSummary(bid)).font(.subheadline).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .accessibilityIdentifier("trade-live-pick")
+                        .confirmationDialog(title, isPresented: $reviewingClockBid, titleVisibility: .visible) {
+                            Button("Accept trade") { store.edit { try $0.acceptDraftClockBid(bid.key) } }
+                            Button("Keep our pick") { store.edit { try $0.declineDraftClockBid(bid.key) } }
+                            Button("Build a different trade") { tradingPick = pick }
+                            Button("Back to board", role: .cancel) {}
+                        } message: {
+                            Text("Give pick #\(bid.slot) · Receive " + career.draftBidReturn(bid)
+                                 + (career.draftBidWait(bid).map { "\n" + $0 } ?? ""))
+                        }
+                    } else {
+                        Button("Trade this pick") { tradingPick = pick }
+                            .accessibilityIdentifier("trade-live-pick")
+                    }
                 }
             } else if !board.order.isEmpty {
                 Text(store.career?.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
@@ -926,6 +949,7 @@ struct ProspectCard: View {
                     }
                     if let owner = p.teamID, let slot = p.draftSlot {
                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
+                        if let trade = p.draftTradeNote { Text(trade).font(.subheadline).accessibilityIdentifier("draft-trade-note") }
                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
                         else if let role = p.boardRole { LabeledContent("Our board role", value: role) }
                     } else if p.teamID == nil, career.market?.phase == .draft, board.cursor < board.order.count,

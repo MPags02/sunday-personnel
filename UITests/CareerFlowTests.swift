@@ -464,7 +464,12 @@ final class CareerFlowTests: XCTestCase {
             assertVisibleWithoutScrolling(candidate, in: app)
             if selections == 0 {
                 capture("On the clock", in: app)
-                app.buttons["Trade this pick"].tap()
+                app.buttons["trade-live-pick"].tap()
+                if app.buttons["Build a different trade"].waitForExistence(timeout: 2) {
+                    XCTAssertTrue(app.buttons["Accept trade"].exists)
+                    XCTAssertTrue(app.buttons["Keep our pick"].exists)
+                    app.buttons["Build a different trade"].tap()
+                }
                 let partner = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'draft-partner-'")).firstMatch
                 XCTAssertTrue(partner.waitForExistence(timeout: 10))
                 XCTAssertTrue(partner.isHittable)
