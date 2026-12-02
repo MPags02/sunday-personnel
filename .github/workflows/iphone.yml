@@ -52,7 +52,9 @@ jobs:
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
             model='iPhone 17 Pro Max'
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
+                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testStartACareerAndHireFromTheJobBoard
+                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testScoutDraftBoardAndCompareProspects
+                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testWeekOneGameFilmAndBoxScore
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
           fi
