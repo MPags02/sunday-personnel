@@ -11,8 +11,39 @@ final class CareerFixtureTests: XCTestCase {
 
     private func packed(_ name: String) throws -> Data {
         let file = Self.folder.appendingPathComponent("\(name).career.lzma")
+        #if canImport(Darwin)
         return try (Data(contentsOf: file) as NSData).decompressed(using: .lzma) as Data
+        #else
+        return try Self.unxz(file)
+        #endif
     }
+
+    #if !canImport(Darwin)
+    /// Apple's `.lzma` compression writes the xz container, which Foundation can only read on Apple platforms.
+    /// Elsewhere the fixtures are unpacked with the `xz` tool, and the tests are skipped when it is missing.
+    private static let xz: URL? = (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")
+        .split(separator: ":").map { URL(fileURLWithPath: String($0)).appendingPathComponent("xz") }
+        .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+
+    override func setUpWithError() throws {
+        if Self.xz == nil { throw XCTSkip("Reading the career fixtures off Apple platforms needs the xz tool on PATH.") }
+    }
+
+    private static func unxz(_ file: URL) throws -> Data {
+        let process = Process()
+        process.executableURL = try XCTUnwrap(xz)
+        process.arguments = ["-dc", file.path]
+        let output = Pipe()
+        process.standardOutput = output
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: file.path])
+        }
+        return data
+    }
+    #endif
 
     /// Opens a fixture the way the app's launch hook does. Each one is decoded once per test run.
     private func open(_ name: String) throws -> Career {
