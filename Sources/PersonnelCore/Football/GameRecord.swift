@@ -553,9 +553,10 @@ public struct GameRecord: Codable, Equatable {
         }
         if let tackle = event.tackle, event.tackleEligible {
             if let assist = tackle.assistID {
-                // Equal sack partners each assist. A smaller contribution leaves the first
-                // rusher with the primary tackle and the second with the assist.
-                let first: PlayerLine.TackleRole = event.pass?.sackFinish?.sharedID == assist ? .assist : .primaryWithHelp
+                // Equal partners each assist, on a sack or on a run or reception. A smaller contribution
+                // leaves the first defender with the primary tackle and the second with the assist.
+                let equal = event.pass?.sackFinish?.sharedID == assist || tackle.equal
+                let first: PlayerLine.TackleRole = equal ? .assist : .primaryWithHelp
                 players[tackle.playerID, default: PlayerLine()].recordTackle(first)
                 players[assist, default: PlayerLine()].recordTackle(.assist)
             } else {

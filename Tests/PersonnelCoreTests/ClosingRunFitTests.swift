@@ -16,10 +16,10 @@ final class ClosingRunFitTests: XCTestCase {
         let outside = group.defense[7]
         let opposing = contact(outside, side: fitSide > 0 ? -4 : 4)
         let sameSide = contact(outside, side: -opposing.approachSide)
-        func stop(_ first: SupportRunContact, originalDepth: Double = 3, travel: Double = 4) -> Double? {
+        func stop(_ first: SupportRunContact, originalDepth: Double = 3, travel: Double = 4) -> (depth: Double, shared: Bool)? {
             fit.closingFit(after: first, fittedDepth: originalDepth, soloTravel: travel, runner: group.back, tired: 0)
         }
-        let shortened = try XCTUnwrap(stop(opposing))
+        let shortened = try XCTUnwrap(stop(opposing)?.depth)
         XCTAssertGreaterThanOrEqual(shortened, 3)
         XCTAssertLessThan(shortened, 6)
         XCTAssertNil(stop(sameSide))
@@ -41,7 +41,9 @@ final class ClosingRunFitTests: XCTestCase {
         XCTAssertEqual(tackle.playerID, first.defenderID)
         XCTAssertTrue(play.defensiveUnit.contains(assist))
         XCTAssertNotEqual(first.defenderID, assist)
-        XCTAssertEqual(game.record.players[tackle.playerID]?.recordedTackles?.withAssist, 1)
+        let shared = try XCTUnwrap(tackle.shared, "A live run with help says whether the tackle was shared.")
+        XCTAssertEqual(game.record.players[tackle.playerID]?.recordedTackles?.withAssist, shared ? 0 : 1)
+        XCTAssertEqual(game.record.players[tackle.playerID]?.recordedTackles?.assists, shared ? 1 : 0)
         XCTAssertEqual(game.record.players[assist]?.recordedTackles?.assists, 1)
 
         let reopened = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(game.record))

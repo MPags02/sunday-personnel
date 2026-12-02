@@ -272,7 +272,7 @@ public extension PlayEvent {
                     else if kind == .fumble { result = "contact before fumble" }
                     else if points > 0 { result = "contact before score" }
                     else if readOption?.slid == true { result = "contact before slide" }
-                    else if let helper = tackle?.assistID { result = "assisted by \(name(helper))" }
+                    else if let tackle, let helper = tackle.assistID { result = (tackle.equal ? "shared with " : "assisted by ") + name(helper) }
                     else { result = "tackle made" }
                     let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
                     let block = contact.block.map { " vs \(name($0.blockerID))" } ?? ""
@@ -449,12 +449,16 @@ public extension PlayEvent {
         if let tackle, tackleEligible {
             if kind == .interception { film.chart.append(FilmFact(label: "Return tackle", value: name(tackle.playerID))) }
             // Run contact, pursuit stops, sacks and punt coverage already name their finisher.
-            if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
-                || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
-                film.chart.append(FilmFact(label: "Tackle", value: name(tackle.playerID)))
-            }
-            if let assist = tackle.assistID, kind != .run, assist != pass?.sackFinish?.sharedID {
-                film.chart.append(FilmFact(label: "Tackle assist", value: name(assist)))
+            if kind == .completion, tackle.equal, let partner = tackle.assistID {
+                film.chart.append(FilmFact(label: "Shared tackle", value: "\(name(tackle.playerID)) and \(name(partner))"))
+            } else {
+                if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
+                    || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
+                    film.chart.append(FilmFact(label: "Tackle", value: name(tackle.playerID)))
+                }
+                if let assist = tackle.assistID, kind != .run, assist != pass?.sackFinish?.sharedID {
+                    film.chart.append(FilmFact(label: "Tackle assist", value: name(assist)))
+                }
             }
         }
         if let attack {

@@ -3,6 +3,14 @@ import Foundation
 public struct TackleCredit: Codable, Equatable {
     public let playerID: Int
     public var assistID: Int? = nil
+    /// On a run or a reception with help: true when both defenders did an equal share of the tackle
+    /// (two assists and no primary tackler), false when the first tackler was joined by a helper.
+    /// Nil on older film, which recorded every helped run or reception as a primary tackle with help.
+    /// A sack keeps this in its finish (`SackFinish.sharedID`).
+    public var shared: Bool? = nil
+
+    /// Both defenders took an equal share of the tackle.
+    var equal: Bool { assistID != nil && (shared == true) }
 }
 
 public struct TackleLine: Codable, Equatable {

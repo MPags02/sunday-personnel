@@ -29,6 +29,7 @@ final class CompletedTackleTests: XCTestCase {
             let special = play.kind == .punt
             let unit = special || play.kind == .interception ? play.offensiveUnit : play.defensiveUnit
             XCTAssertTrue(unit.contains(credit.playerID))
+            if credit.assistID == nil { XCTAssertNil(credit.shared, "Only two defenders can share a tackle.") }
             func record(_ id: Int, assisted: Bool) {
                 var line = observed[id] ?? TackleLine()
                 if special && play.puntStopID != nil { line.puntReturnStops += 1 }
@@ -44,20 +45,23 @@ final class CompletedTackleTests: XCTestCase {
                 if play.kind == .run {
                     XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
                     XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    XCTAssertNotNil(credit.shared)
                 } else if play.kind == .completion {
                     // The receiver was held by his first tackler. Nobody beat him or ran him down.
                     XCTAssertEqual(play.pass?.result, .caught)
                     XCTAssertNil(play.pass?.catchPursuit)
                     XCTAssertNil(play.pass?.screen)
+                    XCTAssertNotNil(credit.shared)
                     seen.insert("reception with help")
                 } else {
+                    XCTAssertNil(credit.shared)
                     XCTAssertEqual(play.kind, .sack)
                     XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
                     seen.insert(play.pass?.sackFinish?.sharedID == nil ? "full sack with help" : "shared sack")
                 }
                 record(assist, assisted: true)
             }
-            record(credit.playerID, assisted: credit.assistID != nil && play.pass?.sackFinish?.sharedID != nil)
+            record(credit.playerID, assisted: credit.assistID != nil && (play.pass?.sackFinish?.sharedID != nil || credit.shared == true))
             switch play.kind {
             case .completion:
                 if let support = play.pass?.catchPursuit?.supportTacklerID {

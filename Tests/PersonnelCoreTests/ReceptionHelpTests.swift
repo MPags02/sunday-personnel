@@ -50,8 +50,13 @@ final class ReceptionHelpTests: XCTestCase {
                 XCTAssertTrue(play.defensiveUnit.contains(credit.playerID))
                 XCTAssertTrue(play.defensiveUnit.contains(helper))
                 let chart = play.film(name: { String($0) }).chart
-                XCTAssertEqual(chart.filter { $0.label == "Tackle" }.map(\.value), [String(credit.playerID)])
-                XCTAssertEqual(chart.filter { $0.label == "Tackle assist" }.map(\.value), [String(helper)])
+                if try XCTUnwrap(credit.shared) {
+                    XCTAssertEqual(chart.filter { $0.label == "Shared tackle" }.map(\.value), ["\(credit.playerID) and \(helper)"])
+                    XCTAssertFalse(chart.contains { $0.label == "Tackle" || $0.label == "Tackle assist" })
+                } else {
+                    XCTAssertEqual(chart.filter { $0.label == "Tackle" }.map(\.value), [String(credit.playerID)])
+                    XCTAssertEqual(chart.filter { $0.label == "Tackle assist" }.map(\.value), [String(helper)])
+                }
             }
         }
         XCTAssertEqual(helpers, ["underneath on a route", "underneath on an outlet", "safety"])
@@ -68,7 +73,7 @@ final class ReceptionHelpTests: XCTestCase {
         func helps(_ pursuer: ReceptionPursuer, yards: Int, seed: UInt64) -> Int? {
             ReceptionHelpAssignments(pursuers: [pursuer], leftReceivers: [], backID: -1)
                 .helper(receiver: receiver, primary: first, geometry: catchPoint, flight: 0.6, yardsAfterCatch: yards,
-                        safety: nil, alignment: .outside, shell: .quarters, release: 2.4, seed: seed)
+                        safety: nil, alignment: .outside, shell: .quarters, release: 2.4, seed: seed)?.id
         }
         let acrossTheField = ReceptionPursuer(defender: linebacker, width: -25, depth: 2)
         let nearby = ReceptionPursuer(defender: linebacker, width: 15, depth: 9)
