@@ -107,4 +107,26 @@ final class ReceptionHelpTests: XCTestCase {
         }
         XCTAssertGreaterThan(compared, 0)
     }
+
+    /// Near the goal line the helping safety starts no deeper than the end line, as he does at the catch point.
+    func testTheHelpingSafetyStartsInsideTheEndLine() throws {
+        let players = Career(seed: 64513).clubs.flatMap(\.players)
+        let safety = try XCTUnwrap(players.first { $0.position == .s })
+        var capped = 0
+        for seed in UInt64(0)..<400 {
+            for goal in [4, 8, 14, 30] {
+                let support = RouteSupport(defender: safety, acrossField: seed % 2 == 0)
+                let landmark = ReceptionHelpAssignments.safetyLandmark(support, catchWidth: 9, sign: seed % 3 == 0 ? -1 : 1,
+                    alignment: .slot, shell: .quarters, release: 3.2, seed: seed, yardsToGoal: goal)
+                XCTAssertLessThanOrEqual(landmark.depth, Double(goal + 10))
+                let uncapped = ReceptionHelpAssignments.safetyLandmark(support, catchWidth: 9, sign: 1, alignment: .slot,
+                    shell: .quarters, release: 3.2, seed: seed, yardsToGoal: nil)
+                if uncapped.depth > Double(goal + 10) {
+                    capped += 1
+                    XCTAssertEqual(landmark.depthSpeed, 0, "He has stopped retreating at the end line.")
+                }
+            }
+        }
+        XCTAssertGreaterThan(capped, 0)
+    }
 }

@@ -44,7 +44,8 @@ struct ReceptionHelpAssignments {
     /// defender is credited only if he can physically reach the receiver before he is down.
     /// The spot, the yards and the first tackler never change.
     func helper(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double, yardsAfterCatch: Int,
-                safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64) -> Int? {
+                safety: RouteSupport?, alignment: ReceiverAlignment?, shell: Coverage, release: Double, seed: UInt64,
+                yardsToGoal: Int? = nil) -> Int? {
         guard yardsAfterCatch > 0 else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
@@ -52,8 +53,8 @@ struct ReceptionHelpAssignments {
         let width = geometry.lateralDistance * sign
         var candidates = pursuers
         if let safety {
-            candidates.append(FieldCatchPoint.highSupport(safety, alignment: alignment, shell: shell, release: release, seed: seed)
-                .atReceiver(width: geometry.lateralDistance, sign: sign))
+            candidates.append(Self.safetyLandmark(safety, catchWidth: geometry.lateralDistance, sign: sign, alignment: alignment,
+                                                  shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal))
         }
         guard !candidates.isEmpty else { return nil }
         // The receiver's pace after the catch and how long he stays up once he is held.
@@ -86,6 +87,14 @@ struct ReceptionHelpAssignments {
             }
         }
         return earliest?.helper
+    }
+
+    /// The supporting safety's spot at the throw, on the field. It is the same landmark that decided
+    /// the catch point, so with the goal line known it never lies beyond the end line.
+    static func safetyLandmark(_ safety: RouteSupport, catchWidth: Double, sign: Double, alignment: ReceiverAlignment?,
+                               shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int?) -> ReceptionPursuer {
+        FieldCatchPoint.highSupport(safety, alignment: alignment, shell: shell, release: release, seed: seed, goal: yardsToGoal)
+            .atReceiver(width: catchWidth, sign: sign)
     }
 }
 

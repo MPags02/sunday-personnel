@@ -816,7 +816,8 @@ public enum Passing {
                 let held = tackler == defender.id && gain.pursuit == nil
                 let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: defender, geometry: geometry,
                     flight: travel, yardsAfterCatch: gain.yards,
-                    safety: nil, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed) : nil
+                    safety: nil, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
+                    yardsToGoal: matchup.yardsToGoal) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist))
             } else if let beaten = gain.pursuit?.beatenDefenderID, let gap = gain.missedGap, air + gain.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher, excluded: Set([beaten, defender.id, help?.id].compactMap { $0 }),
@@ -848,7 +849,8 @@ public enum Passing {
                 let landmark = targetBracket == nil && !longThrow && air < 20 ? safety : nil
                 let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: firstTackler, geometry: geometry,
                     flight: travel, yardsAfterCatch: run.yards,
-                    safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed) : nil
+                    safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
+                    yardsToGoal: matchup.yardsToGoal) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
