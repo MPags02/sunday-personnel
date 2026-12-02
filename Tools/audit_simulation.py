@@ -1312,22 +1312,34 @@ def record_scrimmage_fumbles(ledger, game):
             row["opponent_recovery"] += 1
         elif chart := play.get("contactFumble"):
             lost = chart["lost"]
-            carrier, forcer, recoverer = (chart[k] for k in ("carrierID", "forcedBy", "recoveredBy"))
+            carrier, forcer, recoverer = (chart.get(k) for k in ("carrierID", "forcedBy", "recoveredBy"))
             if carrier not in play["offensiveUnit"] or forcer not in play["defensiveUnit"]:
                 raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
-            if recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
+            if recoverer is None and not chart.get("outOfBounds"):
+                # Only a ball that left the field has no recoverer.
+                raise ValueError(f"Loose ball without a recoverer on play {play['id']}")
+            if recoverer is not None and recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
                 raise ValueError(f"Recovery credited to the wrong club on play {play['id']}")
             row["fumbles"] += 1
             row["named_force"] += 1
-            row["opponent_recovery" if lost else "own_recovery"] += 1
             expected[str(carrier)]["fumbles"] += 1
             expected[str(carrier)]["lost"] += int(lost)
             expected[str(forcer)]["forced"] += 1
-            expected[str(recoverer)]["opponentRecoveries" if lost else "ownRecoveries"] += 1
+            if recoverer is None:
+                row["out_of_bounds"] += 1
+            else:
+                row["opponent_recovery" if lost else "own_recovery"] += 1
+                expected[str(recoverer)]["opponentRecoveries" if lost else "ownRecoveries"] += 1
+                if chart.get("advance"):
+                    row["recovery_yards"] += chart["advance"]
+                    expected[str(recoverer)]["recoveryYards"] += chart["advance"]
+                if play.get("points", 0) >= 6:
+                    row["recovery_touchdowns"] += 1
+                    expected[str(recoverer)]["recoveryTouchdowns"] += 1
     for player in set(expected) | {str(p) for p, line in game["players"].items() if line.get("contactFumbles")}:
         actual = game["players"].get(player, {}).get("contactFumbles") or {}
-        for field in ("fumbles", "lost", "forced", "ownRecoveries", "opponentRecoveries"):
-            if expected[player][field] != actual.get(field, 0):
+        for field in ("fumbles", "lost", "forced", "ownRecoveries", "opponentRecoveries", "recoveryYards", "recoveryTouchdowns"):
+            if expected[player][field] != (actual.get(field) or 0):
                 raise ValueError(f"Fumble accounting mismatch for player {player}, {field}")
 
 
@@ -1514,7 +1526,9 @@ def recorded_tackle_credits(play):
             raise ValueError(f"Return tackle disagrees with the interception at play {play['id']}")
     if chart is None:
         return ()
-    if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"} or play.get("points")
+    # A loose ball can still be carried into an end zone after the forcer's tackle.
+    if (kind not in {"run", "scramble", "completion", "sack", "punt", "interception"}
+            or (play.get("points") and not play.get("contactFumble"))
             or (kind == "interception" and pick is None)
             or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
@@ -1623,7 +1637,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             credit("passerID", "passYards", play["yards"])
             credit("targetID", "catches")
             credit("targetID", "receivingYards", play["yards"])
-            if play.get("scoringTeam") == team and play["points"] >= 6:
+            if play.get("scoringTeam") == team and play["points"] >= 6 and not play.get("contactFumble"):
                 credit("passerID", "passTD")
                 credit("targetID", "receivingTD")
         passing_film = play.get("pass", {})
@@ -1748,7 +1762,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
         if kind in ("run", "fumble", "scramble", "kneel"):
             credit("carrierID", "rushes")
             credit("carrierID", "rushYards", play["yards"])
-            if play.get("scoringTeam") == team and play["points"] >= 6:
+            if play.get("scoringTeam") == team and play["points"] >= 6 and not play.get("contactFumble"):
                 credit("carrierID", "rushTD")
             if touch_periods is not None and play.get("carrierID") is not None:
                 touch_clubs[str(play["carrierID"])] = team

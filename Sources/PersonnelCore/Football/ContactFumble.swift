@@ -5,8 +5,15 @@ import Foundation
 public struct ContactFumble: Codable, Equatable {
     public let carrierID: Int
     public let forcedBy: Int?
-    public let recoveredBy: Int
+    /// Nil when the ball left the field before anyone secured it.
+    public let recoveredBy: Int?
     public let lost: Bool
+    /// Yards the loose ball moved toward the offense's goal before it was secured or left the field.
+    /// Nil on earlier plays, where it was secured at the contact.
+    public var travel: Int? = nil
+    public var outOfBounds: Bool? = nil
+    /// Yards the recoverer ran toward the goal his team attacks after securing the ball.
+    public var advance: Int? = nil
 
     static func resolve(_ event: PlayEvent, group: Formation, facts: PassContactFacts = PassContactFacts(), seed: UInt64) -> Self? {
         // Reaching either goal line ends the play first. A declined hold was judged on the original result.
@@ -44,13 +51,79 @@ public struct ContactFumble: Codable, Equatable {
         let draws = LooseBall.Draws(key: draw.next())
         let near = LooseBall.contenders(event, group: group, carrier: carrier, tacklers: [first, helper].compactMap { $0 },
                                         forcer: forcer, facts: facts, draws: draws)
-        guard let winner = LooseBall.winner(near, draws: draws) else { return nil }
-        return Self(carrierID: carrier.id, forcedBy: forcer.id, recoveredBy: winner.player.id, lost: winner.defense)
+        // The carrier's running speed at the contact. A passer being sacked is not running.
+        let contact = LooseBall.contact(event, facts: facts)
+        var heading = (depth: 0.0, width: 0.0)
+        if event.kind == .completion { heading.depth = 1 }
+        if event.kind == .scramble, let run = facts.scramble {
+            let path = hypot(run.takeoffDepth + Double(event.yards), run.laneWidth)
+            heading = ((run.takeoffDepth + Double(event.yards)) / path, run.laneWidth / path)
+        }
+        let speed = RushApproach.topSpeed(carrier)
+        return settle(carrier: carrier, forcer: forcer, contenders: near, contact: contact,
+                      momentum: (heading.depth * speed, heading.width * speed), spot: event.spot, draws: draws)
+    }
+
+    /// Where play goes on, with yard lines measured from the offense's goal line. A ball that goes forward
+    /// out of bounds comes back to the fumble; one out of the end zone the offense attacks is a touchback
+    /// and one out of its own end zone a safety. On fourth down and after the two-minute warning only the
+    /// fumbler can advance it, so a teammate's recovery ahead of the fumble comes back to it. Nil on
+    /// earlier plays, which ended at the contact.
+    enum Restart: Equatable { case offense(Int), defense(Int), touchback, offenseTouchdown, defenseTouchdown, safety }
+
+    func restart(fumbledAt: Int, fourthDownOrLate: Bool) -> Restart? {
+        guard let travel else { return nil }
+        let ended = fumbledAt + travel, advance = self.advance ?? 0
+        if outOfBounds == true {
+            return ended >= 100 ? .touchback : ended <= 0 ? .safety : .offense(min(ended, fumbledAt))
+        }
+        if lost {
+            if ended >= 100 { return .touchback }
+            return ended - advance <= 0 ? .defenseTouchdown : .defense(ended - advance)
+        }
+        let line = fourthDownOrLate && recoveredBy != carrierID ? min(ended, fumbledAt) : ended + advance
+        return line >= 100 ? .offenseTouchdown : line <= 0 ? .safety : .offense(line)
+    }
+
+    /// Run the loose ball out to its finish and chart it.
+    static func settle(carrier: Athlete, forcer: Athlete?, contenders: [LooseBall.Contender], contact: FieldPoint,
+                       momentum: (depth: Double, width: Double), spot: Int, draws: LooseBall.Draws,
+                       assuming a: LooseBall.Assumptions = LooseBall.Assumptions()) -> Self? {
+        let field = LooseBall.Field(spot: spot, snapOffset: (draws.unit(.snap) - 0.5) * 6.17)
+        let ball = LooseBall.ball(from: contact, momentum: momentum, draws: draws, assuming: a)
+        let race = LooseBall.race(contenders, ball: ball, field: field, draws: draws, assuming: a)
+        // A yard line between the goal lines stays between them when it is rounded.
+        func yards(_ point: FieldPoint) -> Int {
+            let line = Int((Double(spot) + point.depth).rounded())
+            if point.depth < field.goal && point.depth > field.ownGoal { return min(99, max(1, line)) - spot }
+            return point.depth >= field.goal ? max(100, line) - spot : min(0, line) - spot
+        }
+        let fumbled = yards(contact)
+        switch race.finish {
+        case let .outOfBounds(out):
+            // Out of the end zone the offense attacks, the defense takes a touchback.
+            return Self(carrierID: carrier.id, forcedBy: forcer?.id, recoveredBy: nil, lost: out.depth >= field.goal,
+                        travel: yards(out) - fumbled, outOfBounds: true)
+        case let .recovered(at, time):
+            guard let winner = race.winner else { return nil }
+            // Only a defender runs with it. The play places the offense's line and passer, who are in the
+            // way of a return, but not the defenders downfield of a ball the offense recovers.
+            let returns = winner.defense && at.depth < field.goal && at.depth > field.ownGoal
+            let run = returns ? LooseBall.runBack(winner, from: at, at: time, among: contenders, field: field, draws: draws, assuming: a)
+                              : (yards: 0, touchdown: false)
+            // Yards to the goal line he runs toward from where he secured it.
+            let room = winner.defense ? spot + yards(at) : 100 - spot - yards(at)
+            let gained = run.touchdown ? room : min(room - 1, Int(run.yards.rounded()))
+            return Self(carrierID: carrier.id, forcedBy: forcer?.id, recoveredBy: winner.player.id, lost: winner.defense,
+                        travel: yards(at) - fumbled, advance: returns ? gained : nil)
+        }
     }
 }
 
 public struct ContactFumbleLine: Codable, Equatable {
     public var fumbles = 0, lost = 0, forced = 0, ownRecoveries = 0, opponentRecoveries = 0
+    /// Yards gained running with recovered fumbles, and touchdowns scored on them. Older lines omit them.
+    public var recoveryYards: Int?, recoveryTouchdowns: Int?
 
     mutating func add(_ other: Self) {
         fumbles += other.fumbles
@@ -58,6 +131,8 @@ public struct ContactFumbleLine: Codable, Equatable {
         forced += other.forced
         ownRecoveries += other.ownRecoveries
         opponentRecoveries += other.opponentRecoveries
+        if let yards = other.recoveryYards { recoveryYards = (recoveryYards ?? 0) + yards }
+        if let scores = other.recoveryTouchdowns { recoveryTouchdowns = (recoveryTouchdowns ?? 0) + scores }
     }
 
     var facts: [String] {
@@ -66,12 +141,14 @@ public struct ContactFumbleLine: Codable, Equatable {
         if forced > 0 { facts.append("\(forced) forced \(forced == 1 ? "fumble" : "fumbles")") }
         // Recoveries of the opponent's fumbles are already part of takeaways.
         if ownRecoveries > 0 { facts.append("\(ownRecoveries) own \(ownRecoveries == 1 ? "fumble" : "fumbles") recovered") }
+        if let yards = recoveryYards, yards > 0 { facts.append("\(yards) fumble return \(yards == 1 ? "yard" : "yards")") }
+        if let scores = recoveryTouchdowns, scores > 0 { facts.append("\(scores) fumble \(scores == 1 ? "touchdown" : "touchdowns")") }
         return facts
     }
 }
 
 extension GameRecord {
-    mutating func record(_ fumble: ContactFumble) {
+    mutating func record(_ fumble: ContactFumble, scored: Bool = false) {
         func update(_ id: Int, _ change: (inout ContactFumbleLine) -> Void) {
             var line = players[id]?.contactFumbles ?? ContactFumbleLine()
             change(&line)
@@ -82,9 +159,12 @@ extension GameRecord {
             if fumble.lost { $0.lost += 1 }
         }
         if let forcer = fumble.forcedBy { update(forcer) { $0.forced += 1 } }
-        update(fumble.recoveredBy) {
+        guard let recoverer = fumble.recoveredBy else { return }
+        update(recoverer) {
             if fumble.lost { $0.opponentRecoveries += 1 } else { $0.ownRecoveries += 1 }
+            if let yards = fumble.advance, yards > 0 { $0.recoveryYards = ($0.recoveryYards ?? 0) + yards }
+            if scored { $0.recoveryTouchdowns = ($0.recoveryTouchdowns ?? 0) + 1 }
         }
-        if fumble.lost { players[fumble.recoveredBy, default: PlayerLine()].takeaways += 1 }
+        if fumble.lost { players[recoverer, default: PlayerLine()].takeaways += 1 }
     }
 }

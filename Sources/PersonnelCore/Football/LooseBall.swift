@@ -81,6 +81,12 @@ enum LooseBall {
         var strip: Double?
         /// Scales running times.
         var pace = 1.0
+        /// Share of the carrier's top speed the ball keeps when it comes out.
+        var carry = 0.5
+        /// Largest speed, in yards per second, of the pop in a random direction when it comes out.
+        var pop = 4.0
+        /// How fast the bouncing ball slows on the ground, in yards per second squared.
+        var slowing = 6.0
     }
 
     enum Role: String {
@@ -104,11 +110,18 @@ enum LooseBall {
         let role: Role
         /// Time to reach the ball, including any turn or get-up time.
         let arrival: Double
+        /// Where he starts. Without it he reaches the ball at `arrival` wherever it is.
+        var approach: Approach? = nil
+
+        /// Seconds after the ball comes loose until he can reach `spot`.
+        func arrival(at spot: FieldPoint, pace: Double = 1) -> Double {
+            approach.map { LooseBall.arrival($0, of: player, at: spot, pace: pace) } ?? arrival
+        }
     }
 
     /// Each draw belongs to one player and one purpose, so adding a player never changes another's draw.
     struct Draws {
-        enum Purpose: UInt64 { case find = 1, place, turn, getUp, strip }
+        enum Purpose: UInt64 { case find = 1, place, turn, getUp, strip, pop, direction, snap, rise }
         let key: UInt64
         func unit(_ purpose: Purpose, _ id: Int = 0) -> Double {
             var source = RandomSource(seed: key ^ (UInt64(truncatingIfNeeded: id) &* 0xd6e8feb86659fd93)
@@ -156,13 +169,27 @@ enum LooseBall {
         return best?.contender
     }
 
+    /// Where the carrier was met, from the line of scrimmage.
+    static func contact(_ event: PlayEvent, facts: PassContactFacts) -> FieldPoint {
+        if event.kind == .completion, let run = facts.catchRun {
+            return FieldPoint(depth: run.catchPoint.depth + Double(run.yardsAfterCatch), width: run.catchPoint.width)
+        }
+        if event.kind == .scramble, let run = facts.scramble { return FieldPoint(depth: Double(event.yards), width: run.laneWidth) }
+        return FieldPoint(depth: Double(event.yards), width: 0)
+    }
+
     static func contenders(_ event: PlayEvent, group: Formation, carrier: Athlete, tacklers: [Athlete], forcer: Athlete,
                            facts: PassContactFacts, draws: Draws, assuming a: Assumptions = Assumptions()) -> [Contender] {
-        var pool = [Contender(player: carrier, defense: false, role: .carrier, arrival: a.carrierDelay)]
-        pool += tacklers.map { Contender(player: $0, defense: true, role: .tackler, arrival: 0) }
-        func add(_ player: Athlete?, defense: Bool, _ role: Role, _ arrival: Double) {
+        let contact = contact(event, facts: facts)
+        var pool = [Contender(player: carrier, defense: false, role: .carrier, arrival: a.carrierDelay,
+                              approach: .run(from: contact, delay: a.carrierDelay))]
+        pool += tacklers.map { Contender(player: $0, defense: true, role: .tackler, arrival: 0, approach: .run(from: contact, delay: 0)) }
+        /// A player known only by his time is placed that far up the field (side 1, toward the line) or behind the contact (side -1).
+        func add(_ player: Athlete?, defense: Bool, _ role: Role, _ arrival: Double, _ approach: Approach? = nil, side: Double = 1) {
             guard let player, arrival.isFinite, !pool.contains(where: { $0.player.id == player.id }) else { return }
-            pool.append(Contender(player: player, defense: defense, role: role, arrival: arrival))
+            let away = arrival <= 0 ? 0 : reach + RushApproach.runDistance(arrival / a.pace, player)
+            let path = approach ?? .run(from: FieldPoint(depth: contact.depth + side * away, width: contact.width), delay: min(0, arrival))
+            pool.append(Contender(player: player, defense: defense, role: role, arrival: arrival, approach: path))
         }
         func offense(_ id: Int?) -> Athlete? { group.offense.first { $0.id == id } }
         func defense(_ id: Int?) -> Athlete? { group.defense.first { $0.id == id } }
@@ -173,26 +200,28 @@ enum LooseBall {
         func run(_ yards: Double, _ player: Athlete) -> Double { RushApproach.runTime(yards, player) * a.pace }
         func locate(_ player: Athlete?, defense: Bool, _ role: Role, _ approach: Approach, at spot: FieldPoint) {
             guard let player else { return }
-            add(player, defense: defense, role, arrival(approach, of: player, at: spot, pace: a.pace))
+            add(player, defense: defense, role, arrival(approach, of: player, at: spot, pace: a.pace), approach)
         }
 
         switch event.kind {
         case .sack:
             addPocket(event, group: group, facts: facts, forcer: forcer, tacklers: tacklers, draws: draws, assuming: a,
-                      place: place, turn: { drawn(a.turn, .turn, $0) }, run: run, add: add)
+                      place: place, turn: { drawn(a.turn, .turn, $0) }, run: run, add: { add($0, defense: $1, $2, $3) })
         case .completion:
             guard let pass = event.pass else { break }
             if let gap = facts.missedTackleGap, let missed = defense(pass.catchPursuit?.beatenDefenderID) {
-                add(missed, defense: true, .missedTackler, run(Double(gap), missed) + drawn(a.getUp, .getUp, missed.id))
+                let getUp = drawn(a.getUp, .getUp, missed.id)
+                // He is that far behind the contact and gets up before he chases.
+                let behind = FieldPoint(depth: contact.depth - Double(gap) - reach, width: contact.width)
+                add(missed, defense: true, .missedTackler, run(Double(gap), missed) + getUp, .run(from: behind, delay: getUp))
             }
             // His opponent made the tackle, so the escort was nearby. How near is weak evidence.
             if let block = pass.screenBlock, let air = pass.targetAirYards, let escort = offense(block.blockerID),
                tacklers.contains(where: { $0.id == block.defenderID }) {
                 let farthest = Double(max(1, event.yards - air))
-                add(escort, defense: false, .escort, run(farthest * place(escort.id), escort))
+                add(escort, defense: false, .escort, run(farthest * place(escort.id), escort), side: -1)
             }
             guard let catchRun = facts.catchRun else { break }
-            let contact = FieldPoint(depth: catchRun.catchPoint.depth + Double(catchRun.yardsAfterCatch), width: catchRun.catchPoint.width)
             if let marker = catchRun.marker {
                 // He chased the receiver from where he was at the catch.
                 let spot = ReceptionPursuer(defender: marker.defender, width: catchRun.catchPoint.width,
@@ -214,7 +243,7 @@ enum LooseBall {
             guard let scramble = facts.scramble else { break }
             addScramble(event, group: group, scramble: scramble, carrier: carrier,
                         locate: { locate($0, defense: $1, $2, $3, at: $4) }, turn: { drawn(a.turn, .turn, $0) },
-                        place: place, run: run, add: { add($0, defense: $1, $2, $3) })
+                        place: place, run: run, add: { add($0, defense: $1, $2, $3, side: -1) })
         default:
             break
         }

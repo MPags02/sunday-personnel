@@ -63,7 +63,8 @@ extension PlayerLine {
 
 extension PlayEvent {
     var tackleEligible: Bool {
-        guard points == 0, readOption?.slid != true, pass?.scrambleSlide != true else { return false }
+        // A loose ball can be carried into an end zone after the tackle that knocked it out.
+        guard points == 0 || contactFumble != nil, readOption?.slid != true, pass?.scrambleSlide != true else { return false }
         if ranOutOfBounds == true {
             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }

@@ -17,7 +17,7 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         XCTAssertEqual(play.tackle?.playerID, loose.forcedBy)
         XCTAssertTrue(play.offensiveUnit.contains(try XCTUnwrap(loose.forcedBy)))
         // Only the interceptor himself or a member of the passing team is placed near the ball.
-        if loose.lost { XCTAssertTrue(play.offensiveUnit.contains(loose.recoveredBy)) }
+        if loose.lost { XCTAssertTrue(play.offensiveUnit.contains(try XCTUnwrap(loose.recoveredBy))) }
         else { XCTAssertEqual(loose.recoveredBy, defender) }
         XCTAssertEqual(play.points, 0)
 
@@ -35,7 +35,7 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         XCTAssertEqual(change(try XCTUnwrap(loose.forcedBy)) { $0.contactFumbles?.forced ?? 0 }, 1)
         // The interceptor's takeaway is the interception. A passing team recovery is its own takeaway.
         XCTAssertEqual(change(defender) { $0.takeaways }, 1)
-        if loose.lost { XCTAssertEqual(change(loose.recoveredBy) { $0.takeaways }, 1) }
+        if loose.lost { XCTAssertEqual(change(try XCTUnwrap(loose.recoveredBy)) { $0.takeaways }, 1) }
         // Both clubs turn the ball over when the passing team gets it back.
         let intercepting = play.offenseID == game.homeID ? game.awayID : game.homeID
         XCTAssertEqual(BoxStat.turnovers.contribution(play, for: play.offenseID), 1)
@@ -43,7 +43,7 @@ final class InterceptionReturnFumbleTests: XCTestCase {
 
         let film = play.film(name: String.init)
         XCTAssertTrue(film.result.contains(loose.lost ? "fumble lost" : "fumble retained"))
-        XCTAssertEqual(film.credits.first { $0.label == "Recovered by" }?.value, String(loose.recoveredBy))
+        XCTAssertEqual(film.credits.first { $0.label == "Recovered by" }?.value, String(try XCTUnwrap(loose.recoveredBy)))
         XCTAssertNotNil(film.credits.first { $0.label == "Forced fumble" })
 
         // The recovering club snaps next at the spot of the tackle.

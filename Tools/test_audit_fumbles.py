@@ -1,6 +1,6 @@
 import unittest
 
-from audit_simulation import record_scrimmage_fumbles
+from audit_simulation import record_scrimmage_fumbles, recorded_tackle_credits
 
 
 class FumbleAuditTests(unittest.TestCase):
@@ -21,3 +21,34 @@ class FumbleAuditTests(unittest.TestCase):
         play["contactFumble"]["recoveredBy"] = 82
         with self.assertRaisesRegex(ValueError, "wrong club"):
             record_scrimmage_fumbles({}, game)
+
+    def test_loose_ball_out_of_bounds_and_return_score_reconcile(self):
+        out = {"id": 4, "kind": "sack", "offensiveUnit": [11, 70], "defensiveUnit": [91, 52],
+               "contactFumble": {"carrierID": 11, "forcedBy": 91, "lost": False, "travel": -3, "outOfBounds": True}}
+        scored = {"id": 5, "kind": "completion", "offensiveUnit": [11, 82], "defensiveUnit": [91, 52], "points": 6,
+                  "scoringTeam": 3, "offenseID": 8,
+                  "contactFumble": {"carrierID": 82, "forcedBy": 91, "recoveredBy": 52, "lost": True, "travel": 2, "advance": 41}}
+        box = {"11": {"contactFumbles": {"fumbles": 1}}, "82": {"contactFumbles": {"fumbles": 1, "lost": 1}},
+               "91": {"contactFumbles": {"forced": 2}},
+               "52": {"contactFumbles": {"opponentRecoveries": 1, "recoveryYards": 41, "recoveryTouchdowns": 1}}}
+        game = {"players": box, "events": [out, scored]}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, game)
+        self.assertEqual(ledger["sack"]["out_of_bounds"], 1)
+        self.assertEqual((ledger["catch"]["recovery_yards"], ledger["catch"]["recovery_touchdowns"]), (41, 1))
+        box["52"]["contactFumbles"]["recoveryTouchdowns"] = 0
+        with self.assertRaisesRegex(ValueError, "52, recoveryTouchdowns"):
+            record_scrimmage_fumbles({}, game)
+        box["52"]["contactFumbles"]["recoveryTouchdowns"] = 1
+        del out["contactFumble"]["outOfBounds"]
+        with self.assertRaisesRegex(ValueError, "without a recoverer"):
+            record_scrimmage_fumbles({}, game)
+
+    def test_forcing_tackle_stands_when_the_loose_ball_is_returned_for_a_score(self):
+        play = {"id": 6, "kind": "completion", "points": 6, "offensiveUnit": [82], "defensiveUnit": [91, 52],
+                "tackle": {"playerID": 91},
+                "contactFumble": {"carrierID": 82, "forcedBy": 91, "recoveredBy": 52, "lost": True, "advance": 30}}
+        self.assertEqual(recorded_tackle_credits(play), ((91, "solo"),))
+        del play["contactFumble"]
+        with self.assertRaisesRegex(ValueError, "without a stop"):
+            recorded_tackle_credits(play)

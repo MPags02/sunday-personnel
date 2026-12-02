@@ -28,14 +28,17 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
     init(_ play: PlayEvent, club: Int, awayScore: Int, homeScore: Int) {
         id = play.id; quarter = play.quarter; seconds = play.seconds; points = play.points
         clubID = club; self.awayScore = awayScore; self.homeScore = homeScore
-        passer = play.kind == .completion && play.points >= 6 ? play.passerID : nil
+        passer = play.kind == .completion && play.points >= 6 && play.contactFumble == nil ? play.passerID : nil
         conversion = play.conversionSummary
         scoringSeconds = play.scoringSeconds
         conversionKicker = play.extraPointKickerID
         conversionFinisher = play.points == 8 ? play.scrimmageTry?.finisherID : nil
         defensiveTryReturn = play.defensiveTryReturn
         if play.points == 2 {
-            action = .safety; scorer = play.kind == .sack ? play.defenderID : nil; yards = nil
+            action = .safety; scorer = play.kind == .sack && play.contactFumble == nil ? play.defenderID : nil; yards = nil
+        } else if let loose = play.contactFumble {
+            // The loose ball was carried or recovered into the end zone.
+            action = .recovery; scorer = loose.recoveredBy; yards = loose.advance
         } else {
             switch play.kind {
             case .fieldGoal: action = .fieldGoal; scorer = play.carrierID; yards = 117 - play.spot

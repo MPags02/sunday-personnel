@@ -629,7 +629,8 @@ public struct GameRecord: Codable, Equatable {
         if let id = event.onside?.recovererID {
             players[id, default: PlayerLine()].onsideRecoveries = (players[id]?.onsideRecoveries ?? 0) + 1
         }
-        if let fumble = event.contactFumble { record(fumble) }
+        // A touchdown on a play with a loose ball belongs to whoever recovered it.
+        if let fumble = event.contactFumble { record(fumble, scored: event.points >= 6) }
         if let muff = event.puntChart?.muff, let id = event.returnerID {
             var handling = players[id]?.puntMuffs ?? PuntMuffLine()
             handling.fumbles += 1
@@ -837,7 +838,7 @@ public struct GameRecord: Codable, Equatable {
                 if event.kind == .completion {
                     players[qb, default: PlayerLine()].completions += 1
                     players[qb, default: PlayerLine()].passYards += event.yards
-                    if event.points >= 6 { players[qb, default: PlayerLine()].passTD += 1 }
+                    if event.points >= 6 && event.contactFumble == nil { players[qb, default: PlayerLine()].passTD += 1 }
                 }
                 if event.kind == .interception { players[qb, default: PlayerLine()].interceptions += 1 }
             case .sack:
@@ -859,7 +860,7 @@ public struct GameRecord: Codable, Equatable {
             if event.kind == .completion {
                 players[target, default: PlayerLine()].catches += 1
                 players[target, default: PlayerLine()].receivingYards += event.yards
-                if event.points >= 6 { players[target, default: PlayerLine()].receivingTD += 1 }
+                if event.points >= 6 && event.contactFumble == nil { players[target, default: PlayerLine()].receivingTD += 1 }
             }
         }
         if let carrier = event.carrierID {
@@ -875,7 +876,9 @@ public struct GameRecord: Codable, Equatable {
             case .run, .scramble, .fumble, .kneel:
                 players[carrier, default: PlayerLine()].rushes += 1
                 players[carrier, default: PlayerLine()].rushYards += event.yards
-                if event.points >= 6 && event.scoringTeam == event.offenseID { players[carrier, default: PlayerLine()].rushTD += 1 }
+                if event.points >= 6 && event.scoringTeam == event.offenseID && event.contactFumble == nil {
+                    players[carrier, default: PlayerLine()].rushTD += 1
+                }
             case .fieldGoal, .missedKick:
                 players[carrier, default: PlayerLine()].fieldGoalAttempts += 1
                 if event.kind == .fieldGoal {

@@ -493,7 +493,12 @@ public extension PlayEvent {
         if let loose = contactFumble {
             film.result += loose.lost ? " · fumble lost" : " · fumble retained"
             if let fact = player("Forced fumble", loose.forcedBy) { film.credits.append(fact) }
-            film.credits.append(FilmFact(label: "Recovered by", value: name(loose.recoveredBy)))
+            if let fact = player("Recovered by", loose.recoveredBy) { film.credits.append(fact) }
+            if let travel = loose.travel, travel != 0 {
+                film.chart.append(FilmFact(label: "Loose ball", value: "\(abs(travel)) \(abs(travel) == 1 ? "yard" : "yards") \(travel > 0 ? "forward" : "back")"))
+            }
+            if loose.outOfBounds == true { film.chart.append(FilmFact(label: "Loose ball", value: "Out of bounds")) }
+            if let yards = loose.advance, yards > 0 { film.chart.append(FilmFact(label: "Fumble return", value: "\(yards) yards")) }
         }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }

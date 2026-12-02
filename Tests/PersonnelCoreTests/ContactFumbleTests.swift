@@ -157,20 +157,27 @@ final class ContactFumbleTests: XCTestCase {
         var seen = Set<String>()
         let wanted: Set<String> = ["completion lost", "completion kept", "sack lost", "sack kept",
                                    "scramble lost", "scramble kept", "first scramble contact", "assisting forcer",
-                                   "sack kept by a teammate"]
+                                   "sack kept by a teammate", "completion kept by a teammate", "travel", "return",
+                                   "out of bounds"]
         for seed in UInt64(1)...600 where !wanted.isSubset(of: seen) {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
             for (index, play) in game.events.enumerated() {
-                guard let loose = play.contactFumble else { continue }
+                // An interceptor's fumble on his return has its own test.
+                guard let loose = play.contactFumble, play.kind != .interception else { continue }
                 let forcer = try XCTUnwrap(loose.forcedBy)
                 let carrier = play.kind == .completion ? play.targetID : play.kind == .sack ? play.passerID : play.carrierID
                 XCTAssertEqual(loose.carrierID, carrier)
                 XCTAssertTrue(play.defensiveUnit.contains(forcer))
-                XCTAssertTrue((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
+                if let recoverer = loose.recoveredBy {
+                    XCTAssertTrue((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(recoverer))
+                } else { XCTAssertEqual(loose.outOfBounds, true) }
                 XCTAssertTrue(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer)
-                XCTAssertEqual(play.points, 0)
                 XCTAssertNotEqual(play.ranOutOfBounds, true)
+                let travel = try XCTUnwrap(loose.travel)
+                if travel != 0 { seen.insert("travel") }
+                if (loose.advance ?? 0) > 0 && loose.lost { seen.insert("return") }
+                if loose.outOfBounds == true { seen.insert("out of bounds") }
                 XCTAssertEqual(play.turnoverLostBy, loose.lost ? play.offenseID : nil)
                 if loose.lost { XCTAssertFalse(play.firstDown) }
                 seen.insert("\(play.kind.rawValue) \(loose.lost ? "lost" : "kept")")
@@ -187,21 +194,55 @@ final class ContactFumbleTests: XCTestCase {
                     ($0.recordedTackles?.solo ?? 0) + ($0.recordedTackles?.withAssist ?? 0) + ($0.recordedTackles?.assists ?? 0)
                 }, 1)
                 XCTAssertEqual(change(loose.carrierID) { $0.contactFumbles?.lost ?? 0 }, loose.lost ? 1 : 0)
-                XCTAssertEqual(change(loose.recoveredBy) { $0.takeaways }, loose.lost ? 1 : 0)
-                // Recovering the ball is not a tackle. He has one only if he is the recorded tackler or helper.
-                let made = play.tackle?.playerID == loose.recoveredBy || play.tackle?.assistID == loose.recoveredBy
-                XCTAssertEqual(change(loose.recoveredBy) {
-                    ($0.recordedTackles?.solo ?? 0) + ($0.recordedTackles?.withAssist ?? 0) + ($0.recordedTackles?.assists ?? 0)
-                }, made ? 1 : 0)
+                if let recoverer = loose.recoveredBy {
+                    XCTAssertEqual(change(recoverer) { $0.takeaways }, loose.lost ? 1 : 0)
+                    // Recovering the ball is not a tackle. He has one only if he is the recorded tackler or helper.
+                    let made = play.tackle?.playerID == recoverer || play.tackle?.assistID == recoverer
+                    XCTAssertEqual(change(recoverer) {
+                        ($0.recordedTackles?.solo ?? 0) + ($0.recordedTackles?.withAssist ?? 0) + ($0.recordedTackles?.assists ?? 0)
+                    }, made ? 1 : 0)
+                    XCTAssertEqual(change(recoverer) { $0.contactFumbles?.recoveryYards ?? 0 }, max(0, loose.advance ?? 0))
+                    XCTAssertEqual(change(recoverer) { $0.contactFumbles?.recoveryTouchdowns ?? 0 }, play.points >= 6 ? 1 : 0)
+                }
 
+                // Where the loose ball finished decides the score and the next snap.
+                let fumbled = play.spot + play.yards, ended = fumbled + travel, advance = loose.advance ?? 0
+                let restricted = loose.recoveredBy != loose.carrierID
+                    && (play.down == 4 || ((play.quarter == 2 || play.quarter == 4) && play.seconds <= 120))
+                enum Next: Equatable { case offense(Int), defense(Int), offenseScores, defenseScores, safety }
+                let expected: Next
+                if loose.outOfBounds == true {
+                    expected = ended >= 100 ? .defense(80) : ended <= 0 ? .safety : .offense(min(ended, fumbled))
+                } else if loose.lost {
+                    expected = ended >= 100 ? .defense(80) : ended - advance <= 0 ? .defenseScores : .defense(ended - advance)
+                } else {
+                    let at = restricted ? min(ended, fumbled) : ended + advance
+                    expected = at >= 100 ? .offenseScores : at <= 0 ? .safety : .offense(at)
+                }
+                switch expected {
+                // A touchdown's points include its try.
+                case .offenseScores: XCTAssertGreaterThanOrEqual(play.points, 6); XCTAssertEqual(play.scoringTeam, play.offenseID)
+                case .defenseScores: XCTAssertGreaterThanOrEqual(play.points, 6); XCTAssertNotEqual(play.scoringTeam, play.offenseID)
+                case .safety: XCTAssertEqual(play.points, 2); XCTAssertNotEqual(play.scoringTeam, play.offenseID)
+                default: XCTAssertEqual(play.points, 0)
+                }
                 guard index + 1 < game.events.count else { continue }
                 let next = game.events[index + 1]
                 guard next.quarter == play.quarter, next.kind != .kickoff else { continue }
-                let end = play.spot + play.yards
-                let turnedOver = loose.lost || (play.down == 4 && !play.firstDown)
-                XCTAssertEqual(next.offenseID != play.offenseID, turnedOver)
-                XCTAssertEqual(next.spot, turnedOver ? 100 - end : end)
-                XCTAssertEqual(next.down, turnedOver || play.firstDown ? 1 : play.down + 1)
+                switch expected {
+                case let .defense(line):
+                    // `line` is measured from the offense's goal.
+                    XCTAssertNotEqual(next.offenseID, play.offenseID)
+                    XCTAssertEqual(next.spot, 100 - line)
+                    XCTAssertEqual(next.down, 1)
+                case let .offense(line):
+                    let turnedOver = play.down == 4 && !play.firstDown
+                    XCTAssertEqual(next.offenseID != play.offenseID, turnedOver)
+                    XCTAssertEqual(next.spot, turnedOver ? 100 - line : line)
+                    XCTAssertEqual(play.firstDown, line >= play.spot + play.toGo)
+                    XCTAssertEqual(next.down, turnedOver || play.firstDown ? 1 : play.down + 1)
+                default: XCTFail("A score is followed by a kickoff")
+                }
             }
         }
         XCTAssertEqual(wanted.subtracting(seen), [])

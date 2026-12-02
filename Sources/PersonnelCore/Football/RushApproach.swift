@@ -12,6 +12,15 @@ enum RushApproach {
         return topSpeed / acceleration + (distance - building) / topSpeed
     }
 
+    /// How far `runTime` takes him in `seconds`. The inverse of `runTime`.
+    static func runDistance(_ seconds: Double, _ player: Athlete) -> Double {
+        let time = max(0, seconds), topSpeed = topSpeed(player)
+        let acceleration = max(3.1, 4.75 + (player.skills.power - 65) * 0.027)
+        let building = topSpeed / acceleration
+        if time <= building { return 0.5 * acceleration * time * time }
+        return topSpeed * topSpeed / (2 * acceleration) + (time - building) * topSpeed
+    }
+
     /// Fastest direct trip from the defender's alignment to the edge of this pocket.
     static func firstApproach(width: Double, depth: Double, rusher: Athlete, seed: UInt64,
                               alignmentDepth: Double? = nil) -> Double {

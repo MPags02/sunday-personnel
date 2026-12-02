@@ -228,6 +228,152 @@ final class LooseBallTests: XCTestCase {
         XCTAssertNil(pool(PassContactFacts(scramble: stopped))[cover.id])
     }
 
+    func testABallThatStaysPutGoesToTheSameWinnerAsTheStillRace() throws {
+        let group = try formation()
+        let players = Array(group.offense[2...6]) + Array(group.defense[0...4])
+        let field = LooseBall.Field(spot: 40, snapOffset: 0)
+        let still = LooseBall.Ball(start: FieldPoint(depth: 3, width: 1), depthSpeed: 0, widthSpeed: 0, slowing: 6)
+        var winners = Set<Int>()
+        for draws in keys(300) {
+            let pool = players.enumerated().map { index, player in
+                LooseBall.Contender(player: player, defense: index >= 5, role: .arrived, arrival: 0.1 * Double(index % 4),
+                                    approach: .run(from: FieldPoint(depth: 3 + LooseBall.reach + RushApproach.runDistance(0.1 * Double(index % 4), player),
+                                                                    width: 1), delay: 0))
+            }
+            let race = LooseBall.race(pool, ball: still, field: field, draws: draws)
+            let expected = try XCTUnwrap(LooseBall.winner(pool, draws: draws))
+            XCTAssertEqual(race.winner?.player.id, expected.player.id)
+            guard case let .recovered(spot, _) = race.finish else { return XCTFail("The still ball stayed on the field") }
+            XCTAssertEqual(spot, still.start)
+            winners.insert(expected.player.id)
+        }
+        XCTAssertGreaterThan(winners.count, 3)
+    }
+
+    func testALooseBallNobodyReachesLeavesTheFieldWhereItCrosses() throws {
+        let group = try formation()
+        let far = LooseBall.Contender(player: group.offense[2], defense: false, role: .lineman, arrival: 6,
+                                      approach: .run(from: FieldPoint(depth: 0, width: -20), delay: 3))
+        let field = LooseBall.Field(spot: 30, snapOffset: 2)
+        // 26.67 - 2 to the right sideline from the snap.
+        let rolling = LooseBall.Ball(start: FieldPoint(depth: 5, width: 20), depthSpeed: 3, widthSpeed: 9, slowing: 1)
+        let race = LooseBall.race([far], ball: rolling, field: field, draws: .init(key: 3))
+        XCTAssertNil(race.winner)
+        guard case let .outOfBounds(spot) = race.finish else { return XCTFail("It should leave the field") }
+        XCTAssertEqual(spot.width, 24.67, accuracy: 0.01)
+        XCTAssertGreaterThan(spot.depth, 5)
+        // A ball that stops short of the line is recovered on the field, however long it takes.
+        let short = LooseBall.Ball(start: FieldPoint(depth: 5, width: 20), depthSpeed: 0, widthSpeed: 2, slowing: 6)
+        XCTAssertEqual(LooseBall.race([far], ball: short, field: field, draws: .init(key: 3)).winner?.player.id, group.offense[2].id)
+    }
+
+    func testTheFirstOpponentToReachARecovererEndsHisRunAndEitherSideCanRunIt() throws {
+        let group = try formation()
+        let field = LooseBall.Field(spot: 40, snapOffset: 0)
+        var fixed = LooseBall.Assumptions()
+        fixed.getUp = 0.3...0.3
+        let spot = FieldPoint(depth: 5, width: 0)
+        let defender = LooseBall.Contender(player: group.defense[5], defense: true, role: .pursuer, arrival: 0,
+                                           approach: .run(from: spot, delay: 0))
+        let blocker = group.offense[3]
+        func chaser(at depth: Double) -> LooseBall.Contender {
+            LooseBall.Contender(player: blocker, defense: false, role: .lineman, arrival: 0,
+                                approach: .run(from: FieldPoint(depth: depth, width: 0), delay: 0))
+        }
+        // An opponent who can touch him before he is up leaves him down where he secured it.
+        XCTAssertEqual(LooseBall.runBack(defender, from: spot, at: 0.5, among: [defender, chaser(at: 6)], field: field,
+                                         draws: .init(key: 1), assuming: fixed).yards, 0)
+        // With nobody between him and the goal line, he runs it in from the opponent's 45.
+        let clear = LooseBall.runBack(defender, from: spot, at: 0.5, among: [defender, chaser(at: 40)], field: field,
+                                      draws: .init(key: 1), assuming: fixed)
+        XCTAssertTrue(clear.touchdown)
+        XCTAssertEqual(clear.yards, 45, accuracy: 1e-9)
+        // A lineman in front of him runs him down between them.
+        let met = LooseBall.runBack(defender, from: spot, at: 0.5, among: [defender, chaser(at: -15)], field: field,
+                                    draws: .init(key: 1), assuming: fixed)
+        XCTAssertFalse(met.touchdown)
+        XCTAssertTrue((1..<20).contains(met.yards))
+        // The same run the other way for the offense's recoverer, with the teams swapped.
+        let keeper = LooseBall.Contender(player: group.defense[5], defense: false, role: .pursuer, arrival: 0, approach: .run(from: spot, delay: 0))
+        let opponent = LooseBall.Contender(player: blocker, defense: true, role: .lineman, arrival: 0,
+                                           approach: .run(from: FieldPoint(depth: 25, width: 0), delay: 0))
+        let mirrored = LooseBall.runBack(keeper, from: spot, at: 0.5, among: [keeper, opponent], field: LooseBall.Field(spot: 60, snapOffset: 0),
+                                         draws: .init(key: 1), assuming: fixed)
+        XCTAssertEqual(mirrored.yards, met.yards, accuracy: 1e-9)
+    }
+
+    func testALooseBallTouchdownBelongsToTheRecovererAndOlderPlaysKeepTheirFinish() throws {
+        var event = PlayEvent(id: 0, quarter: 2, seconds: 400, offenseID: 8, down: 2, toGo: 7, spot: 41, kind: .completion, yards: 9)
+        event.passerID = 10
+        event.targetID = 85
+        event.offensiveUnit = [10, 85]
+        event.defensiveUnit = [91, 52]
+        event.tackle = TackleCredit(playerID: 91)
+        event.contactFumble = ContactFumble(carrierID: 85, forcedBy: 91, recoveredBy: 52, lost: true, travel: -2, advance: 48)
+        event.points = 6
+        event.scoringTeam = 3
+        event.finishTackleChart()
+        var game = GameRecord(homeID: 8, awayID: 3)
+        game.append(event)
+        XCTAssertEqual(game.players[10]?.passTD, 0)
+        XCTAssertEqual(game.players[85]?.receivingTD, 0)
+        XCTAssertEqual(game.players[85]?.receivingYards, 9)
+        XCTAssertEqual(game.players[52]?.contactFumbles, ContactFumbleLine(opponentRecoveries: 1, recoveryYards: 48, recoveryTouchdowns: 1))
+        XCTAssertEqual(game.players[91]?.recordedTackles?.solo, 1)
+        let score = ScoringPlay(event, club: 3, awayScore: 6, homeScore: 0)
+        XCTAssertEqual(score.action, .recovery)
+        XCTAssertEqual(score.scorer, 52)
+        XCTAssertEqual(score.yards, 48)
+        XCTAssertNil(score.passer)
+
+        // A ball out of the field has no recoverer and credits nobody with a recovery.
+        var out = event
+        out.points = 0
+        out.scoringTeam = nil
+        out.contactFumble = ContactFumble(carrierID: 85, forcedBy: 91, recoveredBy: nil, lost: false, travel: 4, outOfBounds: true)
+        var later = GameRecord(homeID: 8, awayID: 3)
+        later.append(out)
+        XCTAssertNil(out.turnoverLostBy)
+        XCTAssertEqual(later.players[85]?.contactFumbles, ContactFumbleLine(fumbles: 1))
+        XCTAssertEqual(later.players[91]?.contactFumbles, ContactFumbleLine(forced: 1))
+        XCTAssertNil(later.players[52]?.contactFumbles)
+
+        let older = Data(#"{"carrierID":85,"forcedBy":91,"recoveredBy":52,"lost":true}"#.utf8)
+        let decoded = try JSONDecoder().decode(ContactFumble.self, from: older)
+        XCTAssertEqual(decoded, ContactFumble(carrierID: 85, forcedBy: 91, recoveredBy: 52, lost: true))
+        XCTAssertNil(decoded.travel)
+        let line = try JSONDecoder().decode(ContactFumbleLine.self, from: Data(#"{"fumbles":1,"lost":0,"forced":0,"ownRecoveries":1,"opponentRecoveries":0}"#.utf8))
+        XCTAssertNil(line.recoveryYards)
+    }
+
+    func testTheLooseBallRulesDecideWherePlayGoesOn() {
+        func ball(_ recoverer: Int?, lost: Bool = false, travel: Int, out: Bool = false, advance: Int? = nil) -> ContactFumble {
+            ContactFumble(carrierID: 1, forcedBy: 9, recoveredBy: recoverer, lost: lost, travel: travel, outOfBounds: out ? true : nil,
+                          advance: advance)
+        }
+        // Out of bounds: back to the fumble if it went forward, where it went out if backward.
+        XCTAssertEqual(ball(nil, travel: 4, out: true).restart(fumbledAt: 40, fourthDownOrLate: false), .offense(40))
+        XCTAssertEqual(ball(nil, travel: -3, out: true).restart(fumbledAt: 40, fourthDownOrLate: false), .offense(37))
+        XCTAssertEqual(ball(nil, lost: true, travel: 5, out: true).restart(fumbledAt: 97, fourthDownOrLate: false), .touchback)
+        XCTAssertEqual(ball(nil, travel: -4, out: true).restart(fumbledAt: 2, fourthDownOrLate: false), .safety)
+        // The defense: down where it secured it, after its return, a touchback in its own end zone or a score in the other.
+        XCTAssertEqual(ball(9, lost: true, travel: 2, advance: 0).restart(fumbledAt: 40, fourthDownOrLate: false), .defense(42))
+        XCTAssertEqual(ball(9, lost: true, travel: 2, advance: 12).restart(fumbledAt: 40, fourthDownOrLate: false), .defense(30))
+        XCTAssertEqual(ball(9, lost: true, travel: 2, advance: 42).restart(fumbledAt: 40, fourthDownOrLate: false), .defenseTouchdown)
+        XCTAssertEqual(ball(9, lost: true, travel: 4).restart(fumbledAt: 97, fourthDownOrLate: false), .touchback)
+        XCTAssertEqual(ball(9, lost: true, travel: -3).restart(fumbledAt: 2, fourthDownOrLate: false), .defenseTouchdown)
+        // The offense: the fumbler can always advance; a teammate can't on fourth down or late in a half.
+        XCTAssertEqual(ball(7, travel: 3, advance: 2).restart(fumbledAt: 40, fourthDownOrLate: false), .offense(45))
+        XCTAssertEqual(ball(7, travel: 3, advance: 2).restart(fumbledAt: 40, fourthDownOrLate: true), .offense(40))
+        XCTAssertEqual(ball(7, travel: -3, advance: 2).restart(fumbledAt: 40, fourthDownOrLate: true), .offense(37))
+        XCTAssertEqual(ball(1, travel: 3, advance: 2).restart(fumbledAt: 40, fourthDownOrLate: true), .offense(45))
+        XCTAssertEqual(ball(7, travel: 4).restart(fumbledAt: 98, fourthDownOrLate: false), .offenseTouchdown)
+        XCTAssertEqual(ball(7, travel: 4).restart(fumbledAt: 98, fourthDownOrLate: true), .offense(98))
+        XCTAssertEqual(ball(1, travel: 4).restart(fumbledAt: 98, fourthDownOrLate: true), .offenseTouchdown)
+        XCTAssertEqual(ball(7, travel: -4).restart(fumbledAt: 2, fourthDownOrLate: false), .safety)
+        XCTAssertNil(ContactFumble(carrierID: 1, forcedBy: 9, recoveredBy: 7, lost: false).restart(fumbledAt: 40, fourthDownOrLate: false))
+    }
+
     func testTheFumbleAndForcerDoNotDependOnWhoCanRecover() throws {
         let group = try formation()
         let first = group.defense[0], second = group.defense[1]

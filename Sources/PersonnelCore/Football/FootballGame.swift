@@ -252,9 +252,11 @@ public struct FootballGame {
                 event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts, seed: random.state)
                 if let loose = event.contactFumble {
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
-                    if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID), let recoverer = named(loose.recoveredBy) {
-                        event.detail += " \(forcer) forced \(carrier) to fumble. \(recoverer) recovered."
+                    if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID) {
+                        event.detail += " \(forcer) forced \(carrier) to fumble."
                     }
+                    if let recoverer = named(loose.recoveredBy) { event.detail += " \(recoverer) recovered." }
+                    else if loose.outOfBounds == true { event.detail += " The ball went out of bounds." }
                 }
                 handleBall(&event, group: group)
                 if !kneel {
@@ -305,9 +307,11 @@ public struct FootballGame {
                 && !(event.kind == .run && event.tackle?.assistID != nil)
             let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
                 : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
+            // A loose ball that leaves the field stops the clock like a runner who goes out.
+            let looseOut = event.contactFumble?.outOfBounds == true
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
-            if !outOfBounds || !sidelineStopsClock {
+            if !(outOfBounds || looseOut) || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
                 let atWhistle = max(0, seconds - elapsed)
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
@@ -352,7 +356,7 @@ public struct FootballGame {
                             elapsed += lineup
                         }
                     } else if lateHalf && trailing { elapsed += random.integer(7...14) }
-                    else if outOfBounds { elapsed += random.integer(15...25) }
+                    else if outOfBounds || looseOut { elapsed += random.integer(15...25) }
                     else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
                     else { elapsed += random.integer(29...38) }
                 }
@@ -901,7 +905,9 @@ public struct FootballGame {
         }
         event.yards = min(100 - spot, max(-spot, event.yards))
         spot += event.yards
-        if event.kind == .fumble || event.contactFumble?.lost == true {
+        if let loose = event.contactFumble, loose.travel != nil {
+            settle(loose, event: &event)
+        } else if event.kind == .fumble || event.contactFumble?.lost == true {
             changePossession(at: spot >= 100 ? 20 : max(1, 100 - spot))
         } else if spot >= 100 {
             touchdown(for: side, event: &event)
@@ -911,6 +917,47 @@ public struct FootballGame {
             changePossession()
             pendingKickoff = .safety
         } else if spot >= lineToGain {
+            firstDown(&event)
+        } else if down == 4 {
+            event.detail += " Turnover on downs."
+            changePossession(at: 100 - spot)
+        } else {
+            down += 1
+        }
+    }
+
+    /// The ball came loose at `spot`. It is next snapped where it was recovered, plus any advance, or
+    /// where it left the field. A ball that goes forward out of bounds comes back to the fumble. On
+    /// fourth down and after the two-minute warning, a teammate of the fumbler can't advance it, so a
+    /// recovery ahead of the fumble comes back too. Into an end zone it is a touchdown, touchback or safety.
+    private mutating func settle(_ loose: ContactFumble, event: inout PlayEvent) {
+        let late = event.down == 4 || ((quarter == 2 || quarter == 4) && event.seconds <= 120)
+        guard let restart = loose.restart(fumbledAt: spot, fourthDownOrLate: late) else { return }
+        switch restart {
+        case .touchback:
+            event.detail += " Touchback."
+            changePossession(at: 20)
+            return
+        case let .defense(line):
+            changePossession(at: 100 - line)
+            return
+        case .defenseTouchdown:
+            event.detail += " Returned for a defensive touchdown."
+            touchdown(for: 1 - side, event: &event)
+            return
+        case .offenseTouchdown:
+            touchdown(for: side, event: &event)
+            return
+        case .safety:
+            score(2, for: 1 - side, event: &event)
+            event.detail += " Safety."
+            changePossession()
+            pendingKickoff = .safety
+            return
+        case let .offense(line):
+            spot = line
+        }
+        if spot >= lineToGain {
             firstDown(&event)
         } else if down == 4 {
             event.detail += " Turnover on downs."
