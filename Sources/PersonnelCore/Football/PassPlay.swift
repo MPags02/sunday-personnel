@@ -778,6 +778,14 @@ public enum Passing {
             let gain = screen.runAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
             afterCatch = gain.yards
             if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler)) }
+            else if let beaten = gain.beaten {
+                // Follow the next defender to the end of the run. A score leaves nobody to finish it.
+                let finisher = air + gain.yards < matchup.yardsToGoal ? screen.finisher(after: gain, receiver: catcher, air: air,
+                    release: actionTime, flight: travel, shell: matchup.shell, seed: seed) : nil
+                if let finisher { onTackle(TackleCredit(playerID: finisher.id)) }
+                catchPursuit = CatchPursuit(beatenDefenderID: beaten.id, supportTacklerID: finisher?.id)
+                onContact(PassContactFacts(missedTackleGap: gain.yards - gain.firstContact))
+            }
         } else if (backRelease || outlet), let marker = targetMarker, let duties = matchup.duties {
             // The nearest other underneath assignment has the first pursuit angle to the flat.
             let defender = targetBracket == nil ? marker : (catchDefender ?? marker)

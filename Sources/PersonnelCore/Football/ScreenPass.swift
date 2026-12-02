@@ -27,9 +27,26 @@ public struct ScreenBlock: Codable, Equatable {
     public let sealed: Bool
 }
 
+/// A defender who can chase a screen after the first one is beaten. His landmark at the throw
+/// depends on whether he started deep and on which side of the formation.
+struct ScreenChaser {
+    let player: Athlete
+    let deep, sameSide: Bool
+}
+
 struct ScreenPass {
     let blocker, force, pursuit: Athlete
     let kind: ScreenKind
+    /// In pursuit order: the pursuit defender, then the next secondary player. Absent in older fixtures.
+    var chasers: [ScreenChaser] = []
+
+    struct Run {
+        let yards: Int
+        let tackler: Int?
+        /// The first defender, when the receiver ran through him.
+        var beaten: Athlete? = nil
+        var firstContact = 0
+    }
 
     func block(receiver: Athlete, seed: UInt64) -> ScreenBlock {
         let escort = blocker.skills.technique * 0.45 + blocker.skills.speed * 0.30 + blocker.skills.power * 0.25
@@ -40,11 +57,11 @@ struct ScreenPass {
                            sealed: draw.unit() < chance(0.58 + (escort - contain) * 0.012 + angle))
     }
 
-    func runAfterCatch(receiver: Athlete, air: Int, sealed: Bool, seed: UInt64) -> (yards: Int, tackler: Int?) {
+    func runAfterCatch(receiver: Athlete, air: Int, sealed: Bool, seed: UInt64) -> Run {
         var draw = RandomSource(seed: seed ^ 0xafdac074c8e93251)
         if !sealed {
             let recognition = chance(0.29 + (force.skills.awareness - blocker.skills.technique) * 0.009)
-            if draw.unit() < recognition { return (Int(draw.unit() * 3), force.id) }
+            if draw.unit() < recognition { return Run(yards: Int(draw.unit() * 3), tackler: force.id) }
         }
         let defender = sealed ? pursuit : force
         // The next defender has to close from the secondary if the escort turns the edge.
@@ -53,8 +70,42 @@ struct ScreenPass {
         let approach = max(0, Int((forceDepth - Double(air) - downhill).rounded()))
         let escape = chance(0.085 + (receiver.skills.speed - defender.skills.speed) * 0.003
                             + (receiver.skills.power - defender.skills.technique) * 0.0015)
-        if draw.unit() < escape { return (approach + 3 + Int(pow(draw.unit(), 2) * 31), nil) }
-        return (approach, defender.id)
+        if draw.unit() < escape {
+            return Run(yards: approach + 3 + Int(pow(draw.unit(), 2) * 31), tackler: nil, beaten: defender, firstContact: approach)
+        }
+        return Run(yards: approach, tackler: defender.id)
+    }
+
+    /// The receiver ran through the first defender. The next defender in the pursuit order chases
+    /// from his landmark at the throw. He finishes the play only if he can physically reach the spot
+    /// where the run ended by the time the receiver gets there. The run itself is unchanged.
+    func finisher(after run: Run, receiver: Athlete, air: Int, release: Double, flight: Double,
+                  shell: Coverage, seed: UInt64) -> Athlete? {
+        guard let beaten = run.beaten else { return nil }
+        // A sealed force is still engaged with the escort, and the beaten player is behind the runner.
+        guard let chaser = chasers.first(where: { $0.player.id != beaten.id && $0.player.id != force.id }) else { return nil }
+        var spot = RandomSource(seed: seed ^ 0x5c1d2e8f40b7a693)
+        let startingDepth: Double, dropSpeed: Double, across: Double
+        if chaser.deep {
+            startingDepth = (shell == .press ? 10.5 : 7.5) + spot.unit() * 8.5
+            dropSpeed = 0.35 + 4 * spot.unit()
+            across = chaser.sameSide ? 1.3 + spot.unit() * 21 : 11.5 + spot.unit() * 12
+        } else {
+            startingDepth = (shell == .press ? 1.0 : 4.5) + spot.unit() * 4
+            dropSpeed = 0.35 + 1.5 * spot.unit()
+            across = chaser.sameSide ? spot.unit() * 6 : 24 + spot.unit() * 14
+        }
+        let landmark = startingDepth + max(0, release - 0.35) * dropSpeed
+        let path = ReceptionPursuer(defender: chaser.player, width: -across, depth: landmark,
+                                    depthSpeed: dropSpeed, fromHigh: chaser.deep)
+        // The receiver builds speed toward the first defender, loses a moment breaking free,
+        // then runs at full speed to where he went down.
+        let top = 6.25 + (receiver.skills.speed - 68) * 0.040
+        let throughContact = Double(run.firstContact) / max(3.0, top * 0.62) + 0.35
+        let afterContact = Double(max(0, run.yards - run.firstContact)) / top
+        let atFinish = flight + throughContact + afterContact
+        let end = Double(air + run.yards)
+        return path.distanceAtArrival(width: 0, depth: end, flight: atFinish) <= 1 ? chaser.player : nil
     }
 }
 
@@ -83,7 +134,12 @@ extension Formation {
         let pursuit = [10,9,8,7].map { defense[$0] }.first {
             $0.id != force.id && $0.id != blitz?.rusher.id && $0.id != duties.short.id
         }!
+        // Continue the same pursuit order past the pursuit defender. Left-side slots are 7 and 9.
+        let chasers = [10,9,8,7].filter {
+            let id = defense[$0].id
+            return id != force.id && id != blitz?.rusher.id && id != duties.short.id
+        }.prefix(2).map { ScreenChaser(player: defense[$0], deep: $0 >= 9, sameSide: ($0 % 2 == 1) == flank) }
         let kind: ScreenKind = backfield ? .back : target.position == .te ? .tightEnd : .perimeter
-        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind)
+        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind, chasers: Array(chasers))
     }
 }
