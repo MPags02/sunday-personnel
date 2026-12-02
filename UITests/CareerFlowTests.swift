@@ -370,14 +370,18 @@ final class CareerFlowTests: XCTestCase {
             // A calendar pause can shorten the office list (for example, on a bye).
             // XCTest can report a partially covered row as hittable under the navigation bar.
             var visible = false
-            for _ in 0..<12 {
+            for attempt in 0..<18 {
                 let frame = calendarAction.exists ? calendarAction.frame : .zero
                 if !frame.isEmpty, frame.minY >= app.navigationBars.firstMatch.frame.maxY,
                    frame.maxY <= app.tabBars.firstMatch.frame.minY, calendarAction.isHittable {
                     visible = true
                     break
                 }
-                if !frame.isEmpty, frame.midY < app.frame.midY {
+                if !frame.isEmpty {
+                    if frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+                } else if attempt < 6 {
+                    // The list creates rows only near the screen. After the season ends the action sits near the
+                    // top, and the office can still be scrolled down from the playoffs, so look above first.
                     app.swipeDown(velocity: .slow)
                 } else {
                     app.swipeUp(velocity: .slow)
