@@ -25,6 +25,8 @@ public struct FootballGame {
     private var screenEscortID: Int?
     /// Where the last pass put the players near its contact. Only a fumble on that play uses it.
     private var contactFacts = PassContactFacts()
+    /// The designed carrier lost the ball on this snap. Where it went is resolved after the play.
+    private var carryFumbled = false
     private(set) var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var seriesBackID: Int?
@@ -217,6 +219,7 @@ public struct FootballGame {
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
                                                  shortCall: shortCall, withinKickRange: withinRange)
             var frontRunBlock: RushAssignment?
+            carryFumbled = false
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
@@ -250,11 +253,14 @@ public struct FootballGame {
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
                 event.contactFumble = ContactFumble.resolve(event, group: group, facts: contactFacts, seed: random.state)
+                if carryFumbled, let carrier = group.offense.first(where: { $0.id == event.carrierID }) {
+                    event.contactFumble = ContactFumble.resolveCarry(event, group: group, carrier: carrier, seed: random.state)
+                }
                 if let loose = event.contactFumble {
                     func named(_ id: Int?) -> String? { (group.offense + group.defense).first { $0.id == id }?.name }
                     if let forcer = named(loose.forcedBy), let carrier = named(loose.carrierID) {
                         event.detail += " \(forcer) forced \(carrier) to fumble."
-                    }
+                    } else if let carrier = named(loose.carrierID) { event.detail += " \(carrier) fumbled." }
                     if let recoverer = named(loose.recoveredBy) { event.detail += " \(recoverer) recovered." }
                     else if loose.outOfBounds == true { event.detail += " The ball went out of bounds." }
                 }
@@ -646,7 +652,7 @@ public struct FootballGame {
             event.carrierID = group.passer.id
             event.yards = sneak.yards
             event.detail = "\(group.passer.name) followed \(gap.center.name) on the quarterback sneak."
-            finishCarry(group.passer, recoverer: gap.tackle, event: &event)
+            finishCarry(group.passer, event: &event)
             return true
         }
         return false
@@ -675,7 +681,7 @@ public struct FootballGame {
                                                 toGo: lineToGain - spot, down: down, front: event.shortYardage, draw: &mesh)
                 event.readOption = option
                 event.detail = "\(group.passer.name) kept the read option against \(group.edge.name)."
-                if !option.slid { finishCarry(group.passer, recoverer: group.defense[4], event: &event) }
+                if !option.slid { finishCarry(group.passer, event: &event) }
                 return
             }
             event.readOption = option
@@ -696,9 +702,8 @@ public struct FootballGame {
                     event.yards = result.yards
                     event.kind = .run
                     event.detail = "\(sweep.receiver.name) took the jet handoff."
-                    if let id = result.chart.finisherID,
-                       let recoverer = group.defense.first(where: { $0.id == id }) {
-                        finishCarry(sweep.receiver, recoverer: recoverer, event: &event)
+                    if let id = result.chart.finisherID, group.defense.contains(where: { $0.id == id }) {
+                        finishCarry(sweep.receiver, event: &event)
                     }
                     return
                 }
@@ -869,22 +874,18 @@ public struct FootballGame {
         event.runRead = read
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
-        finishCarry(back, recoverer: group.defense[4], event: &event)
-        if event.kind == .fumble { event.runRead?.openStop = nil }
-        if event.kind == .run, let jointFinish {
+        finishCarry(back, event: &event)
+        if let jointFinish {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
         }
     }
 
-    private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {
-        if random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035) {
-            event.kind = .fumble
-            event.defenderID = recoverer.id
-            event.detail += " \(recoverer.name) recovered a fumble."
-        } else {
-            event.kind = .run
-        }
+    /// The same chance as before that the runner loses the ball, from the same draw. The carry keeps its
+    /// yards and credits, and the loose ball is resolved like any other after the play.
+    private mutating func finishCarry(_ carrier: Athlete, event: inout PlayEvent) {
+        carryFumbled = random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035)
+        event.kind = .run
     }
 
     private mutating func handleBall(_ event: inout PlayEvent, group: Formation) {
@@ -1016,7 +1017,7 @@ public struct FootballGame {
         let targetOpen = event.pass?.targetOpen
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
-        if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
+        if contact < holding && ![.interception,.fumble].contains(originalKind) && !carryFumbled && event.yards > -10 {
             let call = OffensiveHolding(on: event, frontRunBlock: frontRunBlock, draw: contact / holding)
             event.offensiveHolding = call
             let offender = call.block.flatMap { block in group.offense.first { $0.id == block.blockerID } }

@@ -1313,7 +1313,9 @@ def record_scrimmage_fumbles(ledger, game):
         elif chart := play.get("contactFumble"):
             lost = chart["lost"]
             carrier, forcer, recoverer = (chart.get(k) for k in ("carrierID", "forcedBy", "recoveredBy"))
-            if carrier not in play["offensiveUnit"] or forcer not in play["defensiveUnit"]:
+            # A designed runner with no recorded tackler can lose the ball on his own.
+            if carrier not in play["offensiveUnit"] or (forcer is None and kind != "run") or (
+                    forcer is not None and forcer not in play["defensiveUnit"]):
                 raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
             if recoverer is None and not chart.get("outOfBounds"):
                 # Only a ball that left the field has no recoverer.
@@ -1321,10 +1323,11 @@ def record_scrimmage_fumbles(ledger, game):
             if recoverer is not None and recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
                 raise ValueError(f"Recovery credited to the wrong club on play {play['id']}")
             row["fumbles"] += 1
-            row["named_force"] += 1
             expected[str(carrier)]["fumbles"] += 1
             expected[str(carrier)]["lost"] += int(lost)
-            expected[str(forcer)]["forced"] += 1
+            if forcer is not None:
+                row["named_force"] += 1
+                expected[str(forcer)]["forced"] += 1
             if recoverer is None:
                 row["out_of_bounds"] += 1
             else:
@@ -1512,7 +1515,7 @@ def recorded_tackle_credits(play):
     if stop is not None:
         unit = play.get("defensiveUnit", [])
         defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
-        if (kind != "run" or play.get("points") or play.get("carrierID") is None
+        if (kind != "run" or (play.get("points") and not play.get("contactFumble")) or play.get("carrierID") is None
                 or any(play.get(key) is not None for key in ("sneak", "shortYardage", "readOption"))
                 or chart is None or chart.get("playerID") != defender or chart.get("assistID") is not None
                 or defender not in unit or (steering is not None and (steering not in unit or steering == defender))

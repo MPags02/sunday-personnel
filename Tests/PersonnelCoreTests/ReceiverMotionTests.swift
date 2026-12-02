@@ -100,7 +100,7 @@ final class ReceiverMotionTests: XCTestCase {
     func testLostReceiverHandoffSurvivesReopeningAndChangesPossessionAtTheBall() throws {
         // Take the first opening-season game in which a receiver loses a motion handoff. It is rare, so look
         // through more than one league if needed.
-        let lost: (GameRecord) -> Int? = { $0.events.firstIndex { $0.receiverMotion?.handoff == true && $0.kind == .fumble } }
+        let lost: (GameRecord) -> Int? = { $0.events.firstIndex { $0.receiverMotion?.handoff == true && $0.contactFumble?.lost == true } }
         var found: GameRecord?
         for seed: UInt64 in [962003, 168817, 507301, 640239, 42607] where found == nil {
             var career = Career(seed: seed)
@@ -120,15 +120,23 @@ final class ReceiverMotionTests: XCTestCase {
         let play = box.events[index]
         let runner = try XCTUnwrap(play.carrierID)
         let motion = try XCTUnwrap(play.receiverMotion)
+        let loose = try XCTUnwrap(play.contactFumble)
+        // The carry keeps its yards, and the defender who finished it forced the fumble and keeps the tackle.
+        XCTAssertEqual(play.kind, .run)
         XCTAssertEqual(motion.receiverID, runner)
-        XCTAssertEqual(motion.finisherID, play.defenderID)
-        XCTAssertNotNil(play.defenderID)
-        XCTAssertNil(play.tackle)
+        XCTAssertEqual(loose.carrierID, runner)
+        XCTAssertNotNil(motion.finisherID)
+        XCTAssertEqual(loose.forcedBy, motion.finisherID)
+        XCTAssertEqual(play.tackle?.playerID, motion.finisherID)
         XCTAssertNil(play.passerID)
         XCTAssertNil(play.targetID)
         let next = box.events[index+1]
         XCTAssertNotEqual(play.offenseID, next.offenseID)
-        XCTAssertEqual(next.spot, 100 - play.spot - play.yards)
+        switch try XCTUnwrap(loose.restart(fumbledAt: play.spot + play.yards, fourthDownOrLate: false)) {
+        case let .defense(line): XCTAssertEqual(next.spot, 100 - line)
+        case .touchback: XCTAssertEqual(next.spot, 20)
+        default: XCTAssertGreaterThanOrEqual(play.points, 6)
+        }
         let runs = box.events.filter { $0.receiverMotion?.handoff == true && $0.carrierID == runner }
         XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.carries, runs.count)
         XCTAssertEqual(box.players[runner]?.rushUsage?.receiverSweeps?.yards, runs.reduce(0) { $0 + $1.yards })

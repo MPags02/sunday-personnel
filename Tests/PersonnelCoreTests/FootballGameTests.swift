@@ -485,6 +485,8 @@ final class FootballGameTests: XCTestCase {
         var points = 0
         var totalSnaps = 0
         var observed: Set<PlayKind> = []
+        // A designed carry that loses the ball stays a run, so loose balls are counted separately.
+        var looseCarries = 0
         var fairCatches = 0, coverageStops = 0
         for seed in 0..<160 {
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed), playoff: true)
@@ -532,6 +534,7 @@ final class FootballGameTests: XCTestCase {
             }
             for snap in plays {
                 observed.insert(snap.kind)
+                if snap.kind == .run, snap.contactFumble != nil { looseCarries += 1 }
                 XCTAssertTrue((1...4).contains(snap.down))
                 if let kick = snap.kickoffPlacement, kick.finish == .returned {
                     XCTAssertEqual(snap.kind, .kickoff)
@@ -563,7 +566,8 @@ final class FootballGameTests: XCTestCase {
         XCTAssertGreaterThan(gamesInOvertime, 0)
         XCTAssertGreaterThan(coverageStops, 0)
         XCTAssertGreaterThan(fairCatches, 0)
-        XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception, .fumble,
+        XCTAssertGreaterThan(looseCarries, 0)
+        XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception,
                                                .defensivePenalty, .offensivePenalty, .scramble, .kneel, .sack]))
     }
 

@@ -157,22 +157,28 @@ final class ContactFumbleTests: XCTestCase {
         var seen = Set<String>()
         let wanted: Set<String> = ["completion lost", "completion kept", "sack lost", "sack kept",
                                    "scramble lost", "scramble kept", "first scramble contact", "assisting forcer",
-                                   "sack kept by a teammate", "completion kept by a teammate", "travel", "return",
-                                   "out of bounds"]
+                                   "sack kept by a teammate", "completion kept by a teammate", "travel",
+                                   "run lost", "run kept", "run kept by a teammate", "run unforced"]
         for seed in UInt64(1)...600 where !wanted.isSubset(of: seen) {
             var match = try FootballGame(home: league.clubs[Int(seed) % 32], away: league.clubs[Int(seed + 1) % 32], seed: seed)
             let game = match.finish()
             for (index, play) in game.events.enumerated() {
                 // An interceptor's fumble on his return has its own test.
                 guard let loose = play.contactFumble, play.kind != .interception else { continue }
-                let forcer = try XCTUnwrap(loose.forcedBy)
                 let carrier = play.kind == .completion ? play.targetID : play.kind == .sack ? play.passerID : play.carrierID
                 XCTAssertEqual(loose.carrierID, carrier)
-                XCTAssertTrue(play.defensiveUnit.contains(forcer))
+                if loose.forcedBy == nil {
+                    // Only a designed runner with no recorded tackler can lose the ball on his own.
+                    XCTAssertEqual(play.kind, .run)
+                    XCTAssertNil(play.tackle)
+                    seen.insert("run unforced")
+                }
+                let forcer = loose.forcedBy ?? -1
+                if loose.forcedBy != nil { XCTAssertTrue(play.defensiveUnit.contains(forcer)) }
                 if let recoverer = loose.recoveredBy {
                     XCTAssertTrue((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(recoverer))
                 } else { XCTAssertEqual(loose.outOfBounds, true) }
-                XCTAssertTrue(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer)
+                if loose.forcedBy != nil { XCTAssertTrue(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer) }
                 XCTAssertNotEqual(play.ranOutOfBounds, true)
                 let travel = try XCTUnwrap(loose.travel)
                 if travel != 0 { seen.insert("travel") }
@@ -189,10 +195,12 @@ final class ContactFumbleTests: XCTestCase {
                 func change(_ id: Int, _ value: (PlayerLine) -> Int) -> Int {
                     value(after.players[id] ?? PlayerLine()) - value(before.players[id] ?? PlayerLine())
                 }
-                XCTAssertEqual(change(forcer) { $0.contactFumbles?.forced ?? 0 }, 1)
-                XCTAssertEqual(change(forcer) {
-                    ($0.recordedTackles?.solo ?? 0) + ($0.recordedTackles?.withAssist ?? 0) + ($0.recordedTackles?.assists ?? 0)
-                }, 1)
+                if loose.forcedBy != nil {
+                    XCTAssertEqual(change(forcer) { $0.contactFumbles?.forced ?? 0 }, 1)
+                    XCTAssertEqual(change(forcer) {
+                        ($0.recordedTackles?.solo ?? 0) + ($0.recordedTackles?.withAssist ?? 0) + ($0.recordedTackles?.assists ?? 0)
+                    }, 1)
+                }
                 XCTAssertEqual(change(loose.carrierID) { $0.contactFumbles?.lost ?? 0 }, loose.lost ? 1 : 0)
                 if let recoverer = loose.recoveredBy {
                     XCTAssertEqual(change(recoverer) { $0.takeaways }, loose.lost ? 1 : 0)

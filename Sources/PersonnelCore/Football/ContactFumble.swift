@@ -85,6 +85,28 @@ public struct ContactFumble: Codable, Equatable {
         return line >= 100 ? .offenseTouchdown : line <= 0 ? .safety : .offense(line)
     }
 
+    /// The engine's own chance that a designed carrier loses the ball has already come up. The carry keeps its
+    /// yards and credits. A carry that reached an end zone, went out of bounds or ended in a slide had no
+    /// loose ball. The recorded tackler forced it; with no tackler the runner lost it on his own.
+    static func resolveCarry(_ event: PlayEvent, group: Formation, carrier: Athlete, seed: UInt64) -> Self? {
+        guard (1..<100).contains(event.spot + event.yards), event.readOption?.slid != true,
+              event.runRead?.openStop?.forcedOut != true, event.receiverMotion?.leftField != true else { return nil }
+        let contact = event.firstRunContact
+        let firstID = event.receiverMotion?.finisherID ?? event.runRead?.openStop?.defenderID
+            ?? contact.flatMap { $0.escaped ? nil : $0.defenderID }
+        let first = group.defense.first { $0.id == firstID }
+        let helper = event.tackle.flatMap { tackle in
+            tackle.playerID == firstID ? group.defense.first { $0.id == tackle.assistID } : nil
+        }
+        var draw = RandomSource(seed: seed ^ 0x51f0c3a87e2d9b46)
+        let draws = LooseBall.Draws(key: draw.next())
+        let near = LooseBall.contenders(event, group: group, carrier: carrier, tacklers: [first, helper].compactMap { $0 },
+                                        forcer: first ?? carrier, facts: PassContactFacts(), draws: draws)
+        let speed = RushApproach.topSpeed(carrier)
+        return settle(carrier: carrier, forcer: first, contenders: near, contact: LooseBall.contact(event, facts: PassContactFacts()),
+                      momentum: (speed, 0), spot: event.spot, draws: draws)
+    }
+
     /// Run the loose ball out to its finish and chart it.
     static func settle(carrier: Athlete, forcer: Athlete?, contenders: [LooseBall.Contender], contact: FieldPoint,
                        momentum: (depth: Double, width: Double), spot: Int, draws: LooseBall.Draws,

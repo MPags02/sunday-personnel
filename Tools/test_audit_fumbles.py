@@ -52,3 +52,14 @@ class FumbleAuditTests(unittest.TestCase):
         del play["contactFumble"]
         with self.assertRaisesRegex(ValueError, "without a stop"):
             recorded_tackle_credits(play)
+
+    def test_a_designed_runner_can_lose_the_ball_without_a_forcer(self):
+        run = {"id": 7, "kind": "run", "offensiveUnit": [11, 28], "defensiveUnit": [91, 52],
+               "contactFumble": {"carrierID": 28, "recoveredBy": 11, "lost": False, "travel": 1}}
+        box = {"28": {"contactFumbles": {"fumbles": 1}}, "11": {"contactFumbles": {"ownRecoveries": 1}}}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, {"players": box, "events": [run]})
+        self.assertEqual(ledger["designed_run"], {"opportunities": 1, "fumbles": 1, "own_recovery": 1})
+        run["kind"] = "completion"
+        with self.assertRaisesRegex(ValueError, "outside the participating units"):
+            record_scrimmage_fumbles({}, {"players": box, "events": [run]})

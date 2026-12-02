@@ -37,11 +37,11 @@ final class TacklesForLossTests: XCTestCase {
         let clubs = Career(seed: 64513).clubs
         var foundShared = false, foundSafety = false
         // Check sixteen games, then keep going until a shared sack and a sole sack have both appeared.
-        for index in 0..<24 where index < 16 || !(foundShared && foundSafety) {
-            var sim = try FootballGame(home: clubs[index], away: clubs[index + 8], seed: UInt64(76243 + index))
+        for index in 0..<96 where index < 16 || !(foundShared && foundSafety) {
+            var sim = try FootballGame(home: clubs[index % 24], away: clubs[index % 24 + 8], seed: UInt64(76243 + index))
             let book = sim.finish()
             let fixture = Fixture(id: index, week: 1, home: book.homeID, away: book.awayID)
-            let saved = try XCTUnwrap(LeagueGameStats(book, year: 2026, fixture: fixture, homeRoster: Set(clubs[index].players.map(\.id))))
+            let saved = try XCTUnwrap(LeagueGameStats(book, year: 2026, fixture: fixture, homeRoster: Set(clubs[index % 24].players.map(\.id))))
             let archived = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(saved))
             var expected: [Int: Int] = [:]
             for play in book.events {

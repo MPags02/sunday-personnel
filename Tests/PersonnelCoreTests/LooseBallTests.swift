@@ -346,6 +346,54 @@ final class LooseBallTests: XCTestCase {
         XCTAssertNil(line.recoveryYards)
     }
 
+    func testADesignedRunPlacesBothLinesAtTheLineAndAMissedDefenderBehindTheRunner() throws {
+        let group = try formation()
+        let missed = group.defense[5], tackler = group.defense[6]
+        var carry = PlayEvent(id: 0, quarter: 2, seconds: 400, offenseID: 8, down: 2, toGo: 7, spot: 41, kind: .run, yards: 6)
+        carry.carrierID = group.back.id
+        var read = RunRead(space: 0.5, zone: true, back: group.back, draw: 0.5)
+        read.firstContact = RunRead.Contact(defenderID: missed.id, escaped: true, yardsFromLine: 2)
+        carry.runRead = read
+        var fixed = LooseBall.Assumptions()
+        fixed.turn = 0.3...0.3
+        fixed.getUp = 0.4...0.4
+        func pool(_ event: PlayEvent) -> [Int: LooseBall.Contender] {
+            let made = LooseBall.contenders(event, group: group, carrier: group.back, tacklers: [tackler], forcer: tackler,
+                                            facts: PassContactFacts(), draws: .init(key: 5), assuming: fixed)
+            XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
+            return Dictionary(uniqueKeysWithValues: made.map { ($0.player.id, $0) })
+        }
+        let ahead = pool(carry)
+        XCTAssertEqual(try XCTUnwrap(ahead[missed.id]).arrival, RushApproach.runTime(4, missed) + 0.4, accuracy: 1e-9)
+        // Past the line the blockers face the ball and the front has to turn.
+        for player in group.offense[2...6] {
+            XCTAssertEqual(try XCTUnwrap(ahead[player.id]).arrival, RushApproach.runTime(5, player), accuracy: 1e-9)
+        }
+        for player in group.defense[0...3] {
+            XCTAssertEqual(try XCTUnwrap(ahead[player.id]).arrival, 0.3 + RushApproach.runTime(5, player), accuracy: 1e-9)
+        }
+        for player in group.offense[7...] { XCTAssertNil(ahead[player.id]) }
+        // Behind the line it is the other way round, and the missed defender is not behind the runner.
+        carry.yards = -3
+        let behind = pool(carry)
+        XCTAssertNil(behind[missed.id])
+        for player in group.offense[2...6] {
+            XCTAssertEqual(try XCTUnwrap(behind[player.id]).arrival, 0.3 + RushApproach.runTime(2, player), accuracy: 1e-9)
+        }
+        for player in group.defense[0...3] {
+            XCTAssertEqual(try XCTUnwrap(behind[player.id]).arrival, RushApproach.runTime(2, player), accuracy: 1e-9)
+        }
+        // A carry that already crossed a goal line has no loose ball.
+        carry.yards = 59
+        XCTAssertNil(ContactFumble.resolveCarry(carry, group: group, carrier: group.back, seed: 9))
+        carry.yards = -41
+        XCTAssertNil(ContactFumble.resolveCarry(carry, group: group, carrier: group.back, seed: 9))
+        carry.yards = 6
+        let loose = try XCTUnwrap(ContactFumble.resolveCarry(carry, group: group, carrier: group.back, seed: 9))
+        XCTAssertNil(loose.forcedBy, "The only charted contact was missed, so nobody forced it.")
+        XCTAssertNotNil(loose.travel)
+    }
+
     func testTheLooseBallRulesDecideWherePlayGoesOn() {
         func ball(_ recoverer: Int?, lost: Bool = false, travel: Int, out: Bool = false, advance: Int? = nil) -> ContactFumble {
             ContactFumble(carrierID: 1, forcedBy: 9, recoveredBy: recoverer, lost: lost, travel: travel, outOfBounds: out ? true : nil,

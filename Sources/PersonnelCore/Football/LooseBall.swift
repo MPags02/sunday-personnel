@@ -239,6 +239,23 @@ enum LooseBall {
             for lineman in group.offense[2...6] {
                 locate(lineman, defense: false, .lineman, .run(from: FieldPoint(depth: 0, width: 0), delay: start(lineman)), at: contact)
             }
+        case .run:
+            // A defender who missed the runner is that far behind and gets up first.
+            if let first = event.firstRunContact, first.escaped, let line = first.yardsFromLine, event.yards > line,
+               let missed = defense(first.defenderID) {
+                let gap = Double(event.yards - line), getUp = drawn(a.getUp, .getUp, missed.id)
+                add(missed, defense: true, .missedTackler, run(gap, missed) + getUp,
+                    .run(from: FieldPoint(depth: contact.depth - gap - reach, width: contact.width), delay: getUp))
+            }
+            // Both lines meet at the line of scrimmage. A player facing away from the ball turns first.
+            for (slots, unit, onDefense) in [(Array(2...6), group.offense, false), (Array(0...3), group.defense, true)] {
+                for slot in slots where unit.indices.contains(slot) {
+                    let player = unit[slot]
+                    let facingAway = onDefense ? contact.depth > 0 : contact.depth < 0
+                    locate(player, defense: onDefense, onDefense ? .otherRusher : .otherBlocker,
+                           .run(from: FieldPoint(depth: 0, width: 0), delay: facingAway ? drawn(a.turn, .turn, player.id) : 0), at: contact)
+                }
+            }
         case .scramble:
             guard let scramble = facts.scramble else { break }
             addScramble(event, group: group, scramble: scramble, carrier: carrier,
