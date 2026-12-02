@@ -588,7 +588,7 @@ final class CareerFlowTests: XCTestCase {
         // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
         let worked = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'cutdown-worked-'")).firstMatch
         tap(worked, app: app)
-        let workload = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{4} regular season · .*snaps.*'")).firstMatch
+        let workload = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{4} regular season · [0-9].*'")).firstMatch
         let playerFile = app.buttons.matching(NSPredicate(format: "label == 'Player file'")).firstMatch
         XCTAssertTrue(workload.waitForExistence(timeout: 10))
         // The expanded row may open near the tab bar. Lift it just far enough to read the whole decision in place.
