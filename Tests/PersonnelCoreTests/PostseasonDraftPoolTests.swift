@@ -77,8 +77,17 @@ final class PostseasonDraftPoolTests: XCTestCase {
     }
 
     func testSettledPickSwapAndFuturePickRiskBeforeAndAfterOpeningTheClock() throws {
-        var game = Career(seed: 96_317)
-        try game.acceptJob(game.openings[0])
+        // The example needs second-round picks that neither club traded away in the league it inherits.
+        var found: Career?
+        for seed in UInt64(96_317)...96_347 where found == nil {
+            var candidate = Career(seed: seed)
+            try candidate.acceptJob(candidate.openings[0])
+            let user = try XCTUnwrap(candidate.userClub), other = (user + 1) % 32, next = candidate.year + 1
+            if candidate.availablePicks(user).contains(where: { $0.year == next && $0.round == 2 }),
+               candidate.availablePicks(other).contains(where: { $0.year == next && $0.round == 2 }),
+               candidate.availablePicks(other).contains(where: { $0.year == next + 1 && $0.round == 2 }) { found = candidate }
+        }
+        var game = try XCTUnwrap(found)
         let buyer = try XCTUnwrap(game.userClub)
         let seller = (buyer + 1) % 32
         let year = game.year + 1

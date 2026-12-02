@@ -137,6 +137,14 @@ public extension Career {
     }
 
     /// Populate the inherited pick ledger with completed, cap-legal transactions.
+    /// The pick round a buyer offers for a veteran clearly better than its last player at the position, or nil.
+    /// The buying club judges both players by its staff's read, never their true overalls.
+    func inheritedTradeRound(veteran: Athlete, developing: Athlete, buyer: Int) -> Int? {
+        let veteranRead = staffGrade(of: veteran, for: buyer)
+        guard veteranRead >= staffGrade(of: developing, for: buyer) + 8 else { return nil }
+        return veteranRead >= 82 ? 1 : 2
+    }
+
     mutating func inheritRecentDeals() {
         var completed = 0
         for _ in 0..<24 where completed < 5 {
@@ -145,9 +153,9 @@ public extension Career {
             let positions: [Position] = [.ot,.wr,.cb,.lb,.edge]
             let position = positions[random.integer(0...(positions.count - 1))]
             guard let veteran = clubs[seller].depth(at: position).first,
-                  let developing = clubs[buyer].depth(at: position).last,
-                  veteran.grade >= developing.grade + 8,
-                  let right = availablePicks(buyer).first(where: { $0.round == (veteran.grade >= 82 ? 1 : 2) && $0.original == buyer }) else { continue }
+                  let developing = clubs[buyer].depth(at: position).last else { continue }
+            guard let round = inheritedTradeRound(veteran: veteran, developing: developing, buyer: buyer),
+                  let right = availablePicks(buyer).first(where: { $0.round == round && $0.original == buyer }) else { continue }
             let offer = TradeProposal(id: random.next(), buyer: buyer, seller: seller,
                                       offered: TradeAssets(players: [developing.id], picks: [right.id]),
                                       wanted: TradeAssets(players: [veteran.id]), year: year, week: 1)
