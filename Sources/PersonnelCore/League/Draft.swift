@@ -83,6 +83,8 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var collegeClassYear: Int?
     public var selectionRationale: String?
     public var selectionProjection: DraftRoleProjection?
+    /// The price a club paid to move onto the clock for this player, written when the trade settles.
+    public var draftTradeNote: String?
     public var openQuestion: String?
     public var publicRank: Int?
     public func evaluationRole(in plan: StaffPlan) -> PlayerRole {
@@ -185,6 +187,10 @@ public struct DraftOffice: Codable, Equatable {
     public var cursor = 0
     public var selected: [Prospect] = []
     var lastTradedSlot: Int?
+    // Draft-day calls for the club on the clock. Drafts saved before these calls existed reopen without an offer.
+    var clockOffer: DraftClockBid?
+    var clockTransactions: [DraftClockBid]?
+    var clockCheckedSlot: Int?
     public var boardNote: [Int: String] = [:]
     var activeScoutingClub: Int?
     var filesBelongToClubs: Bool?
@@ -540,7 +546,7 @@ public extension Career {
         try advanceDraft()
     }
 
-    private mutating func recordPick(_ id: Int) throws {
+    internal mutating func recordPick(_ id: Int) throws {
         guard var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
               board.cursor < board.order.count, market?.phase == .draft else { throw DraftError.unavailable }
         let pick = board.order[board.cursor]
@@ -549,6 +555,8 @@ public extension Career {
         board.board[i].draftSlot = board.cursor + 1
         let selection = board.board[i]
         board.selected.append(selection)
+        // An offer for this slot ends when the clock moves.
+        board.clockOffer = nil
         board.cursor += 1
         draft = board
         clubs[pick.owner].players.append(selection.athlete)
@@ -560,10 +568,30 @@ public extension Career {
     }
 
     mutating func advanceDraft() throws {
+        try advanceDraft(calls: DraftClockMarket(game: self))
+    }
+
+    internal mutating func advanceDraft(calls: DraftClockMarket) throws {
         guard market?.phase == .draft else { throw DealError.wrongPhase }
+        var calls = calls
         while let board = draft, board.cursor < board.order.count {
             let owner = board.order[board.cursor].owner
-            if owner == userClub { return }
+            if owner == userClub {
+                // The GM hears at most one call per turn on the clock. He decides; nothing is accepted for him.
+                if board.clockCheckedSlot != board.cursor + 1 {
+                    let offer = calls.offer(for: self, draft: board)
+                    draft?.clockOffer = offer
+                    draft?.clockCheckedSlot = board.cursor + 1
+                }
+                return
+            }
+            if let bid = calls.offer(for: self, draft: board) {
+                try settleDraftClockBid(bid)
+                // The seller's own selection would have drawn once for each available prospect. Keep the shared stream in step.
+                for prospect in board.board where prospect.teamID == nil { _ = random.unit() }
+                calls.rooms[bid.buyer] = nil
+                continue
+            }
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
             let quality = evaluator?.evaluation ?? 65
@@ -581,12 +609,7 @@ public extension Career {
             }
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
-            let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
-                if position == .qb { return (position, fundedQuarterbacks.first ?? 43) }
-                let seats = position.startingJobs(in: club.plan)
-                let grades = draftIncumbentGrades(depth[position] ?? [], at: position, for: owner)
-                return (position, grades.count < seats ? 43 : grades[seats - 1])
-            })
+            let floor = draftJobFloors(for: club, depth: depth, quarterbacks: fundedQuarterbacks)
             let pool = board.board.filter { $0.teamID == nil }
             var best: (id: Int, score: Double)?
             for p in pool {
@@ -604,6 +627,7 @@ public extension Career {
             }
             guard let best else { throw DraftError.unavailable }
             try recordPick(best.id)
+            calls.rooms[owner] = nil
         }
         guard var board = draft else { throw DraftError.unavailable }
         for index in board.board.indices where board.board[index].teamID == nil {

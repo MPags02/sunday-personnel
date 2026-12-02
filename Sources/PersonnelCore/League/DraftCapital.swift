@@ -67,6 +67,16 @@ extension Career {
         }.sorted(by: >)
     }
 
+    /// The last starter's grade at each position by the club's own read, which a prospect must beat to start.
+    func draftJobFloors(for club: GameClub, depth: [Position: [Athlete]], quarterbacks: [Int]) -> [Position: Int] {
+        Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
+            if position == .qb { return (position, quarterbacks.first ?? 43) }
+            let seats = position.startingJobs(in: club.plan)
+            let grades = draftIncumbentGrades(depth[position] ?? [], at: position, for: club.id)
+            return (position, grades.count < seats ? 43 : grades[seats - 1])
+        })
+    }
+
     func affordableDraftAlternatives(for club: GameClub) -> [Position: Int] {
         guard let market else { return [:] }
         let room = market.cap - market.committed(club)

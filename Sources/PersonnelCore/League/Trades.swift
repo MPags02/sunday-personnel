@@ -227,12 +227,17 @@ public extension Career {
         return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
     }
 
+    /// The live chart's price at a slot relative to the first-round midpoint.
+    internal static func livePickRelative(slot: Double) -> Double {
+        pow((16 + slot) / 32, -0.425) * exp(-0.02 * (slot - 16))
+    }
+
     internal func livePickPrice(_ pick: PickRight) -> Double {
         // Exact current-year one-for-two exchanges in the 2022–25 NFL draft trackers.
         // The first-round midpoint keeps the same unit as the general trade market.
         let known = knownDraftSlot(pick)?.slot
         let slot = Double(known ?? ((pick.round - 1) * 32 + 16))
-        let relative = pow((16 + slot) / 32, -0.425) * exp(-0.02 * (slot - 16))
+        let relative = Self.livePickRelative(slot: slot)
         if known != nil {
             let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
             return 29_000 * capScale * relative
@@ -465,6 +470,9 @@ public extension Career {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
         }
+        if let bid = matchingClockBid(for: trade) {
+            return TradeAssessment(acceptable: true, reason: "\(clubs[bid.buyer].name) has offered these terms for pick #\(bid.slot).", difference: 0)
+        }
         let sentPlayers = trade.wanted.players
         let seller = clubs[trade.seller]
         // The negotiation margin prices uncertainty in players and future picks.
@@ -495,6 +503,10 @@ public extension Career {
     }
 
     mutating func submitTrade(_ trade: TradeProposal) throws {
+        if let bid = matchingClockBid(for: trade) {
+            try acceptDraftClockBid(bid.key)
+            return
+        }
         let assessment = try assess(trade)
         if trade.seller == userClub {
             guard tradeInbox?.contains(trade) == true, currentCallTerms(trade) else { throw TradeError.refused }
@@ -515,7 +527,7 @@ public extension Career {
     }
 
     /// Deals generated as league history before the GM arrives keep the original chart placement, so new careers are unchanged.
-    private mutating func transferAssets(_ trade: TradeProposal, generatingHistory: Bool = false) {
+    internal mutating func transferAssets(_ trade: TradeProposal, generatingHistory: Bool = false) {
         let sent = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) }
         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
         for player in sent {

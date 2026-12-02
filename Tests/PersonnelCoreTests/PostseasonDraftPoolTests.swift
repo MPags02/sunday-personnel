@@ -62,6 +62,7 @@ final class PostseasonDraftPoolTests: XCTestCase {
         let preDraft = try XCTUnwrap(game.market)
         let before = game.clubs[late]
         let room = game.signingRoom(preDraft, club: before, signing: .rb)
+        let preDraftOwners = Dictionary(uniqueKeysWithValues: (game.pickRights ?? []).map { ($0.id, $0.owner) })
         try game.beginDraft()
         let opened = try XCTUnwrap(game.draft)
         for (index, right) in opened.order.enumerated() {
@@ -70,9 +71,16 @@ final class PostseasonDraftPoolTests: XCTestCase {
         XCTAssertEqual(try owned.map { try XCTUnwrap(game.knownDraftSlot($0)) }, rookieQuotes)
         XCTAssertEqual(owned.map { game.expectedPickValue($0) }, tradePrices)
         XCTAssertNil(game.knownDraftSlot(futureRight))
-        // The draft may automatically take opposing picks before the GM is on the clock.
+        // The draft may automatically take opposing picks, and clubs may trade for the pick on the clock,
+        // before the GM is on the clock. Before any of that, opening the clock alone leaves the room unchanged.
         var notYetPicked = game
         notYetPicked.draft?.cursor = 0
+        for index in notYetPicked.pickRights?.indices ?? 0..<0 {
+            if let owner = preDraftOwners[notYetPicked.pickRights![index].id] { notYetPicked.pickRights![index].owner = owner }
+        }
+        for index in notYetPicked.draft?.order.indices ?? 0..<0 {
+            if let owner = preDraftOwners[notYetPicked.draft!.order[index].id] { notYetPicked.draft!.order[index].owner = owner }
+        }
         XCTAssertEqual(notYetPicked.signingRoom(preDraft, club: before, signing: .rb), room)
     }
 
