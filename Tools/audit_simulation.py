@@ -5,6 +5,7 @@ import json
 import math
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 from collections import Counter, defaultdict
@@ -1822,12 +1823,91 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     return len(game["players"])
 
 
-def advance_offseason(play, career_id, year):
+# Starting jobs and a full position group for the GM autopilot. An unattended GM club keeps
+# no expiring players and signs nobody, which produces seasons no staff would allow.
+GM_STARTERS = {"QB": 1, "RB": 1, "WR": 3, "TE": 1, "OT": 2, "OG": 2, "C": 1, "DT": 2, "EDGE": 2, "LB": 2, "CB": 3, "S": 2, "K": 1, "P": 1}
+GM_GROUP = {"QB": 3, "RB": 4, "WR": 6, "TE": 3, "OT": 4, "OG": 4, "C": 2, "DT": 4, "EDGE": 4, "LB": 5, "CB": 5, "S": 4, "K": 1, "P": 1}
+
+
+def _gm_position(row):
+    return re.match(r"[A-Z]+", row["cells"][1]).group(0)
+
+
+def _gm_rank(row):
+    return int(row["cells"][1][len(_gm_position(row)):])
+
+
+def _gm_grade(row):
+    numbers = [int(n) for n in re.findall(r"\d+", str(row["cells"][2]))]
+    return sum(numbers) / len(numbers) if numbers else 0
+
+
+def _gm_try(play, action, **fields):
+    try:
+        return play(action, **fields)
+    except ValueError:
+        return None
+
+
+def manage_gm_depth(play):
+    """Order every position by the staff's displayed grade, as a GM would before Week 1."""
+    rows = play("view", screen="Roster")["rows"]
+    for position in sorted({_gm_position(r) for r in rows}):
+        group = [r for r in rows if _gm_position(r) == position]
+        wanted = sorted(group, key=lambda r: (-_gm_grade(r), _gm_rank(r)))
+        for target, player in enumerate(wanted):
+            current = next(_gm_rank(r) - 1 for r in rows if r["key"] == player["key"])
+            for _ in range(current - target):
+                page = _gm_try(play, "raise", screen="Roster", key=player["key"])
+                if page is None:
+                    break
+                rows = page["rows"]
+
+
+def manage_gm_retention(play):
+    """Extend the expiring players the staff grades among the starters at their position."""
+    rows = play("view", screen="Roster")["rows"]
+    for position, starters in GM_STARTERS.items():
+        group = sorted((r for r in rows if _gm_position(r) == position), key=lambda r: -_gm_grade(r))
+        for row in group[:starters]:
+            offer = next((a for a in row["actions"] if a["code"] == "extend"), None)
+            if offer is None:
+                continue
+            annual = offer["annual"]
+            if _gm_try(play, "extend", screen="Roster", key=row["key"], annual=annual, years=2, guaranteed=annual, option="Even") is None:
+                _gm_try(play, "counter", screen="Roster", key=row["key"])
+
+
+def manage_gm_signings(play):
+    """Before each bidding round, bid the club estimate on the best free agent for every short position group."""
+    roster = play("view", screen="Roster")["rows"]
+    counts = Counter(_gm_position(r) for r in roster)
+    agents = play("view", screen="Free agents")["rows"]
+    pending = {r["key"] for r in agents if any(a["code"] == "withdraw" for a in r["actions"])}
+    for position, size in GM_GROUP.items():
+        short = size - counts[position] - sum(1 for r in agents if r["key"] in pending and r["cells"][1] == position)
+        candidates = sorted((r for r in agents if r["cells"][1] == position and r["key"] not in pending), key=lambda r: -_gm_grade(r))
+        for row in candidates[:max(0, short)]:
+            offer = next((a for a in row["actions"] if a["code"] == "offer"), None)
+            if offer is None:
+                continue
+            annual = offer["annual"]
+            terms = {"annual": annual, "years": offer.get("years") or 2, "guaranteed": offer.get("guaranteed") or annual, "option": "Even"}
+            if offer.get("releasing") is not None:
+                terms["releasing"] = offer["releasing"]
+            _gm_try(play, "offer", screen="Free agents", key=row["key"], **terms)
+
+
+def advance_offseason(play, career_id, year, manage_gm=False):
     office = play("retention")
     if not office.get("phase"):
         play("job", key=office["rows"][0]["key"])
+    if manage_gm:
+        manage_gm_retention(play)
     play("freeAgency")
     for _ in range(6):
+        if manage_gm:
+            manage_gm_signings(play)
         play("resolve")
     board = play("draft")
     while board["phase"] == "Draft":
@@ -1836,12 +1916,14 @@ def advance_offseason(play, career_id, year):
     play("finishPreseason")
     play("camp")
     play("next")
+    if manage_gm:
+        manage_gm_depth(play)
     restored = play("load", key=career_id)
     if (restored.get("year"), restored.get("phase"), restored.get("title")) != (year + 1, "Season", "Week 1"):
         raise ValueError(f"Failed to reopen the {year + 1} regular season after camp")
 
 
-def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_careers=None):
+def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_careers=None, manage_gm=False):
     with TemporaryDirectory(prefix="sunday-personnel-audit-") as directory:
         with subprocess.Popen([str(executable.resolve())], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": directory},
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as process:
@@ -1857,6 +1939,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 office = play("job", key=jobs["rows"][0]["key"])
                 career_id = jobs["careerID"]
                 start_year = office["year"]
+                if manage_gm:
+                    manage_gm_depth(play)
                 save = Path(directory) / (career_id + ".career")
                 opening = read_career(save, include_history=False)
                 inherited = sorted(row["year"] for row in opening["history"] if row.get("beforeFirstAppointment"))
@@ -1906,7 +1990,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                         featured_games += len(seen)
                     play("seasonEnd")
                     if index + 1 < seasons:
-                        advance_offseason(play, career_id, year)
+                        advance_offseason(play, career_id, year, manage_gm)
             finally:
                 process.stdin.close()
         if process.returncode:
@@ -1976,10 +2060,12 @@ def main():
     parser.add_argument("--seasons", type=int, default=1, help="Consecutive regular seasons to play per fresh career")
     parser.add_argument("--keep-careers", type=Path, help="Directory for a new, portable copy of each tested career")
     parser.add_argument("--play-by-play", action="store_true", help="Rebuild each season’s 17 featured game boxes quarter by quarter")
+    parser.add_argument("--manage-gm", action="store_true",
+                        help="Let a simple GM autopilot set depth by staff grade, extend starters and fill short position groups")
     args = parser.parse_args()
     if args.seasons < 1:
         parser.error("--seasons must be positive.")
-    if not (args.saves or args.engine) or ((args.seed or args.play_by_play or args.seasons != 1 or args.keep_careers) and not args.engine):
+    if not (args.saves or args.engine) or ((args.seed or args.play_by_play or args.seasons != 1 or args.keep_careers or args.manage_gm) and not args.engine):
         parser.error("Supply career files, or use --engine for fresh career options.")
     failed = False
     for path in args.saves:
@@ -1988,7 +2074,7 @@ def main():
         failed |= bool(result["accounting_errors"])
     if args.engine:
         for seed in args.seed or [64511]:
-            result = audit_fresh_season(args.engine, seed, args.play_by_play, args.seasons, args.keep_careers)
+            result = audit_fresh_season(args.engine, seed, args.play_by_play, args.seasons, args.keep_careers, args.manage_gm)
             print(json.dumps({"seed": seed, **result}), flush=True)
             failed |= bool(result["accounting_errors"])
     raise SystemExit(int(failed))
