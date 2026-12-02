@@ -43,7 +43,8 @@ final class VerticalPlayCallTests: XCTestCase {
                     let facts = play.film(name: String.init).chart
                     XCTAssertTrue(facts.contains { $0.label == "First read" && $0.value.hasSuffix(family.rawValue) })
                     if pass.target == .downfield && pass.secondRead?.targeted != true {
-                        XCTAssertEqual(pass.targetAirYards, planned.depth)
+                        // A receiver who came back for an underthrown ball (#200) files the shorter catch point.
+                        XCTAssertEqual(pass.targetAirYards.map { $0 + (pass.cameBackYards ?? 0) }, planned.depth)
                         first += 1
                     } else if pass.target == .outlet || pass.result == .sacked {
                         rerouted += 1
