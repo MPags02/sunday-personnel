@@ -146,7 +146,7 @@ final class StaffSkillReadTests: XCTestCase {
                 CampDepth.score(player, club: club, film: nil) != CampDepth.score(player, club: club, film: nil, read: player.skills)
         })
         let expected = CampDepth.recruitingGrade(own, for: club, camp: game.preseasonStatistics?[own.id],
-                                                 lastSeason: ledger.lastSeason[own.id], read: own.skills)
+                                                 lastSeason: ledger.lastSeason[own.id], read: own.skills, assessment: own.grade)
             + game.campReturnMerit(own, for: club, ledger: ledger)
         XCTAssertEqual(game.campRecruitingGrade(own, for: club, ledger: ledger), expected, accuracy: 1e-9)
     }

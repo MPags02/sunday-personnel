@@ -7,21 +7,22 @@ struct CampDepth {
     var slots: [Position: Int]
     private let scores: [Int: Double]
 
-    /// Without the club's evidence-based read of each skill, the staff uses a read with no film behind it.
-    static func score(_ p: Athlete, club: GameClub, film: PlayerLine?, read: Skills? = nil) -> Double {
+    /// `read` and `assessment` are the club's evidence-based read of each skill and of his overall. Without them,
+    /// the staff uses a read with no film behind it.
+    static func score(_ p: Athlete, club: GameClub, film: PlayerLine?, read: Skills? = nil, assessment: Int? = nil) -> Double {
         let role = PlayerRole.preferred(at: p.position, in: club.plan)
         let skills = read ?? Evaluation.skillRead(p, observer: club.id,
                                                   margin: Evaluation.observationMargin(evidence: 0, scoutQuality: 65))
-        let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id), read: skills)
+        let grade = role.estimate(p, baseline: assessment ?? Evaluation.grade(p, observer: club.id), read: skills)
         let youth = Double(max(0, 25 - p.age)) * 0.65
         let camp = p.position == .k ? film?.campPlacekickAdjustment ?? 0 : filmAdjustment(film)
         return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + camp
     }
 
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>, returnMerit: [Int: Double] = [:],
-         reads: [Int: Skills] = [:]) throws {
+         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:]) throws {
         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
-            (p.id, Self.score(p, club: club, film: film[p.id], read: reads[p.id]) + (returnMerit[p.id] ?? 0))
+            (p.id, Self.score(p, club: club, film: film[p.id], read: reads[p.id], assessment: assessments[p.id]) + (returnMerit[p.id] ?? 0))
         })
         self.scores = scores
         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
@@ -108,8 +109,8 @@ struct CampDepth {
     }
 
     static func recruitingGrade(_ player: Athlete, for club: GameClub, camp: PlayerLine?, lastSeason: PlayerLine?,
-                                read: Skills? = nil) -> Double {
-        score(player, club: club, film: camp, read: read) + 0.8 * filmAdjustment(lastSeason)
+                                read: Skills? = nil, assessment: Int? = nil) -> Double {
+        score(player, club: club, film: camp, read: read, assessment: assessment) + 0.8 * filmAdjustment(lastSeason)
     }
 
     static func filmAdjustment(_ line: PlayerLine?) -> Double {
@@ -154,7 +155,8 @@ struct CampDepth {
 extension Career {
     func campRecruitingGrade(_ player: Athlete, for club: GameClub, ledger: LeagueMarket) -> Double {
         let position = CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
-                                                  lastSeason: ledger.lastSeason[player.id], read: staffSkills(of: player, for: club.id))
+                                                  lastSeason: ledger.lastSeason[player.id], read: staffSkills(of: player, for: club.id),
+                                                  assessment: staffGrade(of: player, for: club.id))
         return position + campReturnMerit(player, for: club, ledger: ledger)
     }
 
