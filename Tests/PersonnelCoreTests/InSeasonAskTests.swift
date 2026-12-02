@@ -1,7 +1,8 @@
 import XCTest
 @testable import PersonnelCore
 
-/// #197: a player unsigned since spring lowers his ask through the regular season. Each spring starts a fresh ask.
+/// #197: a player unsigned since spring, or released at camp or in season, lowers his ask through the regular season.
+/// Each spring starts a fresh ask.
 final class InSeasonAskTests: XCTestCase {
     /// Carry `players` unsigned out of a finished spring into week one of the next regular season.
     private func carriedIntoSeason(seed: UInt64, players pick: (Career, Int) -> [Athlete]) throws -> (game: Career, club: Int, players: [Athlete]) {
@@ -105,7 +106,7 @@ final class InSeasonAskTests: XCTestCase {
         game.market?.freeAgents.append(other)
         game.week = 9
         let value = game.agentEvaluation(of: other, for: club)
-        XCTAssertNil(value.unsignedSeasonWeeks)
+        XCTAssertNil(value.seasonAsk)
         XCTAssertEqual(game.market!.acceptanceTarget(for: value), 0.91 * Double(value.estimate), accuracy: 0.001)
     }
 
@@ -122,7 +123,177 @@ final class InSeasonAskTests: XCTestCase {
         try game.openFreeAgency()
         XCTAssertEqual(game.market?.round, 1)
         let value = game.agentEvaluation(of: veteran, for: club)
-        XCTAssertNil(value.unsignedSeasonWeeks)
+        XCTAssertNil(value.seasonAsk)
+        XCTAssertEqual(game.market!.acceptanceTarget(for: value), 0.84 * Double(value.estimate), accuracy: 0.001)
+    }
+
+    // MARK: Players released after the spring market
+
+    /// A rival's best-paid veteran, released by that club in the current phase.
+    private func releaseRivalVeteran(_ game: inout Career, user: Int) throws -> Athlete {
+        let rival = (user + 1) % game.clubs.count
+        let veteran = try XCTUnwrap(game.clubs[rival].players.filter { $0.age >= 26 }.max { a, b in
+            let left = game.market?.contracts[a.id]?.originalAnnual ?? 0, right = game.market?.contracts[b.id]?.originalAnnual ?? 0
+            return left == right ? a.id > b.id : left < right
+        })
+        try game.release(veteran.id, from: rival)
+        XCTAssertTrue(game.market?.freeAgents.contains { $0.id == veteran.id } == true)
+        return veteran
+    }
+
+    func testAPlayerReleasedInSeasonLowersHisFreshAskFromHisReleaseWeek() throws {
+        var game = Career(seed: 6184)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.week = 6
+        game.market?.newsWeek = 6
+        let veteran = try releaseRivalVeteran(&game, user: club)
+        var targets: [Double] = []
+        for week in 6...22 {
+            game.week = week
+            let value = game.agentEvaluation(of: veteran, for: club)
+            let fresh = 0.91 * Double(value.estimate)
+            XCTAssertGreaterThan(fresh, 4 * 750, "the example needs an ask well above the minimum")
+            XCTAssertNil(value.unsignedMarketNote)
+            let target = game.market!.acceptanceTarget(for: value)
+            XCTAssertEqual(target, fresh - (fresh - 750) * Double(min(week - 6, 12)) / 12, accuracy: 0.001, "week \(week)")
+            targets.append(target)
+        }
+        XCTAssertEqual(targets[0], 0.91 * Double(game.agentEvaluation(of: veteran, for: club).estimate), accuracy: 0.001,
+                       "the release week keeps his fresh ask")
+        for i in 1...12 { XCTAssertLessThan(targets[i], targets[i - 1], "week \(6 + i)") }
+        for i in 12...16 { XCTAssertEqual(targets[i], 750, accuracy: 0.001, "week \(6 + i)") }
+
+        // A player the GM had passed over earlier in the season is unaffected by another's release.
+        game.week = 12
+        let other = try XCTUnwrap(game.market?.freeAgents.first { $0.id != veteran.id && $0.position == .lb })
+        let fresh = game.agentEvaluation(of: other, for: club)
+        XCTAssertEqual(game.market!.acceptanceTarget(for: fresh), 0.91 * Double(fresh.estimate), accuracy: 0.001)
+    }
+
+    func testAPlayerReleasedAfterTheRegularSeasonReachesTheMinimumTheNextWeek() throws {
+        var game = Career(seed: 6184)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.week = 20
+        game.market?.newsWeek = 20
+        let veteran = try releaseRivalVeteran(&game, user: club)
+        let release = game.agentEvaluation(of: veteran, for: club)
+        XCTAssertEqual(game.market!.acceptanceTarget(for: release), 0.91 * Double(release.estimate), accuracy: 0.001)
+        game.week = 21
+        XCTAssertEqual(game.market!.acceptanceTarget(for: game.agentEvaluation(of: veteran, for: club)), 750, accuracy: 0.001)
+    }
+
+    func testACampCutOpensTheSeasonAtHisCampAskAndLowersItFromWeekOne() throws {
+        var game = Career(seed: 6184)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        game.market?.round = 7
+        game.market?.newsYear = game.year + 1
+        let veteran = try releaseRivalVeteran(&game, user: club)
+        let atCamp = game.agentEvaluation(of: veteran, for: club)
+        let campAsk = game.market!.acceptanceTarget(for: atCamp) / Double(atCamp.estimate)
+        XCTAssertEqual(campAsk, 0.58, accuracy: 0.0001)
+        game.year += 1
+        game.week = 1
+        game.market?.phase = .season
+        game.market?.round = 0
+        game.market?.newsYear = game.year
+        var previous = Double.infinity
+        for week in 1...18 {
+            game.week = week
+            let value = game.agentEvaluation(of: veteran, for: club)
+            let start = campAsk * Double(value.estimate)
+            XCTAssertGreaterThan(start, 4 * 750)
+            let target = game.market!.acceptanceTarget(for: value)
+            XCTAssertEqual(target, start - (start - 750) * Double(week - 1) / 17, accuracy: 0.001, "week \(week)")
+            XCTAssertLessThan(target, previous)
+            previous = target
+        }
+        XCTAssertEqual(previous, 750, accuracy: 0.001)
+    }
+
+    func testTheReleaseRecordIsSavedAndAnOlderSaveKeepsTheFreshAsk() throws {
+        var game = Career(seed: 6184)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.week = 4
+        game.market?.newsWeek = 4
+        let veteran = try releaseRivalVeteran(&game, user: club)
+        XCTAssertEqual(game.market?.releasedFreeAgents?.players[veteran.id], ReleaseAsk(week: 4, round: 0))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        try disk.save(game)
+        XCTAssertEqual(try disk.load(game.id).market?.releasedFreeAgents, game.market?.releasedFreeAgents)
+
+        // A career saved before the record existed has no release week: the player keeps his fresh ask until next spring.
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(game.market!)) as? [String: Any])
+        XCTAssertNotNil(json.removeValue(forKey: "releasedFreeAgents"))
+        var older = game
+        older.market = try JSONDecoder().decode(LeagueMarket.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(older.market?.releasedFreeAgents)
+        for week in [4, 12, 18] {
+            older.week = week
+            let value = older.agentEvaluation(of: veteran, for: club)
+            XCTAssertNil(value.seasonAsk)
+            XCTAssertEqual(older.market!.acceptanceTarget(for: value), 0.91 * Double(value.estimate), accuracy: 0.001)
+        }
+    }
+
+    func testTheGMAcceptsTheAgentCounterOnTheTermsItNamed() throws {
+        var start = Career(seed: 6184)
+        let club = start.openings[0]
+        try start.acceptJob(club)
+        let rival = (club + 1) % start.clubs.count
+        let veterans = start.clubs[rival].players.filter { $0.age >= 26 }.sorted { a, b in
+            let left = start.market?.contracts[a.id]?.originalAnnual ?? 0, right = start.market?.contracts[b.id]?.originalAnnual ?? 0
+            return left == right ? a.id < b.id : left > right
+        }
+        // The example is a released veteran whom no rival signs first, so the agent answers the GM's low offer.
+        for veteran in veterans.prefix(20) {
+            var game = start
+            game.week = 3
+            game.market?.newsWeek = 3
+            try game.release(veteran.id, from: rival)
+            game.week = 8
+            game.market?.newsWeek = 8
+            guard let exit = game.releaseOptions(for: veteran, club: club).first else { continue }
+            try game.makeOffer(to: veteran.id, deal: try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even), releasing: exit.id)
+            try game.resolveMarketRound()
+            guard game.market?.signings?[veteran.id] == nil, let counter = game.agentCounter(for: veteran.id, extending: false) else { continue }
+            let value = game.agentEvaluation(of: veteran, for: club, releasing: exit.id)
+            XCTAssertGreaterThan(0.91 * Double(value.estimate), 4 * 750)
+            XCTAssertLessThan(game.market!.acceptanceTarget(for: value), 0.91 * Double(value.estimate), "the ask has fallen since his release")
+            try game.makeOffer(to: veteran.id, deal: counter.terms, releasing: exit.id)
+            try game.resolveMarketRound()
+            let signing = try XCTUnwrap(game.market?.signings?[veteran.id])
+            XCTAssertEqual(signing.club, club)
+            XCTAssertEqual(game.market?.contracts[veteran.id], signing.terms)
+            XCTAssertEqual(signing.terms.originalAnnual, counter.terms.originalAnnual)
+            XCTAssertEqual(signing.terms.guaranteed, counter.terms.guaranteed)
+            XCTAssertNil(game.market?.releasedFreeAgents?.players[veteran.id], "a signing ends the release record")
+            return
+        }
+        XCTFail("no released veteran reached a counteroffer")
+    }
+
+    func testEachSpringClearsTheReleaseRecord() throws {
+        var game = Career(seed: 6184)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.week = 10
+        game.market?.newsWeek = 10
+        let veteran = try releaseRivalVeteran(&game, user: club)
+        XCTAssertNotNil(game.market?.releasedFreeAgents?.players[veteran.id])
+        game.week = 23
+        game.market?.phase = .review
+        try game.openRetention()
+        XCTAssertNil(game.market?.releasedFreeAgents)
+        try game.openFreeAgency()
+        let value = game.agentEvaluation(of: veteran, for: club)
+        XCTAssertNil(value.seasonAsk)
         XCTAssertEqual(game.market!.acceptanceTarget(for: value), 0.84 * Double(value.estimate), accuracy: 0.001)
     }
 }

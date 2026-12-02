@@ -86,6 +86,17 @@ public struct TagSalaryYear: Codable, Equatable {
     public let averages: [String: Int]
 }
 
+/// Free agents released after the spring market closed, at camp or during the season (#197). Saved; older careers have none.
+struct ReleasedFreeAgents: Codable, Equatable {
+    let year: Int
+    var players: [Int: ReleaseAsk]
+}
+
+/// The week a released player's in-season ask starts to fall and the negotiating round his ask stood at when he left.
+struct ReleaseAsk: Codable, Equatable {
+    let week, round: Int
+}
+
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
@@ -95,17 +106,20 @@ public struct LeagueMarket: Codable, Equatable {
     }
     /// The league minimum salary, in thousands.
     static let minimumSalary = 750
-    /// Regular-season weeks after week one. Over them a player unsigned since spring lowers his ask to the minimum salary.
-    static let inSeasonAskWeeks = 17
+    /// By this regular-season week an unsigned veteran's ask has fallen to the minimum salary.
+    static let finalRegularWeek = 18
 
     func acceptanceTarget(for value: Valuation) -> Double {
-        let negotiatingRound = phase == .season ? max(round, value.unsignedSpringRound ?? 0) : round
+        let unsigned = phase == .season ? value.seasonAsk : nil
+        let negotiatingRound = max(round, unsigned?.round ?? 0)
         let target = Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
         let minimum = Double(Self.minimumSalary)
-        guard let weeks = value.unsignedSeasonWeeks, target > minimum else { return target }
-        // A veteran unsigned since spring opens the season at his spring floor and lowers his ask by the same amount
-        // each week, so the minimum salary meets it by the final regular-season week. Each spring starts a fresh ask.
-        let elapsed = Double(min(weeks, Self.inSeasonAskWeeks)) / Double(Self.inSeasonAskWeeks)
+        guard let unsigned, target > minimum else { return target }
+        // A veteran unsigned since spring opens the season at his spring floor. A player released at camp keeps his camp ask,
+        // and one released in season his fresh ask. Each lowers it by the same amount every week from that start, so the
+        // minimum salary meets it by the final regular-season week. Each spring starts a fresh ask.
+        let span = max(1, Self.finalRegularWeek - unsigned.fromWeek)
+        let elapsed = Double(min(max(0, unsigned.week - unsigned.fromWeek), span)) / Double(span)
         return target - (target - minimum) * elapsed
     }
     public var phase: LeaguePhase = .season
@@ -126,6 +140,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var tagged: Set<Int> = []
     public var round = 0
     var unsignedSpringMarket: UnsignedSpringMarket?
+    var releasedFreeAgents: ReleasedFreeAgents?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
     public var transactionSeasons: [Int: [LeagueTransaction]]?
@@ -289,9 +304,18 @@ public struct LeagueMarket: Codable, Equatable {
         dead[club] = amounts
     }
 
+    /// After the spring market a released player's ask starts from where it stood when he left: the camp ask for a camp
+    /// cut, which falls from week one, or the fresh in-season ask, which falls from the week of his release.
+    mutating func noteRelease(_ id: Int) {
+        guard phase == .season || phase == .camp, let season = newsYear else { return }
+        if releasedFreeAgents?.year != season { releasedFreeAgents = ReleasedFreeAgents(year: season, players: [:]) }
+        releasedFreeAgents?.players[id] = ReleaseAsk(week: phase == .season ? max(1, newsWeek ?? 1) : 1, round: round)
+    }
+
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
         recordActiveDeparture(player.id, from: club.id)
         unsignedSpringMarket?.players.remove(player.id)
+        noteRelease(player.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
         rights[player.id] = nil
@@ -490,9 +514,12 @@ public extension Career {
                 }
             }
         }
-        let carried = market?.unsignedSpringMarket
-        let springRound = market?.phase == .season && extensionMarket == nil && carried?.year == year
-            && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
+        let carried = market?.unsignedSpringMarket, released = market?.releasedFreeAgents
+        let unsigned = market?.phase == .season && extensionMarket == nil && market?.contracts[p.id] == nil
+        let springRound = unsigned && carried?.year == year && carried?.players.contains(p.id) == true ? carried?.round : nil
+        let release = unsigned && springRound == nil && released?.year == year ? released?.players[p.id] : nil
+        let seasonAsk = springRound.map { SeasonAsk(round: $0, fromWeek: 1, week: week) }
+            ?? release.map { SeasonAsk(round: $0.round, fromWeek: $0.week, week: week) }
         let reference = market?.comparablePay(for: atStart, value: value, durability: durability)
         if let reference { notes += " Based on \(reference.deals) comparable deals." }
         let job = ReturnJobValue.assess(atStart, club: team, film: evidence, weeks: weeks, filmFor: recentContractFilm) {
@@ -502,7 +529,7 @@ public extension Career {
         if extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         return Valuation(estimate: (reference?.pay ?? asking) + extra, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
                          fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
-                         unsignedSpringRound: springRound, unsignedSeasonWeeks: springRound == nil ? nil : max(0, week - 1),
+                         unsignedSpringRound: springRound, seasonAsk: seasonAsk,
                          returnJob: extra > 0 ? job : nil)
     }
 
@@ -781,6 +808,7 @@ public extension Career {
         } while (freeAgency || recruiting || reviewing) && searches.contains(where: \.active)
         m.freeAgents.removeAll { signed.contains($0.id) }
         m.unsignedSpringMarket?.players.subtract(signed)
+        for id in signed { m.releasedFreeAgents?.players[id] = nil }
         if freeAgency {
             if let user {
                 m.lastBiddingRound = SpringBiddingRound.capture(

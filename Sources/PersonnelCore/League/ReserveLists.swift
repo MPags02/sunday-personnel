@@ -267,6 +267,7 @@ public extension Career {
         m.recordPracticeMembership(id, club: club)
         m.contracts[id] = terms
         m.unsignedSpringMarket?.players.remove(id)
+        m.releasedFreeAgents?.players[id] = nil
         m.reserves = lists
         m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.", clubs: [club], players: [id])
         market = m
@@ -285,6 +286,7 @@ public extension Career {
             ledger.chargeRelease(extensionDeal, club: club, offset: old?.years ?? 0)
         }
         ledger.rights[id] = nil
+        ledger.noteRelease(id)
         ledger.freeAgents.append(player)
         ledger.appendNews("\(clubs[club].name) released \(player.name) from its practice squad.", clubs: [club], players: [id])
         market = ledger

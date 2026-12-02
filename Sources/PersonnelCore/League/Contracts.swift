@@ -140,6 +140,12 @@ public struct PlayerPreferences: Equatable {
     }
 }
 
+/// A free agent unsigned since spring or released since: the negotiating round his in-season ask starts from, the week
+/// it starts to fall, and the current week.
+struct SeasonAsk: Equatable {
+    let round, fromWeek, week: Int
+}
+
 public struct Valuation: Equatable {
     public let estimate: Int
     public let projectedGrade: Double
@@ -150,8 +156,8 @@ public struct Valuation: Equatable {
     public internal(set) var receiving: ReceivingOutlook?
     public internal(set) var undraftedOffer: Deal?
     var unsignedSpringRound: Int?
-    /// Regular-season weeks completed while a player unsigned since spring is still available. Never saved.
-    var unsignedSeasonWeeks: Int?
+    /// An unsigned veteran's in-season ask (#197). Never saved.
+    var seasonAsk: SeasonAsk?
     /// The signed incumbent the coach would start ahead of this free agent. Display only.
     public internal(set) var preferredIncumbent: Athlete?
     public var coachPrefers: String? { preferredIncumbent?.name }

@@ -50,6 +50,7 @@ public extension Career {
         prepareSeasonInstruction()
         m.phase = .retention
         m.unsignedSpringMarket = nil
+        m.releasedFreeAgents = nil
         m.newsYear = year + 1
         m.developmentalPayEarned = nil
         m.activePayroll = nil
@@ -368,6 +369,7 @@ public extension Career {
                 }
                 m.contracts[player.id] = terms
                 m.unsignedSpringMarket?.players.remove(player.id)
+                m.releasedFreeAgents?.players[player.id] = nil
                 club.players.append(player)
                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
             }
