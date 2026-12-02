@@ -33,13 +33,12 @@ final class ReceptionHelpTests: XCTestCase {
                     XCTAssertNotEqual(matchup.shell, .press)
                     helpers.insert(played.target == .outlet ? "underneath on an outlet" : "underneath on a route")
                 } else {
-                    // The only other helper is the safety supporting an intermediate route.
+                    // The only other helper is the safety supporting an unbracketed route, intermediate or deep.
                     let support = [matchup.routeSupport?.short, matchup.routeSupport?.deep,
                                    matchup.routeSupport?.secondAfterShort, matchup.routeSupport?.secondAfterDeep]
                     XCTAssertTrue(support.contains { $0?.defender.id == helper })
                     XCTAssertNotEqual(played.target, .outlet)
-                    XCTAssertLessThan(played.targetAirYards ?? 99, 20)
-                    helpers.insert("safety")
+                    helpers.insert((played.targetAirYards ?? 0) < 20 && played.target != .downfield ? "safety" : "deep safety")
                 }
             }
             let book = game.finish()
@@ -59,7 +58,8 @@ final class ReceptionHelpTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(helpers, ["underneath on a route", "underneath on an outlet", "safety"])
+        // Deep catches are checked on their own in DeepCatchHelpTests.
+        XCTAssertEqual(helpers.subtracting(["deep safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
         XCTAssertGreaterThan(assistedPlays, 0)
     }
 
