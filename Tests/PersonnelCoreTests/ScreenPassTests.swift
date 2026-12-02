@@ -8,7 +8,9 @@ final class ScreenPassTests: XCTestCase {
         for seed in 1...12 {
             var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: UInt64(seed))
             for play in game.finish().events {
-                guard let pass = play.pass, pass.target == .outlet || (pass.backReadAlignment == .backfield && pass.target == .underneath && pass.secondRead?.targeted != true),
+                // Screen escapes record their own missed tackle (#39) and are checked in ScreenFinisherTests.
+                guard let pass = play.pass, pass.screen == nil,
+                      pass.target == .outlet || (pass.backReadAlignment == .backfield && pass.target == .underneath && pass.secondRead?.targeted != true),
                       let pursuit = pass.catchPursuit, let missed = pursuit.beatenDefenderID else { continue }
                 misses += 1
                 XCTAssertEqual(play.kind, .completion)
