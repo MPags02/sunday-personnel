@@ -1001,6 +1001,12 @@ def test(engine, saves):
         send("preseason")
         projection = send("view", screen="Cutdown")
         assert projection["rows"] and any("on special teams" in r["detail"] for r in projection["rows"])
+        worked = [r for r in projection["rows"] if " regular season · " in r["detail"] and r["cells"][2] != "Sign"]
+        assert worked, "Incumbents show last season's dated workload at the cutdown."
+        roster_keys = {r["key"] for r in send("view", screen="Roster")["rows"]}
+        for row in worked:
+            file_link = next(a for a in row["actions"] if a["title"] == "Player file")
+            assert file_link["code"] == "focus" and file_link["option"] == "Roster" and row["key"] in roster_keys
         proposed_cut = next(r for r in projection["rows"] if r["cells"][2] == "Release")
         updated = send("protect", screen="Cutdown", key=proposed_cut["key"])
         assert any(r["key"] == proposed_cut["key"] and r["cells"][2] == "Protected" for r in updated["rows"])

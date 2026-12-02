@@ -544,6 +544,30 @@ final class CareerFlowTests: XCTestCase {
         }
         XCTAssertGreaterThan(selections, 0)
         tap(camp, app: app)
+        XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
+        // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
+        let worked = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'cutdown-worked-'")).firstMatch
+        tap(worked, app: app)
+        let workload = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{4} regular season · .*snaps.*'")).firstMatch
+        let playerFile = app.buttons.matching(NSPredicate(format: "label == 'Player file'")).firstMatch
+        XCTAssertTrue(workload.waitForExistence(timeout: 10))
+        // The expanded row may open near the tab bar. Lift it just far enough to read the whole decision in place.
+        let tabTop = app.tabBars.firstMatch.frame.minY
+        if !playerFile.waitForExistence(timeout: 3) || playerFile.frame.maxY > tabTop {
+            let lift = playerFile.exists ? playerFile.frame.maxY - tabTop + 24 : app.frame.height * 0.3
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -lift)))
+        }
+        assertVisibleWithoutScrolling(workload, in: app)
+        assertVisibleWithoutScrolling(playerFile, in: app)
+        XCTAssertLessThan(workload.frame.maxY, playerFile.frame.minY)
+        capture("Cutdown incumbent's previous season", in: app)
+        playerFile.tap()
+        XCTAssertTrue(app.navigationBars["Player file"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["player-season-headline"].waitForExistence(timeout: 10))
+        capture("Player file from the cutdown", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 10))
         tap(app.buttons["Approve proposed 53"], app: app)
         tap(app.buttons["Confirm opening roster"], app: app)
         awaitIdle(app)

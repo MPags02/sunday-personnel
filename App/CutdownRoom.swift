@@ -38,8 +38,12 @@ struct CutdownRoom: View {
                                     let kickSummary = item.athlete.position == .k && ((line?.fieldGoalAttempts ?? 0) > 0 || (line?.kickScoring?.extraPointAttempts ?? 0) > 0)
                                         ? line?.headline(at: .k) : nil
                                     DisclosureGroup {
+                                        // Current exhibition kicking leads, then last season's work, then the decision.
+                                        if item.athlete.position == .k { Text(item.evidence) }
+                                        if let previousWork = item.previousWork {
+                                            Text(previousWork)
+                                        }
                                         if item.athlete.position == .k {
-                                            Text(item.evidence)
                                             Text("\(item.role) · \(item.rosterNote)")
                                         } else {
                                             Text(item.rosterNote)
@@ -51,6 +55,9 @@ struct CutdownRoom: View {
                                             Button(item.protected ? "Let staff decide" : "Protect roster spot") {
                                                 store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
                                             }
+                                            NavigationLink("Player file") {
+                                                AthleteCard(athlete: item.athlete, line: career.statistics[item.id])
+                                            }
                                         }
                                     } label: {
                                         HStack {
@@ -60,7 +67,7 @@ struct CutdownRoom: View {
                                                 Text("\(item.positionLabel) · \(item.protected ? "Protected" : (kickSummary ?? item.role))").font(.caption)
                                             }
                                         }
-                                    }
+                                    }.accessibilityIdentifier("cutdown-\(item.previousWork == nil ? "player" : "worked")-\(item.id)")
                                 }
                             }
                         }

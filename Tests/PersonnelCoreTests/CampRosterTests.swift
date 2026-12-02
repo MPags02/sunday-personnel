@@ -2,6 +2,38 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testIncumbentCutdownRowShowsHisDatedRegularSeasonWorkload() throws {
+        var game = Career(seed: 741)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        let safety = try XCTUnwrap(game.clubs[club].depth(at: .s).last)
+        func row(_ game: Career, _ id: Int) throws -> CampPlayer {
+            try XCTUnwrap(game.campProjection(for: club).players.first { $0.id == id })
+        }
+        XCTAssertNil(try row(game, safety.id).previousWork, "No recorded season, no workload line.")
+        // At camp the finished regular season lives in the player archive, apart from current exhibition snaps.
+        var rookie = PlayerLine()
+        rookie.snaps = 472
+        rookie.specialSnaps = 201
+        game.playerHistory = [safety.id: [PlayerSeason(year: game.year, club: club, line: rookie, position: .s)]]
+        var camp = PlayerLine()
+        camp.snaps = 9
+        camp.specialSnaps = 9
+        game.preseasonStatistics = [safety.id: camp]
+        let reviewed = try row(game, safety.id)
+        XCTAssertEqual(reviewed.previousWork, "\(game.year) regular season · 271 defense · 201 special teams snaps")
+        XCTAssertTrue(reviewed.evidence.contains("9 snaps · 9 on special teams"), reviewed.evidence)
+        XCTAssertFalse(reviewed.evidence.contains("regular season"), "Camp evidence stays the current exhibition sample.")
+        // An older file without a unit split shows only its recorded total, under its own year.
+        rookie.specialSnaps = nil
+        game.playerHistory = [safety.id: [PlayerSeason(year: game.year - 2, club: club, line: rookie)]]
+        XCTAssertEqual(try row(game, safety.id).previousWork, "\(game.year - 2) regular season · 472 snaps")
+        game.playerHistory = [safety.id: [PlayerSeason(year: game.year, club: club, line: PlayerLine())]]
+        XCTAssertNil(try row(game, safety.id).previousWork, "A season without snaps is not a workload.")
+
+    }
+
     func testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction() throws {
         var game = Career(seed: 741)
         let club = game.openings[0]
@@ -27,6 +59,7 @@ final class CampRosterTests: XCTestCase {
         let signing = try projected(game)
         XCTAssertTrue(signing.evidence.contains("\(game.year) regular season"))
         XCTAssertTrue(signing.evidence.contains(past.headline(at: .k)))
+        XCTAssertNil(signing.previousWork, "A proposed signing's dated production stays in his offer evidence.")
         XCTAssertEqual(signing.projectedRank, 1)
         XCTAssertFalse(game.clubs[club].players.contains { $0.id == kicker.id })
     }

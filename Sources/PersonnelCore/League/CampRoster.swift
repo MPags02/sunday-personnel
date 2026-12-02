@@ -206,6 +206,8 @@ public struct CampPlayer: Identifiable {
     public let role: String
     public let rosterNote: String
     public let evidence: String
+    /// The incumbent's most recent dated regular-season workload. Proposed signings keep it in `evidence`.
+    public let previousWork: String?
     public let capHit, releaseCharge: Int
     public let projectedRank: Int?
     public var id: Int { athlete.id }
@@ -281,6 +283,9 @@ public extension Career {
             let deal = decision == .release ? market?.contracts[p.id] : ledger.contracts[p.id]
             let role = PlayerRole.preferred(at: p.position, in: team.plan).name
             let evidence = campEvidence(for: p, signing: decision == .sign)
+            let previousWork = decision == .sign ? nil : latestStatSeason(for: p.id).flatMap { season in
+                season.line.snaps > 0 ? "\(season.year) regular season · \(season.line.snapSummary(at: p.position))" : nil
+            }
             let depth = team.depth(at: p.position)
             let rank = depth.firstIndex(where: { $0.id == p.id }).map { $0 + 1 }
             let note: String
@@ -294,7 +299,7 @@ public extension Career {
                 note = "\(cover) \(destination)"
             }
             return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
-                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0,
+                              role: role, rosterNote: note, evidence: evidence, previousWork: previousWork, capHit: deal?.current ?? 0,
                               releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
         }
         var changes: [CampRosterChange] = []
