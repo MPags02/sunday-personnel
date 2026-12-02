@@ -94,7 +94,8 @@ struct QuarterbackEscape {
     }
 
     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
-              situation: ScrambleSituation? = nil, goalPursuit: GoalLineScramblePursuit? = nil, seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
+              situation: ScrambleSituation? = nil, goalPursuit: GoalLineScramblePursuit? = nil, seed: UInt64, onCover: (Int) -> Void = { _ in },
+              onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?, slid: Bool) {
         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
         let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
@@ -106,12 +107,15 @@ struct QuarterbackEscape {
             // The underneath defender has closed the lane. Once the QB gains the edge,
             // that beaten defender is no longer a reason to give himself up.
             let first = min(first, goalPursuit?.underneath ?? first)
+            onCover(first)
             if let cover, let spot = situation?.slideSpot(before: first, goal: distanceToGoal, quarterback: qb, defender: cover, seed: seed) {
                 return (spot, nil, true)
             }
             if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
             return (min(distanceToGoal, first), nil, false)
         }
+        // He got past the underneath defender where they met.
+        onCover(first)
         let stride = draw.unit()
         let openGain = first + 2 + Int(stride * stride * max(9, 21 + speedEdge * 0.14))
         let freeRun = draw.unit() < chance(0.075 + speedEdge * 0.003)

@@ -146,6 +146,88 @@ final class LooseBallTests: XCTestCase {
         XCTAssertEqual(Set(pool(scramble).keys), [group.passer.id, tackler.id])
     }
 
+    func testACatchPlacesTheCoverageFromTheThrowAndThePasserAndLineBehindIt() throws {
+        let group = try formation()
+        let tackler = group.defense[6], marker = group.defense[7], zone = group.defense[5], deep = group.defense[9]
+        var caught = play(.completion, yards: 12, group: group, result: .caught)
+        caught.pass?.targetAirYards = 8
+        let near = ReceptionPursuer(defender: zone, width: 6, depth: 6)
+        let far = ReceptionPursuer(defender: deep, width: -20, depth: 150)
+        let run = CatchRun(catchPoint: FieldPoint(depth: 8, width: 5), flight: 0.6, afterCatch: 0.9, yardsAfterCatch: 4,
+                           pursuers: [near, far], marker: (marker, 1.5), pocketDepth: 7)
+        func pool(_ facts: PassContactFacts) -> [Int: LooseBall.Contender] {
+            let made = LooseBall.contenders(caught, group: group, carrier: group.target, tacklers: [tackler], forcer: tackler,
+                                            facts: facts, draws: .init(key: 4))
+            XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
+            return Dictionary(uniqueKeysWithValues: made.map { ($0.player.id, $0) })
+        }
+        XCTAssertEqual(Set(pool(PassContactFacts()).keys), [group.target.id, tackler.id], "Without the catch run nobody else is placed.")
+        let placed = pool(PassContactFacts(catchRun: run))
+        let contact = FieldPoint(depth: 12, width: 5)
+        // Each defender keeps the engine's own pursuit from where he was, timed from the throw or the catch.
+        let zoneArrival = try XCTUnwrap(placed[zone.id])
+        XCTAssertEqual(zoneArrival.role, .pursuer)
+        XCTAssertTrue(zoneArrival.defense)
+        XCTAssertEqual(zoneArrival.arrival, LooseBall.arrival(.pursuit(near, elapsed: 1.5), of: zone, at: contact), accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(near.distanceAtArrival(width: 5, depth: 12, flight: 1.5 + zoneArrival.arrival), LooseBall.reach + 1e-6)
+        XCTAssertGreaterThan(near.distanceAtArrival(width: 5, depth: 12, flight: 1.5 + zoneArrival.arrival - 0.01), LooseBall.reach)
+        XCTAssertEqual(placed[marker.id]?.role, .marker)
+        let trailing = ReceptionPursuer(defender: marker, width: 5, depth: 6.5)
+        XCTAssertEqual(try XCTUnwrap(placed[marker.id]).arrival,
+                       LooseBall.arrival(.pursuit(trailing, elapsed: 0.9), of: marker, at: contact), accuracy: 1e-9)
+        XCTAssertNil(placed[deep.id], "A safety who cannot get there in eight seconds is left out.")
+        // The passer and the line start from the pocket and the line once they read the throw.
+        let passer = try XCTUnwrap(placed[group.passer.id])
+        XCTAssertFalse(passer.defense)
+        XCTAssertEqual(passer.arrival, max(0, ReceptionPursuer.reaction(group.passer) - 1.5
+            + RushApproach.runTime(hypot(19, 5) - LooseBall.reach, group.passer)), accuracy: 1e-9)
+        for lineman in group.offense[2...6] {
+            XCTAssertEqual(placed[lineman.id]?.role, .lineman)
+            XCTAssertEqual(try XCTUnwrap(placed[lineman.id]).arrival, max(0, ReceptionPursuer.reaction(lineman) - 1.5
+                + RushApproach.runTime(hypot(12, 5) - LooseBall.reach, lineman)), accuracy: 1e-9)
+        }
+        for player in group.offense[7...] where player.id != group.target.id { XCTAssertNil(placed[player.id]) }
+    }
+
+    func testAScramblePlacesTheTrailingCoverAndTheChaseFromThePocket() throws {
+        let group = try formation()
+        let cover = group.defense[5], tackler = group.defense[9], edge = group.defense[0], inside = group.defense[1]
+        var scramble = play(.scramble, yards: 9, group: group, result: .scrambled)
+        scramble.rusherID = edge.id
+        scramble.blockerID = group.offense[2].id
+        scramble.pass?.otherRush = RushAssignment(blockerID: group.offense[4].id, rusherID: inside.id)
+        var fixed = LooseBall.Assumptions()
+        fixed.place = 0.5
+        fixed.turn = 0.2...0.2
+        let run = ScrambleRun(takeoffDepth: 6, lane: .edge, cover: cover, coverMet: 4, rushers: [edge, inside], pressuredBy: edge)
+        func pool(_ facts: PassContactFacts) -> [Int: LooseBall.Contender] {
+            let made = LooseBall.contenders(scramble, group: group, carrier: group.passer, tacklers: [tackler], forcer: tackler,
+                                            facts: facts, draws: .init(key: 7), assuming: fixed)
+            XCTAssertEqual(made.count, Set(made.map(\.player.id)).count)
+            return Dictionary(uniqueKeysWithValues: made.map { ($0.player.id, $0) })
+        }
+        XCTAssertEqual(Set(pool(PassContactFacts()).keys), [group.passer.id, tackler.id])
+        let placed = pool(PassContactFacts(scramble: run))
+        XCTAssertEqual(placed[cover.id]?.role, .trailing)
+        XCTAssertEqual(try XCTUnwrap(placed[cover.id]).arrival, RushApproach.runTime(5, cover), accuracy: 1e-9)
+        let contact = FieldPoint(depth: 9, width: 7)
+        let running = run.runTime(group.passer, yards: 9)
+        func chase(_ player: Athlete, from depth: Double) -> Double {
+            max(0, 0.2 - running + RushApproach.runTime(FieldPoint(depth: depth, width: 0).distance(to: contact) - LooseBall.reach, player))
+        }
+        // The rusher who flushed him and his blocker leave from the pocket. The other duel is halfway to the line.
+        XCTAssertEqual(try XCTUnwrap(placed[edge.id]).arrival, chase(edge, from: -6), accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(placed[group.offense[2].id]).arrival, chase(group.offense[2], from: -6), accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(placed[inside.id]).arrival, chase(inside, from: -3), accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(placed[group.offense[4].id]).arrival, chase(group.offense[4], from: -3), accuracy: 1e-9)
+        for player in group.offense[2...6] { XCTAssertEqual(placed[player.id]?.defense, false) }
+        for player in group.defense[0...3] { XCTAssertEqual(placed[player.id]?.defense, true) }
+        for player in group.offense[7...] { XCTAssertNil(placed[player.id]) }
+        // A cover who made the first stop is not trailing anyone.
+        let stopped = ScrambleRun(takeoffDepth: 6, lane: .edge, cover: cover, coverMet: 9, rushers: [edge], pressuredBy: nil)
+        XCTAssertNil(pool(PassContactFacts(scramble: stopped))[cover.id])
+    }
+
     func testTheFumbleAndForcerDoNotDependOnWhoCanRecover() throws {
         let group = try formation()
         let first = group.defense[0], second = group.defense[1]

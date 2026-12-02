@@ -584,7 +584,7 @@ public enum Passing {
             return play
         }
 
-        func finishScramble(_ path: QuarterbackEscape) -> PassEvidence {
+        func finishScramble(_ path: QuarterbackEscape, from firstRusher: Athlete? = nil) -> PassEvidence {
             target = nil
             scrambleLane = path.lane
             let support = path.lane == .edge ? matchup.scrambleSupport?.edge : matchup.scrambleSupport?.middle
@@ -593,11 +593,17 @@ public enum Passing {
             }
             let goalPursuit = GoalLineScramblePursuit(matchup: matchup, lane: path.lane, qbDepth: cleanPocketRunDepth ?? depth,
                                                        firstRead: assigned, firstDeep: deep, cover: support, safety: high, seed: seed)
+            var met: Int?
             let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal,
                                 situation: matchup.scrambleSituation, goalPursuit: goalPursuit, seed: seed,
-                                onFirstTackle: { onTackle(TackleCredit(playerID: $0)) })
+                                onCover: { met = $0 }, onFirstTackle: { onTackle(TackleCredit(playerID: $0)) })
             scrambleTackler = run.tackler
             slid = run.slid
+            // Where the run left the pocket and the underneath defender. Only a fumble on this run uses it.
+            let rushers = [matchup.rushPersonnel?.edge, matchup.interiorRush == nil ? nil : matchup.rushPersonnel?.inside,
+                           matchup.blitz?.rusher].compactMap { $0 }
+            onContact(PassContactFacts(scramble: ScrambleRun(takeoffDepth: cleanPocketRunDepth ?? depth, lane: path.lane,
+                cover: support, coverMet: met, rushers: rushers, pressuredBy: firstRusher)))
             return outcome(.scrambled, run.yards)
         }
 
@@ -642,7 +648,7 @@ public enum Passing {
                 }
             } else if path.clearsRush(qb: qb, sawPressure: sawPressure, draw: escape) {
                 actionTime = pressure + path.crossing
-                return finishScramble(path)
+                return finishScramble(path, from: firstRusher)
             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
                 if let read = next?.read {
                     secondTarget = matchup.secondRoute
@@ -798,6 +804,7 @@ public enum Passing {
         var catchPursuit: CatchPursuit?
         var catchLeverage: CatchLeverage?
         var screenRecovery: ScreenRecovery?
+        var missedGap: Int?
         if air >= matchup.yardsToGoal {
             afterCatch = 0
         } else if let screen = matchup.screen, let block {
@@ -815,7 +822,7 @@ public enum Passing {
                     release: actionTime, flight: travel, shell: matchup.shell, seed: seed, yardsToGoal: matchup.yardsToGoal) : nil
                 if let finisher { onTackle(TackleCredit(playerID: finisher.id)) }
                 catchPursuit = CatchPursuit(beatenDefenderID: beaten.id, supportTacklerID: finisher?.id)
-                onContact(PassContactFacts(missedTackleGap: gain.yards - gain.firstContact))
+                missedGap = gain.yards - gain.firstContact
             }
         } else if (backRelease || outlet), let marker = targetMarker, let duties = matchup.duties {
             // The nearest other underneath assignment has the first pursuit angle to the flat.
@@ -840,7 +847,7 @@ public enum Passing {
                 onTackle(TackleCredit(playerID: finisher.id))
             }
             catchPursuit = gain.pursuit
-            if let gap = gain.missedGap { onContact(PassContactFacts(missedTackleGap: gap)) }
+            missedGap = gain.missedGap
         } else if !outlet, !backRelease, air > 0, let assignedDefender = targetMarker {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
@@ -876,10 +883,26 @@ public enum Passing {
             catchLeverage = approach?.leverage
             afterCatch = run.yards
             catchPursuit = run.pursuit
-            if let gap = run.missedGap { onContact(PassContactFacts(missedTackleGap: gap)) }
+            missedGap = run.missedGap
         } else {
             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: targetMarker?.skills.speed ?? cover,
                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+        }
+        if air + afterCatch < matchup.yardsToGoal {
+            // Where the play put the players when the receiver was met. Only a fumble on this catch uses it.
+            let sign = matchup.catchHelp?.sign(of: catcher, seed: seed) ?? 1
+            var pursuers = matchup.catchHelp?.pursuers ?? []
+            if let support {
+                pursuers.append(ReceptionHelpAssignments.safetyLandmark(support, catchWidth: geometry.lateralDistance, sign: sign,
+                    alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal))
+            }
+            pursuers += matchup.openFieldChase?.landmarks(shell: matchup.shell, release: actionTime, seed: seed,
+                                                          yardsToGoal: matchup.yardsToGoal).map(\.pursuer) ?? []
+            let run = CatchRun(catchPoint: FieldPoint(depth: Double(air), width: geometry.lateralDistance * sign), flight: travel,
+                afterCatch: OpenFieldChase.runTime(receiver: catcher, firstContact: afterCatch - (missedGap ?? 0), yardsAfterCatch: afterCatch),
+                yardsAfterCatch: afterCatch, pursuers: pursuers, marker: arrival.map { ($0.defender, $0.distance) },
+                pocketDepth: geometry.depthBehindLine)
+            onContact(PassContactFacts(missedTackleGap: missedGap, catchRun: run))
         }
         var reception = outcome(.caught, min(air + afterCatch, matchup.yardsToGoal))
         reception.screenBlock = block

@@ -15,13 +15,18 @@ struct ReceptionPursuer {
              lateralSpeed: lateralSpeed * sign, depthSpeed: depthSpeed, fromHigh: fromHigh)
     }
 
+    /// Time to read the ball and start toward it.
+    static func reaction(_ player: Athlete, fromHigh: Bool = false) -> Double {
+        fromHigh ? max(0.14, 0.29 - (player.skills.awareness - 68) * 0.004)
+                 : max(0.13, 0.29 - (player.skills.awareness - 65) * 0.004)
+    }
+
     /// How far from the target spot he still is after running toward it for `flight` seconds.
     func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
         let across = targetWidth - width, ahead = targetDepth - depth
         let gap = hypot(across, ahead)
         let toward = (depthSpeed * ahead + lateralSpeed * across) / max(0.1, gap)
-        let reaction = fromHigh ? max(0.14, 0.29 - (defender.skills.awareness - 68) * 0.004)
-                                : max(0.13, 0.29 - (defender.skills.awareness - 65) * 0.004)
+        let reaction = Self.reaction(defender, fromHigh: fromHigh)
         let driving = max(0, flight - reaction)
         let acceleration = fromHigh ? 5.2 + (defender.skills.speed - 68) * 0.030 : 5.0 + (defender.skills.speed - 65) * 0.037
         let topSpeed = fromHigh ? 7.7 + (defender.skills.speed - 68) * 0.045 : 8.4 + (defender.skills.speed - 65) * 0.035
@@ -38,6 +43,12 @@ struct ReceptionHelpAssignments {
     let pursuers: [ReceptionPursuer]
     let leftReceivers: Set<Int>
     let backID: Int
+
+    /// The side of the field the receiver caught the ball on, from the same draw as the help below.
+    func sign(of receiver: Athlete, seed: UInt64) -> Double {
+        var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
+        return (receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)) ? -1 : 1
+    }
 
     /// The receiving run has already fixed the catch, the first tackler and the spot.
     /// The first tackler holds the receiver and drives with him to that same spot. A second
@@ -120,22 +131,28 @@ struct OpenFieldChase {
         var side = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
         let left = receiver.id == backID ? side.unit() < 0.5 : leftReceivers.contains(receiver.id)
         let width = geometry.lateralDistance * (left ? -1 : 1)
-        var spot = RandomSource(seed: seed ^ 0x2f9e6b1c84d07a35)
         var safeties = [ReceptionPursuer]()
-        for safety in deep {
-            // Every safety draws his landmark, so one player's exclusion never moves another.
-            let startingDepth = (shell == .press ? 10.5 : 7.5) + spot.unit() * 8.5
-            let dropSpeed = 0.35 + 4 * spot.unit()
-            let alignment = (safety.left ? -1.0 : 1.0) * (2 + spot.unit() * 10)
-            guard !excluded.contains(safety.player.id) else { continue }
-            let landmark = Self.startSpot(safety.player, width: alignment, startingDepth: startingDepth,
-                                          dropSpeed: dropSpeed, release: release, yardsToGoal: yardsToGoal, fromHigh: true)
+        for (safety, landmark) in landmarks(shell: shell, release: release, seed: seed, yardsToGoal: yardsToGoal)
+            where !excluded.contains(safety.player.id) {
             if safety.left == left { safeties.insert(landmark, at: 0) } else { safeties.append(landmark) }
         }
         let order = safeties + underneath.filter { !excluded.contains($0.defender.id) }
         let end = Double(geometry.airYards + yardsAfterCatch)
         let atFinish = flight + Self.runTime(receiver: receiver, firstContact: firstContact, yardsAfterCatch: yardsAfterCatch)
         return order.first { $0.distanceAtArrival(width: width, depth: end, flight: atFinish) <= 1 }?.defender
+    }
+
+    /// Each free deep safety's spot and drop at the throw.
+    func landmarks(shell: Coverage, release: Double, seed: UInt64, yardsToGoal: Int?) -> [(safety: Deep, pursuer: ReceptionPursuer)] {
+        var spot = RandomSource(seed: seed ^ 0x2f9e6b1c84d07a35)
+        return deep.map { safety in
+            // Every safety draws his landmark, so one player's exclusion never moves another.
+            let startingDepth = (shell == .press ? 10.5 : 7.5) + spot.unit() * 8.5
+            let dropSpeed = 0.35 + 4 * spot.unit()
+            let alignment = (safety.left ? -1.0 : 1.0) * (2 + spot.unit() * 10)
+            return (safety, Self.startSpot(safety.player, width: alignment, startingDepth: startingDepth,
+                                           dropSpeed: dropSpeed, release: release, yardsToGoal: yardsToGoal, fromHigh: true))
+        }
     }
 
     /// A chaser's spot when the ball is thrown. With the goal line known he cannot have retreated

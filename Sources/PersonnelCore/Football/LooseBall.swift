@@ -7,20 +7,62 @@ struct PocketRush {
     let lastStep, contact: Double
 }
 
+/// A spot measured from the line of scrimmage: yards downfield and yards across the field from the snap.
+struct FieldPoint: Equatable {
+    var depth, width: Double
+    func distance(to other: FieldPoint) -> Double { hypot(depth - other.depth, width - other.width) }
+}
+
+/// Where a completed pass put the receiver and the players chasing him.
+struct CatchRun {
+    let catchPoint: FieldPoint
+    /// The throw's flight, and the receiver's run from the catch to the contact, in seconds.
+    let flight, afterCatch: Double
+    let yardsAfterCatch: Int
+    /// Pass defenders as they stood at the throw: the free underneath zones, the supporting safety and the free deep safeties.
+    var pursuers: [ReceptionPursuer] = []
+    /// The defender who reached the catch point and his distance from the receiver at the catch.
+    var marker: (defender: Athlete, distance: Double)?
+    /// The passer's depth behind the line at the throw.
+    let pocketDepth: Double
+}
+
+/// Where a scramble left the pocket.
+struct ScrambleRun {
+    let takeoffDepth: Double
+    let lane: RushLane
+    /// The underneath defender in that lane and the yard line where he met the passer.
+    let cover: Athlete?
+    let coverMet: Int?
+    /// The charted rushers, and the one who flushed the passer if pressure caused the scramble.
+    let rushers: [Athlete]
+    let pressuredBy: Athlete?
+
+    /// The same lane width and running speed the goal-line pursuit uses.
+    var laneWidth: Double { lane == .interior ? 2.5 : 7.0 }
+    func runTime(_ passer: Athlete, yards: Int) -> Double {
+        hypot(takeoffDepth + Double(yards), laneWidth) / max(4.8, 6.6 + (passer.skills.speed - 70) * 0.055)
+    }
+}
+
 struct PassContactFacts {
     var rushes: [PocketRush] = []
     /// How far the receiver ran upfield after beating the first defender.
     var missedTackleGap: Int?
+    var catchRun: CatchRun?
+    var scramble: ScrambleRun?
 }
 
 /// Who reaches a ball knocked loose by contact. Recovery ends the play at the contact spot.
 ///
 /// A player can recover only if the play limits his distance or arrival time. No value here depends
-/// on his team, only on what he was doing. Scrambles have only the passer and the recorded tackler,
-/// because nothing places anyone else after the escape. Outside screens, no teammate of a receiver is
-/// placed near the catch. Ball travel, balls out of bounds, return yards and end-zone recoveries are
-/// not modeled, so this does not finish #35. Every time below is an assumption unless it says the
-/// engine recorded it.
+/// on his team, only on what he was doing. On a catch the pass defenders start from where the
+/// coverage put them at the throw, with the engine's own pursuit speed and reaction, and the passer
+/// and the line start from the pocket and the line once the ball is thrown. On a scramble the
+/// underneath defender trails from where he met the passer, and the rushers and the line chase from
+/// the pocket and the line. Receivers away from the ball are not placed by the play and are left out.
+/// Ball travel, balls out of bounds, return yards and end-zone recoveries are not modeled, so this
+/// does not finish #35. Every time below is an assumption unless it says the engine recorded it.
 enum LooseBall {
     struct Assumptions {
         /// Random time to find and secure the ball.
@@ -44,6 +86,16 @@ enum LooseBall {
     enum Role: String {
         case carrier, tackler, arrived, cleared, engagedRusher, engagedBlocker, beatenBlocker
         case otherRusher, otherBlocker, missedTackler, escort
+        case marker, pursuer, passer, lineman, trailing, chaser
+    }
+
+    /// How a player placed on the field gets to a spot after the ball comes loose.
+    enum Approach {
+        /// From a standing start at `origin`, `delay` seconds after the ball came loose. A negative delay
+        /// means he was already running toward it.
+        case run(from: FieldPoint, delay: Double)
+        /// A pass defender as he stood at the throw, `elapsed` seconds before the ball came loose.
+        case pursuit(ReceptionPursuer, elapsed: Double)
     }
 
     struct Contender {
@@ -62,6 +114,27 @@ enum LooseBall {
             var source = RandomSource(seed: key ^ (UInt64(truncatingIfNeeded: id) &* 0xd6e8feb86659fd93)
                                         ^ (purpose.rawValue &* 0xa24baed4963ee407))
             return source.unit()
+        }
+    }
+
+    /// A player reaches the ball once he is within arm's length, the reach the engine uses for a tackle.
+    static let reach = 1.0
+
+    /// Seconds after the ball comes loose until this player is within reach of `spot`, or infinity.
+    static func arrival(_ approach: Approach, of player: Athlete, at spot: FieldPoint, pace: Double = 1) -> Double {
+        switch approach {
+        case let .run(origin, delay):
+            return max(0, delay + RushApproach.runTime(origin.distance(to: spot) - reach, player) * pace)
+        case let .pursuit(pursuer, elapsed):
+            func near(_ t: Double) -> Bool { pursuer.distanceAtArrival(width: spot.width, depth: spot.depth, flight: elapsed + t) <= reach }
+            if near(0) { return 0 }
+            var low = 0.0, high = 8.0
+            guard near(high) else { return .infinity }
+            for _ in 0..<40 {
+                let middle = (low + high) / 2
+                if near(middle) { high = middle } else { low = middle }
+            }
+            return high
         }
     }
 
@@ -98,6 +171,10 @@ enum LooseBall {
             range.lowerBound + (range.upperBound - range.lowerBound) * draws.unit(purpose, id)
         }
         func run(_ yards: Double, _ player: Athlete) -> Double { RushApproach.runTime(yards, player) * a.pace }
+        func locate(_ player: Athlete?, defense: Bool, _ role: Role, _ approach: Approach, at spot: FieldPoint) {
+            guard let player else { return }
+            add(player, defense: defense, role, arrival(approach, of: player, at: spot, pace: a.pace))
+        }
 
         switch event.kind {
         case .sack:
@@ -114,11 +191,81 @@ enum LooseBall {
                 let farthest = Double(max(1, event.yards - air))
                 add(escort, defense: false, .escort, run(farthest * place(escort.id), escort))
             }
+            guard let catchRun = facts.catchRun else { break }
+            let contact = FieldPoint(depth: catchRun.catchPoint.depth + Double(catchRun.yardsAfterCatch), width: catchRun.catchPoint.width)
+            if let marker = catchRun.marker {
+                // He chased the receiver from where he was at the catch.
+                let spot = ReceptionPursuer(defender: marker.defender, width: catchRun.catchPoint.width,
+                                            depth: catchRun.catchPoint.depth - marker.distance)
+                locate(marker.defender, defense: true, .marker, .pursuit(spot, elapsed: catchRun.afterCatch), at: contact)
+            }
+            let sinceThrow = catchRun.flight + catchRun.afterCatch
+            for pursuer in catchRun.pursuers {
+                locate(pursuer.defender, defense: true, .pursuer, .pursuit(pursuer, elapsed: sinceThrow), at: contact)
+            }
+            // The passer and the line start toward the receiver once they read the throw.
+            func start(_ player: Athlete) -> Double { ReceptionPursuer.reaction(player) - sinceThrow }
+            locate(group.passer, defense: false, .passer,
+                   .run(from: FieldPoint(depth: -catchRun.pocketDepth, width: 0), delay: start(group.passer)), at: contact)
+            for lineman in group.offense[2...6] {
+                locate(lineman, defense: false, .lineman, .run(from: FieldPoint(depth: 0, width: 0), delay: start(lineman)), at: contact)
+            }
+        case .scramble:
+            guard let scramble = facts.scramble else { break }
+            addScramble(event, group: group, scramble: scramble, carrier: carrier,
+                        locate: { locate($0, defense: $1, $2, $3, at: $4) }, turn: { drawn(a.turn, .turn, $0) },
+                        place: place, run: run, add: { add($0, defense: $1, $2, $3) })
         default:
-            // A scramble keeps only the passer and the recorded tackler. Nothing places anyone else after the escape.
             break
         }
         return pool
+    }
+
+    /// Everyone who blocked or rushed in a charted duel on this dropback.
+    private static func duels(_ event: PlayEvent) -> [(blocker: Int?, rusher: Int?)] {
+        guard let pass = event.pass else { return [] }
+        var duels: [(blocker: Int?, rusher: Int?)] = [(event.blockerID, event.rusherID)]
+        if let other = pass.otherRush { duels.append((other.blockerID, other.rusherID)) }
+        if let blitz = pass.blitz {
+            if let displaced = blitz.displaced { duels.append((displaced.blockerID, displaced.rusherID)) }
+            duels.append((blitz.blockerID, blitz.rusherID))
+        }
+        if let pickup = pass.pickup, pickup.madeContact { duels.append((pickup.playerID, pickup.opponentID)) }
+        if let help = pass.interiorSupport { duels.append((help.helperID, help.rusherID)) }
+        return duels
+    }
+
+    /// The passer ran from the pocket and was met `event.yards` from the line. The underneath defender
+    /// trails from where they met. The rusher who flushed him was at the pocket. Every other rusher is
+    /// somewhere between the line and the pocket with his blockers, and the other linemen too. They all
+    /// turn and chase once he leaves.
+    private static func addScramble(_ event: PlayEvent, group: Formation, scramble: ScrambleRun, carrier: Athlete,
+                                    locate: (Athlete?, Bool, Role, Approach, FieldPoint) -> Void, turn: (Int) -> Double,
+                                    place: (Int) -> Double, run: (Double, Athlete) -> Double,
+                                    add: (Athlete?, Bool, Role, Double) -> Void) {
+        let contact = FieldPoint(depth: Double(event.yards), width: scramble.laneWidth)
+        if let cover = scramble.cover, let met = scramble.coverMet, event.yards > met {
+            add(cover, true, .trailing, run(Double(event.yards - met), cover))
+        }
+        let running = scramble.runTime(carrier, yards: event.yards)
+        func between(_ id: Int) -> FieldPoint { FieldPoint(depth: -scramble.takeoffDepth * place(id), width: 0) }
+        let duels = Self.duels(event)
+        let missedPickup = event.pass?.pickup.flatMap { $0.madeContact ? nil : $0.playerID }
+        for rusher in scramble.rushers {
+            let origin = rusher.id == scramble.pressuredBy?.id ? FieldPoint(depth: -scramble.takeoffDepth, width: 0) : between(rusher.id)
+            locate(rusher, true, .chaser, .run(from: origin, delay: turn(rusher.id) - running), contact)
+            for id in duels.filter({ $0.rusher == rusher.id }).compactMap(\.blocker) where id != missedPickup {
+                guard let blocker = group.offense.first(where: { $0.id == id }) else { continue }
+                locate(blocker, false, .lineman, .run(from: origin, delay: turn(blocker.id) - running), contact)
+            }
+        }
+        for (slots, unit, onDefense) in [(Array(2...6), group.offense, false), (Array(0...3), group.defense, true)] {
+            for slot in slots where unit.indices.contains(slot) {
+                let player = unit[slot]
+                guard player.id != missedPickup else { continue }
+                locate(player, onDefense, onDefense ? .chaser : .lineman, .run(from: between(player.id), delay: turn(player.id) - running), contact)
+            }
+        }
     }
 
     private static func addPocket(_ event: PlayEvent, group: Formation, facts: PassContactFacts, forcer: Athlete,
@@ -132,14 +279,7 @@ enum LooseBall {
         let depth = Double(abs(event.yards))
         let missedPickup = pass.pickup.flatMap { $0.madeContact ? nil : $0.playerID }
 
-        var duels: [(blocker: Int?, rusher: Int?)] = [(event.blockerID, event.rusherID)]
-        if let other = pass.otherRush { duels.append((other.blockerID, other.rusherID)) }
-        if let blitz = pass.blitz {
-            if let displaced = blitz.displaced { duels.append((displaced.blockerID, displaced.rusherID)) }
-            duels.append((blitz.blockerID, blitz.rusherID))
-        }
-        if let pickup = pass.pickup, pickup.madeContact { duels.append((pickup.playerID, pickup.opponentID)) }
-        if let help = pass.interiorSupport { duels.append((help.helperID, help.rusherID)) }
+        let duels = Self.duels(event)
 
         // Blocks release once the ball is loose, so nobody needs longer than a run from the line.
         for rush in facts.rushes {
