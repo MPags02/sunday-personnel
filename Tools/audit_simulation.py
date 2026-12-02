@@ -1299,7 +1299,7 @@ def record_scrimmage_fumbles(ledger, game):
     """Keep the original opportunity and count only recoveries that the game actually credited."""
     expected = defaultdict(Counter)
     cohorts = {"completion": "catch", "sack": "sack", "scramble": "scramble",
-               "run": "designed_run", "fumble": "designed_run"}
+               "run": "designed_run", "fumble": "designed_run", "interception": "interception_return"}
     for play in game["events"]:
         kind = play["kind"]
         if kind not in cohorts:
@@ -1313,14 +1313,16 @@ def record_scrimmage_fumbles(ledger, game):
         elif chart := play.get("contactFumble"):
             lost = chart["lost"]
             carrier, forcer, recoverer = (chart.get(k) for k in ("carrierID", "forcedBy", "recoveredBy"))
+            # On an interception return the interceptor carries for the defense and the passing team forces.
+            own, other = ("defensiveUnit", "offensiveUnit") if kind == "interception" else ("offensiveUnit", "defensiveUnit")
             # A designed runner with no recorded tackler can lose the ball on his own.
-            if carrier not in play["offensiveUnit"] or (forcer is None and kind != "run") or (
-                    forcer is not None and forcer not in play["defensiveUnit"]):
+            if carrier not in play[own] or (forcer is None and kind != "run") or (
+                    forcer is not None and forcer not in play[other]):
                 raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
             if recoverer is None and not chart.get("outOfBounds"):
                 # Only a ball that left the field has no recoverer.
                 raise ValueError(f"Loose ball without a recoverer on play {play['id']}")
-            if recoverer is not None and recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
+            if recoverer is not None and recoverer not in play[other if lost else own]:
                 raise ValueError(f"Recovery credited to the wrong club on play {play['id']}")
             row["fumbles"] += 1
             expected[str(carrier)]["fumbles"] += 1

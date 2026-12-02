@@ -44,6 +44,25 @@ class FumbleAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "without a recoverer"):
             record_scrimmage_fumbles({}, game)
 
+    def test_interception_return_fumble_swaps_the_carrying_and_forcing_units(self):
+        # The interceptor carries for the defense; the passing team's tackler forces and its chaser recovers.
+        pick = {"id": 8, "kind": "interception", "offensiveUnit": [11, 82], "defensiveUnit": [24, 52],
+                "contactFumble": {"carrierID": 24, "forcedBy": 82, "recoveredBy": 11, "lost": True}}
+        box = {"24": {"contactFumbles": {"fumbles": 1, "lost": 1}}, "82": {"contactFumbles": {"forced": 1}},
+               "11": {"contactFumbles": {"opponentRecoveries": 1}}}
+        game = {"players": box, "events": [pick, {"id": 9, "kind": "interception"}]}
+        ledger = {}
+        record_scrimmage_fumbles(ledger, game)
+        self.assertEqual(ledger["interception_return"],
+                         {"opportunities": 2, "fumbles": 1, "opponent_recovery": 1, "named_force": 1})
+        box["82"]["contactFumbles"]["forced"] = 0
+        with self.assertRaisesRegex(ValueError, "82, forced"):
+            record_scrimmage_fumbles({}, game)
+        box["82"]["contactFumbles"]["forced"] = 1
+        pick["contactFumble"]["recoveredBy"] = 52
+        with self.assertRaisesRegex(ValueError, "wrong club"):
+            record_scrimmage_fumbles({}, game)
+
     def test_forcing_tackle_stands_when_the_loose_ball_is_returned_for_a_score(self):
         play = {"id": 6, "kind": "completion", "points": 6, "offensiveUnit": [82], "defensiveUnit": [91, 52],
                 "tackle": {"playerID": 91},
