@@ -25,6 +25,11 @@ class RecordedTackleAuditTests(unittest.TestCase):
         self.assertEqual(recorded_tackle_credits(punt), ((47, "puntReturnStops"),))
         with self.assertRaises(ValueError):
             recorded_tackle_credits({**punt, "puntFairCatch": {"receiverID": 12}})
+        longer = {**punt, "puntStopID": None, "puntChart": {"returnTacklerID": 47}}
+        self.assertEqual(recorded_tackle_credits(longer), ((47, "puntTacklesAtTenOrMore"),))
+        for change in ({"puntChart": {}}, {"puntChart": {"returnTacklerID": 48}}, {"puntStopID": 47}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**longer, **change})
         self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
 
     def test_interception_return_uses_the_actual_pursuer_from_the_original_offense(self):

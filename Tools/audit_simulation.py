@@ -1456,7 +1456,7 @@ def record_catch_point(groups, play):
         line["interceptions"] += int(play["kind"] == "interception")
 
 
-TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops")
+TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops", "puntTacklesAtTenOrMore")
 
 
 def record_bracket(totals, play):
@@ -1522,9 +1522,12 @@ def recorded_tackle_credits(play):
     if first not in unit or (helper is not None and (helper not in unit or helper == first)):
         raise ValueError(f"Invalid tackle participants at play {play['id']}")
     if kind == "punt":
-        if first != play.get("puntStopID") or helper is not None or play.get("returnerID") is None or play.get("puntFairCatch"):
+        # A stop under ten yards is the play's puntStopID. A longer return names its tackler in the punt chart.
+        short, longer = play.get("puntStopID"), (play.get("puntChart") or {}).get("returnTacklerID")
+        if ((short is None) == (longer is None) or first != (short if short is not None else longer)
+                or helper is not None or play.get("returnerID") is None or play.get("puntFairCatch")):
             raise ValueError(f"Invalid punt return stop at play {play['id']}")
-        return ((first, "puntReturnStops"),)
+        return ((first, "puntReturnStops" if short is not None else "puntTacklesAtTenOrMore"),)
     finish = (play.get("pass") or {}).get("sackFinish") or {}
     if kind == "sack" and finish:
         expected = finish.get("tackleAssistID")
