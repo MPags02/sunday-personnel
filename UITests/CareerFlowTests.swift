@@ -327,7 +327,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertFalse(saved.exists)
     }
 
-    func testCompleteOffseasonFromTheOffice() throws {
+    func testRetentionAfterTheSeasonFromTheOffice() throws {
         // The fixture has played the season and playoffs. The loop below finds the retention action at once.
         let app = try launch(fixture: "review-731")
         let jobs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
@@ -425,6 +425,11 @@ final class CareerFlowTests: XCTestCase {
         assertVisibleWithoutScrolling(app.buttons["Negotiate extension"], in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
+    func testFreeAgencyBiddingRoundFromTheOffice() throws {
+        // Retention is open, after any dismissal and new job.
+        let app = try launch(fixture: "retention-731")
         tap(app.buttons["Open free agency"], app: app)
         tap(app.buttons["Resolve bidding round 1"], app: app)
         awaitIdle(app)
@@ -436,6 +441,11 @@ final class CareerFlowTests: XCTestCase {
         capture("Free agency decision", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
+    func testDraftPickTradeOfferAndFiledRole() throws {
+        // The first bidding round has resolved and the draft has not started.
+        let app = try launch(fixture: "draft-731")
         tap(app.buttons["Start the draft"], app: app)
         awaitIdle(app)
         tap(app.buttons["Make your draft pick"], app: app)
@@ -542,6 +552,15 @@ final class CareerFlowTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(selections, 0)
+        // The finished draft leads to camp and its proposed roster.
+        tap(camp, app: app)
+        XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
+    }
+
+    func testCutdownAndOpeningDayFromCamp() throws {
+        // The draft is complete and camp has not played an exhibition.
+        let app = try launch(fixture: "camp-731")
+        let camp = app.buttons["Review proposed 53"]
         tap(camp, app: app)
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))
         // An incumbent who played last regular season shows that dated workload beside his cutdown decision.
@@ -580,6 +599,11 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(decision.waitForExistence(timeout: 15))
         capture("Opening depth chart decision", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
+    func testLeagueHistoryAfterTheSeason() throws {
+        let app = try launch(fixture: "review-731")
+        selectTab("League", in: app)
         tap(app.buttons["League history"], app: app)
         let season = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-history-'")).firstMatch
         assertVisibleWithoutScrolling(season, in: app)
@@ -613,7 +637,8 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["league-leader-total"].waitForExistence(timeout: 10))
     }
 
-    func testHireSetDepthChartScoutAndReadGameFilm() throws {
+    func testStartACareerAndHireFromTheJobBoard() throws {
+        // The one test that still builds a new career from a seed, so the first appointment stays covered.
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
@@ -638,10 +663,13 @@ final class CareerFlowTests: XCTestCase {
         capture("Club identity at interview", in: app)
         XCTAssertTrue(accept.isHittable)
         tap(accept, app: app)
-        let advance = app.buttons["Advance week 1"]
+        XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
         capture("Front office", in: app)
+    }
 
+    func testPromoteBackupQuarterbackAndKeepItAfterRelaunch() throws {
+        let app = try launch(fixture: "week1-918-first")
         selectTab("Team", in: app)
         XCTAssertTrue(app.navigationBars["Depth chart"].exists)
         app.buttons["Edit"].tap()
@@ -655,7 +683,21 @@ final class CareerFlowTests: XCTestCase {
         awaitIdle(app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
+        // The order survives a relaunch that opens the saved career from the shelf.
+        app.terminate()
+        let relaunched = XCUIApplication()
+        relaunched.launch()
+        let saved = relaunched.buttons.matching(NSPredicate(format: "label CONTAINS 'Week 1' AND NOT label BEGINSWITH 'Export '")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 30))
+        saved.tap()
+        XCTAssertTrue(relaunched.buttons["Advance week 1"].waitForExistence(timeout: 30))
+        selectTab("Team", in: relaunched)
+        XCTAssertTrue(relaunched.buttons[promotedID].waitForExistence(timeout: 20))
+        XCTAssertTrue(relaunched.buttons[promotedID].label.hasPrefix("QB1"))
+    }
 
+    func testScoutDraftBoardAndCompareProspects() throws {
+        let app = try launch(fixture: "week1-918-first")
         selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
@@ -759,9 +801,12 @@ final class CareerFlowTests: XCTestCase {
         }
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Back to board"], app: app)
-        selectTab("Office", in: app)
-        tap(advance, app: app)
-        XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))
+    }
+
+    func testWeekOneGameFilmAndBoxScore() throws {
+        // Week 1 was played after promoting the backup quarterback.
+        let app = try launch(fixture: "week2-918-first")
+        XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
         selectTab("Game day", in: app)
         XCTAssertTrue(app.navigationBars["Game film"].exists)
         tap(app.buttons["All plays"], app: app)
@@ -814,16 +859,11 @@ final class CareerFlowTests: XCTestCase {
         let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")).firstMatch
         XCTAssertTrue(safety.waitForExistence(timeout: 10))
         capture("Safety coverage film", in: app)
+    }
 
-        app.terminate()
-        app.launch()
-        let saved = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Week 2'")).firstMatch
-        XCTAssertTrue(saved.waitForExistence(timeout: 30))
-        saved.tap()
-        XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
+    func testLinemanCareerProtectionAndReceiverFile() throws {
+        let app = try launch(fixture: "week2-918-first")
         selectTab("Team", in: app)
-        XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
         // A rookie has no earlier season, and a lineman can have played only special teams last year. Use the
         // first listed tackle, guard or center who blocked in both. A lineman who has not played this season
         // shows last season's line, so require the current year.
