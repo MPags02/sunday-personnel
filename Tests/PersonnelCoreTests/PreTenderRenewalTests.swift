@@ -27,8 +27,18 @@ final class PreTenderRenewalTests: XCTestCase {
 
     func testSamePlayerCanRejectTheClubsOneYearOfferAndStillReceiveTheFundedTender() throws {
         var game = try spring()
-        let club = 1
-        let player = try XCTUnwrap(game.clubs[club].players.first { $0.id == 148 })
+        // A rival's player its scouts read at the tag line who would reject a one-year offer at the club's quote.
+        let candidates = game.clubs.indices.filter { $0 != game.userClub }.lazy.flatMap { club in
+            game.clubs[club].players.lazy.map { (club: club, player: $0) }
+        }
+        let (club, player) = try XCTUnwrap(candidates.first { club, player in
+            guard player.grade >= 86, game.staffGrade(of: player, for: club) >= 86, var ledger = game.market else { return false }
+            ledger.rights = [player.id: club]
+            let quote = game.evaluation(of: player, for: club, extensionMarket: ledger)
+            let agent = game.agentEvaluation(of: player, for: club, extensionMarket: ledger)
+            let terms = try! Deal(annual: quote.estimate, years: 1, guaranteed: quote.estimate, shape: .even)
+            return quote.expectedRole >= 0.6 && Evaluation.appeal(of: terms, to: player, club: game.clubs[club], value: agent) < Double(agent.estimate) * 1.02
+        })
         var ledger = try XCTUnwrap(game.market)
         ledger.rights = [player.id: club]
         let quote = game.evaluation(of: player, for: club, extensionMarket: ledger)
@@ -47,7 +57,7 @@ final class PreTenderRenewalTests: XCTestCase {
         var game = try spring()
         let club = 1
         let player = try XCTUnwrap(game.clubs[club].players.first { player in
-            guard player.grade >= 86, let ledger = game.market else { return false }
+            guard player.grade >= 86, game.staffGrade(of: player, for: club) >= 86, let ledger = game.market else { return false }
             let quote = game.evaluation(of: player, for: club, extensionMarket: ledger)
             let agent = game.agentEvaluation(of: player, for: club, extensionMarket: ledger)
             let terms = try! Deal(annual: quote.estimate, years: 1, guaranteed: quote.estimate, shape: .even)
