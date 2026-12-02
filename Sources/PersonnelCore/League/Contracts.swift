@@ -17,6 +17,14 @@ public struct Deal: Codable, Equatable {
         let rate = postseasonBaseAnnual ?? originalAnnual
         return rate > 0 ? rate : nil
     }
+    /// This league year's cap number for the franchise-tag survey. Weekly pay empties the season's salary by
+    /// Week 18, so a paid season reads its booked salary. Practice-squad pay and a signing after Week 18 are
+    /// not regular-season salaries, so they cannot set a tag.
+    var tagCapNumber: Int? {
+        guard developmentalPay == nil, (activeSalary?.firstWeek ?? 1) <= 18 else { return nil }
+        let salary = activeSalary?.bookedSalary ?? salaries.first ?? 0
+        return salary > 0 ? salary : nil
+    }
     var firstActiveRookieTerm: Int?
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }

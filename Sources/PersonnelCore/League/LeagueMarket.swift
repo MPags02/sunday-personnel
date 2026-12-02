@@ -79,6 +79,13 @@ struct UnsignedSpringMarket: Codable, Equatable {
     var players: Set<Int>
 }
 
+/// One closed league year in the franchise-tag window. Amounts are thousands of dollars.
+public struct TagSalaryYear: Codable, Equatable {
+    public let year, cap: Int
+    /// The average of the five largest cap numbers at each position, keyed by position.
+    public let averages: [String: Int]
+}
+
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
@@ -119,6 +126,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var comparables: [String: SalaryComparable]?
     public var taggedPlayers: [Int: Int]?
     public var frozenTagPrices: [String: Int]?
+    /// The closed league years that price the franchise tag, oldest first, at most five. Older saves have none.
+    public var tagSalaryYears: [TagSalaryYear]?
     public var reserves: ReserveLists?
     public var signings: [Int: SigningReport]?
     public var lastBiddingRound: SpringBiddingRound?
@@ -205,6 +214,7 @@ public struct LeagueMarket: Codable, Equatable {
         return phase != .retention || renewedDuringRetention?.contains(playerID) != true
     }
 
+    /// The average of the five largest cap numbers at each position in the current league year.
     func tagSalaryAverages(clubs: [GameClub]) -> [String: Int] {
         var signed = clubs.flatMap(\.players)
         if let reserves {
@@ -217,9 +227,31 @@ public struct LeagueMarket: Codable, Equatable {
         signed.removeAll { tenders.contains($0.id) }
         let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
         return groups.mapValues { players in
-            let top = players.compactMap { contracts[$0.id]?.regularMarketAnnual }.sorted(by: >).prefix(5)
+            let top = players.compactMap { contracts[$0.id]?.tagCapNumber }.sorted(by: >).prefix(5)
             return top.reduce(0, +) / max(1, top.count)
         }
+    }
+
+    /// File the league year that just ended and price the next franchise tenders, as the NFL's non-exclusive tag does:
+    /// each year's top-five cap numbers as a share of that year's cap, averaged over the last five league years and
+    /// applied to the current cap. A career that has closed fewer than five years averages the years it has recorded.
+    mutating func closeTagSalaryYear(_ year: Int, clubs: [GameClub]) -> [String: Int] {
+        var years = (tagSalaryYears ?? []).filter { $0.year < year }
+        years.append(TagSalaryYear(year: year, cap: cap, averages: tagSalaryAverages(clubs: clubs)))
+        years = Array(years.suffix(5))
+        tagSalaryYears = years
+        return Self.tagPrices(from: years, cap: cap)
+    }
+
+    static func tagPrices(from years: [TagSalaryYear], cap: Int) -> [String: Int] {
+        let positions = Set(years.flatMap { $0.averages.keys })
+        return Dictionary(uniqueKeysWithValues: positions.map { position in
+            let shares = years.compactMap { year in
+                year.averages[position].map { Double($0) / Double(max(1, year.cap)) }
+            }
+            let share = shares.reduce(0, +) / Double(max(1, shares.count))
+            return (position, Int((share * Double(cap)).rounded()))
+        })
     }
 
     public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
