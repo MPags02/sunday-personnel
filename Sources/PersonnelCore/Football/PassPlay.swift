@@ -935,7 +935,7 @@ public enum Passing {
                 let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: firstTackler, geometry: geometry,
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
-                    yardsToGoal: matchup.yardsToGoal, deep: longThrow || air >= 20) : nil
+                    yardsToGoal: matchup.yardsToGoal, deep: longThrow || air >= 20, catchPace: approach?.upfieldPace) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
