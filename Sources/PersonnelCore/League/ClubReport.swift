@@ -156,9 +156,13 @@ public extension Career {
         }
         let rights = availablePicks(id)
         add("Draft capital", Set(rights.map(\.year)).sorted().map { year in
-            let picks = rights.filter { $0.year == year }.sorted { ($0.round, $0.original) < ($1.round, $1.original) }
-            return "\(year) · " + picks.map { $0.original == id ? "R\($0.round)" : "R\($0.round) from \(clubs[$0.original].name)" }.joined(separator: ", ")
+            let picks = rights.filter { $0.year == year }.sorted { ($0.round, $0.compensatory ?? 0, $0.original) < ($1.round, $1.compensatory ?? 0, $1.original) }
+            return "\(year) · " + picks.map { pick in
+                let round = "R\(pick.round)" + (pick.compensatory == nil ? "" : " comp")
+                return pick.original == id ? round : "\(round) from \(clubs[pick.original].name)"
+            }.joined(separator: ", ")
         })
+        add("Compensatory picks", compensatoryReport(for: id, named: named))
         let moves = market?.recentMoves(limit: 8) { entry in
             if let teams = entry.clubIDs { return teams.contains(id) }
             // Historical transactions held only text. Keep public, named club moves.

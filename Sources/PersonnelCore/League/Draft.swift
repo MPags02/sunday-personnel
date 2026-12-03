@@ -154,9 +154,15 @@ public struct Prospect: Identifiable, Codable, Equatable {
 }
 
 public struct PickRight: Identifiable, Codable, Equatable {
-    public var id: Int { year * 1000 + round * 40 + original }
+    public var id: Int {
+        // Compensatory picks number from 400 within the year, clear of the regular picks (at most 311).
+        if let compensatory { return year * 1000 + 400 + round * 40 + compensatory }
+        return year * 1000 + round * 40 + original
+    }
     public let year, round, original: Int
     public var owner: Int
+    /// A compensatory pick's place at the end of its round, from 1 (#275). Regular picks and older saves have none.
+    public var compensatory: Int? = nil
 }
 
 public struct UndraftedRookie: Identifiable {
@@ -199,12 +205,24 @@ public struct DraftOffice: Codable, Equatable {
     var finalFirstRoundSlots: [Int]?
     var ranksByDraftCapital: Bool?
     var recruitedForExhibition: Int?
+    /// The compensatory picks added after the season (#275). Older drafts have none.
+    public var compensatoryAwards: [CompensatoryAward]?
+
+    /// Compensatory picks at the end of earlier rounds move every later pick back.
+    private func compensatoryPicks(before round: Int) -> Int {
+        (compensatoryAwards ?? []).filter { $0.round < round }.count
+    }
+
+    func compensatorySlot(round: Int, order: Int) -> Int {
+        round * 32 + compensatoryPicks(before: round) + order
+    }
 
     func settledSlot(for pick: PickRight) -> Int? {
-        guard pick.year == year, (1...7).contains(pick.round),
-              let slots = finalFirstRoundSlots, slots.count == 32,
+        guard pick.year == year, (1...7).contains(pick.round) else { return nil }
+        if let order = pick.compensatory { return compensatorySlot(round: pick.round, order: order) }
+        guard let slots = finalFirstRoundSlots, slots.count == 32,
               slots.indices.contains(pick.original), (1...32).contains(slots[pick.original]) else { return nil }
-        return (pick.round - 1) * slots.count + slots[pick.original]
+        return (pick.round - 1) * slots.count + compensatoryPicks(before: pick.round) + slots[pick.original]
     }
 
     func quote(at index: Int) -> DraftPickQuote {
@@ -499,10 +517,16 @@ public extension Career {
         let sequence = upcomingDraftPriority
         let rights = pickRights ?? []
         office.usesSlotPricing = true
-        office.order = (1...7).flatMap { round in sequence.map { original in
-            rights.first { $0.year == office.year && $0.round == round && $0.original == original }
-                ?? PickRight(year: office.year, round: round, original: original, owner: original)
-        } }
+        office.order = (1...7).flatMap { round in
+            let regular = sequence.map { original in
+                rights.first { $0.year == office.year && $0.round == round && $0.original == original && $0.compensatory == nil }
+                    ?? PickRight(year: office.year, round: round, original: original, owner: original)
+            }
+            // Compensatory picks follow the round in the order the formula ranked them (#275).
+            let compensatory = rights.filter { $0.year == office.year && $0.round == round && $0.compensatory != nil }
+                .sorted { $0.compensatory! < $1.compensatory! }
+            return regular + compensatory
+        }
         draft = office
         if let ledger = market {
             market?.unsignedSpringMarket = UnsignedSpringMarket(year: year + 1, round: ledger.round,

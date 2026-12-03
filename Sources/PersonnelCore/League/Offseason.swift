@@ -311,6 +311,7 @@ public extension Career {
                     clubs[id].players.removeAll { $0.id == p.id }
                     clubs[id].vacateReturns(p.id)
                     m.contracts[p.id] = nil
+                    m.noteCompensatoryDeparture(p.id, from: id, leagueYear: year + 1)
                     m.freeAgents.append(p)
                 }
             }

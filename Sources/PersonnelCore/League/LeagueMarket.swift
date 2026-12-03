@@ -144,6 +144,8 @@ public struct LeagueMarket: Codable, Equatable {
     var unsignedSpringMarket: UnsignedSpringMarket?
     var releasedFreeAgents: ReleasedFreeAgents?
     var offseasonDepartures: OffseasonDepartures?
+    /// The spring's compensatory free agents (#275). Older saves have none.
+    var compensatory: CompensatoryLedger?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
     public var transactionSeasons: [Int: [LeagueTransaction]]?
@@ -329,6 +331,7 @@ public struct LeagueMarket: Codable, Equatable {
         unsignedSpringMarket?.players.remove(player.id)
         noteRelease(player.id)
         noteOffseasonDeparture(player.id, from: club.id)
+        noteCompensatoryRelease(player.id, from: club.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
         rights[player.id] = nil
@@ -1001,6 +1004,7 @@ public extension Career {
                 roundBidders: freeAgency ? earlierBidders.union(finalBidders).count : nil, previousTarget: followups[winner.clubID]?.id,
                 releasedPlayerID: winner.releasing)
             clubs[winner.clubID].players.append(p)
+            m.noteCompensatorySigning(p.id, club: winner.clubID, deal: winner.deal, leagueYear: year + 1)
             m.contracts[p.id] = winner.deal
             if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
             m.counters?[p.id] = nil
