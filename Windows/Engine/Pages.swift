@@ -729,6 +729,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
         }
         detail.append("\(estimateLabel)  ·  \(money(v.estimate)) per year")
+        if m.remainingBonus(for: a.id) > 0 {
+            detail.append("Bonus cap charge this year · \(money(m.scheduledBonus(for: a.id)))")
+        }
         if [.wr, .te].contains(a.position) {
             let assignment = market ? "Projected assignment" : "Coach assignment"
             detail[0] = "Route preference · \(a.style.routePreference)\n\(assignment) · \(role.name)"
@@ -808,6 +811,10 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if rank + 1 < depth.count { actions.append(Choice("lower", "Move down")) }
             if canExtend {
                 actions.append(Choice("extend", "Offer extension", annual: v.estimate))
+            }
+            let convertible = g.contractRestructureLimit(a.id)
+            if convertible > 0 {
+                actions.append(Choice("restructure", "Restructure contract", annual: min(1_000, convertible)))
             }
             if let tag = g.franchiseTagQuote(for: a) {
                 franchiseTag = tag.summary

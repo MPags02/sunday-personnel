@@ -252,6 +252,10 @@ func respond(_ r: Request) throws -> Page {
     if r.action == "previewTerms" {
         return try contractPreview(game, playerID: id, extending: destination == "Roster", deal: r.deal(), releasing: r.releasing)
     }
+    if r.action == "previewRestructure" {
+        guard let amount = r.annual else { throw DealError.invalidTerms }
+        return try restructurePreview(game, playerID: id, amount: amount)
+    }
     if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
     if r.action == "tradeCurrentPick" { destination = "Trade/" + (r.key ?? "") }
     if r.action == "view", destination.hasPrefix("Draft trade pins/") {
@@ -371,6 +375,9 @@ func respond(_ r: Request) throws -> Page {
         try game.shop(id)
         destination = "Trade calls"
     case "release": try game.release(id)
+    case "restructure":
+        guard let amount = r.annual else { throw DealError.invalidTerms }
+        try game.restructure(id, amount: amount)
     case "tag": try game.useTag(on: id)
     case "extend": try game.negotiateExtension(id, deal: r.deal())
     case "offer": try game.makeOffer(to: id, deal: r.deal(), fallback: r.fallback == true, releasing: r.releasing)

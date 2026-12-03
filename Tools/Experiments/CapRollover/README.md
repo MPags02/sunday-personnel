@@ -46,3 +46,7 @@ for seed in 63101 63102 63103 63111 63112 63113 63114 63115 63116 63117 63118; d
 done
 python3 "$study/summarize.py" "$baseline_scratch/runs" "$rollover_scratch/runs"
 ```
+
+## Restructure comparison
+
+Use the rollover engine at `30aab02c` as the control. For the restructure revision, set `rollover_flag="-DROLLOVER -DRESTRUCTURES"` so the observer includes posted restructures. Run the same 11 seeds through ten years. Pass `--all-years` to the summarizer and use the rollover runs as its first input. This reports restructures and opening payroll for matched schedules in each year.
