@@ -189,7 +189,7 @@ final class OffseasonTests: XCTestCase {
         }
         for team in game.clubs {
             XCTAssertEqual(team.players.count, 53)
-            XCTAssertLessThanOrEqual(game.market!.committed(team), game.market!.cap)
+            XCTAssertGreaterThanOrEqual(game.market!.capRoom(for: team), 0)
         }
         let signed = game.clubs.flatMap(\.players).map(\.id)
         XCTAssertEqual(Set(signed).count, signed.count)

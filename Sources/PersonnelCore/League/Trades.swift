@@ -405,9 +405,9 @@ public extension Career {
         if let wait = draftWaitAfterTrade(trade, for: club) { reserve.insert(wait, at: 0) }
         guard !departing.isEmpty || !arriving.isEmpty else { return reserve }
         let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
-        let room = m.cap - m.committed(clubs[club])
-        let after = m.cap - m.committed(projected)
-        let later = m.cap - m.committed(projected, year: 1)
+        let room = m.capRoom(for: clubs[club])
+        let after = m.capRoom(for: projected)
+        let later = m.capRoom(for: projected, year: 1)
         let season = [.season, .review].contains(m.phase) ? year : year + 1
         var lines = ["\(season) cap room · \(money(room)) → \(money(after))",
                      "\(season + 1) cap room after trade · \(money(later))"] + reserve
@@ -466,7 +466,7 @@ public extension Career {
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
             let projected = tradeRoster(id, sending: sent, receiving: received, from: other)
-            guard (0..<capYears).allSatisfy({ m.committed(projected, year: $0) <= m.cap }) else {
+            guard (0..<capYears).allSatisfy({ m.capRoom(for: projected, year: $0) >= 0 }) else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
         }

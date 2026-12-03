@@ -13,7 +13,7 @@ struct PersonnelRoom: View {
         List {
             if let m = career.market {
                 Section {
-                    LabeledContent("Cap room", value: money(m.cap - m.committed(career.clubs[club])))
+                    LabeledContent("Cap room", value: money(m.capRoom(for: career.clubs[club])))
                     LabeledContent("Active roster", value: "\(career.clubs[club].players.count)")
                     if m.phase != .season { LabeledContent("League phase", value: m.phase.rawValue) }
                 }
@@ -122,12 +122,18 @@ struct PayrollRoom: View {
     var body: some View {
         List {
             if let career = store.career, let market = career.market {
+                let team = career.clubs[club]
                 Section("Cap outlook") {
                     ForEach(0..<3) { offset in
                         LabeledContent(offset == 0 ? "Current commitments" : "In \(offset) \(offset == 1 ? "year" : "years")",
-                                       value: money(market.committed(career.clubs[club], year: offset)))
+                                       value: money(market.committed(team, year: offset)))
                     }
                     LabeledContent("Fixed annual cap", value: money(market.cap))
+                    if let rollover = market.capRollover {
+                        LabeledContent("Carried from \(String(rollover.fromYear))", value: money(rollover.amount(for: club)))
+                        LabeledContent("Adjusted cap", value: money(market.adjustedCap(for: club)))
+                    }
+                    LabeledContent("Current cap room", value: money(market.capRoom(for: team)))
                     if let earned = market.developmentalPayEarned?[club], earned > 0 {
                         LabeledContent("Paid to practice players and call-ups", value: money(earned))
                     }
@@ -348,8 +354,9 @@ struct DealEditor: View {
         Group {
             if let career = store.career, let market = career.market {
                 let value = career.scoutedContractValue(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
-                let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
-                                     guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
+                let cap = Double(market.adjustedCap(for: club))
+                let deal = try? Deal(annual: Int(min(cap + 1, max(0, annual * 1_000)).rounded()), years: years,
+                                     guaranteed: Int(min(cap * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
                 let preview = deal.map { terms in
                     Result { try career.contractOutlook(for: player, club: club, deal: terms, extending: extending, releasing: releasing) }
                 }
@@ -367,7 +374,7 @@ struct DealEditor: View {
                         if let prospect = career.collegeFile(for: player.id) {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                         }
-                        LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
+                        LabeledContent("Current cap room", value: money(market.capRoom(for: career.clubs[club])))
                         if extending {
                             LabeledContent("Agent priority", value: value.agentFocus(for: player))
                         } else {
