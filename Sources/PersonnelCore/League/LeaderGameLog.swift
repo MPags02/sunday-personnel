@@ -50,7 +50,8 @@ struct LeagueGameStats: Codable, Equatable {
             }
             for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
                                  ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
-                                 ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
+                                 ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0),
+                                 ("passTD", line.passTD), ("rushTD", line.rushTD), ("receivingTD", line.receivingTD)] where value > 0 {
                 totals[key, default: [:]][id] = value
             }
         }
@@ -63,6 +64,9 @@ struct LeagueGameStats: Codable, Equatable {
     private func read() -> [String: [Int: Int]]? {
         try? PropertyListDecoder().decode([String: [Int: Int]].self, from: counts)
     }
+
+    func readCounts() -> [String: [Int: Int]]? { read() }
+    var homePlayerIDs: [Int] { homePlayers }
 
     func quarterbackWork() -> [QuarterbackOpponentWork] {
         guard let counts = read() else { return [] }

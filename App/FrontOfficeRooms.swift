@@ -494,6 +494,7 @@ struct LeagueHistoryRoom: View {
                     }
                 }
                 NavigationLink("League leaders") { LeagueLeaders(game: game) }
+                HonorsHistoryLinks(game: game)
                 if let honors = game.honors, !honors.isEmpty {
                     NavigationLink("Award winners") {
                         List(honors.reversed()) { award in
@@ -632,6 +633,9 @@ private struct SeasonHistoryLink: View {
                 }
                 if let award = game.honors?.first(where: { $0.year == season.year }) {
                     Section("Awards") { SeasonAwardRows(game: game, award: award) }
+                }
+                if game.honorRoll(year: season.year) != nil {
+                    NavigationLink("All-Pro and Pro Bowl") { SeasonHonorsRoom(game: game, year: season.year) }
                 }
                 ForEach(0..<8) { division in
                     let conference = division < 4 ? "Continental" : "Federation"
