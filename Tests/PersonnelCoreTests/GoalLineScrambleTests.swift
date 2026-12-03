@@ -52,7 +52,7 @@ final class GoalLineScrambleTests: XCTestCase {
     func testGoalLineFinishesStayOnTheRecordedRunAndRoundTrip() throws {
         var pressureStops = 0, cleanStops = 0, stillScores = 0, unchanged = 0
         var slides = 0, namedTackles = 0
-        calendars: for calendar in [616121, 72251, 19842] {
+        calendars: for calendar in [616121, 72251, 19842, 40417, 88903, 53129] {
             let league = Career(seed: UInt64(calendar))
             for fixture in league.schedule {
                 var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
