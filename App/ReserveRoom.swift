@@ -70,7 +70,7 @@ struct ReserveRoom: View {
                                 }
                                 ForEach(recruitment.available.sorted { $0.name < $1.name }) { p in
                                     Button {
-                                        store.edit { try $0.signPracticePlayer(p.id) }
+                                        store.edit(feedback: .signing) { try $0.signPracticePlayer(p.id) }
                                     } label: {
                                         LabeledContent(career.marketLine(for: p, observer: club).text, value: "Age \(p.age)")
                                     }
