@@ -401,10 +401,10 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     }
     if let draft = g.draft {
         let picks = draft.selected.filter { $0.teamID == t.id }
-        if !picks.isEmpty { notes.append(("Draft class", "\(picks.count) signed", picks.map { "#\($0.draftSlot ?? 0)  \($0.athlete.position.rawValue)  \($0.athlete.name)" }.joined(separator: "\n"))) }
+        if !picks.isEmpty { notes.append(("Draft class", "\(picks.count) signed", picks.map { "#\($0.draftSlot ?? 0)  \($0.athlete.position.rawValue)  \(g.nameWithUnbrokenOverall($0.athlete, observer: t.id))" }.joined(separator: "\n"))) }
     }
     let briefingCount = notes.count
-    notes += m.briefingNews.suffix(35).reversed().map { ("League wire", $0, $0) }
+    notes += g.briefingWire.suffix(35).reversed().map { ("League wire", $0, $0) }
     p.rows = notes.enumerated().map { index, note in
         let actions = note.0 == "Matchup" ? [Choice("navigate", "Open matchup brief", option: "Matchup")] : []
         return Entry(key: String(index), cells: [note.0, note.1], detail: note.2, actions: actions)

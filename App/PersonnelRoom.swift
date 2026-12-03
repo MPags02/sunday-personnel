@@ -62,7 +62,7 @@ struct PersonnelRoom: View {
                 }
                 if !m.briefingNews.isEmpty {
                     Section("Transaction wire") {
-                        ForEach(Array(m.briefingNews.suffix(16).reversed().enumerated()), id: \.offset) { _, message in Text(message) }
+                        ForEach(Array(career.briefingWire.suffix(16).reversed().enumerated()), id: \.offset) { _, message in Text(message) }
                     }
                 }
             }

@@ -49,6 +49,32 @@ public extension Career {
         return note
     }
 
+    /// A league wire line as the GM's screens show it: each player it names carries the GM club's overall (#260).
+    /// The filed line is unchanged. A line with no recorded players, or a save with no GM club, shows as filed.
+    func wireLine(_ text: String, players ids: [Int]?) -> String {
+        guard let observer = userClub, let ids else { return text }
+        var line = text
+        for id in ids {
+            guard let player = knownAthlete(id), let range = line.range(of: player.name),
+                  !line[range.upperBound...].hasPrefix(" (") else { continue }
+            line.replaceSubrange(range, with: inlineNameWithOverall(player, observer: observer))
+        }
+        return line
+    }
+
+    func wireLine(_ entry: LeagueTransaction) -> String { wireLine(entry.summary, players: entry.playerIDs) }
+
+    /// The briefing's wire lines with their players named as `wireLine` does. A briefing line carries no player
+    /// ids, so it borrows those the season's transaction file recorded for the same text.
+    var briefingWire: [String] {
+        guard let m = market else { return [] }
+        var filed: [String: [Int]] = [:]
+        for entry in m.transactionSeasons?[m.newsYear ?? year] ?? [] where entry.playerIDs != nil {
+            filed[entry.summary] = entry.playerIDs
+        }
+        return m.briefingNews.map { wireLine($0, players: filed[$0]) }
+    }
+
     /// A player on any roster, reserve list or the open market.
     internal func knownAthlete(_ id: Int) -> Athlete? {
         if let player = clubs.lazy.flatMap(\.players).first(where: { $0.id == id }) { return player }

@@ -300,7 +300,7 @@ public extension Career {
                 note = "Projects as \(p.position.rawValue)\(rank) on a depth chart carrying \(depth.count) at the position."
             } else {
                 let available = depth.filter { $0.weeksOut == 0 }
-                let cover = available.last.map { "\($0.name) would be the last healthy \(p.position.rawValue) on the chart." }
+                let cover = available.last.map { "\(inlineNameWithOverall($0, observer: club)) would be the last healthy \(p.position.rawValue) on the chart." }
                     ?? "The proposed depth chart has no healthy \(p.position.rawValue)."
                 let destination = p.age <= 25 && (deal?.years ?? 0) > 0 ? "Subject to waivers." : "Would enter free agency."
                 note = "\(cover) \(destination)"

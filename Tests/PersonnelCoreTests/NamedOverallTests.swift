@@ -50,4 +50,29 @@ final class NamedOverallTests: XCTestCase {
         let lines = try XCTUnwrap(game.clubReport(rival).first { $0.title == "Availability" }?.lines)
         XCTAssertTrue(lines.contains { $0.hasPrefix("RB \(game.inlineNameWithOverall(hurt, observer: user)) · out 3 wk.") })
     }
+
+    func testWireLinesNameTheirPlayersWithTheGMsReadWhenShownAndKeepTheFiledText() throws {
+        var (game, user) = try league()
+        let rival = try XCTUnwrap(game.clubs.map(\.id).first { $0 != user })
+        let player = try XCTUnwrap(game.clubs[rival].depth(at: .edge).first)
+        let own = try XCTUnwrap(game.clubs[user].depth(at: .qb).first)
+        let filed = "\(game.clubs[rival].name) retained \(player.name) · 3 yrs. \(own.name) watched."
+        game.market?.newsYear = game.year
+        game.market?.appendNews(filed, clubs: [rival], players: [player.id, own.id])
+        let entry = try XCTUnwrap(game.market?.transactionSeasons?[game.year]?.last)
+        let shown = game.wireLine(entry)
+        XCTAssertTrue(shown.contains(game.inlineNameWithOverall(player, observer: user)))
+        XCTAssertTrue(shown.contains("\u{2060}–\u{2060}"))
+        let exact = game.inlineNameWithOverall(own, observer: user)
+        XCTAssertTrue(shown.contains(exact))
+        XCTAssertFalse(exact.contains("–"))
+        XCTAssertEqual(entry.summary, filed)
+        XCTAssertEqual(game.market?.news.last, filed)
+        // The briefing borrows the transaction file's player ids for the same line.
+        XCTAssertEqual(game.briefingWire.last, shown)
+        // Showing it twice never adds a second overall.
+        XCTAssertEqual(game.wireLine(shown, players: entry.playerIDs), shown)
+        // A line with no recorded players shows as filed.
+        XCTAssertEqual(game.wireLine(filed, players: nil), filed)
+    }
 }

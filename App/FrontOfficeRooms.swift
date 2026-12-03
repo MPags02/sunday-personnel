@@ -531,7 +531,7 @@ struct LeagueHistoryRoom: View {
                                 List(Array((seasons[year] ?? []).reversed().enumerated()), id: \.offset) { _, entry in
                                     VStack(alignment: .leading) {
                                         Text(entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue).font(.caption)
-                                        Text(entry.summary)
+                                        Text(game.wireLine(entry))
                                     }
                                 }.navigationTitle("\(String(year)) transactions")
                             }
