@@ -6,6 +6,17 @@ Each ten-season run gives seven draft classes time to reach the option window. A
 
 The fixed $255M cap table derives from opening-day annual salaries in 88 settled league seasons, seasons 3 through 10 for the 11 existing cap rollover study seeds. Within each league, the four tiers average position salaries ranked 3 through 25, 3 through 20, 1 through 10 and 1 through 5. The published amounts average those league results and round to the nearest $50K. The charting rules use the three regular-season participation thresholds and the original Pro Bowl votes. [Cap rollover salary study](https://github.com/MPags02/sunday-personnel/tree/fb381e5485ae7a84202185993d884a441f976fb4/Tools/Experiments/CapRollover) · [NFL Football Operations contract language](https://operations.nfl.com/calendar-events/nfl-free-agency/contract-language)
 
+## Development comparison
+
+The revised rival decision prices a guaranteed one-year commitment with the same workload-based control premium used by the franchise tag. It retains the fixed option price, the fourth-year guarantee cost and a projected-role check. Across seeds `63101` through `63103`, the initial engine exercised 297 of 672 options (44.2%). The revised one exercised 417 of 672 (62.1%). The rates below include all first-round picks in those classes. [Counts by individual draft slot and position](development-rates.csv)
+
+| Draft slots | Initial exercised | Revised exercised |
+| --- | ---: | ---: |
+| 1–8 | 108/168 | 140/168 |
+| 9–16 | 79/168 | 113/168 |
+| 17–24 | 61/168 | 96/168 |
+| 25–32 | 49/168 | 68/168 |
+
 ## Reproduce
 
 Use a scratch copy so all clubs can operate as rivals. Set `study` to the absolute path of this directory and `scratch` to an empty directory. Run the following from the repository.

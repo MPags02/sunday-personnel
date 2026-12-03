@@ -1,0 +1,45 @@
+group,value,original_exercised,original_drafted,revised_exercised,revised_drafted
+draft slot,1,18,21,19,21
+draft slot,2,9,21,17,21
+draft slot,3,14,21,17,21
+draft slot,4,15,21,19,21
+draft slot,5,8,21,17,21
+draft slot,6,17,21,19,21
+draft slot,7,13,21,18,21
+draft slot,8,14,21,14,21
+draft slot,9,9,21,15,21
+draft slot,10,12,21,15,21
+draft slot,11,11,21,16,21
+draft slot,12,14,21,16,21
+draft slot,13,8,21,14,21
+draft slot,14,11,21,12,21
+draft slot,15,6,21,12,21
+draft slot,16,8,21,13,21
+draft slot,17,10,21,13,21
+draft slot,18,9,21,9,21
+draft slot,19,8,21,12,21
+draft slot,20,9,21,17,21
+draft slot,21,6,21,9,21
+draft slot,22,6,21,13,21
+draft slot,23,5,21,8,21
+draft slot,24,8,21,15,21
+draft slot,25,4,21,9,21
+draft slot,26,6,21,11,21
+draft slot,27,8,21,9,21
+draft slot,28,8,21,6,21
+draft slot,29,6,21,8,21
+draft slot,30,5,21,8,21
+draft slot,31,6,21,6,21
+draft slot,32,6,21,11,21
+position,C,12,16,17,17
+position,CB,31,94,70,107
+position,DT,13,47,20,49
+position,EDGE,25,75,36,67
+position,LB,47,76,38,64
+position,OG,14,34,16,33
+position,OT,24,73,48,77
+position,QB,19,44,22,39
+position,RB,23,29,22,28
+position,S,27,47,37,46
+position,TE,21,24,18,22
+position,WR,41,113,73,123
