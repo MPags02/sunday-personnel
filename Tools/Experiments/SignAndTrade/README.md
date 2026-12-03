@@ -6,7 +6,7 @@ The candidate list uses the player's scouted grade and contract estimate. It tak
 
 For each completed signing, the observer shops the player via the trade desk and tests each eligible single-pick offer against every rival. It executes the strongest offer according to the GM club's pick valuation and checks that the pick and player actually transferred. It compares the club's cap charge and pick count against the same round with no user bid. Pick values use game valuation units. Payroll and guarantees use thousands of dollars. One separately held veteran with a one-year deal at each observed position provides a comparison for ordinary trades.
 
-Use the first-round sample to identify whether the game allows a repeatable net gain. A rule change will need a separate before-and-after check of ordinary trade activity.
+The report identifies completed trades that increased the user's pick count while leaving their current cap commitments at or below the no-bid control. It also counts ordinary completed rival-to-rival trades from the preceding regular season. Keep those controls when comparing the same seeds before and after a market rule change.
 
 ## Reproduce
 
@@ -22,4 +22,5 @@ swiftc -O -I "$build/Modules" "$study/main.swift" \
 for seed in 27601 27602 27603; do
     SWIFT_DETERMINISTIC_HASHING=1 "$scratch/sign-and-trade" "$seed" 12 > "$scratch/$seed.json"
 done
+python3 "$study/summarize.py" "$scratch/27601.json" "$scratch/27602.json" "$scratch/27603.json"
 ```

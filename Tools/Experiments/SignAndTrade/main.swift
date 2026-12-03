@@ -43,8 +43,17 @@ struct MarketSample: Encodable {
     let seed: UInt64
     let year, user: Int
     let club: String
+    let regularSeasonRivalTrades: Int
     let candidates: [CandidateResult]
     let incumbentControls: [IncumbentResult]
+}
+
+func completedRivalTrades(in career: Career, user: Int) -> Int {
+    (career.market?.transactionSeasons?[career.year] ?? []).count { transaction in
+        guard transaction.phase == .season, let clubs = transaction.clubIDs, clubs.count == 2,
+              let buyer = clubs.first, career.clubs.indices.contains(buyer), !clubs.contains(user) else { return false }
+        return transaction.summary.hasPrefix("\(career.clubs[buyer].name) traded ")
+    }
 }
 
 func offers(in game: Career, for player: Int, owner: Int) throws -> [(PickOffer, TradeProposal)] {
@@ -147,6 +156,7 @@ var opening = try Career.firstAppointment(seed: seed)
 guard let user = opening.openings.first else { throw CareerError.noVacancy }
 try opening.acceptJob(user)
 while !opening.seasonEnded { try opening.advanceWeek() }
+let regularSeasonRivalTrades = completedRivalTrades(in: opening, user: user)
 try opening.openRetention()
 try opening.openFreeAgency()
 var control = opening
@@ -162,6 +172,7 @@ let incumbentControls = try positions.sorted().compactMap { position -> Incumben
         annual: contract.originalAnnual, pickOffers: try offers(in: control, for: incumbent.id, owner: user).map(\.0))
 }
 let sample = MarketSample(seed: seed, year: opening.personnelYear, user: user, club: opening.clubs[user].name,
+                          regularSeasonRivalTrades: regularSeasonRivalTrades,
                           candidates: results, incumbentControls: incumbentControls)
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
