@@ -285,6 +285,15 @@ public extension Career {
         "\(player.name) (\(unbrokenOverall(player, observer: observer)))"
     }
 
+    /// A quarterback's rushing rating: the mobility that drives his scrambles, keeps, escapes and read options.
+    /// It stays out of his overall (#248). Exact for a player the club knows, otherwise the club's staff read.
+    public func quarterbackRushingRating(of player: Athlete, observer: Int?) -> (rating: Int, label: String)? {
+        guard player.position == .qb else { return nil }
+        let quality = observer.map { proScoutQuality(for: player.position, club: $0) } ?? 65
+        let known = proScoutingReport(for: player, observer: observer, quality: quality).skillMargin == 0
+        return (Int(staffSkills(of: player, for: observer).speed.rounded()), known ? "Rushing" : "Rushing · scout read")
+    }
+
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
         let report = proScoutingReport(for: player, observer: observer)
         return (report.range, report.gradeLabel)

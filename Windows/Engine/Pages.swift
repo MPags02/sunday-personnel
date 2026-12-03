@@ -532,6 +532,9 @@ struct PlayerReports: Encodable {
         if let viewer = observer ?? g.playerAffiliation(player.id).club, !g.playerAffiliation(player.id).retired {
             outlook = ["Potential · " + g.potentialRead(of: player, observer: viewer).text,
                        "Mentoring · \(g.mentoringRating(of: player, observer: viewer))"]
+            if let rushing = g.quarterbackRushingRating(of: player, observer: viewer) {
+                outlook?.append("\(rushing.label) · \(rushing.rating)")
+            }
         }
         let alignment = g.receivingAlignmentFile(for: player.id)
         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
