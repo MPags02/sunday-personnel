@@ -16,6 +16,13 @@ struct BlitzAlignment {
         let depth = inGap ? 0.55 + draw.unit() * 1.2 : 1.75 + draw.unit() * 3.4
         return Self(width: width, depth: depth)
     }
+
+    /// A slot corner shows pressure from over the inside receiver, from press depth to a few yards off.
+    static func slot(draw: inout RandomSource) -> Self {
+        let width = 4.5 + (draw.unit() + draw.unit()) * 2.2
+        let depth = 0.8 + draw.unit() * 4.2
+        return Self(width: width, depth: depth)
+    }
 }
 
 /// A fifth rusher competes with the two line matchups already charted on this pass.
@@ -50,12 +57,24 @@ public struct BlitzChart: Codable, Equatable {
 }
 
 extension Formation {
+    /// Only a corner who lined up inside in a nickel or dime front can come from the slot.
+    var slotCanBlitz: Bool { personnel.nickel && defense[6].position == .cb }
+
     func blitz(helper: Athlete?, safetyDown: Bool, duties: inout CoverageDuties, draw: inout RandomSource) -> Blitz {
         let nearLeft = tackle.id == offense[2].id
+        // The slot call has its own stream so the safety and linebacker draws keep their order.
+        var slotCall = RandomSource(seed: draw.state ^ 0x18d5_c0b1_17a5_0e2f)
         let fromSafety = draw.unit() < (safetyDown ? 0.25 : 0.13)
-        let rusher = fromSafety ? defense[9] : defense[draw.unit() < 0.5 ? 4 : 5]
-        // The opposite tackle can fan to a safety. The opposite guard can slide to a gap blitz.
-        let blocker = fromSafety ? offense[nearLeft ? 6 : 2] : offense[nearLeft ? 5 : 3]
+        let linebacker = defense[draw.unit() < 0.5 ? 4 : 5]
+        // A nickel corner aligned over the inside receiver is one of the second-level players the
+        // coordinator can send. He shares the non-safety pressures with the two players behind the line,
+        // but only when the call has not already given him one of the charted coverage reads.
+        let readers = [duties.short.id, duties.deep.id, duties.outlet.id]
+        let fromSlot = !fromSafety && slotCanBlitz && !readers.contains(defense[6].id) && slotCall.unit() < 1.0 / 3
+        let rusher = fromSafety ? defense[9] : fromSlot ? defense[6] : linebacker
+        let offEdge = fromSafety || fromSlot
+        // The opposite tackle can fan to a safety or a corner off the edge. The opposite guard can slide to a gap blitz.
+        let blocker = offEdge ? offense[nearLeft ? 6 : 2] : offense[nearLeft ? 5 : 3]
         let identify = 0.72 + (offense[4].skills.awareness - 65) * 0.006
             + (passer.skills.awareness - 65) * 0.004 + (blocker.skills.awareness - 65) * 0.003
             - (rusher.skills.awareness - 65) * 0.004
@@ -74,8 +93,9 @@ extension Formation {
             duties.rotatingID = cover.id
             rotation = cover.id
         }
-        let alignment = BlitzAlignment.atSnap(fromSafety: fromSafety, safetyDown: safetyDown, draw: &draw)
-        return Blitz(rusher: rusher, lane: fromSafety ? .edge : .interior, blocker: slides ? blocker : helper,
+        var alignment = BlitzAlignment.atSnap(fromSafety: fromSafety, safetyDown: safetyDown, draw: &draw)
+        if fromSlot { alignment = .slot(draw: &slotCall) }
+        return Blitz(rusher: rusher, lane: offEdge ? .edge : .interior, blocker: slides ? blocker : helper,
                      helperPicksUp: !slides && helper != nil, replacement: rotation, alignment: alignment)
     }
 }
