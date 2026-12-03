@@ -246,7 +246,11 @@ enum DevelopmentWork {
         let unearned = (youth ? 1.6 : 0.9) * preparation * teaching * missedDrills
         let practice = (clubWork * practiceAccess - unearned) * (1 - shareAway) + individualWork * shareAway
         let laterPeak = specialist || pos == .qb ? 4 : 0
-        let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
+        let luck = random.unit()
+        // With a ceiling, age lowers the ceiling itself (see `Aging`). Older saves keep the earlier decline until they have one.
+        let decline = ceiling == nil ? Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + luck * 0.35) : 0
+        let aging = Aging.skillLosses(age: player.age, position: pos, luck: luck)
+        var agedCeiling = ceiling
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
         let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
         let carries = pos == .rb ? season.rushes : receiverWork?.handoffs ?? 0
@@ -278,7 +282,11 @@ enum DevelopmentWork {
             let floor = skill == .speed ? 25.0 : 30.0
             var next = before[keyPath: skill.key] + change + roleDrills
             if let ceiling {
-                let top = ceiling[keyPath: skill.key], current = before[keyPath: skill.key]
+                let loss = aging[keyPath: skill.key]
+                let top = max(floor, ceiling[keyPath: skill.key] - loss), current = before[keyPath: skill.key]
+                agedCeiling?[keyPath: skill.key] = top
+                // Age takes its toll whether or not he ever reached his ceiling.
+                next -= loss
                 // The skills the coaches' role drills emphasize grow faster. Use the staff who taught him when known.
                 let emphasis = instruction?.gameWorkAverage(at: pos) { staff in
                     staff.plan.map { PlayerRole.preferred(at: pos, in: $0).filmWeight(for: skill.key) } ?? 0
@@ -288,11 +296,13 @@ enum DevelopmentWork {
                 let rate = Self.growthRate(age: player.age, position: pos, workload: workload, teaching: teaching,
                                            preparation: preparation, practiceAccess: practiceAccess, shareAway: shareAway, mentor: mentored)
                 next += max(0, top - current) * min(0.45, rate * fit)
-                // Never past the ceiling. A skill already above it after an injury does not grow.
-                next = min(next, max(top, current))
+                // Never past the ceiling. A skill already above it after an injury does not grow,
+                // and age takes its toll on it as it does on the ceiling.
+                next = min(next, max(top, current - loss))
             }
             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), next))
         }
+        player.ceiling = agedCeiling
         if pos == .qb, plan != nil || instruction != nil {
             func preference(_ scheme: StaffPlan) -> Double { [.spread, .protected].contains(scheme.offense) ? 0.74 : 0.31 }
             let vertical = player.style.vertical
