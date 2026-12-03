@@ -80,6 +80,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
+    /// Each offense's charted run and pass calls this season and last. Saves made before it have none.
+    var callFilm: [Int: OffensiveCallFilm]?
     var otherPlayoffBooks: [PlayoffGameBook]?
     var leagueGameStats: [LeagueGameStats]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
@@ -271,6 +273,7 @@ public struct Career: Codable, Equatable, Identifiable {
                     }
                 }
                 staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
+                fileCallFilm(game, year: year)
                 let home = Set(clubs[fixture.home].players.map(\.id))
                 if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
                     if leagueGameStats == nil { leagueGameStats = [] }

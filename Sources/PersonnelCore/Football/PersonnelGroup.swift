@@ -308,14 +308,19 @@ extension StaffPlan {
         let latePassingDrive = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
         // Only the goal line compresses the field. A short distance elsewhere still leaves the whole field to cover (#252).
         let goalLine = spot >= 95
-        let passingBump = longPassingDown || latePassingDrive ? 0.15 : 0
+        let eligibles = offense.suffix(4)
+        let twoTightEnds = eligibles.filter({ $0.position == .te }).count >= 2
+        // On a long down the staff weighs the opponent's film: an offense that throws there more than the league
+        // throws on first down draws more of the sub package, one that keeps running draws less (#259).
+        let tendency = longPassingDown ? opponentPassingDowns?[OffensiveCallFilm.situation(down: down, distance: distance,
+                                                                                         twoTightEnds: twoTightEnds)] ?? 1 : 1
+        let passingBump = max(latePassingDrive ? 0.15 : 0, longPassingDown ? 0.15 * tendency : 0)
         let base = min(0.98, baseNickelRate + passingBump)
         let adjust = defensiveAdaptation ?? 0.5
-        let eligibles = offense.suffix(4)
         // A compressed field gives the third linebacker a role even when the slot stays out.
         let matchWide = (0.68 + 0.26 * adjust) * (goalLine ? 0.65 : 1)
         let matchHeavy = 0.79 - 0.15 * adjust
-        if eligibles.filter({ $0.position == .te }).count >= 2 {
+        if twoTightEnds {
             // On third or fourth down with three or more to go, both tight ends are mainly receiving threats (#235, #252).
             // The coach moves toward his answer to three receivers, and the heavier personnel keeps part of the
             // base unit on the field. On other downs he matches the run threat of the personnel, and the

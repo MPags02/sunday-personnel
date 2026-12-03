@@ -128,6 +128,9 @@ public struct StaffPlan: Equatable, Codable {
     /// Set on the weekly roster: this staff's read of the opponent's players. Game-day choices that
     /// weigh an opponent use it. A club sees its own players as they are, as does a club outside a league.
     var opponentRead: [Int: Skills]?
+    /// Set on the weekly roster: this staff's film read of how much more the opponent passes in each charted situation
+    /// than the league does on first down with the same personnel (OffensiveCallFilm). Nil without film.
+    var opponentPassingDowns: [Int: Double]?
     public var directionalPunts: Bool?
     /// The special-teams coordinator's teaching and adaptation grades, 0 to 1. Unknown counts as average.
     public var specialTeamsTeaching: Double?

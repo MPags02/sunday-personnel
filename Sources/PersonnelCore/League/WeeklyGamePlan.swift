@@ -38,6 +38,7 @@ public extension Career {
         team.plan.opponentRead = opponentRead(by: id, of: clubs[rival])
         team.plan.scrimmageLoad = returnWorkload(for: id)
         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+        team.plan.opponentPassingDowns = passingDownRead(of: rival)
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         if team.plan.receiverMotionPreference == nil {
