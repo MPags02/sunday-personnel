@@ -970,22 +970,28 @@ public enum Passing {
             } else {
                 approach = nil
             }
+            let rally = matchup.catchHelp.flatMap { help in
+                RouteCatchRun.rally(receiver: catcher, pursuers: help.pursuers, excluded: [firstTackler.id, assignedDefender.id],
+                                    width: geometry.lateralDistance * help.sign(of: catcher, seed: seed), air: air, flight: travel)
+            }
             let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: safety, air: air,
                                             vertical: longThrow, open: catchWindow && catchDefender == nil,
-                                            releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach, seed: seed)
+                                            releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach,
+                                            rally: rally, seed: seed)
+            let metFirst = run.rallied ?? firstTackler
             if let tackler = run.tackler {
                 // The high safety is placed for an unbracketed route: at his landmark on an intermediate
                 // one, and where the catch point left him on a deep one.
-                let held = tackler == firstTackler.id && run.pursuit == nil
+                let held = tackler == metFirst.id && run.pursuit == nil
                 let landmark = targetBracket == nil ? safety : nil
-                let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: firstTackler, geometry: geometry,
+                let assist = held ? matchup.catchHelp?.helper(receiver: catcher, primary: metFirst, geometry: geometry,
                     flight: travel, yardsAfterCatch: run.yards,
                     safety: landmark, alignment: routeAlignment, shell: matchup.shell, release: actionTime, seed: seed,
                     yardsToGoal: matchup.yardsToGoal, deep: longThrow || air >= 20, catchPace: approach?.upfieldPace) : nil
                 onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
             } else if let beaten = run.pursuit?.beatenDefenderID, let gap = run.missedGap, air + run.yards < matchup.yardsToGoal,
                       let finisher = matchup.openFieldChase?.finisher(receiver: catcher,
-                          excluded: Set([beaten, firstTackler.id, safety?.defender.id].compactMap { $0 }),
+                          excluded: Set([beaten, firstTackler.id, metFirst.id, safety?.defender.id].compactMap { $0 }),
                           geometry: geometry, flight: travel, firstContact: run.yards - gap, yardsAfterCatch: run.yards,
                           shell: matchup.shell, release: actionTime, seed: seed, yardsToGoal: matchup.yardsToGoal) {
                 // He beat both pursuit angles. Someone still has to run him down.

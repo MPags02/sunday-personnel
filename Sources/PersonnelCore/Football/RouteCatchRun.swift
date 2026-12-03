@@ -95,10 +95,44 @@ enum RouteCatchRun {
         let tackler: Int?
         /// Yards gained after beating the first defender. Film keeps only his name.
         var missedGap: Int? = nil
+        /// The free underneath defender who rallied to the catch and met the receiver first, in place of his marker.
+        var rallied: Athlete? = nil
+    }
+
+    /// A free underneath defender who can reach an open short catch, and the yards after the catch
+    /// at which he meets the receiver.
+    struct Rally {
+        let defender: Athlete
+        let yards: Int
+    }
+
+    /// Short catches only: past ten yards the hook defenders have no angle a marker would not have first.
+    static let rallyDepth = 10
+
+    /// The earliest free underneath defender to reach the receiver as he runs upfield from the catch point.
+    /// Each defender reads the throw from his spot at release and runs to where the receiver will be.
+    /// The receiver accelerates to him as he would to any first defender. No draw is made.
+    static func rally(receiver: Athlete, pursuers: [ReceptionPursuer], excluded: Set<Int>, width: Double,
+                      air: Int, flight: Double) -> Rally? {
+        guard air < rallyDepth else { return nil }
+        let pace = max(3.0, OpenFieldChase.topSpeed(receiver) * 0.5)
+        var earliest: Rally?
+        for pursuer in pursuers where !excluded.contains(pursuer.defender.id) {
+            for yards in 0...12 {
+                if let earliest, yards >= earliest.yards { break }
+                let spot = Double(air + yards)
+                if pursuer.distanceAtArrival(width: width, depth: spot, flight: flight + Double(yards) / pace) <= 1 {
+                    earliest = Rally(defender: pursuer.defender, yards: yards)
+                    break
+                }
+            }
+        }
+        return earliest
     }
 
     static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
-                        open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, approach: Contact? = nil, seed: UInt64) -> Result {
+                        open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, approach: Contact? = nil,
+                        rally: Rally? = nil, seed: UInt64) -> Result {
         let remaining = yardsToGoal - air
         var run = RandomSource(seed: seed ^ 0xaf29cac698d810c1)
         var angle = RandomSource(seed: seed ^ 0x7d30f5a10ede151f)
@@ -110,16 +144,25 @@ enum RouteCatchRun {
         let minimum = approach?.minimum ?? 0
         var firstContact = max(0, Int(minimum + run.unit() * max(1, cushion + closingSpeed * 0.05 - minimum)))
         let runner = receiver.skills.speed * 0.35 + receiver.skills.power * 0.35 + receiver.skills.technique * 0.30
-        let tackler = defender.skills.technique * 0.50 + defender.skills.awareness * 0.25 + defender.skills.power * 0.25
+        let marker = defender
 
         // A defender in phase can meet the receiver as he secures an intermediate pass.
         let inPhase = approach?.square ?? (open ? max(0, 1 - lead * 1.55) : 1)
-        let readsBall = (defender.skills.awareness + defender.skills.technique - 136) * 0.002
+        let readsBall = (marker.skills.awareness + marker.skills.technique - 136) * 0.002
         if let approach {
             if angle.unit() < max(0.02, 0.06 + (0.46 + readsBall) * approach.square) { firstContact = 0 }
         } else if (9..<20).contains(air) && angle.unit() < max(0, (0.40 + readsBall) * inPhase) {
             firstContact = 0
         }
+        // On an open short catch a free underneath defender rallying to the ball can get there before the marker.
+        var first = marker
+        var rallied: Athlete?
+        if open, !runningPast, air < rallyDepth, let rally, rally.yards < firstContact {
+            first = rally.defender
+            rallied = rally.defender
+            firstContact = rally.yards
+        }
+        let tackler = first.skills.technique * 0.50 + first.skills.awareness * 0.25 + first.skills.power * 0.25
         let safety = support?.defender
         let across = support?.acrossField == true
         var goalLineStop: Int?
@@ -135,15 +178,15 @@ enum RouteCatchRun {
         }
         func finish(at distance: Int, beatFirst: Bool, stoppedBySupport: Bool = false) -> Result {
             let stop = min(distance, goalLineStop ?? Int.max)
-            let beaten = beatFirst && firstContact < min(stop, remaining) ? defender.id : nil
+            let beaten = beatFirst && firstContact < min(stop, remaining) ? first.id : nil
             let helpStopped = stop < remaining && (stop < distance || stoppedBySupport)
             let helper = helpStopped ? safety?.id : nil
             let evidence = beaten == nil && helper == nil ? nil : CatchPursuit(beatenDefenderID: beaten, supportTacklerID: helper)
             // No named defender remains when the receiver beats both pursuit angles.
             let firstHeld = !beatFirst && stop == firstContact && stop < remaining
-            let tackler = helper ?? (firstHeld ? defender.id : nil)
+            let tackler = helper ?? (firstHeld ? first.id : nil)
             return Result(yards: min(stop, remaining), pursuit: evidence, tackler: tackler,
-                          missedGap: beaten == nil ? nil : min(stop, remaining) - firstContact)
+                          missedGap: beaten == nil ? nil : min(stop, remaining) - firstContact, rallied: rallied)
         }
         let baseMiss = approach.map { 0.145 - 0.087 * $0.square } ?? (open ? 0.115 : 0.058)
         let miss = baseMiss + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
@@ -162,7 +205,7 @@ enum RouteCatchRun {
             headStart = clearStep * (across ? 0.22 : shell == .quarters ? 0.12 : 0.16)
         }
         let recovered = firstContact + max(1, Int(nextAngle))
-        let pursuitSpeed = safety?.skills.speed ?? defender.skills.speed
+        let pursuitSpeed = safety?.skills.speed ?? first.skills.speed
         let escape = (safety == nil ? 0.21 : trailing ? 0.22 : 0.12) + (runningPast ? 0.11 : 0)
             + (receiver.skills.speed - pursuitSpeed) * 0.004 + headStart
         guard run.unit() < max(0.02, min(0.60, escape)) else {
