@@ -226,20 +226,34 @@ struct PlayerContract: View {
     }
 }
 
-/// A player's position, name and rating. A long name or larger text can move the rating to the next line.
+/// A player's position and name, with the club's overall in a chip at the trailing edge (#280). At
+/// accessibility text sizes the chip sits under the name, so the name keeps the full width.
 struct MarketLineText: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let line: MarketLine
     /// Replaces the position, such as a depth chart job.
     var job: String? = nil
 
     var body: some View {
         let player = job.map { "\($0) · \(line.name)" } ?? line.player
-        // Word joiners and a nonbreaking space keep both ends of the range on one line.
-        let rating = line.overall.replacingOccurrences(of: "–", with: "\u{2060}–\u{2060}")
-            .replacingOccurrences(of: " ", with: "\u{00A0}")
-        Text("\(Text(verbatim: player + " · ").foregroundStyle(.primary))\(Text(verbatim: rating).foregroundStyle(Color("PitchAccent")))")
-            .font(.headline).fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(Text(verbatim: "\(player) · \(line.overall)"))
+        let name = Text(verbatim: player).font(.headline).fixedSize(horizontal: false, vertical: true)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    name
+                    RatingChip(range: line.range)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    name
+                    Spacer(minLength: 0)
+                    RatingChip(range: line.range)
+                }
+            }
+        }
+        // VoiceOver and the UI tests read one line: position, name and overall.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(player) · \(line.overall)"))
     }
 }
 
