@@ -42,8 +42,9 @@ final class CareerFlowTests: XCTestCase {
                                                file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
         XCTAssertTrue(element.isHittable, file: file, line: line)
-        XCTAssertGreaterThanOrEqual(element.frame.minY, app.navigationBars.firstMatch.frame.maxY, file: file, line: line)
-        XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY, file: file, line: line)
+        // The accessibility snapshots report a shared edge with one unit of floating-point roundoff.
+        XCTAssertGreaterThanOrEqual(element.frame.minY, app.navigationBars.firstMatch.frame.maxY.nextDown, file: file, line: line)
+        XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY.nextUp, file: file, line: line)
     }
 
     /// Scrolls in small held drags until `top` clears the navigation bar and `bottom` clears the tab bar.
