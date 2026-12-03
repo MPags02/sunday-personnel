@@ -90,4 +90,28 @@ extension Career {
         }
         return read.isEmpty ? nil : read
     }
+
+    /// A defensive staff's read of how often this opponent throws from two tight ends, against how often the league
+    /// throws in the same down and distance with any personnel. Below one, the heavier group is a run tell for this
+    /// offense; near one, it tells little. Shrunk like the passing-down read, keyed by the two-tight-end situation.
+    func heavyPersonnelRead(of opponent: Int) -> [Int: Double]? {
+        guard let films = callFilm, !films.isEmpty else { return nil }
+        var league: [Int: OffensiveCallFilm.Count] = [:]
+        for film in films.values {
+            for situation in 0..<20 { league[situation, default: .init()].add(film.count(situation)) }
+        }
+        func rate(_ count: OffensiveCallFilm.Count) -> Double? { count.plays > 0 ? Double(count.passes) / Double(count.plays) : nil }
+        let own = films[opponent]
+        var read: [Int: Double] = [:]
+        for group in 0..<10 {
+            let heavy = group + 10
+            var all = league[group] ?? .init()
+            all.add(league[heavy] ?? .init())
+            guard let usual = rate(league[heavy] ?? .init()), let situation = rate(all), situation > 0 else { continue }
+            let seen = own?.count(heavy) ?? .init()
+            let shrunk = (Double(seen.passes) + 20 * usual) / (Double(seen.plays) + 20)
+            read[heavy] = min(2, max(0.5, shrunk / situation))
+        }
+        return read.isEmpty ? nil : read
+    }
 }

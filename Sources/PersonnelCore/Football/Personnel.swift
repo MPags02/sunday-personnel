@@ -131,6 +131,9 @@ public struct StaffPlan: Equatable, Codable {
     /// Set on the weekly roster: this staff's film read of how much more the opponent passes in each charted situation
     /// than the league does on first down with the same personnel (OffensiveCallFilm). Nil without film.
     var opponentPassingDowns: [Int: Double]?
+    /// Set on the weekly roster: this staff's film read of how often the opponent throws from two tight ends against the
+    /// league's calls in the same situation (OffensiveCallFilm.heavyPersonnelRead). Nil without film.
+    var opponentHeavyRead: [Int: Double]?
     public var directionalPunts: Bool?
     /// The special-teams coordinator's teaching and adaptation grades, 0 to 1. Unknown counts as average.
     public var specialTeamsTeaching: Double?

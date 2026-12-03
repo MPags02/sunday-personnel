@@ -326,7 +326,11 @@ extension StaffPlan {
             // base unit on the field. On other downs he matches the run threat of the personnel, and the
             // down and distance still add their passing threat on top of that match.
             if down >= 3 && distance >= 3 { return base + (1 - base) * matchWide * matchHeavy }
-            return min(0.98, baseNickelRate * (goalLine ? matchHeavy * 0.8 : matchHeavy) + passingBump)
+            // How far he matches the heavier personnel follows how often this offense throws from it in this
+            // situation, against the league's calls there with any personnel (#262).
+            let heavyRead = goalLine ? 1 : opponentHeavyRead?[OffensiveCallFilm.situation(down: down, distance: distance,
+                                                                                         twoTightEnds: true)] ?? 1
+            return min(0.98, baseNickelRate * (goalLine ? matchHeavy * 0.8 : matchHeavy) * heavyRead + passingBump)
         }
         if eligibles.filter({ $0.position == .wr }).count >= 3 {
             return base + (1 - base) * matchWide
