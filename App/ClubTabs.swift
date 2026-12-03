@@ -439,6 +439,10 @@ struct AthleteCard: View {
                         LabeledContent("Potential · Mentoring",
                                        value: "\(career.potentialRead(of: athlete, observer: observer).text) · \(career.mentoringRating(of: athlete, observer: observer))")
                             .accessibilityIdentifier("player-potential")
+                        if let rushing = career.quarterbackRushingRating(of: athlete, observer: observer) {
+                            LabeledContent(rushing.label, value: String(rushing.rating))
+                                .accessibilityIdentifier("quarterback-rushing")
+                        }
                     }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
