@@ -85,6 +85,7 @@ jobs:
         shell: pwsh
         run: python -X utf8 Tools/audit_simulation.py --engine "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe" --seed 64511 --seasons 2 --play-by-play
       - name: Play through year two using the desktop controls
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: ./Windows/test-desktop.ps1 -Executable "$env:RUNNER_TEMP/playtest/SundayPersonnel.exe"
       - uses: actions/upload-artifact@v4
