@@ -247,8 +247,8 @@ public struct FootballGame {
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                     resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
-                                defensiveLearning: defensiveLearning, safetyDown: safetyDown,
-                                quickCall: backedUpQuick, event: &event)
+                                defensiveLearning: defensiveLearning, tendencyRead: defensivePlan.passTendencyRead(of: strength.offense),
+                                safetyDown: safetyDown, quickCall: backedUpQuick, event: &event)
                 }
             } else {
                 event.attack = strength.offense
@@ -471,8 +471,8 @@ public struct FootballGame {
     }
 
     private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, help: Bool,
-                                      learning: Double, defensiveLearning: Double, safetyDown: Bool,
-                                      quickCall: Bool = false, event: inout PlayEvent) {
+                                      learning: Double, defensiveLearning: Double, tendencyRead: Double = 0,
+                                      safetyDown: Bool, quickCall: Bool = false, event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
@@ -490,7 +490,10 @@ public struct FootballGame {
         var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
         let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
                                                     duties: &duties, draw: &pressureCall) : nil
-        let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
+        // Coverage points the offense gains from the defense's unfamiliarity, less what the defense
+        // gains by expecting the pass from a system that throws more than most.
+        let coverageEdge = 9 * defensiveLearning - tendencyRead
+        let coverage = duties.grade(duties.short, in: shell) - coverageEdge
         var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)
         let inside = group.interiorMatchup(overCenter: front.unit() < 0.25)
         let outside = group.edgeMatchup
@@ -565,7 +568,7 @@ public struct FootballGame {
         }
         matchup.secondRoute = second
         matchup.duties = duties
-        matchup.coverageLearning = defensiveLearning * 9
+        matchup.coverageLearning = coverageEdge
         if safetyDown {
             matchup.safetyInRunSupport = true
             matchup.verticalReadAdjustment += max(0, group.passer.skills.awareness - 40) * 0.0015

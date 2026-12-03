@@ -113,6 +113,15 @@ public struct StaffPlan: Equatable, Codable {
     var baseNickelRate: Double { nickelRate ?? (defense == .quarters ? 0.76 : 0.53) }
     public var baseProtectionShare: Double { protectionShare(for: offense) }
 
+    /// Coverage points a defense gains on a dropback from knowing the offense's system. Against a system
+    /// that throws more than an ordinary offense it plays the pass more often, and against a run-first
+    /// system it commits to the run and leaves the coverage thinner. A more adaptable staff keys harder.
+    func passTendencyRead(of attack: Attack) -> Double {
+        Self.tendencyKey * (attack.passRate - Self.ordinaryPassRate) * (0.5 + (defensiveAdaptation ?? 0.5))
+    }
+    static let ordinaryPassRate = 0.57
+    static let tendencyKey = 15.0
+
     func protectionShare(for attack: Attack) -> Double {
         extraProtection ?? (attack == .protected ? 0.77 : 0.20)
     }
