@@ -104,7 +104,9 @@ enum RouteCatchRun {
         var angle = RandomSource(seed: seed ^ 0x7d30f5a10ede151f)
         let runningPast = approach?.passedMarker ?? (vertical && air >= 20)
         let lead = open || (approach?.passedMarker == true) ? min(1, max(0, releaseLead)) : 0
-        let freeRoom = open ? (runningPast ? 5.0 : 6.3) + 2.3 * lead : 2.0
+        // A receiver caught in stride past his marker leaves him trailing. The contact model gives such a
+        // catch about ten yards before the marker can close, so an open catch with no marker nearby gets the same.
+        let freeRoom = open ? (runningPast ? 10.0 : 6.3) + 2.3 * lead : 2.0
         let cushion = approach?.room ?? freeRoom
         let closingSpeed = receiver.skills.speed - defender.skills.speed
         let minimum = approach?.minimum ?? 0
