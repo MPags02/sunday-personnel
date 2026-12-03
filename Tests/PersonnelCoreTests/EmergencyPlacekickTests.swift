@@ -47,7 +47,33 @@ final class EmergencyPlacekickTests: XCTestCase {
         XCTAssertEqual(call(weak, 58, 12, 0.5), .punt)
         XCTAssertEqual(call(weak, 58, 3, 0), .offense)
         XCTAssertNil(call(strong, 61, 1, 0.5))
-        XCTAssertNil(call(strong, 81, 10, 0.5))
+        XCTAssertEqual(call(strong, 81, 10, 0.5), .kick)
+    }
+
+    func testFourthDownWillingnessRespondsToStaffAndTimeLeftForAnotherDrive() throws {
+        let team = league.clubs[0]
+        let attackers = try AvailableRoster(team)
+        let defenders = try AvailableRoster(league.clubs[1])
+        let kicker = Placekicking(attackers.placekicker)
+        func tries(willingness: Double, spot: Int = 62, toGo: Int = 5,
+                   seconds: Int = 710, margin: Int = 0, timeouts: Int = 3) -> Int {
+            var staff = team.plan
+            staff.fourthDownWillingness = willingness
+            return (1..<100).count { draw in
+                kicker.longFourthDown(spot: spot, toGo: toGo, quarter: 4, seconds: seconds,
+                    scoreMargin: margin, timeouts: timeouts, offense: attackers, defense: defenders,
+                    staff: staff, draw: Double(draw) / 100) == .offense
+            }
+        }
+        XCTAssertGreaterThan(tries(willingness: 0.9), tries(willingness: 0.1))
+        XCTAssertGreaterThan(tries(willingness: 0.5), tries(willingness: 0.5, spot: 41))
+        XCTAssertGreaterThan(tries(willingness: 0.5), tries(willingness: 0.5, toGo: 10))
+        XCTAssertGreaterThan(tries(willingness: 0.5, seconds: 240, margin: -7),
+                             tries(willingness: 0.5, margin: -7))
+        XCTAssertGreaterThan(tries(willingness: 0.5, seconds: 280, margin: -7, timeouts: 0),
+                             tries(willingness: 0.5, seconds: 280, margin: -7))
+        XCTAssertGreaterThan(tries(willingness: 0.5, seconds: 240, margin: -7),
+                             tries(willingness: 0.5, seconds: 240, margin: -2))
     }
 
     func testHealthyTrainedFieldPlayerCanKickWhilePunterHoldsAndStarterReturns() throws {
