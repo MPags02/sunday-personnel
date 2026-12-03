@@ -70,6 +70,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var draft: DraftOffice?
     public var pickRights: [PickRight]?
     public var draftArchive: [Int: Prospect]?
+    var rookieOptionTrackingYear: Int?
+    var rookieOptionSnaps: [Int: [Int: RookieOptionSnaps]]?
     public var retirees: [RetiredPlayer]?
     public var emergencyID: Int?
     public var tradeInbox: [TradeProposal]?
@@ -256,6 +258,8 @@ public struct Career: Codable, Equatable, Identifiable {
             changedTeachers = recordInstructionWeek()
         }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
+        if week == 1 && rookieOptionTrackingYear == nil { rookieOptionTrackingYear = year }
+        let optionTracking: Set<Int> = week <= 18 && rookieOptionTrackingYear != nil ? rookieOptionPlayersToTrack() : []
         var injuries: [Int: Int] = [:]
         for index in indices {
             let fixture = schedule[index]
@@ -285,6 +289,7 @@ public struct Career: Codable, Equatable, Identifiable {
                 }
                 staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
                 fileCallFilm(game, year: year)
+                recordRookieOptionSnaps(game, tracking: optionTracking)
                 let home = Set(clubs[fixture.home].players.map(\.id))
                 if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
                     if leagueGameStats == nil { leagueGameStats = [] }

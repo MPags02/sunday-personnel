@@ -26,6 +26,7 @@ public struct Deal: Codable, Equatable {
         return salary > 0 ? salary : nil
     }
     var firstActiveRookieTerm: Int?
+    var fifthYearDraftClass: Int?
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }
     public var shape: SalaryShape {

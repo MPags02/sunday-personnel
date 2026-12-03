@@ -586,7 +586,9 @@ public extension Career {
         clubs[pick.owner].players.append(selection.athlete)
         // The club holds the rookie's rights through camp and must clear the cap at cutdown.
         let terms = board.quote(at: board.cursor - 1)
-        market?.contracts[id] = try Deal(annual: terms.annual, years: terms.years, guaranteed: terms.guaranteed, shape: .even)
+        var deal = try Deal(annual: terms.annual, years: terms.years, guaranteed: terms.guaranteed, shape: .even)
+        if pick.round == 1 { deal.fifthYearDraftClass = board.year }
+        market?.contracts[id] = deal
         market?.appendNews("Pick \(board.cursor): \(clubs[pick.owner].name) selected \(selection.athlete.name), \(selection.athlete.position.rawValue).",
                            clubs: [pick.owner], players: [selection.id])
     }

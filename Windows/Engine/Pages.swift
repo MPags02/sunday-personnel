@@ -68,6 +68,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         let duty = ReturnDuty(rawValue: String(room.dropFirst("Return depth/".count))) ?? .kickoff
         p = returnDepthPage(g, t, duty)
     case "Expiring contracts" where m.phase == .retention: p = retentionPage(g, t, m)
+    case "Fifth-year options": p = fifthYearOptionsPage(g)
     case "Free agents":
         p = playerPage(g, t, m, market: true)
         if m.lastBiddingRound != nil { p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results")) }
@@ -387,6 +388,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     if [.freeAgency, .draft, .camp].contains(m.phase), m.lastBiddingRound?.year == g.year + 1 {
         p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results"))
     }
+    if !g.fifthYearOptions.isEmpty {
+        p.actions.append(Choice("navigate", "Review fifth-year options", option: "Fifth-year options"))
+    }
     let office = g.offices[t.id]
     let owner = g.ownershipReport(for: t.id)
     let earned = (m.developmentalPayEarned?[t.id] ?? 0)
@@ -510,6 +514,36 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
         page.rows.append(Entry(key: String(player.id), cells: [career.nameWithOverall(player, observer: team.id), player.position.rawValue, workload, money(value.estimate)],
                                detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")],
                                card: face, franchiseTag: tag?.summary))
+    }
+    return page
+}
+
+private func fifthYearOptionsPage(_ career: Career) -> Page {
+    let options = career.fifthYearOptions
+    let title = "Fifth-year options"
+    var page = Page(screen: title, title: title,
+                    subtitle: options.isEmpty ? "There are no pending options." : "Decide before starting the next regular season.",
+                    columns: ["Player", "Pick", "Tier", "Option salary"])
+    page.actions = [Choice("navigate", "Back to office", option: "Office")]
+    page.rows = options.map { option in
+        let room = option.roomAfter >= 0 ? money(option.roomAfter) : "Short " + money(-option.roomAfter)
+        var lines = ["\(option.optionYear) option-year signing room · \(room)",
+                     "Current fourth-year guarantee · \(money(option.fourthYearAlreadyGuaranteed))",
+                     "Year four becomes fully guaranteed · \(money(option.fourthYearSalary))",
+                     "Declining adds no guarantee. The deal ends after \(option.optionYear - 1) unless you extend it."]
+        for season in option.seasons {
+            let honor = season.proBowl.map { $0 ? "Pro Bowl" : "No Pro Bowl" } ?? "Pro Bowl uncharted"
+            lines.append("\(season.year) · \(season.playingTime) · \(honor)")
+        }
+        var actions: [Choice] = []
+        if option.canExercise {
+            actions.append(Choice("exerciseFifthYearOption", "Exercise option",
+                                  confirm: "Guarantee \(money(option.salary)) for \(option.optionYear)? Both remaining years become fully guaranteed."))
+        }
+        actions.append(Choice("declineFifthYearOption", "Decline option",
+                              confirm: "Decline \(option.name)'s option? His current rookie year remains under contract."))
+        return Entry(key: String(option.id), cells: [option.name, "#\(option.draftSlot)", option.tier.rawValue, money(option.salary)],
+                     detail: lines.joined(separator: "\n"), actions: actions)
     }
     return page
 }
