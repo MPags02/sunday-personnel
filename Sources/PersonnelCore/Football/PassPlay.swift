@@ -342,7 +342,8 @@ public enum Passing {
                                     pressure: Double, planned: VerticalLandmark?, depthDraw: Double, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
         let qb = matchup.quarterback
-        let deep = route.deep && matchup.yardsToGoal >= 12
+        // A called vertical stem stays a downfield read in the compressed field too (#37).
+        let deep = planned != nil || (route.deep && matchup.yardsToGoal >= 12)
         var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
         // He knows the called route and the time it usually takes, before learning whether it wins.
         let longWait = deep && !firstDeep ? 0.55 : 0
@@ -402,7 +403,10 @@ public enum Passing {
         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
         let ordinaryDeep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
         let call = matchup.verticalCall
-        let deep = ordinaryDeep || call?.offersPrimaryShot(matchup, seed: seed) == true
+        let calledShot = call?.offersPrimaryShot(matchup, seed: seed) == true
+        // Inside the 22 the coordinator's end-zone menu replaces the open-field deep share (#37).
+        let compressedCall = call?.compressed != nil && call?.primary != nil
+        let deep = compressedCall ? calledShot : (ordinaryDeep || calledShot)
         let primary = deep ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
         let secondary = matchup.secondRoute.flatMap { second in
             second.deep ? call?.landmark(for: second.receiver, at: call?.secondary, goal: matchup.yardsToGoal,

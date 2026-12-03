@@ -562,7 +562,8 @@ public struct FootballGame {
         let secondSplit = group.routeAlignment(for: second.receiver)
         matchup.verticalCall = VerticalPlayCall(down: event.down, distance: event.toGo, goal: matchup.yardsToGoal,
             expedited: event.pressureResponse == .quickRelease || quickCall, screen: matchup.screen != nil,
-            primary: matchup.backReadAlignment == nil ? firstSplit : nil, secondary: secondSplit)
+            primary: matchup.backReadAlignment == nil ? firstSplit : nil, secondary: secondSplit,
+            shell: shell, safetyDown: safetyDown)
         matchup.primaryAlignment = firstSplit ?? .attached
         matchup.secondAlignment = secondSplit ?? .attached
         matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached

@@ -15,10 +15,13 @@ struct VerticalPlayCall {
     let down: Int
     let distance: Int
     let primary, secondary: ReceiverAlignment?
+    /// Inside the opponent's 22 the shot menu is the compressed one (#37).
+    let compressed: CompressedRoutes?
 
     init?(down: Int, distance: Int, goal: Int, expedited: Bool, screen: Bool,
-          primary: ReceiverAlignment?, secondary: ReceiverAlignment?) {
-        guard goal >= 22, !expedited, !screen, primary != nil || secondary != nil else { return nil }
+          primary: ReceiverAlignment?, secondary: ReceiverAlignment?, shell: Coverage = .disguise, safetyDown: Bool = false) {
+        guard goal > 0, !expedited, !screen, primary != nil || secondary != nil else { return nil }
+        compressed = goal <= CompressedRoutes.reach ? CompressedRoutes(goal: goal, shell: shell, safetyDown: safetyDown) : nil
         self.down = down
         self.distance = distance
         self.primary = primary
@@ -27,6 +30,7 @@ struct VerticalPlayCall {
 
     func offersPrimaryShot(_ matchup: PassMatchup, seed: UInt64) -> Bool {
         guard let primary else { return false }
+        if let compressed { return compressed.offersPrimary(matchup, split: primary, down: down, distance: distance, seed: seed) }
         let quarterback = matchup.quarterback, receiver = matchup.receiver
         let scheme: Double
         switch matchup.attack {
@@ -47,6 +51,7 @@ struct VerticalPlayCall {
 
     func landmark(for receiver: Athlete, at alignment: ReceiverAlignment?, goal: Int, seed: UInt64) -> VerticalLandmark? {
         guard let alignment else { return nil }
+        if let compressed { return compressed.landmark(for: receiver, at: alignment, seed: seed) }
         var draw = RandomSource(seed: seed ^ 0xd8d900b833761839)
         let kind = draw.unit()
         let pattern: VerticalPattern

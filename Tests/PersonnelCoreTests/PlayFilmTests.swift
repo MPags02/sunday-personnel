@@ -162,7 +162,8 @@ final class PlayFilmTests: XCTestCase {
                 XCTAssertNotEqual(read.receiverID, pass.pickup?.playerID)
                 XCTAssertTrue(play.offensiveUnit.contains(read.receiverID))
                 XCTAssertTrue(play.defensiveUnit.contains(read.defenderID))
-                XCTAssertFalse(read.deep && 100 - play.spot < 12)
+                // Inside the 12 a deep second read is only ever a called end-zone route (#37).
+                XCTAssertFalse(read.deep && 100 - play.spot < 12 && read.verticalPattern == nil)
                 XCTAssertEqual(BoxStat.progressions.contribution(play, for: play.offenseID), 1)
                 var qbWork = passers[qb, default: ProgressionWork()]
                 qbWork.decisions += 1
