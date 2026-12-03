@@ -911,10 +911,13 @@ def test(engine, saves):
                     for r in send("view", screen="Trade calls")["rows"])
         page = send("draft")
         incoming = next((a for a in page["actions"] if a.get("option") == "Draft pick offer"), None)
-        if incoming:
-            page = send("view", screen=incoming["option"])
-            assert {"acceptDraftClockBid", "declineDraftClockBid"}.issubset({a["code"] for a in page["actions"]})
-        picker = next(a for a in page["actions"] if a.get("option") == "Draft trade")
+        # A club may call about the pick on the clock. Its offer page leads on to the same trade builder, and the
+        # draft board stays the page the rest of the draft works from.
+        offer = send("view", screen=incoming["option"]) if incoming else None
+        if offer:
+            assert {"acceptDraftClockBid", "declineDraftClockBid"}.issubset({a["code"] for a in offer["actions"]})
+            assert offer["subtitle"].startswith("Give pick #")
+        picker = next(a for a in (offer or page)["actions"] if a.get("option") == "Draft trade")
         partners = send("view", screen=picker["option"])
         assert len(partners["rows"]) == 31 and str(user) not in {r["key"] for r in partners["rows"]}
         slots = [int(r["cells"][1].split("#")[1]) for r in partners["rows"] if "#" in r["cells"][1]]
@@ -996,8 +999,9 @@ def test(engine, saves):
             college, pro = signed[row["key"]], row["card"]
             assert college["name"] == pro["name"] and college["affiliation"] != pro["affiliation"]
             assert identity(college["portrait"]) == identity(pro["portrait"])
-            assert pro["gradeLabel"] == "Scout range" and college["gradeLabel"] == "Overall estimate"
-            assert pro["grade"] == row["cells"][2] and "–" in pro["grade"]
+            # A club knows its own players exactly from the day they join (#239), drafted rookies included.
+            assert pro["gradeLabel"] == "Known OVR" and college["gradeLabel"] == "Overall estimate"
+            assert pro["grade"] == row["cells"][2] and pro["grade"].isdigit()
             assert any(college["affiliation"] in note for note in row["reports"]["draft"])
             assert any("draft-night projection" in note for note in row["reports"]["draft"])
             if row["key"] == next(iter(signed)):
@@ -1030,11 +1034,16 @@ def test(engine, saves):
         final_plan = send("view", screen="Cutdown")
         displayed = opening_roster(final_plan)
         planned_ranges = {r["key"]: r["card"]["grade"] for r in final_plan["rows"] if r["key"] in displayed}
+        # A free agent the plan signs shows the staff's range until he joins; then the club knows him exactly (#239).
+        signings = {r["key"] for r in final_plan["rows"] if r["key"] in displayed and r["cells"][2] == "Sign"}
         assert len(displayed) == 53 and displayed == opening_roster(updated)
         send("camp")
         active = send("view", screen="Roster")["rows"]
         assert {r["key"] for r in active} == displayed
-        assert {r["key"]: r["card"]["grade"] for r in active} == planned_ranges
+        assert {r["key"]: r["card"]["grade"] for r in active if r["key"] not in signings} == \
+            {key: grade for key, grade in planned_ranges.items() if key not in signings}
+        for row in (r for r in active if r["key"] in signings):
+            assert row["card"]["gradeLabel"] == "Known OVR" and row["card"]["grade"].isdigit(), row["card"]
         page = send("next")
         year = page["year"]
         assert year == 2027 and page["title"] == "Week 1"
