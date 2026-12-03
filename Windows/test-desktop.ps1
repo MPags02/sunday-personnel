@@ -52,6 +52,20 @@ function WaitControl([string]$value, [switch]$ByName, [switch]$IncludeDisabled) 
     }
     throw "Desktop did not expose '$value'."
 }
+function SaveScreenshot($element, [string]$name) {
+    # Kept for the workflow's desktop screenshot artifact. A failed capture never fails the run.
+    try {
+        Add-Type -AssemblyName System.Drawing
+        $folder = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) 'desktop-screenshots'
+        $null = New-Item -ItemType Directory -Force -Path $folder
+        $bounds = $element.Current.BoundingRectangle
+        $bitmap = [System.Drawing.Bitmap]::new([int][Math]::Ceiling($bounds.Width), [int][Math]::Ceiling($bounds.Height))
+        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $graphics.CopyFromScreen([int]$bounds.X, [int]$bounds.Y, 0, 0, $bitmap.Size)
+        $bitmap.Save((Join-Path $folder "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $graphics.Dispose(); $bitmap.Dispose()
+    } catch { Write-Host "Screenshot $name was not saved: $($_.Exception.Message)" }
+}
 function Click([string]$id) {
     $item = WaitControl $id
     $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -323,11 +337,23 @@ try {
         Start-Sleep -Milliseconds 100
     } until ([DateTime]::UtcNow -gt $deadline)
     if (!$report) { throw 'The quarterback comparison window did not open.' }
+    # The dialog's window can be found before WPF has laid out and shown its content, when every row
+    # still reads as offscreen. Wait for each row; one that stays offscreen is below the fold.
     foreach ($label in 'Net yards / passing play','Sacks / 100 dropbacks','Scrambles / 100 dropbacks · yards per scramble','Second read / 100 · throws / pressures','Back to board') {
         $match = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$label)
-        $item = $report.FindFirst($scope,$match)
-        if (!$item -or $item.Current.IsOffscreen) { throw "Quarterback comparison should show $label before scrolling." }
+        $deadline = [DateTime]::UtcNow.AddSeconds(10)
+        do {
+            $item = $report.FindFirst($scope,$match)
+            if ($item -and !$item.Current.IsOffscreen) { break }
+            Start-Sleep -Milliseconds 100
+        } until ([DateTime]::UtcNow -gt $deadline)
+        if (!$item -or $item.Current.IsOffscreen) {
+            SaveScreenshot $report 'quarterback-comparison-failure'
+            $where = if ($item) { $item.Current.BoundingRectangle } else { 'missing' }
+            throw "Quarterback comparison should show $label before scrolling. Row: $where. Window: $($report.Current.BoundingRectangle)."
+        }
     }
+    SaveScreenshot $report 'quarterback-comparison'
     $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     if ((WaitControl 'comparison-selected-name').Current.Name -ne $second) { throw 'Passing comparison lost the board selection.' }
     Click compare
