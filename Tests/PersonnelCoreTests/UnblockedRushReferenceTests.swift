@@ -32,7 +32,7 @@ final class UnblockedRushReferenceTests: XCTestCase {
         let reference = try XCTUnwrap(game.players[109]?.film?.rushingReference)
         XCTAssertEqual(reference.sets, 2)
         XCTAssertEqual(reference.pressures, 1)
-        XCTAssertEqual(reference.expected, 0.17 + 0.63, accuracy: 1e-9)
+        XCTAssertEqual(reference.expected, 0.17 + 0.62, accuracy: 1e-9)
         // The blocked rushers on the same snaps keep the blocked-rusher table.
         let blocked = try XCTUnwrap(game.players[101]?.film?.rushingReference)
         XCTAssertEqual(blocked.expected, PressureReference(deep: false, helped: false, manPressure: true, pressured: false, lane: .interior).expected
@@ -52,7 +52,7 @@ final class UnblockedRushReferenceTests: XCTestCase {
                     let arrived = blitz.arrivedFirst && pass.pressured
                     sets += 1
                     first += arrived ? 1 : 0
-                    expected += PressureReference(deep: pass.lookedDeep, helped: false, manPressure: event.coverage == .press,
+                    expected += PressureReference(deep: pass.lookedDeep, helped: false, manPressure: true,
                                                   pressured: arrived, lane: blitz.lane, unblocked: true).expected
                 }
             }

@@ -255,6 +255,8 @@ public struct PassMatchup {
     var scrambleSituation: ScrambleSituation?
     var highSafeties: [Athlete] = []
     var blitz: Blitz?
+    /// Whether a fifth defender rushes. Nil keeps the older pairing, where only Pressure man sent one.
+    var fiveRushers: Bool?
     var duties: CoverageDuties?
     var routeSupport: RouteSupportAssignments?
     /// Free underneath defenders who can help finish a held reception. Nil in older fixtures.
@@ -436,7 +438,7 @@ public enum Passing {
             else { window = threeStep ? ThrowGeometry.threeStepWindow(ordinary, quarterback: qb) : ordinary }
         }
         let firstRelease = releaseTime(qb, window: window)
-        let blitz = matchup.shell == .press
+        let blitz = matchup.fiveRushers ?? (matchup.shell == .press)
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
         let picksUpBlitz = matchup.blitz?.helperPicksUp == true
         let helpsInside = !picksUpBlitz && matchup.frontHelpLane == .interior && matchup.interiorRush != nil
