@@ -219,6 +219,7 @@ struct ClubTabs: View {
                     }
                 }
             }
+            NavigationLink("League feed") { LeagueFeedRoom(career: career) }
             Section("Staff") {
                 LabeledContent("Head coach", value: career.offices[club].coach)
                 LabeledContent("Attack", value: team.plan.offense.rawValue)

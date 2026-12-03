@@ -23,7 +23,7 @@ func honorsHistoryActions(_ career: Career) -> [Choice] {
     return actions
 }
 
-private func playerFileEntry(_ career: Career, player id: Int, key: String, cells: [String], detail: String) -> Entry {
+func playerFileEntry(_ career: Career, player id: Int, key: String, cells: [String], detail: String) -> Entry {
     let people = career.currentPersonnel()
     let retired = career.retirees?.last { $0.id == id }
     var notes = career.awardHistory(for: id)

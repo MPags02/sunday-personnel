@@ -1066,4 +1066,15 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
+
+    func testOpenLeagueFeedAndFollowSeasonHonors() throws {
+        let app = try launch(fixture: "week1-918-first")
+        let feed = app.buttons["League feed"]
+        for _ in 0..<6 where !feed.isHittable { app.swipeUp(velocity: .slow) }
+        tap(feed, app: app)
+        XCTAssertTrue(app.navigationBars["League feed"].waitForExistence(timeout: 15))
+        let honors = app.buttons["league-feed-honors-2025"]
+        tap(honors, app: app)
+        XCTAssertTrue(app.navigationBars["2025 honors"].waitForExistence(timeout: 15))
+    }
 }
