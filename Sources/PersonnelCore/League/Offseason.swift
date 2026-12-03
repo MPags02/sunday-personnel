@@ -136,6 +136,7 @@ public extension Career {
         Self.fillCeilings(&m.freeAgents, leagueSeed: ceilingSeed)
         Self.lowerCeilings(&m.freeAgents, injuries: medical ?? [:], season: year, leagueSeed: ceilingSeed)
         let mentors = clubs.map { mentoring(on: $0) }
+        var pendingCamp: [Int: CampWork] = [:]
         // A player who left after the season still spent it with his teaching club's veterans.
         let rostersBeforeReview = clubs
         func departedMentor(_ player: Athlete, club: Int) -> (name: String, boost: Double)? {
@@ -174,10 +175,17 @@ public extension Career {
                 let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
                 let mentor = mentors[id][p.id].map { (name: "\($0.mentor.name) (\($0.mentor.position.rawValue), \($0.mentor.age))", boost: $0.boost) }
-                let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
-                                                        coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
-                                                        shareAway: away, fieldPractice: fieldPractice,
-                                                        clubLines: clubLines, mentor: mentor, random: &preparation)
+                let before = p.skills
+                var full: DevelopmentReview?
+                pendingCamp[p.id] = CampWork.deferring(&p, year: year + 1, random: &preparation) { player, override, aging, draws in
+                    let review = DevelopmentWork.progress(&player, season: line, local: local, club: id, plan: seasonPlans[id],
+                                                          coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
+                                                          shareAway: away, fieldPractice: fieldPractice, clubLines: clubLines, mentor: mentor,
+                                                          preparationOverride: override, physicalAging: aging, random: &draws)
+                    if override == nil { full = review }
+                }
+                var progress = full!
+                progress.observeSeasonWork(from: before, to: p.skills, at: p.position)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 fileReview(review, for: p, at: id, line: line)
                 m.contracts[p.id]?.payYear()
@@ -228,19 +236,30 @@ public extension Career {
             let staff = instruction?.reportingStaff(at: formerClub ?? -1)
             let fieldPractice = SeasonFieldPractice(player: p.id, instruction: instruction, reportingClub: staff?.club ?? -1, files: practiceFiles)
             if let staff, staff.name != nil || staff.plan != nil {
-                let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
-                                                      coach: coach, instruction: instruction, onPracticeSquad: false,
-                                                      recovering: recovering, shareAway: away, fieldPractice: fieldPractice,
-                                                      clubLines: clubLines, mentor: departedMentor(original, club: staff.club), random: &preparation)
+                let before = p.skills, departed = departedMentor(original, club: staff.club)
+                var full: DevelopmentReview?
+                pendingCamp[p.id] = CampWork.deferring(&p, year: year + 1, random: &preparation) { player, override, aging, draws in
+                    let review = DevelopmentWork.progress(&player, season: line, local: local, club: staff.club, plan: plan,
+                                                          coach: coach, instruction: instruction, onPracticeSquad: false,
+                                                          recovering: recovering, shareAway: away, fieldPractice: fieldPractice,
+                                                          clubLines: clubLines, mentor: departed,
+                                                          preparationOverride: override, physicalAging: aging, random: &draws)
+                    if override == nil { full = review }
+                }
+                var review = full!
+                review.observeSeasonWork(from: before, to: p.skills, at: p.position)
                 fileReview(review, for: p, at: staff.club, line: line)
             } else {
-                DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
-                                      shareAway: away, recovering: recovering, fieldPractice: fieldPractice,
-                                      clubLines: clubLines, random: &preparation)
+                pendingCamp[p.id] = CampWork.deferring(&p, year: year + 1, random: &preparation) { player, override, aging, draws in
+                    DevelopmentWork.train(&player, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
+                                          shareAway: away, recovering: recovering, fieldPractice: fieldPractice,
+                                          clubLines: clubLines, preparationOverride: override, physicalAging: aging, random: &draws)
+                }
             }
             return p
         }
         playerHistory = archive
+        campWork = pendingCamp
         statistics = [:]
         seasonInstruction = nil
         injuriesByPlayer = medical

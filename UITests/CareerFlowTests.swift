@@ -574,6 +574,13 @@ final class CareerFlowTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(selections, 0)
+        // Camp opens with its development report (#267): the drafted rookies take their first camp step.
+        let campReport = app.buttons["camp-report"]
+        XCTAssertTrue(campReport.waitForExistence(timeout: 30))
+        tap(campReport, app: app)
+        XCTAssertTrue(app.navigationBars["Camp report"].waitForExistence(timeout: 10))
+        capture("Camp report", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         // The finished draft leads to camp and its proposed roster.
         tap(camp, app: app)
         XCTAssertTrue(app.navigationBars["Opening roster"].waitForExistence(timeout: 30))

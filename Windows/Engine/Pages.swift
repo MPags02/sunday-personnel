@@ -75,6 +75,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = biddingResultsPage(g, t, m.lastBiddingRound!)
     case "Pending offers": p = pendingOffersPage(g, t, m)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
+    case "Camp report" where m.phase == .camp: p = campReportPage(g, t)
     case "Cutdown changes" where m.phase == .camp:
         p = Page(screen: room, title: "Changes to the proposed 53", subtitle: "", columns: ["Player", "Pos", "Revised plan"])
         p.actions = [Choice("navigate", "Back to opening roster", option: "Cutdown")]
@@ -375,6 +376,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
     case .camp:
         p.subtitle = "\(t.players.count) active players · \(g.completedPreseasonGames) of 3 preseason games played."
+        if let report = g.campReport, report.club == t.id, report.year == g.year + 1 {
+            p.actions.append(Choice("navigate", "Camp report · \(report.movers(atLeast: 3).count) big changes", option: "Camp report"))
+        }
         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
         if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
         if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
@@ -1180,4 +1184,23 @@ private func weeklyWaiverPage(_ game: Career, _ club: GameClub) -> Page {
         }
     }
     return page
+}
+
+/// Training camp results (#267). Own players show true overall; other clubs' stories show the staff read.
+func campReportPage(_ g: Career, _ t: GameClub) -> Page {
+    var p = Page(screen: "Camp report", title: "Camp report", subtitle: "The camp report appears when training camp opens after the draft.",
+                 columns: ["Player", "Pos", "Overall", "Change", "Reason"])
+    p.actions = [Choice("navigate", "Back to Office", option: "Office"), Choice("navigate", "Review proposed 53", option: "Cutdown")]
+    guard let report = g.campReport, report.club == t.id else { return p }
+    p.subtitle = "\(report.movers(atLeast: 3).count) of \(report.players.count) players moved 3 or more points in camp."
+    func row(_ change: CampChange, staffRead: Bool) -> Entry {
+        let delta = change.change > 0 ? "+\(change.change)" : "\(change.change)"
+        let source = staffRead ? "Staff read" : "Our camp"
+        return Entry(key: "\(staffRead ? "league" : "own")-\(change.playerID)",
+                     cells: [change.name, change.position.rawValue, "\(change.after)", delta, change.reason],
+                     detail: "\(source) · \(change.before) to \(change.after)\n\(change.reason)")
+    }
+    p.rows = report.players.filter { $0.change != 0 }.map { row($0, staffRead: false) }
+        + report.aroundTheLeague.map { row($0, staffRead: true) }
+    return p
 }
