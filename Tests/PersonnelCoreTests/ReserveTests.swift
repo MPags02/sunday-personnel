@@ -292,9 +292,11 @@ final class ReserveTests: XCTestCase {
         let starter = try XCTUnwrap(game.clubs[rival].depth(at: .k).first)
         let i = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.id == starter.id })
         game.clubs[rival].players[i].weeksOut = 4
+        let before = Set(game.clubs[rival].players.map(\.id))
         try game.advanceWeek()
         XCTAssertTrue(game.market?.reserves?.injured[rival]?.contains { $0.id == starter.id } == true)
-        XCTAssertTrue(game.clubs[rival].depth(at: .k).contains { $0.id != starter.id && $0.weeksOut == 0 })
+        // The kicker he signed can still be hurt in that week's game. What matters is that someone new kicks.
+        XCTAssertTrue(game.clubs[rival].depth(at: .k).contains { !before.contains($0.id) })
         XCTAssertLessThanOrEqual(game.market!.committed(game.clubs[rival]), game.market!.cap)
     }
 }

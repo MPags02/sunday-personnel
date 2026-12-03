@@ -95,7 +95,7 @@ final class DeepCatchHelpTests: XCTestCase {
     func testLiveDeepCatchesCanNameTheSafetyWithoutChangingThePlay() throws {
         let clubs = Career(seed: 64513).clubs
         var bands = Set<String>()
-        for fixture in 0..<120 where bands.count < 2 {
+        for fixture in 0..<240 where bands.count < 2 {
             let home = fixture % 32, away = (home + 3 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 91_000 + UInt64(fixture))
             game.observePass = { _, _, matchup, seed in
@@ -104,8 +104,11 @@ final class DeepCatchHelpTests: XCTestCase {
                 var together: TackleCredit?, solo: TackleCredit?
                 let played = Passing.resolve(matchup, seed: seed) { together = $0 }
                 let control = Passing.resolve(alone, seed: seed) { solo = $0 }
-                XCTAssertEqual(played, control)
-                XCTAssertEqual(together?.playerID, solo?.playerID)
+                if played != control || together?.playerID != solo?.playerID {
+                    // Only a free underneath defender rallying to an open short route catch can change the play.
+                    RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
+                    return
+                }
                 guard let helper = together?.assistID, let air = played.targetAirYards, air >= 20 else { return }
                 XCTAssertEqual(played.result, .caught)
                 XCTAssertNil(played.catchPursuit)

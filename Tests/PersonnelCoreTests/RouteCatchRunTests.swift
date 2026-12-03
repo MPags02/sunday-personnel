@@ -51,6 +51,20 @@ final class RouteCatchRunTests: XCTestCase {
         XCTAssertGreaterThan(scores, 0)
     }
 
+    /// A play that the free underneath help changed: an open short route catch against zone, met first by
+    /// one of the free underneath defenders, who then made the tackle or was the one beaten.
+    static func checkRally(_ played: PassEvidence, credit: TackleCredit?, matchup: PassMatchup,
+                           file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(played.result, .caught, file: file, line: line)
+        XCTAssertNil(played.screen, file: file, line: line)
+        XCTAssertNotEqual(played.target, .outlet, file: file, line: line)
+        XCTAssertNotEqual(matchup.shell, .press, file: file, line: line)
+        XCTAssertTrue((1..<RouteCatchRun.rallyDepth).contains(played.targetAirYards ?? 0), file: file, line: line)
+        let free = Set(matchup.catchHelp?.pursuers.map(\.defender.id) ?? [])
+        let first = played.catchPursuit?.beatenDefenderID ?? credit?.playerID
+        XCTAssertTrue(first.map(free.contains) == true, "The first defender is a free underneath defender", file: file, line: line)
+    }
+
     private func checkGainBeforeTheGoal(_ pass: PassEvidence, spot: Int) throws {
         let air = try XCTUnwrap(pass.targetAirYards)
         XCTAssertLessThan(air, 100 - spot)
@@ -92,7 +106,12 @@ final class RouteCatchRunTests: XCTestCase {
                 targets.insert(try XCTUnwrap(pass.target).rawValue)
                 let chart = event.film(name: { "Player \($0)" }).chart
                 if let beaten = pursuit.beatenDefenderID {
-                    XCTAssertEqual(beaten, pass.catchPointDefenderID ?? event.targetDefender)
+                    // The first defender is the one at the catch point or the marker, unless a free underneath
+                    // defender rallied to an open short catch and got there first.
+                    let caughtAt = try XCTUnwrap(pass.targetAirYards)
+                    let rallied = assignments[event.id]?.catchHelp?.pursuers.contains { $0.defender.id == beaten } == true
+                        && (1..<RouteCatchRun.rallyDepth).contains(caughtAt)
+                    if !rallied { XCTAssertEqual(beaten, pass.catchPointDefenderID ?? event.targetDefender) }
                     XCTAssertTrue(event.defensiveUnit.contains(beaten))
                     XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: "Player \(beaten)")))
                     escaped += 1
@@ -139,5 +158,57 @@ final class RouteCatchRunTests: XCTestCase {
         XCTAssertTrue(targets.contains(PassTarget.outlet.rawValue))
         XCTAssertTrue(targets.contains(PassTarget.downfield.rawValue))
         XCTAssertTrue(restoredOne)
+    }
+
+    /// A free hook defender near an open short catch reaches the receiver before he has run far. One across
+    /// the field, an excluded one and any catch past the short area leave the run to the marker.
+    func testAFreeUnderneathDefenderRalliesOnlyToAnOpenShortCatch() throws {
+        let clubs = Career(seed: 64511).clubs
+        let receiver = clubs[0].depth(at: .wr)[0], marker = clubs[1].depth(at: .cb)[0]
+        let hook = clubs[1].depth(at: .lb)[0], far = clubs[1].depth(at: .lb)[1]
+        let near = ReceptionPursuer(defender: hook, width: 6, depth: 6)
+        let across = ReceptionPursuer(defender: far, width: -30, depth: 5)
+        let rally = try XCTUnwrap(RouteCatchRun.rally(receiver: receiver, pursuers: [across, near], excluded: [],
+                                                       width: 9, air: 5, flight: 0.7))
+        XCTAssertEqual(rally.defender.id, hook.id)
+        XCTAssertLessThan(rally.yards, 6)
+        // Every yard short of his meeting point is one the defender cannot yet reach.
+        for yards in 0..<rally.yards {
+            XCTAssertGreaterThan(near.distanceAtArrival(width: 9, depth: Double(5 + yards),
+                flight: 0.7 + Double(yards) / max(3.0, OpenFieldChase.topSpeed(receiver) * 0.5)), 1)
+        }
+        XCTAssertNil(RouteCatchRun.rally(receiver: receiver, pursuers: [across], excluded: [], width: 9, air: 5, flight: 0.7))
+        XCTAssertNil(RouteCatchRun.rally(receiver: receiver, pursuers: [near], excluded: [hook.id], width: 9, air: 5, flight: 0.7))
+        XCTAssertNil(RouteCatchRun.rally(receiver: receiver, pursuers: [near], excluded: [], width: 9,
+                                         air: RouteCatchRun.rallyDepth, flight: 0.7))
+
+        func runs(air: Int, open: Bool, rally: RouteCatchRun.Rally?) -> [RouteCatchRun.Result] {
+            (UInt64(1)...1024).map { seed in
+                RouteCatchRun.resolve(receiver: receiver, defender: marker, support: nil, air: air, vertical: false, open: open,
+                                      releaseLead: open ? 0.5 : 0, yardsToGoal: 70, shell: .disguise, rally: rally, seed: seed)
+            }
+        }
+        let quick = RouteCatchRun.Rally(defender: hook, yards: 1)
+        let alone = runs(air: 5, open: true, rally: nil), rallied = runs(air: 5, open: true, rally: quick)
+        XCTAssertLessThan(rallied.map(\.yards).reduce(0, +), alone.map(\.yards).reduce(0, +))
+        var metByHook = 0
+        for (before, after) in zip(alone, rallied) {
+            if let first = after.rallied {
+                XCTAssertEqual(first.id, hook.id)
+                // He meets the receiver where the marker would not yet have, and only a held receiver is his tackle.
+                XCTAssertNotEqual(after.tackler, marker.id)
+                XCTAssertNotEqual(after.pursuit?.beatenDefenderID, marker.id)
+                if after.tackler == hook.id { XCTAssertEqual(after.yards, 1); metByHook += 1 }
+            } else {
+                XCTAssertEqual(after.yards, before.yards)
+                XCTAssertEqual(after.tackler, before.tackler)
+            }
+        }
+        XCTAssertGreaterThan(metByHook, 0)
+        // A contested catch, or one past the short area, is untouched.
+        for (air, open) in [(5, false), (RouteCatchRun.rallyDepth, true)] {
+            XCTAssertEqual(runs(air: air, open: open, rally: quick).map { [$0.yards, $0.tackler ?? -1] },
+                           runs(air: air, open: open, rally: nil).map { [$0.yards, $0.tackler ?? -1] })
+        }
     }
 }

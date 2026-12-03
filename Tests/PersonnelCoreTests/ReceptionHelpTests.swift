@@ -7,7 +7,7 @@ final class ReceptionHelpTests: XCTestCase {
     /// a held reception. The throw, catch, yards, first tackler and pursuit evidence stay identical.
     func testHelpOnlyAddsASecondDefenderToAHeldReception() throws {
         let clubs = Career(seed: 64513).clubs
-        var helpers = Set<String>(), assistedPlays = 0
+        var helpers = Set<String>(), assistedPlays = 0, rallies = 0
         for fixture in 0..<40 {
             let home = fixture % 32, away = (home + 1 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 73_000 + UInt64(fixture))
@@ -17,9 +17,13 @@ final class ReceptionHelpTests: XCTestCase {
                 var together: TackleCredit?, solo: TackleCredit?
                 let played = Passing.resolve(matchup, seed: seed) { together = $0 }
                 let control = Passing.resolve(alone, seed: seed) { solo = $0 }
-                XCTAssertEqual(played, control)
-                XCTAssertEqual(together?.playerID, solo?.playerID)
                 XCTAssertNil(solo?.assistID)
+                if played != control || together?.playerID != solo?.playerID {
+                    // Only a free underneath defender rallying to an open short route catch can change the play.
+                    RouteCatchRunTests.checkRally(played, credit: together, matchup: matchup)
+                    rallies += 1
+                    return
+                }
                 guard let helper = together?.assistID else { return }
                 XCTAssertEqual(played.result, .caught)
                 XCTAssertNil(played.screen)
@@ -61,6 +65,7 @@ final class ReceptionHelpTests: XCTestCase {
         // Deep catches are checked on their own in DeepCatchHelpTests.
         XCTAssertEqual(helpers.subtracting(["deep safety"]), ["underneath on a route", "underneath on an outlet", "safety"])
         XCTAssertGreaterThan(assistedPlays, 0)
+        XCTAssertGreaterThan(rallies, 0, "Some open short catches are met first by a free underneath defender.")
     }
 
     /// The helper has to run to the held receiver before the receiver is down.
