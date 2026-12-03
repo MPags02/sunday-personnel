@@ -9,13 +9,21 @@ final class CatchPointCreditTests: XCTestCase {
         var changed = Set<String>()
         // Filed first snaps from a fourth-quarter drive. They retain the original rush,
         // receivers and safety help regardless of what happened on earlier special-teams plays.
-        let drives: [(home: Int, away: Int, seed: UInt64)] = [
+        let filed: [(home: Int, away: Int, seed: UInt64)] = [
             (9, 10, 84100209), (31, 2, 84100295), (4, 16, 84100556),
             (15, 22, 84102967), (6, 17, 84108206), (29, 4, 84112709), (29, 13, 84197477),
             (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
             (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
         ]
-        for drive in drives {
+        let more: [(home: Int, away: Int, seed: UInt64)] = (0..<600).map { (n: Int) -> (home: Int, away: Int, seed: UInt64) in
+            (home: n % 32, away: (n * 7 + 5) % 32, seed: 84_300_000 + UInt64(n))
+        }
+        let drives = filed + more
+        // Engine changes move which snaps show each case, so keep reading drives until every case has appeared.
+        let wantedExamples: Set<String> = ["arrival", "breakup", "interception", "original defender"]
+        let wantedChanges: Set<String> = ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"]
+        for drive in drives where drive.home != drive.away
+            && (examples != wantedExamples || changed != wantedChanges || !sawSupportChangeTheRun) {
             var game = try FootballGame(home: clubs[drive.home], away: clubs[drive.away], seed: drive.seed,
                                         fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
             var calls = [Int: (PassMatchup, UInt64)]()

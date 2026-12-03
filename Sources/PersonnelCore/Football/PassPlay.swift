@@ -445,6 +445,9 @@ public enum Passing {
         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < ProtectionPickup.contactChance(advantage: matchupEdge)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
+        /// A helper who chipped his rusher releases into the flat once the chip is done (#246). A held-in back who
+        /// never touched anyone stays in, so a max-protection call keeps no outlet until then.
+        func outletAvailable(at time: Double) -> Bool { !maxProtect || (contacted && time >= 1.35 + helpTime) }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - overload - (matchup.edgeWidth - 0.5) * 0.40
@@ -663,7 +666,7 @@ public enum Passing {
         }
 
         if !pressured, !open, next?.read.open == false, let duties = matchup.duties {
-            let outlet = maxProtect ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
+            let outlet = !outletAvailable(at: plannedRelease) ? nil : duties.outletRead(receiver: matchup.outlet, shell: matchup.shell,
                                                             learning: matchup.coverageLearning, seed: seed).chart
             if outlet?.open != true, let exit = QuarterbackEscape.afterCoveredReads(
                 matchup, ready: plannedRelease, depth: depth, edge: protectedEdge, inside: protectedInside,
@@ -691,11 +694,11 @@ public enum Passing {
             let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
-            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
+            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (outletAvailable(at: pressure) ? 0 : 0.14)
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
             if sawPressure && !runsOnSight {
-                if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
+                if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
                     target = nil
@@ -725,13 +728,13 @@ public enum Passing {
             if read.open == true || force < qb.style.risk {
                 secondTarget = matchup.secondRoute
                 target = read.deep ? .downfield : .underneath
-            } else if !maxProtect {
+            } else if outletAvailable(at: plannedRelease) {
                 target = .outlet
             } else {
                 target = nil
                 return outcome(.thrownAway, 0)
             }
-        } else if deep && !open && !maxProtect && force > qb.style.risk {
+        } else if deep && !open && outletAvailable(at: plannedRelease) && force > qb.style.risk {
             target = .outlet
         }
 

@@ -12,8 +12,8 @@ final class PassingTests: XCTestCase {
                            rush: 70, coverage: 70, attack: .spread, shell: .disguise)
     }
 
-    private func series(_ matchup: PassMatchup) -> [PassEvidence] {
-        (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
+    private func series(_ matchup: PassMatchup, count: Int = 8_192) -> [PassEvidence] {
+        (0..<count).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
     func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
@@ -137,9 +137,10 @@ final class PassingTests: XCTestCase {
             call.interiorRush = (weakLane == .interior ? 52 : 85, 78)
             call.rush = 78
             call.frontHelpLane = weakLane
-            let matched = series(call)
+            // Against a weak interior the difference in sacks is small, so read a wide sample (#246).
+            let matched = series(call, count: 65_536)
             call.frontHelpLane = weakLane == .edge ? .interior : .edge
-            let opposite = series(call)
+            let opposite = series(call, count: 65_536)
             XCTAssertLessThan(matched.filter(\.pressured).count, opposite.filter(\.pressured).count)
             XCTAssertLessThan(matched.filter { $0.result == .sacked }.count, opposite.filter { $0.result == .sacked }.count)
             XCTAssertTrue(matched.contains { $0.pickup?.boughtRelease == true })
@@ -148,6 +149,24 @@ final class PassingTests: XCTestCase {
             call.frontHelpLane = weakLane
             XCTAssertEqual(series(call), withoutHelp)
         }
+    }
+
+    func testAHelperWhoChipsHisRusherReleasesAsALateOutlet() {
+        var call = matchup()
+        call.holdsOutlet = true
+        call.rush = 80
+        let plays = series(call)
+        let outlets = plays.filter { $0.target == .outlet }
+        // Only a helper who made contact gets out, and only once the chip is done.
+        XCTAssertFalse(outlets.isEmpty)
+        XCTAssertTrue(outlets.allSatisfy { $0.pickup?.madeContact == true && $0.actionTime >= 1.47 })
+        XCTAssertTrue(plays.contains { $0.pickup?.madeContact == false && $0.result == .thrownAway })
+        XCTAssertFalse(plays.contains { $0.pickup?.madeContact == false && $0.target == .outlet })
+        // Without the helper the back is the usual checkdown, and the held-in call still throws it away more often.
+        call.holdsOutlet = false
+        let free = series(call)
+        XCTAssertGreaterThan(free.filter { $0.target == .outlet }.count, outlets.count)
+        XCTAssertGreaterThan(plays.filter { $0.result == .thrownAway }.count, free.filter { $0.result == .thrownAway }.count)
     }
 
     func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
@@ -219,7 +238,8 @@ final class PassingTests: XCTestCase {
             XCTAssertNil(outlet.pickup)
             XCTAssertEqual(second.pickup?.playerID, strong.outlet.id)
             XCTAssertEqual(second.pickup?.boughtRelease, outlet.pressured && !second.pressured)
-            XCTAssertNotEqual(second.target, .outlet)
+            // A helper leaves the pocket only after a chip he actually made (#246).
+            if second.target == .outlet { XCTAssertTrue(second.pickup?.madeContact == true && second.actionTime >= 1.47) }
             XCTAssertGreaterThanOrEqual(second.pressureTime, first.pressureTime)
             if first.result == .sacked && second.result != .sacked { sacksSaved += 1 }
             if second.lookedDeep && second.pickup?.boughtRelease == true { deepReadsSaved += 1 }

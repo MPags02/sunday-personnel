@@ -310,7 +310,11 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertEqual(chart.releases, snaps.filter { $0.pass?.pickup?.boughtRelease == true }.count)
                 for snap in snaps {
                     XCTAssertNotEqual(snap.firstReadID, player.id)
-                    XCTAssertNotEqual(snap.targetID, player.id)
+                    // He is thrown to only after a chip he made, once he has released (#246).
+                    if snap.targetID == player.id {
+                        XCTAssertEqual(snap.pass?.pickup?.madeContact, true)
+                        XCTAssertEqual(snap.pass?.target, .outlet)
+                    }
                     if snap.blockerID == player.id {
                         let blitz = try XCTUnwrap(snap.pass?.blitz)
                         XCTAssertTrue(blitz.arrivedFirst && blitz.helperPicksUp)

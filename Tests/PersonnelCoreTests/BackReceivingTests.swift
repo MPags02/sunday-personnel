@@ -73,7 +73,8 @@ final class BackReceivingTests: XCTestCase {
                 if let pickup = pass.pickup {
                     protected += 1
                     XCTAssertNotEqual(pickup.playerID, back)
-                    XCTAssertNotEqual(pass.target, .outlet)
+                    // The helper can check down only after a chip he made (#246).
+                    if pass.target == .outlet { XCTAssertTrue(pickup.madeContact) }
                 }
                 if alignment == .backfield { backfield += 1; verticalBack += pass.lookedDeep ? 1 : 0 }
                 else { slot += 1; verticalSlot += pass.lookedDeep ? 1 : 0 }
