@@ -165,11 +165,14 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         var fumbles = 0, lostAlone = 0, lostPlaced = 0, byTeammates = 0, moved = 0
         for seed in UInt64(1)...6000 {
             let catchSeed = seed &* 31 &+ 7, chaseSeed = seed &* 17 &+ 3
-            let alone = InterceptionPursuit.run(runner, offense: group.offense, event: event, own: 61,
-                                                catchSeed: catchSeed, chaseSeed: chaseSeed).fumble
-            let helped = InterceptionPursuit.run(runner, offense: group.offense, event: event, own: 61,
-                                                 catchSeed: catchSeed, chaseSeed: chaseSeed, teammates: placed).fumble
-            // Who can recover never decides whether he fumbled or who forced it.
+            let aloneRun = InterceptionPursuit.run(runner, offense: group.offense, event: event, own: 61,
+                                                   catchSeed: catchSeed, chaseSeed: chaseSeed)
+            let helpedRun = InterceptionPursuit.run(runner, offense: group.offense, event: event, own: 61,
+                                                    catchSeed: catchSeed, chaseSeed: chaseSeed, teammates: placed)
+            // A teammate's block can change who reaches the runner. On a return nobody blocked, who can recover
+            // never decides whether he fumbled or who forced it.
+            guard helpedRun.chart.blocks == nil else { continue }
+            let alone = aloneRun.fumble, helped = helpedRun.fumble
             XCTAssertEqual(alone?.forcedBy, helped?.forcedBy)
             guard let alone, let helped else { continue }
             fumbles += 1
@@ -189,6 +192,99 @@ final class InterceptionReturnFumbleTests: XCTestCase {
         XCTAssertGreaterThan(byTeammates, 0)
         XCTAssertLessThan(lostPlaced, lostAlone)
         XCTAssertGreaterThan(moved, 0, "The loose ball moves as on any fumble.")
+    }
+
+    /// The teammates the pass placed get into chasers' paths and hold them, so the return runs farther. Without
+    /// them nobody blocks and the return is the one the chasers alone allow.
+    func testTheInterceptorsTeammatesBlockForHisReturn() throws {
+        let clubs = Career(seed: 64513).clubs
+        let group = Formation(attackers: try AvailableRoster(clubs[0]), defenders: try AvailableRoster(clubs[1]),
+                              nickel: false, heavy: false, targetDraw: 0, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
+        let runner = group.defense[7]
+        var event = PlayEvent(id: 1, quarter: 2, seconds: 400, offenseID: clubs[0].id, down: 2, toGo: 7, spot: 30,
+                              kind: .interception, yards: 0)
+        event.targetID = group.offense[7].id
+        event.passerID = group.passer.id
+        event.pass = PassEvidence(lookedDeep: false, target: .underneath, routeTime: 1.6, pressureTime: 2.4,
+                                  actionTime: 1.7, separated: false, pressured: false, result: .intercepted, yards: 0)
+        event.pass?.targetAirYards = 9
+        // Underneath zones between the catch and the passer, and the front at the line.
+        let zones = [ReceptionPursuer(defender: group.defense[5], width: -4, depth: 5),
+                     ReceptionPursuer(defender: group.defense[6], width: 3, depth: 4)]
+        let coverage = CatchRun(catchPoint: FieldPoint(depth: 9, width: -8), flight: 0.5, afterCatch: 0, yardsAfterCatch: 0,
+                                pursuers: zones, pocketDepth: 7)
+        let placed = InterceptionPursuit.Teammates(front: Array(group.defense.prefix(4)), coverage: coverage)
+        let teammates = Set(group.defense.prefix(4).map(\.id) + zones.map(\.defender.id))
+        let passing = Set(group.offense.map(\.id))
+        var aloneYards = 0, helpedYards = 0, blocked = 0, blockedReturns = 0, gainedOnBlocks = 0
+        for seed in UInt64(1)...2000 {
+            let catchSeed = seed &* 31 &+ 7, chaseSeed = seed &* 17 &+ 3
+            let alone = InterceptionPursuit.run(runner, offense: group.offense, event: event, own: 61,
+                                                catchSeed: catchSeed, chaseSeed: chaseSeed)
+            let helped = InterceptionPursuit.run(runner, offense: group.offense, event: event, own: 61,
+                                                 catchSeed: catchSeed, chaseSeed: chaseSeed, teammates: placed)
+            XCTAssertNil(alone.chart.blocks, "With no teammates placed nobody blocks.")
+            aloneYards += alone.yards
+            helpedYards += helped.yards
+            for block in helped.chart.blocks ?? [] {
+                XCTAssertTrue(teammates.contains(block.blockerID))
+                XCTAssertTrue(passing.contains(block.chaserID))
+                blocked += 1
+            }
+            // A held chaser can still make the tackle once he is free, but the play is unchanged without a block.
+            if helped.chart.blocks == nil { XCTAssertEqual(helped.yards, alone.yards) }
+            else { blockedReturns += 1; gainedOnBlocks += helped.yards - alone.yards }
+        }
+        XCTAssertGreaterThan(blocked, 100)
+        XCTAssertGreaterThan(helpedYards, aloneYards)
+        // A rusher is facing the passer at the pick. He recognizes it, stops his rush and turns before he can
+        // reach even the line he rushed from. The coverage moves as it does toward a completed catch.
+        let escorts = placed.escorts(excluding: runner.id, air: 9)
+        for rusher in group.defense.prefix(4) {
+            let escort = try XCTUnwrap(escorts.first { $0.athlete.id == rusher.id })
+            let turned = ReceptionPursuer.reaction(rusher) + RushApproach.stopTime(rusher)
+            XCTAssertEqual(escort.arrival(9, 0), turned, accuracy: 1e-9)
+            XCTAssertGreaterThan(escort.arrival(9, 6), turned)
+        }
+        for zone in zones {
+            let escort = try XCTUnwrap(escorts.first { $0.athlete.id == zone.defender.id })
+            XCTAssertEqual(escort.arrival(2, 1), LooseBall.arrival(.pursuit(zone, elapsed: 0.5), of: zone.defender,
+                                                                   at: FieldPoint(depth: 7, width: 1)), accuracy: 1e-9)
+        }
+        // A held chaser loses seconds, not a step: a block buys several yards on average.
+        XCTAssertGreaterThan(Double(gainedOnBlocks) / Double(max(1, blockedReturns)), 3, "\(gainedOnBlocks) over \(blockedReturns)")
+    }
+
+    /// A sealed chaser is held where the block met him on his path, for at least the shortest perimeter hold,
+    /// and a teammate already engaged takes on nobody else.
+    func testABlockHoldsTheChaserWhereItMetHim() throws {
+        let clubs = Career(seed: 64513).clubs
+        let chaser = clubs[0].depth(at: .og)[0], blocker = clubs[1].depth(at: .lb)[0], other = clubs[1].depth(at: .s)[0]
+        let start = InterceptionPursuit.Chaser(athlete: chaser, forward: 20, across: 0, reaction: 0.4, topSpeed: 7,
+                                               acceleration: 4.5, wrap: 0.5)
+        // The blocker can be anywhere on the chaser's path from 0.9 seconds after the pick.
+        let escorts: [(athlete: Athlete, arrival: (Double, Double) -> Double)] = [(blocker, { _, _ in 0.9 }), (other, { _, _ in 0.9 })]
+        var sealed = 0
+        for seed in UInt64(1)...400 {
+            var engaged = Set<Int>()
+            guard let block = InterceptionPursuit.engage(start, toward: 0, 0, by: 3, escorts: escorts, engaged: &engaged, seed: seed) else {
+                XCTAssertEqual(engaged, [blocker.id], "He slipped the first teammate to reach him.")
+                continue
+            }
+            sealed += 1
+            XCTAssertEqual(block.blocker.id, blocker.id)
+            XCTAssertEqual(engaged, [blocker.id])
+            XCTAssertGreaterThanOrEqual(block.held.reaction, 0.9 + 1.15 - 1e-9)
+            XCTAssertLessThan(block.held.forward, 20)
+            XCTAssertGreaterThan(block.held.forward, 0)
+            XCTAssertEqual(block.held.across, 0, accuracy: 1e-9)
+            // Nobody blocks a chaser who reaches the runner first.
+            var none = Set<Int>()
+            XCTAssertNil(InterceptionPursuit.engage(start, toward: 0, 0, by: 0.8, escorts: escorts, engaged: &none, seed: seed))
+            XCTAssertEqual(none, [])
+        }
+        XCTAssertGreaterThan(sealed, 100)
+        XCTAssertLessThan(sealed, 400, "Some chasers slip the block.")
     }
 
     func testAScoreAfterTheInterceptorFumblesBelongsToTheRecoverer() throws {
