@@ -128,6 +128,8 @@ public struct LeagueMarket: Codable, Equatable {
     public let cap: Int
     public var contracts: [Int: Deal]
     public var extensions: [Int: Deal] = [:]
+    public internal(set) var fifthYearDecisions: [Int: FifthYearDecision]?
+    var fifthYearRivalReviewYear: Int?
     public var renewedDuringRetention: Set<Int>?
     public var dead: [Int: [Int]] = [:]
     public internal(set) var developmentalPayEarned: [Int: Int]?
@@ -236,8 +238,13 @@ public struct LeagueMarket: Codable, Equatable {
     }
 
     public func contractLabel(for player: Int, currentTerms: String) -> String {
-        guard let next = extensions[player] else { return currentTerms }
-        return currentTerms + "\n+ \(next.years) yr extension"
+        var terms = currentTerms
+        if let option = fifthYearDecisions?[player], option.outcome == .exercised,
+           contracts[player]?.fifthYearDraftClass != nil {
+            terms += "\n\(option.optionYear) fifth-year option"
+        }
+        if let next = extensions[player] { terms += "\n+ \(next.years) yr extension" }
+        return terms
     }
 
     public func canExtend(_ playerID: Int) -> Bool {

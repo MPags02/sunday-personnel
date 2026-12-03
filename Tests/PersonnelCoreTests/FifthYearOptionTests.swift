@@ -1,0 +1,124 @@
+import XCTest
+@testable import PersonnelCore
+
+final class FifthYearOptionTests: XCTestCase {
+    private func seasons(_ played: [Int], _ available: [Int], bowls: Set<Int> = []) -> [RookieOptionSeason] {
+        zip(played, available).enumerated().map { index, counts in
+            RookieOptionSeason(year: 2026 + index, snaps: counts.0, clubPlays: counts.1, proBowl: bowls.contains(index))
+        }
+    }
+
+    private func qualifyingCareer() throws -> (Career, Int, Athlete) {
+        var career = Career(seed: 918)
+        let club = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(club)
+        let player = try XCTUnwrap(career.clubs[club].depth(at: .rb).first)
+        let drafted = career.year - 2
+        var college = try XCTUnwrap(career.draft?.board.first)
+        college.athlete = player
+        college.teamID = club
+        college.draftSlot = 18
+        college.collegeClassYear = drafted
+        career.draftArchive = [player.id: college]
+        let salary = RookieScale.annual(slot: 18)
+        var deal = try Deal(annual: salary, years: 1, guaranteed: 0, shape: .even)
+        deal.fifthYearDraftClass = drafted
+        career.market?.contracts[player.id] = deal
+        career.market?.phase = .retention
+        career.rookieOptionSnaps = [player.id: Dictionary(uniqueKeysWithValues: (drafted...drafted + 2).map {
+            ($0, RookieOptionSnaps(snaps: 75, clubPlays: 100))
+        })]
+        career.honorRolls = (drafted...drafted + 2).map { season in
+            let proBowl = season == drafted ? [HonorSelection(player: player.id, name: player.name, slot: .rb, club: club, score: 1)] : []
+            return SeasonHonorRoll(year: season, firstTeam: [], secondTeam: [], proBowl: proBowl, firstTeamBar: [:])
+        }
+        return (career, club, player)
+    }
+
+    func testPlayingTimeQualifiesAtTheExactThresholdsAndHonorsTakePriority() {
+        XCTAssertEqual(FifthYearTier(seasons: seasons([75, 75, 0], [100, 100, 100])), .playingTime)
+        XCTAssertEqual(FifthYearTier(seasons: seasons([150, 0, 0], [150, 25, 25])), .playingTime)
+        XCTAssertEqual(FifthYearTier(seasons: seasons([50, 50, 50], [100, 100, 100])), .playingTime)
+        XCTAssertEqual(FifthYearTier(seasons: seasons([74, 74, 0], [100, 100, 100])), .basic)
+        XCTAssertEqual(FifthYearTier(seasons: seasons([50, 50, 0], [100, 100, 0])), .basic)
+        XCTAssertEqual(FifthYearTier(seasons: seasons([100, 100, 100], [100, 100, 100], bowls: [0])), .oneProBowl)
+        XCTAssertEqual(FifthYearTier(seasons: seasons([0, 0, 0], [100, 100, 100], bowls: [0, 2])), .multipleProBowls)
+    }
+
+    func testExercisingAddsTheFixedOptionAndFullyGuaranteesBothYears() throws {
+        var (career, club, player) = try qualifyingCareer()
+        let quote = try XCTUnwrap(career.fifthYearOptions.first)
+        XCTAssertEqual(quote.tier, .oneProBowl)
+        XCTAssertEqual(quote.draftSlot, 18)
+        XCTAssertEqual(quote.optionYear, career.year + 2)
+        XCTAssertEqual(quote.salary, FifthYearTier.oneProBowl.price(at: .rb))
+        XCTAssertTrue(quote.canExercise)
+        let before = try XCTUnwrap(career.market)
+        try career.decideFifthYearOption(for: player.id, exercise: true)
+        let after = try XCTUnwrap(career.market)
+        let contract = try XCTUnwrap(after.contracts[player.id])
+        XCTAssertEqual(contract.salaries, [quote.fourthYearSalary, quote.salary])
+        XCTAssertEqual(contract.releaseCharges, contract.salaries)
+        XCTAssertEqual(after.committed(career.clubs[club]), before.committed(career.clubs[club]))
+        XCTAssertEqual(after.committed(career.clubs[club], year: 1) - before.committed(career.clubs[club], year: 1), quote.salary)
+        XCTAssertEqual(career.fifthYearDecision(for: player.id)?.outcome, .exercised)
+        XCTAssertTrue(career.fifthYearOptions.isEmpty)
+        XCTAssertThrowsError(try career.decideFifthYearOption(for: player.id, exercise: true))
+        let restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
+        XCTAssertEqual(restored.fifthYearDecision(for: player.id), career.fifthYearDecision(for: player.id))
+        XCTAssertEqual(restored.market?.contracts[player.id], contract)
+    }
+
+    func testLegacyRookieCanDeclineAndMissingSnapsStayUncharted() throws {
+        var (career, _, player) = try qualifyingCareer()
+        career.market?.contracts[player.id]?.fifthYearDraftClass = nil
+        career.rookieOptionSnaps = nil
+        career.honorRolls = nil
+        XCTAssertNil(career.fifthYearDecision(for: player.id))
+        let quote = try XCTUnwrap(career.fifthYearOptions.first)
+        XCTAssertEqual(quote.tier, .basic)
+        XCTAssertTrue(quote.seasons.allSatisfy { $0.snaps == nil && $0.clubPlays == nil })
+        let original = career.market?.contracts[player.id]
+        try career.decideFifthYearOption(for: player.id, exercise: false)
+        XCTAssertEqual(career.market?.contracts[player.id], original)
+        XCTAssertEqual(career.fifthYearDecision(for: player.id)?.outcome, .declined)
+    }
+
+    func testFutureCapShortfallLeavesTheOptionOpenUntilTheOffseasonEnds() throws {
+        var (career, club, player) = try qualifyingCareer()
+        career.market?.dead[club] = [0, LeagueMarket.standardCap]
+        XCTAssertFalse(try XCTUnwrap(career.fifthYearOptions.first).canExercise)
+        let before = career.market?.contracts[player.id]
+        XCTAssertThrowsError(try career.decideFifthYearOption(for: player.id, exercise: true)) {
+            XCTAssertEqual($0 as? DealError, .overCap)
+        }
+        XCTAssertNil(career.fifthYearDecision(for: player.id))
+        career.expireFifthYearOptions()
+        XCTAssertEqual(career.fifthYearDecision(for: player.id)?.outcome, .expired)
+        XCTAssertEqual(career.market?.contracts[player.id], before)
+    }
+
+    func testInactiveGamesCountTowardThePlayingTimeDenominator() throws {
+        var (career, club, player) = try qualifyingCareer()
+        let opponent = (club + 1) % career.clubs.count
+        career.rookieOptionSnaps = nil
+        career.rookieOptionTrackingYear = career.year
+        var game = GameRecord(homeID: club, awayID: opponent)
+        for offset in 0..<3 {
+            var play = PlayEvent(id: offset, quarter: 1, seconds: 800 - offset, offenseID: club, down: 1,
+                                 toGo: 10, spot: 30, kind: offset == 2 ? .punt : .run, yards: 1)
+            play.offensiveUnit = [offset == 0 ? player.id : 8_001] + Array(8_002...8_011)
+            play.defensiveUnit = Array(9_001...9_011)
+            game.append(play)
+        }
+        career.recordRookieOptionSnaps(game, tracking: [player.id])
+        XCTAssertEqual(career.rookieOptionSnaps?[player.id]?[career.year], RookieOptionSnaps(snaps: 1, clubPlays: 2))
+        career.clubs[club].players.removeAll { $0.id == player.id }
+        career.market?.reserves = ReserveLists()
+        career.market?.reserves?.injured[club] = [player]
+        var next = GameRecord(homeID: club, awayID: opponent)
+        next.append(game.events[1])
+        career.recordRookieOptionSnaps(next, tracking: [player.id])
+        XCTAssertEqual(career.rookieOptionSnaps?[player.id]?[career.year], RookieOptionSnaps(snaps: 1, clubPlays: 3))
+    }
+}

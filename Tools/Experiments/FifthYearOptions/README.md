@@ -1,0 +1,29 @@
+# Fifth-year options study
+
+The observer records every first-round pick whose decision window passes, including players who have already left their rookie contract. The report measures exercise rates for the full draft class and for players who reached the window. It also breaks out results by draft slot, position and salary tier.
+
+The fixed $255M cap table derives from opening-day annual salaries in 88 settled league seasons, seasons 3 through 10 for the 11 existing cap rollover study seeds. Within each league, the four tiers average position salaries ranked 3 through 25, 3 through 20, 1 through 10 and 1 through 5. The published amounts average those league results and round to the nearest $50K. The charting rules use the three regular-season participation thresholds and the original Pro Bowl votes. [Cap rollover salary study](https://github.com/MPags02/sunday-personnel/tree/fb381e5485ae7a84202185993d884a441f976fb4/Tools/Experiments/CapRollover) · [NFL Football Operations contract language](https://operations.nfl.com/calendar-events/nfl-free-agency/contract-language)
+
+## Reproduce
+
+Use a scratch copy so all clubs can operate as rivals. Set `study` to the absolute path of this directory and `scratch` to an empty directory. Run the following from the repository.
+
+```sh
+mkdir -p "$scratch"
+cp -R Sources "$scratch/Sources"
+sed 's/^    private mutating func playWeek()/    mutating func playWeek()/' \
+    Sources/PersonnelCore/League/Career.swift > "$scratch/Sources/PersonnelCore/League/Career.swift"
+cat > "$scratch/Package.swift" <<'PACKAGE'
+// swift-tools-version: 5.9
+import PackageDescription
+let package = Package(name: "OptionStudy", platforms: [.macOS(.v13)], targets: [.target(name: "PersonnelCore")])
+PACKAGE
+swift build --package-path "$scratch" -c release -Xswiftc -enable-testing
+build=$(swift build --package-path "$scratch" -c release --show-bin-path)
+swiftc -O -I "$build/Modules" "$study/main.swift" \
+    "$build"/PersonnelCore.build/*.swift.o -o "$scratch/option-study"
+for seed in 63101 63102 63103 63111 63112 63113; do
+    SWIFT_DETERMINISTIC_HASHING=1 "$scratch/option-study" 10 "$seed" > "$scratch/$seed.jsonl"
+done
+python3 "$study/summarize.py" "$scratch"/63*.jsonl
+```

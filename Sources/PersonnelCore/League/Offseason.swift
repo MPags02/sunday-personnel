@@ -266,6 +266,7 @@ public extension Career {
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
+        decideRivalFifthYearOptions()
     }
 
     mutating func openFreeAgency() throws {
@@ -442,6 +443,8 @@ public extension Career {
             guard clubs[user].players.count == 53 else { throw CampError.roster }
             guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
         }
+        // A career imported after retention can still reach its first option review before opening day.
+        decideRivalFifthYearOptions()
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         if let board = draft {
             var archive = draftArchive ?? [:]
@@ -453,6 +456,7 @@ public extension Career {
         }
         if market?.reserves == nil { market?.reserves = ReserveLists() }
         market?.reserves?.openingPriority = draft?.order.filter { $0.round == 1 }.map(\.original)
+        expireFifthYearOptions()
         year += 1
         week = 1
         calendarNotice = nil
