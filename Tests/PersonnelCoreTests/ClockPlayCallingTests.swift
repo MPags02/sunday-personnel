@@ -31,6 +31,26 @@ final class ClockPlayCallingTests: XCTestCase {
         XCTAssertLessThan(rate(-3, 100, 1, 3), rate(-3, 100, 1, 0))
     }
 
+    func testSecondAndLongLeansTowardThePassWithoutChangingThirdDown() {
+        for scheme in Attack.allCases {
+            let coach = StaffPlan(offense: scheme, defense: .quarters)
+            func rate(_ down: Int, _ distance: Int) -> Double {
+                coach.passCallRate(quarter: 1, seconds: 600, margin: 0, down: down, distance: distance, trailingTimeouts: 3)
+            }
+            // Behind schedule when four or more yards are needed on every remaining down.
+            XCTAssertEqual(rate(2, 6), rate(2, 7))
+            XCTAssertEqual(rate(2, 8) - rate(2, 7), 0.12, accuracy: 1e-9)
+            XCTAssertEqual(rate(2, 15), rate(2, 8))
+            XCTAssertEqual(rate(1, 10), scheme.passRate, accuracy: 1e-9)
+            XCTAssertEqual(rate(1, 12) - rate(1, 11), 0.08, accuracy: 1e-9)
+            XCTAssertLessThan(rate(2, 10), rate(3, 10))
+            // Third and fourth down keep the pass lean from four yards.
+            XCTAssertEqual(rate(3, 4) - rate(3, 3), 0.24, accuracy: 1e-9)
+            XCTAssertEqual(rate(4, 9), rate(3, 9))
+            XCTAssertEqual(rate(2, 2), scheme.passRate - 0.18, accuracy: 1e-9)
+        }
+    }
+
     func testCoachingIdentityAndTheOvertimeReplySurviveTheRegulationAdjustment() {
         let run = StaffPlan(offense: .zone, defense: .quarters)
         let pass = StaffPlan(offense: .spread, defense: .quarters)

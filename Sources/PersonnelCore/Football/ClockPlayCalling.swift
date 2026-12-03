@@ -62,11 +62,19 @@ extension StaffPlan {
         return Double(seconds) < timeBudget || draw >= max(0, min(0.94, keepDrive))
     }
 
+    /// A coordinator can't count on a run for four yards. On third down that makes four or more to go a passing down.
+    /// On an earlier down the offense is just as far behind when it needs four or more yards on each down it has left,
+    /// and it leans toward the pass in proportion: second and eight or more counts half, first and twelve a third.
+    static func behindSchedulePass(down: Int, distance: Int) -> Double {
+        let downsLeft = max(1, 4 - down)
+        return distance >= 4 * downsLeft ? 0.24 / Double(downsLeft) : 0
+    }
+
     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
                       trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false,
                       spot: Int = 50) -> Double {
         let usual = shortCall?.passRate
-            ?? (offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0))
+            ?? (offense.passRate + Self.behindSchedulePass(down: down, distance: distance) - (distance <= 2 ? 0.18 : 0))
         // Backed up, a sack can be a safety. The clock and score below can still overrule the caution.
         let base = max(0, usual - BackedUpCall.passReduction(spot: spot, down: down, distance: distance,
                                                              aggression: aggression))

@@ -8,7 +8,8 @@ final class ReceiverStalkBlockTests: XCTestCase {
         var career = Career(seed: seed)
         try career.acceptJob(career.openings[0])
         var delayed = 0, shed = 0, unchartedOrdinary = 0
-        for fixture in career.schedule.prefix(24) {
+        // A shed block is rare, so keep reading the opening season until both outcomes appear (at least 24 games).
+        for (played, fixture) in career.schedule.enumerated() where played < 24 || delayed == 0 || shed == 0 {
             let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
             let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
             let people = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
