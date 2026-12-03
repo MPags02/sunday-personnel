@@ -153,7 +153,7 @@ public struct PressureReference: Codable, Equatable {
     public private(set) var sets = 0, pressures = 0
     private var expectedHundredths = 0
 
-    // Per 100 assignments. Within each route depth: zone, pressure man, then both calls with an edge chip.
+    // Per 100 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
     // Edge rates are the tackles' first pressures measured on the current engine across six league calendars.
     private static let edgeRates = [9, 7, 4, 4, 32, 24, 20, 16]
     private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
@@ -163,9 +163,11 @@ public struct PressureReference: Codable, Equatable {
     private static let edgeWithInsideHelp = [7, 5, 26, 20]
     private static let interiorWithInsideHelp = [5, 5, 20, 18]
 
-    // A rusher no one blocked: interior then edge, each underneath then deep. Measured first pressures.
-    private static let unblockedRates = [21, 64, 8, 45]
+    // A rusher no one blocked: interior then edge, each underneath then deep. Measured first pressures,
+    // re-measured over 16 seasons once a fifth rusher could come behind zone (#66).
+    private static let unblockedRates = [17, 62, 9, 49]
 
+    /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
     init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge,
          unblocked: Bool = false) {
         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
@@ -490,10 +492,10 @@ public struct GameRecord: Codable, Equatable {
     }
 
     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
-                                     helped: Bool?, helpLane: RushLane = .edge, pickup: ProtectionPickup? = nil, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
+                                     helped: Bool?, helpLane: RushLane = .edge, pickup: ProtectionPickup? = nil, coverage: Coverage?, extraRusher: Bool, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
         let reference: PressureReference?
         if let helped, let coverage {
-            reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
+            reference = PressureReference(deep: deep, helped: helped, manPressure: extraRusher,
                                           pressured: pressured, lane: lane, helpLane: helpLane, unblocked: blocker == nil)
         } else { reference = nil }
         if let blocker {
@@ -748,21 +750,21 @@ public struct GameRecord: Codable, Equatable {
             let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
                        deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
-                       helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: pass.pressured,
+                       helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: pass.pressured,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
+                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
+                               helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: false, coverage: event.coverage, pressured: false,
+                               helped: false, coverage: event.coverage, extraRusher: pass.blitz != nil, pressured: false,
                                additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
                 }
             }
