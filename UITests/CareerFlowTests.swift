@@ -448,6 +448,7 @@ final class CareerFlowTests: XCTestCase {
         // Retention is open, after any dismissal and new job.
         let app = try launch(fixture: "retention-731")
         tap(app.buttons["Open free agency"], app: app)
+        tap(app.buttons["End retention and open free agency"], app: app)
         tap(app.buttons["Resolve bidding round 1"], app: app)
         awaitIdle(app)
         tap(app.buttons["Last bidding round"], app: app)
@@ -464,6 +465,7 @@ final class CareerFlowTests: XCTestCase {
         // The first bidding round has resolved and the draft has not started.
         let app = try launch(fixture: "draft-731")
         tap(app.buttons["Start the draft"], app: app)
+        tap(app.buttons["Begin the draft"], app: app)
         awaitIdle(app)
         tap(app.buttons["Make your draft pick"], app: app)
         let camp = app.buttons["Review proposed 53"]
@@ -616,6 +618,7 @@ final class CareerFlowTests: XCTestCase {
         awaitIdle(app)
         // Approving the roster immediately after the draft leaves three exhibitions to simulate.
         tap(app.buttons["Sim to opening day"], app: app)
+        tap(app.buttons["Begin the season"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))
         selectTab("League", in: app)
         tap(app.buttons["standings-club-1"], app: app)
