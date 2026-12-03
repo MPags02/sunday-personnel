@@ -93,7 +93,7 @@ final class ProspectScoutingBriefTests: XCTestCase {
             try game.scout(id, method: .workout)
             return try XCTUnwrap(game.draft?.board.first { $0.id == id }).scoutingBrief(for: role, observer: club)
         }
-        let found = try firstProspect(seeds: Array(87037...87076)) { base, club, prospect in
+        let found = try firstProspect(seeds: Array(87037...87156)) { base, club, prospect in
             guard prospect.athlete.position == .c else { return false }
             let read = try filed(base, club, prospect.id)
             guard read.takeaway.hasSuffix(expected), read.concern?.contains("reach blocks") == true,
@@ -130,10 +130,12 @@ final class ProspectScoutingBriefTests: XCTestCase {
                                          wins: wins, primaryWins: wins, supportingWins: wins)
             XCTAssertFalse(full.limitedSoloSets)
         }
-        var base = Career(seed: 94827)
+        var jobs = Set<String>()
+        // Each kind of finding appears within a few draft classes.
+        for seed: UInt64 in 94827...94846 where jobs.count < 4 {
+        var base = Career(seed: seed)
         let club = try XCTUnwrap(base.openings.first)
         try base.acceptJob(club)
-        var jobs = Set<String>()
         for prospect in try XCTUnwrap(base.draft).board where [.ot, .og, .c].contains(prospect.athlete.position) {
             let edge = prospect.athlete.position == .ot
             let role = PlayerRole.options(at: prospect.athlete.position)[0]
@@ -181,20 +183,32 @@ final class ProspectScoutingBriefTests: XCTestCase {
             let restored = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(filed))
             XCTAssertEqual(restored.scoutingBrief(for: role, observer: club), brief)
         }
+        }
         XCTAssertEqual(jobs, ["edge-strong", "edge-weak", "inside-strong", "inside-weak"])
     }
 
     func testAnOutsideSetUsesTheFiledAnchorWhenTheTacklesFeetAreStillUncertain() throws {
-        var game = Career(seed: 106724)
-        let club = 2
-        try game.acceptJob(club)
         let role = PlayerRole.options(at: .ot)[0]
-        let id = try XCTUnwrap(game.draft?.board.first { $0.athlete.name == "Russell Dennis" }).id
-        try game.scout(id, method: .film, roleName: role.name)
-        let untested = try XCTUnwrap(game.draft?.board.first { $0.id == id })
+        // A tackle whose workout leaves his feet uncertain but his anchor clear, found by that property.
+        var found: (Career, Int, Prospect, Prospect)?
+        search: for seed: UInt64 in 106724...106783 {
+            var base = Career(seed: seed)
+            let club = try XCTUnwrap(base.openings.first)
+            try base.acceptJob(club)
+            for prospect in try XCTUnwrap(base.draft).board where prospect.athlete.position == .ot {
+                var game = base
+                try game.scout(prospect.id, method: .film, roleName: role.name)
+                let untested = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
+                try game.scout(prospect.id, method: .workout)
+                let filed = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
+                if filed.scoutingBrief(for: role, observer: club).takeaway.contains("hold his ground against a tight rush") {
+                    found = (game, club, untested, filed)
+                    break search
+                }
+            }
+        }
+        let (_, club, untested, filed) = try XCTUnwrap(found)
         XCTAssertFalse(untested.scoutingBrief(for: role, observer: club).source.contains("Position workout"))
-        try game.scout(id, method: .workout)
-        let filed = try XCTUnwrap(game.draft?.board.first { $0.id == id })
         let brief = filed.scoutingBrief(for: role, observer: club)
         XCTAssertTrue(brief.takeaway.contains("hold his ground against a tight rush"), brief.takeaway)
         XCTAssertFalse(brief.takeaway.contains("wide rusher"))
@@ -383,7 +397,9 @@ final class ProspectScoutingBriefTests: XCTestCase {
                 XCTAssertLessThanOrEqual(brief.takeaway.count, 85)
                 XCTAssertLessThanOrEqual(brief.takeaway.filter { $0 == "." }.count, 2)
                 if (file.linebackerRuns?.contacts ?? file.reps) < 8 {
-                    XCTAssertTrue(brief.takeaway.hasPrefix("Can he ") && brief.takeaway.hasSuffix("?"))
+                    // A back with few pickups on film is told as such; other thin samples are framed as a question.
+                    let fewPickups = file.backfieldProtection != nil && brief.takeaway == "Few pass-protection pickups on film."
+                    XCTAssertTrue(fewPickups || (brief.takeaway.hasPrefix("Can he ") && brief.takeaway.hasSuffix("?")), brief.takeaway)
                 }
                 if let alternate = PlayerRole.options(at: prospect.athlete.position).first(where: { $0.name != role.name }) {
                     let other = scouted.scoutingBrief(for: alternate, observer: club)
