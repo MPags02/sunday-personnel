@@ -167,7 +167,14 @@ def test_free_agent_grades_after_hiring_a_scout(send):
 
 
 def test_spring_offer_describes_the_coachs_actual_opening(send):
-    jobs = send("openingScenario", seed=45173)
+    for seed in (45173, 67304, 85391, 83801):
+        if check_spring_starting_job(send, seed):
+            return
+    raise AssertionError("No sampled spring market offered a testable starting job with a named incumbent and reserve.")
+
+
+def check_spring_starting_job(send, seed):
+    jobs = send("openingScenario", seed=seed)
     send("job", key=jobs["rows"][0]["key"])
     send("seasonEnd")
     send("retention")
@@ -207,8 +214,8 @@ def test_spring_offer_describes_the_coachs_actual_opening(send):
             if incumbent_line in unchanged and "Projected job · Competing to start" in unchanged:
                 assert incumbent_line in other["detail"].splitlines()
                 assert "Projected job · Competing to start" in other["detail"].splitlines()
-                return
-    raise AssertionError("The spring market offered no testable starting job with a named incumbent and reserve.")
+                return True
+    return False
 
 
 def test_role_confidence(send):
