@@ -12,6 +12,8 @@ final class ReceptionHelpTests: XCTestCase {
             let home = fixture % 32, away = (home + 1 + fixture / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 73_000 + UInt64(fixture))
             game.observePass = { _, _, matchup, seed in
+                // Screens draw help from their own pursuit, checked in ScreenTackleHelpTests.
+                guard matchup.screen == nil else { return }
                 var alone = matchup
                 alone.catchHelp = nil
                 var together: TackleCredit?, solo: TackleCredit?

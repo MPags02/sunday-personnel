@@ -925,8 +925,15 @@ public enum Passing {
             if let recovery {
                 screenRecovery = recovery.chart
                 onTackle(TackleCredit(playerID: recovery.chart.rusherID))
-            } else if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler)) }
-            else if let beaten = gain.beaten {
+            } else if let tackler = gain.tackler {
+                // The defender who met the receiver holds him at the spot. Help never moves it.
+                let primary = tackler == screen.pursuit.id ? screen.pursuit : screen.force
+                let assist = tackler == primary.id && air + gain.yards < matchup.yardsToGoal ? screen.helper(primary: primary,
+                    receiver: catcher, yardsAfterCatch: gain.yards, sealed: block.sealed, geometry: geometry, release: actionTime,
+                    flight: travel, shell: matchup.shell, underneath: matchup.catchHelp?.pursuers ?? [], seed: seed,
+                    yardsToGoal: matchup.yardsToGoal) : nil
+                onTackle(TackleCredit(playerID: tackler, assistID: assist?.id, shared: assist?.shared))
+            } else if let beaten = gain.beaten {
                 // Follow the next defender to the end of the run. A score leaves nobody to finish it.
                 let finisher = air + gain.yards < matchup.yardsToGoal ? screen.finisher(after: gain, receiver: catcher, air: air,
                     release: actionTime, flight: travel, shell: matchup.shell, seed: seed, yardsToGoal: matchup.yardsToGoal) : nil
