@@ -1187,9 +1187,17 @@ public struct FootballGame {
             return
         }
         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
+        // The receiving staff's film shows the gunners as the punting coordinator has taught them, so its
+        // read carries the same technique lift the coverage unit plays with.
+        let coached = rosters[side].club.plan.specialTeamsTechnique
+        let receivingRead = rosters[receiver].club.plan.opponentRead
         let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
                                            aggression: rosters[receiver].club.plan.aggression,
-                                           read: rosters[receiver].read, seed: random.state)
+                                           read: { gunner in
+                                               guard var seen = receivingRead?[gunner.id] else { return gunner.skills }
+                                               seen.technique = min(100, max(0, seen.technique + coached))
+                                               return seen
+                                           }, seed: random.state)
         let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
         let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
         let landingX = kickSide * (80.0 / 3.0 - placed.room)
