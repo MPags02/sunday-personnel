@@ -52,6 +52,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var fieldGoalBlock: FieldGoalBlock?
     public var defensiveTryReturn: DefensiveTryReturn?
     public var runRead: RunRead?
+    /// The quarterback's check from a called pass to a run behind two tight ends (#31). Absent from older gamebooks.
+    public var runCheck: RunCheck?
     var handoffConcept: HandoffConcept?
     public var readOption: ReadOption?
     public var receiverMotion: ReceiverMotion?

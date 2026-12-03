@@ -243,7 +243,8 @@ public struct FootballGame {
                 event.carrierID = group.passer.id
                 event.yards = -1
                 event.detail = "\(group.passer.name) took a knee."
-            } else if random.unit() < chance(passRate) {
+            } else if random.unit() < chance(passRate) && !checkToRun(group, shortFront: shortFront, safetyDown: safetyDown,
+                                                                       margin: margin, staff: strength, event: &event) {
                 if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
                     let pressures = recentDropbacks[originalSide].filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
                     let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
@@ -269,6 +270,12 @@ public struct FootballGame {
                 event.attack = strength.offense
                 event.shortYardage = shortFront
                 resolveRun(group, safetyDown: safetyDown, frontBlock: &frontRunBlock, event: &event)
+                if var check = event.runCheck {
+                    check.trace(event, in: group)
+                    event.runCheck = check
+                    event.detail += check.misread ? " \(group.passer.name) misread the front and checked to the run."
+                        : " \(group.passer.name) checked to the run against a light box."
+                }
             }
             if !enforceLiveFoul(group, frontRunBlock: frontRunBlock, event: &event) {
                 if safetyDown {
@@ -472,6 +479,19 @@ public struct FootballGame {
         let kickable = distance <= range || kicker?.finalSnapKick(distance: distance, quarter: quarter, seconds: stopAt,
                                                                   margin: margin, playoff: playoff) == true
         return kickable ? stopAt : nil
+    }
+
+    /// On a called pass the quarterback may check to the handoff the staff paired with it (#31). The check comes
+    /// from its own stream, so the game's shared draws are unchanged until the play goes another way.
+    private mutating func checkToRun(_ group: Formation, shortFront: ShortYardageFront?, safetyDown: Bool, margin: Int,
+                                     staff: StaffPlan, event: inout PlayEvent) -> Bool {
+        guard shortFront == nil,
+              RunCheck.applies(quarter: quarter, seconds: seconds, margin: margin, down: down, distance: lineToGain - spot)
+        else { return false }
+        var line = RandomSource(seed: random.state ^ 0x1f83d9abfb41bd6b)
+        guard let check = RunCheck.call(group: group, safetyDown: safetyDown, staff: staff, draw: line.unit()) else { return false }
+        event.runCheck = check
+        return true
     }
 
     private func bringSafetyForward(against offense: Int, plan: StaffPlan, distance: Int) -> Bool {
@@ -730,7 +750,8 @@ public struct FootballGame {
         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
         let workload = max(0.45, 1 - wear[group.passer.id, default: 0] * 0.45)
-        if mesh.unit() < share * workload {
+        // A check at the line is a handoff behind the ends, not an option or a motion sweep.
+        if event.runCheck == nil && mesh.unit() < share * workload {
             let recent = record.events.suffix(35).filter { $0.offenseID == event.offenseID && $0.readOption?.kept == true }.count
             var option = ReadOption(group: group, offense: offense, defense: rosters[1 - side].club.plan,
                                     safetyDown: safetyDown, priorKeeps: recent, draw: &mesh)
@@ -748,7 +769,7 @@ public struct FootballGame {
         } else {
             event.chartedHandoff = true
             var motion = RandomSource(seed: random.state ^ 0xeef1a34289d407c1)
-            if let sweep = JetSweep.call(in: group, plan: offense, down: down, toGo: lineToGain - spot,
+            if event.runCheck == nil, let sweep = JetSweep.call(in: group, plan: offense, down: down, toGo: lineToGain - spot,
                                          wear: wear, random: &motion) {
                 event.receiverMotion = sweep.chart
                 if sweep.handoff {
@@ -1160,6 +1181,7 @@ public struct FootballGame {
         event.runRead = nil
         event.runBlocks = nil
         event.runUnblocked = nil
+        event.runCheck = nil
         event.handoffConcept = nil
         event.readOption = nil
         event.shortYardage = nil
