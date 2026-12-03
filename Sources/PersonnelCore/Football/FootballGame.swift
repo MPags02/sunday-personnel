@@ -1328,7 +1328,10 @@ public struct FootballGame {
         let gunner = coverage[leftArrived ? 2 : 3]
         let teammate = returning[leftArrived ? 1 : 2]
         let blocking = teammate.skills.technique
+        // The returner decides whether to field it on the gunner's closing space (#22). Once he runs, the
+        // sideline takes away the outside lane of a catch near the boundary (#264).
         let space = release.returnSpace
+        let runSpace = release.returnSpace(toBoundary: 80.0 / 3.0 - abs(landingX))
         let start = 100 - landing
         if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
                                            risk: runner.style.risk, directional: directional, seed: random.state) {
@@ -1374,10 +1377,10 @@ public struct FootballGame {
             changePossession(at: start)
             return
         }
-        let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + space * 0.002)
+        let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + runSpace * 0.002)
         // Beating the first gunner sends the runner on an angle; the same single draw as before.
         let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
-        var gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
+        var gain = max(1 - start, min(landing, Int((4 + runSpace * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
         var tackler: Athlete? = gunner
         // Who the return placed near the tackle, for a ball knocked loose there.
         let otherGunner = coverage[leftArrived ? 3 : 2]
@@ -1386,11 +1389,11 @@ public struct FootballGame {
         if let outwardSlope, gain < landing {
             let firstGain = gain
             let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
-                                             space: space, landingX: landingX, firstGain: gain, outwardSlope: outwardSlope,
+                                             space: runSpace, landingX: landingX, firstGain: gain, outwardSlope: outwardSlope,
                                              release: release, seed: random.state)
             let finish = PuntPursuit.finish(runner: runner, gunner: gunner, cover: next.pursuer, blocker: next.blocker,
                                             punter: punter, firstGain: gain, roomToSideline: next.roomToSideline,
-                                            outwardSlope: outwardSlope, goal: landing, space: space, seed: random.state)
+                                            outwardSlope: outwardSlope, goal: landing, space: runSpace, seed: random.state)
             gain = finish.yards
             event.puntChart?.pursuit = finish.chart
             tackler = coverage.first { $0.id == finish.chart.tacklerID }
