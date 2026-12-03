@@ -267,7 +267,7 @@ enum DevelopmentWork {
         let luck = random.unit()
         // With a ceiling, age lowers the ceiling itself (see `Aging`). Older saves keep the earlier decline until they have one.
         let decline = ceiling == nil ? Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + luck * 0.35) : 0
-        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck)
+        var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck, longevity: Aging.longevity(of: player))
         if !physicalAging { for skill in CampWork.physicalSkills { aging[keyPath: skill.key] = 0 } }
         var agedCeiling = ceiling
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess

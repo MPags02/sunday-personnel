@@ -49,7 +49,7 @@ final class OffensivePersonnelSituationTests: XCTestCase {
         for attack in [Attack.spread, .protected] {
             for index in 0...1 { clubs[index].plan.offense = attack }
             var samples: [String: (heavy: Int, total: Int)] = [:]
-            for seed in 1...20 {
+            for seed in 1...60 {
                 var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
                 for play in match.finish().events {
                     guard let personnel = play.personnel, play.quarter <= 4, play.spot < 95, play.offensiveUnit.count == 11,

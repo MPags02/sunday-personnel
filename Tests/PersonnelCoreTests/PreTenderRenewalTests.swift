@@ -55,14 +55,17 @@ final class PreTenderRenewalTests: XCTestCase {
 
     func testAffordableVoluntaryYearPreservesDesignationAndUnaffordableTenderStillFallsThrough() throws {
         var game = try spring()
-        let club = 1
-        let player = try XCTUnwrap(game.clubs[club].players.first { player in
-            guard player.grade >= 86, game.staffGrade(of: player, for: club) >= 86, let ledger = game.market else { return false }
-            let quote = game.evaluation(of: player, for: club, extensionMarket: ledger)
-            let agent = game.agentEvaluation(of: player, for: club, extensionMarket: ledger)
-            let terms = try! Deal(annual: quote.estimate, years: 1, guaranteed: quote.estimate, shape: .even)
-            return quote.expectedRole >= 0.6 && Evaluation.appeal(of: terms, to: player, club: game.clubs[club], value: agent) >= Double(agent.estimate) * 1.02
-        })
+        // A star on any club whose one-year quote would appeal to him.
+        let found = game.clubs.indices.lazy.compactMap { club -> (Int, Athlete)? in
+            game.clubs[club].players.first { player in
+                guard player.grade >= 86, game.staffGrade(of: player, for: club) >= 86, let ledger = game.market else { return false }
+                let quote = game.evaluation(of: player, for: club, extensionMarket: ledger)
+                let agent = game.agentEvaluation(of: player, for: club, extensionMarket: ledger)
+                let terms = try! Deal(annual: quote.estimate, years: 1, guaranteed: quote.estimate, shape: .even)
+                return quote.expectedRole >= 0.6 && Evaluation.appeal(of: terms, to: player, club: game.clubs[club], value: agent) >= Double(agent.estimate) * 1.02
+            }.map { (club, $0) }
+        }.first
+        let (club, player) = try XCTUnwrap(found)
         var ledger = try XCTUnwrap(game.market)
         ledger.rights = [player.id: club]
         let quote = game.evaluation(of: player, for: club, extensionMarket: ledger)
