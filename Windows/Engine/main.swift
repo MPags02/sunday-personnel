@@ -123,12 +123,14 @@ let lease: HANDLE? = {
 }()
 
 func shelf() throws -> Page {
-    var p = Page(screen: "Careers", title: "Sunday Personnel", subtitle: "Choose a career or take a new front-office job.", columns: ["Saved career"])
-    p.actions = [Choice("new", "New career"), Choice("import", "Import career")]
+    var p = Page(screen: "Careers", title: "Sunday Personnel", subtitle: "Choose a career or take a new front-office job.",
+                 columns: ["Saved career", "Settings"])
+    p.actions = [Choice("setupCareer", "New career"), Choice("import", "Import career")]
     p.rows = try disk.ids().map { id in
-        let label = (try? disk.label(for: id)) ?? "Unreadable career"
+        let saved = try? disk.shelfEntry(for: id)
+        let label = saved?.title ?? "Unreadable career"
         let open = label.hasSuffix(" · Retired") ? "Open career archive" : "Resume career"
-        return Entry(key: id.uuidString, cells: [label], detail: "",
+        return Entry(key: id.uuidString, cells: [label, saved?.settings.label ?? ""], detail: "",
                      actions: [Choice("load", open), Choice("export", "Export career")])
     }
     return p
@@ -174,8 +176,22 @@ func respond(_ r: Request) throws -> Page {
         tradeBuilder = nil
         return desktopPage(game, "Office")
     }
-    if r.action == "new" {
-        let game = try Career.firstAppointment(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
+    if r.action == "setupCareer" {
+        var page = Page(screen: "New career", title: "New career",
+                        subtitle: "Choose a difficulty. In Sandbox, you cannot be fired.", columns: ["Difficulty"])
+        page.actions = [Choice("shelf", "Cancel")]
+        page.rows = [CareerDifficulty.standard, .relaxed, .challenging].map { difficulty in
+            Entry(key: difficulty.rawValue, cells: [difficulty.name], detail: difficulty.summary,
+                  actions: [Choice("new", "Create career"), Choice("newSandbox", "Create Sandbox career")])
+        }
+        return page
+    }
+    if r.action == "new" || r.action == "newSandbox" {
+        guard let difficulty = CareerDifficulty(rawValue: r.key ?? CareerDifficulty.standard.rawValue) else {
+            throw DesktopError("Choose a career difficulty.")
+        }
+        let settings = CareerSettings(difficulty: difficulty, sandbox: r.action == "newSandbox")
+        let game = try Career.firstAppointment(seed: r.seed ?? UInt64.random(in: 0...UInt64.max), settings: settings)
         try disk.save(game)
         current = game
         return desktopPage(game, "Office")
