@@ -313,8 +313,12 @@ public struct FootballGame {
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .interception, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+            // A carrier chasing the clock heads for the sideline instead of extra yards. A defense that expects
+            // it keeps leverage outside, so a better-prepared staff holds more of these plays in bounds.
+            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin)
+                ? 0.62 - 0.24 * (defenders.club.plan.defensiveAdaptation ?? 0.5) : 0.12
             // The draw is taken on the same plays as before, so later plays keep their random numbers.
-            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12 && event.pass?.scrambleSlide != true
+            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < exitChance && event.pass?.scrambleSlide != true
                 && !(event.kind == .run && event.tackle?.assistID != nil) && event.recordedOnPerimeter
             let outOfBounds = event.receiverMotion?.handoff == true ? event.receiverMotion?.leftField == true
                 : (event.runRead?.openStop?.forcedOut ?? (routineExit && event.contactFumble == nil))
@@ -465,7 +469,8 @@ public struct FootballGame {
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
-        group.callFirstRoute(for: attack)
+        let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+        group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin))
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         // With everyone released, the coordinator installs both reads before choosing the safety valve.
@@ -1552,6 +1557,14 @@ public struct FootballGame {
             }
             wear[player.id, default: 0] += exertion * (1.25 - player.skills.stamina / 240)
         }
+    }
+}
+
+extension FootballGame {
+    /// The offense has to stop the clock with the play itself: the final two minutes of the first half,
+    /// or of the fourth quarter or overtime when it is trailing. A run that ends out of bounds stops the clock here.
+    static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
+        seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0))
     }
 }
 
