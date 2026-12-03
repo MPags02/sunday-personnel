@@ -48,6 +48,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var scrimmageTry: ScrimmageTry?
     public var tryCall: TryCall?
     public var tryBlockerID: Int?
+    /// A defender's hand on a field goal and what became of the loose ball. Older plays have none.
+    public var fieldGoalBlock: FieldGoalBlock?
     public var defensiveTryReturn: DefensiveTryReturn?
     public var runRead: RunRead?
     var handoffConcept: HandoffConcept?
@@ -446,6 +448,7 @@ public struct PlayerLine: Codable, Equatable {
     public var kickScoring: KickScoringLine?
     var campFieldGoals: CampFieldGoals?
     public var defensiveTryReturns: Int?
+    public var kickBlocks: KickBlockLine?
     public var returnBreakdown: ReturnBreakdown?
     public var fieldGoals = 0, fieldGoalAttempts = 0
     public var film: FilmCounts?
@@ -605,6 +608,18 @@ public struct GameRecord: Codable, Equatable {
         }
         if let unit = event.scrimmageTry {
             for id in unit.offense + unit.defense { players[id, default: PlayerLine()].snaps += 1 }
+        }
+        if let block = event.fieldGoalBlock {
+            var blocking = players[block.blockerID]?.kickBlocks ?? KickBlockLine()
+            blocking.blocks += 1
+            players[block.blockerID, default: PlayerLine()].kickBlocks = blocking
+            if let recoverer = block.recovererID, block.recoveringClubID != event.offenseID {
+                var recovery = players[recoverer]?.kickBlocks ?? KickBlockLine()
+                recovery.recoveries += 1
+                recovery.returnYards += block.returnYards
+                if block.touchdown { recovery.touchdowns += 1 }
+                players[recoverer, default: PlayerLine()].kickBlocks = recovery
+            }
         }
         if let id = event.defensiveTryReturn?.returnerID {
             let count = players[id]?.defensiveTryReturns ?? 0
@@ -885,6 +900,11 @@ public struct GameRecord: Codable, Equatable {
                 }
             case .fieldGoal, .missedKick:
                 players[carrier, default: PlayerLine()].fieldGoalAttempts += 1
+                if event.fieldGoalBlock != nil {
+                    var kicks = players[carrier]?.kickScoring ?? KickScoringLine()
+                    kicks.blockedFieldGoals = (kicks.blockedFieldGoals ?? 0) + 1
+                    players[carrier, default: PlayerLine()].kickScoring = kicks
+                }
                 if event.kind == .fieldGoal {
                     players[carrier, default: PlayerLine()].fieldGoals += 1
                     var kicks = players[carrier]?.kickScoring ?? KickScoringLine()

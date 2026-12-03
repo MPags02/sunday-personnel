@@ -25,6 +25,30 @@ extension PlayEvent {
     }
 }
 
+/// The rusher who attacks a placekick and the protector he works against. Extra points and field goals use
+/// the same rush. The edge can race the wing or the interior can penetrate the guard.
+struct KickRush {
+    let attacker, protector: Athlete
+    let outside: Bool
+    let leverage: Double
+
+    init(protection: [Athlete], rush: [Athlete], draw: inout RandomSource) {
+        let lane: ClosedRange<Int>
+        switch draw.unit() {
+        case ..<0.24: lane = 0...1 // Interior linemen
+        case ..<0.68: lane = 2...3 // Defensive ends
+        case ..<0.76: lane = 4...6 // Linebacker through the wing
+        case ..<0.90: lane = 9...10 // Corner off the edge
+        default: lane = 7...8 // Safety joining the rush
+        }
+        outside = lane.lowerBound >= 2
+        attacker = rush[draw.integer(lane)]
+        protector = protection[outside ? draw.integer(9...10) : draw.integer(3...4)]
+        let rushSkill = outside ? attacker.skills.speed : attacker.skills.power
+        leverage = 0.55 * rushSkill + 0.45 * attacker.skills.technique - protector.skills.technique
+    }
+}
+
 enum Conversion {
     static func kick(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
                      result: Double, wear: [Int: Double] = [:], draw: inout RandomSource) {
@@ -39,20 +63,9 @@ enum Conversion {
             return
         }
 
-        // The edge can race the wing or the interior can penetrate the guard. Most missed kicks are never blocked.
-        let lane: ClosedRange<Int>
-        switch draw.unit() {
-        case ..<0.24: lane = 0...1 // Interior linemen
-        case ..<0.68: lane = 2...3 // Defensive ends
-        case ..<0.76: lane = 4...6 // Linebacker through the wing
-        case ..<0.90: lane = 9...10 // Corner off the edge
-        default: lane = 7...8 // Safety joining the rush
-        }
-        let outside = lane.lowerBound >= 2
-        let attacker = rush[draw.integer(lane)]
-        let protector = protection[outside ? draw.integer(9...10) : draw.integer(3...4)]
-        let rushSkill = outside ? attacker.skills.speed : attacker.skills.power
-        let leverage = 0.55 * rushSkill + 0.45 * attacker.skills.technique - protector.skills.technique
+        // Most missed kicks are never blocked.
+        let matchup = KickRush(protection: protection, rush: rush, draw: &draw)
+        let attacker = matchup.attacker, leverage = matchup.leverage
         // An unfamiliar swing creates extra misses wide or short. It offers no extra rusher a free block.
         let lostAccuracy = kicker.position == .k ? 1 : min(1, 0.07 / (1 - kickChance(kicker)))
         guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) * lostAccuracy else {

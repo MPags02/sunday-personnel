@@ -401,8 +401,22 @@ public extension PlayEvent {
                     }
                 }
             case .fieldGoal, .missedKick:
-                film.result = "\(kind == .fieldGoal ? "Field goal" : "Missed field goal") · \(117 - spot) yards"
+                let outcome = kind == .fieldGoal ? "Field goal" : fieldGoalBlock == nil ? "Missed field goal" : "Blocked field goal"
+                film.result = "\(outcome) · \(117 - spot) yards"
                 film.credits = [player("Kicker", carrierID)].compactMap { $0 }
+                if let block = fieldGoalBlock {
+                    film.credits += [player("Blocked by", block.blockerID)].compactMap { $0 }
+                    if let beaten = player("Protector beaten", block.protectorID) { film.chart.append(beaten) }
+                    film.chart.append(FilmFact(label: "Rush lane", value: block.lane.rawValue))
+                    if block.crossedLine {
+                        film.chart.append(FilmFact(label: "Ball", value: "Fell past the line · \(yardLine(block.looseSpot))"))
+                    } else {
+                        film.chart.append(FilmFact(label: "Loose ball", value: yardLine(block.looseSpot)))
+                        let side = block.recoveringClubID == offenseID ? "Recovered by kicking team" : "Recovered by"
+                        if let recovered = player(side, block.recovererID) { film.credits.append(recovered) }
+                        if block.returnYards > 0 { film.chart.append(FilmFact(label: "Return", value: "\(block.returnYards) yd")) }
+                    }
+                }
             default:
                 // Older penalty and play records keep their official call in the first sentence.
                 film.result = detail.components(separatedBy: ". ").first?.trimmingCharacters(in: CharacterSet(charactersIn: ".")) ?? kind.rawValue

@@ -875,6 +875,38 @@ def club_sack_leaders(games, names):
     return result
 
 
+def field_goal_block_problem(play):
+    """A blocked field goal names a rusher and protector on the field and settles its loose ball once."""
+    block = play.get("fieldGoalBlock")
+    if block is None:
+        return None
+    team = play["offenseID"]
+    if play["kind"] != "missedKick":
+        return "a blocked field goal is filed as a make"
+    if block["blockerID"] not in play.get("defensiveUnit", []):
+        return "the blocker was not on the rush unit"
+    if block["protectorID"] not in play.get("offensiveUnit", []):
+        return "the beaten protector was not on the kick unit"
+    recoverer, returned = block.get("recovererID"), block.get("returnYards", 0)
+    defense_scored = play.get("scoringTeam") is not None and play["scoringTeam"] != team and play.get("points", 0) >= 6
+    if block["crossedLine"]:
+        if recoverer is not None or returned:
+            return "a kick that fell past the line was recovered and returned"
+        return "a kick that fell past the line scored" if play.get("points") else None
+    unit = play.get("offensiveUnit", []) if block["recoveringClubID"] == team else play.get("defensiveUnit", [])
+    if recoverer not in unit:
+        return "the recoverer was not on his club's unit"
+    if returned and block["recoveringClubID"] == team:
+        return "the kicking team returned its own blocked kick"
+    if not 0 <= returned <= block["looseSpot"]:
+        return "the return ran past the goal line"
+    if defense_scored != (returned == block["looseSpot"]):
+        return "the return and the touchdown disagree"
+    if play.get("points") and not defense_scored:
+        return "the kicking team scored on a blocked kick"
+    return None
+
+
 def scoring_credits(play, club_field):
     """A touchdown and a return on its try can award points to opposing clubs."""
     if play.get(club_field) is not None and play["points"]:
@@ -1853,6 +1885,19 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                         and rusher in play.get("defensiveUnit", []) and (rusher == finisher
                         or (passing_film.get("sackFinish") or {}).get("firstID") == finisher)):
                     credit("blockerID", "sacksAllowed")
+        if kind in ("fieldGoal", "missedKick"):
+            credit("carrierID", "fieldGoalAttempts")
+            credit("carrierID", "fieldGoals", int(kind == "fieldGoal"))
+            if (block := play.get("fieldGoalBlock")) is not None:
+                if problem := field_goal_block_problem(play):
+                    raise ValueError(f"Blocked field goal at play {play['id']}: {problem}")
+                credit("carrierID", "blockedFieldGoals")
+                players[str(block["blockerID"])][quarter]["kickBlocks"] += 1
+                if block.get("recovererID") is not None and block["recoveringClubID"] != team:
+                    line = players[str(block["recovererID"])][quarter]
+                    line["kickBlockRecoveries"] += 1
+                    line["kickBlockReturnYards"] += block.get("returnYards", 0)
+                    line["kickBlockTD"] += int(play.get("scoringTeam") == block["recoveringClubID"])
         if kind in ("run", "fumble", "scramble", "kneel"):
             credit("carrierID", "rushes")
             credit("carrierID", "rushYards", play["yards"])
@@ -1871,7 +1916,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             raise ValueError(f"Scoring plays disagree with the final score for {side} in {fixture}")
     stats = ("attempts", "spikes", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
              "rushes", "rushYards", "rushTD", "targets", "catches", "receivingYards", "receivingTD",
-             "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
+             "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps", "fieldGoals", "fieldGoalAttempts")
     if game.get("chartsPassBreakups"):
         stats += ("interceptionsMade", "passBreakups")
     if game.get("chartsLinePassSnaps"):
@@ -1905,6 +1950,14 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 actual = sum(row[key] for row in quarters.values())
                 if actual != reads[stat]:
                     raise ValueError(f"{fixture}, player {player}, first-read {stat}: plays add to {actual}, film shows {reads[stat]}")
+        blocks = official.get("kickBlocks") or {}
+        block_lines = {"kickBlocks": blocks.get("blocks", 0), "kickBlockRecoveries": blocks.get("recoveries", 0),
+                       "kickBlockReturnYards": blocks.get("returnYards", 0), "kickBlockTD": blocks.get("touchdowns", 0),
+                       "blockedFieldGoals": (official.get("kickScoring") or {}).get("blockedFieldGoals", 0)}
+        for stat, expected in block_lines.items():
+            actual = sum(row[stat] for row in quarters.values())
+            if actual != expected:
+                raise ValueError(f"{fixture}, player {player}, {stat}: plays add to {actual}, game box shows {expected}")
         for stat in stats:
             actual = sum(row[stat] for row in quarters.values())
             expected = official.get(stat, 0)
