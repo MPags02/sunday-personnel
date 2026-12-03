@@ -19,6 +19,9 @@ struct PersonnelRoom: View {
                 }
                 Section {
                     NavigationLink("Contracts and salaries") { PayrollRoom(club: club) }
+                    if !career.fifthYearOptions.isEmpty {
+                        NavigationLink("Fifth-year options") { FifthYearOptionsRoom() }
+                    }
                     NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
                     NavigationLink("Trade desk") { TradeDesk(club: club) }
                     NavigationLink("Reserve lists and waivers") { ReserveRoom(club: club) }

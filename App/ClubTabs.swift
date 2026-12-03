@@ -312,6 +312,9 @@ struct ClubTabs: View {
                             }
                         case .season: EmptyView()
                         }
+                        if !career.fifthYearOptions.isEmpty {
+                            NavigationLink("Review fifth-year options") { FifthYearOptionsRoom() }
+                        }
                         if [.freeAgency, .draft, .camp].contains(market.phase), let round = market.lastBiddingRound, round.year == career.year + 1 {
                             NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
                         }

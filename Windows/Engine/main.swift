@@ -325,6 +325,9 @@ func respond(_ r: Request) throws -> Page {
             current = game
         }
     case "retention": try game.openRetention()
+    case "exerciseFifthYearOption", "declineFifthYearOption":
+        try game.decideFifthYearOption(for: id, exercise: r.action == "exerciseFifthYearOption")
+        destination = "Fifth-year options"
     case "freeAgency": try game.openFreeAgency()
     case "resolve":
         try game.resolveMarketRound()
