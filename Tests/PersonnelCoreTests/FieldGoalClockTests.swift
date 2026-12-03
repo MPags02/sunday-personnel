@@ -180,7 +180,12 @@ final class FieldGoalClockTests: XCTestCase {
                     XCTAssertEqual(next.spot, play.spot + play.yards)
                     XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
                     let kicker = try XCTUnwrap(clubs[next.offenseID].players.first { $0.id == next.carrierID })
-                    XCTAssertLessThanOrEqual(117 - next.spot, 49 + Int(kicker.skills.power / 6.5))
+                    // Beyond his ordinary range, only a specialist's last-snap attempt the kick rule allows.
+                    let distance = 117 - next.spot
+                    if distance > 49 + Int(kicker.skills.power / 6.5) {
+                        XCTAssertTrue(Placekicking(kicker).finalSnapKick(distance: distance, quarter: 5, seconds: clock,
+                                                                         margin: margin, playoff: false))
+                    }
                     savedKick = true
                 }
                 if let team = play.timeoutTeam {

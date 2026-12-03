@@ -10,8 +10,10 @@ struct PuntFlight {
 
     init(punter: Athlete, toGoal: Int, directional: Bool) {
         self.toGoal = toGoal
-        let fullFlight = 38.5 + punter.skills.power * 0.17 - (directional ? 4 : 0)
-        let placementFlight = max(1, min(fullFlight - 4.5, Double(toGoal) - 9.5))
+        // An open-field drive carries the punter's full distance whatever the staff prefers. A directional
+        // kick gives up its distance where PuntPlacement finds it crossing the sideline, not on every punt.
+        let fullFlight = 38.5 + punter.skills.power * 0.17
+        let placementFlight = max(1, min(fullFlight - (directional ? 8.5 : 4.5), Double(toGoal) - 9.5))
         targetFromGoal = max(1, toGoal - Int(placementFlight.rounded()))
         let touch = punter.skills.technique - 70
         func spread(_ center: Double, by radius: Double) -> ClosedRange<Int> {
@@ -19,7 +21,7 @@ struct PuntFlight {
         }
         drive = spread(fullFlight, by: 13 - touch * 0.07)
         placement = spread(placementFlight, by: 10.5 - touch * 0.065)
-        let room = Double(toGoal) - fullFlight - 7.5 - (directional ? 4 : -1)
+        let room = Double(toGoal) - fullFlight - (directional ? 7.5 : 6.5)
         placementChance = 1 / (1 + exp(room / 4.6))
     }
 

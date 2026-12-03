@@ -14,6 +14,14 @@ final class HalftimeKickTests: XCTestCase {
             var match = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(69_500 + fixture))
             let game = match.finish()
             var remaining = [home: 3, away: 3]
+            // Where the previous down left the ball: its gain, or where a fumble it kept was recovered (#224).
+            func nextSpot(after previous: PlayEvent) -> Int {
+                let end = previous.spot + previous.yards
+                let late = FootballGame.onlyFumblerAdvances(down: previous.down, quarter: previous.quarter, playoff: false,
+                                                            seconds: previous.seconds)
+                if case let .offense(line)? = previous.contactFumble?.restart(fumbledAt: end, fourthDownOrLate: late) { return line }
+                return end
+            }
             for (i, play) in game.events.enumerated() where play.quarter <= 2 {
                 defer { if let team = play.timeoutTeam { remaining[team, default: 0] -= 1 } }
                 guard i > 0, play.quarter == 2, remaining[play.offenseID] == 0 else { continue }
@@ -25,7 +33,7 @@ final class HalftimeKickTests: XCTestCase {
                     XCTAssertLessThan(play.down, 4)
                     XCTAssertTrue([.run, .scramble, .sack, .completion].contains(previous.kind))
                     XCTAssertNotEqual(previous.ranOutOfBounds, true)
-                    XCTAssertEqual(play.spot, previous.spot + previous.yards)
+                    XCTAssertEqual(play.spot, nextSpot(after: previous))
                     XCTAssertEqual(play.offensiveUnit, previous.offensiveUnit)
                     XCTAssertEqual(play.defensiveUnit, previous.defensiveUnit)
                     XCTAssertEqual(play.passerID, previous.offensiveUnit.first)
@@ -45,7 +53,7 @@ final class HalftimeKickTests: XCTestCase {
                           [.run, .scramble, .completion, .sack].contains(previous.kind),
                           previous.ranOutOfBounds != true {
                     kicksWithoutSpike += 1
-                    XCTAssertEqual(play.spot, previous.spot + previous.yards)
+                    XCTAssertEqual(play.spot, nextSpot(after: previous))
                     XCTAssertGreaterThanOrEqual(previous.seconds - play.seconds, 18)
                     XCTAssertEqual(play.offensiveUnit.count, 11)
                     XCTAssertNotEqual(play.offensiveUnit, previous.offensiveUnit)
