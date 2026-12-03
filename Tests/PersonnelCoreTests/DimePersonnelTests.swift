@@ -92,11 +92,16 @@ final class DimePersonnelTests: XCTestCase {
 
     func testGamesUseSomeDimeAgainstAModeratelyBetterCoveringLinebacker() throws {
         let league = Career(seed: 51_832)
+        let graded = league.clubs[1].depth(at: .lb)[1].id
+        // Dime snaps that took the graded linebacker off the field. When rotation puts the other
+        // linebacker in the dime slot, the sixth defensive back replaces him instead.
         func dimeSnaps(_ defense: GameClub) throws -> Int {
             var count = 0
             for seed in 1...6 as ClosedRange<UInt64> {
                 var game = try FootballGame(home: defense, away: league.clubs[0], seed: seed)
-                count += game.finish().events.filter { $0.offenseID == league.clubs[0].id && $0.personnel?.dimeBack != nil }.count
+                count += game.finish().events.filter {
+                    $0.offenseID == league.clubs[0].id && $0.personnel?.dimeBack != nil && !$0.defensiveUnit.contains(graded)
+                }.count
             }
             return count
         }
