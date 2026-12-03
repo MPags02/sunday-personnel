@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// A step that ends a period of the year or the career. The office asks before taking one (#282).
-private enum SeasonStep {
+private enum SeasonStep: Identifiable {
     case freeAgency, draft
     case season(simulatesPreseason: Bool)
     case retirement
+
+    var id: String { title }
 
     var title: String {
         switch self {
@@ -35,6 +37,37 @@ private enum SeasonStep {
         case .season: "Begin the season"
         case .retirement: "Retire and archive career"
         }
+    }
+}
+
+/// The question, what happens next, and both answers as full-width buttons within thumb reach.
+private struct SeasonStepSheet: View {
+    let step: SeasonStep
+    let confirm: () -> Void, cancel: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(step.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                if let consequence = step.consequence { Text(consequence) }
+                VStack(spacing: 10) {
+                    Button(role: step.isRetirement ? .destructive : nil, action: confirm) {
+                        Text(step.confirmation).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button(action: cancel) { Text(step.isRetirement ? "Continue career" : "Not yet").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered)
+                }
+                .controlSize(.large)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .padding(.top, 8)
+        }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("season-step")
     }
 }
 
@@ -287,17 +320,18 @@ struct ClubTabs: View {
             showCutdown = store.error == nil && store.career?.market?.phase == .camp && store.career?.remainingPreseasonGames == 0
         }
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(pendingStep?.title ?? "", isPresented: Binding(get: { pendingStep != nil }, set: { if !$0 { pendingStep = nil } }),
-                            titleVisibility: .visible, presenting: pendingStep) { step in
-            switch step {
-            case .freeAgency: Button(step.confirmation) { store.edit { try $0.openFreeAgency() } }
-            case .draft: Button(step.confirmation) { store.edit { try $0.beginDraft() } }
-            case .season: Button(step.confirmation) { store.edit { try $0.startNextSeason() } }
-            case .retirement: Button(step.confirmation, role: .destructive) { store.edit { $0.retireGM() } }
-            }
-            Button(step.isRetirement ? "Continue career" : "Not yet", role: .cancel) {}
-        } message: { step in
-            if let consequence = step.consequence { Text(consequence) }
+        // A sheet, not a confirmation dialog: on iOS 26 a dialog on this list opens as a popover away from the
+        // button and hides its cancel action.
+        .sheet(item: $pendingStep) { step in
+            SeasonStepSheet(step: step, confirm: {
+                pendingStep = nil
+                switch step {
+                case .freeAgency: store.edit { try $0.openFreeAgency() }
+                case .draft: store.edit { try $0.beginDraft() }
+                case .season: store.edit { try $0.startNextSeason() }
+                case .retirement: store.edit { $0.retireGM() }
+                }
+            }, cancel: { pendingStep = nil })
         }
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
     }
