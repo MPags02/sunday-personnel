@@ -410,7 +410,6 @@ final class CareerFlowTests: XCTestCase {
         var filedStatus = false
         statusSearch: for position in ["QB", "TE", "RB", "WR"] {
             if position != "QB" {
-                tap(app.buttons["depth-position"], app: app)
                 tap(app.buttons[position], app: app)
             }
             for slot in (2...5).reversed() {
@@ -899,7 +898,6 @@ final class CareerFlowTests: XCTestCase {
             "label CONTAINS 'charted pass block' AND NOT label BEGINSWITH 'Career regular season'")).firstMatch
         var firstWeek = ""
         search: for position in ["OT", "OG", "C"] {
-          tap(app.buttons["depth-position"], app: app)
           tap(app.buttons[position], app: app)
           for slot in 1...3 {
             let lineman = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH %@", "\(position)\(slot) ")).firstMatch
@@ -935,7 +933,6 @@ final class CareerFlowTests: XCTestCase {
                        "\(counts) | \(firstWeek) | \(previous.label)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(app.buttons["depth-position"], app: app)
         tap(app.buttons["WR"], app: app)
         let receiver = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'WR1'")).firstMatch
         tap(receiver, app: app)

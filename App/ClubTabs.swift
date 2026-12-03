@@ -448,9 +448,7 @@ struct DepthChart: View {
         let players = team.depth(at: position)
         List {
             Section {
-                Picker("Position", selection: $position) {
-                    ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
-                }.accessibilityIdentifier("depth-position")
+                PositionStrip(selection: $position)
                 if editable {
                     NavigationLink("Return depth") { ReturnDepthRoom(club: club) }
                         .accessibilityIdentifier("return-depth")
@@ -469,7 +467,8 @@ struct DepthChart: View {
                     NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
                 }
             }
-            Section(team.name) {
+            let jobs = position.startingJobs(in: team.plan)
+            Section("\(team.name) · \(jobs) \(jobs == 1 ? "starter" : "starters")") {
                 ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
                     NavigationLink {
                         AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
@@ -478,8 +477,15 @@ struct DepthChart: View {
                             PlayerHeadshot(athlete: player, career: career, affiliation: team.name)
                             VStack(alignment: .leading, spacing: 3) {
                                 MarketLineText(line: career.marketLine(for: player, observer: career.userClub ?? club), job: "\(position.rawValue)\(rank + 1)")
-                                Text(player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Age \(player.age)")
-                                    .font(.subheadline).foregroundStyle(.secondary)
+                                if player.weeksOut > 0 {
+                                    // An icon and weight mark the injury, so color is not the only signal.
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "cross.case.fill").accessibilityHidden(true)
+                                        Text("Out \(player.weeksOut) wk")
+                                    }.font(.subheadline.weight(.semibold))
+                                } else {
+                                    Text("Age \(player.age)").font(.subheadline).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
