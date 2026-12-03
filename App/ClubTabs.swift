@@ -442,6 +442,14 @@ struct AthleteCard: View {
                                        value: "\(career.potentialRead(of: athlete, observer: observer).text) · \(career.mentoringRating(of: athlete, observer: observer))"
                                            + (rushing.map { " · \($0.rating)" } ?? ""))
                             .accessibilityIdentifier("player-potential")
+                        if let outlook = career.developmentOutlook(of: athlete, observer: observer) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                LabeledContent("Development outlook", value: outlook.pace.rawValue)
+                                Text(outlook.reason).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("player-development-outlook")
+                        }
                     }
                     if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
                         LabeledContent("Emergency kicker", value: cover.report)
