@@ -259,19 +259,31 @@ struct MarketLineText: View {
 }
 
 struct FreeAgentsRoom: View {
+    /// How the list is ordered. Each order uses only what the club's staff already shows the GM.
+    private enum Order: String, CaseIterable {
+        case read = "Staff read", value = "Staff valuation", age = "Youngest first"
+    }
+
     @EnvironmentObject var store: FrontOffice
     let club: Int
     @State private var position: Position = .wr
+    @State private var order = Order.read
     var body: some View {
         List {
-            Picker("Position", selection: $position) {
-                ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
-            }
+            PositionStrip(selection: $position)
             if let career = store.career, let market = career.market {
                 if let round = market.lastBiddingRound {
                     NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
                 }
-                let players = career.freeAgentsByStaffGrade(for: club, at: position)
+                let ranked = career.freeAgentsByStaffGrade(for: club, at: position)
+                // The staff's read is the starting order and breaks every tie, so the list never reorders at random.
+                let players: [Athlete] = switch order {
+                case .read: ranked
+                case .age: ranked.enumerated().sorted { ($0.element.age, $0.offset) < ($1.element.age, $1.offset) }.map(\.element)
+                case .value:
+                    ranked.enumerated().map { (rank: $0.offset, player: $0.element, value: career.scoutedContractValue(of: $0.element, for: club).estimate) }
+                        .sorted { ($1.value, $0.rank) < ($0.value, $1.rank) }.map(\.player)
+                }
                 if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
                     LabeledContent("Draft alternatives", value: supply.summary)
                 }
@@ -282,16 +294,30 @@ struct FreeAgentsRoom: View {
                     } label: {
                         HStack {
                             PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                let value = career.scoutedContractValue(of: p, for: club)
                                 MarketLineText(line: career.marketLine(for: p, observer: club))
-                                Text(career.scoutedContractValue(of: p, for: club).roleIncludingReturns)
+                                Text("Age \(p.age) · \(value.roleIncludingReturns)")
                                     .font(.subheadline).foregroundStyle(.secondary)
+                                Text("Staff valuation \(money(value.estimate))/yr")
+                                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                             }
                         }
                     }.accessibilityIdentifier("free-agent-\(p.id)")
                 }
             }
-        }.navigationTitle("Free agents")
+        }
+        .navigationTitle("Free agents")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Order", selection: $order) {
+                        ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                } label: { Label("Order", systemImage: "arrow.up.arrow.down") }
+                .accessibilityIdentifier("free-agent-order")
+            }
+        }
     }
 }
 
