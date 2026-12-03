@@ -40,9 +40,18 @@ public struct Skills: Codable, Equatable {
         self.stamina = stamina
     }
 
+    /// Speed at which a quarterback's legs start adding to his overall, and overall points per speed point above it.
+    /// A season study measured 0.15 overall points of production per speed point above 70 (#248).
+    static let quarterbackRushingPivot = 70.0
+    static let quarterbackRushingWeight = 0.15
+
     public func grade(at position: Position) -> Double {
         switch position {
-        case .qb: return technique * 0.42 + awareness * 0.33 + power * 0.25
+        case .qb:
+            // Passing sets the base. Speed above the engine's neutral 70 adds the value the simulation
+            // measures for scrambles, keeps and escapes (#248), so a pocket passer's overall is unchanged.
+            let passing = technique * 0.42 + awareness * 0.33 + power * 0.25
+            return min(99, passing + max(0, speed - Skills.quarterbackRushingPivot) * Skills.quarterbackRushingWeight)
         case .rb, .wr, .te: return speed * 0.3 + hands * 0.3 + technique * 0.25 + awareness * 0.15
         case .ot, .og, .c, .dt: return power * 0.4 + technique * 0.4 + awareness * 0.2
         case .cb, .s: return speed * 0.35 + technique * 0.35 + awareness * 0.3

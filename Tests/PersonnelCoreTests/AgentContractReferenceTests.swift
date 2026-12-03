@@ -4,7 +4,9 @@ import XCTest
 final class AgentContractReferenceTests: XCTestCase {
     func testChangingOnlyTheScoutingDirectorKeepsTheSameAgentTermsAndOutcome() throws {
         var career = Career(seed: 19674)
-        let club = career.openings[1]
+        // Openings shift with every engine change. Keep the club this example was built around.
+        career.openings = [20]
+        let club = 20
         try career.acceptJob(club)
         while !career.seasonEnded { try career.advanceWeek() }
         try career.openRetention()

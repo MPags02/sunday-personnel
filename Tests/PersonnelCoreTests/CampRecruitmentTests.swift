@@ -5,7 +5,9 @@ import XCTest
 final class CampRecruitmentTests: XCTestCase {
     private func camp() throws -> (Career, [Athlete], Athlete) {
         var game = Career(seed: 33_801)
-        try game.acceptJob(game.openings[0])
+        // Openings shift with every engine change. Keep the club this example was built around.
+        game.openings = [23]
+        try game.acceptJob(23)
         var board = try XCTUnwrap(game.draft)
         let positions: [Position] = [.ot, .lb, .wr]
         var prospects = try positions.map { position in try XCTUnwrap(board.board.first { $0.athlete.position == position }) }

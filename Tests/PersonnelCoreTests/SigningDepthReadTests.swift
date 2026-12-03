@@ -9,7 +9,9 @@ final class SigningDepthReadTests: XCTestCase {
         for seed in [UInt64(803), 684] {
             for level in stride(from: 56.0, through: 84.0, by: 2.0) {
                 var game = Career(seed: seed)
-                let club = game.openings[0]
+                // Openings shift with every engine change. Keep the club this example was built around.
+                let club = seed == 803 ? 30 : 6
+                game.openings = [club]
                 try game.acceptJob(club)
                 let target = game.market?.phase == .season ? game.year - 1 : game.year
                 game.market?.lastRosterSeason = FiledRosterSeason(year: target, complete: false,

@@ -7,7 +7,9 @@ final class StaffSkillReadTests: XCTestCase {
     /// A new career, with the club after the GM's holding its whole current roster from last season.
     private func newCareer() throws -> (Career, Int) {
         var game = Career(seed: 918)
-        let user = game.openings[1]
+        // Openings shift with every engine change. Keep the club this example was built around.
+        game.openings = [10]
+        let user = 10
         try game.acceptJob(user)
         if game.market?.reserves == nil { game.market?.reserves = ReserveLists() }
         let club = (user + 1) % game.clubs.count

@@ -4,6 +4,8 @@ import XCTest
 final class TradeArrivalTests: XCTestCase {
     private func completed(incomingCall: Bool = false) throws -> (Career, Int, Int, [Int]) {
         var game = Career(seed: 74123)
+        // Openings shift with every engine change. Keep the club this example was built around.
+        game.openings = [23]
         let user = try XCTUnwrap(game.openings.first)
         try game.acceptJob(user)
         let partner = 17
@@ -68,6 +70,8 @@ final class TradeArrivalTests: XCTestCase {
 
     func testTwoArrivalsGetSeparateSlotsAndALaterPickSwapClearsTheDesk() throws {
         var game = Career(seed: 74123)
+        // Openings shift with every engine change. Keep the club this example was built around.
+        game.openings = [23]
         let user = try XCTUnwrap(game.openings.first)
         try game.acceptJob(user)
         let partner = 17

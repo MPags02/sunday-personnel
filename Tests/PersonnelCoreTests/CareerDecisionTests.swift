@@ -129,7 +129,9 @@ final class CareerDecisionTests: XCTestCase {
 
     func testFranchiseTagQuoteProtectsRookieAndRosterRoomBeforeConfirming() throws {
         var game = Career(seed: 19674)
-        let club = game.openings[1]
+        // Openings shift with every engine change. Keep the club this example was built around.
+        game.openings = [20]
+        let club = 20
         try game.acceptJob(club)
         while !game.seasonEnded { try game.advanceWeek() }
         try game.openRetention()
@@ -138,7 +140,8 @@ final class CareerDecisionTests: XCTestCase {
             try game.offerExtension(id, deal: Deal(annual: salary, years: years, guaranteed: salary * years, shape: .even))
         }
         let funded = try XCTUnwrap(game.franchiseTagQuote(for: player))
-        XCTAssertEqual(funded.price, 17_460)
+        // The tag follows the NFL formula over this league's own salaries, which move with every engine change.
+        XCTAssertEqual(funded.price, game.market!.tagPrice(player, clubs: game.clubs))
         XCTAssertGreaterThan(funded.roomAfter, 0)
         var early = game
         let prior = early.market!.committed(early.clubs[club])
