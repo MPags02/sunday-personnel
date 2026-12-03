@@ -172,15 +172,61 @@ struct FilmRow: View {
         }
     }
 
+    private enum Outcome: String, CaseIterable {
+        case touchdown = "Touchdown"
+        case sack = "Sack"
+        case turnover = "Turnover"
+
+        func matches(_ play: PlayEvent) -> Bool {
+            switch self {
+            case .touchdown: play.points >= 6
+            case .sack: play.kind == .sack
+            case .turnover: play.turnoverLostBy != nil || play.contactFumble?.lost == true
+            }
+        }
+
+        var tint: Color {
+            switch self {
+            case .touchdown: Color(uiColor: .systemGreen)
+            case .sack: Color(uiColor: .systemOrange)
+            case .turnover: Color(uiColor: .systemRed)
+            }
+        }
+    }
+
     private var summary: some View {
-        let situation = play.filmSituation
+        let outcomes = Outcome.allCases.filter { $0.matches(play) }
+        // The film headline already names sacks and touchdowns, so announce those once.
+        let result = outcomes.contains(.turnover) ? "Turnover. \(film.result)" : film.result
         return VStack(alignment: .leading, spacing: 3) {
-            Text("\(situation) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            Text("\(play.filmClock) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            if play.showsOffensiveDown || !outcomes.isEmpty {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 5) { badges(outcomes) }.fixedSize()
+                    VStack(alignment: .leading, spacing: 4) { badges(outcomes) }
+                }
+            }
             Text(film.result).font(.headline).foregroundStyle(.primary)
             ForEach(film.credits) { fact in factRow(fact) }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .padding(.vertical, 2).accessibilityElement(children: .combine)
-            .accessibilityLabel(Text(verbatim: (["\(situation), \(club)", film.result] + film.credits.map(\.line)).joined(separator: ", ")))
+            .accessibilityLabel(Text(verbatim: (["\(play.filmSituation), \(club)", result] + film.credits.map(\.line)).joined(separator: ", ")))
+    }
+
+    @ViewBuilder
+    private func badges(_ outcomes: [Outcome]) -> some View {
+        if play.showsOffensiveDown { badge(play.downAndSpot, tint: .secondary) }
+        ForEach(outcomes, id: \.self) { outcome in
+            badge(outcome.rawValue, tint: outcome.tint)
+        }
+    }
+
+    private func badge(_ title: String, tint: Color) -> some View {
+        Text(verbatim: title)
+            .font(.caption.weight(.semibold)).monospacedDigit()
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(tint.opacity(0.18), in: Capsule())
     }
 
     private func factRow(_ fact: FilmFact) -> some View {
