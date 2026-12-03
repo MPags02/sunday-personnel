@@ -1,0 +1,1061 @@
+{
+  "development": {
+    "1": {
+      "matched_seeds": [
+        63101,
+        63102,
+        63103
+      ],
+      "baseline": {
+        "clubs": 96,
+        "opening_payroll": 252046.8,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 0,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 0,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 37,
+            "opening_payroll": 251517.9,
+            "median_carry": 0
+          },
+          "ten_wins_or_more": {
+            "clubs": 39,
+            "opening_payroll": 252232.8,
+            "median_carry": 0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 4035.6,
+            "top": 20947
+          },
+          "CB": {
+            "mean": 4191.0,
+            "top": 26208
+          },
+          "DT": {
+            "mean": 5470.2,
+            "top": 40820
+          },
+          "EDGE": {
+            "mean": 5870.8,
+            "top": 43160
+          },
+          "K": {
+            "mean": 1941.7,
+            "top": 7748
+          },
+          "LB": {
+            "mean": 3025.9,
+            "top": 23436
+          },
+          "OG": {
+            "mean": 3975.2,
+            "top": 22309
+          },
+          "OT": {
+            "mean": 5878.7,
+            "top": 33437
+          },
+          "P": {
+            "mean": 1526.7,
+            "top": 4750
+          },
+          "QB": {
+            "mean": 12981.2,
+            "top": 61050
+          },
+          "RB": {
+            "mean": 2632.7,
+            "top": 20553
+          },
+          "S": {
+            "mean": 3820.7,
+            "top": 21731
+          },
+          "TE": {
+            "mean": 3512.6,
+            "top": 20590
+          },
+          "WR": {
+            "mean": 4870.7,
+            "top": 31008
+          }
+        }
+      },
+      "rollover": {
+        "clubs": 96,
+        "opening_payroll": 259452.7,
+        "carry": {
+          "min": 0,
+          "median": 27741.5,
+          "max": 78150,
+          "over_20m": 62,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 63,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 37,
+            "opening_payroll": 261968.8,
+            "median_carry": 26383
+          },
+          "ten_wins_or_more": {
+            "clubs": 39,
+            "opening_payroll": 260288.1,
+            "median_carry": 29793
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 4101.1,
+            "top": 20947
+          },
+          "CB": {
+            "mean": 4253.4,
+            "top": 26208
+          },
+          "DT": {
+            "mean": 5575.6,
+            "top": 40820
+          },
+          "EDGE": {
+            "mean": 5990.2,
+            "top": 43160
+          },
+          "K": {
+            "mean": 1992.4,
+            "top": 7748
+          },
+          "LB": {
+            "mean": 3138.1,
+            "top": 23436
+          },
+          "OG": {
+            "mean": 3976.4,
+            "top": 22309
+          },
+          "OT": {
+            "mean": 6040.1,
+            "top": 33437
+          },
+          "P": {
+            "mean": 1574.5,
+            "top": 4750
+          },
+          "QB": {
+            "mean": 13154.5,
+            "top": 61050
+          },
+          "RB": {
+            "mean": 2735.4,
+            "top": 20553
+          },
+          "S": {
+            "mean": 3839.0,
+            "top": 21731
+          },
+          "TE": {
+            "mean": 3580.7,
+            "top": 20590
+          },
+          "WR": {
+            "mean": 4961.2,
+            "top": 31008
+          }
+        }
+      }
+    },
+    "5": {
+      "matched_seeds": [
+        63101,
+        63102,
+        63103
+      ],
+      "baseline": {
+        "clubs": 96,
+        "opening_payroll": 254244.2,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 0,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 0,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 28,
+            "opening_payroll": 254050.8,
+            "median_carry": 0.0
+          },
+          "ten_wins_or_more": {
+            "clubs": 39,
+            "opening_payroll": 254279.0,
+            "median_carry": 0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 4133.0,
+            "top": 24920
+          },
+          "CB": {
+            "mean": 4072.1,
+            "top": 28435
+          },
+          "DT": {
+            "mean": 6452.3,
+            "top": 41720
+          },
+          "EDGE": {
+            "mean": 5803.9,
+            "top": 50710
+          },
+          "K": {
+            "mean": 3439.3,
+            "top": 8491
+          },
+          "LB": {
+            "mean": 2910.3,
+            "top": 29700
+          },
+          "OG": {
+            "mean": 4472.8,
+            "top": 29568
+          },
+          "OT": {
+            "mean": 5365.9,
+            "top": 35000
+          },
+          "P": {
+            "mean": 1894.9,
+            "top": 3780
+          },
+          "QB": {
+            "mean": 13046.4,
+            "top": 67554
+          },
+          "RB": {
+            "mean": 2662.5,
+            "top": 21571
+          },
+          "S": {
+            "mean": 4589.8,
+            "top": 30240
+          },
+          "TE": {
+            "mean": 3862.0,
+            "top": 24475
+          },
+          "WR": {
+            "mean": 4496.9,
+            "top": 34743
+          }
+        }
+      },
+      "rollover": {
+        "clubs": 96,
+        "opening_payroll": 254081.5,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 123,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 1,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 23,
+            "opening_payroll": 254123.1,
+            "median_carry": 0
+          },
+          "ten_wins_or_more": {
+            "clubs": 38,
+            "opening_payroll": 254317.9,
+            "median_carry": 0.0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 4268.1,
+            "top": 24697
+          },
+          "CB": {
+            "mean": 4004.9,
+            "top": 28176
+          },
+          "DT": {
+            "mean": 6510.2,
+            "top": 42346
+          },
+          "EDGE": {
+            "mean": 5809.0,
+            "top": 51632
+          },
+          "K": {
+            "mean": 3204.5,
+            "top": 8904
+          },
+          "LB": {
+            "mean": 2778.7,
+            "top": 29160
+          },
+          "OG": {
+            "mean": 4342.7,
+            "top": 30240
+          },
+          "OT": {
+            "mean": 5218.4,
+            "top": 34687
+          },
+          "P": {
+            "mean": 1805.8,
+            "top": 3685
+          },
+          "QB": {
+            "mean": 13620.8,
+            "top": 70056
+          },
+          "RB": {
+            "mean": 2745.1,
+            "top": 22792
+          },
+          "S": {
+            "mean": 4451.3,
+            "top": 30240
+          },
+          "TE": {
+            "mean": 3573.5,
+            "top": 24697
+          },
+          "WR": {
+            "mean": 4995.0,
+            "top": 36232
+          }
+        }
+      }
+    },
+    "10": {
+      "matched_seeds": [
+        63101,
+        63102,
+        63103
+      ],
+      "baseline": {
+        "clubs": 96,
+        "opening_payroll": 254518.7,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 0,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 0,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 26,
+            "opening_payroll": 254583.1,
+            "median_carry": 0.0
+          },
+          "ten_wins_or_more": {
+            "clubs": 35,
+            "opening_payroll": 254708.8,
+            "median_carry": 0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3348.3,
+            "top": 23968
+          },
+          "CB": {
+            "mean": 4121.2,
+            "top": 28952
+          },
+          "DT": {
+            "mean": 7248.6,
+            "top": 42346
+          },
+          "EDGE": {
+            "mean": 4552.0,
+            "top": 50710
+          },
+          "K": {
+            "mean": 3899.9,
+            "top": 8904
+          },
+          "LB": {
+            "mean": 2946.2,
+            "top": 28890
+          },
+          "OG": {
+            "mean": 4817.8,
+            "top": 29430
+          },
+          "OT": {
+            "mean": 4925.7,
+            "top": 33437
+          },
+          "P": {
+            "mean": 2037.1,
+            "top": 3752
+          },
+          "QB": {
+            "mean": 10371.9,
+            "top": 70056
+          },
+          "RB": {
+            "mean": 2197.0,
+            "top": 21774
+          },
+          "S": {
+            "mean": 4367.1,
+            "top": 29970
+          },
+          "TE": {
+            "mean": 3764.1,
+            "top": 24475
+          },
+          "WR": {
+            "mean": 6781.5,
+            "top": 35336
+          }
+        }
+      },
+      "rollover": {
+        "clubs": 96,
+        "opening_payroll": 254128.4,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 220,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 1,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 27,
+            "opening_payroll": 254286.8,
+            "median_carry": 0
+          },
+          "ten_wins_or_more": {
+            "clubs": 37,
+            "opening_payroll": 253961.0,
+            "median_carry": 0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3059.8,
+            "top": 22027
+          },
+          "CB": {
+            "mean": 4233.2,
+            "top": 28693
+          },
+          "DT": {
+            "mean": 6727.5,
+            "top": 41720
+          },
+          "EDGE": {
+            "mean": 5522.9,
+            "top": 50249
+          },
+          "K": {
+            "mean": 3554.9,
+            "top": 8904
+          },
+          "LB": {
+            "mean": 3444.4,
+            "top": 28890
+          },
+          "OG": {
+            "mean": 4460.7,
+            "top": 29160
+          },
+          "OT": {
+            "mean": 5296.1,
+            "top": 34375
+          },
+          "P": {
+            "mean": 1972.8,
+            "top": 3920
+          },
+          "QB": {
+            "mean": 10005.9,
+            "top": 67554
+          },
+          "RB": {
+            "mean": 2017.3,
+            "top": 20705
+          },
+          "S": {
+            "mean": 4490.8,
+            "top": 28915
+          },
+          "TE": {
+            "mean": 4046.1,
+            "top": 24642
+          },
+          "WR": {
+            "mean": 6078.0,
+            "top": 36736
+          }
+        }
+      }
+    }
+  },
+  "held_out": {
+    "1": {
+      "matched_seeds": [
+        63111,
+        63112,
+        63113,
+        63114,
+        63115,
+        63116,
+        63117,
+        63118
+      ],
+      "baseline": {
+        "clubs": 256,
+        "opening_payroll": 250392.4,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 0,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 0,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 79,
+            "opening_payroll": 249597.9,
+            "median_carry": 0
+          },
+          "ten_wins_or_more": {
+            "clubs": 100,
+            "opening_payroll": 251548.7,
+            "median_carry": 0.0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3561.2,
+            "top": 24252
+          },
+          "CB": {
+            "mean": 4404.5,
+            "top": 28952
+          },
+          "DT": {
+            "mean": 5302.9,
+            "top": 40820
+          },
+          "EDGE": {
+            "mean": 5532.5,
+            "top": 44908
+          },
+          "K": {
+            "mean": 1707.8,
+            "top": 7383
+          },
+          "LB": {
+            "mean": 2908.7,
+            "top": 21418
+          },
+          "OG": {
+            "mean": 3885.7,
+            "top": 25488
+          },
+          "OT": {
+            "mean": 5936.9,
+            "top": 31250
+          },
+          "P": {
+            "mean": 1644.7,
+            "top": 7400
+          },
+          "QB": {
+            "mean": 12063.6,
+            "top": 61311
+          },
+          "RB": {
+            "mean": 2943.7,
+            "top": 22921
+          },
+          "S": {
+            "mean": 4130.8,
+            "top": 29430
+          },
+          "TE": {
+            "mean": 3083.7,
+            "top": 23362
+          },
+          "WR": {
+            "mean": 5146.6,
+            "top": 34375
+          }
+        }
+      },
+      "rollover": {
+        "clubs": 256,
+        "opening_payroll": 256845.0,
+        "carry": {
+          "min": 0,
+          "median": 35432.0,
+          "max": 76758,
+          "over_20m": 192,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 150,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 79,
+            "opening_payroll": 258177.6,
+            "median_carry": 36161
+          },
+          "ten_wins_or_more": {
+            "clubs": 100,
+            "opening_payroll": 258198.0,
+            "median_carry": 35458.5
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3634.5,
+            "top": 24252
+          },
+          "CB": {
+            "mean": 4509.2,
+            "top": 28952
+          },
+          "DT": {
+            "mean": 5293.9,
+            "top": 40820
+          },
+          "EDGE": {
+            "mean": 5633.1,
+            "top": 43670
+          },
+          "K": {
+            "mean": 1750.8,
+            "top": 7383
+          },
+          "LB": {
+            "mean": 2954.3,
+            "top": 21418
+          },
+          "OG": {
+            "mean": 3941.2,
+            "top": 25488
+          },
+          "OT": {
+            "mean": 6139.9,
+            "top": 31250
+          },
+          "P": {
+            "mean": 1675.9,
+            "top": 7400
+          },
+          "QB": {
+            "mean": 12624.9,
+            "top": 61311
+          },
+          "RB": {
+            "mean": 3007.1,
+            "top": 22921
+          },
+          "S": {
+            "mean": 4140.9,
+            "top": 29430
+          },
+          "TE": {
+            "mean": 3072.3,
+            "top": 23362
+          },
+          "WR": {
+            "mean": 5264.1,
+            "top": 35000
+          }
+        }
+      }
+    },
+    "5": {
+      "matched_seeds": [
+        63111,
+        63112,
+        63113,
+        63114,
+        63115,
+        63116,
+        63117,
+        63118
+      ],
+      "baseline": {
+        "clubs": 256,
+        "opening_payroll": 254316.0,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 0,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 0,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 60,
+            "opening_payroll": 254190.9,
+            "median_carry": 0.0
+          },
+          "ten_wins_or_more": {
+            "clubs": 91,
+            "opening_payroll": 254538.4,
+            "median_carry": 0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3956.9,
+            "top": 24697
+          },
+          "CB": {
+            "mean": 4245.8,
+            "top": 28952
+          },
+          "DT": {
+            "mean": 6379.8,
+            "top": 42728
+          },
+          "EDGE": {
+            "mean": 5041.8,
+            "top": 51632
+          },
+          "K": {
+            "mean": 3025.2,
+            "top": 8904
+          },
+          "LB": {
+            "mean": 3040.1,
+            "top": 30240
+          },
+          "OG": {
+            "mean": 4402.7,
+            "top": 29904
+          },
+          "OT": {
+            "mean": 6165.5,
+            "top": 35000
+          },
+          "P": {
+            "mean": 2023.5,
+            "top": 3920
+          },
+          "QB": {
+            "mean": 11423.0,
+            "top": 68320
+          },
+          "RB": {
+            "mean": 2805.3,
+            "top": 23128
+          },
+          "S": {
+            "mean": 4489.4,
+            "top": 29970
+          },
+          "TE": {
+            "mean": 3603.4,
+            "top": 24920
+          },
+          "WR": {
+            "mean": 5367.6,
+            "top": 35316
+          }
+        }
+      },
+      "rollover": {
+        "clubs": 256,
+        "opening_payroll": 254288.1,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 563,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 1,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 66,
+            "opening_payroll": 254107.0,
+            "median_carry": 0.0
+          },
+          "ten_wins_or_more": {
+            "clubs": 96,
+            "opening_payroll": 254212.1,
+            "median_carry": 0.0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3751.5,
+            "top": 24920
+          },
+          "CB": {
+            "mean": 4068.7,
+            "top": 28693
+          },
+          "DT": {
+            "mean": 6622.9,
+            "top": 42448
+          },
+          "EDGE": {
+            "mean": 5000.6,
+            "top": 51171
+          },
+          "K": {
+            "mean": 3201.6,
+            "top": 8904
+          },
+          "LB": {
+            "mean": 2961.1,
+            "top": 30240
+          },
+          "OG": {
+            "mean": 4357,
+            "top": 30072
+          },
+          "OT": {
+            "mean": 6004.5,
+            "top": 35000
+          },
+          "P": {
+            "mean": 1968.6,
+            "top": 3920
+          },
+          "QB": {
+            "mean": 12890.7,
+            "top": 70056
+          },
+          "RB": {
+            "mean": 2810.3,
+            "top": 22715
+          },
+          "S": {
+            "mean": 4398.2,
+            "top": 30240
+          },
+          "TE": {
+            "mean": 3316.6,
+            "top": 24920
+          },
+          "WR": {
+            "mean": 5158.2,
+            "top": 36575
+          }
+        }
+      }
+    },
+    "10": {
+      "matched_seeds": [
+        63111,
+        63112,
+        63113,
+        63114,
+        63115,
+        63116,
+        63117,
+        63118
+      ],
+      "baseline": {
+        "clubs": 256,
+        "opening_payroll": 254282.5,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 0,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 0,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 75,
+            "opening_payroll": 253987.3,
+            "median_carry": 0
+          },
+          "ten_wins_or_more": {
+            "clubs": 100,
+            "opening_payroll": 254521.1,
+            "median_carry": 0.0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3483.0,
+            "top": 24920
+          },
+          "CB": {
+            "mean": 4428.4,
+            "top": 28952
+          },
+          "DT": {
+            "mean": 6423.4,
+            "top": 42346
+          },
+          "EDGE": {
+            "mean": 4798.1,
+            "top": 51632
+          },
+          "K": {
+            "mean": 3481.4,
+            "top": 8848
+          },
+          "LB": {
+            "mean": 3016.3,
+            "top": 29970
+          },
+          "OG": {
+            "mean": 4678.6,
+            "top": 30240
+          },
+          "OT": {
+            "mean": 6671.4,
+            "top": 35000
+          },
+          "P": {
+            "mean": 2009.2,
+            "top": 3920
+          },
+          "QB": {
+            "mean": 12387.5,
+            "top": 70056
+          },
+          "RB": {
+            "mean": 2055.8,
+            "top": 22921
+          },
+          "S": {
+            "mean": 4480.5,
+            "top": 29700
+          },
+          "TE": {
+            "mean": 3153.3,
+            "top": 24920
+          },
+          "WR": {
+            "mean": 5375.1,
+            "top": 36465
+          }
+        }
+      },
+      "rollover": {
+        "clubs": 256,
+        "opening_payroll": 254344.2,
+        "carry": {
+          "min": 0,
+          "median": 0.0,
+          "max": 250,
+          "over_20m": 0,
+          "over_100m": 0
+        },
+        "clubs_spending_carry": 1,
+        "over_adjusted_cap": 0,
+        "by_previous_wins": {
+          "six_wins_or_fewer": {
+            "clubs": 73,
+            "opening_payroll": 254389.7,
+            "median_carry": 0
+          },
+          "ten_wins_or_more": {
+            "clubs": 96,
+            "opening_payroll": 254373.5,
+            "median_carry": 0.0
+          }
+        },
+        "salary_by_position": {
+          "C": {
+            "mean": 3569.3,
+            "top": 24920
+          },
+          "CB": {
+            "mean": 4413.5,
+            "top": 28693
+          },
+          "DT": {
+            "mean": 5999.1,
+            "top": 42346
+          },
+          "EDGE": {
+            "mean": 4663.7,
+            "top": 51171
+          },
+          "K": {
+            "mean": 3652.8,
+            "top": 8824
+          },
+          "LB": {
+            "mean": 3189.7,
+            "top": 30240
+          },
+          "OG": {
+            "mean": 5311.8,
+            "top": 30240
+          },
+          "OT": {
+            "mean": 6101.8,
+            "top": 35000
+          },
+          "P": {
+            "mean": 2116.7,
+            "top": 3920
+          },
+          "QB": {
+            "mean": 11981.0,
+            "top": 69430
+          },
+          "RB": {
+            "mean": 2075.8,
+            "top": 22921
+          },
+          "S": {
+            "mean": 4835.5,
+            "top": 30240
+          },
+          "TE": {
+            "mean": 3191.8,
+            "top": 24697
+          },
+          "WR": {
+            "mean": 5289.1,
+            "top": 36232
+          }
+        }
+      }
+    }
+  },
+  "baseline_failures": {},
+  "rollover_failures": {}
+}
