@@ -31,7 +31,9 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
                 observedContact = observedContact || !contacts.isEmpty
                 let picks = game.events.filter { $0.kind == .interception && $0.defenderID == id }
                 let defended = game.events.filter { $0.kind == .incompletion && $0.pass?.breakupByID == id }
-                if let pd = line.passesDefended { XCTAssertEqual(pd, picks.count + defended.count) }
+                // A rusher who tipped a ball a teammate intercepted defended that pass too.
+                let tipped = game.events.filter { $0.kind == .interception && $0.pass?.lineDeflection?.batterID == id && $0.defenderID != id }
+                if let pd = line.passesDefended { XCTAssertEqual(pd, picks.count + defended.count + tipped.count) }
                 XCTAssertEqual(LeaderStat.defensiveInterceptions.count(line), Double(picks.count))
                 let tries = game.events.filter { $0.extraPointKickerID == id }
                 let returnedPicks = picks.filter { $0.returnerID == id }
